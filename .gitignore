@@ -1,0 +1,16 @@
+# This folder is also a working Loudbox install, full of personal files (library, covers, likes,
+# play history, playlists). So nothing is shared unless it's listed below.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/index.html
+!/server.js
+!/build-library.ps1
+!/volume-keys.ps1
+!/app-identity.ps1
+!/icon.png
+!/loudbox.ico
+!/Update library.bat
+!/Make shareable zip.bat
+!/share/

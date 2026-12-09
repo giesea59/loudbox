@@ -1,0 +1,22 @@
+LOUDBOX
+An offline music and video player for Windows 10 and 11.
+
+INSTALL
+1. Unzip this folder anywhere (right-click the zip > Extract All).
+2. Double-click "Install Loudbox.bat".
+   If Windows says it protected your PC, click "More info" > "Run anyway".
+3. The first time, it downloads its tools from their official GitHub pages (about 260 MB):
+   deno, yt-dlp and ffmpeg. After that, it works without internet.
+4. It puts the player in your Music folder (Music\Player), adds "Loudbox" to your
+   Desktop and Start menu, and opens it.
+
+ADDING MUSIC
+- In the player, click "Add music" and paste a playlist or song link, or
+- put songs in folders inside your Music folder, then click "Update library" in the player.
+  Each folder shows up as a playlist.
+
+UPDATING
+Run "Install Loudbox.bat" from a newer zip. Your songs, likes and settings stay.
+
+REMOVING
+Delete the Music\Player folder and the two "Loudbox" shortcuts. Your songs aren't touched.
