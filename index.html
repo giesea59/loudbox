@@ -2438,7 +2438,7 @@ const folderName = f => f || 'Videos';
 function loadVideos(force) {
   if (videosLoading) return videosLoading;
   if (videos && !force) return Promise.resolve();
-  videosLoading = api('videos').then(r => { videos = r.videos || []; }, () => {
+  videosLoading = api('videos').then(r => { videos = (r.videos || []).concat(openedVideos); }, () => {
     if (!videos) videos = [];
     toast('Couldn’t look through your Videos folder. Close the player and open it again.');
   }).finally(() => { videosLoading = null; if (ui.view === 'videos' && !vOpen()) renderView(); });
@@ -2461,12 +2461,12 @@ function renderVideos() {
     loadVideos();
     return;
   }
-  if (!videos.length) {
+  if (!videos.some(v => !v.opened)) {
     listEl.innerHTML = '<div class="empty"><h2>No videos yet</h2><p>Videos in your Videos folder show up here, like screen recordings and game clips. Click <b>Add videos</b> to save one from a link.</p></div>';
     return;
   }
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  let ks = videos.map((v, k) => k).filter(k => { const v = videos[k], h = (videoTitle(v) + ' ' + v.folder + ' ' + v.file).toLowerCase(); return words.every(w => h.includes(w)); });
+  let ks = videos.map((v, k) => k).filter(k => { const v = videos[k]; if (v.opened) return false; const h = (videoTitle(v) + ' ' + v.folder + ' ' + v.file).toLowerCase(); return words.every(w => h.includes(w)); });
   if (!ks.length) { listEl.innerHTML = `<div class="empty"><h2>Nothing here</h2><p>No videos match “${esc(query)}”.</p><button class="pill" data-clear>Clear search</button></div>`; return; }
   const newest = (a, b) => videos[b].added - videos[a].added;
   const byTitle = (a, b) => collator.compare(videoTitle(videos[a]), videoTitle(videos[b]));
@@ -2520,6 +2520,23 @@ function openVideo(k, list) {
   if ('mediaSession' in navigator) {
     try { navigator.mediaSession.metadata = new MediaMetadata({ title: videoTitle(v), artist: folderName(v.folder), artwork: v.thumb ? [{ src: new URL(v.thumb, location.href).href, sizes: '480x270', type: 'image/jpeg' }] : [] }); } catch (e) {}
   }
+}
+// A video opened with "Open with → Loudbox" from anywhere on the computer (the helper sends it, see
+// /api/open in server.js). It plays in the video player like the others and keeps its place, but stays
+// out of the Videos list, which only shows the Videos folder.
+const openedVideos = [];
+async function playOpened(o) {
+  if (!o || !o.url) return;
+  await loadVideos();
+  let k = videos.findIndex(v => v.id === o.id);
+  if (k < 0) {
+    const v = { id: o.id, url: o.url, title: String(o.name || 'Video').replace(/\.[^.]+$/, ''), file: o.name, folder: 'Opened files', subs: [], size: o.size || 0, added: o.added || 0, dur: 0, h: 0, thumb: '', opened: true };
+    openedVideos.push(v); videos.push(v); k = videos.length - 1;
+  }
+  openVideo(k, [k]);
+  vid.addEventListener('error', () => {
+    if (vctx && vctx.k === k && vid.error) toast('Loudbox can’t play this video’s format. Move it into your Videos folder, and the Videos tab can convert it.');
+  }, { once: true });
 }
 function saveVideoPos(force) {
   if (!vctx || !vid.getAttribute('src')) return;
@@ -5744,7 +5761,10 @@ async function keepAlive() {
         if (done) break;
         buf += value;
         const lines = buf.split('\n'); buf = lines.pop();
-        for (const l of lines) if (l.startsWith('key ')) volKey(l.slice(4).trim());
+        for (const l of lines) {
+          if (l.startsWith('key ')) volKey(l.slice(4).trim());
+          else if (l.startsWith('open ')) { try { playOpened(JSON.parse(l.slice(5))); } catch (e) {} }
+        }
       }
     } catch (e) {}
     if (++fails >= 2) setHelper(false);

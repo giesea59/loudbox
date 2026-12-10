@@ -89,16 +89,27 @@ static class Program {
   [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
   [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
 
+  // a video opened with "Open with → Loudbox" (Windows passes its path)
+  public static string OpenPath;
+
   [STAThread]
-  static void Main() {
+  static void Main(string[] args) {
     // one ID for the window, its shortcuts and a pin, so they share one taskbar button
     SetCurrentProcessExplicitAppUserModelID(AppId);
     try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch (Exception) { /* older Windows */ }
     PlayerDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+    foreach (var a in args) if (File.Exists(a)) { OpenPath = Path.GetFullPath(a); break; }
 
     bool first;
     using (var mutex = new Mutex(true, "Local\\" + AppId, out first)) {
-      if (!first) { ShowOther(); return; }
+      if (!first) {
+        // the open window plays it: wait for its helper (it may still be starting), then pass the file on
+        if (OpenPath != null) {
+          for (int i = 0; i < 80 && !HelperUp(); i++) Thread.Sleep(250);
+          SendOpen(OpenPath);
+        }
+        ShowOther(); return;
+      }
       Application.EnableVisualStyles();
       Application.SetCompatibleTextRenderingDefault(false);
       Application.Run(new MainForm());
@@ -123,6 +134,25 @@ static class Program {
       req.Timeout = 1500; req.Proxy = null;
       using (var r = (HttpWebResponse)req.GetResponse()) return r.StatusCode == HttpStatusCode.OK;
     } catch (Exception) { return false; }
+  }
+
+  // tells the helper to serve this file and have the player window play it (see /api/open in server.js)
+  public static string SendOpen(string path) {
+    try {
+      var req = (HttpWebRequest)WebRequest.Create(Origin + "/api/open");
+      req.Method = "POST"; req.ContentType = "application/json";
+      req.Headers.Add("x-music-player", "1");
+      req.Timeout = 5000; req.Proxy = null;
+      var body = System.Text.Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new Dictionary<string, string> { { "path", path } }));
+      using (var s = req.GetRequestStream()) s.Write(body, 0, body.Length);
+      using (var r = (HttpWebResponse)req.GetResponse())
+      using (var rd = new StreamReader(r.GetResponseStream())) {
+        var m = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(rd.ReadToEnd());
+        object ok, msg;
+        if (m.TryGetValue("ok", out ok) && ok is bool && (bool)ok) return null;
+        return m.TryGetValue("message", out msg) && msg != null ? msg.ToString() : "Loudbox couldn't open that file.";
+      }
+    } catch (Exception) { return "Loudbox couldn't open that file. Close Loudbox and open it again."; }
   }
 
   static string FindDeno() {
@@ -220,6 +250,11 @@ class MainForm : Form {
           } catch (Exception) { /* not a message for us */ }
         };
       } catch (Exception) { /* no media controls on this Windows; the player still works */ }
+      // the helper keeps it until the page connects, then sends it there
+      if (Program.OpenPath != null) {
+        var err = await Task.Run(() => Program.SendOpen(Program.OpenPath));
+        if (err != null) MessageBox.Show(this, err, "Loudbox", MessageBoxButtons.OK, MessageBoxIcon.Information);
+      }
       web.Source = new Uri(Program.Origin + "/Player/");
       web.Visible = true;
       status.Visible = false;

@@ -162,10 +162,37 @@ function aliveStream(id) {
       aliveConns++;
       aliveSinks.set(id, (line) => { try { ctl.enqueue(enc.encode(line + "\n")); } catch { close(); } });
       ctl.enqueue(enc.encode("ok\n"));
+      // a file opened with Loudbox before this window was ready
+      for (const o of pendingOpen.splice(0)) ctl.enqueue(enc.encode(`open ${JSON.stringify(o)}\n`));
       timer = setInterval(() => { try { ctl.enqueue(enc.encode(".\n")); } catch { close(); } }, 15_000);
     },
     cancel: close,
   }), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+}
+
+// ---------- files opened with Loudbox ----------
+// "Open with → Loudbox" on a video anywhere on this computer (Downloads, a USB drive): Loudbox.exe sends
+// the path here. Only files opened this way are served, under /_open/<id>/<name>, and the newest player
+// window is told to play it (or the next window to open, if none is open yet).
+const OPEN_EXTS = ["mp4", "m4v", "mov", "webm", "mkv", "ogv"];
+const opened = new Map();   // id -> path
+let pendingOpen = [];
+async function openFile(p) {
+  p = String(p || "");
+  const ext = p.split(".").pop().toLowerCase();
+  if (!OPEN_EXTS.includes(ext)) return { ok: false, message: "Loudbox opens video files (MP4, MOV, WebM, MKV)." };
+  let info;
+  try { info = await Deno.stat(p); } catch { return { ok: false, message: "That file isn't there anymore." }; }
+  if (!info.isFile) return { ok: false, message: "That isn't a file." };
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(p.toLowerCase()));
+  const id = Array.from(new Uint8Array(h).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
+  opened.set(id, p);
+  const name = p.split(/[\\/]/).pop();
+  const o = { id: "open:" + id, url: `/_open/${id}/${encodeURIComponent(name)}`, name, size: info.size, added: Math.floor((info.mtime?.getTime() || Date.now()) / 1000) };
+  const sinks = [...aliveSinks.values()];
+  if (sinks.length) sinks[sinks.length - 1](`open ${JSON.stringify(o)}`);
+  else { pendingOpen.push(o); pendingOpen = pendingOpen.slice(-1); }
+  return { ok: true, sent: sinks.length > 0 };
 }
 
 // ---------- volume buttons ----------
@@ -741,6 +768,7 @@ async function api(req, path) {
   }
   if (req.method !== "POST") return json({ error: "not found" }, 404);
 
+  if (path === "/api/open") return json(await openFile(body.path));
   if (path === "/api/assets") {
     // a background picture or a font for Customize, kept in Player\pictures or Player\fonts
     const kind = body.kind === "font" ? "fonts" : body.kind === "anim" ? "anims" : "pictures";
@@ -826,6 +854,10 @@ async function handler(req) {
   if (path.startsWith("/api/")) return await api(req, path);
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
   if (path === "/" || path === "/Player") return Response.redirect(`${ORIGIN}/Player/`, 302);
+  if (path.startsWith("/_open/")) {
+    const file = opened.get(path.split("/")[2]);
+    return file ? await serveFile(req, file, false) : new Response("Not found", { status: 404 });
+  }
   if (path.startsWith(VIDEO_URL)) {
     const vfile = resolvePath(path.slice(VIDEO_URL.length), VIDEOS_DIR);
     if (!vfile) return new Response("Bad path", { status: 400 });
