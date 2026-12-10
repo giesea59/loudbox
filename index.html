@@ -466,6 +466,55 @@ html.bg-cover body::before { --bg-pic: var(--cover-pic, none); }
 html.bg-image body::before { --bg-pic: var(--user-pic, none); }
 html.bg-cover .now, html.bg-image .now { background: color-mix(in srgb, var(--deep) 55%, transparent); }
 
+/* ---------- patterns: a faint texture over the background, in the accent color ---------- */
+html.pat-waves body::after, html.pat-dots body::after, html.pat-grid body::after, html.pat-stars body::after, html.pat-petals body::after, html.pat-scan body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--accent); opacity: var(--pat-o, .09);
+  -webkit-mask: var(--pat) 0 0 / var(--pat-s) repeat; mask: var(--pat) 0 0 / var(--pat-s) repeat;
+}
+html.pat-waves { --pat-s: 120px 48px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='48'%3E%3Cpath d='M0 12q15-10 30 0t30 0 30 0 30 0M-30 36q15-10 30 0t30 0 30 0 30 0 30 0' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E"); }
+html.pat-dots { --pat-s: 14px 14px; --pat-o: .1; --pat: radial-gradient(circle, #000 0 2px, transparent 2.6px); }
+html.pat-grid { --pat-s: 44px 44px; --pat-o: .1; --pat: linear-gradient(#000 0 1px, transparent 1px), linear-gradient(90deg, #000 0 1px, transparent 1px); }
+html.pat-stars { --pat-s: 180px 180px; --pat-o: .22; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cg fill='%23fff'%3E%3Cpath d='M30 20l2 6 6 2-6 2-2 6-2-6-6-2 6-2z'/%3E%3Cpath d='M128 96l1.5 4.5 4.5 1.5-4.5 1.5-1.5 4.5-1.5-4.5-4.5-1.5 4.5-1.5z'/%3E%3Ccircle cx='90' cy='30' r='1.3'/%3E%3Ccircle cx='160' cy='150' r='1.1'/%3E%3Ccircle cx='60' cy='120' r='1.4'/%3E%3Ccircle cx='15' cy='165' r='1'/%3E%3Ccircle cx='150' cy='50' r='1'/%3E%3C/g%3E%3C/svg%3E"); }
+html.pat-petals { --pat-s: 160px 160px; --pat-o: .16; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='%23fff'%3E%3Cellipse cx='30' cy='35' rx='9' ry='5' transform='rotate(-30 30 35)'/%3E%3Cellipse cx='115' cy='60' rx='7' ry='4' transform='rotate(40 115 60)'/%3E%3Cellipse cx='70' cy='130' rx='8' ry='4.5' transform='rotate(15 70 130)'/%3E%3Cellipse cx='145' cy='140' rx='6' ry='3.5' transform='rotate(-60 145 140)'/%3E%3C/g%3E%3C/svg%3E"); }
+html.pat-scan { --pat-s: 100% 3px; --pat-o: .07; --pat: linear-gradient(#000 0 1px, transparent 1px); }
+
+/* ---------- tab styles: the playlist name and the playlist tabs, drawn to match a set ---------- */
+/* Treasure map: parchment labels, an X on the one you're in, a dashed trail under the name */
+html.tabs-scroll .tabs button { background: linear-gradient(#F1E4C6, #DCC69A); color: #3B2A17; border-radius: calc(3px * var(--r)); box-shadow: inset 0 0 0 1px #9C7B4A, inset 0 0 12px rgba(120, 80, 30, .35); font-family: var(--marker); padding: 6px 15px; }
+html.tabs-scroll .tabs button[aria-pressed="true"] { background: linear-gradient(#FBF1DA, #E9D4A6); color: #5A1E12; box-shadow: inset 0 0 0 2px #7A1F14, 0 3px 10px -4px rgba(0, 0, 0, .6); }
+html.tabs-scroll .tabs button[aria-pressed="true"]::before { content: "✕"; color: #B02A1A; font-weight: 700; margin-right: 6px; }
+html.tabs-scroll .shelf h1 { text-transform: uppercase; letter-spacing: 2px; text-shadow: 0 2px 0 rgba(0, 0, 0, .35); padding-bottom: 8px; background: linear-gradient(90deg, var(--accent) 55%, transparent 0) left bottom / 16px 3px repeat-x; }
+/* Comic panel: white boxes with a thick outline and a hard shadow, a loud outlined name */
+html.tabs-manga .tabs button { background: #fff; color: #111; border: 2.5px solid #111; border-radius: calc(3px * var(--r)); box-shadow: 3px 3px 0 #111; font: 400 15px/1.2 var(--marker); text-transform: uppercase; transform: skewX(-8deg); padding: 5px 13px; }
+html.tabs-manga .tabs button[aria-pressed="true"] { background: var(--accent); color: #fff; text-shadow: 1px 1px 0 #111; }
+html.tabs-manga .tabs button:hover { transform: skewX(-8deg) translate(-1px, -1px); box-shadow: 4px 4px 0 #111; }
+html.tabs-manga .shelf h1 { text-transform: uppercase; color: var(--accent); -webkit-text-stroke: 2px #111; paint-order: stroke fill; text-shadow: 4px 4px 0 #111; letter-spacing: 1px; transform: skewX(-6deg) rotate(-2deg); }
+/* Neon sign: glowing outlines, a lit-up name */
+html.tabs-neon .tabs button { background: transparent; color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent), 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 0 10px color-mix(in srgb, var(--accent) 30%, transparent); text-shadow: 0 0 6px var(--accent); }
+html.tabs-neon .tabs button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 22%, transparent); color: #fff; text-shadow: 0 0 4px #fff, 0 0 12px var(--accent), 0 0 22px var(--accent); }
+html.tabs-neon .shelf h1 { color: #fff; text-shadow: 0 0 4px #fff, 0 0 12px var(--accent), 0 0 28px var(--accent), 0 0 50px var(--accent); animation: neonbuzz 6s infinite; }
+@keyframes neonbuzz { 0%, 91%, 95%, 100% { opacity: 1; } 93% { opacity: .55; } }
+/* Tape label: strips of masking tape, a little crooked, a wavy underline */
+html.tabs-tape .tabs button { background: color-mix(in srgb, #F3E3B5 88%, transparent); color: #3A2E22; border-radius: 1px; font-family: var(--marker); box-shadow: 0 2px 5px rgba(0, 0, 0, .3); transform: rotate(-1.4deg); }
+html.tabs-tape .tabs button:nth-child(even) { transform: rotate(1.2deg); }
+html.tabs-tape .tabs button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 65%, #F3E3B5); color: #241B12; }
+html.tabs-tape .shelf h1 { text-decoration: underline wavy var(--accent) 2px; text-underline-offset: 10px; text-decoration-skip-ink: none; }
+/* Blossom: petal-shaped tabs, a name that fades into the accent color */
+html.tabs-petal .tabs button { background: color-mix(in srgb, var(--accent) 16%, var(--raise)); color: var(--text); border-radius: 999px 999px 999px 5px; }
+html.tabs-petal .tabs button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+html.tabs-petal .tabs button[aria-pressed="true"]::before { content: "❀ "; }
+html.tabs-petal .shelf h1 { background: linear-gradient(90deg, var(--text) 20%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 6px; }
+/* Terminal: [ bracketed ] tabs and a blinking cursor */
+html.tabs-terminal .tabs button { background: none; color: var(--muted); border-radius: 0; font-family: Consolas, "Cascadia Mono", monospace; padding: 6px 4px; }
+html.tabs-terminal .tabs button::before { content: "[ "; color: var(--dim); }
+html.tabs-terminal .tabs button::after { content: " ]"; color: var(--dim); }
+html.tabs-terminal .tabs button[aria-pressed="true"] { background: var(--accent); color: var(--night); }
+html.tabs-terminal .tabs button[aria-pressed="true"]::before, html.tabs-terminal .tabs button[aria-pressed="true"]::after { color: inherit; }
+html.tabs-terminal .shelf h1::before { content: "> "; color: var(--accent); }
+html.tabs-terminal .shelf h1::after { content: "_"; color: var(--accent); animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+html.calm .shelf h1, html.calm .shelf h1::after { animation: none !important; }
+
 /* ---------- song list columns ---------- */
 html.no-num .row .num, html.no-art .row > .art, html.no-album .row .al, html.no-dur .row .dur { display: none; }
 html.no-upnext .upnext { display: none; }
@@ -533,6 +582,22 @@ input[type=color].sw::-webkit-color-swatch { border-radius: 50%; }
 .checks { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .checks label { display: inline-flex; gap: 7px; align-items: center; cursor: pointer; }
 .checks input { width: 17px; height: 17px; accent-color: var(--accent); margin: 0; }
+.sets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.setcard { display: block; text-align: left; border-radius: calc(10px * var(--r)); overflow: hidden; background: var(--night); box-shadow: inset 0 0 0 1px var(--line); }
+.setcard[aria-checked="true"] { box-shadow: 0 0 0 2px var(--accent); }
+.sc-pic { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; height: 70px; padding: 10px; background: var(--tn); }
+.sc-pic b { flex: 1 0 100%; color: var(--tt); font: 400 19px/1.05 var(--tf); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sc-pic i { width: 26px; height: 9px; border-radius: 5px; background: var(--tm); opacity: .55; }
+.sc-pic i:first-of-type { background: var(--ta); opacity: 1; }
+.sc-blurb { display: block; padding: 6px 10px 8px; font-size: 12.5px; color: var(--muted); }
+.pics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pics:empty { display: none; }
+.pic { position: relative; }
+.pic-use { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: calc(6px * var(--r)); background: var(--night) center / cover no-repeat; box-shadow: inset 0 0 0 1px var(--line); }
+.pic-use[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
+.pic-del { position: absolute; top: 3px; right: 3px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: rgba(0, 0, 0, .65); color: #fff; font-size: 13px; line-height: 20px; opacity: 0; }
+.pic:hover .pic-del, .pic-del:focus-visible, .pic-del.sure { opacity: 1; }
+.pic-del.sure { background: #B3261E; }
 .saved { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .saved li { display: flex; align-items: center; gap: 8px; background: var(--night); border-radius: calc(10px * var(--r)); padding: 6px 6px 6px 12px; }
 .saved li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -691,26 +756,34 @@ html.stage.idle .seek, html.stage.idle .controls, html.stage.idle .snext, html.s
    They live in this window's storage, which belongs to the program showing the page (Loudbox.exe,
    or Edge before it). The helper keeps a copy in Player\state.json, so they come along when that
    program changes, and a new window with empty storage starts from that copy. */
-const STATE_KEYS = ['musicPlayer.v1', 'musicPlayer.look', 'musicPlayer.videos'];
-if (!STATE_KEYS.some(k => localStorage.getItem(k) !== null)) {
-  try {
-    // synchronous on purpose: everything below reads the storage straight away
-    const x = new XMLHttpRequest();
-    x.open('GET', '/api/state', false);
-    x.setRequestHeader('x-music-player', '1');
-    x.send();
-    const saved = x.status === 200 ? JSON.parse(x.responseText).state : null;
-    if (saved) for (const k of STATE_KEYS) if (typeof saved[k] === 'string') localStorage.setItem(k, saved[k]);
-  } catch (e) {}
-}
-let stateSent = null;
+const STATE_KEYS = ['musicPlayer.v1', 'musicPlayer.look', 'musicPlayer.videos'], STAMP_KEY = 'musicPlayer.savedAt';
+// Each copy carries the time it last changed, so the newer one wins: an old window (Edge's
+// storage from before Loudbox.exe, say) takes the helper's newer copy instead of writing over it.
+const readState = () => { const s = {}; for (const k of STATE_KEYS) { const v = localStorage.getItem(k); if (v !== null) s[k] = v; } return s; };
+try {
+  // synchronous on purpose: everything below reads the storage straight away
+  const x = new XMLHttpRequest();
+  x.open('GET', '/api/state', false);
+  x.setRequestHeader('x-music-player', '1');
+  x.send();
+  const saved = x.status === 200 ? JSON.parse(x.responseText).state : null;
+  const mine = +localStorage.getItem(STAMP_KEY) || 0, theirs = saved && +saved.savedAt || 0;
+  if (saved && (!Object.keys(readState()).length || theirs > mine)) {
+    for (const k of STATE_KEYS) if (typeof saved[k] === 'string') localStorage.setItem(k, saved[k]);
+    localStorage.setItem(STAMP_KEY, String(theirs));
+  }
+} catch (e) {}
+let stateSent = null, stateSeen = JSON.stringify(readState());
 function backupState() {
-  const state = {};
-  for (const k of STATE_KEYS) { const v = localStorage.getItem(k); if (v !== null) state[k] = v; }
+  const state = readState();
+  if (!Object.keys(state).length) return;
+  const now = JSON.stringify(state);
+  if (now !== stateSeen) { stateSeen = now; localStorage.setItem(STAMP_KEY, String(Date.now())); }
+  state.savedAt = +localStorage.getItem(STAMP_KEY) || 0;
   const body = JSON.stringify({ state });
-  if (body === stateSent || !Object.keys(state).length) return;
+  if (body === stateSent) return;
   fetch('/api/state', { method: 'POST', headers: { 'content-type': 'application/json', 'x-music-player': '1' }, body })
-    .then(r => { if (r.ok) stateSent = body; }, () => {});
+    .then(r => { if (r.ok || r.status === 409) stateSent = body; }, () => {});
 }
 setTimeout(backupState, 3000);
 setInterval(backupState, 20000);
@@ -769,8 +842,18 @@ const HEAD_FONTS = {   // [name, font, tilted]
   script: ['Segoe Script', '"Segoe Script", "Lucida Handwriting", cursive', true],
   impact: ['Impact (loud)', 'Impact, "Arial Black", sans-serif', false],
   serif: ['Georgia (serif)', 'Georgia, Cambria, serif', false],
+  banner: ['Sitka (storybook)', '"Sitka Banner", "Sitka Heading", "Palatino Linotype", Georgia, serif', false],
+  boli: ['MV Boli (playful)', '"MV Boli", "Segoe Print", cursive', true],
+  heavy: ['Arial Black (heavy)', '"Arial Black", Impact, sans-serif', false],
+  typewriter: ['Consolas (typewriter)', 'Consolas, "Cascadia Mono", monospace', false],
   same: ['Same as the text', 'var(--sans)', false],
+  user: ['My own font file', '"Loudbox own font", "Ink Free", cursive', false],
 };
+/* how the playlist name and the playlist tabs are drawn; each set picks one */
+const TAB_STYLES = { pill: 'Plain', scroll: 'Treasure map', manga: 'Comic panel', neon: 'Neon sign', tape: 'Tape label', petal: 'Blossom', terminal: 'Terminal' };
+/* a faint pattern over the background, tinted with the accent color */
+const PATTERNS = { none: 'None', waves: 'Waves', dots: 'Halftone dots', grid: 'Grid', stars: 'Stars', petals: 'Petals', scan: 'Scan lines' };
+const PIC_URL = /^pictures\/[0-9a-f]{16}\.(jpg|png|webp)$/, FONT_URL = /^fonts\/[0-9a-f]{16}\.(woff2|woff|ttf|otf)$/;
 const LOOK_DEFAULTS = {
   theme: '2am', colors: {}, accentMode: 'cover', accent: '#86E3D6',
   bg: 'glow', bgImage: '', bgDim: 55, bgBlur: 40, radius: 100,
@@ -778,9 +861,11 @@ const LOOK_DEFAULTS = {
   density: 'normal', cols: { num: true, art: true, album: true, dur: true }, rowBtns: false, card: 150, title: '',
   zoom: 100, font: 'bahnschrift', headFont: 'marker', contrast: false, spacing: false, focusRing: false, motion: 'system',
   css: '', saved: [],
+  tabStyle: 'pill', pattern: 'none', bgRotate: 'off', userFont: '', set: '',
 };
 const LOOK_ENUMS = { accentMode: ['cover', 'fixed'], bg: ['glow', 'plain', 'cover', 'image'], panel: ['right', 'left', 'bottom'], disc: ['cd', 'vinyl', 'cover'],
-  vizColor: ['accent', 'rainbow'], density: ['compact', 'normal', 'roomy'], motion: ['system', 'reduce', 'full'] };
+  vizColor: ['accent', 'rainbow'], density: ['compact', 'normal', 'roomy'], motion: ['system', 'reduce', 'full'],
+  tabStyle: Object.keys(TAB_STYLES), pattern: Object.keys(PATTERNS), bgRotate: ['off', 'song', '10m', 'hour'] };
 const LOOK_RANGES = { bgDim: [0, 90], bgBlur: [0, 80], radius: [0, 200], panelW: [320, 560], card: [110, 260], zoom: [80, 175] };
 const isHexColor = c => /^#[0-9a-f]{6}$/i.test(c || '');
 // only known settings with sensible values get in, so an old or pasted look can't break the page
@@ -798,12 +883,15 @@ function cleanLook(o) {
   if (HEAD_FONTS[o.headFont]) L.headFont = o.headFont;
   if (typeof o.title === 'string') L.title = o.title.slice(0, 60);
   if (typeof o.css === 'string') L.css = o.css.slice(0, 20000);
-  if (typeof o.bgImage === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(o.bgImage)) L.bgImage = o.bgImage;
+  if (typeof o.bgImage === 'string' && (PIC_URL.test(o.bgImage) || /^data:image\/(jpeg|png|webp);base64,/.test(o.bgImage))) L.bgImage = o.bgImage;
+  if (typeof o.userFont === 'string' && FONT_URL.test(o.userFont)) L.userFont = o.userFont;
+  if (typeof o.set === 'string') L.set = o.set.slice(0, 40);
   if (Array.isArray(o.saved)) L.saved = o.saved.filter(s => s && typeof s.name === 'string' && s.look && typeof s.look === 'object')
     .slice(0, 30).map(s => ({ name: s.name.slice(0, 40), look: s.look }));
   return L;
 }
 let look;
+let pictures = [], picChanged = Date.now(), picsMoved = false;   // background pictures (see Customize)
 try { look = cleanLook(JSON.parse(localStorage.getItem(LOOK_KEY) || 'null')); } catch (e) { look = cleanLook(null); }
 function saveLookNow() {
   try { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); return true; }
@@ -841,6 +929,11 @@ function applyLook() {
   st.setProperty('--bg-dim', L.bgDim + '%');
   st.setProperty('--bg-blur', L.bgBlur + 'px');
   if (L.bg === 'image' && L.bgImage) st.setProperty('--user-pic', `url("${L.bgImage}")`); else st.removeProperty('--user-pic');
+  // your own font file, for the big titles
+  let ff = document.getElementById('ownFont');
+  const ffCss = L.userFont ? `@font-face { font-family: "Loudbox own font"; src: url("${L.userFont}"); font-display: swap; }` : '';
+  if (!ff) { ff = document.createElement('style'); ff.id = 'ownFont'; document.head.appendChild(ff); }
+  if (ff.textContent !== ffCss) ff.textContent = ffCss;
   st.setProperty('--row-cols', [k.num && '34px', k.art && 'var(--art)', 'minmax(0, 1.6fr)', k.album && 'minmax(0, 1fr)', '30px', '30px', k.dur && '46px'].filter(Boolean).join(' '));
   st.setProperty('--row-cols-n', [k.art && 'var(--art)', 'minmax(0, 1fr)', '30px', k.dur && '42px'].filter(Boolean).join(' '));
   st.zoom = L.zoom === 100 ? '' : String(L.zoom / 100);
@@ -855,6 +948,8 @@ function applyLook() {
     calm: L.motion === 'reduce' || (L.motion === 'system' && calmMQ.matches),
   };
   for (const n in on) root.classList.toggle(n, !!on[n]);
+  for (const s in TAB_STYLES) root.classList.toggle('tabs-' + s, L.tabStyle === s && s !== 'pill');
+  for (const p in PATTERNS) root.classList.toggle('pat-' + p, L.pattern === p && p !== 'none');
   let css = document.getElementById('userCss');   // your own CSS goes last, so it wins
   if (!css) { css = document.createElement('style'); css.id = 'userCss'; document.head.appendChild(css); }
   if (css.textContent !== L.css) css.textContent = L.css;
@@ -1071,14 +1166,17 @@ applyLook();
     <div class="lk-title"><h2 id="lookTitle">Customize</h2><button id="lookClose" class="iconbtn" type="button" title="Close (Esc)" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
     <p id="lkStatus" class="lk-note" role="status" aria-live="polite">Changes show right away and are saved.</p>
     <div class="lk-tabs" role="tablist" aria-label="Customize">
+      <button type="button" role="tab" data-tab="sets">Sets</button>
       <button type="button" role="tab" data-tab="theme">Colors</button>
       <button type="button" role="tab" data-tab="layout">Layout</button>
       <button type="button" role="tab" data-tab="text">Text &amp; access</button>
-      <button type="button" role="tab" data-tab="saved">Saved</button>
+      <button type="button" role="tab" data-tab="saved">More</button>
     </div>
   </div>
   <div id="lookBody" class="lk-body" role="tabpanel" aria-labelledby="lookTitle"></div>
-  <input type="file" id="lkFile" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" hidden>
+  <input type="file" id="lkFile" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" multiple hidden>
+  <input type="file" id="lkFontFile" accept=".ttf,.otf,.woff,.woff2" hidden>
+  <input type="file" id="lkSetFile" accept=".loudboxset,.json" hidden>
 </dialog>
 
 <dialog id="editDlg" aria-labelledby="editTitle">
@@ -1177,7 +1275,15 @@ if (!['off', 'on', 'auto'].includes(store.night)) store.night = 'off';
 if (!['', 'crusher-anc-2'].includes(store.hp)) store.hp = '';
 store.boost = Math.max(100, Math.min(300, Math.round(+store.boost / 5) * 5 || 100));
 let saveTimer = 0;
-function saveNow() { clearTimeout(saveTimer); try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} }
+let saveWarned = false;
+function saveNow() {
+  clearTimeout(saveTimer);
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); saveWarned = false; }
+  catch (e) {
+    // storage full: say so once, instead of quietly losing likes and history
+    if (!saveWarned) { saveWarned = true; toast('Couldn’t save your likes and history: storage is full. Delete a few saved sets in Customize → Sets.'); }
+  }
+}
 function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); }
 
 const $ = id => document.getElementById(id);
@@ -1651,6 +1757,7 @@ function setCurrent(t) {
   session = { key: t.key, entry: null, pos: 0 };
   showNow(); markCurrent(); renderUpNext();
   store.last = { key: t.key, time: 0 }; save();
+  if (look.bgRotate === 'song' && Date.now() - picChanged > 2000) nextPicture();
   // find this song's silence now, and the next one's, so its crossfade lands right
   checkSong(t).then(() => { const n = upcoming(1)[0]; if (n) checkSong(tracks[n.i]); });
 }
@@ -1748,9 +1855,10 @@ async function checkSong(t) {
   checking.add(t.key);
   try {
     let r;
-    try { r = await fetch(t.src); } catch (e) { return; }   // the helper isn't answering: try again later
+    // a long mix would need gigabytes of memory to check, and could crash the page: it plays as it is
+    if (!(t.dur > 1200)) { try { r = await fetch(t.src); } catch (e) { return; } }   // the helper isn't answering: try again later
     try {
-      if (!r.ok) throw new Error('missing');
+      if (!r || !r.ok) throw new Error('missing or too long');
       decoder = decoder || new OfflineAudioContext(1, 1, 22050);
       store.cuts[t.key] = findCuts(await decoder.decodeAudioData(await r.arrayBuffer()));
     } catch (e) { store.cuts[t.key] = [0, 0]; }   // couldn't read it: play it as it is
@@ -1762,10 +1870,12 @@ async function checkSong(t) {
 }
 // every song gets checked in the background, one at a time, while the player is open
 function scanStep() {
+  if (scanTimer === -1) return;   // already checking one (turning Skip silence off and on doesn't start a second scan)
   scanTimer = 0;
   if (!GRAPH || !store.trim || helperUp === false) { scanTimer = setTimeout(scanStep, 15000); return; }
   const t = tracks.find(x => !store.cuts[x.key] && !checking.has(x.key));
   if (!t) { if (cutsUnsaved) { cutsUnsaved = 0; save(); } trimNote(); return; }
+  scanTimer = -1;
   checkSong(t).finally(() => { trimNote(); scanTimer = setTimeout(scanStep, document.hidden ? 3000 : 1200); });
 }
 function trimNote() {
@@ -2303,7 +2413,8 @@ function openVideo(k, list) {
   vid.volume = vstore.vol; vid.muted = vstore.muted;
   ensureVideoAudio(); applyVideoSound(true);   // each folder has its own boost
   const p = vstore.pos[v.id], at = p && p[0] > 5 && vProgress(v) < .95 ? p[0] : 0;
-  if (at) vid.addEventListener('loadedmetadata', () => { vid.currentTime = at; }, { once: true });
+  // only for this video: if another one is picked before this loads, it doesn't jump to this spot
+  if (at) { const src = vid.src; vid.addEventListener('loadedmetadata', () => { if (vid.src === src) vid.currentTime = at; }, { once: true }); }
   $('vTitle').textContent = videoTitle(v);
   $('vSub').textContent = [videoNote(v, true), v.h ? `${v.h}p` : '', at ? `continuing from ${fmt(at)}` : ''].filter(Boolean).join(', ');
   const idx = list.indexOf(k);
@@ -2755,6 +2866,7 @@ function setHelper(up) {
   if (helperUp === up) return;
   helperUp = up;
   $('notice').hidden = up;
+  if (up) movePicturesOut();
 }
 const helperAnswers = () => fetch('/api/ping', { headers: { 'x-music-player': '1' }, cache: 'no-store', signal: AbortSignal.timeout(4000) })
   .then(r => r.ok, () => false);
@@ -3015,7 +3127,100 @@ $('presets').addEventListener('click', e => {
 // The look itself (themes, cleanLook, applyLook) is in the <head>, so it's applied before anything is drawn.
 const ACCENTS = ['#86E3D6', '#7FD1FF', '#8FB8FF', '#B79CFF', '#FF8FC7', '#FF5FD2', '#FF7A6B', '#FFB38A', '#FFD83D', '#9EE09A'];
 const COLOR_LABELS = [['night', 'Background'], ['deep', 'Now playing panel'], ['raise', 'Buttons and boxes'], ['line', 'Lines'], ['text', 'Text'], ['muted', 'Softer text'], ['dim', 'Faint text']];
-let lookTab = 'theme', lookSaveTimer = 0, cssTimer = 0, sayTimer = 0;
+/* Sets: colors, fonts, a pattern and a tab style that go together. Your layout and text size stay. */
+const SETS = {
+  classic: { name: 'Classic', blurb: 'Loudbox as it started', look: { theme: '2am', colors: {}, accentMode: 'cover', accent: '#86E3D6', font: 'bahnschrift', headFont: 'marker', tabStyle: 'pill', pattern: 'none', bg: 'glow' } },
+  voyage: { name: 'Grand Voyage', blurb: 'Pirate seas, treasure-map tabs', look: { theme: 'ocean', accentMode: 'fixed', accent: '#E3B341', font: 'bahnschrift', headFont: 'banner', tabStyle: 'scroll', pattern: 'waves', bg: 'glow',
+    colors: { night: '#0E1A2B', deep: '#0A1320', raise: '#17283F', raise2: '#1E3350', line: '#2A4262', text: '#F4E9D2', muted: '#C9B994', dim: '#8F8466' } } },
+  comic: { name: 'Comic Panel', blurb: 'Bold outlines, halftone dots', look: { theme: 'paper', accentMode: 'fixed', accent: '#E63B2E', font: 'bahnschrift', headFont: 'heavy', tabStyle: 'manga', pattern: 'dots', bg: 'plain',
+    colors: { night: '#F6F1E7', deep: '#ECE4D4', raise: '#E4DACA', raise2: '#D9CDB9', line: '#1A1A1A', text: '#141414', muted: '#3E3A33', dim: '#6B655A' } } },
+  arcade: { name: 'Neon Arcade', blurb: 'Glowing signs on a night grid', look: { theme: 'neon', accentMode: 'fixed', accent: '#FF5FD2', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'grid', bg: 'glow', colors: {} } },
+  cafe: { name: 'Lo-fi Café', blurb: 'Warm, crooked tape labels', look: { theme: 'sunset', accentMode: 'fixed', accent: '#F2A65A', font: 'segoe', headFont: 'marker', tabStyle: 'tape', pattern: 'stars', bg: 'glow',
+    colors: { night: '#2A211C', deep: '#221A16', raise: '#3A2E27', raise2: '#463830', line: '#4E3F35', text: '#F6EBDD', muted: '#CDB8A2', dim: '#9C8774' } } },
+  sakura: { name: 'Sakura Night', blurb: 'Soft pinks and falling petals', look: { theme: 'sunset', accentMode: 'fixed', accent: '#FF9EC4', font: 'segoe', headFont: 'script', tabStyle: 'petal', pattern: 'petals', bg: 'glow',
+    colors: { night: '#1E1426', deep: '#170F1E', raise: '#2C1D37', raise2: '#382545', line: '#452D55', text: '#FFF0F6', muted: '#E2B9CF', dim: '#A9839A' } } },
+  terminal: { name: 'Terminal', blurb: 'Green on black, blinking cursor', look: { theme: 'midnight', accentMode: 'fixed', accent: '#3DFF6E', font: 'mono', headFont: 'typewriter', tabStyle: 'terminal', pattern: 'scan', bg: 'plain',
+    colors: { night: '#050A06', deep: '#020503', raise: '#0D1A10', raise2: '#132617', line: '#1E3A24', text: '#C8FFD0', muted: '#7FD08E', dim: '#4F8A5B' } } },
+};
+let lookTab = 'sets', lookSaveTimer = 0, cssTimer = 0, sayTimer = 0;
+/* pictures and fonts you add are kept by the helper in Player\pictures and Player\fonts */
+function loadPictures() {
+  if (!GRAPH) return Promise.resolve();
+  return api('assets').then(r => { pictures = r.pictures || []; }, () => {});
+}
+const fileB64 = blob => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = no; fr.readAsDataURL(blob); });
+async function uploadAsset(kind, blob, ext) {
+  const r = await api('assets', { kind, ext, data: await fileB64(blob) });
+  if (!r.ok) throw new Error(r.message || 'That file couldn’t be saved.');
+  return r.url;
+}
+// a big picture is made 2560 pixels wide at most, which still looks sharp on a 4K screen
+async function shrinkPicture(file) {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 2560 / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(bmp.width * scale)); cv.height = Math.max(1, Math.round(bmp.height * scale));
+  cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+  return cv;
+}
+function nextPicture() {
+  const list = pictures.filter(p => p !== look.bgImage);
+  if (!list.length || look.bg !== 'image') return;
+  look.bgImage = list[Math.floor(Math.random() * list.length)]; picChanged = Date.now();
+  applyLook(); saveLook();
+  if ($('lookDlg').open && lookTab === 'theme') renderLook(true);
+}
+setInterval(() => {
+  const every = { '10m': 600e3, hour: 3600e3 }[look.bgRotate];
+  if (every && Date.now() - picChanged >= every) nextPicture();
+}, 30e3);
+// pictures from before they were kept on disk lived inside the settings; move them out once
+async function movePicturesOut() {
+  if (picsMoved || !GRAPH) return; picsMoved = true;
+  const move = async src => {
+    if (!/^data:image\//.test(src || '')) return src;
+    try { const b = await (await fetch(src)).blob(); return await uploadAsset('picture', b, b.type === 'image/png' ? 'png' : b.type === 'image/webp' ? 'webp' : 'jpg'); } catch (e) { return src; }
+  };
+  let changed = false;
+  const now = await move(look.bgImage); if (now !== look.bgImage) { look.bgImage = now; changed = true; }
+  for (const s of look.saved) { const n = await move(s.look.bgImage); if (n !== s.look.bgImage) { s.look.bgImage = n; changed = true; } }
+  if (changed) { applyLook(); saveLookNow(); }
+  await loadPictures();
+}
+// a set as a file: its settings plus its picture and font, so a friend gets the whole thing
+async function setFile(name, o) {
+  const files = {};
+  for (const u of [o.bgImage, o.userFont]) {
+    if (u && (PIC_URL.test(u) || FONT_URL.test(u))) { try { files[u] = await fileB64(await (await fetch(u)).blob()); } catch (e) { /* missing file: the set still works */ } }
+  }
+  const l = JSON.parse(JSON.stringify(o)); delete l.saved; delete l.css;
+  if (/^data:/.test(l.bgImage)) delete l.bgImage;
+  const blob = new Blob([JSON.stringify({ loudboxSet: 1, name, look: l, files })], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `${name.replace(/[\\/:*?"<>|]+/g, '').trim() || 'Loudbox set'}.loudboxset`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10e3);
+}
+async function openSetFile(file) {
+  if (!file) return;
+  try {
+    const d = JSON.parse(await file.text());
+    if (!d || d.loudboxSet !== 1 || !d.look || typeof d.look !== 'object') throw new Error('not a set');
+    const l = d.look, map = {};
+    for (const [u, b64] of Object.entries(d.files || {})) {
+      if (!(PIC_URL.test(u) || FONT_URL.test(u)) || typeof b64 !== 'string' || !GRAPH) continue;
+      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+      map[u] = await uploadAsset(u.startsWith('fonts/') ? 'font' : 'picture', new Blob([bytes]), u.split('.').pop());
+    }
+    if (map[l.bgImage]) l.bgImage = map[l.bgImage]; else if (l.bgImage) { delete l.bgImage; if (l.bg === 'image') l.bg = 'glow'; }
+    if (map[l.userFont]) l.userFont = map[l.userFont]; else { delete l.userFont; if (l.headFont === 'user') l.headFont = 'marker'; }
+    let name = String(d.name || 'Shared set').slice(0, 40), n = 2;
+    while (look.saved.some(s => s.name.toLowerCase() === name.toLowerCase())) name = `${String(d.name || 'Shared set').slice(0, 36)} ${n++}`;
+    const clean = cleanLook(l); delete clean.saved;
+    look.saved.push({ name, look: clean });
+    await loadPictures();
+    useLook(clean, `Added and using “${name}”.`);
+  } catch (e) { lkSay(e.message && e.message !== 'not a set' ? e.message : 'That isn’t a Loudbox set file.'); }
+}
 function saveLook() { clearTimeout(lookSaveTimer); lookSaveTimer = setTimeout(saveLookNow, 250); }
 function lkSay(msg) {
   const el = $('lkStatus'); el.textContent = msg;
@@ -3042,7 +3247,36 @@ function lkSelect(k, label, opts) {
   return `<div class="lk-row"><label class="lk-lbl" for="lk-${k}">${label}</label><select id="lk-${k}" class="field" data-k="${k}">`
     + Object.entries(opts).map(([v, o]) => `<option value="${v}"${look[k] === v ? ' selected' : ''}>${esc(o[0])}</option>`).join('') + '</select></div>';
 }
+function setCardHTML(id, s) {
+  const c = Object.assign({}, THEMES[s.look.theme].c, s.look.colors), acc = s.look.accentMode === 'fixed' ? s.look.accent : THEMES[s.look.theme].accent;
+  return `<button type="button" class="setcard" role="radio" data-set="${id}" aria-checked="${look.set === id}" style="--tn:${c.night};--tt:${c.text};--tm:${c.muted};--ta:${acc};--tf:${HEAD_FONTS[s.look.headFont][1].replace(/"/g, '&quot;')}">`
+    + `<span class="sc-pic" aria-hidden="true"><b>${esc(s.name)}</b><i></i><i></i><i></i></span><span class="sc-blurb">${esc(s.blurb)}</span></button>`;
+}
+const picThumbs = () => {
+  const list = pictures.slice();
+  if (look.bgImage && !list.includes(look.bgImage)) list.unshift(look.bgImage);
+  return list.map(p => `<span class="pic"><button type="button" class="pic-use" data-pic="${esc(p)}" aria-pressed="${look.bgImage === p}" style="background-image:url('${esc(p)}')" aria-label="Use this picture"></button>`
+    + (PIC_URL.test(p) ? `<button type="button" class="pic-del" data-act="delPic" data-pic="${esc(p)}" aria-label="Delete this picture" title="Delete">×</button>` : '') + '</span>').join('');
+};
 function lookTabHTML() {
+  if (lookTab === 'sets') {
+    return `<p class="lk-note" style="margin-top:14px">A set changes the colors, fonts, background pattern and how playlist names look, all at once. Your layout and text size stay.${look.bg === 'image' ? ' Your own background picture stays too.' : ''}</p>
+      <div class="sets" role="radiogroup" aria-label="Sets">${Object.entries(SETS).map(([id, s]) => setCardHTML(id, s)).join('')}</div>
+      <h3>Fine-tune this set</h3>
+      ${lkSelect('tabStyle', 'Playlist names and tabs', Object.fromEntries(Object.entries(TAB_STYLES).map(([k, v]) => [k, [v]])))}
+      ${lkSelect('pattern', 'Background pattern', Object.fromEntries(Object.entries(PATTERNS).map(([k, v]) => [k, [v]])))}
+      ${lkSelect('headFont', 'Font for big titles', HEAD_FONTS)}
+      <div class="lk-row" data-if="headFont=user"><div class="lk-inline"><button type="button" class="pill" data-act="pickFont">Choose a font file…</button>
+        <span class="lk-note">${look.userFont ? 'Your font is set.' : 'A .ttf, .otf or .woff file.'}</span></div></div>
+      <p class="lk-note">Background pictures are in Colors, under Background.</p>
+      <h3>My sets</h3>
+      ${look.saved.length ? `<ul class="saved">${look.saved.map((s, i) => `<li><span>${esc(s.name)}</span><button type="button" class="pill" data-act="useSaved" data-i="${i}">Use</button><button type="button" class="pill" data-act="exportSet" data-i="${i}" title="Save it as a file to send to a friend">Share</button><button type="button" class="pill" data-act="delSaved" data-i="${i}" aria-label="Delete ${esc(s.name)}">Delete</button></li>`).join('')}</ul>`
+        : '<p class="lk-note">Make it your own (a picture, a font, colors), then save it here to switch back in one click.</p>'}
+      <div class="lk-inline" style="margin-top:10px"><input id="lkName" class="field" type="text" maxlength="40" placeholder="Name this look, like “Late night”" autocomplete="off" aria-label="Name for this set"><button type="button" class="pill accent" data-act="saveLook">Save</button></div>
+      <h3>Sets from friends</h3>
+      <p class="lk-note">Share turns a set into a file with its picture and font inside. Send it to a friend, and they add it here.</p>
+      <div class="dlgbtns" style="justify-content:flex-start"><button type="button" class="pill" data-act="openSet">Add a set from a file…</button></div>`;
+  }
   if (lookTab === 'theme') {
     const c = themeColors();
     return `<h3>Theme</h3><div class="themes" role="radiogroup" aria-label="Theme">${Object.entries(THEMES).map(([id, t]) =>
@@ -3055,8 +3289,10 @@ function lookTabHTML() {
         <input type="color" class="sw" data-k="accent" value="${look.accent}" aria-label="Pick any color" title="Pick any color"></div></div>
       <h3>Background</h3>
       ${lkSeg('bg', '', [['glow', 'Glow'], ['plain', 'Plain'], ['cover', 'Song cover'], ['image', 'My picture']])}
-      <div class="lk-row" data-if="bg=image"><div class="lk-inline"><button type="button" class="pill" data-act="pickImage">Choose a picture…</button>
-        <span class="lk-note">${look.bgImage ? 'Your picture is set.' : 'No picture chosen yet.'}</span></div></div>
+      <div class="lk-row" data-if="bg=image"><div class="pics">${picThumbs()}</div>
+        <div class="lk-inline" style="margin-top:8px"><button type="button" class="pill" data-act="pickImage">Add pictures…</button>
+        <span class="lk-note">${pictures.length || look.bgImage ? 'Click one to use it.' : 'No picture chosen yet.'}</span></div></div>
+      ${lkSeg('bgRotate', 'Change the picture', [['off', 'Never'], ['song', 'Each song'], ['10m', 'Every 10 min'], ['hour', 'Every hour']], 'bg=image')}
       ${lkSlider('bgDim', 'Darken it', 0, 90, 5, 'bg=cover,image')}
       ${lkSlider('bgBlur', 'Blur', 0, 80, 5, 'bg=cover,image')}
       <h3>Fine-tune colors</h3>
@@ -3098,12 +3334,8 @@ function lookTabHTML() {
       ${lkSeg('motion', 'Motion', [['system', 'Like Windows'], ['reduce', 'Less'], ['full', 'All']])}
       <p class="lk-note">Less motion stops the spinning disc and other animations.</p>`;
   }
-  return `<h3>Save this look</h3>
-    <div class="lk-inline"><input id="lkName" class="field" type="text" maxlength="40" placeholder="Name it, like “Late night”" autocomplete="off" aria-label="Name for this look"><button type="button" class="pill accent" data-act="saveLook">Save</button></div>
-    <h3>Your looks</h3>
-    ${look.saved.length ? `<ul class="saved">${look.saved.map((s, i) => `<li><span>${esc(s.name)}</span><button type="button" class="pill" data-act="useSaved" data-i="${i}">Use</button><button type="button" class="pill" data-act="delSaved" data-i="${i}" aria-label="Delete ${esc(s.name)}">Delete</button></li>`).join('')}</ul>`
-      : '<p class="lk-note">Looks you save show up here, so you can switch between them in one click.</p>'}
-    <h3>Share a look</h3>
+  return `<p class="lk-note" style="margin-top:14px">Saved looks are now in Sets, under My sets.</p>
+    <h3>Share a look as a code</h3>
     <button type="button" class="pill" data-act="copyCode">Copy look code</button>
     <div class="lk-row"><label class="lk-lbl" for="lkCode">Paste a look code</label><textarea id="lkCode" class="field" spellcheck="false" style="min-height:64px" placeholder="A code someone gave you"></textarea>
       <div class="dlgbtns" style="margin-top:8px"><button type="button" class="pill" data-act="useCode">Use this code</button></div></div>
@@ -3133,6 +3365,7 @@ function openLook() {
   $('lookDlg').classList.toggle('left', look.panel !== 'left' && !document.documentElement.classList.contains('npbar'));
   renderLook();
   $('lookDlg').showModal();
+  loadPictures().then(() => { if ($('lookDlg').open && lookTab === 'theme') renderLook(true); });
   const tab = document.querySelector('.lk-tabs [aria-selected="true"]'); if (tab) tab.focus();
 }
 function lookSet(mutate, rerender) {
@@ -3145,21 +3378,36 @@ function useLook(o, msg) {
   look = cleanLook(Object.assign({}, o, keep));
   applyLook(); saveLookNow(); renderLook(true); lkSay(msg);
 }
-async function pickImage(file) {
-  if (!file) return;
-  try {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-    const cv = document.createElement('canvas');
-    cv.width = Math.max(1, Math.round(bmp.width * scale)); cv.height = Math.max(1, Math.round(bmp.height * scale));
-    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
-    const before = look.bgImage;
-    look.bgImage = cv.toDataURL('image/jpeg', .82); look.bg = 'image';
-    if (!saveLookNow()) { look.bgImage = before; return; }
-    applyLook(); renderLook(true); lkSay('Your picture is the background now.');
-  } catch (e) { lkSay('Couldn’t open that picture. Try a JPG or PNG.'); }
+async function pickImage(files) {
+  files = [...(files || [])]; if (!files.length) return;
+  let last = '', bad = 0;
+  lkSay(files.length > 1 ? `Adding ${files.length} pictures…` : 'Adding the picture…');
+  for (const file of files) {
+    try {
+      const cv = await shrinkPicture(file);
+      if (GRAPH) last = await uploadAsset('picture', await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .9)), 'jpg');
+      else last = cv.toDataURL('image/jpeg', .82);   // opened as a file: no helper to keep it on disk
+    } catch (e) { bad++; }
+  }
+  if (!last) { lkSay('Couldn’t open that picture. Try a JPG or PNG.'); return; }
+  const before = look.bgImage;
+  look.bgImage = last; look.bg = 'image'; picChanged = Date.now();
+  if (!saveLookNow()) { look.bgImage = before; return; }
+  await loadPictures();
+  applyLook(); renderLook(true);
+  lkSay((files.length - bad > 1 ? `Added ${files.length - bad} pictures.` : 'Your picture is the background now.') + (bad ? ` ${bad} couldn’t be opened.` : ''));
 }
-const lookCode = () => { const o = JSON.parse(JSON.stringify(look)); delete o.saved; delete o.bgImage; return btoa(unescape(encodeURIComponent(JSON.stringify(o)))); };
+async function pickFont(file) {
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  try {
+    if (!GRAPH) throw new Error('Fonts need Loudbox opened from its shortcut.');
+    const url = await uploadAsset('font', file, ext);
+    lookSet(() => { look.userFont = url; look.headFont = 'user'; }, true);
+    lkSay('Your font is on the big titles now.');
+  } catch (e) { lkSay(e.message || 'Couldn’t use that font.'); }
+}
+const lookCode = () => { const o = JSON.parse(JSON.stringify(look)); delete o.saved; delete o.bgImage; delete o.userFont; return btoa(unescape(encodeURIComponent(JSON.stringify(o)))); };
 
 $('lookBtn').addEventListener('click', openLook);
 $('lookClose').addEventListener('click', () => $('lookDlg').close());
@@ -3191,10 +3439,27 @@ $('lookBody').addEventListener('change', e => {
   if (el.dataset.col) lookSet(() => { look.cols[el.dataset.col] = el.checked; });
   else if (el.type === 'range' && el.dataset.k === 'zoom') lookSet(() => { look.zoom = +el.value; });
   else if (el.type === 'checkbox' && el.dataset.k) lookSet(() => { look[el.dataset.k] = el.checked; });
-  else if (el.tagName === 'SELECT' && el.dataset.k) lookSet(() => { look[el.dataset.k] = el.value; });
+  else if (el.tagName === 'SELECT' && el.dataset.k) {
+    lookSet(() => { look[el.dataset.k] = el.value; });
+    if (el.dataset.k === 'headFont' && el.value === 'user' && !look.userFont) $('lkFontFile').click();
+  }
 });
 $('lookBody').addEventListener('click', e => {
   const t = e.target;
+  const sc = t.closest('[data-set]');
+  if (sc) {
+    const id = sc.dataset.set, s = SETS[id];
+    lookSet(() => {
+      const keepPic = look.bg === 'image' && look.bgImage;
+      Object.assign(look, JSON.parse(JSON.stringify(s.look)), { set: id });
+      if (keepPic) look.bg = 'image';
+    }, true);
+    lkSay(`${s.name}.`);
+    const again = $('lookBody').querySelector(`[data-set="${id}"]`); if (again) again.focus();
+    return;
+  }
+  const pu = t.closest('.pic-use');
+  if (pu) { lookSet(() => { look.bgImage = pu.dataset.pic; look.bg = 'image'; }, true); picChanged = Date.now(); return; }
   const th = t.closest('[data-theme]');
   if (th) {
     const p = THEMES[th.dataset.theme];
@@ -3221,6 +3486,19 @@ $('lookBody').addEventListener('click', e => {
   const i = +btn.dataset.i;
   switch (btn.dataset.act) {
     case 'pickImage': $('lkFile').click(); break;
+    case 'pickFont': $('lkFontFile').click(); break;
+    case 'openSet': $('lkSetFile').click(); break;
+    case 'exportSet': if (look.saved[i]) setFile(look.saved[i].name, look.saved[i].look).then(() => lkSay(`“${look.saved[i].name}” is in your Downloads. Send that file to a friend.`), () => lkSay('Couldn’t make the file.')); break;
+    case 'delPic': {
+      // a second click deletes Loudbox's copy; the picture you added it from stays where it was
+      if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.textContent = 'Sure?'; btn.classList.add('sure'); setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.textContent = '×'; btn.classList.remove('sure'); } }, 3000); break; }
+      const p = btn.dataset.pic;
+      api('assets/delete', { url: p }).then(loadPictures).then(() => {
+        if (look.bgImage === p) { look.bgImage = pictures[0] || ''; if (!look.bgImage) look.bg = 'glow'; applyLook(); saveLookNow(); }
+        renderLook(true); lkSay('Deleted that picture.');
+      });
+      break;
+    }
     case 'resetColors': lookSet(() => { look.colors = {}; }, true); lkSay('Colors are back to the theme’s.'); break;
     case 'saveLook': {
       const name = $('lkName').value.trim() || `Look ${look.saved.length + 1}`;
@@ -3254,7 +3532,9 @@ $('lookBody').addEventListener('click', e => {
       break;
   }
 });
-$('lkFile').addEventListener('change', e => { pickImage(e.target.files[0]); e.target.value = ''; });
+$('lkFile').addEventListener('change', e => { pickImage(e.target.files).finally(() => { e.target.value = ''; }); });
+$('lkFontFile').addEventListener('change', e => { pickFont(e.target.files[0]).finally(() => { e.target.value = ''; }); });
+$('lkSetFile').addEventListener('change', e => { openSetFile(e.target.files[0]).finally(() => { e.target.value = ''; }); });
 
 /* ================= edit song info ================= */
 // Fixes are kept by the song's id, so they come back after every library update.
@@ -3784,6 +4064,7 @@ decks.forEach(d => {
   const el = d.el, mine = () => el === act();
   el.addEventListener('play', () => {
     if (!mine()) return;
+    if (!vid.paused) vid.pause();   // music and a video never play at once (the mini player can start music)
     document.body.classList.add('playing');
     $('playIcon').setAttribute('href', '#i-pause'); $('playBtn').setAttribute('aria-label', 'Pause'); $('playBtn').title = 'Pause (Space)';
     updatePosition(); kickViz(); syncMiniPlay(); if (onStage()) stageWake(); syncVolKeys();
@@ -3832,8 +4113,11 @@ decks.forEach(d => {
         : 'Several songs in a row wouldn’t play. Double-click Update library in the Player folder to rescan your music.');
       el.pause(); return;
     }
-    toast(`Couldn’t play “${current.title}”. The file may have been moved or deleted. Skipping it.`);
-    next(true);
+    // a missing song that wasn't playing (the last one, restored at launch) moves on without starting music
+    const wasPlaying = !el.paused || el.autoplay;
+    toast(`Couldn’t play “${current.title}”. The file may have been moved or deleted. ${wasPlaying ? 'Skipping it.' : 'Moved on to the next one.'}`);
+    if (wasPlaying) next(true);
+    else { const n = upcoming(1)[0]; if (n) load(tracks[n.i], false); }
   });
 });
 
@@ -3910,7 +4194,8 @@ if (store.last) {
     const at = store.last.time || 0;
     base = (shown.length ? shown : scopeTracks().sort(byOrder).map(x => x.i)).slice();
     arrange(t.i); load(t, false);
-    act().addEventListener('loadedmetadata', () => { if (at > 1 && at < act().duration - 1) act().currentTime = at; }, { once: true });
+    const el = act(), src = el.src;
+    el.addEventListener('loadedmetadata', () => { if (el.src === src && at > 1 && at < el.duration - 1) el.currentTime = at; }, { once: true });
     const row = rowFor(t); if (row) row.scrollIntoView({ block: 'center' });
   }
 } else showNow();

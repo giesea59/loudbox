@@ -86,7 +86,7 @@ if (Test-Path $cacheFile) {
     } catch { Write-Host 'The library cache was unreadable, so every song will be rescanned.' -ForegroundColor DarkYellow }
 }
 
-$folders = Get-ChildItem $music -Directory | Where-Object {
+$folders = Get-ChildItem -LiteralPath $music -Directory | Where-Object {
     $_.FullName -ne $player -and -not ($_.Attributes -band [IO.FileAttributes]::Hidden)
 }
 $entries = New-Object System.Collections.Generic.List[object]
@@ -95,7 +95,7 @@ $probed = 0
 Write-Host ''
 Write-Host 'Reading song tags...' -ForegroundColor Cyan
 foreach ($folder in $folders) {
-    $files = Get-ChildItem $folder.FullName -File | Where-Object { $audioExt -contains $_.Extension.ToLower() } | Sort-Object Name
+    $files = Get-ChildItem -LiteralPath $folder.FullName -File | Where-Object { $audioExt -contains $_.Extension.ToLower() } | Sort-Object Name
     foreach ($f in $files) {
         $stamp = '{0}|{1}' -f $f.Length, $f.LastWriteTimeUtc.Ticks
         $meta = $cache[$f.FullName]
@@ -153,7 +153,7 @@ if ($need.Count -gt 0 -and -not $online) {
         Remove-Item $cfg
     }
     $done = 0
-    foreach ($raw in @(Get-ChildItem $rawDir -Filter *.jpg)) {
+    foreach ($raw in @(Get-ChildItem -LiteralPath $rawDir -Filter *.jpg)) {
         Save-Cover $raw.FullName $raw.BaseName
         Remove-Item $raw.FullName
         $done++

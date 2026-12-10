@@ -36,6 +36,9 @@ To remove it, delete `Music\Player` and the Loudbox shortcuts. Your songs aren't
 - **Controls:** media keys and headphone buttons, double-press a volume button to skip songs,
   a sleep timer, a mini player, full screen, and keyboard shortcuts (press `?` in the player).
 - **Customize:** themes, colors, fonts and layout.
+- **Sets:** looks that change the colors, fonts, background pattern and the style of playlist names in one click (Grand Voyage, Comic Panel, Neon Arcade, Lo-fi Café, Sakura Night, Terminal).
+- **Your own backgrounds and fonts:** add several pictures, have them change with each song or on a timer, and use any font file for the big titles.
+- **Share a set:** save your look, then share it as one `.loudboxset` file with its picture and font inside. Friends add it from Customize → Sets.
 
 Please only download music and videos you have the right to download.
 

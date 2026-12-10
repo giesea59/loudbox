@@ -36,6 +36,13 @@ Say "Installing Loudbox into $player" 'Cyan'
 New-Item -ItemType Directory -Force $player, $tools, $videos | Out-Null
 
 # ---------- 1. the player ----------
+# An update closes Loudbox and its helper first: a helper still running would keep serving the
+# old version, and its deno.exe couldn't be replaced while it runs.
+Get-Process Loudbox -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null; $_.WaitForExit(5000) | Out-Null }
+$serverJs = (Join-Path $player 'server.js').ToLower()
+Get-CimInstance Win32_Process -Filter "Name = 'deno.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -and $_.CommandLine.ToLower().Contains($serverJs) } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Say 'Copying the player...' 'Yellow'
 foreach ($f in 'index.html', 'server.js', 'build-library.ps1', 'volume-keys.ps1', 'app-identity.ps1', 'loudbox.ico', 'icon.png', 'Update library.bat') {
     Copy-Item -LiteralPath (Join-Path $src $f) -Destination $player -Force

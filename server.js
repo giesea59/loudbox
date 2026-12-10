@@ -38,6 +38,7 @@ const TYPES = {
   // .mov is nearly always MP4 inside; labelled as MP4, Edge plays it
   mp4: "video/mp4", m4v: "video/mp4", mov: "video/mp4", webm: "video/webm", mkv: "video/x-matroska",
   vtt: "text/vtt; charset=utf-8", srt: "text/plain; charset=utf-8",
+  woff2: "font/woff2", woff: "font/woff", ttf: "font/ttf", otf: "font/otf",
 };
 
 function exists(p) { try { Deno.statSync(p); return true; } catch { return false; } }
@@ -549,7 +550,8 @@ function scanVideos() {
       if (!c.vcodec && !c.acodec) continue; // not readable as a video
       const ext = extOf(rel), needs = needsFor(ext, c.vcodec, c.acodec);
       const base = rel.replace(/\.[^./]+$/, "");
-      if (needs && lower.has(`${base}.mp4`.toLowerCase())) continue; // already converted: show the MP4 only
+      // already converted: show the MP4 only (an .mp4 that needs converting is its own original, so it stays)
+      if (needs && ((ext !== "mp4" && lower.has(`${base}.mp4`.toLowerCase())) || lower.has(`${base} (converted).mp4`.toLowerCase()))) continue;
       const slash = rel.lastIndexOf("/"), folder = slash < 0 ? "" : rel.slice(0, slash), file = rel.slice(slash + 1);
       const stem = file.replace(/\.[^.]+$/, "");
       const sidecars = (subs[folder] || [])
@@ -617,6 +619,18 @@ function convert(rel) {
 }
 
 // ---------- API ----------
+const ASSET_EXTS = { pictures: ["jpg", "png", "webp"], fonts: ["woff2", "woff", "ttf", "otf"] };
+const ASSET_URL = /^(pictures\/[0-9a-f]{16}\.(jpg|png|webp)|fonts\/[0-9a-f]{16}\.(woff2|woff|ttf|otf))$/;
+function listAssets(kind) {
+  const out = [];
+  try {
+    for (const e of Deno.readDirSync(`${PLAYER_DIR}\\${kind}`)) {
+      const url = `${kind}/${e.name}`;
+      if (e.isFile && ASSET_URL.test(url)) out.push({ url, t: Deno.statSync(`${PLAYER_DIR}\\${kind}\\${e.name}`).mtime?.getTime() || 0 });
+    }
+  } catch { /* none yet */ }
+  return out.sort((a, b) => a.t - b.t).map((a) => a.url);
+}
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 }
@@ -640,6 +654,8 @@ async function api(req, path) {
     if (!state) return json({ ok: false }, 400);
     const text = JSON.stringify(state);
     if (text.length > 20_000_000) return json({ ok: false }, 413);
+    // an older copy (from a window that hasn't seen the newest changes) never replaces a newer one
+    try { if ((+JSON.parse(Deno.readTextFileSync(file)).savedAt || 0) > (+state.savedAt || 0)) return json({ ok: false, older: true }, 409); } catch { /* no copy yet */ }
     try { Deno.copyFileSync(file, `${PLAYER_DIR}\\state.previous.json`); } catch { /* first copy */ }
     Deno.writeTextFileSync(`${file}.tmp`, text);
     Deno.renameSync(`${file}.tmp`, file);
@@ -676,7 +692,31 @@ async function api(req, path) {
     return json({ folders: folders.sort((a, b) => a.localeCompare(b)) });
   }
   if (path === "/api/videos") return json({ ok: true, ...(await scanVideos()) });
+  if (path === "/api/assets" && req.method !== "POST") return json({ ok: true, pictures: listAssets("pictures"), fonts: listAssets("fonts") });
   if (req.method !== "POST") return json({ error: "not found" }, 404);
+
+  if (path === "/api/assets") {
+    // a background picture or a font for Customize, kept in Player\pictures or Player\fonts
+    const kind = body.kind === "font" ? "fonts" : "pictures";
+    const ext = String(body.ext || "").toLowerCase();
+    if (!ASSET_EXTS[kind].includes(ext)) return json({ ok: false, message: kind === "fonts" ? "Use a .ttf, .otf, .woff or .woff2 font file." : "Use a JPG, PNG or WebP picture." }, 400);
+    let bytes;
+    try { bytes = Uint8Array.from(atob(String(body.data || "")), (c) => c.charCodeAt(0)); } catch { return json({ ok: false, message: "That file couldn’t be read." }, 400); }
+    if (!bytes.length || bytes.length > 15_000_000) return json({ ok: false, message: "That file is too big (15 MB at most)." }, 413);
+    const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
+    const dir = `${PLAYER_DIR}\\${kind}`;
+    Deno.mkdirSync(dir, { recursive: true });
+    const name = `${hash}.${ext}`;
+    if (!exists(`${dir}\\${name}`)) Deno.writeFileSync(`${dir}\\${name}`, bytes);
+    return json({ ok: true, url: `${kind}/${name}` });
+  }
+  if (path === "/api/assets/delete") {
+    // only the copies Loudbox made itself; the original file stays wherever it came from
+    const url = String(body.url || "");
+    if (!ASSET_URL.test(url)) return json({ ok: false }, 400);
+    try { Deno.removeSync(`${PLAYER_DIR}\\${url.replace("/", "\\")}`); } catch { /* already gone */ }
+    return json({ ok: true });
+  }
 
   if (path === "/api/lookup") {
     const url = String(body.url || "").trim();
@@ -718,6 +758,9 @@ async function api(req, path) {
 async function handler(req) {
   // Refuse requests that arrive under another host name (DNS rebinding).
   if (req.headers.get("host") !== `${HOST}:${PORT}`) return new Response("Forbidden", { status: 403 });
+  // Refuse files asked for by other websites (a page could load library.js as a script and read it).
+  const site = req.headers.get("sec-fetch-site");
+  if (site === "cross-site" || site === "same-site") return new Response("Forbidden", { status: 403 });
   const path = new URL(req.url).pathname;
   lastPing = Date.now(); // songs and covers being loaded count as the player being open, too
   if (path.startsWith("/api/")) return await api(req, path);
