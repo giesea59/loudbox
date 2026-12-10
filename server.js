@@ -32,7 +32,7 @@ const args = new Set(Deno.args);
 const TYPES = {
   html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8",
   json: "application/json; charset=utf-8", txt: "text/plain; charset=utf-8", svg: "image/svg+xml",
-  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", ico: "image/x-icon",
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", ico: "image/x-icon",
   mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", opus: "audio/ogg", ogg: "audio/ogg",
   flac: "audio/flac", wav: "audio/wav",
   // .mov is nearly always MP4 inside; labelled as MP4, Edge plays it
@@ -619,8 +619,9 @@ function convert(rel) {
 }
 
 // ---------- API ----------
-const ASSET_EXTS = { pictures: ["jpg", "png", "webp"], fonts: ["woff2", "woff", "ttf", "otf"] };
-const ASSET_URL = /^(pictures\/[0-9a-f]{16}\.(jpg|png|webp)|fonts\/[0-9a-f]{16}\.(woff2|woff|ttf|otf))$/;
+// anims: Lottie animation files for the art layer; gif: animated stickers
+const ASSET_EXTS = { pictures: ["jpg", "png", "webp", "gif"], fonts: ["woff2", "woff", "ttf", "otf"], anims: ["json"] };
+const ASSET_URL = /^(pictures\/[0-9a-f]{16}\.(jpg|png|webp|gif)|fonts\/[0-9a-f]{16}\.(woff2|woff|ttf|otf)|anims\/[0-9a-f]{16}\.json)$/;
 function listAssets(kind) {
   const out = [];
   try {
@@ -630,6 +631,18 @@ function listAssets(kind) {
     }
   } catch { /* none yet */ }
   return out.sort((a, b) => a.t - b.t).map((a) => a.url);
+}
+// ---------- lyrics ----------
+// The sing-along view asks here first. A .lrc file with the song's name, next to the song, always wins;
+// otherwise the copy kept in Player\lyrics from an earlier online lookup. The lookup itself (LRCLIB) is done
+// by the page, because this helper only talks to this computer; the page sends the answer back to keep.
+const LYR_DIR = `${PLAYER_DIR}\\lyrics`;
+async function lyrFile(key) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(key || "")));
+  return `${LYR_DIR}\\${Array.from(new Uint8Array(h).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("")}.json`;
+}
+function songFile(f) {
+  try { const u = new URL(String(f || ""), `${ORIGIN}/Player/`); return u.origin === ORIGIN ? resolvePath(u.pathname) : null; } catch { return null; }
 }
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -693,22 +706,42 @@ async function api(req, path) {
   }
   if (path === "/api/videos") return json({ ok: true, ...(await scanVideos()) });
   if (path === "/api/assets" && req.method !== "POST") return json({ ok: true, pictures: listAssets("pictures"), fonts: listAssets("fonts") });
+  if (path === "/api/lyrics" && req.method !== "POST") {
+    const q = new URL(req.url).searchParams, file = songFile(q.get("f"));
+    let lrc = null, kept = null;
+    if (file && /\.[a-z0-9]{2,5}$/i.test(file)) { try { lrc = decode(Deno.readFileSync(file.replace(/\.[^.\\]+$/, ".lrc"))).slice(0, 300_000); } catch { /* no .lrc file */ } }
+    try { kept = JSON.parse(Deno.readTextFileSync(await lyrFile(q.get("key")))); } catch { /* not looked up yet */ }
+    return json({ ok: true, lrc, kept });
+  }
   if (req.method !== "POST") return json({ error: "not found" }, 404);
 
   if (path === "/api/assets") {
     // a background picture or a font for Customize, kept in Player\pictures or Player\fonts
-    const kind = body.kind === "font" ? "fonts" : "pictures";
+    const kind = body.kind === "font" ? "fonts" : body.kind === "anim" ? "anims" : "pictures";
     const ext = String(body.ext || "").toLowerCase();
-    if (!ASSET_EXTS[kind].includes(ext)) return json({ ok: false, message: kind === "fonts" ? "Use a .ttf, .otf, .woff or .woff2 font file." : "Use a JPG, PNG or WebP picture." }, 400);
+    if (!ASSET_EXTS[kind].includes(ext)) return json({ ok: false, message: kind === "fonts" ? "Use a .ttf, .otf, .woff or .woff2 font file." : kind === "anims" ? "Use a Lottie .json animation file." : "Use a JPG, PNG, WebP or GIF picture." }, 400);
     let bytes;
     try { bytes = Uint8Array.from(atob(String(body.data || "")), (c) => c.charCodeAt(0)); } catch { return json({ ok: false, message: "That file couldn’t be read." }, 400); }
     if (!bytes.length || bytes.length > 15_000_000) return json({ ok: false, message: "That file is too big (15 MB at most)." }, 413);
+    if (kind === "anims") {   // it is only ever played as an animation, but make sure that's what it is
+      try { const j = JSON.parse(new TextDecoder().decode(bytes)); if (!j || !Array.isArray(j.layers)) throw 0; } catch { return json({ ok: false, message: "That file isn’t a Lottie animation." }, 400); }
+    }
     const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
     const dir = `${PLAYER_DIR}\\${kind}`;
     Deno.mkdirSync(dir, { recursive: true });
     const name = `${hash}.${ext}`;
     if (!exists(`${dir}\\${name}`)) Deno.writeFileSync(`${dir}\\${name}`, bytes);
     return json({ ok: true, url: `${kind}/${name}` });
+  }
+  if (path === "/api/lyrics") {
+    // keeps (or, with no data, forgets) what the online lookup found for one song
+    const file = await lyrFile(body.key), d = body.data;
+    if (!body.key) return json({ ok: false }, 400);
+    if (!d) { try { Deno.removeSync(file); } catch { /* nothing kept */ } return json({ ok: true }); }
+    const keep = { at: Date.now(), found: !!d.found, instrumental: !!d.instrumental, synced: String(d.synced || "").slice(0, 300_000), plain: String(d.plain || "").slice(0, 300_000) };
+    Deno.mkdirSync(LYR_DIR, { recursive: true });
+    Deno.writeTextFileSync(file, JSON.stringify(keep));
+    return json({ ok: true });
   }
   if (path === "/api/assets/delete") {
     // only the copies Loudbox made itself; the original file stays wherever it came from

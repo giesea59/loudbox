@@ -15,6 +15,8 @@ New-Item -ItemType Directory -Force (Join-Path $root 'files') | Out-Null
 foreach ($f in 'index.html', 'server.js', 'build-library.ps1', 'volume-keys.ps1', 'app-identity.ps1', 'loudbox.ico', 'icon.png', 'Update library.bat') {
     Copy-Item -LiteralPath (Join-Path $player $f) -Destination (Join-Path $root 'files') -Force
 }
+# the MilkDrop visualizer (Butterchurn, MIT) for the Acid Trip set
+Copy-Item -LiteralPath (Join-Path $player 'vendor') -Destination (Join-Path $root 'files') -Recurse -Force
 foreach ($f in 'install.ps1', 'build-exe.ps1', 'Loudbox.cs', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll') {
     Copy-Item -LiteralPath (Join-Path $share $f) -Destination (Join-Path $root 'files') -Force
 }
