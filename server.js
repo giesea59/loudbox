@@ -5,23 +5,27 @@
 // after the last player window is closed.
 //
 //   deno run --allow-net=127.0.0.1:43117 --allow-read --allow-write=<Music folder>,<Videos folder> --allow-run --allow-env server.js [--open] [--stay]
+// Runs on Windows, macOS and Linux. Windows-only extras (volume-button skips, the taskbar identity) are skipped elsewhere.
 //   --open  open the player window (if the helper is already running, just open the window)
 //   --stay  don't close when the player window is closed (for testing)
 //   --videos=<folder>  the Videos folder, when it isn't next to the Music folder (the installer sets it)
 // MUSIC_PLAYER_PORT changes the port, for testing a second copy (allow-net must match).
 
+const WIN = Deno.build.os === "windows", MAC = Deno.build.os === "darwin";
+const SEP = WIN ? "\\" : "/", EXE = WIN ? ".exe" : "";
+const HOME = Deno.env.get(WIN ? "USERPROFILE" : "HOME") || "";
 const PORT = +(Deno.env.get("MUSIC_PLAYER_PORT") || 43117);
 const HOST = "127.0.0.1";
 const ORIGIN = `http://${HOST}:${PORT}`;
 const PLAYER_DIR = import.meta.dirname;
 const MUSIC_DIR = PLAYER_DIR.replace(/[\\/][^\\/]+$/, "");
 const VIDEOS_ARG = Deno.args.find((a) => a.startsWith("--videos="));
-const VIDEOS_DIR = VIDEOS_ARG ? VIDEOS_ARG.slice(9).replace(/[\\/]+$/, "") : MUSIC_DIR.replace(/[\\/][^\\/]+$/, "") + "\\Videos";
+const VIDEOS_DIR = VIDEOS_ARG ? VIDEOS_ARG.slice(9).replace(/[\\/]+$/, "") : MUSIC_DIR.replace(/[\\/][^\\/]+$/, "") + SEP + (MAC ? "Movies" : "Videos");
 const VIDEO_URL = "/_videos/";
 // yt-dlp, ffmpeg, ffprobe and deno: the player's own tools folder (made by the installer), else the
 // ytdlp-tools folder in Downloads, else whatever is on PATH.
-const TOOL_DIRS = [`${PLAYER_DIR}\\tools`, `${Deno.env.get("USERPROFILE") || ""}\\Downloads\\ytdlp-tools`];
-const TOOLKIT = TOOL_DIRS.find((d) => exists(`${d}\\yt-dlp.exe`)) || TOOL_DIRS[0];
+const TOOL_DIRS = [`${PLAYER_DIR}${SEP}tools`, `${HOME}${SEP}Downloads${SEP}ytdlp-tools`];
+const TOOLKIT = TOOL_DIRS.find((d) => exists(`${d}${SEP}yt-dlp${EXE}`)) || TOOL_DIRS[0];
 const EDGE_PATHS = [
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
@@ -43,19 +47,35 @@ const TYPES = {
 
 function exists(p) { try { Deno.statSync(p); return true; } catch { return false; } }
 function tool(name) {
-  const p = `${TOOLKIT}\\${name}`;
+  name = name.replace(/\.exe$/, "") + EXE;   // callers name the Windows file; elsewhere it has no .exe
+  const p = `${TOOLKIT}${SEP}${name}`;
   return exists(p) ? p : name; // fall back to PATH
 }
 
 // Returns once Edge's launcher has handed the window over (at most 8 s). A copy of the helper that
 // only opens a window and then exits must wait for this: exiting right away under the headless
 // console took the half-started launcher down with it, so the shortcut opened nothing.
+const MAC_BROWSERS = ["Google Chrome", "Microsoft Edge", "Brave Browser", "Chromium", "Vivaldi"]
+  .flatMap((n) => [`/Applications/${n}.app/Contents/MacOS/${n}`, `${HOME}/Applications/${n}.app/Contents/MacOS/${n}`]);
+const LINUX_BROWSERS = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable", "brave-browser", "vivaldi"];
+function onPath(name) {
+  for (const dir of (Deno.env.get("PATH") || "").split(":")) if (dir && exists(`${dir}/${name}`)) return `${dir}/${name}`;
+  return null;
+}
+function appBrowser() {
+  if (WIN) return EDGE_PATHS.find(exists);
+  if (MAC) return MAC_BROWSERS.find(exists);
+  for (const n of LINUX_BROWSERS) { const p = onPath(n); if (p) return p; }
+  return null;
+}
 async function openWindow() {
-  const edge = EDGE_PATHS.find(exists);
+  const app = appBrowser();
   const url = `${ORIGIN}/Player/`;
-  const cmd = edge
-    ? new Deno.Command(edge, { args: [`--app=${url}`, "--window-size=1280,820"], stdin: "null", stdout: "null", stderr: "null" })
-    : new Deno.Command("cmd.exe", { args: ["/c", "start", "", url], stdin: "null", stdout: "null", stderr: "null" });
+  const quiet = { stdin: "null", stdout: "null", stderr: "null" };
+  const cmd = app
+    ? new Deno.Command(app, { args: [`--app=${url}`, "--window-size=1280,820"], ...quiet })
+    : WIN ? new Deno.Command("cmd.exe", { args: ["/c", "start", "", url], ...quiet })
+    : new Deno.Command(MAC ? "open" : "xdg-open", { args: [url], ...quiet });
   const child = cmd.spawn();
   await Promise.race([child.status, new Promise((r) => setTimeout(r, 8000))]);
 }
@@ -72,10 +92,10 @@ async function alreadyRunning() {
 function resolvePath(urlPath, base = MUSIC_DIR) {
   let p;
   try { p = decodeURIComponent(urlPath); } catch { return null; }
-  if (p.includes("\0") || p.includes("\\") || p.includes(":")) return null;
+  if (p.includes("\0") || p.includes("\\") || (WIN && p.includes(":"))) return null;
   const parts = p.split("/").filter(Boolean);
   if (parts.some((s) => s === ".." || s === ".")) return null;
-  return base + "\\" + parts.join("\\");
+  return base + SEP + parts.join(SEP);
 }
 
 async function serveFile(req, path, allowIndex = true) {
@@ -83,7 +103,7 @@ async function serveFile(req, path, allowIndex = true) {
   try { info = await Deno.stat(path); } catch { return new Response("Not found", { status: 404 }); }
   if (info.isDirectory) {
     if (!allowIndex) return new Response("Not found", { status: 404 });
-    const index = path.replace(/\\$/, "") + "\\index.html";
+    const index = path.replace(/[\\/]$/, "") + SEP + "index.html";
     if (!exists(index)) return new Response("Not found", { status: 404 });
     if (!new URL(req.url).pathname.endsWith("/")) return Response.redirect(`${ORIGIN}${new URL(req.url).pathname}/`, 302);
     path = index; info = await Deno.stat(path);
@@ -118,7 +138,7 @@ async function serveFile(req, path, allowIndex = true) {
 }
 
 // ---------- log ----------
-const LOG_FILE = `${PLAYER_DIR}\\helper.log`;
+const LOG_FILE = `${PLAYER_DIR}${SEP}helper.log`;
 function log(msg) {
   try { Deno.writeTextFileSync(LOG_FILE, `${new Date().toISOString()} ${msg}\n`, { append: true }); } catch { /* can't log */ }
 }
@@ -158,7 +178,7 @@ function startVolumeKeys() {
   if (volKeys || Deno.build.os !== "windows" || volKeysFails >= 3) return;
   try {
     const child = new Deno.Command("powershell.exe", {
-      args: ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", `${PLAYER_DIR}\\volume-keys.ps1`],
+      args: ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", `${PLAYER_DIR}${SEP}volume-keys.ps1`],
       stdin: "piped", stdout: "piped", stderr: "piped",
     }).spawn();
     volKeys = { child, stdin: child.stdin.getWriter() };
@@ -219,7 +239,7 @@ async function pump(stream, onLine) {
 
 // The toolkit goes first on PATH so yt-dlp finds deno and ffmpeg even if the user PATH changes.
 function childEnv() {
-  return { PATH: `${TOOLKIT};${Deno.env.get("PATH") || ""}`, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" };
+  return { PATH: `${TOOLKIT}${WIN ? ";" : ":"}${Deno.env.get("PATH") || ""}`, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" };
 }
 
 async function run(cmd, cmdArgs, onLine) {
@@ -254,13 +274,19 @@ function ytdlpLine(line) {
 
 async function rebuildLibrary(withDownloads) {
   job.step = withDownloads ? "Checking playlists and updating the library" : "Updating the library";
-  const psArgs = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", `${PLAYER_DIR}\\build-library.ps1`];
-  if (!withDownloads) psArgs.push("-SkipDownloads");
-  return await run("powershell.exe", psArgs, (line) => {
+  const onLine = (line) => {
     const m = /^\s+\+ (.+)$/.exec(line);
     if (m) { job.added.push(m[1]); return; }
     logLine(line);
-  });
+  };
+  if (WIN && Deno.env.get("LOUDBOX_SCAN") !== "js") {   // LOUDBOX_SCAN=js tries the macOS/Linux scanner on Windows
+    const psArgs = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", `${PLAYER_DIR}${SEP}build-library.ps1`];
+    if (!withDownloads) psArgs.push("-SkipDownloads");
+    return await run("powershell.exe", psArgs, onLine);
+  }
+  const a = ["run", "--no-prompt", "--allow-read", `--allow-write=${MUSIC_DIR}`, "--allow-run", "--allow-env", "--allow-net=i.ytimg.com", `${PLAYER_DIR}${SEP}scan-library.js`];
+  if (!withDownloads) a.push("--skip-downloads");
+  return await run(Deno.execPath(), a, onLine);
 }
 
 function startJob(kind, label, work) {
@@ -350,17 +376,17 @@ async function lookup(url) {
 // English subtitles as .vtt files when the site has them.
 function download(url, folder, sync, playlist, kind) {
   const video = kind === "video";
-  const dest = folder ? `${video ? VIDEOS_DIR : MUSIC_DIR}\\${folder}` : (video ? VIDEOS_DIR : null);
+  const dest = folder ? `${video ? VIDEOS_DIR : MUSIC_DIR}${SEP}${folder}` : (video ? VIDEOS_DIR : null);
   if (!dest) return null;
   const where = folder || "Videos";
   const archive = video
-    ? `${PLAYER_DIR}\\video-archives\\${folder ? folder.replace(/[^\w -]/g, "_") : "_main"}.txt`
-    : `${dest}\\.archive.txt`;
+    ? `${PLAYER_DIR}${SEP}video-archives${SEP}${folder ? folder.replace(/[^\w -]/g, "_") : "_main"}.txt`
+    : `${dest}${SEP}.archive.txt`;
   const label = `${playlist ? "Downloading the playlist" : "Downloading"} into ${where}`;
   return startJob(video ? "video" : "download", label, async () => {
     job.step = "Downloading";
     Deno.mkdirSync(dest, { recursive: true });
-    if (video) Deno.mkdirSync(`${PLAYER_DIR}\\video-archives`, { recursive: true });
+    if (video) Deno.mkdirSync(`${PLAYER_DIR}${SEP}video-archives`, { recursive: true });
     const a = video
       ? ["-t", "mp4", "--embed-metadata", "--embed-thumbnail", "--write-subs", "--sub-langs", "en.*,-live_chat", "--convert-subs", "vtt"]
       : ["-t", "mp3", "--embed-metadata", "--parse-metadata", `%(album|${folder})s:%(meta_album)s`];
@@ -370,7 +396,7 @@ function download(url, folder, sync, playlist, kind) {
       "--print", "before_dl:NOW\t%(playlist_index|NA)s\t%(n_entries|NA)s\t%(title)s",
       "--print", "after_move:ADDED\t%(title)s",
       "--download-archive", archive,
-      "-o", `${dest}\\%(playlist_index&{:03d} - |)s%(title)s.%(ext)s`,
+      "-o", `${dest}${SEP}%(playlist_index&{:03d} - |)s%(title)s.%(ext)s`,
     );
     if (!playlist) a.push("--no-playlist");
     a.push("--", url);
@@ -380,7 +406,7 @@ function download(url, folder, sync, playlist, kind) {
       try {
         for (const e of Deno.readDirSync(dest)) {
           if (!e.isFile || !/\.(part|ytdl)$|\.part-Frag\d+$|\.f\d+\.\w+$|\.temp\.\w+$/i.test(e.name)) continue;
-          const p = `${dest}\\${e.name}`;
+          const p = `${dest}${SEP}${e.name}`;
           try { if ((Deno.statSync(p).mtime?.getTime() || 0) >= job.started - 5000) Deno.removeSync(p); } catch { /* in use */ }
         }
       } catch { /* folder gone */ }
@@ -396,7 +422,7 @@ function download(url, folder, sync, playlist, kind) {
       return parts.join(" ");
     }
     if (sync && playlist) {
-      const listFile = `${PLAYER_DIR}\\playlists.txt`;
+      const listFile = `${PLAYER_DIR}${SEP}playlists.txt`;
       const current = exists(listFile) ? Deno.readTextFileSync(listFile) : "";
       if (!current.includes(url)) Deno.writeTextFileSync(listFile, (current.endsWith("\n") || !current ? current : current + "\n") + `${folder} | ${url}\n`);
     }
@@ -427,8 +453,8 @@ const PLAY_EXT = new Set(["mp4", "m4v", "webm", "mov"]); // containers Edge open
 const OK_VIDEO = new Set(["h264", "vp8", "vp9", "av1"]); // picture formats Edge decodes on any PC
 const OK_AUDIO = new Set(["aac", "mp3", "opus", "vorbis", "flac"]);
 const TEXT_SUBS = new Set(["subrip", "ass", "ssa", "webvtt", "mov_text", "text"]);
-const VCACHE_FILE = `${PLAYER_DIR}\\video-cache.json`;
-const THUMB_DIR = `${PLAYER_DIR}\\vthumbs`;
+const VCACHE_FILE = `${PLAYER_DIR}${SEP}video-cache.json`;
+const THUMB_DIR = `${PLAYER_DIR}${SEP}vthumbs`;
 let vcache = null, scanning = null;
 
 const extOf = (name) => (/\.([^.\\/]+)$/.exec(name)?.[1] || "").toLowerCase();
@@ -436,9 +462,9 @@ const encodeRel = (rel) => rel.split("/").map(encodeURIComponent).join("/");
 
 function videoPath(rel) {
   rel = String(rel || "");
-  if (!rel || rel.includes("\\") || rel.includes(":") || rel.includes("\0") || rel.startsWith("/")) return null;
+  if (!rel || rel.includes("\\") || (WIN && rel.includes(":")) || rel.includes("\0") || rel.startsWith("/")) return null;
   if (rel.split("/").some((s) => !s || s === "." || s === "..")) return null;
-  return `${VIDEOS_DIR}\\${rel.replaceAll("/", "\\")}`;
+  return `${VIDEOS_DIR}${SEP}${rel.replaceAll("/", SEP)}`;
 }
 
 // What it takes to make a video playable: nothing, repackaging, new sound, or a new picture.
@@ -456,7 +482,7 @@ function walkVideos(dir, rel, out, subs, depth) {
   for (const e of entries) {
     if (e.name.startsWith(".")) continue;
     const r = rel ? `${rel}/${e.name}` : e.name;
-    if (e.isDirectory) { if (depth < 5) walkVideos(`${dir}\\${e.name}`, r, out, subs, depth + 1); continue; }
+    if (e.isDirectory) { if (depth < 5) walkVideos(`${dir}${SEP}${e.name}`, r, out, subs, depth + 1); continue; }
     if (!e.isFile) continue;
     const ext = extOf(e.name);
     if (ext === "vtt" || ext === "srt") { (subs[rel] ||= []).push(e.name); continue; }
@@ -489,7 +515,7 @@ async function probeVideo(path) {
 
 async function makeThumb(path, info, name) {
   Deno.mkdirSync(THUMB_DIR, { recursive: true });
-  const out = `${THUMB_DIR}\\${name}`;
+  const out = `${THUMB_DIR}${SEP}${name}`;
   const at = Math.min(60, (info.dur || 0) * 0.1).toFixed(2);
   const a = info.cover != null
     ? ["-v", "error", "-y", "-i", path, "-map", `0:${info.cover}`, "-frames:v", "1", "-vf", "scale=480:-2", out]
@@ -539,7 +565,7 @@ function scanVideos() {
     let removed = 0;
     for (const k of Object.keys(vcache)) {
       if (live.has(k)) continue;
-      if (vcache[k].thumb) { try { Deno.removeSync(`${THUMB_DIR}\\${vcache[k].thumb}`); } catch { /* gone */ } }
+      if (vcache[k].thumb) { try { Deno.removeSync(`${THUMB_DIR}${SEP}${vcache[k].thumb}`); } catch { /* gone */ } }
       delete vcache[k]; removed++;
     }
     if (todo.length || removed) { try { Deno.writeTextFileSync(VCACHE_FILE, JSON.stringify(vcache)); } catch (e) { log(`video cache: ${e}`); } }
@@ -582,7 +608,7 @@ function convert(rel) {
   if (!full || !c || !exists(full)) return null;
   const needs = needsFor(extOf(rel), c.vcodec, c.acodec);
   if (!needs) return null;
-  const stemPath = full.replace(/\.[^.\\]+$/, "");
+  const stemPath = full.replace(/\.[^.\\/]+$/, "");
   const out = exists(`${stemPath}.mp4`) ? `${stemPath} (converted).mp4` : `${stemPath}.mp4`;
   const tmp = `${stemPath}.converting.mp4`;
   const name = rel.split("/").pop();
@@ -625,9 +651,9 @@ const ASSET_URL = /^(pictures\/[0-9a-f]{16}\.(jpg|png|webp|gif)|fonts\/[0-9a-f]{
 function listAssets(kind) {
   const out = [];
   try {
-    for (const e of Deno.readDirSync(`${PLAYER_DIR}\\${kind}`)) {
+    for (const e of Deno.readDirSync(`${PLAYER_DIR}${SEP}${kind}`)) {
       const url = `${kind}/${e.name}`;
-      if (e.isFile && ASSET_URL.test(url)) out.push({ url, t: Deno.statSync(`${PLAYER_DIR}\\${kind}\\${e.name}`).mtime?.getTime() || 0 });
+      if (e.isFile && ASSET_URL.test(url)) out.push({ url, t: Deno.statSync(`${PLAYER_DIR}${SEP}${kind}${SEP}${e.name}`).mtime?.getTime() || 0 });
     }
   } catch { /* none yet */ }
   return out.sort((a, b) => a.t - b.t).map((a) => a.url);
@@ -636,10 +662,10 @@ function listAssets(kind) {
 // The sing-along view asks here first. A .lrc file with the song's name, next to the song, always wins;
 // otherwise the copy kept in Player\lyrics from an earlier online lookup. The lookup itself (LRCLIB) is done
 // by the page, because this helper only talks to this computer; the page sends the answer back to keep.
-const LYR_DIR = `${PLAYER_DIR}\\lyrics`;
+const LYR_DIR = `${PLAYER_DIR}${SEP}lyrics`;
 async function lyrFile(key) {
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(key || "")));
-  return `${LYR_DIR}\\${Array.from(new Uint8Array(h).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("")}.json`;
+  return `${LYR_DIR}${SEP}${Array.from(new Uint8Array(h).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("")}.json`;
 }
 function songFile(f) {
   try { const u = new URL(String(f || ""), `${ORIGIN}/Player/`); return u.origin === ORIGIN ? resolvePath(u.pathname) : null; } catch { return null; }
@@ -659,7 +685,7 @@ async function api(req, path) {
   if (path === "/api/ping") return json({ ok: true, windows: aliveConns, job: jobView() });
   // a copy of the window's settings, likes and stats (see the top of index.html)
   if (path === "/api/state") {
-    const file = `${PLAYER_DIR}\\state.json`;
+    const file = `${PLAYER_DIR}${SEP}state.json`;
     if (req.method !== "POST") {
       try { return json({ state: JSON.parse(Deno.readTextFileSync(file)) }); } catch { return json({ state: null }); }
     }
@@ -669,7 +695,7 @@ async function api(req, path) {
     if (text.length > 20_000_000) return json({ ok: false }, 413);
     // an older copy (from a window that hasn't seen the newest changes) never replaces a newer one
     try { if ((+JSON.parse(Deno.readTextFileSync(file)).savedAt || 0) > (+state.savedAt || 0)) return json({ ok: false, older: true }, 409); } catch { /* no copy yet */ }
-    try { Deno.copyFileSync(file, `${PLAYER_DIR}\\state.previous.json`); } catch { /* first copy */ }
+    try { Deno.copyFileSync(file, `${PLAYER_DIR}${SEP}state.previous.json`); } catch { /* first copy */ }
     Deno.writeTextFileSync(`${file}.tmp`, text);
     Deno.renameSync(`${file}.tmp`, file);
     return json({ ok: true });
@@ -687,7 +713,7 @@ async function api(req, path) {
     const marker = String(body.marker || "").replace(/[^a-z0-9]/gi, "").slice(0, 40);
     if (marker.length < 8 || Deno.build.os !== "windows") return json({ ok: false });
     const r = await new Deno.Command("powershell.exe", {
-      args: ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", `${PLAYER_DIR}\\app-identity.ps1`, "-Marker", `Loudbox ${marker}`],
+      args: ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", `${PLAYER_DIR}${SEP}app-identity.ps1`, "-Marker", `Loudbox ${marker}`],
       stdin: "null", stdout: "piped", stderr: "piped",
     }).output().catch((e) => ({ success: false, stderr: new TextEncoder().encode(String(e?.message || e)) }));
     if (!r.success) log(`couldn't give the window its taskbar identity: ${decode(r.stderr).trim().split(/\r?\n/)[0]}`);
@@ -709,7 +735,7 @@ async function api(req, path) {
   if (path === "/api/lyrics" && req.method !== "POST") {
     const q = new URL(req.url).searchParams, file = songFile(q.get("f"));
     let lrc = null, kept = null;
-    if (file && /\.[a-z0-9]{2,5}$/i.test(file)) { try { lrc = decode(Deno.readFileSync(file.replace(/\.[^.\\]+$/, ".lrc"))).slice(0, 300_000); } catch { /* no .lrc file */ } }
+    if (file && /\.[a-z0-9]{2,5}$/i.test(file)) { try { lrc = decode(Deno.readFileSync(file.replace(/\.[^.\\/]+$/, ".lrc"))).slice(0, 300_000); } catch { /* no .lrc file */ } }
     try { kept = JSON.parse(Deno.readTextFileSync(await lyrFile(q.get("key")))); } catch { /* not looked up yet */ }
     return json({ ok: true, lrc, kept });
   }
@@ -727,10 +753,10 @@ async function api(req, path) {
       try { const j = JSON.parse(new TextDecoder().decode(bytes)); if (!j || !Array.isArray(j.layers)) throw 0; } catch { return json({ ok: false, message: "That file isn’t a Lottie animation." }, 400); }
     }
     const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
-    const dir = `${PLAYER_DIR}\\${kind}`;
+    const dir = `${PLAYER_DIR}${SEP}${kind}`;
     Deno.mkdirSync(dir, { recursive: true });
     const name = `${hash}.${ext}`;
-    if (!exists(`${dir}\\${name}`)) Deno.writeFileSync(`${dir}\\${name}`, bytes);
+    if (!exists(`${dir}${SEP}${name}`)) Deno.writeFileSync(`${dir}${SEP}${name}`, bytes);
     return json({ ok: true, url: `${kind}/${name}` });
   }
   if (path === "/api/lyrics") {
@@ -747,7 +773,7 @@ async function api(req, path) {
     // only the copies Loudbox made itself; the original file stays wherever it came from
     const url = String(body.url || "");
     if (!ASSET_URL.test(url)) return json({ ok: false }, 400);
-    try { Deno.removeSync(`${PLAYER_DIR}\\${url.replace("/", "\\")}`); } catch { /* already gone */ }
+    try { Deno.removeSync(`${PLAYER_DIR}${SEP}${url.replace("/", SEP)}`); } catch { /* already gone */ }
     return json({ ok: true });
   }
 
@@ -779,7 +805,8 @@ async function api(req, path) {
       const proc = job.proc;
       if (proc) {
         // Stop the whole process tree first (yt-dlp's ffmpeg child can outlive it), then the process itself.
-        try { await new Deno.Command("taskkill.exe", { args: ["/PID", String(proc.pid), "/T", "/F"], stdout: "null", stderr: "null" }).output(); } catch { /* ignore */ }
+        if (WIN) { try { await new Deno.Command("taskkill.exe", { args: ["/PID", String(proc.pid), "/T", "/F"], stdout: "null", stderr: "null" }).output(); } catch { /* ignore */ } }
+        else { try { proc.kill("SIGTERM"); } catch { /* gone */ } }
         try { proc.kill(); } catch { /* already gone */ }
       }
     }

@@ -1,6 +1,6 @@
 # Loudbox
 
-An offline music and video player for Windows 10 and 11. Your songs stay on your PC, it works
+An offline music and video player for Windows 10 and 11, with early macOS and Linux support. Your songs stay on your PC, it works
 without internet, and it can go louder than other players without crackling.
 
 ![Loudbox icon](icon.png)
@@ -18,6 +18,19 @@ without internet, and it can go louder than other players without crackling.
 
 Running a newer installer updates Loudbox and keeps your songs, likes and settings.
 To remove it, delete `Music\Player` and the Loudbox shortcuts. Your songs aren't touched.
+
+### macOS and Linux (new in 1.3, early: tested on Ubuntu, not yet on a Mac)
+
+1. Unzip `Loudbox.zip`, open Terminal in the unzipped `Loudbox` folder and run `bash install.sh`.
+2. It downloads deno, yt-dlp and ffmpeg for your system (about 200 MB; on a Mac it uses the ffmpeg
+   from Homebrew if you have one), puts Loudbox in `Music/Player`, and adds it to Applications
+   (Mac) or your app menu (Linux).
+3. It opens in an app window of Chrome, Edge, Brave or Chromium if you have one, otherwise in
+   your default browser.
+
+Double-pressing a volume button to skip and the own-window app (`Loudbox.exe`) are Windows only.
+To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
+`~/.local/share/applications/loudbox.desktop` (Linux).
 
 ## What it does
 
@@ -43,8 +56,13 @@ To remove it, delete `Music\Player` and the Loudbox shortcuts. Your songs aren't
   kicks, snares, hi-hats and drops, so the scene hits on the beat. New sets: Starship (fly through
   space past meteors, comets and asteroids, or through your own picture), Acid Trip (an old-school
   MilkDrop visualizer), Smoke, Ink, Liquid Metal, Aurora and Plasma.
-- **Neon Arcade game:** a lane game that plays itself on a beat chart made from the song, for up to
-  4 players, with READY / GO! at the start of each song.
+- **Neon Arcade games:** games that play themselves on a beat chart made from the song, for up to
+  4 players, with READY / GO! at the start of each song. New in 1.3: pick Lanes, Runner (race from
+  downtown over rooftops, through a subway and down a highway to a bridge at sunrise, a new area
+  at each big moment, with a drone chasing you in the loud parts), Shooter (stages through a nebula, an asteroid
+  belt, a planet and a space station, a different boss at each big moment, power-up capsules and
+  your results at the end) or Bricks (stages of shaped walls in an order picked by the song, a boss wall at each big moment,
+  capsules for a wide paddle, lasers or a fireball, and multiball) under Customize → Sets.
 - **Beat sync:** Bluetooth headphones play sound later than the computer thinks. Tap along to a
   song once (Customize → Sets) and every background lands on the beat you hear.
 - **Lyrics to sing along (new in 1.2):** press `Y` or click Lyrics. The current line lights up and
@@ -60,10 +78,12 @@ Please only download music and videos you have the right to download.
 | `index.html` | The whole player: one page of HTML, CSS and JavaScript. |
 | `server.js` | A small helper run by [deno](https://deno.com). It serves the player and your Music and Videos folders to this PC only (`127.0.0.1:43117`), and runs downloads, conversions and library updates. It closes itself a minute after the player closes. |
 | `build-library.ps1` | Reads your songs' tags, fetches cover art, measures loudness and writes `library.js`. |
+| `scan-library.js` | The same library scan in JavaScript, used on macOS and Linux. |
 | `volume-keys.ps1` | Watches the Windows volume for a quick double press of a volume button. |
 | `app-identity.ps1` | Gives the player its own taskbar button when it runs in an Edge window (the fallback). |
 | `share/Loudbox.cs` | `Loudbox.exe`: the player's own window, using WebView2 (built into Windows). The installer compiles it with the C# compiler that comes with Windows. |
 | `share/install.ps1` | The installer. `share/make-zip.ps1` builds `Loudbox.zip` from these files. |
+| `share/install.sh` | The installer for macOS and Linux. |
 
 Nothing leaves your PC except the downloads you ask for, cover-art lookups, and lyrics lookups
 (a song's title, artist, album and length, sent to LRCLIB once per song; turn it off under the lyrics).

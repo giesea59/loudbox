@@ -20,3 +20,9 @@ Run "Install Loudbox.bat" from a newer zip. Your songs, likes and settings stay.
 
 REMOVING
 Delete the Music\Player folder and the two "Loudbox" shortcuts. Your songs aren't touched.
+
+MAC OR LINUX (early version)
+Open Terminal in this folder and run:  bash install.sh
+It downloads its tools (about 200 MB), puts the player in Music/Player and adds Loudbox to
+your Applications (Mac) or app menu (Linux). It opens in Chrome, Edge, Brave or Chromium if
+you have one, otherwise in your browser.

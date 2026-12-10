@@ -926,11 +926,11 @@ const LOOK_DEFAULTS = {
   density: 'normal', cols: { num: true, art: true, album: true, dur: true }, rowBtns: false, card: 150, title: '',
   zoom: 100, font: 'bahnschrift', headFont: 'marker', contrast: false, spacing: false, focusRing: false, motion: 'system',
   css: '', saved: [],
-  tabStyle: 'pill', pattern: 'none', bgRotate: 'off', userFont: '', set: '', fxDetail: 'mid', mdPreset: '', silkMode: 'accent', silkA: '', silkB: '', silkC: '', slidePics: [], slideOn: 'kick', slideFit: 'contain', slideShow: 'mid', stickers: [], arcadePlayers: '1', spaceBg: 'made', fx: 'moving',   // fx: moving, still or plain (no patterns, no styled tabs, nothing moving)
+  tabStyle: 'pill', pattern: 'none', bgRotate: 'off', userFont: '', set: '', fxDetail: 'mid', mdPreset: '', silkMode: 'accent', silkA: '', silkB: '', silkC: '', slidePics: [], slideOn: 'kick', slideFit: 'contain', slideShow: 'mid', stickers: [], arcadePlayers: '1', arcadeGame: 'lanes', spaceBg: 'made', fx: 'moving',   // fx: moving, still or plain (no patterns, no styled tabs, nothing moving)
 };
 const LOOK_ENUMS = { accentMode: ['cover', 'fixed'], bg: ['glow', 'plain', 'cover', 'image'], panel: ['right', 'left', 'bottom'], disc: ['cd', 'vinyl', 'cover'],
   vizColor: ['accent', 'rainbow'], density: ['compact', 'normal', 'roomy'], motion: ['system', 'reduce', 'full'],
-  tabStyle: Object.keys(TAB_STYLES), pattern: Object.keys(PATTERNS), bgRotate: ['off', 'song', '10m', 'hour'], fx: ['moving', 'still', 'plain'], fxDetail: ['low', 'mid', 'high'], silkMode: ['accent', 'custom'], slideOn: ['kick', 'kick2', 'kick4', 'drop'], slideFit: ['contain', 'cover'], slideShow: ['soft', 'mid', 'full'], arcadePlayers: ['1', '2', '3', '4'], spaceBg: ['made', 'picture'] };
+  tabStyle: Object.keys(TAB_STYLES), pattern: Object.keys(PATTERNS), bgRotate: ['off', 'song', '10m', 'hour'], fx: ['moving', 'still', 'plain'], fxDetail: ['low', 'mid', 'high'], silkMode: ['accent', 'custom'], slideOn: ['kick', 'kick2', 'kick4', 'drop'], slideFit: ['contain', 'cover'], slideShow: ['soft', 'mid', 'full'], arcadePlayers: ['1', '2', '3', '4'], arcadeGame: ['lanes', 'runner', 'shooter', 'bricks'], spaceBg: ['made', 'picture'] };
 const LOOK_RANGES = { bgDim: [0, 90], bgBlur: [0, 80], radius: [0, 200], panelW: [320, 560], card: [110, 260], zoom: [80, 175] };
 const isHexColor = c => /^#[0-9a-f]{6}$/i.test(c || '');
 // only known settings with sensible values get in, so an old or pasted look can't break the page
@@ -4502,10 +4502,700 @@ const FX = {
     // the song's chart (made with its beat map); a map from before charts existed gets none
     chart(m) { return m.notes ? m : null; },
     lanesOf(m, i) { const l = m.nlane[i]; return m.njump[i] ? [l, 3 - l] : [l]; },
+    // whether player i fumbles note id (the same note always goes the same way; player 1 never does)
+    miss(id, i) { return Math.abs(Math.sin(id * 12.9898 + i * 78.233) * 43758.5453) % 1 < [0, .07, .16, .28][i]; },
+    // the song's big moments, for boss fights and new stages: its drops, then the climbs into a loud section,
+    // then one at least every ~45 s, each on a note. At least 14 s apart.
+    moments(m) {
+      if (m._mom) return m._mom;
+      const len = m.n * m.hopS, at = u => m.sect[Math.min(m.n - 1, Math.max(0, Math.round(u / m.hopS)))];
+      const snap = u => { const j = Math.max(0, lastAt(m.notes, u)); return m.notes.length ? (j + 1 < m.notes.length && m.notes[j + 1] - u < u - m.notes[j] ? m.notes[j + 1] : m.notes[j]) : u; };
+      const cand = Array.from(m.drops).filter(d => d > 12 && d < len - 6);
+      for (let u = 12; u < len - 8; u += .25) {
+        if (at(u) < .75 || at(u - .25) >= .75) continue;
+        let lo = 1; for (let v = u - 4; v < u; v += .25) lo = Math.min(lo, at(v));
+        if (lo < .55) cand.push(snap(u));
+      }
+      cand.sort((x, y) => x - y);
+      const out = []; let prev = 0;
+      const fill = upTo => { while (upTo - prev > 62) { prev = snap(prev + 45); out.push(prev); } };
+      for (const c of cand) { if (c - prev < 14) continue; fill(c); if (c - prev < 14) continue; out.push(c); prev = c; }
+      fill(len - 8);
+      return (m._mom = out.filter(u => u > 12 && u < len - 4));
+    },
+    // the Shooter's plan for a song: a fight before each big moment (the last one is the Serpent), the stage
+    // themes in an order picked by the song, and power capsules on jump notes away from the fights
+    shFights(m) {
+      if (m._shf) return m._shf;
+      const mom = this.moments(m), PERM = [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]][(m.n * 7 + Math.round(m.bpm || 0)) % 6];
+      const theme = k => k === 0 ? 0 : PERM[(k - 1) % 3];
+      const fights = mom.map((bt, k) => ({ bt, fs: Math.max(k ? mom[k - 1] + 4 : 3, bt - 10), kind: k === mom.length - 1 && k > 0 ? 4 : theme(k) }));
+      const caps = []; let last = -1e9;
+      for (let j = 0; j < m.notes.length; j++) {
+        const tn = m.notes[j]; if (!m.njump[j] || tn < 4 || tn - last < 7) continue;
+        if (fights.some(f => tn > f.fs - 2.5 && tn < f.bt + 3.5)) continue;
+        caps.push({ j, t: tn, kind: caps.length % 3 }); last = tn;
+      }
+      return (m._shf = { mom, fights, theme, caps });
+    },
+    // the results card at the end of a song: a grade from each player's accuracy, then any extra lines
+    endCard(s, k, cx, y0, g, extra = []) {
+      const { px, text, N, m, VW, NEON, WHO, LANE } = k, W1 = [255, 255, 255];
+      if (!s.res || s.res.song !== s.song || s.res.N !== N) { const tot = m.notes.length; s.res = { song: s.song, N, acc: s.pl.map((_, pi) => { let hh = 0; for (let j = 0; j < tot; j++) if (!this.miss(j, pi)) hh++; return tot ? hh / tot : 1; }) }; }
+      const e = clip01(g / .4), PW = Math.min(VW - 16, 160), PH = (N === 1 ? 74 : 30 + N * 14) + extra.length * 11, py = Math.round(y0 + (1 - e) * 30), L = cx - PW / 2;
+      const grade = v => v >= .97 ? ['S', NEON[2]] : v >= .9 ? ['A', LANE[2]] : v >= .8 ? ['B', NEON[0]] : ['C', [255, 140, 140]];
+      px([6, 3, 18], .92 * e, L, py, PW, PH); px(NEON[1], e, L, py, PW, 1); px(NEON[1], e, L, py + PH - 1, PW, 1); px(NEON[1], e, L, py, 1, PH); px(NEON[1], e, L + PW - 1, py, 1, PH);
+      if (e <= .5) return;
+      text('RESULTS', cx, py + 5, NEON[2], 10, 'center');
+      let Y;
+      if (N === 1) {
+        const [gl, gc] = grade(s.res.acc[0]);
+        text(gl, cx, py + 18, gc, 30, 'center');
+        text('ACCURACY ' + Math.round(s.res.acc[0] * 100) + '%', cx, py + 56, W1, 7, 'center');
+        text('MAX COMBO ' + s.pl[0].best, cx, py + 67, W1, 7, 'center'); Y = py + 78;
+      } else {
+        s.pl.forEach((P, pi) => {
+          const [gl, gc] = grade(s.res.acc[pi]), YY = py + 22 + pi * 14;
+          text('P' + (pi + 1), L + 8, YY, WHO[pi], 7, 'left'); text(gl, L + 30, YY - 1, gc, 9, 'left');
+          text(Math.round(s.res.acc[pi] * 100) + '%  MAX ' + P.best, L + PW - 8, YY, W1, 7, 'right');
+        });
+        Y = py + 24 + N * 14;
+      }
+      extra.forEach((ln, i) => text(ln, cx, Y + i * 11, W1, 7, 'center'));
+    },
+    games: {
+      // Beat Runner: one track per player through a neon city. Kick-ish notes are hurdles to jump (a wall on a
+      // jump, with a coin over it), snare-ish ones drones to slide under, beats light the street lamps as they pass,
+      // and each big moment is a launch ramp through a ring into HYPER. A fumble smashes through and stumbles.
+      runner(s, k) {
+        const { px, text, ctx, judge, score, hz, hv, L0, VW, N, m, a, now, NEON, WHO, LANE } = k;
+        const top = Math.round(hz * .55), bot = hv - 8, th = (bot - top) / N, z = th >= 72 ? 3 : 2;
+        const lead = 1.8, pps = VW * .8 / lead, cxC = L0 + Math.round(VW * .2), HYP = 3;
+        const beat = m ? 60 / m.bpm : .5, J = Math.max(.3, Math.min(.55, beat * .9));
+        const mom = m ? this.moments(m) : [], W1 = [255, 255, 255];
+        const RPERM = [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]][m ? (m.n * 7 + Math.round(m.bpm || 0)) % 6 : 0];
+        const areaOf = q => q === 0 ? 0 : q === mom.length ? 4 : RPERM[(q - 1) % 3];
+        const kA = lastAt(mom, a.t - .5), area = areaOf(kA + 1), swd = kA >= 0 ? a.t - mom[kA] - .5 : 9;
+        const AREAS = ['DOWNTOWN', 'ROOFTOPS', 'SUBWAY', 'HIGHWAY', 'BRIDGE AT SUNRISE'];
+        // how far the world has scrolled: steady, plus a boost after each big moment
+        let scroll = a.t * pps, hyper = 0;
+        for (const b of mom) { if (b > a.t) break; const u = Math.min(a.t - b, HYP); scroll += 1.5 * pps * (u - u * u / (2 * HYP)); if (a.t - b < HYP) hyper = 1 - (a.t - b) / HYP; }
+        const sp = (rows, X, Y, P, al = 1) => { for (let r = 0; r < rows.length; r++) for (let q = 0; q < rows[r].length; q++) { const ch = rows[r][q]; if (ch !== '.') px(P[ch] || P['#'], al, X + q * z, Y + r * z, z, z); } };
+        // the city: two layers of towers with lit windows, drawn once, sliding at their own speeds
+        if (!s.city) {
+          const layer = (seed, h0, h1, body, edge) => {
+            const q = rngOf(seed), bs = []; let X = 0;
+            while (X < 700) { const bw = 7 + Math.floor(q() * 15), bh = h0 + Math.floor(q() * (h1 - h0)); bs.push([X, bw, bh, q() < .3]); X += bw + Math.floor(q() * 3); }
+            return { L: X, H: h1 + 6, cv: mkCanvas(X, h1 + 6, g => {
+              for (const [bx, bw, bh, ant] of bs) {
+                const y0 = h1 + 6 - bh; g.fillStyle = css(body, 1); g.fillRect(bx, y0, bw, bh); g.fillStyle = css(edge, .8); g.fillRect(bx, y0, bw, 1);
+                if (ant) { g.fillRect(bx + (bw >> 1), y0 - 5, 1, 5); g.fillStyle = css([255, 70, 90], 1); g.fillRect(bx + (bw >> 1), y0 - 6, 1, 1); }
+                for (let yy = y0 + 3; yy < h1 + 3; yy += 3) for (let xx = bx + 2; xx < bx + bw - 1; xx += 3) { const v = q(); if (v < .3) { g.fillStyle = css(v < .1 ? [120, 230, 255] : [255, 200, 120], v < .2 ? .9 : .5); g.fillRect(xx, yy, 1, 1); } }
+              }
+            }) };
+          };
+          s.city = [layer(w0(1), 10, 38, [44, 18, 86], [190, 100, 255]), layer(w0(2), 16, 58, [22, 9, 48], [255, 90, 200])];
+        }
+        function w0(n) { return 7919 * n + 13; }
+        s.city.forEach((Ly, i) => { if (i && (area === 1 || area === 4)) return; const dy = area === 1 ? 16 : area === 4 ? 6 : 0, off = (scroll * (i ? .3 : .12)) % Ly.L; for (let rep = 0; rep < 3; rep++) { const X = Math.round(L0 - off + rep * Ly.L); if (X < L0 + VW) ctx.drawImage(Ly.cv, X, hz - Ly.H + 2 + dy); } });
+        if (area === 4) px([255, 140, 80], .16, L0, 0, VW, hz + 2);
+        // run cycle (4 frames), jump, slide: a courier in a visored helmet, facing right
+        const HEAD = ['..####...', '.######..', '.###vvv#.', '.######..', '..####...'];
+        const RUN = [
+          [...HEAD, '.######..', '#.####.#.', '..####...', '..##.##..', '.##...##.', '##.....##', '#.......#'],
+          [...HEAD, '.######..', '..#####..', '..####...', '..####...', '...##....', '..###....', '..#.#....'],
+          [...HEAD, '.######..', '.#.####.#', '..####...', '..##.##..', '.##..##..', '.#....##.', '##.....#.'],
+          [...HEAD, '.######..', '..######.', '..####...', '..####...', '...###...', '...##....', '...#.#...']];
+        const JUMP = [...HEAD, '#######..', '..####.#.', '..#####..', '.######..', '.##..##..', '##...##..', '.........'];
+        const SLIDE = ['.####.......', '###vv#......', '######......', '.#######....', '..##########', '..#.......##'];
+        const DRONE = ['..lllllll..', '.l#######l.', 'l##ooo####l', '.l#######l.', '..l.....l..'];
+        const CHASER = ['.....###', '...##ddd', '..#ddddd', '.#dddccc', '#dddcooo', '#dddcooo', '.#dddccc', '..##dddd', '....#..#'].map(r => r + r.slice(0, -1).split('').reverse().join(''));
+        s.pl.forEach((P, pi) => {
+          const gy = Math.round(top + th * (pi + 1)) - 6, suit = N > 1 ? WHO[pi] : [255, 90, 200], acc = N > 1 ? WHO[pi] : NEON[0];
+          const PAL = { '#': suit, v: N > 1 ? [255, 90, 200] : [120, 240, 255], o: [255, 255, 255] };
+          // the ground and the scenery of the area you're in
+          const gh = Math.max(4, Math.min(10, Math.round(th * .18))), gs = a.t * pps, ceil = Math.round(gy - th + 8);
+          if (area === 2) {   // the subway: a tunnel with tiles, pillars and two rails
+            px([8, 6, 18], .96, L0, ceil, VW, gy - ceil);
+            for (let Y = ceil + 4 * z; Y < gy - 2; Y += 4 * z) px([30, 28, 52], .6, L0, Y, VW, 1);
+            px([70, 70, 110], 1, L0, ceil, VW, 2);
+            for (let X = L0 - Math.round(gs % 90); X < L0 + VW; X += 90) { px([36, 34, 64], 1, X, ceil + 2, 4 * z, gy - ceil - 2); px([90, 90, 140], .7, X, ceil + 2, 1, gy - ceil - 2); }
+            px([14, 10, 24], 1, L0, gy + 1, VW, gh);
+            for (let X = L0 - Math.round(gs % 10); X < L0 + VW; X += 10) px([70, 46, 40], 1, X, gy + 2, 3, gh - 2);
+            px([170, 170, 200], .9, L0, gy + 1, VW, 1); px([170, 170, 200], .7, L0, gy + Math.round(gh * .6), VW, 1);
+          } else if (area === 3) {   // the highway: traffic behind you, asphalt, lane dashes
+            for (let q = 0; q < 3; q++) {
+              const span = VW + 120, X = L0 - 60 + ((q * 337 + 40000 - a.t * pps * (q === 1 ? -.35 : .45)) % span + span) % span, cc = [[255, 90, 200], [90, 230, 255], [255, 226, 90]][q];
+              px(cc, .8, X, gy - 4 * z, 12 * z, 3 * z); px([20, 14, 40], .9, X + 3 * z, gy - 6 * z, 6 * z, 2 * z); px([120, 200, 255], .6, X + 4 * z, gy - 6 * z, 4 * z, z);
+              px([20, 20, 30], 1, X + 2 * z, gy - z, 2 * z, z); px([20, 20, 30], 1, X + 8 * z, gy - z, 2 * z, z);
+              px(q === 1 ? [255, 255, 220] : [255, 60, 60], 1, q === 1 ? X + 12 * z - 2 : X, gy - 3 * z, 2, z);
+            }
+            px([24, 22, 36], .97, L0, gy + 1, VW, gh); px([200, 200, 220], .7, L0, gy, VW, 1);
+            for (let X = L0 - Math.round(gs % 24); X < L0 + VW; X += 24) px([255, 226, 90], .8, X, gy + Math.round(gh / 2), 10, 1);
+          } else if (area === 4) {   // the bridge: towers and hanging cables, a railing
+            const span = 420, tt = Math.round(gy - th * .8);
+            for (let X = L0 - Math.round(gs * .9 % span) - span; X < L0 + VW + span; X += span) {
+              px([70, 40, 90], 1, X, tt, 4 * z, gy - tt); px([255, 60, 70], ((now / 400) | 0) % 2 ? 1 : .3, X + z, tt - 2, 2 * z, 2);
+              for (let q = 0; q <= span; q += 6) { const u = q / span, cy = tt + 2 + (gy - 3 * z - 4 - tt) * (1 - (2 * u - 1) ** 2); px([255, 170, 120], .7, X + 4 * z + q, cy, 6, 1); if (q % 12 === 0) px([255, 170, 120], .25, X + 4 * z + q, cy, 1, gy - 3 * z - cy); }
+            }
+            px([40, 26, 60], .97, L0, gy + 1, VW, gh); px([255, 170, 120], .9, L0, gy - 3 * z, VW, 1);
+            for (let X = L0 - Math.round(gs % 8); X < L0 + VW; X += 8) px([255, 170, 120], .5, X, gy - 3 * z, 1, 3 * z);
+            px([255, 170, 120], .6 + .4 * a.kick, L0, gy, VW, 1);
+          } else {   // downtown streets, or rooftops with their clutter: AC units, water tanks, antennas
+            px(area === 1 ? [28, 14, 48] : [10, 5, 28], .92, L0, gy + 1, VW, gh);
+            px(acc, .55 + .45 * a.kick, L0, gy, VW, 1);
+            for (let X = L0 - Math.round(gs % 16); X < L0 + VW; X += 16) px(acc, .22, X, gy + 1, 1, 4);
+            if (area === 1) for (let X = L0 - Math.round(gs % 70) - 70; X < L0 + VW; X += 70) {
+              const kind = Math.abs(Math.round((X - L0 + gs) / 70)) % 3, bx = X + 20;
+              if (kind === 0) { px([60, 46, 90], 1, bx, gy - 5 * z, 9 * z, 5 * z); for (let q = 1; q < 9; q += 2) px([30, 20, 50], 1, bx + q * z, gy - 4 * z, z, 3 * z); }
+              else if (kind === 1) { px([70, 50, 100], 1, bx, gy - 14 * z, 8 * z, 7 * z); px([110, 80, 150], 1, bx, gy - 14 * z, 8 * z, z); px([50, 36, 76], 1, bx + z, gy - 7 * z, z, 7 * z); px([50, 36, 76], 1, bx + 6 * z, gy - 7 * z, z, 7 * z); }
+              else { px([90, 70, 130], 1, bx + 3 * z, gy - 16 * z, 1, 16 * z); px([255, 60, 70], ((now / 300) | 0) % 2 ? 1 : .25, bx + 3 * z - 1, gy - 16 * z - 2, 3, 2); }
+            }
+          }
+          if (swd >= 0 && swd < .25) px(W1, .6 * (1 - swd / .25), L0, gy - th + 6, VW, th);
+          let lift = 0, duck = false, oops = 0, land = -1, liftBig = false;
+          if (m) {
+            // a light per beat, lit as it passes you: street lamps, roof beacons, tunnel tubes, highway lamps, railing lights
+            for (let j = Math.max(0, lastAt(m.beats, a.t - .5)); j < m.beats.length && m.beats[j] < a.t + lead; j++) {
+              const d = m.beats[j] - a.t, X = Math.round(cxC + 10 + d * pps), lit = Math.abs(d) < .09;
+              if (area === 2) {
+                px(lit ? W1 : [255, 240, 200], lit ? 1 : .6, X - 4 * z, ceil + 2, 8 * z, z);
+                if (lit) for (let yy = 0; yy < gy - ceil - 4; yy += 2) px([255, 240, 200], .14 * (1 - yy / (gy - ceil)), X - 4 * z - yy * .3, ceil + 3 + yy, 8 * z + yy * .6, 1);
+              } else if (area === 1) {
+                px([70, 40, 120], .8, X, gy - 4 * z, 1, 4 * z); px(lit ? W1 : [255, 60, 70], lit ? 1 : .6, X - 1, gy - 4 * z - 2, 3, 2);
+                if (lit) px([255, 60, 70], .3, X - 4, gy - 4 * z - 5, 9, 8);
+              } else if (area === 4) {
+                px(lit ? W1 : [255, 200, 140], lit ? 1 : .5, X - 1, gy - 3 * z - 2, 3, 2);
+                if (lit) px([255, 200, 140], .25, X - 5, gy - 3 * z - 6, 11, 10);
+              } else {
+                const LH = (area === 3 ? 16 : 10) * z, hx = area === 3 ? X + 4 * z : X;
+                px([70, 40, 120], .8, X, gy - LH, 1, LH); if (area === 3) px([70, 40, 120], .8, X, gy - LH, 4 * z, 1);
+                px(lit ? W1 : NEON[2], lit ? 1 : .55, hx - 1, gy - LH - 1, 3, 2);
+                if (lit) for (let yy = 1; yy < LH; yy += 2) px(NEON[2], .18 * (1 - yy / LH), hx - yy * .4, gy - LH + yy, yy * .8 + 1, 1);
+              }
+            }
+            // the chase: in the loud parts a big drone hunts you from behind with its searchlight
+            const ch = clip01((m.sect[Math.min(m.n - 1, Math.max(0, Math.round(a.t / m.hopS)))] - .9) / .06);
+            if (ch > 0) {
+              const CX = Math.round(L0 + 2 * z - (1 - ch) * 30 * z), CY = Math.round(Math.max(gy - th + 6, gy - 34 * z) + Math.sin(now / 300 + pi) * z), ex = CX + 7.5 * z, ey = CY + 4.5 * z;
+              for (let q = 0; q <= 1; q += .04) { const X = ex + (cxC - ex) * q, Y = ey + (gy - 6 * z - ey) * q, wd = 2 + q * 10 * z; px([255, 240, 200], .07 * ch, X, Y - wd / 2, 4, wd); }
+              const rot = ((now / 40) | 0) % 2 ? 7 * z : 4 * z;
+              px([200, 200, 230], .8 * ch, CX + 3.5 * z - rot / 2, CY - z, rot, 1); px([200, 200, 230], .8 * ch, CX + 11.5 * z - rot / 2, CY - z, rot, 1);
+              sp(CHASER, CX, CY, { '#': [90, 70, 140], d: [30, 22, 60], c: [255, 90, 200], o: ((now / 120) | 0) % 2 ? [255, 60, 70] : [255, 200, 200] }, ch);
+            }
+            // the launch ramp and ring at each big moment
+            for (const b of mom) {
+              const d = a.t - b; if (d < -lead || d > .8) continue;
+              const X = Math.round(cxC - d * pps), RW = 14 * z, RH = 5 * z;
+              if (d < .3) { for (let q = 0; q < RW; q++) { const hq = Math.round(q / RW * RH); px([30, 12, 60], .95, X - RW + q, gy - hq, 1, hq); px(NEON[0], 1, X - RW + q, gy - hq, 1, 1); } px(NEON[0], 1, X, gy - RH, 1, RH); }
+              const ry = gy - 15 * z, rr = 6 * z, rc = NEON[((now / 80) | 0) % 3];
+              if (d < 0) for (let q = 0; q < 28; q++) { const an = q * .2244; px(rc, 1, X + 5 * z + Math.cos(an) * rr * .45, ry + Math.sin(an) * rr, 2, 2); }
+              else for (let q = 0; q < 24; q++) { const an = q * .2618; px(NEON[q % 3], 1 - d / .8, X + 5 * z + Math.cos(an) * (rr + d * 90), ry + Math.sin(an) * (rr + d * 90), 2, 2); }
+            }
+            for (let j = Math.max(0, lastAt(m.notes, a.t - .8)); j < m.notes.length && m.notes[j] < a.t + lead; j++) {
+              // lane 1 (snare-ish): a drone to slide under; lane 2 (snare-ish): a laser tripwire to hop
+              const tn = m.notes[j], d = a.t - tn, X = Math.round(cxC - d * pps), l = m.nlane[j], high = l === 1, wire = l === 2, big = m.njump[j], miss = this.miss(j, pi);
+              const c = LANE[high ? 1 : wire ? 2 : big ? 3 : 0];
+              if (d >= 0 && miss) { if (d < .6) for (let q = 0; q < 9; q++) { const an = q * .7 + .4, v = 18 + q * 5; px(q % 2 ? c : [255, 255, 255], 1 - d / .6, X + Math.cos(an) * v * d, (high ? gy - 11 * z : gy - 5 * z) - Math.abs(Math.sin(an)) * v * d + 80 * d * d, z, z); } }
+              else if (high) {
+                const Y = gy - 12 * z + Math.round(Math.sin(now / 160 + j) * z * .5);
+                px([0, 0, 0], .3, X - 3 * z, gy + 1, 7 * z, 1);
+                if (((now / 40) | 0) % 2) px([200, 200, 230], .8, X - 4 * z, Y - z, 3 * z, 1); else px([200, 200, 230], .8, X + 2 * z, Y - z, 3 * z, 1);
+                sp(DRONE, X - Math.round(5.5 * z), Y, { '#': [40, 30, 80], l: c, o: ((now / 140) | 0) % 2 ? [255, 60, 70] : [255, 170, 170] });
+              } else if (wire) {
+                px(c, 1, X - 4 * z, gy - 3 * z, z, 3 * z); px(c, 1, X + 3 * z, gy - 3 * z, z, 3 * z);
+                px(c, .3, X - 4 * z, gy - 4 * z, 8 * z, 2 * z); px([255, 255, 255], ((now / 50) | 0) % 2 ? 1 : .6, X - 3 * z, gy - 3 * z, 6 * z, 1);
+              } else if (big) {
+                const WH = 11 * z;
+                px([36, 16, 64], 1, X - 4 * z, gy - WH, 8 * z, WH);
+                for (let yy = 0; yy < WH; yy += 2 * z) px(LANE[3], .85, X - 4 * z, gy - WH + yy, 8 * z, z);
+                px([255, 255, 255], .9, X - 4 * z, gy - WH, 8 * z, 1); px(LANE[3], .2, X - 5 * z, gy - WH - z, 10 * z, WH + z);
+              } else {
+                px(c, 1, X - 3 * z, gy - 6 * z, z, 6 * z); px(c, 1, X + 2 * z, gy - 6 * z, z, 6 * z);
+                px(c, .25, X - 5 * z, gy - 7 * z, 10 * z, 3 * z); px([255, 255, 255], 1, X - 4 * z, gy - 6 * z, 8 * z, z);
+              }
+              // a coin over every hurdle and wall, taken at the top of the jump
+              if (!high && !wire && !(d >= 0 && miss)) {
+                const Y = gy - (big ? 25 : 19) * z;
+                if (d < 0) { const sw = Math.abs(Math.cos(now / 120 + j)) * 2 * z; px(NEON[2], 1, X - sw / 2, Y, Math.max(1, sw), 3 * z); px([255, 255, 255], .8, X - sw / 2, Y, Math.max(1, sw), 1); }
+                else if (d < .3) for (let q = 0; q < 6; q++) { const an = q * 1.047; px(NEON[2], 1 - d / .3, X + Math.cos(an) * d * 50, Y + Math.sin(an) * d * 50, 2, 2); }
+              }
+              if (!high && Math.abs(d) < J / 2) { if (miss) { if (d > 0) oops = Math.max(oops, 1 - d * 3); } else { const v = Math.sin(Math.PI * (d / J + .5)) * (big ? 15 : wire ? 7 : 10) * z; if (v > lift) { lift = v; liftBig = !!big; } } }
+              if (!high && !miss && d > J / 2 && d < J / 2 + .35) land = d - J / 2;
+              if (high && Math.abs(d) < .2) { if (miss) { if (d > 0) oops = Math.max(oops, 1 - d * 3); } else duck = true; }
+            }
+          }
+          // you: afterimages in HYPER, the scarf, the pose
+          const X0 = cxC - Math.round(4.5 * z) + Math.round(oops * 4 * z), frame = Math.floor(scroll / (5 * z)) % 4;
+          const rows = duck ? SLIDE : lift > .5 ? JUMP : RUN[frame], Y0 = duck ? gy - 6 * z : Math.round(gy - lift) - 12 * z;
+          const pal = oops > 0 && ((now / 60) | 0) % 2 ? { '#': [255, 80, 80], v: [255, 255, 255] } : PAL;
+          px([0, 0, 0], .35, X0 + 2 * z - Math.round(lift / 6) * 0, gy + 1, Math.max(2, 7 * z - Math.round(lift / 3)), 1);
+          if (hyper > 0) for (let q = 4; q >= 1; q--) sp(rows, X0 - q * 5 * z, Y0, { '#': NEON[q % 2], v: [255, 255, 255] }, (.55 - q * .1) * hyper);
+          if (hyper > 0) for (let q = 0; q < 8; q++) px(NEON[q % 3], hyper, L0 + ((q * 53 + now / 3) % (VW * .5)), gy - 2 - q * 3 * z, 6 + q * 2, 1);
+          const nx = X0 + (duck ? 7 : 2) * z, ny = Y0 + (duck ? 2 : 4) * z;
+          for (let i = 0; i < 7; i++) px(N > 1 ? NEON[2] : NEON[2], 1 - i / 8, nx - (i + 1) * z - Math.round(i * (1 + hyper) * .6), ny + Math.round(Math.sin(now / 70 - i * .9) * i * .3 * z + i * .15 * z), z + 1, z);
+          sp(rows, X0, Y0, pal);
+          if (land >= 0) for (let q = 0; q < 4; q++) px([200, 180, 255], .5 * (1 - land / .35), X0 + (q < 2 ? -land * 30 - q * 3 : 9 * z + land * 30 + q * 3), gy - 2 - land * 8, 2, 2);
+          if (hyper > .55) text('HYPER!', cxC + 18 * z, gy - 22 * z - (1 - hyper) * 10, NEON[((now / 90) | 0) % 3], N <= 2 ? 10 : 7, 'center');
+          judge(P, cxC, Math.max(2, Y0 - 12));
+          if (N > 1) score(P, pi, L0 + VW - 4, Math.round(gy - th + 10), 'right');
+        });
+        if (N === 1) score(s.pl[0], 0, L0 + VW / 2, hv - 11);   // alone, your score sits on the kerb, clear of the toolbar
+        const cxR = L0 + VW / 2, len = m ? m.n * m.hopS : 0, rt = m && m.notes.length ? Math.max(m.notes[m.notes.length - 1] + .8, len - 7) : 1e9;
+        if (m && a.t > rt) {
+          if (!s.ruCoins || s.ruCoins.song !== s.song) { let c = 0; for (let j = 0; j < m.notes.length; j++) if (m.nlane[j] !== 1 && m.nlane[j] !== 2 && !this.miss(j, 0)) c++; s.ruCoins = { song: s.song, c }; }
+          this.endCard(s, k, cxR, Math.round(hv * .15), a.t - rt, ['COINS ' + s.ruCoins.c, 'AREAS ' + (kA + 2) + '/' + (mom.length + 1)]);
+        } else {
+          let card = -1;
+          if (kA >= 0 && swd > .3 && swd < 2.6) card = kA + 1;
+          else if (s.goAt && now - s.goAt > 900 && now - s.goAt < 2900 && a.t < (mom.length ? mom[0] - 8 : 1e9)) card = 0;
+          if (card >= 0) { const cy = Math.round(top + 6); text('AREA ' + (card + 1), cxR, cy, NEON[2], N <= 2 ? 14 : 11, 'center'); text(AREAS[areaOf(card)], cxR, cy + (N <= 2 ? 18 : 14), W1, N <= 2 ? 8 : 6, 'center'); }
+        }
+      },
+      // Space Shooter, in stages: one arena for everyone. Each note is an enemy shot right on its beat (kick-ish: the
+      // stage's own enemy, saucers, rocks, ground tanks or pods; snare-ish: darts). Quiet parts drift in, loud parts
+      // dive in from the sides. Before each big moment a boss arrives with a WARNING, takes every note as a hit to
+      // its weak points while it fires back, and blows up on the moment; then the next stage warps in. Capsules give
+      // SPREAD, SHIELD or LASER for a few seconds, and the end of the song shows the results.
+      shooter(s, k) {
+        const { px, text, ctx, judge, score, hv, L0, VW, N, m, a, now, NEON, WHO, LANE } = k;
+        const AW = Math.max(70, Math.min(VW - 8, N === 1 ? 200 : 260)), ax = Math.round(L0 + (VW - AW) / 2), acx = ax + AW / 2;
+        const colX = l => ax + Math.round((l + .5) * AW / 4), shipY = hv - 30, topY = 16, killY = Math.round(topY + (shipY - topY) * .4), lead = 1.5, FLY = .2;
+        const z = AW >= 190 ? 3 : 2, W1 = [255, 255, 255];
+        const sp = (rows, X, Y, P, zz = 2, al = 1) => { for (let r = 0; r < rows.length; r++) for (let q = 0; q < rows[r].length; q++) { const ch = rows[r][q]; if (ch !== '.') px(P[ch] || P['#'], al, X + q * zz, Y + r * zz, zz, zz); } };
+        const mir = rows => rows.map(r => r + r.slice(0, -1).split('').reverse().join(''));
+        const flip = rows => rows.map(r => r.split('').reverse().join(''));
+        const disc = (X, Y, r, c, al = 1) => { r = Math.round(r); for (let yy = -r; yy <= r; yy++) { const hw = Math.round(Math.sqrt(r * r - yy * yy)); px(c, al, X - hw, Y + yy, hw * 2 + 1, 1); } };
+        const ln = (x0, y0, x1, y1, c, al = 1, wd = 2) => { const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let i = 0; i <= n; i++) px(c, al, x0 + (x1 - x0) * i / n - wd / 2, y0 + (y1 - y0) * i / n - wd / 2, wd, wd); };
+        const SHIP = ['.....#.....', '....###....', '....#o#....', '...##o##...', '.#.#####.#.', '##.#####.##', '###########', '#.##.#.##.#', '...#...#...'];
+        const SAUCER = [['....ooo....', '...ooooo...', '.#########.', '###c#.#c###', '.#########.', '...#...#...'], ['....ooo....', '...ooooo...', '.#########.', '###.#c#.###', '.#########.', '...#...#...']];
+        const DART = [['#.......#', '##.....##', '.##...##.', '..#####..', '..##c##..', '...###...', '....#....'], ['.#.....#.', '##.....##', '.##...##.', '..#####..', '..##c##..', '...###...', '....#....']];
+        const ROCK = ['...####....', '.##rrrr#...', '#rrr#rrr##.', '#rr#rrrrrr#', '.#rrrr##rr#', '#rrrrrrrr#.', '.##rr#rrr#.', '...#####...'];
+        const TANK = ['.##.....##.', '#cc#####cc#', '#c#ddddd#c#', '#c#d#o#d#c#', '#c#ddddd#c#', '#cc##o##cc#', '.##..o..##.', '.....o.....'];
+        const POD = ['...#####...', '..#ddddd#..', '.#dd###dd#.', '#dd#ooo#dd#', '#dd#oco#dd#', '#dd#ooo#dd#', '.#dd###dd#.', '..#ddddd#..', '...#####...'];
+        const SAUCER_BOSS = mir(['...........###', '.........##ddd', '........#ddccc', '.......#ddcooc', '....####ddcccc', '..##ddddd#dddd', '.#dddo#ddd#ddd', '#ddddddddddddd', '#o#o#o#o#o#o#o', '.##dd####dd###', '..#tt#..#tt#..', '...tt....tt...', '...t......t...']);
+        const CRAB = mir(['.###..........', '#ddd#.........', '#d..#.....####', '.#..#...##dddd', '..##d#.#dddddd', '....#d#ddcccdd', '.....#dddcoocd', '....#ddddcccdd', '...#d#ddddddd#', '..#.#.#dddddd.', '.#..#..#.##.#.', '....#...#..#..']);
+        const STRIDER = mir(['.........#####', '.......##ddddd', '......#ddccccc', '.....#ddcooooc', '..####ddcccccc', '.#dddd#ddddddd', '#dd#ddd#dddd##', '#d#o#ddd####..', '.#ttt#........', '..#t#.........', '..#t#.........']);
+        const SERP_HEAD = mir(['#.....', '##..##', '.#####', '#ddddd', '#doddd', '#ddddd', '.#dccc', '..#c.c']);
+        const THEMES = [{ name: 'NEBULA', bg: [8, 4, 22] }, { name: 'ASTEROID BELT', bg: [14, 8, 16] }, { name: 'PLANET RUN', bg: [16, 34, 38] }, { name: 'SPACE STATION', bg: [10, 10, 24] }];
+        const BN = ['MOTHER SAUCER', 'ROCK CRAB', 'STRIDER', 'THE CORE', 'SERPENT'];
+        const WEAK = [{ x: [-9.5, -3.5, 3.5, 9.5], y: [12, 12, 12, 12] }, { x: [-11, -2.5, 2.5, 11], y: [2, 6.5, 6.5, 2] }, { x: [-10, -2.5, 2.5, 10], y: [11, 4, 4, 11] }];
+        const dtS = Math.min(.1, Math.max(0, (now - (s.shLast || now)) / 1000)); s.shLast = now;
+        const SF = m ? this.shFights(m) : { mom: [], fights: [], theme: () => 0, caps: [] }, mom = SF.mom;
+        const stageAt = u => lastAt(mom, u - 1) + 1, thAt = u => SF.theme(stageAt(u));
+        // the fight now on (or coming, or just won): from fs to the moment bt
+        const kk = lastAt(mom, a.t - 2.2) + 1, F = SF.fights[kk] || { fs: 1e9, bt: 1e9, kind: 0 }, bt = F.bt, fs = F.fs;
+        const isBoss = tn => tn > fs && tn <= bt + .02;
+        const j0 = m && bt < 1e9 ? lastAt(m.notes, fs) : 0, bossTot = m && bt < 1e9 ? lastAt(m.notes, bt + .02) - j0 : 0;
+        const doneAt = u => m && bt < 1e9 ? Math.max(0, Math.min(bossTot, lastAt(m.notes, Math.min(u, bt + .02)) - j0)) : 0;
+        const hpAt = u => bossTot ? 1 - doneAt(u) / bossTot : 1;
+        const bossDone = doneAt(a.t), lastBossHit = bossDone > 0 ? m.notes[j0 + bossDone] : -1e9;
+        const bps = (m && m.bpm ? m.bpm : 120) / 120;
+        const entry = u => { const e = clip01((u - fs) / 1.5); return 1 - (1 - e) ** 3; };
+        const segAt = (u, i) => { const v = u - i * .3; return { x: acx + Math.sin(v * 1.1) * AW * .3, y: topY + 32 + Math.sin(v * 2.3) * 8 - (1 - entry(u)) * 100 + i * 1.5 }; };
+        const bossAt = u => {
+          const dy = -(1 - entry(u)) * 90;
+          if (F.kind === 1) return { x: acx + Math.sin(u * .6) * AW * .18, y: topY + 10 + dy };
+          if (F.kind === 2) return { x: acx + Math.sin(u * .45) * AW * .2, y: topY + 8 + dy + Math.abs(Math.sin(u * Math.PI * bps)) * z };
+          if (F.kind === 3) return { x: acx + Math.sin(u * .5) * AW * .1, y: topY + 8 + dy };
+          if (F.kind === 4) return segAt(u, 0);
+          return { x: acx + Math.sin(u * .7) * AW * .16, y: topY + 10 + dy };
+        };
+        const weak = (u, l) => {
+          const B = bossAt(u);
+          if (F.kind === 3) { const an = u * 1.2 + (l * 2 + 1) * Math.PI / 4; return { x: B.x + Math.cos(an) * 7 * z, y: B.y + 14 * z + Math.sin(an) * 7 * z }; }
+          if (F.kind === 4) { const al = Math.max(1, Math.ceil(hpAt(u) * 7)); return segAt(u, Math.min([2, 4, 6, 1][l], al)); }
+          const W = WEAK[F.kind]; return { x: B.x + W.x[l] * z, y: B.y + W.y[l] * z };
+        };
+        const dd = a.t - bt;   // time since the boss went down
+        // shake: the boss going down, a hard hit
+        let amp = dd >= 0 && dd < 1.2 ? 4 * (1 - dd / 1.2) : 0;
+        if (m) { const j = lastAt(m.notes, a.t); if (j >= 0 && a.t - m.notes[j] < .09 && m.nstr[j] > .85) amp = Math.max(amp, 1); }
+        ctx.save(); ctx.translate(Math.round(Math.sin(now * .091) * amp), Math.round(Math.cos(now * .137) * amp));
+        ctx.beginPath(); ctx.rect(ax - 1, 0, AW + 2, hv); ctx.clip();   // nothing spills out of the arena
+        // the stage's backdrop, switched mid-warp after each boss
+        const th = thAt(a.t), kd = lastAt(mom, a.t - 1), sw = kd >= 0 ? a.t - mom[kd] - 1 : 9;
+        if (!s.st3) { const q = rngOf(4242); s.st3 = Array.from({ length: 130 }, (_, i) => [q(), q(), 1 + (i % 3)]); s.scrollY = 0; s.shBg = { rocks: Array.from({ length: 7 }, () => [q(), q(), 5 + q() * 9]), cr: Array.from({ length: 9 }, () => [q(), q(), 4 + q() * 7]) }; }
+        const warp = dd >= 0 && dd < 2.2 ? 1 - dd / 2.2 : 0, speed = 22 + a.energy * 45 + warp * 320;
+        s.scrollY += dtS * speed;
+        px(THEMES[th].bg, th >= 2 ? .97 : .93, ax, 0, AW, hv);
+        if (th === 0) {
+          for (let q = 0; q < 3; q++) { const r = [36, 28, 44][q], cyy = ((a.t * 5 + q * 90) % (hv + 160)) - 80, cxx = ax + AW * [.25, .7, .45][q], c = [[255, 90, 200], [90, 140, 255], [160, 90, 255]][q]; for (let yy = -r; yy <= r; yy += 2) { const hw = Math.round(Math.sqrt(r * r - yy * yy)); px(c, .07, cxx - hw, cyy + yy, hw * 2, 2); } }
+        } else if (th === 1) {
+          for (const [rx, ry, rr] of s.shBg.rocks) { const X = ax + rx * AW, Y = (ry * (hv + 60) + s.scrollY * .35) % (hv + 60) - 30; disc(X, Y, rr, [40, 26, 44], .95); disc(X - rr * .3, Y - rr * .3, rr * .45, [66, 46, 66], .9); }
+        } else if (th === 2) {
+          const off = (s.scrollY * .8) % 16;
+          for (let Y = off - 16; Y < hv; Y += 16) px([40, 90, 90], .5, ax, Y, AW, 1);
+          for (let X = ax + 8; X < ax + AW; X += 16) px([40, 90, 90], .25, X, 0, 1, hv);
+          for (const [rx, ry, rr] of s.shBg.cr) { const X = ax + rx * AW, Y = (ry * (hv + 40) + s.scrollY * .8) % (hv + 40) - 20; disc(X, Y, rr, [8, 20, 24], 1); disc(X + 1, Y + 1, rr - 2, [22, 48, 52], 1); }
+        } else {
+          const off = (s.scrollY * .9) % 24;
+          px([34, 34, 64], 1, ax, 0, 12, hv); px([34, 34, 64], 1, ax + AW - 12, 0, 12, hv); px([110, 110, 170], .8, ax + 12, 0, 1, hv); px([110, 110, 170], .8, ax + AW - 13, 0, 1, hv);
+          for (let Y = off - 24; Y < hv; Y += 24) {
+            px([40, 40, 80], .6, ax + 14, Y, AW - 28, 1); px([255, 90, 200], .5, ax + 16, Y + 12, 6, 1); px([255, 90, 200], .5, ax + AW - 22, Y + 12, 6, 1);
+            px(NEON[0], .35 + a.kick * .65, ax + 4, Y + 6, 4, 3); px(NEON[0], .35 + a.kick * .65, ax + AW - 8, Y + 6, 4, 3);
+          }
+        }
+        if (th <= 1) { const py = ((a.t * 3) % (hv + 140)) - 60, pr = 24, pxx = ax + AW * .8;
+          for (let yy = -pr; yy <= pr; yy++) { const hw = Math.round(Math.sqrt(pr * pr - yy * yy)); if (hw) px(mixC([120, 60, 190], [30, 14, 60], (yy + pr) / (2 * pr)), .9, pxx - hw, py + yy, hw * 2, 1); }
+          px([255, 160, 230], .5, pxx - pr - 6, py + 2, pr * 2 + 12, 1); }
+        if (th <= 1 || warp > 0) for (const [sx, sy, dp] of s.st3) { const Y = (sy * hv + s.scrollY * dp * .5) % hv, len = Math.max(1, Math.round(speed * dp * .012)); px(dp === 3 ? W1 : dp === 2 ? [170, 190, 255] : [110, 90, 170], (.35 + dp * .2) * (th <= 1 ? 1 : warp), ax + sx * AW, Y - len, 1, len); }
+        if (sw >= 0 && sw < .3) px(W1, .5 * (1 - sw / .3), ax, 0, AW, hv);
+        px([150, 90, 230], .8, ax - 1, 0, 1, hv); px([150, 90, 230], .8, ax + AW, 0, 1, hv);
+        const boom = (X, Y, g, c, big = 1, seed = 0) => {
+          const D = .55 * big; if (g < 0 || g > D) return; const v = g / D;
+          if (g < .06) disc(X, Y, 4 * big, W1, 1);
+          const R = 3 + v * 24 * big; for (let q = 0; q < 22; q++) { const an = q * .2856; px(v < .3 ? W1 : c, (1 - v) * .9, X + Math.cos(an) * R, Y + Math.sin(an) * R * .8, 1, 1); }
+          for (let q = 0; q < 10 * big; q++) { const an = (seed * 1.7 + q * 2.39) % 6.283, spd = (30 + ((q * 37 + seed * 11) % 40)) * big; px(q % 3 ? c : [255, 200, 90], 1 - v, X + Math.cos(an) * spd * g, Y + Math.sin(an) * spd * g + 30 * g * g, 2, 2); }
+          for (let q = 0; q < 4; q++) { const an = q * 1.57 + seed, rr = Math.round(2 + v * 6); px([150, 120, 180], .3 * (1 - v), X + Math.cos(an) * v * 10 - rr / 2, Y + Math.sin(an) * v * 8 - rr / 2, rr, rr); }
+        };
+        // the power capsule now working, if any: SPREAD, SHIELD or LASER for 5 s after it is caught
+        let pw = null; for (const C of SF.caps) { const g = a.t - C.t - .9; if (g >= 0 && g < 5) pw = { kind: C.kind, g }; }
+        const PWC = [NEON[2], NEON[0], NEON[1]], PWN = ['SPREAD!', 'SHIELD!', 'LASER!'];
+        // the ships: the leader glides to each target in time to fire at it, the others fly in formation
+        const offs = s.pl.map((_, i) => [0, -1, 1, 2][i] * 24), mean = offs.reduce((q, v) => q + v, 0) / N;
+        let lx = acx;
+        const xOf = j => { const tn = m.notes[j], ls = this.lanesOf(m, j); return ls.reduce((q, l) => q + (isBoss(tn) ? weak(tn, l).x : colX(l)), 0) / ls.length; };
+        if (m && m.notes.length) {
+          const fj = lastAt(m.notes, a.t + FLY), has = fj + 1 < m.notes.length;
+          const x0 = fj >= 0 ? xOf(fj) : acx, x1 = has ? xOf(fj + 1) : x0, t0 = fj >= 0 ? m.notes[fj] - FLY : a.t, t1 = has ? m.notes[fj + 1] - FLY : t0 + 1;
+          const u = clip01((a.t - t0) / Math.max(.04, (t1 - t0) * .8)); lx = x0 + (x1 - x0) * u * u * (3 - 2 * u);
+        }
+        const shipX = s.pl.map((_, i) => Math.max(ax + 12, Math.min(ax + AW - 12, lx + offs[i] - mean)));
+        const gun = s.pl.map(P => P.combo >= 40 ? 3 : P.combo >= 12 ? 2 : 1);
+        // the boss
+        if (m && a.t > fs - 2 && dd < 1.4) {
+          if (a.t > fs - 1.6 && a.t < fs + .5) {   // WARNING
+            const bl = ((now / 160) | 0) % 2;
+            text('WARNING', acx, hv * .36, bl ? [255, 60, 70] : W1, N <= 2 ? 16 : 12, 'center');
+            text(BN[F.kind], acx, hv * .36 + (N <= 2 ? 22 : 17), [255, 160, 200], N <= 2 ? 8 : 6, 'center');
+            for (let X = ax; X < ax + AW; X += 8) { const o = Math.round(now / 30) % 8; px([255, 60, 70], .8, X + o - 8, hv * .36 - 12, 4, 3); px([255, 60, 70], .8, X - o + 4, hv * .36 + 36, 4, 3); }
+          }
+          if (a.t > fs && dd < .75) {
+            const B = bossAt(a.t), hitFl = a.t - lastBossHit < .06, hp = hpAt(a.t);
+            const shake = dd >= 0 ? Math.round(Math.sin(now * .5) * 3) : 0, bxx = Math.round(B.x - 13.5 * z) + shake, byy = Math.round(B.y);
+            const core = hitFl ? W1 : mixC([255, 60, 90], [255, 220, 120], .5 + .5 * Math.sin(now / 90));
+            const lights = ((now / 120) | 0) % 2 ? [255, 226, 90] : [90, 230, 255];
+            if (F.kind <= 2) {
+              if (F.kind === 2) {   // the Strider's legs, stepping every other beat
+                const ph = Math.sin(a.t * Math.PI * bps), hy = byy + 8 * z;
+                for (const sd of [-1, 1]) {
+                  const lift = Math.max(0, sd * ph) * 3 * z, hx = B.x + shake + sd * 6 * z, kx = B.x + shake + sd * 12 * z, ky = hy + 4 * z - lift * .5, fx = B.x + shake + sd * 10 * z, fy = hy + 11 * z - lift;
+                  ln(hx, hy, kx, ky, [40, 50, 90], 1, z + 1); ln(kx, ky, fx, fy, [40, 50, 90], 1, z + 1);
+                  ln(hx, hy, kx, ky, [150, 200, 255], .7, 1); ln(kx, ky, fx, fy, [150, 200, 255], .7, 1); px([150, 200, 255], 1, fx - 2 * z, fy, 4 * z, z);
+                }
+              }
+              const PAL = [{ '#': [255, 90, 200], d: [70, 22, 110] }, { '#': [255, 150, 90], d: [90, 40, 60] }, { '#': [150, 200, 255], d: [40, 50, 90] }][F.kind];
+              const SPR = [SAUCER_BOSS, CRAB, STRIDER][F.kind];
+              sp(SPR, bxx, byy, { '#': PAL['#'], d: PAL.d, c: core, o: lights, t: [255, 226, 90] }, z);
+              if (hitFl) sp(SPR, bxx, byy, { '#': W1 }, z, .45);
+              // damage: smoke and sparks from the hull as its health goes
+              for (let q = 0; q < Math.round((1 - hp) * 6); q++) { const sx = bxx + ((q * 47) % 27) * z, sy = byy + (3 + (q * 5) % 7) * z, g = ((now / 600 + q * .37) % 1); px([120, 110, 140], .4 * (1 - g), sx - g * 4, sy - g * 14, 3 + g * 4, 3 + g * 4); if (((now / 70 + q) | 0) % 3 === 0) px([255, 180, 80], 1, sx, sy, 2, 2); }
+            } else if (F.kind === 3) {   // the Core: a shell behind eight turning shields, hit through the gaps
+              const C = { x: B.x + shake, y: B.y + 14 * z }, sh = Math.ceil(hp * 8);
+              disc(C.x, C.y, 9 * z, [50, 24, 90], 1); disc(C.x, C.y, 7 * z, [24, 10, 50], 1);
+              for (let q = 0; q < 32; q++) { const an = q * .19635 + a.t; px([255, 90, 200], .9, C.x + Math.cos(an) * 9 * z - 1, C.y + Math.sin(an) * 9 * z - 1, 2, 2); }
+              disc(C.x, C.y, 3 * z + Math.round(a.kick * z), core, 1); px(W1, .8, C.x - z, C.y - 2 * z, z, z);
+              for (let i = 0; i < 8; i++) {
+                const an = a.t * 1.2 + i * Math.PI / 4, X = C.x + Math.cos(an) * 13 * z, Y = C.y + Math.sin(an) * 13 * z;
+                if (i < sh) { px([90, 230, 255], 1, X - 2 * z, Y - 2 * z, 4 * z, 4 * z); px([20, 60, 90], 1, X - z, Y - z, 2 * z, 2 * z); px(W1, .9, X - 2 * z, Y - 2 * z, 4 * z, 1); }
+                else if (((now / 90 + i) | 0) % 3 === 0) px([255, 180, 80], 1, X, Y, 2, 2);
+              }
+              if (hitFl) disc(C.x, C.y, 9 * z, W1, .35);
+            } else {   // the Serpent: it loses a segment from the tail as its health goes
+              const al = Math.max(1, Math.ceil(hp * 7));
+              for (let i = al; i >= 1; i--) {
+                const S = segAt(a.t, i), c = mixC([130, 255, 140], [40, 150, 100], i / 7);
+                disc(S.x + shake, S.y, 4 * z, [16, 50, 40], 1); disc(S.x + shake, S.y, 4 * z - 2, c, 1); disc(S.x + shake - z, S.y - z, z, mixC(c, W1, .5), .8);
+                px(NEON[2], 1, S.x + shake - 1, S.y - 4 * z - 3, 2, 3);
+              }
+              const H = segAt(a.t, 0);
+              sp(SERP_HEAD, Math.round(H.x - 5.5 * z) + shake, Math.round(H.y - 4 * z), { '#': [130, 255, 140], d: [30, 90, 60], o: core, c: W1 }, z);
+              if (hitFl) sp(SERP_HEAD, Math.round(H.x - 5.5 * z) + shake, Math.round(H.y - 4 * z), { '#': W1 }, z, .45);
+            }
+            // its fire, on each snare-ish note: each boss has its own pattern
+            const BC = [[255, 70, 160], [230, 160, 110], [255, 226, 90], [90, 230, 255], [130, 255, 140]][F.kind];
+            const bul = (X, Y) => { if (Y > hv || Y < 0 || X < ax || X > ax + AW) return; px(BC, .7, X - 2, Y - 1, 5, 3); px(BC, .7, X - 1, Y - 2, 3, 5); px(W1, 1, X - 1, Y - 1, 2, 2); };
+            for (let j = Math.max(0, lastAt(m.notes, Math.max(fs, a.t - 2.2))); j < m.notes.length && m.notes[j] <= Math.min(a.t, bt); j++) {
+              const l = m.nlane[j]; if (l !== 1 && l !== 2) continue;
+              const tn = m.notes[j], g = a.t - tn - .05; if (g < 0 || tn <= fs) continue;
+              if (F.kind === 0) { const O = bossAt(tn); for (let q = -2; q <= 2; q++) { const an = q * .28 + (l === 1 ? -.1 : .1); bul(O.x + Math.sin(an) * g * 95, O.y + 13 * z + Math.cos(an) * g * 95); } }
+              else if (F.kind === 1) { const O = weak(tn, l === 1 ? 0 : 3), aim = Math.atan2(acx - O.x, shipY - O.y); for (let q = -1; q <= 1; q++) { const an = aim + q * .22, X = O.x + Math.sin(an) * g * 70, Y = O.y + Math.cos(an) * g * 70; if (Y < hv) { px([90, 50, 40], 1, X - 3, Y - 3, 6, 6); px(BC, 1, X - 2, Y - 3, 4, 2); } } }
+              else if (F.kind === 2) { const O = weak(tn, l === 1 ? 0 : 3), aim = Math.atan2(acx + Math.sin(tn * 2) * AW * .15 - O.x, shipY - O.y); for (let q = 0; q < 3; q++) { const gg = g - q * .07; if (gg > 0) bul(O.x + Math.sin(aim) * gg * 110, O.y + Math.cos(aim) * gg * 110); } }
+              else if (F.kind === 3) { const O = bossAt(tn); for (let q = 0; q < 12; q++) { const an = q * Math.PI / 6 + j * .3; bul(O.x + Math.cos(an) * g * 60, O.y + 14 * z + Math.sin(an) * g * 60); } }
+              else { const O = segAt(tn, 0); for (let q = 0; q < 6; q++) { const an = q * Math.PI / 3 + j * .7; bul(O.x + Math.sin(an) * g * 70, O.y + 3 * z + Math.cos(an) * g * 70); } }
+            }
+            if (dd < 0) {
+              text(BN[F.kind], acx, 11, [255, 90, 200], 6, 'center');
+              const bw = AW - 16; px(W1, .5, ax + 8, 19, bw, 5); px([20, 6, 30], 1, ax + 9, 20, bw - 2, 3); px(mixC([255, 60, 70], [255, 226, 90], hp), 1, ax + 9, 20, Math.round((bw - 2) * hp), 3);
+            }
+          }
+          if (dd >= 0) {   // down: a chain of blasts, then the big one
+            const B = bossAt(bt), cy = B.y + (F.kind === 3 ? 14 * z : 0);
+            for (let q = 0; q < 9; q++) boom(B.x + (((q * 37) % 23) - 11) * z, cy + (2 + (q * 5) % 9) * z, dd - q * .07, q % 2 ? [255, 90, 200] : [255, 200, 90], 1, q);
+            boom(B.x, cy + 6 * z, dd - .62, [255, 226, 90], 2.2, 3);
+            if (dd < 1.4) text('BOSS DOWN!', acx, hv * .38 - dd * 6, NEON[((now / 90) | 0) % 3], N <= 2 ? 14 : 10, 'center');
+          }
+        }
+        // the enemies, the shots, the blasts
+        if (m) {
+          for (let j = Math.max(0, lastAt(m.notes, a.t - .8)); j < m.notes.length && m.notes[j] < a.t + lead; j++) {
+            const tn = m.notes[j], d = a.t - tn, ls = this.lanesOf(m, j), boss = isBoss(tn), eth = thAt(tn);
+            const loud = m.sect[Math.min(m.n - 1, Math.max(0, Math.round(tn / m.hopS)))] > .72;
+            ls.forEach((l, li) => {
+              const T = boss ? weak(tn, l) : { x: colX(l), y: killY }, c = LANE[l], snare = l === 1 || l === 2;
+              if (!boss) {
+                if (d < 0) {
+                  const u = -d / lead, Y = Math.round(killY - u * (killY - topY + 24)), fr = ((now / 180) | 0) % 2;
+                  const X = Math.round(eth === 2 && !snare ? T.x : loud ? T.x + (l < 2 ? -1 : 1) * u * u * AW * .55 : T.x + Math.sin(tn * 3.1 + u * 6) * u * AW * .12);
+                  if (snare) { sp(DART[fr], X - 9, Y - 7, { '#': c, c: W1 }); px([255, 160, 60], .8, X - 1, Y - 9 - fr, 2, 2); }
+                  else if (eth === 1) sp(fr ? ROCK : flip(ROCK), X - 11, Y - 8, { '#': c, r: [80, 56, 66] });
+                  else if (eth === 2) sp(TANK, X - 11, Y - 8, { '#': [60, 80, 90], c, d: [30, 40, 50], o: W1 });
+                  else if (eth === 3) sp(POD, X - 11, Y - 9, { '#': c, d: [40, 30, 70], o: [200, 240, 255], c: fr ? [255, 60, 70] : W1 });
+                  else sp(SAUCER[fr], X - 11, Y - 6, { '#': c, o: [200, 240, 255], c: W1 });
+                  if (ls.length > 1 && !snare) px(W1, .5 + .5 * Math.sin(now / 60), X - 12, Y + 9, 24, 1);
+                } else {
+                  boom(T.x, T.y, d, c, ls.length > 1 ? 1.4 : 1, j + li);
+                  if (eth === 1 && !snare && d < .5) for (let q = 0; q < 2; q++) px([110, 80, 80], 1 - d * 2, T.x + (q ? 1 : -1) * d * 50 - 2, T.y - d * 20 + d * d * 60, 4, 4);
+                }
+              } else if (d >= 0 && d < .25) boom(T.x, T.y, d, c, .6, j + li);
+              // every ship's shot, fired to land on the beat; a fumbled one flies wide
+              if (d > -FLY && d < .05) s.pl.forEach((P, pi) => {
+                const sx = shipX[pi], miss = this.miss(j, pi), tx = miss ? T.x + (pi % 2 ? 26 : -26) : T.x, ty = miss ? T.y - 30 : T.y;
+                if (pw && pw.kind === 2) { if (d > -.06) { const al = d < 0 ? 1 : 1 - d / .05; ln(sx, shipY - 16, tx, ty, [255, 90, 200], .5 * al, 4); ln(sx, shipY - 16, tx, ty, W1, al, 1); } return; }
+                if (d >= .02) return;
+                const v = clip01((d + FLY) / FLY), X = sx + (tx - sx) * v, Y = shipY - 16 + (ty - (shipY - 16)) * v, sc = N > 1 ? WHO[pi] : [120, 240, 255];
+                const n = pw && pw.kind === 0 ? 5 : gun[pi], gap = pw && pw.kind === 0 ? 4 + 10 * (1 - v) : 5;
+                for (let g = 0; g < n; g++) { const o = n === 1 ? 0 : (g - (n - 1) / 2) * gap; px(sc, .5, X + o - 1, Y, 4, 7); px(W1, 1, X + o, Y, 2, 6); }
+              });
+            });
+          }
+          // power capsules, dropped by an enemy and caught by the leader
+          for (const C of SF.caps) {
+            const g = a.t - C.t; if (g < 0 || g > .9) continue;
+            const u = g / .9, X0 = colX(m.nlane[C.j]), X = X0 + (shipX[0] - X0) * u, Y = killY + (shipY - 10 - killY) * u * u, c = PWC[C.kind];
+            px(c, .3, X - 6, Y - 4, 13, 9); px(c, 1, X - 5, Y - 3, 11, 7); px(W1, .9, X - 4, Y - 3, 9, 1);
+            text(['W', 'S', 'L'][C.kind], X, Y - 3, [30, 10, 40], 6, 'center');
+          }
+        }
+        s.pl.forEach((P, pi) => {
+          const X = Math.round(shipX[pi]), Y = shipY - 14 + Math.round(Math.sin(now / 300 + pi * 1.7)), col = N > 1 ? WHO[pi] : W1;
+          const hurt = !(pw && pw.kind === 1) && P.judge.t === 'MISS' && now - P.judge.at < 300 && ((now / 60) | 0) % 2;
+          const fl = 3 + ((now / 50) | 0) % 2 * 2 + Math.round(a.bass * 4);
+          px([255, 160, 60], 1, X - 5, Y + 18, 2, fl); px([255, 160, 60], 1, X + 3, Y + 18, 2, fl); px([255, 255, 200], 1, X - 5, Y + 18, 2, 2); px([255, 255, 200], 1, X + 3, Y + 18, 2, 2);
+          sp(SHIP, X - 11, Y, { '#': hurt ? [255, 80, 80] : col, o: [120, 240, 255] });
+          if (gun[pi] > 1 || (pw && pw.kind === 0)) { px(NEON[2], .9, X - 11, Y + 8, 2, 4); px(NEON[2], .9, X + 9, Y + 8, 2, 4); }
+          if (pw && pw.kind === 1) for (let q = 0; q < 24; q++) { const an = q * .2618 + now / 400; px(NEON[0], .45 + .3 * Math.sin(now / 120 + q), X + Math.cos(an) * 15, Y + 9 + Math.sin(an) * 15, 1, 1); }
+          judge(P, X, Y - 16);
+          score(P, pi, N === 1 ? acx : ax + Math.round((pi + .5) * AW / N), hv - 11);
+        });
+        if (pw && pw.g < .9) text(PWN[pw.kind], shipX[0], shipY - 38 - pw.g * 8, PWC[pw.kind], N <= 2 ? 9 : 7, 'center');
+        // the results at the end of the song, else the stage cards
+        const len = m ? m.n * m.hopS : 0, rt = m && m.notes.length ? Math.max(m.notes[m.notes.length - 1] + .8, len - 7) : 1e9;
+        if (m && a.t > rt) {
+          if (!s.shRes || s.shRes.song !== s.song || s.shRes.N !== N) { const tot = m.notes.length; s.shRes = { song: s.song, N, acc: s.pl.map((_, pi) => { let hh = 0; for (let j = 0; j < tot; j++) if (!this.miss(j, pi)) hh++; return tot ? hh / tot : 1; }) }; }
+          const e = clip01((a.t - rt) / .4), PW = Math.min(AW - 16, 160), PH = N === 1 ? 96 : 34 + N * 14, py = Math.round(hv * .18 + (1 - e) * 30), downs = SF.fights.filter(f => f.bt < a.t).length;
+          const grade = v => v >= .97 ? ['S', NEON[2]] : v >= .9 ? ['A', LANE[2]] : v >= .8 ? ['B', NEON[0]] : ['C', [255, 140, 140]];
+          px([6, 3, 18], .92 * e, acx - PW / 2, py, PW, PH); px(NEON[1], e, acx - PW / 2, py, PW, 1); px(NEON[1], e, acx - PW / 2, py + PH - 1, PW, 1); px(NEON[1], e, acx - PW / 2, py, 1, PH); px(NEON[1], e, acx + PW / 2 - 1, py, 1, PH);
+          if (e > .5) {
+            text('RESULTS', acx, py + 5, NEON[2], 10, 'center');
+            if (N === 1) {
+              const [gl, gc] = grade(s.shRes.acc[0]), P = s.pl[0];
+              text(gl, acx, py + 18, gc, 30, 'center');
+              text('ACCURACY ' + Math.round(s.shRes.acc[0] * 100) + '%', acx, py + 56, W1, 7, 'center');
+              text('MAX COMBO ' + P.best, acx, py + 67, W1, 7, 'center');
+              text('BOSSES ' + downs + '/' + SF.fights.length, acx, py + 78, W1, 7, 'center');
+            } else s.pl.forEach((P, pi) => {
+              const [gl, gc] = grade(s.shRes.acc[pi]), Y = py + 22 + pi * 14;
+              text('P' + (pi + 1), acx - PW / 2 + 8, Y, WHO[pi], 7, 'left'); text(gl, acx - PW / 2 + 30, Y - 1, gc, 9, 'left');
+              text(Math.round(s.shRes.acc[pi] * 100) + '%  MAX ' + P.best, acx + PW / 2 - 8, Y, W1, 7, 'right');
+            });
+          }
+        } else {
+          let card = -1; const kc = lastAt(mom, a.t - 1.4);
+          if (kc >= 0 && a.t - mom[kc] < 3.4) card = kc + 1;
+          else if (s.goAt && now - s.goAt > 900 && now - s.goAt < 2900 && a.t < (mom.length ? mom[0] - 12 : 1e9)) card = 0;
+          if (card === SF.fights.length && card > 1) text('ALL BOSSES DOWN!', acx, hv * .36, NEON[((now / 90) | 0) % 3], N <= 2 ? 12 : 9, 'center');
+          else if (card >= 0) { text('STAGE ' + (card + 1), acx, hv * .34, NEON[2], N <= 2 ? 14 : 11, 'center'); text(THEMES[SF.theme(card)].name, acx, hv * .34 + (N <= 2 ? 18 : 14), W1, N <= 2 ? 8 : 6, 'center'); }
+        }
+        ctx.restore();
+      },
+      // Brick Breaker: a board per player. Each stage is a shape of bricks: plain, hard (two hits), gold (drops a
+      // power capsule that widens your paddle) and core (four hits). The ball breaks a brick on every note, a jump
+      // splits it in two, a cleared wall brings the next shape, and every big moment shatters it into a new stage.
+      bricks(s, k) {
+        const { px, text, ctx, judge, score, hv, cx, VW, N, m, a, now, NEON, WHO } = k;
+        const gap = 8, ZW = Math.max(56, Math.min(N === 1 ? 176 : N === 2 ? 136 : 100, Math.floor((VW - 8 - (N - 1) * gap) / N))), total = N * ZW + (N - 1) * gap;
+        const C = 10, R = 8, BW = Math.floor((ZW - 4) / C), BH = Math.max(3, Math.min(6, Math.round(BW * .55))), top = 22, padY = hv - 28, ox0 = Math.floor((ZW - BW * C) / 2);
+        const ROWC = [[255, 90, 200], [255, 120, 110], [255, 180, 80], [255, 226, 90], [130, 255, 140], [90, 230, 255], [120, 150, 255], [190, 110, 255]];
+        const PATS = [
+          ['2222222222', '1111111111', '1111G11111', '1111111111', '11111111G1', '1111111111', '..........', '..........'],
+          ['....22....', '...2112...', '..211112..', '.211G1112.', '2111BB1112', '.21111112.', '..211112..', '...2112...'],
+          ['.11....11.', '1111..1111', '11G111111.', '1111111111', '.1111111G.', '..111111..', '...1111...', '....11....'],
+          ['1.1.1.1.1.', '.2.2.2.2.2', '1.1.G.1.1.', '.1.1.1.1.1', '2.2.2.2.2.', '.1.1.1.G.1', '1.1.1.1.1.', '..........'],
+          ['2........2', '12......21', '.12....21.', '..12BB21..', '...1GG1...', '..121121..', '.12....21.', '12......21'],
+          ['..222222..', '.21111112.', '21G1BB1G12', '2111111112', '2112112112', '.21111112.', '..222222..', '..........'],
+          ['2.2.22.2.2', '2222222222', '2111111112', '21G1111G12', '2111BB1112', '2111111112', '2222..2222', '..........'],
+          ['11......11', '.11....11.', '..11..11..', 'G..1111..G', '11......11', '.11....11.', '..11..11..', '...1111...'],
+        ];
+        const HP = { 1: 1, 2: 2, G: 1, B: 4 };
+        const mom = m ? this.moments(m) : [];
+        const ORD = (() => { const q = rngOf(m ? m.n * 7 + Math.round(m.bpm || 0) : 1), o = PATS.map((_, i) => i); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(q() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; })();
+        const patOf = n => PATS[ORD[n % PATS.length]];
+        const fsOf = L => L < mom.length ? Math.max((L ? mom[L - 1] : 0) + 4, mom[L] - 10) : 1e9;
+        const bz = ZW >= 150 ? 1.5 : 1, BY = top + R * (BH + 1) + Math.round(24 * bz), bossX = u => ZW / 2 + Math.sin(u * .9) * ZW * .22;
+        const PWC = [NEON[2], NEON[1], [255, 140, 40]], PWN = ['WIDE', 'LASER', 'FIRE'];
+        const fresh = pat => pat.map(row => Array.from(row, ch => ch === '.' ? 0 : HP[ch]));
+        const band = l => [Math.floor(l * C / 4), Math.floor((l + 1) * C / 4)];
+        const target = (hp, pat, l, j) => {
+          for (let dist = 0; dist < 4; dist++) for (const L of dist ? [l - dist, l + dist] : [l]) {
+            if (L < 0 || L > 3) continue; const [c0, c1] = band(L); let best = null;
+            for (let c = c0; c < c1; c++) for (let r = R - 1; r >= 0; r--) if (hp[r][c] > 0) { if (!best || r > best.r || (r === best.r && (c + j) % 2)) best = { c, r }; break; }
+            if (best) return { c: best.c, r: best.r, kind: pat[best.r][best.c], x: ox0 + best.c * BW + BW / 2, y: top + best.r * (BH + 1) + BH + 2 };
+          }
+          return null;
+        };
+        // a stage played out up to time "until": which bricks are left, every contact, and the next one
+        const sim = (pi, lv, until) => {
+          const t0 = lv ? mom[lv - 1] : -1, t1 = lv < mom.length ? mom[lv] : 1e9;
+          let n0 = lv * 2, clears = 0, clearAt = -1e9, pat = patOf(n0), hp = fresh(pat), next = null; const fsB = fsOf(lv);
+          const ev = [];
+          if (m) for (let j = lastAt(m.notes, t0 + .02) + 1; j < m.notes.length && m.notes[j] < t1 - .02; j++) {
+            const tn = m.notes[j], ls = this.lanesOf(m, j), miss = this.miss(j, pi), pts = [];
+            if (tn > fsB) ls.forEach(l => pts.push({ boss: true, x: bossX(tn) + (l - 1.5) * 4 * bz, y: BY + Math.round(7 * bz) }));
+            else for (const l of ls) { const c = target(hp, pat, l, j); if (c && !pts.some(q => q.c === c.c && q.r === c.r)) pts.push(c); }
+            if (tn > until) { next = { t: tn, pts }; break; }
+            if (!miss) for (const c of pts) { if (c.boss) continue; hp[c.r][c.c]--; c.broke = hp[c.r][c.c] <= 0; }
+            ev.push({ t: tn, pts, miss, str: m.nstr[j], boss: tn > fsB });
+            if (!hp.some(row => row.some(v => v > 0))) { clears++; clearAt = tn; pat = patOf(n0 + clears); hp = fresh(pat); }
+          }
+          return { hp, pat, ev, next, clears, clearAt, t0 };
+        };
+        const lv = lastAt(mom, a.t) + 1, ease = v => 1 - (1 - v) ** 3;
+        s.pl.forEach((P, pi) => {
+          const S = sim(pi, lv, a.t), zx = Math.round(cx - total / 2 + pi * (ZW + gap)), col = WHO[pi], edge = N > 1 ? col : [150, 90, 230];
+          const prev = S.ev.length ? S.ev[S.ev.length - 1] : null, nx = S.next;
+          let amp = 0; if (prev && a.t - prev.t < .08 && prev.str > .85 && !prev.miss) amp = 1; if (lv && a.t - S.t0 < .5) amp = 3 * (1 - (a.t - S.t0) / .5);
+          ctx.save(); ctx.translate(Math.round(Math.sin(now * .11 + pi) * amp), Math.round(Math.cos(now * .17 + pi) * amp));
+          // the board
+          px([5, 3, 18], .9, zx, 0, ZW, hv);
+          for (let yy = top; yy < padY; yy += 6) for (let xx = zx + 3; xx < zx + ZW - 2; xx += 6) px([150, 90, 230], .08, xx, yy, 1, 1);
+          const wallLit = prev && a.t - prev.t < .12 ? 1 : .7;
+          px(edge, wallLit, zx, 0, 2, hv); px(edge, wallLit, zx + ZW - 2, 0, 2, hv); px(edge, wallLit, zx, top - 4, ZW, 2);
+          // the last stage's wall shattering, the new one dropping in
+          const since = Math.max(S.t0, S.clearAt), drop = since > -1 ? clip01((a.t - since) / .7) : 1, yOff = Math.round(-(1 - ease(drop)) * (top + R * (BH + 1) + 12));
+          if (lv && a.t - S.t0 < 1) {
+            const old = sim(pi, lv - 1, S.t0), v = a.t - S.t0;
+            for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (old.hp[r][c] > 0) { const an = ((r * 7 + c * 13) % 20) / 20 * 6.283; px(ROWC[r], 1 - v, zx + ox0 + c * BW + Math.cos(an) * v * 70, top + r * (BH + 1) + Math.sin(an) * v * 50 + v * v * 120, 3, 2); }
+            if (lv - 1 < mom.length && fsOf(lv - 1) < S.t0) { const X = zx + bossX(S.t0), Y = BY;
+              if (v < .1) px([255, 255, 255], 1 - v * 10, X - 20, Y - 14, 40, 28);
+              for (let q = 0; q < 26; q++) { const an = q * .2417, sp2 = 50 + (q * 37) % 50; px(q % 3 ? NEON[q % 3] : [255, 255, 255], 1 - v, X + Math.cos(an) * v * sp2, Y + Math.sin(an) * v * sp2 * .7 + v * v * 80, 3, 3); } }
+          }
+          // the bricks
+          const flash = new Set(); if (prev && a.t - prev.t < .1 && !prev.miss) for (const q of prev.pts) if (!q.broke) flash.add(q.r * C + q.c);
+          for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+            const h0 = S.hp[r][c]; if (h0 <= 0) continue;
+            const kind = S.pat[r][c], bx = zx + ox0 + c * BW + 1, by = top + r * (BH + 1) + yOff + Math.round(a.kick * 1.5), bw = BW - 1;
+            let cc = kind === '2' ? [200, 205, 235] : kind === 'G' ? [255, 205, 70] : kind === 'B' ? mixC([255, 60, 160], [255, 255, 255], .3 + .3 * Math.sin(now / 110)) : ROWC[r];
+            if (flash.has(r * C + c)) cc = [255, 255, 255];
+            px(cc, .72 + .28 * a.bass, bx, by, bw, BH);
+            px([255, 255, 255], .55, bx, by, bw, 1); px([255, 255, 255], .3, bx, by, 1, BH); px([0, 0, 0], .35, bx, by + BH - 1, bw, 1); px([0, 0, 0], .25, bx + bw - 1, by, 1, BH);
+            if (kind === '2' && h0 === 1) { px([30, 20, 50], .8, bx + (bw >> 1), by + 1, 1, BH - 2); px([30, 20, 50], .8, bx + (bw >> 1) - 1, by + 2, 1, 1); }
+            if (kind === 'G') px([255, 255, 255], .9, bx + Math.floor((now / 50 + c * 5) % (bw * 3)), by + 1, 1, BH - 2);
+            if (kind === 'B') for (let q = 0; q < h0; q++) px([40, 0, 40], .9, bx + 1 + q * 2, by + BH - 2, 1, 1);
+          }
+          // broken bricks fly apart; gold ones drop a capsule; points float up
+          let power = -1;
+          for (let e = S.ev.length - 1; e >= 0 && a.t - S.ev[e].t < 7; e--) {
+            const E = S.ev[e], g = a.t - E.t; if (E.miss) continue;
+            for (const q of E.pts) {
+              if (!q.broke) continue;
+              const X = zx + q.x, Y = q.y - 2 - BH / 2;
+              if (g < .7) for (let i = 0; i < 7; i++) { const an = ((q.c * 7 + q.r * 13 + i * 5) % 16) / 16 * 6.283; px(i % 2 ? ROWC[q.r] : [255, 255, 255], 1 - g / .7, X + Math.cos(an) * g * 40, Y + Math.sin(an) * g * 30 + g * g * 140, 2, 2); }
+              if (g < .8 && N <= 2) text('+' + (q.kind === 'G' ? 500 : q.kind === 'B' ? 300 : 100), X, Y - 6 - g * 22, q.kind === 'G' ? NEON[2] : [255, 255, 255], 5, 'center');
+              if (q.kind === 'G') {
+                const tc = E.t + (padY - Y) / 55;
+                const pk = (q.r + q.c) % 3;
+                if (a.t < tc) { const cy2 = Y + g * 55, bl = ((now / 100) | 0) % 2; px(bl ? [255, 255, 255] : PWC[pk], 1, X - 5, cy2 - 2, 10, 4); px(PWC[pk], 1, X - 3, cy2 - 1, 6, 2); px([20, 10, 30], 1, X - 1, cy2 - 1, 2, 2); }
+                else if (a.t - tc < 6 && power < 0) power = pk;
+              }
+            }
+          }
+          // the ball (two after a jump), from the last contact down to the paddle and up to the next on its beat
+          const meet = Math.round(nx && prev ? (prev.pts[0] ? prev.pts[0].x : ZW / 2) / 2 + (nx.pts[0] ? nx.pts[0].x : ZW / 2) / 2 : nx && nx.pts[0] ? nx.pts[0].x : ZW / 2);
+          // between a hit at tA and the next at tB: the first beat it can land on, the last it can leave on
+          const bounceOf = (tA, tB) => { if (!m || !m.beats.length) return null; const i = lastAt(m.beats, tA + .15) + 1, jb = lastAt(m.beats, tB - .15); return i < m.beats.length && jb >= i ? { d: m.beats[i], u: m.beats[jb] } : null; };
+          const ballAt = (bi, u) => {
+            const M = { x: meet, y: padY - 3 };
+            const P1 = nx && nx.pts.length ? Object.assign({ t: nx.t }, nx.pts[Math.min(bi, nx.pts.length - 1)]) : null;
+            if (!P1) return M;
+            const pp = prev && prev.pts.length && P1.t - prev.t < 3 ? Object.assign({ t: prev.t }, prev.pts[Math.min(bi, prev.pts.length - 1)]) : null;
+            const L = (U, V, v) => ({ x: U.x + (V.x - U.x) * v, y: U.y + (V.y - U.y) * v });
+            if (!pp) { const tU = P1.t - .42; return u < tU ? M : L(M, P1, clip01((u - tU) / .42)); }
+            const bb = bounceOf(pp.t, P1.t);
+            if (!bb) return L(pp, P1, clip01((u - pp.t) / Math.max(.01, P1.t - pp.t)));   // too quick: brick to brick
+            if (u < bb.d) return L(pp, M, clip01((u - pp.t) / Math.max(.01, bb.d - pp.t)));
+            if (u < bb.u) { const k2 = lastAt(m.beats, u), b0 = m.beats[k2], b1 = m.beats[k2 + 1]; return { x: M.x, y: M.y - (b1 ? Math.sin(Math.PI * clip01((u - b0) / (b1 - b0))) * 10 : 0) }; }
+            return L(M, P1, clip01((u - bb.u) / Math.max(.01, P1.t - bb.u)));
+          };
+          const balls = Math.max(nx ? nx.pts.length : 1, prev && nx && nx.t - prev.t < 3 ? prev.pts.length : 1, 1);
+          // the boss wall before each big moment: a core brick behind six turning shield bricks; it fires on the snares
+          const fsB = fsOf(lv), btB = lv < mom.length ? mom[lv] : 1e9;
+          if (m && a.t > fsB - 2 && a.t < btB) {
+            if (a.t > fsB - 1.6 && a.t < fsB + .4) text('WARNING', zx + ZW / 2, hv * .42, ((now / 160) | 0) % 2 ? [255, 60, 70] : [255, 255, 255], N <= 2 ? 12 : 9, 'center');
+            if (a.t > fsB) {
+              const j0 = lastAt(m.notes, fsB), tot = Math.max(1, lastAt(m.notes, btB - .02) - j0), hpB = 1 - clip01((lastAt(m.notes, a.t) - j0) / tot);
+              const e = 1 - (1 - clip01(a.t - fsB)) ** 3, X = Math.round(zx + bossX(a.t)), Y = Math.round(BY - (1 - e) * 70);
+              const hit = prev && prev.boss && !prev.miss && a.t - prev.t < .07, sh = Math.ceil(hpB * 6);
+              for (let j = Math.max(0, lastAt(m.notes, Math.max(fsB, a.t - 1.6))); j < m.notes.length && m.notes[j] <= a.t; j++) {
+                const l = m.nlane[j]; if (l !== 1 && l !== 2) continue;
+                const g = a.t - m.notes[j], X2 = zx + bossX(m.notes[j]) + (l === 1 ? -9 : 9), Y2 = BY + 8 + g * 90;
+                if (Y2 < padY + 2) { px([255, 70, 160], .6, X2 - 2, Y2 - 3, 4, 6); px([255, 255, 255], 1, X2 - 1, Y2 - 2, 2, 4); }
+              }
+              for (let i = 0; i < sh; i++) { const an = a.t * 1.3 + i * 1.047, sx = Math.round(X + Math.cos(an) * 22 * bz - BW / 2), sy = Math.round(Y + Math.sin(an) * 13 * bz - BH / 2); px([200, 205, 235], 1, sx, sy, BW - 1, BH); px([255, 255, 255], .6, sx, sy, BW - 1, 1); px([0, 0, 0], .3, sx, sy + BH - 1, BW - 1, 1); }
+              const cc = hit ? [255, 255, 255] : mixC([255, 60, 160], [255, 200, 120], .5 + .5 * Math.sin(now / 100));
+              const cw = Math.round(24 * bz), chh = Math.round(14 * bz), cl = X - (cw >> 1), ct = Y - (chh >> 1);
+              px([40, 10, 50], 1, cl, ct, cw, chh); px(cc, 1, cl + 1, ct + 1, cw - 2, chh - 2); px([255, 255, 255], .6, cl + 1, ct + 1, cw - 2, 1); px([0, 0, 0], .35, cl + 1, ct + chh - 2, cw - 2, 1);
+              const look2 = Math.max(-2, Math.min(2, Math.round((zx + ballAt(0, a.t).x - X) / 10))), ew = Math.round(8 * bz), eh = Math.round(6 * bz), pw2 = Math.round(3 * bz);
+              px([255, 255, 255], 1, X - (ew >> 1), Y - (eh >> 1), ew, eh); px([30, 0, 30], 1, X - (pw2 >> 1) + look2, Y - (pw2 >> 1), pw2, pw2);
+              for (let q = 0; q < Math.round((1 - hpB) * 4); q++) { const g2 = (now / 500 + q * .31) % 1; px([140, 120, 160], .4 * (1 - g2), cl + 2 + q * cw / 4 - g2 * 3, ct - g2 * 12, 3 + g2 * 3, 3 + g2 * 3); }
+              const bw2 = ZW - 12; px([255, 255, 255], .5, zx + 6, 10, bw2, 4); px([20, 6, 30], 1, zx + 7, 11, bw2 - 2, 2); px(mixC([255, 60, 70], [255, 226, 90], hpB), 1, zx + 7, 11, Math.round((bw2 - 2) * hpB), 2);
+            }
+          }
+          // the paddle
+          const PW = power === 0 ? 30 : 20, pad = s.pads[pi] = s.pads[pi] == null ? meet : s.pads[pi] + (meet - s.pads[pi]) * .35;
+          const sore = P.judge.t === 'MISS' && now - P.judge.at < 250, bbNow = prev && nx && nx.t - prev.t < 3 ? bounceOf(prev.t, nx.t) : null, lb = bbNow ? m.beats[lastAt(m.beats, a.t)] : -1e9, tbHit = bbNow && lb >= bbNow.d && lb <= bbNow.u ? lb : -1e9, bounce = a.t - tbHit < .05;
+          const PX = zx + Math.round(pad) - PW / 2, pc = sore ? [255, 80, 80] : col;
+          px(pc, .35, PX - 1, padY + 4, PW + 2, 1); px(pc, .15, PX + 2, padY + 6, PW - 4, 1);
+          px(pc, 1, PX, padY + (bounce ? 1 : 0), PW, bounce ? 2 : 3); px([255, 255, 255], .75, PX + 1, padY, PW - 2, 1);
+          px(power >= 0 ? PWC[power] : NEON[0], 1, PX - 1, padY, 3, 3); px(power >= 0 ? PWC[power] : NEON[0], 1, PX + PW - 2, padY, 3, 3);
+          if (power === 1 && prev && !prev.miss && a.t - prev.t < .09) for (const q of prev.pts) for (const ex of [PX, PX + PW - 2]) { px(NEON[1], .5, ex - 1, q.y, 4, padY - q.y); px([255, 255, 255], .9, ex, q.y, 2, padY - q.y); }
+          if (tbHit > -1e8) { const g = a.t - tbHit; if (g >= 0 && g < .25) for (let q = 0; q < 6; q++) px(q % 2 ? NEON[0] : [255, 255, 255], 1 - g / .25, zx + meet + (q - 2.5) * (2 + g * 40), padY - 2 - g * 40 + g * g * 160 * (1 + (q % 3) * .3), 1, 1); }
+          if (power >= 0) text(PWN[power], zx + Math.round(pad), padY - 9, PWC[power], 5, 'center');
+          for (let bi = 0; bi < balls; bi++) {
+            const orb = (B, c, al) => { px(c, al, zx + B.x - 1, B.y - 2, 2, 4); px(c, al, zx + B.x - 2, B.y - 1, 4, 2); };
+            for (let q = 5; q >= 1; q--) orb(ballAt(bi, a.t - q * .018), power === 2 ? (q % 2 ? [255, 60, 40] : [255, 170, 40]) : NEON[bi ? 1 : 0], .55 - q * .09);
+            orb(ballAt(bi, a.t), power === 2 ? [255, 230, 150] : [255, 255, 255], 1);
+          }
+          if (lv && a.t - S.t0 < .9) text('BOSS DOWN!', zx + ZW / 2, hv * .42, NEON[((now / 90) | 0) % 3], N <= 2 ? 12 : 9, 'center');
+          else if (lv && a.t - S.t0 < 2.4) text('STAGE ' + (lv + 1), zx + ZW / 2, hv * .42, NEON[((now / 90) | 0) % 3], N <= 2 ? 12 : 9, 'center');
+          else if (a.t - S.clearAt < 1.4) text('CLEAR!', zx + ZW / 2, hv * .42, NEON[2], N <= 2 ? 12 : 9, 'center');
+          judge(P, zx + ZW / 2, padY - 20);
+          score(P, pi, zx + ZW / 2, padY + 6);
+          ctx.restore();
+        });
+        const lenB = m ? m.n * m.hopS : 0, rtB = m && m.notes.length ? Math.max(m.notes[m.notes.length - 1] + .8, lenB - 7) : 1e9;
+        if (m && a.t > rtB) {
+          if (!s.brRes || s.brRes.song !== s.song) { let c = 0; for (let L = 0; L <= mom.length; L++) for (const E of sim(0, L, 1e9).ev) if (!E.miss) for (const q of E.pts) if (q.broke) c++; s.brRes = { song: s.song, c }; }
+          this.endCard(s, k, cx, Math.round(hv * .2), a.t - rtB, ['BRICKS ' + s.brRes.c, 'BOSSES ' + mom.filter(u => u < a.t).length + '/' + mom.length]);
+        }
+      },
+    },
     step(s, W, H, dt, a, now) {
       const f = dt / 16, m = a.map && this.chart(a.map), N = Math.max(1, Math.min(4, +look.arcadePlayers || 1));
       const song = act().src;
-      if (song !== s.song) { s.song = song; s.pl = []; s.sparks = []; s.ni = -1; s.lastT = -1; s.dropAt = -1e9; s.songAt = now; s.goAt = 0; }   // a new song: a new game
+      const game = look.arcadeGame || 'lanes';
+      if (song !== s.song || game !== s.game) { s.song = song; s.game = game; s.pl = []; s.sparks = []; s.pads = []; s.ni = -1; s.lastT = -1; s.dropAt = -1e9; s.songAt = now; s.goAt = 0; }   // a new song or game: a new game
       if (!s.goAt && now - s.songAt > 1300 && (m || beatMaps.get(song) === null || /^blob:/.test(song))) { s.goAt = now; s.ni = -1; }
       while (s.pl.length < N) s.pl.push(this.player());
       s.pl.length = N;
@@ -4551,6 +5241,20 @@ const FX = {
       px([12, 6, 34], .95, 0, hz, w, h - hz);
       for (let j = 0; j < 8; j++) px([255, 70, 200], .3 + .3 * a.kick, 0, hz + (h - hz) * Math.pow((j + s.ph) / 8, 2.2), w, 1);
       for (let i = -14; i <= 14; i++) { if (Math.abs(i) < 3) continue; const x0 = cx + i * 3, x1 = cx + i * w * .1; for (let y = hz; y < h; y += 2) px([80, 220, 255], .45, x0 + (x1 - x0) * (y - hz) / (h - hz), y); }
+      play: {
+      const game = look.arcadeGame || 'lanes';
+      if (game !== 'lanes' && this.games[game]) {
+        const L0 = Math.round(vb.l / 4), VW = Math.round(vb.w / 4), N = s.pl.length, cxF = L0 + VW / 2;
+        const spr = (rows, X, Y, c, al = 1, z = 2) => { for (let r = 0; r < rows.length; r++) for (let q = 0; q < rows[r].length; q++) { const ch = rows[r][q]; if (ch !== '.') px(ch === 'o' ? [255, 255, 255] : c, al, X + q * z, Y + r * z, z, z); } };
+        let leader = 0; s.pl.forEach((P, i) => { if (P.score > s.pl[leader].score) leader = i; });
+        const judge = (P, X, Y) => { const jd = now - P.judge.at, jt = P.judge.t; if (jd < 520) text(jt, X, Y - (jd < 80 ? 2 : 0), jt === 'PERFECT' ? NEON[2] : jt === 'GREAT' ? LANE[2] : jt === 'GOOD' ? NEON[0] : jt === 'MISS' ? [255, 80, 80] : NEON[((now / 90) | 0) % 3], jt === 'FEVER!!' ? 10 : N <= 2 ? 8 : 6, 'center'); };
+        const score = (P, pi, X, Y, al = 'center') => text((N > 1 && pi === leader && P.score > 0 ? '1ST ' : '') + (N > 1 ? 'P' + (pi + 1) + ' ' : '') + String(Math.round(P.shown)).padStart(6, '0') + (P.combo > 1 ? ' x' + P.combo : ''), X, Y, N > 1 ? WHO[pi] : [255, 255, 255], N <= 2 ? 8 : 6, al);
+        this.games[game].call(this, s, { px, spr, text, ctx: x, judge, score, w, h, hz, cx, hv, L0, VW, N, m, a, now, NEON, WHO, LANE });
+        if (!s.goAt) text('READY', cxF, hv * .4 - Math.sin(now / 180) * 1.5, NEON[2], 16, 'center');
+        else if (now - s.goAt < 800) text('GO!', cxF, hv * .4 - (now - s.goAt) / 40, NEON[((now / 90) | 0) % 3], 20, 'center');
+        if (m) { text(m.bpm + ' BPM', cxF, 2, [255, 255, 255], 6, 'center'); px([255, 255, 255], .35, L0 + 4, hv - 2, VW - 8, 1); px(NEON[2], 1, L0 + 4, hv - 2, Math.round((VW - 8) * clip01(a.t / (m.n * m.hopS))), 1); }
+        break play;
+      }
       // the playfields: one per player, side by side, each with four lanes and gems falling to its hit line
       const N = s.pl.length, LW = N <= 2 ? 15 : 11, G = N <= 2 ? 6 : 4, FW = LW * 4 + 6, gap = N <= 2 ? 10 : 6, total = N * FW + (N - 1) * gap;
       const hitY = hv - 28, topY = 10, lead = 1.5, fever = now - s.dropAt < 1100, fxOf = i => Math.round(cx - total / 2 + i * (FW + gap)) + 3;
@@ -4590,6 +5294,7 @@ const FX = {
       for (const p of s.sparks) { const age = (now - p.t0) / 16; px(LANE[p.lane], 1 - (now - p.t0) / 420, fxOf(p.pl) + p.lane * LW + (LW >> 1) + p.vx * age, hitY + p.vy * age + .06 * age * age, 2, 2); }
       if (m) text(m.bpm + ' BPM', fxOf(0) - 3 + total / 2, 11, [255, 255, 255], 6, 'center');
       if (m) { const bx = fxOf(0) - 3; px([255, 255, 255], .35, bx, hv - 2, total, 1); px(NEON[2], 1, bx, hv - 2, Math.round(total * clip01(a.t / (m.n * m.hopS))), 1); }   // how far through the song
+      }
       if (now - s.dropAt < 90) px([255, 255, 255], .6, 0, 0, w, h);
       ag.imageSmoothingEnabled = false; ag.drawImage(s.cv, 0, 0, w * 4, h * 4); ag.imageSmoothingEnabled = true;
       ag.save(); ag.textBaseline = 'top'; ag.lineJoin = 'round';
@@ -5416,6 +6121,7 @@ function lookTabHTML() {
       <p class="lk-note">Pick a ready mix, or change any of the three colors to blend your own. The scene blends them into each other.</p>` : ''}
       ${look.pattern === 'swirl' ? `<div class="lk-row"><label class="lk-lbl" for="lk-mdPreset">Visualizer preset</label><select id="lk-mdPreset" class="field" data-k="mdPreset"><option value="">Shuffle: a new one on each drop</option>${md.names.map(n => `<option value="${esc(n)}"${look.mdPreset === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div><p class="lk-note">${md.names.length ? md.names.length + ' MilkDrop presets.' : 'The list fills in once music has played with this set on.'}</p>` : ''}
       ${look.pattern === 'stars' ? lkSeg('spaceBg', 'Backdrop', [['made', 'Generated'], ['picture', 'Your picture']]) + `<p class="lk-note">${look.bgImage ? 'Your picture hangs your background picture far behind the flight: kicks push into it, a drop streaks it into hyperspace, and black holes bend it. Space photos look best.' : 'Your picture needs a background picture. Choosing it lets you add one.'}</p>` : ''}
+      ${look.pattern === 'grid' ? lkSeg('arcadeGame', 'Game', [['lanes', 'Lanes'], ['runner', 'Runner'], ['shooter', 'Shooter'], ['bricks', 'Bricks']]) + '<p class="lk-note">Lanes: gems fall to the beat. Runner: race from downtown over rooftops, through a subway and down a highway to a bridge at sunrise, a new area at each big moment of the song, jumping hurdles and sliding under drones while a big drone chases you in the loud parts. Shooter: fly through stages (nebula, asteroids, a planet, a space station) blasting a ship on every beat, with a different boss at each big moment, power-up capsules and your results at the end. Bricks: the ball breaks a brick on every beat through stage after stage of shaped walls in an order picked by the song, with a boss wall at each big moment, gold capsules (wide paddle, lasers, fireball) and multiball.</p>' : ''}
       ${look.pattern === 'grid' ? lkSeg('arcadePlayers', 'Players', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']]) + '<p class="lk-note">How many play the Arcade game at once. Player 1 never misses; the others slip now and then, so the lead changes hands.</p>' : ''}
       <h3>Your art</h3>
       <p class="lk-note">Put your own pictures and animations over the background. They move with the beat and are saved with the set.</p>
