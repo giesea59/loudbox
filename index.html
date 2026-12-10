@@ -1151,6 +1151,7 @@ applyLook();
 <script>
 'use strict';
 /* ================= setup ================= */
+const IN_APP = !!(window.chrome && chrome.webview);   // inside Loudbox.exe (WebView2)
 const GRAPH = /^https?:$/.test(location.protocol);   // Web Audio needs the helper (file:// audio can't be processed)
 const HELPER = GRAPH;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1409,8 +1410,10 @@ const EQ_PRESETS = {
 };
 function ensureAudio() {
   if (!GRAPH || actx) { if (actx && actx.state === 'suspended') actx.resume(); return; }
-  // Only start Web Audio from a real click or key press, otherwise it starts muted.
-  if (navigator.userActivation && !navigator.userActivation.isActive) return;
+  // In a browser, Web Audio only starts from a real click or key press, otherwise it starts muted.
+  // The Loudbox app allows sound without one, so headphone buttons, media keys and the volume
+  // double press get the boost, EQ and leveling too.
+  if (!IN_APP && navigator.userActivation && !navigator.userActivation.isActive) return;
   try {
     actx = new AudioContext();
     master = actx.createGain();
