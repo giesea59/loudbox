@@ -238,7 +238,47 @@ function syncVolumeKeys() {
   volKeysArmed = want;
   volKeys.stdin.write(new TextEncoder().encode(want ? "1\n" : "0\n")).catch(() => {});
 }
-globalThis.addEventListener("unload", () => { shuttingDown = true; try { volKeys?.child.kill(); } catch { /* gone */ } });
+globalThis.addEventListener("unload", () => { shuttingDown = true; try { volKeys?.child.kill(); } catch { /* gone */ } try { awake?.kill(); } catch { /* gone */ } });
+
+// ---------- keeping the screen on ----------
+// The player asks for this while music plays with its controls hidden (or whenever music plays, if that is the
+// setting) and its window isn't allowed to ask the system itself. A small child process tells the system the
+// display is in use for as long as it runs. It can't outlive the helper: on Windows and Linux it ends when its
+// input closes, on a Mac it watches the helper's process. The player asks again every half minute; if it
+// stops asking (closed, crashed, music paused), the hold lapses by itself.
+let awake = null, awakeUntil = 0, awakeTimer = 0, awakeFails = 0;
+function awakeOff() {
+  awakeUntil = 0;
+  if (awakeTimer) { clearInterval(awakeTimer); awakeTimer = 0; }
+  const a = awake; awake = null;
+  if (a) { try { a.kill(); } catch { /* gone */ } }
+}
+function awakeOn() {
+  awakeUntil = Date.now() + 75_000;
+  if (!awakeTimer) awakeTimer = setInterval(() => { if (Date.now() > awakeUntil) awakeOff(); }, 5000);
+  if (awake) return true;
+  if (awakeFails >= 3) return false;
+  try {
+    const quiet = { stdin: "piped", stdout: "null", stderr: "null" }, started = Date.now();
+    // 2147483650 = "continuous" + "display required"; then wait until the input closes
+    const ps = "$t = Add-Type -PassThru -Name Awake -Namespace Loudbox -MemberDefinition '[DllImport(\"kernel32.dll\")] public static extern uint SetThreadExecutionState(uint f);'; [void]$t::SetThreadExecutionState(2147483650); [void][Console]::In.ReadLine()";
+    const utf16 = new Uint8Array(ps.length * 2); for (let i = 0; i < ps.length; i++) { utf16[i * 2] = ps.charCodeAt(i) & 255; utf16[i * 2 + 1] = ps.charCodeAt(i) >> 8; }
+    const child = WIN ? new Deno.Command("powershell.exe", { args: ["-NoProfile", "-NonInteractive", "-EncodedCommand", btoa(String.fromCharCode(...utf16))], ...quiet }).spawn()
+      : MAC ? new Deno.Command("caffeinate", { args: ["-d", "-w", String(Deno.pid)], ...quiet }).spawn()
+      : new Deno.Command("systemd-inhibit", { args: ["--what=idle", "--who=Loudbox", "--why=Music is playing", "cat"], ...quiet }).spawn();
+    awake = child;
+    child.status.then(() => {
+      if (awake !== child) return;   // let go on purpose
+      awake = null; awakeFails = Date.now() - started > 20_000 ? 0 : awakeFails + 1;
+      if (awakeFails >= 3 && !shuttingDown) log("couldn't keep the screen on: the system turned the request down");
+    }).catch(() => {});
+    return true;
+  } catch (e) {
+    awakeFails++;
+    log(`couldn't keep the screen on: ${e?.message || e}`);
+    return false;
+  }
+}
 
 // ---------- jobs (one at a time) ----------
 let job = null;
@@ -733,6 +773,10 @@ async function api(req, path) {
     if (body.armed && aliveSinks.has(id)) armedWindows.add(id); else armedWindows.delete(id);
     syncVolumeKeys();
     return json({ ok: true, watching: !!volKeys });
+  }
+  if (path === "/api/awake" && req.method === "POST") {
+    if (body.on) return json({ ok: awakeOn() });
+    awakeOff(); return json({ ok: true });
   }
   if (path === "/api/identify" && req.method === "POST") {
     // the page shows "Loudbox <marker>" as its title for a moment, so app-identity.ps1 can find
