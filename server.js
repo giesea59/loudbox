@@ -524,6 +524,70 @@ const VCACHE_FILE = `${PLAYER_DIR}${SEP}video-cache.json`;
 const THUMB_DIR = `${PLAYER_DIR}${SEP}vthumbs`;
 let vcache = null, scanning = null;
 
+// Other folders shown in the Videos tab (Downloads, say). You choose them in the player; the list is kept in
+// video-folders.json. Their videos get ids like "@1a2b3c4d/clip.mp4", and only videos and subtitle files are
+// served from them. The helper may write only inside Music and Videos, so nothing in these folders is ever
+// changed: a converted copy goes to Videos\Converted instead of next to the original.
+const VFOLDERS_FILE = `${PLAYER_DIR}${SEP}video-folders.json`;
+const EXTRA_DEPTH = 2, EXTRA_MAX = 12, CONVERTED = "Converted";
+const EXTRA_ID = /^@([0-9a-f]{8})\/(.+)$/;
+let vfolders = null;
+function extraFolders() {
+  if (!vfolders) {
+    try { const j = JSON.parse(Deno.readTextFileSync(VFOLDERS_FILE)); vfolders = Array.isArray(j) ? j.filter((x) => x && /^[0-9a-f]{8}$/.test(x.id) && typeof x.path === "string" && x.path) : []; }
+    catch { vfolders = []; }
+  }
+  return vfolders;
+}
+function saveExtraFolders() { Deno.writeTextFileSync(VFOLDERS_FILE, JSON.stringify(vfolders)); }
+const baseName = (p) => p.split(/[\\/]/).filter(Boolean).pop() || p;
+const samePath = (a, b) => WIN || MAC ? a.toLowerCase() === b.toLowerCase() : a === b;
+const insidePath = (child, parent) => { const p = parent.replace(/[\\/]+$/, "") + SEP; return samePath(child.slice(0, p.length), p); };
+function isDir(p) { try { return Deno.statSync(p).isDirectory; } catch { return false; } }
+function extraFolderList() {
+  const have = extraFolders();
+  const suggest = ["Downloads", "Desktop"].map((n) => `${HOME}${SEP}${n}`)
+    .filter((p) => HOME && isDir(p) && !samePath(p, VIDEOS_DIR) && !have.some((x) => samePath(x.path, p)))
+    .map((p) => ({ path: p, name: baseName(p) }));
+  return { ok: true, main: VIDEOS_DIR, folders: have.map((x) => ({ id: x.id, path: x.path, name: baseName(x.path), missing: !isDir(x.path) })), suggest };
+}
+async function addExtraFolder(raw) {
+  let p = String(raw || "").trim().replace(/^"(.*)"$/, "$1").trim();
+  if (p.length > 3) p = p.replace(/[\\/]+$/, "");
+  if (WIN) p = p.replaceAll("/", "\\");
+  if (!p || p.includes("\0") || !(WIN ? /^[a-z]:\\|^\\\\/i.test(p) : p.startsWith("/"))) return { ok: false, message: WIN ? "Type the folder's full path, like C:\\Users\\you\\Downloads." : "Type the folder's full path, like /home/you/Downloads." };
+  if (!isDir(p)) return { ok: false, message: "That folder doesn't exist." };
+  try { p = Deno.realPathSync(p); } catch { /* keep it as typed */ }
+  const have = extraFolders();
+  if (samePath(p, VIDEOS_DIR) || insidePath(p, VIDEOS_DIR)) return { ok: false, message: "That folder is already shown: it's in your Videos folder." };
+  if (insidePath(VIDEOS_DIR, p)) return { ok: false, message: "Your Videos folder is inside that one, so its videos would show twice. Pick a folder next to it instead." };
+  if (have.some((x) => samePath(x.path, p))) return { ok: false, message: "That folder is already on the list." };
+  if (have.length >= EXTRA_MAX) return { ok: false, message: `That's the most folders the Videos tab can show (${EXTRA_MAX}). Remove one first.` };
+  const bytes = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(WIN || MAC ? p.toLowerCase() : p));
+  have.push({ id: [...new Uint8Array(bytes)].slice(0, 4).map((b) => b.toString(16).padStart(2, "0")).join(""), path: p });
+  try { saveExtraFolders(); } catch (e) { have.pop(); log(`video folders: ${e}`); return { ok: false, message: "Couldn't save the list of folders." }; }
+  return { ...extraFolderList(), added: baseName(p) };
+}
+// The system's own "choose a folder" window. Resolves to a path, "" (cancelled) or null (no such window here).
+let picking = false;
+async function pickFolder() {
+  if (picking) return "";
+  picking = true;
+  try {
+    const title = "Choose a folder of videos for Loudbox";
+    let cmd, a;
+    if (WIN) {
+      const ps = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = '" + title + "'; $d.ShowNewFolderButton = $false; $o = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true }; if ($d.ShowDialog($o) -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }";
+      const utf16 = new Uint8Array(ps.length * 2); for (let i = 0; i < ps.length; i++) { utf16[i * 2] = ps.charCodeAt(i) & 255; utf16[i * 2 + 1] = ps.charCodeAt(i) >> 8; }
+      cmd = "powershell.exe"; a = ["-NoProfile", "-STA", "-EncodedCommand", btoa(String.fromCharCode(...utf16))];
+    } else if (MAC) { cmd = "osascript"; a = ["-e", `POSIX path of (choose folder with prompt "${title}")`]; }
+    else { cmd = "zenity"; a = ["--file-selection", "--directory", `--title=${title}`]; }
+    const r = await new Deno.Command(cmd, { args: a, stdin: "null", stdout: "piped", stderr: "null" }).output();
+    return decode(r.stdout).trim();
+  } catch { return null; }
+  finally { picking = false; }
+}
+
 const extOf = (name) => (/\.([^.\\/]+)$/.exec(name)?.[1] || "").toLowerCase();
 const encodeRel = (rel) => rel.split("/").map(encodeURIComponent).join("/");
 
@@ -531,7 +595,10 @@ function videoPath(rel) {
   rel = String(rel || "");
   if (!rel || rel.includes("\\") || (WIN && rel.includes(":")) || rel.includes("\0") || rel.startsWith("/")) return null;
   if (rel.split("/").some((s) => !s || s === "." || s === "..")) return null;
-  return `${VIDEOS_DIR}${SEP}${rel.replaceAll("/", SEP)}`;
+  let root = VIDEOS_DIR;
+  const m = EXTRA_ID.exec(rel);
+  if (m) { const x = extraFolders().find((x) => x.id === m[1]); if (!x) return null; root = x.path; rel = m[2]; }
+  return `${root}${SEP}${rel.replaceAll("/", SEP)}`;
 }
 
 // What it takes to make a video playable: nothing, repackaging, new sound, or a new picture.
@@ -543,13 +610,13 @@ function needsFor(ext, vcodec, acodec) {
   return "transcode";
 }
 
-function walkVideos(dir, rel, out, subs, depth) {
+function walkVideos(dir, rel, out, subs, depth, max = 5) {
   let entries;
   try { entries = [...Deno.readDirSync(dir)]; } catch { return; }
   for (const e of entries) {
     if (e.name.startsWith(".")) continue;
     const r = rel ? `${rel}/${e.name}` : e.name;
-    if (e.isDirectory) { if (depth < 5) walkVideos(`${dir}${SEP}${e.name}`, r, out, subs, depth + 1); continue; }
+    if (e.isDirectory) { if (depth < max && !(e.name[0] === "@" && !rel)) walkVideos(`${dir}${SEP}${e.name}`, r, out, subs, depth + 1, max); continue; }
     if (!e.isFile) continue;
     const ext = extOf(e.name);
     if (ext === "vtt" || ext === "srt") { (subs[rel] ||= []).push(e.name); continue; }
@@ -614,6 +681,8 @@ function scanVideos() {
     if (!vcache) { try { vcache = JSON.parse(Deno.readTextFileSync(VCACHE_FILE)); } catch { vcache = {}; } }
     const rels = [], subs = {};
     walkVideos(VIDEOS_DIR, "", rels, subs, 0);
+    const labels = {};   // "@id" -> the folder's name, as the Videos tab shows it
+    for (const x of extraFolders()) { labels[`@${x.id}`] = baseName(x.path); walkVideos(x.path, `@${x.id}`, rels, subs, 0, EXTRA_DEPTH); }
     const todo = [], items = [];
     for (const rel of rels) {
       let st;
@@ -647,6 +716,9 @@ function scanVideos() {
       if (needs && ((ext !== "mp4" && lower.has(`${base}.mp4`.toLowerCase())) || lower.has(`${base} (converted).mp4`.toLowerCase()))) continue;
       const slash = rel.lastIndexOf("/"), folder = slash < 0 ? "" : rel.slice(0, slash), file = rel.slice(slash + 1);
       const stem = file.replace(/\.[^.]+$/, "");
+      const outside = rel[0] === "@" ? folder.split("/")[0] : "";
+      // one from another folder that was converted: its MP4 copy is in Videos\Converted, show that only
+      if (outside && needs && (lower.has(`${CONVERTED}/${stem}.mp4`.toLowerCase()) || lower.has(`${CONVERTED}/${stem} (converted).mp4`.toLowerCase()))) continue;
       const sidecars = (subs[folder] || [])
         .filter((n) => n.toLowerCase().startsWith(stem.toLowerCase() + "."))
         .map((n) => {
@@ -654,7 +726,7 @@ function scanVideos() {
           return { url: VIDEO_URL + encodeRel(folder ? `${folder}/${n}` : n) + (/\.srt$/i.test(n) ? "?vtt" : ""), lang, label: subLabel(lang) };
         });
       videos.push({
-        id: rel, url: VIDEO_URL + encodeRel(rel), folder, file, title: c.title || stem,
+        id: rel, url: VIDEO_URL + encodeRel(rel), folder: outside ? labels[outside] + folder.slice(outside.length) : folder, outside: !!outside, file, title: c.title || stem,
         dur: c.dur, w: c.w, h: c.h, size: c.size, added: Math.floor((c.added || c.mtime) / 1000),
         needs, thumb: c.thumb ? `/Player/vthumbs/${c.thumb}` : null, subs: sidecars,
       });
@@ -675,12 +747,14 @@ function convert(rel) {
   if (!full || !c || !exists(full)) return null;
   const needs = needsFor(extOf(rel), c.vcodec, c.acodec);
   if (!needs) return null;
-  const stemPath = full.replace(/\.[^.\\/]+$/, "");
+  const outside = rel[0] === "@";   // from another folder: the copy goes to Videos\Converted (see extraFolders)
+  const stemPath = outside ? `${VIDEOS_DIR}${SEP}${CONVERTED}${SEP}${baseName(full).replace(/\.[^.]+$/, "")}` : full.replace(/\.[^.\\/]+$/, "");
   const out = exists(`${stemPath}.mp4`) ? `${stemPath} (converted).mp4` : `${stemPath}.mp4`;
   const tmp = `${stemPath}.converting.mp4`;
   const name = rel.split("/").pop();
   return startJob("convert", `Converting ${name}`, async () => {
     job.step = "Converting"; job.current = c.title || name; job.percent = 0;
+    if (outside) Deno.mkdirSync(`${VIDEOS_DIR}${SEP}${CONVERTED}`, { recursive: true });
     const a = ["-hide_banner", "-nostdin", "-y", "-i", full, "-map", "0:V:0", "-map", "0:a:0?"];
     if (needs === "remux") a.push("-c", "copy");
     else if (needs === "audio") a.push("-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ac", "2");
@@ -707,7 +781,8 @@ function convert(rel) {
     }
     job.step = "Making thumbnails";
     await scanVideos();
-    return `“${c.title || name}” can play now. The original file is still in the folder; you can delete it to save space.`;
+    return outside ? `“${c.title || name}” can play now. The copy is in your Videos folder, under ${CONVERTED}; the original wasn't changed.`
+      : `“${c.title || name}” can play now. The original file is still in the folder; you can delete it to save space.`;
   });
 }
 
@@ -802,6 +877,21 @@ async function api(req, path) {
     return json({ folders: folders.sort((a, b) => a.localeCompare(b)) });
   }
   if (path === "/api/videos") return json({ ok: true, ...(await scanVideos()) });
+  if (path === "/api/video-folders" && req.method !== "POST") return json(extraFolderList());
+  if (path === "/api/video-folders") {
+    if (body.remove) {
+      const have = extraFolders(), k = have.findIndex((x) => x.id === body.remove);
+      if (k >= 0) { have.splice(k, 1); try { saveExtraFolders(); } catch (e) { log(`video folders: ${e}`); } }
+      return json(extraFolderList());
+    }
+    if (body.pick) {
+      const p = await pickFolder();
+      if (p == null) return json({ ok: false, message: "Couldn't open the folder chooser here. Type the folder's path instead." });
+      if (!p) return json({ ok: false, cancelled: true });
+      return json(await addExtraFolder(p));
+    }
+    return json(await addExtraFolder(body.add));
+  }
   if (path === "/api/assets" && req.method !== "POST") return json({ ok: true, pictures: listAssets("pictures"), fonts: listAssets("fonts") });
   if (path === "/api/lyrics" && req.method !== "POST") {
     const q = new URL(req.url).searchParams, file = songFile(q.get("f"));
@@ -903,7 +993,10 @@ async function handler(req) {
     return file ? await serveFile(req, file, false) : new Response("Not found", { status: 404 });
   }
   if (path.startsWith(VIDEO_URL)) {
-    const vfile = resolvePath(path.slice(VIDEO_URL.length), VIDEOS_DIR);
+    const rest = path.slice(VIDEO_URL.length), xm = /^(?:@|%40)([0-9a-f]{8})\/(.+)$/i.exec(rest);
+    const xf = xm && extraFolders().find((x) => x.id === xm[1].toLowerCase());
+    if (xm && (!xf || !(VIDEO_EXT.has(extOf(xm[2])) || /\.(vtt|srt)$/i.test(xm[2])))) return new Response("Not found", { status: 404 });
+    const vfile = xf ? resolvePath(xm[2], xf.path) : resolvePath(rest, VIDEOS_DIR);
     if (!vfile) return new Response("Bad path", { status: 400 });
     if (/\.srt$/i.test(vfile) && new URL(req.url).searchParams.has("vtt")) {
       try {

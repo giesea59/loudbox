@@ -43,8 +43,8 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
   start and end of songs, night mode, and a volume boost up to 300% (400% for videos) with a
   limiter so it never crackles. Clearer voices and an "even out" option for movies.
   Headphone tuning for the Skullcandy Crusher ANC 2.
-- **Videos:** plays the videos in your Videos folder, remembers where you stopped, and can
-  convert formats the player can't play.
+- **Videos:** plays the videos in your Videos folder and any other folders you choose (Downloads,
+  say), remembers where you stopped, and can convert formats the player can't play.
 - **Mixes, Smart shuffle and Wrapped:** listening stats, made-for-you mixes, and a yearly recap.
 - **Controls:** media keys and headphone buttons, double-press a volume button to skip songs,
   a sleep timer, a mini player, full screen, and keyboard shortcuts (press `?` in the player).
