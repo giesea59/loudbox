@@ -5082,18 +5082,24 @@ void main(){
   // the snow on the ground glint; louder music thickens the fall; and a drop is a flurry. The window takes the
   // first color, the sky the second, the moon and the snow the third.
   snow: `
+
 // a row of pines: q.x counts trees along the row, q.y is the height above their feet (in tree widths)
-float forest(vec2 q, float seed, float aa){
-  float id = floor(q.x), c = 0.;
+// returns how much tree is here, and how much of that is snow lying on its branches. gaps = how many trees are
+// missing; clear = a stretch of the row (in tree widths) kept free of trees
+vec2 forest(vec2 q, float seed, float aa, float gaps, float clear){
+  float id = floor(q.x), c = 0., sn = 0.;
   for (int i = -1; i <= 1; i++){
     float cid = id + float(i), h1 = hash(vec2(cid, seed)), h2 = hash(vec2(cid, seed + 1.7));
-    if (h2 < .16) continue;                                                                          // a gap in the trees
-    float x0 = cid + .5 + (h1 - .5)*.6, tall = 1.7 + 1.7*h2, w = .34 + .16*h1, u = q.y/tall, dx = abs(q.x - x0);
-    float wid = w*(1. - u)*(1. - .4*fract(u*6. + h1));                                               // tiers of drooping branches
-    c = max(c, smoothstep(wid + aa, wid - aa, dx)*step(0., u)*step(u, 1.));
+    float x0 = cid + .5 + (h1 - .5)*.6;
+    if (hash(vec2(cid, seed + 3.3)) < gaps || abs(x0 - clear) < .9) continue;                         // a gap in the trees
+    float tall = 1.7 + 1.7*h2, w = .34 + .16*h1, u = q.y/tall, dx = abs(q.x - x0), fr = fract(u*6. + h1);
+    float wid = w*(1. - u)*(1. - .4*fr);                                                             // tiers of drooping branches
+    float m = smoothstep(wid + aa, wid - aa, dx)*step(0., u)*step(u, 1.);
+    float lie = smoothstep(.42, .08, fr)*smoothstep(.15, .75, dx/max(wid, 1e-3) + .25*noise(q*vec2(9., 30.)))*smoothstep(1., .85, u);   // snow on the outer ends of each tier
+    c = max(c, m); sn = max(sn, m*lie);
     c = max(c, step(dx, .05)*step(-.4, q.y)*step(q.y, .2));                                          // the trunk
   }
-  return c;
+  return vec2(c, sn);
 }
 void main(){
   vec2 uv = gl_FragCoord.xy/R; float asp = R.x/R.y, k = exp(-kickT*3.), aa = 1.5/R.y;
@@ -5108,11 +5114,12 @@ void main(){
   // ---- three ranks of pines on snowy slopes, each farther one paler with mist
   vec3 mist = mix(c2*.5, c3*.32, .35);
   float g0 = .41 + .02*noise(vec2(p.x*2., 1.)), g1 = .31 + .03*noise(vec2(p.x*1.4, 4.)), g2 = .15 + .04*noise(vec2(p.x*.9, 8.));
-  col = mix(col, mix(col, mist, .7), forest(vec2(p.x*12. + 3., (uv.y - g0)*12.), 1., aa*12.));
+  col = mix(col, mix(col, mist, .7), forest(vec2(p.x*12. + 3., (uv.y - g0)*12.), 1., aa*12., .16, -99.).x);
   col = mix(col, mist*1.05, smoothstep(aa, -aa, uv.y - g0));
   col += mix(c2, c3, .5)*.08*smoothstep(.45, .8, fbm(vec2(p.x*1.5 + T*.02, uv.y*6.)))*smoothstep(.2, .34, uv.y)*smoothstep(.5, .36, uv.y);   // drifting mist
   vec3 midTree = mix(night*.7, mist, .3), midSnow = mix(c3*.36, mist, .35);
-  col = mix(col, midTree, forest(vec2(p.x*6. + 11., (uv.y - g1)*6.), 2., aa*6.));
+  vec2 f1 = forest(vec2(p.x*6. + 11., (uv.y - g1)*6.), 2., aa*6., .16, -99.);
+  col = mix(col, mix(midTree, midSnow*1.45, f1.y*.85), f1.x);
   col = mix(col, midSnow, smoothstep(aa, -aa, uv.y - g1));
   // ---- the cabin in the clearing: snow on its roof, a lit window, smoke from the chimney
   float cx = .17*asp, cy = .31 + .03*noise(vec2(cx*1.4, 4.)) - .004;
@@ -5126,27 +5133,28 @@ void main(){
   float warm = 1. + .7*k + .5*drop;
   float smoke = smoothstep(.5, .85, fbm(vec2((p.x - cx - .028 - (uv.y - cy - .1)*.5)*28. - T*.15, (uv.y - cy)*9. - T*.5)))
     *exp(-abs(p.x - cx - .028 - (uv.y - cy - .1)*.5)*30.)*step(cy + .1, uv.y)*smoothstep(cy + .42, cy + .1, uv.y);
-  col = mix(col, mist*1.2, smoke*.5);
+  col = mix(col, c3*.5 + mist*.35, smoke*.6);
   col = mix(col, night*.55 + c1*.03, clamp(wall + roof + chim, 0., 1.));
   col = mix(col, c3*.62, roof*step(roofY - .011, cq.y));
   col = mix(col, c1*warm, win);
   col += c1*.3*exp(-dot(wq, wq)*1200.)*warm;
   col += c1*.14*exp(-pow((p.x - cx + .012)*13., 2.) - pow((cy - uv.y)*45., 2.))*step(uv.y, cy)*warm;     // window light on the snow
   // ---- the near pines, almost black, and the snowfield in front of them
-  col = mix(col, night*.3, forest(vec2(p.x*4.2 + 27., (uv.y - g2)*4.2), 3., aa*4.2)*step(.45, hash(vec2(floor(p.x*4.2 + 27.), 5.)))*smoothstep(.12, .2, abs(p.x - .17*asp)));
-  float near = smoothstep(aa, -aa, uv.y - g2);
-  col = mix(col, (c3*.42 + c2*.1)*(.8 + .25*noise(vec2(p.x*3., uv.y*14.)) + .2*smoothstep(0., g2, uv.y)), near);
+  vec2 f2 = forest(vec2(p.x*4.2 + 27., (uv.y - g2)*4.2), 3., aa*4.2, .45, .17*asp*4.2 + 27.);
+  col = mix(col, mix(night*.3, (c3*.6 + c2*.06)*(.8 + .3*noise(p*vec2(60., 140.))), f2.y*.9), f2.x);
+  float near = smoothstep(aa, -aa, uv.y - g2), drift = smoothstep(.3, .75, fbm(vec2(p.x*2.2 + 3., uv.y*8.)));   // soft drifts, a little brighter toward the moon
+  col = mix(col, (c3*.42 + c2*.1)*(.72 + .3*drift + .12*noise(vec2(p.x*3., uv.y*14.)) + .2*smoothstep(0., g2, uv.y))*(1. + .12*smoothstep(.9, -.6, p.x - mp.x)), near);
   vec2 gc = floor(gl_FragCoord.xy/1.5);
   col += c3*step(.995, hash(gc + 3.))*(.5 + .5*sin(T*4. + hash(gc)*60.))*(.4 + 2.*hat)*smoothstep(aa, -aa, uv.y - g1)*(1. - wall);   // glints on the snow
   // ---- falling snow, four depths: near flakes big and soft, far ones small specks; a kick shakes them
   float dens = clamp(.42 + .3*level + .5*drop, 0., .95);
   for (int i = 0; i < 4; i++){
     float fi = float(i), s = 5. + fi*6., v = .13 - .022*fi;
-    vec2 sp = p*s + vec2(-(F*.05 + T*.02)*s, T*v*s) + fi*13.7;
+    vec2 sp = p*s + vec2(-(T*.02 + .04*(kickN + 1. - exp(-kickT*4.)))*s, T*v*s) + fi*13.7;          // each kick blows a smooth gust
     vec2 id = floor(sp), f = fract(sp) - .5; float h = hash(id + fi*7.1);
     if (h > dens) continue;
-    vec2 o = (vec2(hash(id + 2.3), hash(id + 5.9)) - .5)*.45;
-    o.x += (.12 + .12*k)*sin(T*(.8 + h) + h*40.);
+    vec2 o = (vec2(hash(id + 2.3), hash(id + 5.9)) - .5)*.3;
+    o.x += (.06 + .05*kickT*8.*exp(1. - kickT*8.))*sin(T*(.8 + h) + h*40.);                                                    // (so no flake ever reaches the edge of its patch)
     float r = (.1 - .015*fi)*(.6 + .6*hash(id + 9.1))*(1. + .4*drop), d = length(f - o);
     float flake = i == 0 ? smoothstep(r, 0., d)*.8 : smoothstep(r, r*.45, d);
     col += c3*flake*(.85 - .16*fi);
@@ -5157,69 +5165,123 @@ void main(){
   col *= 1. - .3*pow(length(uv - .5)*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.02;
   O = vec4(col, 1.);
 }`,
-  // Deep Sea: far down in the dark, where the only light is alive. Jellyfish drift slowly upward, each a glassy
-  // bell with a glowing rim and heart, trailing tentacles that wave as it swims; faint shafts of daylight reach
-  // down from far above, and marine snow drifts past. Every kick makes the jellies pulse their bells, one after
-  // another; hi-hats spark the plankton; mids brighten the light from above; and a drop sends a wave of
-  // bioluminescence out through the water. The bells take the first color, their hearts and tentacles the
-  // second, the water and the light from above the third.
+  // Deep Sea: far down in the dark, where most of the light is alive. Moon jellies drift upward at every depth,
+  // the near ones large and sharp, the far ones small and soft in the blue: each a glassy bell, bright at its
+  // rim and dim in the middle the way clear jelly is, with four glowing lobes inside, a fringe of hair-fine
+  // tentacles and frilled arms that trail and wave as it swims. A comb jelly or two drifts among them, rainbows
+  // running down its rows. Faint shafts of daylight reach down from far above, and marine snow drifts through
+  // it all. Every kick makes the jellies pulse their bells, one after another; hi-hats spark the plankton;
+  // mids brighten the light from above; and a drop sends a wave of light out through the water. The bells take
+  // the first color, their lobes and tentacles the second, the water and the light from above the third.
   deepsea: `
-// one jellyfish in its own space: the bell's centre at 0, its radius 1; pu is how far into a pulse it is
-vec3 jelly(vec2 q, float pu, float seed){
-  vec3 L = vec3(0.);
-  vec2 b = q*vec2(1. + .28*pu, 1. - .16*pu); b.y -= .1*pu;                                         // a pulse squeezes the bell narrow and tall
-  float r = length(vec2(b.x, b.y > 0. ? b.y*1.05 : b.y*3.2)), rim = r - 1.;
-  float inside = smoothstep(1.03, .9, r);
-  L += c1*inside*(.08 + .2*smoothstep(.2, 1., r) + .2*pu);                                         // the glassy body, brighter toward its skin
-  L += mix(c1, vec3(1.), .4)*exp(-rim*rim*700.)*(.55 + .6*pu)*smoothstep(-.3, .1, b.y);            // its glowing rim
-  vec2 hq = b - vec2(0., .2); L += c2*.5*exp(-dot(hq, hq)*8.)*(.5 + .5*pu);                        // the glowing heart
-  L += c1*.1*inside*pow(abs(sin(atan(b.x, b.y + .4)*7.)), 16.);                                     // ribs down the bell
-  if (q.y < .1){
-    for (int j = 0; j < 6; j++){                                                                     // tentacles, waving as it swims
-      float fj = float(j), x0 = (fj/5. - .5)*1.6*(1. - .25*pu), len = 2.2 + 1.4*hash(vec2(seed, fj)), t = -q.y/len;
-      if (t < 0. || t > 1.) continue;
-      float x = x0*(1. - .35*t) + .25*t*sin(q.y*2.6 + T*1.7 + fj*1.3 + seed*5.) + .1*t*sin(q.y*6.1 - T*2.3 + fj);
-      L += mix(c2, c1, .4)*(.03/(abs(q.x - x)*25. + .2))*(1. - t);
+#define ZERO int(min(R.x, 0.))
+const int NJ = 11;
+// one moon jelly in its own space: the bell's top at (0, .8), its rim at y = 0, radius 1. pu = how far into a
+// pulse (0 to 1), sh = how out of focus (0 sharp, 1 soft), seed = which one. Returns its light, and a = how much
+// of what is behind it the body hides
+vec3 jelly(vec2 q, float pu, float sh, float seed, out float a){
+  vec3 L = vec3(0.); a = 0.;
+  vec2 b = vec2(q.x*(1. + .2*pu), q.y*(1. - .16*pu) - .06*pu);                                         // a pulse draws the bell in and up
+  float bw = 1. - .08*pu, top = .78 + .12*pu, e = .02 + .12*sh;
+  // the bell: a dome over an open mouth, slightly drawn in at the rim
+  float r = length(vec2(b.x/bw, max(b.y, 0.)/top)), under = b.y < 0. ? -b.y/(.12 + .25*(1. - abs(b.x/bw))) : 0.;
+  float body = smoothstep(1. + e, 1. - e, r)*smoothstep(1. + e*2., 1. - e, under + (b.y < 0. ? r*.0 : 0.))*step(-.4, b.y);
+  float skin = smoothstep(.55, 1., r);                                                                // clear jelly is brightest where you look through most of it: its edge
+  a = body*(.25 + .35*skin);
+  L += c1*body*(.05 + .32*skin*skin + .12*pu);
+  L += mix(c1, vec3(1.), .5)*body*exp(-pow((r - .97)/(.022 + .06*sh), 2.))*(.5 + .4*pu)*step(0., b.y);   // the thin bright rim of the dome
+  // radial canals down the bell, and the four horseshoe lobes inside it
+  float ang = atan(b.x, b.y + .35); L += c1*.08*body*pow(abs(cos(ang*8.)), 30. - 25.*sh)*smoothstep(.2, .9, r);
+  for (int i = ZERO; i < 4; i++){                                                                   // the four lobes, in a ring seen from a little above: a clover
+    float fi = float(i), an = fi*1.5708 + seed*1.9 + T*.06, dep = sin(an);                            // the clover turns slowly, each jelly's its own way round
+    vec2 lq = b - vec2(cos(an)*.3, .43 + dep*.085); lq = rot2(-an)*lq;
+    float lr = length(lq*vec2(1.6, 1.15)), ring = abs(lr - .1), open = smoothstep(-.06, .04, lq.x);       // each a horseshoe, open toward the middle
+    L += c2*body*(exp(-ring*ring/(.003 + .02*sh))*.3*open + exp(-lr*lr*22.)*.22)*(.7 + .5*pu)*mix(1., .45, .5 + .5*dep);
+  }
+  // the rim: a scalloped fringe with tiny lights at its notches
+  if (abs(b.y) < .2 && abs(b.x) < 1.15){
+    float u = b.x/bw, sc = abs(fract(u*8.) - .5), rimY = -.04*(1. - u*u) - .03*sc;
+    L += mix(c1, vec3(1.), .4)*exp(-pow((b.y - rimY)/(.018 + .05*sh), 2.))*smoothstep(1.08, .9, abs(u))*.5;
+    L += vec3(.8, 1., 1.)*exp(-dot(vec2(sc*.25, b.y - rimY), vec2(sc*.25, b.y - rimY))/(.0004 + .004*sh))*smoothstep(1.02, .9, abs(u))*(.5 + pu)*step(sc, .5);
+  }
+  // hair-fine tentacles from the rim, trailing and waving as it swims
+  if (b.y < .05 && b.y > -4.6 && abs(b.x) < 1.9){
+    for (int j = ZERO; j < 14; j++){
+      float fj = float(j), x0 = (fj/13. - .5)*1.9*bw, len = 2.6 + 1.9*hash(vec2(seed, fj)), t = -b.y/len;
+      if (t > 1.) continue;
+      float x = x0*(1. + .12*t) + .22*t*sin(-b.y*2.4 + T*1.6 + fj*1.7 + seed*5.) + .07*t*sin(-b.y*6.3 - T*2.2 + fj) - .3*pu*t*t*sign(x0);
+      float w = .012 + .03*sh + .01*t, d = abs(b.x - x);
+      L += mix(c1, c2, .3 + .4*t)*(exp(-d*d/(w*w)) + .2*exp(-d*d/(w*w*12.)))*(1. - t)*(1. - t)*.42*step(0., -b.y);
     }
-    float t = clamp(-q.y/1.5, 0., 1.), x = .12*sin(q.y*5. + T*1.2 + seed);                         // the frilled mouth-arms
-    L += c2*.3*exp(-pow((q.x - x)/(.17*(1. - t) + .02), 2.))*(1. - t)*step(q.y, 0.)*(.6 + .4*sin(q.y*30. - T*3.));
+    // four frilled mouth-arms, hanging from the middle
+    for (int j = ZERO; j < 4; j++){
+      float fj = float(j), len = 1.5 + .4*hash(vec2(seed, fj + 20.)), t = clamp(-b.y/len, 0., 1.);
+      float x = (fj - 1.5)*.12*(1. + 1.5*t) + .14*t*sin(-b.y*3.2 + T*1.3 + fj*2. + seed), wid = (.09 + .06*sin(-b.y*24. - T*2. + fj))*(1. - t*.7) + .02;
+      L += c2*exp(-pow((b.x - x)/(wid + .05*sh), 2.))*(1. - t)*.28*step(b.y, 0.)*step(-len, b.y);
+    }
+  }
+  return L;
+}
+// a comb jelly: a clear oval with eight rows of beating combs that throw off running rainbows
+vec3 comb(vec2 q, float seed, out float a){
+  float r = length(q*vec2(1., .62)); a = smoothstep(1.03, .95, r)*.3;
+  vec3 L = mix(c1, vec3(1.), .3)*smoothstep(1.03, .95, r)*(.05 + .3*pow(smoothstep(.45, 1., r), 2.));
+  for (int i = ZERO; i < 4; i++){
+    float fi = float(i), x0 = (fi - 1.5)*.42*sqrt(max(0., 1. - q.y*q.y*.38*.38*2.6)), d = abs(q.x - x0*1.);
+    float run = fract(q.y*1.5 - T*1.4 + fi*.25 + seed), hue = q.y*.9 - T*.9 + fi*.4 + seed;
+    vec3 rb = .5 + .5*cos(6.2832*(hue + vec3(0., .33, .67)));
+    L += rb*exp(-d*d/.0016)*smoothstep(.95, .7, r)*(.35 + .9*exp(-pow((run - .5)*5., 2.)));
   }
   return L;
 }
 void main(){
-  vec2 uv = gl_FragCoord.xy/R; float asp = R.x/R.y;
-  vec2 p = vec2((uv.x - .5)*asp, uv.y);
-  // ---- the water: a little light from far above, black in the deep; soft shafts of daylight that sway
-  vec3 col = night*.55 + c3*.13*uv.y*uv.y;
-  float s = p.x + (1. - uv.y)*.3 + .03*sin(T*.2);
-  col += c3*(pow(noise(vec2(s*7., T*.07)), 3.)*.7 + pow(noise(vec2(s*17. + 4., T*.11)), 4.)*.4)*.2*smoothstep(.15, 1., uv.y)*(.7 + .6*mid);
-  // ---- the seabed far below: a dark ridge with a few glowing anemones
-  float bed = .07 + .06*fbm(vec2(p.x*2.2, 3.));
-  col = mix(col, night*.3, smoothstep(.003, -.003, uv.y - bed));
-  { float ax = p.x*9., id = floor(ax), h = hash(vec2(id, 4.)); vec2 ap = vec2(fract(ax) - .5 - (h - .5)*.5, (uv.y - .07 - .06*fbm(vec2((id + .5)/9.*2.2, 3.)))*9.);
-    col += c2*step(.6, h)*.25*exp(-dot(ap, ap)*20.)*(.6 + .4*sin(T*1.3 + h*30.) + 1.2*hat); }
-  // ---- marine snow and plankton: specks drifting down; hi-hats spark some, a drop lights a wave through them
-  float wave = exp(-pow((length(p - vec2(0., .5)) - dropT*.7)*5., 2.))*exp(-dropT*.9);
-  for (int i = 0; i < 2; i++){
-    float fi = float(i), sc = 26. + fi*24.;
-    vec2 g = p*sc + vec2(sin(T*.1 + fi)*2., T*(.5 + .3*fi)) + fi*7.;
-    vec2 id = floor(g), f = fract(g) - .5 - (vec2(hash(id + fi), hash(id + fi + 3.)) - .5)*.6; float h = hash(id + fi + 9.);
-    float dot1 = smoothstep(.12 - .03*fi, 0., length(f))*step(.55, h);
-    col += mix(c3*.3, c1, step(.9, h)*(hat + wave*2.))*dot1*(.35 + 1.5*wave + .8*step(.93, h)*hat);
+  vec2 uv = gl_FragCoord.xy/R; float asp = R.x/R.y, px = 1./R.y;
+  vec2 p = vec2((uv.x - .42)*asp, uv.y);
+  // ---- the water: a little daylight from far above, black in the deep
+  vec3 deep = night*.55, water = c3*.16;
+  vec3 col = mix(deep, deep + water, pow(uv.y, 1.6));
+  // soft shafts of daylight fanning down from a point far above, swaying
+  vec2 sun = vec2(-.15*asp, 2.4); float an = atan(p.x - sun.x, sun.y - p.y);
+  float sh = pow(noise(vec2(an*22. + T*.05, T*.04)), 2.5)*.9 + pow(noise(vec2(an*55. - T*.07, 3.)), 3.)*.5;
+  col += mix(c3, vec3(.7, .9, 1.), .3)*sh*.13*smoothstep(-.1, 1., uv.y)*(.6 + .6*mid);
+  // the light of a drop: a ring of glow spreading out through the water
+  float wave = exp(-pow((length(p - vec2(0., .5)) - dropT*.75)*5., 2.))*exp(-dropT*.8)*step(.001, drop + step(dropT, 6.));
+  // ---- marine snow: specks drifting down at three depths, the near ones soft; hi-hats spark some
+  for (int i = ZERO; i < 3; i++){
+    float fi = float(i), sc = 9. + fi*14., fall = .02 + .012*fi;
+    vec2 g = p*sc + vec2(sin(T*.07 + fi*2.)*1.3, T*fall*sc) + fi*7.3, id = floor(g), f = fract(g) - .5;
+    float h = hash(id + fi*3.1); if (h < .45) continue;
+    vec2 o = (vec2(hash(id + 1.7), hash(id + 4.3)) - .5)*.55; float rr = (i == 0 ? .16 : .08)*(.5 + .5*fract(h*13.)), d = length(f - o);
+    float sp = smoothstep(rr, rr*(i == 0 ? .1 : .45), d), glint = step(.9, fract(h*7.))*(hat*1.4 + wave*2.5);
+    col += mix(c3*.55 + vec3(.06), c1, glint > 0. ? .8 : 0.)*sp*(.16 + .06*fi + glint)*(i == 0 ? .6 : 1.);
   }
-  // ---- the jellyfish, rising slowly, each pulsing a moment after the last on every kick
-  for (int i = 0; i < 6; i++){
-    float fi = float(i), h1 = hash(vec2(fi, 1.3)), h2 = hash(vec2(fi, 2.9)), sz = .055 + .09*h1;
-    vec2 c = vec2((fract(h2*7.3 + fi*.37) - .5)*asp*.85 + .04*sin(T*.11 + fi), mod(h2*1.9 + T*(.008 + .01*h1), 1.9) - .2);
-    vec2 q = rot2(.25*sin(T*.3 + fi*2.))*(p - c)/sz;
-    if (abs(q.x) > 2.2 || q.y > 1.6 || q.y < -4.) continue;
-    float kt = max(kickT - .07*fi, 0.), pu = max(kt*7.*exp(1. - kt*7.), .3*pow(.5 + .5*sin(T*1.4 + fi*1.9), 4.));
-    col += jelly(q, pu, fi)*(.45 + .55*h1)*(1. + .8*drop + 1.5*wave);
+  // ---- the jellies, far ones first, rising slowly; every kick pulses their bells one after another
+  for (int i = ZERO; i < NJ; i++){
+    float fi = float(i), h1 = hash(vec2(fi, 1.3)), h2 = hash(vec2(fi, 2.9)), z = fract(fi*.618 + .1);   // z: 0 near, 1 far
+    float sz = mix(.12, .035, z), sh = z*z*.9 + .05, yb = -5.*sz, yt = 1. + 1.2*sz;
+    float rise = fract(h2*7.1 + T*(.006 + .006*h1)/(.4 + z));
+    vec2 c = vec2((fract(h1*5.3 + fi*.31) - .5)*asp*.95 + .04*sin(T*.09 + fi*2.), yb + rise*(yt - yb));
+    vec2 q = rot2(.18*sin(T*.21 + fi*2.3))*(p - c)/sz;
+    if (abs(q.x) > 2.4 || q.y > 1.9 || q.y < -4.9) continue;
+    float kt = kickT - .025*mod(fi, 7.), pw = clamp(kt/.26, 0., 1.), pu = max(sin(3.1416*pw)*sin(3.1416*pw)*step(0., kt), .35*pow(.5 + .5*sin(T*1.2 + fi*1.9), 6.));
+    float a; vec3 L = jelly(q, pu, sh, fi, a);
+    float fog = mix(1., .3, z), win = smoothstep(2.4, 1.7, abs(q.x))*smoothstep(1.9, 1.3, q.y)*smoothstep(-4.9, -4.2, q.y);
+    vec3 halo = c1*.16*exp(-dot(q, q)*.45)*win;                                                       // its own light, lighting the water round it
+    vec3 Lf = mix(L, c3*dot(L, vec3(.4)), 1. - fog)*mix(1., .6, z);                                 // the far ones fade into the blue
+    col = col*(1. - a*.5*fog) + (Lf + halo*fog)*(1. + .8*drop + 1.6*wave);
   }
-  col += c1*.12*wave;
-  col *= .85 + .2*level;
+  // ---- two comb jellies drifting across
+  for (int i = ZERO; i < 2; i++){
+    float fi = float(i), sz = .05 - .015*fi;
+    vec2 c = vec2(mod(T*(.012 + .006*fi) + fi*.9, 2.6) - 1.3, .3 + .35*fi + .04*sin(T*.13 + fi))*vec2(asp*.95, 1.);
+    vec2 q = rot2(.5 + .3*sin(T*.17 + fi))*(p - c)/sz; if (dot(q, q) > 4.) continue;
+    float a; vec3 L = comb(q, fi*.37, a);
+    col = col*(1. - a) + L*(.8 + .6*hat)*mix(1., .5, fi);
+  }
+  col += c1*.1*wave;
+  col *= .88 + .2*level;
   col = mix(col, vec3(1.) - (vec3(1.) - col)*.55, light*.6);
-  col *= 1. - .35*pow(length(uv - .5)*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.02;
+  col *= 1. - .35*pow(length(uv - .5)*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.016;
   O = vec4(col, 1.);
 }`,
   // Event Horizon: a black hole seen almost edge-on. Its accretion disk is a flat whirl of glowing gas, the inner
@@ -5230,6 +5292,7 @@ void main(){
   // heat out through it; hi-hats twinkle the stars; and a drop fires jets out of the poles. The disk's hottest
   // light takes the first color, its glow the second, and the nebula the third.
   blackhole: `
+
 // the sky behind: a faint nebula and stars, seen along a bent direction d
 vec3 skyAt(vec2 d){
   float n = fbm(d*2.2 + vec2(T*.004, 0.)), n2 = fbm(d*5. - 3.1);
@@ -5239,13 +5302,23 @@ vec3 skyAt(vec2 d){
   return c;
 }
 // the disk's own light at fraction rr of the way from its inner edge to its outer, at angle a around the hole
-vec3 diskAt(float rr, float a, float bright){
-  float sp = .55/pow(rr*2. + .45, 1.5), aa = a - T*sp;                                             // inner gas orbits much faster than outer
-  vec2 v = vec2(cos(aa), sin(aa))*(1. + rr*3.);
-  float n = fbm(v*1.6 + vec2(rr*6., 0.)), lanes = .6 + .4*sin(rr*55. + n*11. + 3.*noise(v*3.));
+float fbm3(vec2 p){ return .55*noise(p) + .3*noise(p*2.03 + 1.7) + .15*noise(p*4.1 + 9.2); }
+vec3 diskAt(float rr, float a, float bright, float fw){
+  // inner gas orbits much faster than outer. Left to run, that would wind the pattern ever tighter until it was
+  // finer than a pixel; so two copies, each wound for no more than twelve seconds, take turns, one fading in as
+  // the other fades out
+  float sp = .55/pow(rr*2. + .45, 1.5), n = 0.;
+  for (int j = 0; j < 2; j++){
+    float fj = float(j), ph = fract(T/12. + .5*fj), aa = a - ph*12.*sp + fj*2.1 - T*.03;
+    vec2 v = vec2(cos(aa), sin(aa))*(1. + rr*3.);
+    n += fbm3(v*1.6 + vec2(rr*6. + fj*4.7, 0.))*(1. - abs(2.*ph - 1.));
+  }
+  vec2 v = vec2(cos(a - T*.12), sin(a - T*.12))*(1. + rr*3.);
+  float amp = clamp(1.3 - 50.*fw, 0., 1.);                                                          // the fine lanes fade out where they'd be finer than a pixel
+  float lanes = .75 + .25*amp*sin(rr*30. + n*5. + 2.*noise(v*2.5));                                   // soft lanes in the gas, not grooves
   float hot = pow(1. - rr, 1.6)*smoothstep(0., .04, rr)*smoothstep(1., .82, rr);
   float dop = 1. - .6*cos(a);                                                                       // the side coming toward you is brighter
-  vec3 c = mix(c2, c1, pow(1. - rr, 2.2))*(.45 + .9*n)*lanes;
+  vec3 c = mix(c2, c1, pow(1. - rr, 2.2))*(.4 + 1.*smoothstep(.2, .8, n))*lanes;
   c = mix(c, vec3(1.), .25*smoothstep(1.2, 1.6, dop)*hot);
   float rip = exp(-pow((rr - snareT*.9)*10., 2.))*exp(-snareT*2.2);                                // a snare's ripple of heat
   return c*hot*dop*bright*(1. + 2.*rip);
@@ -5263,17 +5336,18 @@ void main(){
   float jt = exp(-dropT*.8)*step(dropT, 6.);
   col += mix(c3, vec3(1.), .5)*jt*exp(-abs(p.x)*R.y/(4. + abs(p.y)*300.))*exp(-abs(p.y)*1.2)*smoothstep(rs*.8, rs*1.3, abs(p.y))*.9;
   // ---- the far half of the disk, behind the hole and bent up over it (and, fainter, under it)
-  vec2 q = vec2(p.x, p.y/.2); float qr = length(q), rr = (qr - ri)/(ro - ri);
-  if (p.y > 0. && rr > 0. && rr < 1.) col += diskAt(rr, atan(q.y, q.x), bright)*smoothstep(rs, rs + aa*2., r);
-  float hr = (r - rs*1.04)/(rs*.75);                                                               // the bent image of the far side
-  if (hr > 0. && hr < 1.){
+  vec2 q = vec2(p.x, p.y/.2); float qr = length(q), rr = (qr - ri)/(ro - ri), hr = (r - rs*1.04)/(rs*.75);
+  float frr = fwidth(rr), fhr = fwidth(hr);                                                        // (worked out here, where every pixel takes the same path)
+  if (p.y > 0. && rr > 0. && rr < 1.) col += diskAt(rr, atan(q.y, q.x), bright, frr)*smoothstep(rs, rs + aa*2., r);
+  if (hr > 0. && hr < 1.){                                                                         // the bent image of the far side
     float wrap = mix(.3, 1., smoothstep(-.6, .8, sin(ang)));
-    col += diskAt(hr, -ang, bright)*wrap*smoothstep(0., .1, hr)*.9;
+    col += diskAt(hr, -ang, bright, fhr)*wrap*smoothstep(0., .1, hr)*.9;
   }
-  col += mix(c1, vec3(1.), .6)*exp(-pow((r - rs*1.02)*R.y*.35, 2.))*(.8 + .6*k);                  // the photon ring
+  float dr = r - rs*1.03, toward = .5 - .5*cos(ang);                                              // the photon ring: razor thin, brighter on the side coming toward you
+  col += mix(c1, vec3(1.), .55)*(exp(-pow(dr*R.y*.5, 2.))*(.35 + .75*toward) + .18*exp(-pow(dr*R.y*.12, 2.)))*(.8 + .6*k);
   // ---- the near half of the disk, in front of everything
   if (p.y <= 0. && rr > 0. && rr < 1.){
-    vec3 d = diskAt(rr, atan(q.y, q.x), bright);
+    vec3 d = diskAt(rr, atan(q.y, q.x), bright, frr);
     col = col*(1. - .5*smoothstep(0., .12, rr)*smoothstep(1., .8, rr)) + d;
   }
   col += mix(c2, c1, .5)*.06/(1. + r*r*40.)*(1. + k);                                              // a soft glow round it all
@@ -5282,75 +5356,125 @@ void main(){
   col *= 1. - .3*pow(length(uv - .5)*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.015;
   O = vec4(col, 1.);
 }`,
-  // Rainy Window: a city at night seen through a wet window, its lights thrown out of focus into soft discs of
-  // warm and neon color. Rain mists the glass; little drops cling to it and come and go, and bigger drops slide
-  // down in fits and starts, each wiping a clear trail and leaving beads behind. Every drop on the glass is a
-  // tiny lens, showing the lights upside down and sharp. Every kick pulses the city's signs; hi-hats make the
-  // small lights twinkle; louder music runs the drops faster; and a drop washes the glass with a rush of rain.
-  // The city's lights take the three colors.
+  // Rainy Window: a city street at night seen through a rainy window. The eye is on the glass, so the street
+  // beyond is thrown out of focus: street lamps, the windows of the buildings, neon signs and the lights of the
+  // traffic going by all melt into soft discs of color. The glass is misted. Small drops cling to it and come and
+  // go; bigger drops run down in fits and starts, each wiping a clear trail and leaving beads behind. Every drop
+  // is a little lens: in it the street shows sharp, small and upside down. Every kick pulses the neon signs;
+  // hi-hats make the windows twinkle; louder music brings more traffic; and a drop washes the glass with a rush
+  // of rain. The lamps take the first color, the neon the second, the cold lights the third.
   rain: `
-// the city behind the glass, out of focus: soft discs of light, brighter at their rims as real bokeh is
-vec3 city(vec2 p){
-  vec3 c = night*.6 + mix(c1, c2, .5)*.07*smoothstep(.7, 0., p.y);
-  for (int i = 0; i < 3; i++){
-    float fi = float(i), sc = 4. + fi*3.5;
-    vec2 g = p*sc + vec2(fi*7.3 + T*.015*(fi + 1.), fi*3.1), id = floor(g), f = fract(g) - .5;
-    float h = hash(id + fi*13.), h2 = hash(id + fi*13. + 5.);
-    if (h < .35) continue;
-    vec2 o = (vec2(h, h2) - .5)*.5;
-    float rad = .2 + .2*hash(id + 9.), d = length(f - o);
-    float disc = smoothstep(rad, rad - .05 - .04*fi, d)*(.6 + .4*smoothstep(rad*.5, rad, d));
-    vec3 lc = h2 < .45 ? c1 : h2 < .75 ? c2 : c3;
-    float neonS = step(.8, h)*exp(-kickT*3.), tw = step(.6, h2)*(1. - step(.8, h))*hat;
-    c += lc*disc*(.55 - .1*fi)*(.75 + .25*sin(T*(.3 + h) + h*40.) + 1.3*neonS + 1.2*tw)*smoothstep(1.15, .25, p.y + .2*h);
+#define ZERO int(min(R.x, 0.))
+float skyline(float x){ float b = floor(x*7.), h = hash(vec2(b, 3.)); return .5 + .28*h*h + .05*step(.8, hash(vec2(b, 9.))); }
+// one light: a disc of out-of-focus light (bright at its rim, as real lens blur is), or a sharp point with a glow
+float lamp(float d, float rad, float sharp){
+  float r = mix(rad, rad*.12, sharp);
+  float disc = smoothstep(r, r*.9, d)*(.72 + .28*smoothstep(r*.35, r, d))*(r*r < 1e-6 ? 0. : 1.);
+  float pt = exp(-d*d/(r*r*.5)) + .25*exp(-d*d/(r*r*6.));
+  return mix(disc, pt*1.6, sharp);
+}
+// the street beyond the glass. sharp: 0 = out of focus (as you see it), 1 = in focus (as a drop shows it)
+vec3 street(vec2 p, float sharp){
+  float asp = R.x/R.y, x = p.x;
+  // the sky, lit orange from below by the city, and the dark shapes of the buildings
+  vec3 c = mix(mix(c1*.18 + night*.5, c3*.1 + night*.7, smoothstep(.3, .95, p.y)), night*.6, smoothstep(.95, 1.2, p.y));
+  float sk = skyline(x), inB = smoothstep(sk + .004 + .05*(1. - sharp), sk - .004 - .05*(1. - sharp), p.y);
+  c = mix(c, night*.35 + c1*.02, inB*mix(.6, .95, sharp));
+  // windows in the buildings: small warm and cold squares, some lit
+  { vec2 g = vec2(x*40., p.y*34.), id = floor(g), f = fract(g) - .5; float h = hash(id + 3.7);
+    vec2 o = (vec2(fract(h*31.), fract(h*57.)) - .5)*.3; float rad = .14 + .14*fract(h*83.);
+    float lit = step(.7, h)*step(p.y, skyline((id.x + .5)/40.) - .03)*smoothstep(.4, .5, p.y);
+    float tw = step(.92, fract(h*13.))*hat;
+    vec3 wc = fract(h*7.) < .7 ? mix(c1, vec3(1., .85, .6), .4) : mix(c3, vec3(1.), .3);
+    float sq = sharp > .5 ? smoothstep(.22, .15, max(abs(f.x - o.x), abs(f.y - o.y)*1.3)) : lamp(length(f - o), rad, 0.);
+    c += wc*lit*sq*(.06 + .2*fract(h*19.) + .45*tw)*mix(1., 1.6, sharp); }
+  // street level: shop windows and their glow along the bottom of the buildings
+  c += mix(c1, c2, .25 + .2*sin(x*3.))*.11*exp(-pow((p.y - .36)/.06, 2.))*(.7 + .3*noise(vec2(x*6., 1.)))*mix(1., .6, sharp);
+  // neon signs on the buildings: soft blocks of color when out of focus, crisp tubes in focus; they pulse on the kick
+  for (int i = ZERO; i < 4; i++){
+    float fi = float(i); vec2 sc = vec2((.12 + .22*fi + .1*hash(vec2(fi, 1.)))*asp, .5 + .2*hash(vec2(fi, 2.)));
+    vec2 sz = vec2(.05 + .05*hash(vec2(fi, 3.)), .022 + .02*hash(vec2(fi, 4.))), q = abs(p - sc) - sz;
+    float box = length(max(q, 0.)) + min(max(q.x, q.y), 0.), blur = mix(.045, .002, sharp);
+    vec3 nc = mod(fi, 2.) < 1. ? c2 : mix(c3, c2, .3);
+    float tube = sharp > .5 ? exp(-pow(box/.003, 2.)) + .4*smoothstep(.0, -.004, box)*step(.5, fract((p.x - sc.x)*90.)) : smoothstep(blur, -blur, box);
+    c += nc*tube*(.55 + .9*exp(-kickT*3.) + .3*sin(T*(1. + fi) + fi*4.)*.3)*(sharp > .5 ? 1.3 : .5) + nc*.07*exp(-max(box, 0.)*14.)*(1. - sharp);
+  }
+  // the street lamps along the far pavement
+  for (int i = ZERO; i < 2; i++){
+    float fi = float(i), S = .26 - .1*fi, g = (x + 3. + fi*1.7)/S, id = floor(g), h = hash(vec2(id, 5. + fi));
+    vec2 d = vec2((fract(g) - .5 - (h - .5)*.25)*S, p.y - (.41 + .07*fi) - .015*h);
+    float rad = (.08 - .035*fi)*(.75 + .4*fract(h*7.));
+    c += mix(c1, vec3(1., .9, .7), .2 + .3*fract(h*13.))*lamp(length(d), rad, sharp)*(.55 + .5*fract(h*3.))*(1. - .35*fi)*step(.2, fract(h*17.));
+  }
+  { float S = .26, g = (x + 3.)/S, id = floor(g), h = hash(vec2(id, 5.)), dx = (fract(g) - .5 - (h - .5)*.25)*S;
+    float below = .4 - p.y;
+    c += mix(c1, vec3(1., .9, .7), .25)*exp(-dx*dx/mix(.0016, .0003, sharp))*smoothstep(.03, .09, below)*exp(-below*4.)*.22*step(.2, fract(h*17.))*(.7 + .3*noise(vec2(x*30., p.y*60. - T*.5)));
+  }
+  // the traffic: headlights coming one way, tail lights going the other, at two distances
+  for (int i = ZERO; i < 2; i++){
+    float fi = float(i), lane = .27 - fi*.07, S = .62 - fi*.12, dir = fi < .5 ? 1. : -1., sp = (.11 + .05*fi)*dir;
+    float g = (x - T*sp + fi*3.)/S, id = floor(g), u = (fract(g) - .5)*S; float h = hash(vec2(id, 11. + fi));
+    if (h < .55 - .3*level) continue;
+    vec3 lc = fi < .5 ? mix(c3, vec3(1.), .55) : mix(c2, vec3(1., .15, .08), .55);
+    float rad = .07 - .02*fi;
+    for (int j = ZERO; j < 2; j++){ float off = (float(j) - .5)*(.11 - .03*fi); c += lc*lamp(length(vec2(u - off, p.y - lane)), rad, sharp)*.85; }
   }
   return c;
 }
 void main(){
-  vec2 uv = gl_FragCoord.xy/R; float asp = R.x/R.y;
+  vec2 uv = gl_FragCoord.xy/R; float asp = R.x/R.y, px = 1./R.y;
   vec2 p = vec2(uv.x*asp, uv.y);
-  vec2 n = vec2(0.); float wet = 0.;   // n: how the drops bend the view; wet: where drops have wiped the mist off the glass
-  // ---- little drops clinging to the glass, appearing and drying away
-  { vec2 g = p*18., id = floor(g), f = fract(g) - .5; float h = hash(id + 1.3), life = fract(T*.05 + h*7.);
-    vec2 d = f - (vec2(h, hash(id + 2.1)) - .5)*.6;
-    float rad = .26*(.4 + .6*hash(id + 4.))*smoothstep(0., .1, life)*smoothstep(1., .85, life)*step(.45 - .3*drop, hash(id + 6.));
-    float m = rad > .001 ? smoothstep(rad, rad*.7, length(d)) : 0.; n += d/max(rad, .001)*m; wet = max(wet, m); }
-  // ---- bigger drops running down, one to a column, in fits and starts, with a clear trail and beads behind
-  for (int i = 0; i < 2; i++){
-    float fi = float(i), cols = 8. + fi*6., gx = p.x*cols, id = floor(gx) + fi*50., h = hash(vec2(id, 1.)), h3 = hash(vec2(id, 3.));
-    if (h < .3) continue;
-    float tt = fract(F*(.05 + .06*h3) + h*10.), y = 1.15 - (tt + .03*sin(tt*25.13))*1.45;
-    float path = (hash(vec2(id, 2.)) - .5)*.35 + .1*sin(p.y*11. + h*30.) + .04*sin(p.y*27. + h*9.);
-    float dx = (fract(gx) - .5 - path)/cols, dy = p.y - y, rad = .018 + .012*h3;
-    vec2 dd = vec2(dx*(1. + .5*smoothstep(0., rad, dy)), dy*.85);
-    float m = smoothstep(rad, rad*.75, length(dd));
-    n += dd/rad*m; wet = max(wet, m);
-    float trail = smoothstep(.007, .0025, abs(dx))*step(0., dy)*smoothstep(.4, 0., dy);
-    wet = max(wet, trail*.85);
-    float by = p.y*45., bid = floor(by); vec2 bq = vec2(dx*45., fract(by) - .5);
-    float bm = smoothstep(.22, .14, length(bq))*step(.5, hash(vec2(id, bid)))*step(0., dy)*smoothstep(.45, .05, dy);
-    n += bq*4.*bm; wet = max(wet, bm);
+  float rush = smoothstep(.9, .1, dropT)*drop;
+  vec2 lens = vec2(0.); float wet = 0., rim = 0.;
+  // ---- small drops clinging to the glass, coming and drying away (each well inside its own patch of glass)
+  for (int i = ZERO; i < 2; i++){
+    float fi = float(i), S = 26. + fi*20.;
+    vec2 g = p*S + fi*7.3, id = floor(g), f = fract(g) - .5; float h = hash(id + fi*4.1), life = fract(T*(.04 + .03*fract(h*3.)) + h*7.);
+    float rad = (.2 + .14*fract(h*11.))*smoothstep(0., .08, life)*smoothstep(1., .8, life)*step(.72 + .12*fi - .4*rush, fract(h*29.));
+    vec2 d = f - (vec2(fract(h*17.), fract(h*41.)) - .5)*.36;
+    if (rad > .01){ float r = length(d)/rad, m = smoothstep(1., .82, r);
+      lens += d/S*m*(1. + r)*2.6; wet = max(wet, m); rim = max(rim, smoothstep(.62, .95, r)*m); }
   }
-  // ---- the glass: misted where it's dry, clear and sharp through the wet, each drop a lens with a bright edge
-  vec3 bg = city(p), seen = city(p - n*.06)*1.35;
-  vec3 col = mix(bg*.62 + mix(c1, c3, .5)*.03 + .035, seen, wet);   // the mist lifts and softens what's behind it
-  float edge = smoothstep(.55, 1., length(n));
-  col *= 1. - .35*edge*wet;
-  col += vec3(1.)*.35*smoothstep(.6, .95, dot(normalize(n + 1e-5), vec2(-.6, .8))*length(n))*wet;
-  // ---- rain on the far side of the glass: faint streaks, thicker on a drop
-  vec2 rp = vec2((p.x + p.y*.08)*90., p.y*3. + T*2.4); float rh = hash(vec2(floor(rp.x), 7.)), ry = fract(rp.y + rh*7.);
-  col += mix(c3, vec3(1.), .5)*step(.75 - .25*drop, rh)*smoothstep(.0, .4, ry)*smoothstep(1., .8, ry)*smoothstep(.5, .2, abs(fract(rp.x) - .5)*4.)*.04*(1. - wet);
-  col *= .9 + .2*level + .15*drop;
+  // ---- bigger drops running down, one to a lane, in fits and starts; a clear trail behind, beads along it
+  for (int i = ZERO; i < 2; i++){
+    float fi = float(i), lanes = 9. + fi*7., gx = p.x*lanes, id = floor(gx) + fi*50., h = hash(vec2(id, 1.)), h3 = hash(vec2(id, 3.));
+    if (h < .35 - .2*rush) continue;
+    float t = T*(.035 + .05*h3) + h*10., ft = fract(t), y = 1.12 - (ft + .045*sin(ft*31.4 + h*6.))*1.4;   // falls in fits and starts
+    float wob = .08*sin(p.y*13. + h*30.) + .03*sin(p.y*31. + h*9.), cx = (hash(vec2(id, 2.)) - .5)*.4;
+    float dx = (fract(gx) - .5 - cx - wob)/lanes, dy = p.y - y, rad = .016 + .01*h3;
+    vec2 dd = vec2(dx*(1. + .45*smoothstep(-rad, rad, dy)), dy*.82);                                        // a teardrop, heavy at the bottom
+    float r = length(dd)/rad, m = smoothstep(1., .85, r);
+    lens += dd*m*(1. + r)*2.6; wet = max(wet, m); rim = max(rim, smoothstep(.6, .95, r)*m);
+    float trail = smoothstep(.006, .002, abs(dx))*step(0., dy)*smoothstep(.5, .02, dy);
+    wet = max(wet, trail*.75);
+    float by = p.y*52. + h*9., bid = floor(by); vec2 bq = vec2(dx*52., fract(by) - .5);
+    float br = .22*hash(vec2(id, bid)), bm = smoothstep(br, br*.8, length(bq))*step(.45, hash(vec2(id, bid + .5)))*step(0., dy)*smoothstep(.55, .04, dy);
+    lens += bq/52.*bm*3.; wet = max(wet, bm); rim = max(rim, smoothstep(br*.6, br, length(bq))*bm);
+  }
+  // ---- what you see: the street out of focus, behind misted glass; through each drop, the street sharp and upside down
+  vec3 soft = street(p, 0.);
+  vec3 mist = mix(c3, vec3(.7, .75, .8), .5)*.05 + soft*.25;
+  vec3 col = mix(soft*.72 + mist, soft*1.05, wet*.85);
+  vec3 seen = (street(p - lens*5., 0.)*.7 + street(p - lens*5., 1.)*.6)*1.2 + mist*.3;                       // a drop shows a wider piece of the street, upside down, clearer than through the mist
+  float inDrop = clamp(wet*2. - 1., 0., 1.)*step(.0005, length(lens));
+  col = mix(col, seen, inDrop);
+  col *= 1. - .32*rim;                                                                                       // the darker edge of each drop
+  col += mix(vec3(1.), soft, .4)*.22*smoothstep(.55, .95, dot(normalize(-lens + 1e-6), vec2(-.6, .8)))*rim;   // and a glint where it catches the light
+  // ---- the rain outside: faint streaks, a rush of them on a drop
+  vec2 rp = vec2((p.x + p.y*.1)*70., p.y*2.2 + T*2.6); float rh = hash(vec2(floor(rp.x), 7.)), ry = fract(rp.y + rh*7.);
+  col += mix(c3, vec3(1.), .5)*step(.8 - .35*rush, rh)*smoothstep(.0, .5, ry)*smoothstep(1., .75, ry)*smoothstep(.35, .1, abs(fract(rp.x) - .5))*.035*(1. - wet);
+  col *= .92 + .18*level + .12*rush;
   col = mix(col, vec3(1.) - (vec3(1.) - col)*.55, light*.6);
-  col *= 1. - .3*pow(length(uv - .5)*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.025;
+  col *= 1. - .3*pow(length(uv - .5)*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.018;
   O = vec4(col, 1.);
 }`,
   // Outrun: a synthwave sunset. A huge sun, gold at the top running to pink, sinks behind neon-edged mountains,
-  // cut by bars that slide down its face; a glowing grid floor rushes toward you out of the haze, faster when the
-  // music is louder, with the sun's light lying in a column down the middle. Every kick flashes the grid and lifts
-  // the sun's glow; bass raises the mountains; hi-hats twinkle the stars; and a drop flares the whole horizon.
+  // cut by bars that slide down its face; a glowing grid floor rushes toward you out of the haze, surging forward
+  // on every kick, with the sun's light lying in a column down the middle. Every kick flashes the grid, lifts the
+  // sun's glow and swells the mountains; hi-hats twinkle the stars; and a drop flares the whole horizon.
   // The grid takes the first color, the sun and the haze the second, the sky the third.
   outrun: `
+
 void main(){
   vec2 uv = gl_FragCoord.xy/R; float asp = R.x/R.y, hz = .42, k = exp(-kickT*4.), aa = 1.5/R.y;
   vec2 p = vec2((uv.x - .5)*asp, uv.y);
@@ -5368,17 +5492,18 @@ void main(){
     vec3 sunc = mix(c2*1.15 + vec3(.1, 0., .04), vec3(1., .88, .35), smoothstep(-.12, .18, sp.y));
     col = mix(col, sunc, smoothstep(sr, sr - aa*1.5, sd)*(1. - gap));
     // ---- mountains: dark, with a neon line along their ridges and faint strata
-    float ridge = hz + (.11*pow(noise(vec2(p.x*3., 1.)), 1.3) + .05*noise(vec2(p.x*9., 4.)) + .012*noise(vec2(p.x*30., 7.)))*smoothstep(.04, .55, abs(p.x))*(1. + .3*bass);
+    float ridge = hz + (.11*pow(noise(vec2(p.x*3., 1.)), 1.3) + .05*noise(vec2(p.x*9., 4.)) + .012*noise(vec2(p.x*30., 7.)))*smoothstep(.04, .55, abs(p.x))*(1. + .15*level + .12*kickT*10.*exp(1. - kickT*10.));
     float under = smoothstep(aa, -aa, uv.y - ridge);
     vec3 mnt = night*.45 + c3*.07 + c1*.18*smoothstep(.85, 1., fract((ridge - uv.y)*55.))*smoothstep(hz, ridge, uv.y);
     col = mix(col, mnt, under);
-    col += c1*exp(-abs(uv.y - ridge)*R.y*.35)*.9*step(hz + .004, ridge)*(1. + .6*k);
+    col += c1*exp(-abs(uv.y - ridge)*R.y*.35)*.9*smoothstep(hz + .002, hz + .02, ridge)*(1. + .6*k);
   } else {
     // ---- the floor: a glowing grid rushing toward you, fading into the haze, the sun's light down its middle
     float dy = hz - uv.y, z = .22/dy;
-    vec2 g = vec2(p.x*z*3., z*3. + F*1.4);
+    vec2 g = vec2(p.x*z*3., z*3. + T*1.1 + .35*(kickN + 1. - exp(-kickT*6.)) + .8*level*sin(T*.05));
     vec2 w = fwidth(g), l = abs(fract(g) - .5)/max(w, 1e-4);
-    float line = 1. - min(min(l.x, l.y)*.5, 1.), glow = exp(-min(l.x, l.y)*.25);
+    float far = smoothstep(.25, .7, max(w.x, w.y));                                                  // where a whole square is smaller than a few pixels
+    float line = mix(1. - min(min(l.x, l.y)*.5, 1.), .3, far), glow = mix(exp(-min(l.x, l.y)*.25), .3, far);
     float haze = exp(-dy*14.);
     col = night*.35 + c3*.06 + c2*.25*haze;
     col += c1*(line*1.1 + glow*.25)*(1. + 1.3*k + .8*drop)*(1. - haze*.7);
