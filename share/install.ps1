@@ -49,6 +49,7 @@ foreach ($f in 'index.html', 'server.js', 'build-library.ps1', 'volume-keys.ps1'
 }
 # the MilkDrop visualizer for the Acid Trip set; without it that set falls back to a simpler drawn version
 if (Test-Path -LiteralPath (Join-Path $src 'vendor')) { Copy-Item -LiteralPath (Join-Path $src 'vendor') -Destination $player -Recurse -Force }
+if (Test-Path -LiteralPath (Join-Path $src 'scenes')) { Copy-Item -LiteralPath (Join-Path $src 'scenes') -Destination $player -Recurse -Force }
 $lists = Join-Path $player 'playlists.txt'
 if (-not (Test-Path $lists)) { Set-Content -LiteralPath $lists -Value '' -Encoding UTF8 }
 # an empty library until the first "Update library" or "Add music"

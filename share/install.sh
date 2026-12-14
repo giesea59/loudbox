@@ -43,6 +43,7 @@ pkill -f "$player/server.js" 2>/dev/null || true
 say "Copying the player..."
 for f in index.html server.js scan-library.js icon.png; do cp -f "$src/$f" "$player/"; done
 [ -d "$src/vendor" ] && cp -Rf "$src/vendor" "$player/"
+[ -d "$src/scenes" ] && cp -Rf "$src/scenes" "$player/"
 [ -f "$player/playlists.txt" ] || : > "$player/playlists.txt"
 [ -f "$player/library.js" ] || printf 'window.LIBRARY = {"tracks":[]};\n' > "$player/library.js"
 
