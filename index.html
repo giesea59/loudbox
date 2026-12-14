@@ -199,6 +199,8 @@ body.playing .eq i { animation: eq .9s ease-in-out infinite alternate; }
 .vmeta b { display: block; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vmeta span { display: block; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #vid { width: 100%; height: 100%; display: block; background: #000; outline: none; }
+#vid.sharp { filter: url(#vSharpF); }
+.vsound .vpich { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
 .vbtn[aria-expanded="true"] { color: var(--text); background: rgba(255, 255, 255, .12); }
 .vchip { flex: none; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: calc(999px * var(--r)); background: var(--accent); color: var(--on-accent); font-variant-numeric: tabular-nums; }
 .vsound { position: absolute; top: 62px; right: 14px; z-index: 3; width: min(370px, calc(100vw - 28px)); max-height: calc(100% - 80px); overflow-y: auto; padding: 16px 18px 18px; background: var(--deep); border: 1px solid var(--line); border-radius: calc(14px * var(--r)); box-shadow: 0 18px 50px rgba(0, 0, 0, .5); }
@@ -2272,7 +2274,9 @@ applyLook();
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z"/></symbol>
+  <!-- the video player's Sharpen setting: the kernel is set by applyVideoPicture -->
+  <filter id="vSharpF" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feConvolveMatrix id="vSharpK" order="3" kernelMatrix="0 0 0 0 1 0 0 0 0" divisor="1" edgeMode="duplicate" preserveAlpha="true"/></filter>
+  <symbol id="i-play"viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><rect x="5" y="5" width="2.2" height="14" rx="1"/><path d="M19 6.2v11.6a.8.8 0 0 1-1.2.7L9.4 12.7a.8.8 0 0 1 0-1.4l8.4-5.8a.8.8 0 0 1 1.2.7z"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><rect x="16.8" y="5" width="2.2" height="14" rx="1"/><path d="M5 6.2v11.6a.8.8 0 0 0 1.2.7l8.4-5.8a.8.8 0 0 0 0-1.4L6.2 5.5A.8.8 0 0 0 5 6.2z"/></symbol>
@@ -2405,7 +2409,7 @@ applyLook();
     <button id="vClose" class="vbtn" title="Back to your videos (Esc)" aria-label="Close video"><svg class="i"><use href="#i-back"/></svg></button>
     <div class="vmeta"><b id="vTitle"></b><span id="vSub"></span></div>
     <span id="vChip" class="vchip" hidden></span>
-    <button id="vSoundBtn" class="vbtn" title="Sound: volume boost and clearer voices (S)" aria-label="Sound settings" aria-expanded="false" aria-controls="vSound"><svg class="i"><use href="#i-sliders"/></svg></button>
+    <button id="vSoundBtn" class="vbtn" title="Sound and picture: volume boost, clearer voices, sharpening (S)" aria-label="Sound and picture settings" aria-expanded="false" aria-controls="vSound"><svg class="i"><use href="#i-sliders"/></svg></button>
     <button id="vPrev" class="vbtn" title="Previous video (P)" aria-label="Previous video"><svg class="i"><use href="#i-prev"/></svg></button>
     <button id="vNext" class="vbtn" title="Next video (N)" aria-label="Next video"><svg class="i"><use href="#i-next"/></svg></button>
     <button id="vFsBtn" class="vbtn" title="Full screen (F)" aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
@@ -2421,6 +2425,10 @@ applyLook();
     <label class="switch"><input id="vEven" type="checkbox"><span>Even out loud and quiet</span><small>Whispers come up and explosions come down, so you stop reaching for the volume.</small></label>
     <label class="switch"><input id="vHp" type="checkbox"><span>Tune for Skullcandy Crusher ANC 2</span><small>Calms their heavy bass and brings back the voice range they hide. Works for music too.</small></label>
     <p id="vSoundNote" class="note" hidden>Sound settings start working after you click play once.</p>
+    <h3 class="vpich">Picture</h3>
+    <div class="srowlbl"><label for="vSharp">Sharpen</label><output id="vSharpOut" for="vSharp"></output></div>
+    <input id="vSharp" type="range" min="0" max="3" step="1">
+    <p id="vSharpNote" class="lk-note"></p>
   </div>
 </div>
 
@@ -2575,6 +2583,11 @@ applyLook();
     <label class="flabel" for="addFolder">Save to</label>
     <select id="addFolder" class="field"></select>
     <input id="addNewFolder" class="field" type="text" placeholder="Folder name" aria-label="New folder name" style="margin-top:8px" hidden>
+    <div id="addQualRow" hidden>
+      <label class="flabel" for="addQual">Quality</label>
+      <select id="addQual" class="field"></select>
+      <p id="addQualNote" class="lk-note"></p>
+    </div>
     <label class="switch" id="addSyncRow"><input id="addSync" type="checkbox" checked><span>Keep checking this playlist for new songs</span><small>Update library downloads songs you add to it later.</small></label>
   </div>
   <div class="dlgbtns">
@@ -3667,6 +3680,79 @@ const saveV = () => { try { localStorage.setItem(VSTORE_KEY, JSON.stringify(vsto
 let videos = null, videosLoading = null, vctx = null, vSaved = 0;
 const vid = $('vid');
 const vOpen = () => !$('vplayer').hidden;
+// Formats this PC's Edge plays beyond the usual ones (HEVC, which TV episodes often come in, needs a hardware
+// decoder; Dolby sound needs Windows' own). The helper then plays or only repackages such files instead of
+// re-encoding their picture.
+const vPlays = ['hevc video/mp4; codecs="hvc1.1.6.L120.90"', 'hevc10 video/mp4; codecs="hvc1.2.4.L120.90"', 'ac3 audio/mp4; codecs="ac-3"', 'eac3 audio/mp4; codecs="ec-3"']
+  .filter(x => { try { return vid.canPlayType(x.slice(x.indexOf(' ') + 1)) === 'probably'; } catch (e) { return false; } })
+  .map(x => x.split(' ')[0]).join(',');
+
+// Downloads: up to which size, and in which picture format. "Best for this screen" is the smallest size at least
+// as tall as the screen, so a 1440p or 1600p screen gets 4K when the site has it.
+const DL_HEIGHTS = [720, 1080, 1440, 2160];
+const screenCap = () => DL_HEIGHTS.find(h => h >= Math.round(Math.min(screen.width, screen.height) * (devicePixelRatio || 1)) - 8) || 2160;
+const hLabel = h => h === 2160 ? '4K' : `${h}p`;
+const dlPicks = {};
+function dlPick(h) {
+  return dlPicks[h] ||= (async () => {
+    const ask = async c => {
+      try { return await navigator.mediaCapabilities.decodingInfo({ type: 'file', video: { contentType: `video/mp4; codecs="${c}"`, width: Math.round(h * 16 / 9), height: h, bitrate: h * h * 3, framerate: 30 } }); }
+      catch (e) { return {}; }
+    };
+    const [av1, vp9] = await Promise.all([ask('av01.0.13M.08'), ask('vp09.00.51.08')]);
+    // The size always comes first; the format only breaks ties, and the one this PC decodes in hardware wins.
+    if (av1.supported && av1.powerEfficient) return { height: h, codec: 'av01', hw: 'AV1' };
+    if (vp9.supported && vp9.powerEfficient) return { height: h, codec: 'vp9', hw: 'VP9' };
+    // no hardware decoder for them: above 1080p (where sites only use VP9 and AV1) it would stutter
+    if (h > 1080 && !av1.smooth && !vp9.smooth) return { height: 1080, codec: 'h264', capped: true };
+    return { height: h, codec: 'h264' };
+  })();
+}
+const addQualHeight = () => $('addQual').value === 'screen' ? screenCap() : +$('addQual').value;
+function addQualFill() {
+  $('addQual').innerHTML = `<option value="screen">Best for this screen (up to ${hLabel(screenCap())})</option>`
+    + [2160, 1440, 1080, 720].map(h => `<option value="${h}">Up to ${hLabel(h)}${h === 720 ? ' (smaller files)' : ''}</option>`).join('');
+  $('addQual').value = DL_HEIGHTS.includes(+vstore.dlq) ? String(vstore.dlq) : 'screen';
+  addQualNote();
+}
+async function addQualNote() {
+  const h = addQualHeight(), p = await dlPick(h);
+  if (addQualHeight() !== h) return;
+  $('addQualNote').textContent = p.capped
+    ? `This PC can’t decode ${hLabel(h)} videos in hardware, so they would stutter. Videos come in at up to 1080p instead.`
+    : `Each video comes in at the sharpest size up to ${hLabel(h)} that the site has${p.hw ? `, as ${p.hw}, which this PC plays in hardware` : ''}.`
+      + (h === 2160 ? ' A 4K video takes about four times the space of a 1080p one.' : '');
+}
+$('addQual').addEventListener('change', () => { vstore.dlq = $('addQual').value === 'screen' ? undefined : +$('addQual').value; saveV(); addQualNote(); });
+
+// Sharpen: a video stretched to fill a bigger screen (1080p on a 1440p or 4K one) comes out soft. This sharpens
+// the picture after it is scaled, at the screen's full resolution, 4K included, with an SVG filter on the video
+// (so the play bar and captions get a little crisper too). It makes edges crisper; it can't bring back detail
+// the file doesn't have. That only comes from a sharper file.
+const SHARP = [0, .14, .26, .42], SHARP_NAMES = ['Off', 'Light', 'Medium', 'Strong'];
+function vScale() {
+  const r = vid.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  if (!vid.videoWidth || !vid.videoHeight || !r.width || !r.height) return null;
+  const s = Math.min(r.width / vid.videoWidth, r.height / vid.videoHeight) * dpr;
+  return { s, w: Math.round(vid.videoWidth * s), h: Math.round(vid.videoHeight * s) };
+}
+function applyVideoPicture() {
+  const lvl = Math.max(0, Math.min(3, vstore.sharp | 0)), a = SHARP[lvl], sc = vScale();
+  setRange($('vSharp'), lvl); $('vSharpOut').textContent = SHARP_NAMES[lvl];
+  // the kernel reaches as far as one pixel of the video spans on the screen: 1 or 2 screen pixels
+  const d = sc && sc.s >= 1.75 ? 2 : 1, n = 2 * d + 1, k = new Array(n * n).fill(0);
+  const at = (x, y, v) => { k[(y + d) * n + x + d] = v; };
+  at(0, 0, 1 + 6 * a);
+  for (const [x, y] of [[d, 0], [-d, 0], [0, d], [0, -d]]) at(x, y, -a);
+  for (const [x, y] of [[d, d], [-d, d], [d, -d], [-d, -d]]) at(x, y, -a / 2);
+  const K = $('vSharpK');
+  K.setAttribute('order', n); K.setAttribute('kernelMatrix', k.map(v => +v.toFixed(4)).join(' '));
+  vid.classList.toggle('sharp', lvl > 0);
+  $('vSharpNote').textContent = (sc ? `This video is ${vid.videoWidth}×${vid.videoHeight} and fills ${sc.w}×${sc.h} on your screen${sc.s > 1.05 ? `, so it’s stretched ${sc.s.toFixed(1)} times` : ''}. ` : '')
+    + 'Sharpening makes edges crisper at your screen’s full resolution, but it can’t add detail the video doesn’t have. For that, download it in a higher quality.';
+}
+vid.addEventListener('loadedmetadata', applyVideoPicture);
+addEventListener('resize', () => { if (vOpen()) applyVideoPicture(); });
 const vProgress = v => { const p = vstore.pos[v.id]; return p ? Math.min(1, p[0] / (v.dur || p[1] || 1)) : 0; };
 const thisYear = new Date().getFullYear();
 const dayText = (d, withTime) => d.toLocaleString(undefined, Object.assign({ month: 'short', day: 'numeric' },
@@ -3684,7 +3770,7 @@ const folderName = f => f || 'Videos';
 function loadVideos(force) {
   if (videosLoading) return videosLoading;
   if (videos && !force) return Promise.resolve();
-  videosLoading = api('videos').then(r => { videos = (r.videos || []).concat(openedVideos); }, () => {
+  videosLoading = api('videos' + (vPlays ? '?plays=' + vPlays : '')).then(r => { videos = (r.videos || []).concat(openedVideos); }, () => {
     if (!videos) videos = [];
     toast('Couldn’t look through your Videos folder. Close the player and open it again.');
   }).finally(() => { videosLoading = null; if (ui.view === 'videos' && !vOpen()) renderView(); });
@@ -3899,7 +3985,7 @@ function toggleVSound(open) {
   const p = $('vSound'), b = $('vSoundBtn');
   if (open == null) open = p.hidden;
   p.hidden = !open; b.setAttribute('aria-expanded', open);
-  if (open) { applyVideoSound(); $('vBoost').focus(); vWake(); }
+  if (open) { applyVideoSound(); applyVideoPicture(); $('vBoost').focus(); vWake(); }
 }
 function vFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -3917,6 +4003,7 @@ $('vplayer').addEventListener('pointermove', vWake);
 document.addEventListener('fullscreenchange', () => {
   const on = document.fullscreenElement === $('vplayer');
   $('vplayer').classList.toggle('fs', on);
+  if (vOpen()) requestAnimationFrame(applyVideoPicture);   // the picture's size on screen changed
   $('vFsBtn').setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen'); $('vFsBtn').title = on ? 'Leave full screen (F)' : 'Full screen (F)';
   vWake();
 });
@@ -3929,6 +4016,7 @@ $('vSound').addEventListener('keydown', e => {
   toggleVSound(false); $('vSoundBtn').focus();
 });
 $('vBoost').addEventListener('input', e => setVBoost(+e.target.value));
+$('vSharp').addEventListener('input', e => { vstore.sharp = +e.target.value; saveV(); applyVideoPicture(); });
 $('vSound').addEventListener('change', e => {
   if (e.target.id === 'vVoices') { vstore.voices = e.target.checked; saveV(); applyVideoSound(); }
   if (e.target.id === 'vEven') { vstore.even = e.target.checked; saveV(); applyVideoSound(); }
@@ -4011,7 +4099,7 @@ $('vfDlg').addEventListener('close', () => { if (vfChanged) { videos = null; if 
 $('convGo').addEventListener('click', async () => {
   $('convDlg').close();
   try {
-    const r = await api('convert', { id: convVideo.id });
+    const r = await api('convert', { id: convVideo.id, plays: vPlays });
     if (!r.ok) { toast(r.message); return; }
     showJob(r.job); pollJob();
   } catch (e) { toast('The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'); }
@@ -9988,6 +10076,7 @@ async function openAdd() {
   $('addUrl').placeholder = vids ? 'https://www.youtube.com/watch?v=...' : 'https://music.youtube.com/playlist?list=...';
   $('addUrl').value = ''; $('addInfo').textContent = ''; $('addInfo').classList.remove('ok');
   $('addOpts').hidden = true; $('addGo').disabled = true; lookupRes = null;
+  $('addQualRow').hidden = !vids; if (vids) addQualFill();
   $('addDlg').showModal(); $('addUrl').focus();
   try { folders = (await api('folders?kind=' + addKind)).folders || []; } catch (e) { folders = []; }
 }
@@ -10028,7 +10117,8 @@ async function startDownload() {
   $('addGo').disabled = true;
   try {
     const playlist = lookupRes.kind === 'playlist';
-    const r = await api('download', { url: $('addUrl').value.trim(), folder, kind: addKind, playlist, sync: addKind === 'music' && playlist && $('addSync').checked });
+    const quality = addKind === 'video' ? await dlPick(addQualHeight()) : {};
+    const r = await api('download', { url: $('addUrl').value.trim(), folder, kind: addKind, playlist, sync: addKind === 'music' && playlist && $('addSync').checked, height: quality.height, codec: quality.codec });
     if (!r.ok) { $('addInfo').textContent = r.message; $('addGo').disabled = false; return; }
     $('addDlg').close(); showJob(r.job); pollJob();
   } catch (e) { $('addInfo').textContent = 'The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'; $('addGo').disabled = false; }

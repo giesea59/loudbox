@@ -441,7 +441,17 @@ async function lookup(url) {
 // kind "music": MP3s into Music\<folder>, then the music library is rebuilt.
 // kind "video": MP4s into Videos\<folder> (folder "" = the Videos folder itself), with
 // English subtitles as .vtt files when the site has them.
-function download(url, folder, sync, playlist, kind) {
+// Videos come in the sharpest version up to `height` (720 to 2160), in any picture format Edge plays.
+// yt-dlp's own "-t mp4" preset sorts by codec before resolution, so it always took the H.264 stream:
+// on YouTube that stops at 1080p, and its 1080p looks softer than the VP9 or AV1 one at the same size.
+// Now resolution comes first and the codec (`codec`, the one this PC decodes best) only breaks ties.
+const DL_HEIGHTS = new Set([720, 1080, 1440, 2160]), DL_CODECS = new Set(["av01", "vp9", "h264"]);
+function videoFormatArgs(height, codec) {
+  const h = DL_HEIGHTS.has(+height) ? +height : 1080, c = DL_CODECS.has(codec) ? codec : "h264";
+  // lang: the original audio track first; hdr:sdr: plain pictures, as HDR ones look washed out on most screens
+  return ["--merge-output-format", "mp4", "--remux-video", "mp4", "-S", `lang,res:${h},fps,hdr:sdr,vcodec:${c},acodec:aac`];
+}
+function download(url, folder, sync, playlist, kind, quality = {}) {
   const video = kind === "video";
   const dest = folder ? `${video ? VIDEOS_DIR : MUSIC_DIR}${SEP}${folder}` : (video ? VIDEOS_DIR : null);
   if (!dest) return null;
@@ -455,7 +465,7 @@ function download(url, folder, sync, playlist, kind) {
     Deno.mkdirSync(dest, { recursive: true });
     if (video) Deno.mkdirSync(`${PLAYER_DIR}${SEP}video-archives`, { recursive: true });
     const a = video
-      ? ["-t", "mp4", "--embed-metadata", "--embed-thumbnail", "--write-subs", "--sub-langs", "en.*,-live_chat", "--convert-subs", "vtt"]
+      ? [...videoFormatArgs(quality.height, quality.codec), "--embed-metadata", "--embed-thumbnail", "--write-subs", "--sub-langs", "en.*,-live_chat", "--convert-subs", "vtt"]
       : ["-t", "mp3", "--embed-metadata", "--parse-metadata", `%(album|${folder})s:%(meta_album)s`];
     a.push(
       "--no-simulate", "--no-warnings", "--newline", "--progress",
@@ -601,9 +611,20 @@ function videoPath(rel) {
   return `${root}${SEP}${rel.replaceAll("/", SEP)}`;
 }
 
+// Formats only some PCs play (HEVC, which TV episodes often come in, and Dolby sound): the player asks Edge
+// and passes on the ones it can play ("hevc", "hevc10", "ac3", "eac3"). Such a file then plays as it is, or
+// is only repackaged, instead of having its picture re-encoded.
+let extraPlays = new Set();
+function setExtraPlays(list) {
+  if (typeof list !== "string") return;
+  extraPlays = new Set(list.split(",").filter((x) => ["hevc", "hevc10", "ac3", "eac3"].includes(x)));
+}
+const bitDepth = (pix) => +(/p(\d\d)(?:le|be)$/.exec(pix || "")?.[1] || 8);
+
 // What it takes to make a video playable: nothing, repackaging, new sound, or a new picture.
-function needsFor(ext, vcodec, acodec) {
-  const vOk = OK_VIDEO.has(vcodec), aOk = !acodec || OK_AUDIO.has(acodec);
+function needsFor(ext, vcodec, acodec, pix) {
+  const vOk = OK_VIDEO.has(vcodec) || (vcodec === "hevc" && extraPlays.has(bitDepth(pix) > 8 ? "hevc10" : "hevc"));
+  const aOk = !acodec || OK_AUDIO.has(acodec) || extraPlays.has(acodec);
   if (PLAY_EXT.has(ext) && vOk && aOk) return null;
   if (vOk && aOk) return "remux";
   if (vOk) return "audio";
@@ -628,7 +649,7 @@ function walkVideos(dir, rel, out, subs, depth, max = 5) {
 async function probeVideo(path) {
   const out = await new Deno.Command(tool("ffprobe.exe"), {
     args: ["-v", "error", "-show_entries",
-      "format=duration:format_tags=title:stream=index,codec_type,codec_name,width,height:stream_tags=language,title:stream_disposition=attached_pic",
+      "format=duration:format_tags=title:stream=index,codec_type,codec_name,width,height,pix_fmt,color_transfer:stream_tags=language,title:stream_disposition=attached_pic",
       "-of", "json", path],
     stdout: "piped", stderr: "null", stdin: "null",
   }).output();
@@ -641,6 +662,7 @@ async function probeVideo(path) {
   return {
     dur: +j.format?.duration || 0, title: j.format?.tags?.title || j.format?.tags?.TITLE || "",
     w: v?.width || 0, h: v?.height || 0, vcodec: v?.codec_name || "", acodec: a?.codec_name || "",
+    pix: v?.pix_fmt || "", trc: v?.color_transfer || "",
     cover: cover ? cover.index : null,
     subs: streams.filter((s) => s.codec_type === "subtitle" && TEXT_SUBS.has(s.codec_name))
       .map((s) => ({ index: s.index, lang: s.tags?.language || "", title: s.tags?.title || "" })),
@@ -690,6 +712,7 @@ function scanVideos() {
       const mtime = st.mtime?.getTime() || 0;
       let c = vcache[rel];
       if (!c || c.size !== st.size || c.mtime !== mtime) { c = vcache[rel] = { size: st.size, mtime, added: st.birthtime?.getTime() || mtime, fresh: true }; }
+      else if (c.vcodec && c.pix == null) c.fresh = true;   // probed before 1.7: look again for the bit depth (the thumbnail stays)
       if (c.fresh || c.thumb == null) todo.push([rel, c]);
       items.push([rel, c]);
     }
@@ -710,7 +733,7 @@ function scanVideos() {
     const videos = [];
     for (const [rel, c] of items) {
       if (!c.vcodec && !c.acodec) continue; // not readable as a video
-      const ext = extOf(rel), needs = needsFor(ext, c.vcodec, c.acodec);
+      const ext = extOf(rel), needs = needsFor(ext, c.vcodec, c.acodec, c.pix);
       const base = rel.replace(/\.[^./]+$/, "");
       // already converted: show the MP4 only (an .mp4 that needs converting is its own original, so it stays)
       if (needs && ((ext !== "mp4" && lower.has(`${base}.mp4`.toLowerCase())) || lower.has(`${base} (converted).mp4`.toLowerCase()))) continue;
@@ -745,8 +768,9 @@ function convert(rel) {
   const full = videoPath(rel);
   const c = vcache?.[rel];
   if (!full || !c || !exists(full)) return null;
-  const needs = needsFor(extOf(rel), c.vcodec, c.acodec);
+  const needs = needsFor(extOf(rel), c.vcodec, c.acodec, c.pix);
   if (!needs) return null;
+  const audioOk = !c.acodec || OK_AUDIO.has(c.acodec) || extraPlays.has(c.acodec);
   const outside = rel[0] === "@";   // from another folder: the copy goes to Videos\Converted (see extraFolders)
   const stemPath = outside ? `${VIDEOS_DIR}${SEP}${CONVERTED}${SEP}${baseName(full).replace(/\.[^.]+$/, "")}` : full.replace(/\.[^.\\/]+$/, "");
   const out = exists(`${stemPath}.mp4`) ? `${stemPath} (converted).mp4` : `${stemPath}.mp4`;
@@ -758,7 +782,19 @@ function convert(rel) {
     const a = ["-hide_banner", "-nostdin", "-y", "-i", full, "-map", "0:V:0", "-map", "0:a:0?"];
     if (needs === "remux") a.push("-c", "copy");
     else if (needs === "audio") a.push("-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ac", "2");
-    else a.push("-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ac", "2");
+    else {
+      // A new picture, at the video's own size. It used to be x264 "veryfast" at CRF 21, which smears fine
+      // detail like hair, grain and text, and 10-bit HEVC (most TV episodes) was cut to 8 bits with no
+      // dithering, which bands skies and dark scenes. Now: "slow" at CRF 18, close to the original by eye;
+      // 10 bits come down with error-diffusion dithering, and HDR is tone-mapped so it isn't washed out.
+      const hdr = /smpte2084|arib-std-b67/.test(c.trc || "");
+      const vf = hdr ? "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv:d=error_diffusion,format=yuv420p"
+        : bitDepth(c.pix) > 8 ? "zscale=d=error_diffusion,format=yuv420p" : "format=yuv420p";
+      a.push("-vf", vf, "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-profile:v", "high");
+      if (hdr) a.push("-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709");
+      if (audioOk) a.push("-c:a", "copy"); else a.push("-c:a", "aac", "-b:a", "192k", "-ac", "2");
+    }
+    if (c.vcodec === "hevc" && needs !== "transcode") a.push("-tag:v", "hvc1");   // the HEVC label Edge and Apple expect in MP4
     a.push("-movflags", "+faststart", "-progress", "pipe:1", "-nostats", tmp);
     const code = await run(tool("ffmpeg.exe"), a, (line) => {
       const m = /^out_time_(?:us|ms)=(\d+)/.exec(line);
@@ -876,7 +912,7 @@ async function api(req, path) {
     } catch { /* no such folder yet */ }
     return json({ folders: folders.sort((a, b) => a.localeCompare(b)) });
   }
-  if (path === "/api/videos") return json({ ok: true, ...(await scanVideos()) });
+  if (path === "/api/videos") { setExtraPlays(new URL(req.url).searchParams.get("plays")); return json({ ok: true, ...(await scanVideos()) }); }
   if (path === "/api/video-folders" && req.method !== "POST") return json(extraFolderList());
   if (path === "/api/video-folders") {
     if (body.remove) {
@@ -948,6 +984,7 @@ async function api(req, path) {
     if (job && job.state === "running") return json({ ok: false, message: "Something else is running. Wait for it to finish, or stop it." }, 409);
     if (path === "/api/update") { update(); return json({ ok: true, job: jobView() }); }
     if (path === "/api/convert") {
+      setExtraPlays(body.plays);
       if (!vcache) await scanVideos();
       if (!convert(String(body.id || ""))) return json({ ok: false, message: "That video plays already, or it isn't in your Videos folder anymore." });
       return json({ ok: true, job: jobView() });
@@ -958,7 +995,7 @@ async function api(req, path) {
     const folder = kind === "video" && body.folder === "" ? "" : cleanFolderName(body.folder);
     if (folder == null) return json({ ok: false, message: "Pick a folder name, without characters like / or :" }, 400);
     const playlist = typeof body.playlist === "boolean" ? body.playlist : isPlaylistUrl(url);
-    if (!download(url, folder, !!body.sync, playlist, kind)) return json({ ok: false, message: "Pick a folder to save to." }, 400);
+    if (!download(url, folder, !!body.sync, playlist, kind, { height: body.height, codec: body.codec })) return json({ ok: false, message: "Pick a folder to save to." }, 400);
     return json({ ok: true, job: jobView() });
   }
   if (path === "/api/job/cancel") {
