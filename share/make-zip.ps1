@@ -17,6 +17,8 @@ foreach ($f in 'index.html', 'server.js', 'build-library.ps1', 'scan-library.js'
 }
 # the MilkDrop visualizer (Butterchurn, MIT) for the Acid Trip set
 Copy-Item -LiteralPath (Join-Path $player 'vendor') -Destination (Join-Path $root 'files') -Recurse -Force
+# the painted scenes behind some sets
+Copy-Item -LiteralPath (Join-Path $player 'scenes') -Destination (Join-Path $root 'files') -Recurse -Force
 foreach ($f in 'install.ps1', 'build-exe.ps1', 'Loudbox.cs', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll') {
     Copy-Item -LiteralPath (Join-Path $share $f) -Destination (Join-Path $root 'files') -Force
 }
