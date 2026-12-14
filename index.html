@@ -3663,6 +3663,9 @@ float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); retur
 float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a*noise(p); p = p*2.03 + vec2(1.7, 9.2); a *= .5; } return s; }
 mat2 rot2(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 vec3 hueShift(vec3 c, float a){ const vec3 k = vec3(.57735); float ca = cos(a); return c*ca + cross(k, c)*sin(a) + k*dot(k, c)*(1. - ca); }
+// keeps the song list readable over a bright scene: anything brighter than knee eases toward cap, keeping its hue and
+// how colorful it is (so it goes deeper, not greyer). Scenes raise cap on a kick or a drop, so the light comes on the hits
+vec3 calm(vec3 c, float knee, float cap){ float l = dot(c, vec3(.299, .587, .114)); if (l <= knee) return c; return c*(knee + (cap - knee)*(1. - exp(-(l - knee)/max(cap - knee, 1e-3))))/l; }
 `;
 const SHADERS = {
   // Grand Voyage: a sea at sunset running to dark islands on the horizon, under stars and a slow aurora, with a
@@ -3674,6 +3677,47 @@ const SHADERS = {
 #define Fw (T*.95)
 float waterH(vec2 q){ return fbm(q*.6 + vec2(0., Fw*.35))*.6 + .25*sin(q.y*1.3 + Fw*1.2); }
 vec3 skyAt(float sy){ vec3 c = mix(vec3(1., .58, .30), vec3(.55, .24, .45), smoothstep(0., .45, sy)); return mix(c, vec3(.05, .07, .26), smoothstep(.3, 1., sy)); }
+float shipSeg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; return length(pa - ba*clamp(dot(pa, ba)/dot(ba, ba), 0., 1.)); }
+float shipTri(vec2 p, vec2 a, vec2 b, vec2 c, float e){
+  vec2 ea = b - a, eb = c - b, ec = a - c;
+  float m = min(min(((p.x - a.x)*ea.y - (p.y - a.y)*ea.x)/length(ea), ((p.x - b.x)*eb.y - (p.y - b.y)*eb.x)/length(eb)), ((p.x - c.x)*ec.y - (p.y - c.y)*ec.x)/length(ec));
+  return smoothstep(-e, e, m);
+}
+// the tall ship: q in ship units from her waterline amidships, bow to the right; e = a pixel. dark: hull, masts, spars and
+// rigging; sail: her canvas; lit: her lit windows, ports and lantern
+void tallShip(vec2 q, float e, out float dark, out float sail, out float lit){
+  dark = 0.; sail = 0.; lit = 0.;
+  if (abs(q.x) > 1.15 || q.y < -.02 || q.y > 1.45) return;
+  float sheer = .12 + .05*smoothstep(.15, .62, q.x) + .12*smoothstep(-.3, -.5, q.x);                         // her deck line: up at the bow, high at the stern
+  dark = smoothstep(e, -e, q.y - sheer)*step(0., q.y)*smoothstep(-e, e, q.x + .62 - .1*q.y)*smoothstep(e, -e, q.x - .5 - .75*q.y);
+  dark = max(dark, smoothstep(e, -e, shipSeg(q, vec2(.55, .19), vec2(1.02, .37)) - .012));                  // the bowsprit
+  vec3 MX = vec3(-.36, -.02, .3), MH = vec3(.95, 1.3, 1.1);
+  for (int i = 0; i < 3; i++){
+    float x0 = MX[i], h = MH[i], t = (h - .36)/3., wd0 = i == 1 ? .22 : .18;
+    dark = max(dark, smoothstep(e, -e, abs(q.x - x0) - .013*(1.15 - q.y/h))*step(0., q.y)*step(q.y, h));      // the mast, tapering
+    dark = max(dark, smoothstep(e, -e, min(shipSeg(q, vec2(x0, h*.97), vec2(x0 - .2, sheer + .02)), shipSeg(q, vec2(x0, h*.97), vec2(x0 + .14, sheer + .02))) - .004)*.7);   // shrouds
+    for (int j = 0; j < 3; j++){
+      if (i == 0 && j == 0) continue;                                                                    // the mizzen sets a spanker instead
+      float fj = float(j), y0 = .32 + fj*t, y1 = y0 + t - .035, dx = q.x - x0, u = clamp((q.y - y0)/(y1 - y0), 0., 1.), w = (wd0 - .04*fj)*(1. - .1*u);
+      float foot = y0 - .04*max(0., 1. - dx*dx/(w*w));                                                  // bellied: the foot curves down in the middle
+      sail = max(sail, smoothstep(e, -e, abs(dx) - w)*smoothstep(-e, e, q.y - foot)*smoothstep(e, -e, q.y - y1));
+      dark = max(dark, smoothstep(e, -e, abs(q.y - y1 - .012) - .007)*step(abs(dx), w + .035));          // its yard
+    }
+  }
+  float spx = -.36 - q.x;                                                                              // the spanker: a fore-and-aft sail behind the mizzen
+  sail = max(sail, smoothstep(-e, e, spx - .015)*smoothstep(e, -e, spx - .3)*smoothstep(-e, e, q.y - .3)*smoothstep(e, -e, q.y - .74 - spx*.45));
+  sail = max(sail, max(shipTri(q, vec2(.32, 1.), vec2(.98, .38), vec2(.36, .42), e), shipTri(q, vec2(.33, .78), vec2(.78, .3), vec2(.37, .33), e)));   // the jibs
+  dark = max(dark, smoothstep(e, -e, min(min(shipSeg(q, vec2(-.02, 1.27), vec2(.3, 1.07)), shipSeg(q, vec2(.3, 1.07), vec2(1.02, .37))), shipSeg(q, vec2(-.36, .93), vec2(-.02, .9))) - .004)*.8);   // the stays
+  float fl = q.x + .02, wav = .012*sin(fl*28. + T*5.);                                                  // a pennant streaming back from the main top
+  dark = max(dark, smoothstep(-e, e, -fl)*smoothstep(e, -e, -fl - .26)*smoothstep(e, -e, abs(q.y - 1.28 + fl*.08 - wav) - .022*(1. + fl/.26)));
+  for (int i = 0; i < 6; i++){
+    float fi = float(i);
+    vec2 lp = i < 3 ? vec2(-.575 + fi*.04, .2) : vec2(-.26 + (fi - 3.)*.17, .075);                     // three stern windows, three ports
+    lit = max(lit, smoothstep(e, -e, max(abs(q.x - lp.x), abs(q.y - lp.y)) - .013)*step(.25, hash(vec2(fi, 11.))));
+  }
+  lit = max(lit, .3*smoothstep(e, -e, abs(q.y - sheer + .035) - .009)*step(-.58, q.x)*step(q.x, .5 + .75*(sheer - .035)));   // the painted band along her side catching the light
+  float ln = length(q - vec2(-.63, .34)); lit = max(lit, smoothstep(.022 + e, .022 - e, ln) + .35*exp(-ln*ln*400.));   // her stern lantern
+}
 float isle(float x){ return (.012 + .1*noise(vec2(x*3., 2.)) + .03*noise(vec2(x*11., 7.)))*smoothstep(.22, .8, abs(x)); }
 void main(){
   vec2 uv = gl_FragCoord.xy/R; float asp = R.x/R.y, hz = .46; vec2 p = vec2((uv.x - .42)*asp, uv.y), sun = vec2(0., hz + .16);
@@ -3695,21 +3739,38 @@ void main(){
   vec3 sunc = mix(vec3(1., .6, .28), vec3(1., .96, .82), pow(limb, .7));
   sky = mix(sky, sunc, smoothstep(sr, sr - .005, ds));
   sky = mix(sky, vec3(.05, .035, .1), smoothstep(.003, -.003, uv.y - hz - isle(p.x)));   // islands
-  float shipX = mod(T*.0045 + .35, 1.9) - .95, bob = .0015*sin(T*.7), sdk = 0.;
+  // a lighthouse on the far right island, its lamp turning (a flash each time it faces you, and a faint beam swinging
+  // across the sky between), and a fishing village on the left island with a few windows lit
+  float px = 1./R.y, LHX = .78, lhB = hz + isle(LHX) - .003, lhH = .05, lhx = p.x - LHX, lhy = uv.y - lhB;
+  float ang2 = T*.7, lhSide = sin(ang2), lhOn = pow(max(0., cos(ang2)), 12.);
+  float tower = smoothstep(px, -px, abs(lhx) - (.0055 - .0018*lhy/lhH))*step(0., lhy)*step(lhy, lhH);
+  float galy = smoothstep(px, -px, abs(lhx) - .0072)*smoothstep(px, -px, abs(lhy - lhH - .0008) - .0012);
+  float lamp = smoothstep(px, -px, abs(lhx) - .0034)*step(lhH + .002, lhy)*step(lhy, lhH + .0085);
+  float dome = smoothstep(px, -px, length(vec2(lhx, max(lhy - lhH - .0085, 0.))*vec2(1., 1.5)) - .0045)*step(lhH + .0085, lhy);
+  sky = mix(sky, mix(vec3(.05, .035, .1), vec3(.2, .12, .13), step(.5, fract(lhy/lhH*2.5))*.7), tower);   // banded, the pale bands catching the last light
+  sky = mix(sky, vec3(.05, .035, .1), max(galy, dome));
+  sky = mix(sky, vec3(1., .86, .6)*(.55 + .9*lhOn), lamp);
+  float bAl = max(lhx*sign(lhSide), 0.), bPe = abs(lhy - lhH - .0055);
+  sky += vec3(1., .86, .62)*(step(0., lhx*sign(lhSide))*exp(-bPe/(.0015 + bAl*.06))*exp(-bAl*3.5)*abs(lhSide)*.3 + .5*lhOn*exp(-(lhx*lhx + bPe*bPe)*9000.));
+  if (uv.y < hz + .16 && p.x > -.61 && p.x < -.47) for (int i = 0; i < 6; i++){
+    float fi = float(i), hx0 = -.585 + fi*.017 + .006*hash(vec2(fi, 2.)), hb = hz + isle(hx0) - .002, hw = .004 + .0016*hash(vec2(fi, 5.)), hh = .0032 + .002*hash(vec2(fi, 6.));
+    vec2 hq = vec2(p.x - hx0, uv.y - hb);
+    float house = smoothstep(px, -px, abs(hq.x) - hw)*step(0., hq.y)*smoothstep(px, -px, hq.y - hh - (hw - abs(hq.x))*.75);   // walls under a gabled roof
+    sky = mix(sky, vec3(.045, .03, .075), house);
+    float wx = hq.x - hw*.4*sign(hash(vec2(fi, 4.)) - .5), winL = step(.35, hash(vec2(fi, 9.)))*smoothstep(px, -px, max(abs(wx), abs(hq.y - hh*.45)) - .0009);
+    sky += vec3(1., .72, .38)*winL*(.85 + .15*sin(T*(.7 + fi*.3) + fi));
+  }
+  // the tall ship, bow to the right the way she sails: a hull sweeping up to a high stern, three masts of bellied
+  // square sails lit through by the sun behind them, a spanker aft, jibs out to the bowsprit, her rigging, a
+  // pennant at the main top, and her stern windows, ports and lantern lit
+  float shipX = mod(T*.0045 + .35, 1.9) - .95, bob = .0015*sin(T*.7), sdk = 0., sail = 0., shipL = 0.;
   {
-    vec2 q = (vec2(p.x - shipX, uv.y - hz - .004 - bob))/.055; q.x += q.y*.04*sin(T*.5);                // heeling a little
-    float hull = step(abs(q.x + .02), .5 - .16*smoothstep(.16, 0., q.y) + .05*q.y)*step(0., q.y)*step(q.y, .13 + .05*smoothstep(.2, .5, abs(q.x + .02)));
-    float masts = step(abs(q.x + .3), .008)*step(q.y, 1.) + step(abs(q.x), .008)*step(q.y, 1.22) + step(abs(q.x - .28), .008)*step(q.y, .92);
-    float sails = 0.;
-    for (int i = 0; i < 3; i++){
-      float fi = float(i), mx = -.3 + .29*fi, top = i == 0 ? 1. : i == 1 ? 1.22 : .92;
-      for (int j = 0; j < 3; j++){ float fj = float(j), y0 = .2 + fj*(top - .25)/3., hgt = (top - .25)/3. - .03, wd = (.15 - .03*fj)*(1. + .12*sin(3.1416*clamp((q.y - y0)/hgt, 0., 1.))); sails += step(abs(q.x - mx - .02), wd)*step(y0, q.y)*step(q.y, y0 + hgt); }
-    }
-    float jib = step(0., q.y - .16)*step(q.x, -.33)*step(-.74, q.x)*step(q.y - .16, (q.x + .74)*1.9)*step(q.y, .16 + (q.x + .74)*1.9);
-    float spar = step(abs(q.y - .15 - (-.5 - q.x)*.35), .01)*step(q.x, -.45)*step(-.78, q.x);
-    sdk = step(0., q.y)*clamp(hull + masts + sails + jib + spar, 0., 1.)*step(abs(q.x), .9);
+    vec2 q = (vec2(p.x - shipX, uv.y - hz - .002 - bob))/.055; q.x += q.y*.04*sin(T*.5);                // heeling a little
+    tallShip(q, 1.1/(R.y*.055), sdk, sail, shipL);
   }
   sky = mix(sky, vec3(.045, .03, .075), sdk*.94);
+  sky = mix(sky, mix(vec3(.085, .05, .075), vec3(1., .66, .38), .05 + .75*exp(-ds*ds*140.)), sail*.94);    // canvas: dark against the sky, glowing where the sun is behind it
+  sky += vec3(1., .74, .42)*shipL*1.1;
   vec3 col = sky;
   if (uv.y < hz){
     float z = .12/(hz - uv.y + .004); vec2 q = vec2(p.x*z*3., z*3.);
@@ -3725,9 +3786,15 @@ void main(){
     float kz = 14. - kickT*14.; col += vec3(.6, .85, 1.)*exp(-pow((z*3. - kz)*1.3, 2.))*step(0., kz)*.3*smoothstep(.3, .75, noise(vec2(q.x*1.7, q.y*.4 + 3.)))*smoothstep(14., 9., kz);   // the kick's swell
     col += vec3(.9)*smoothstep(.78, .95, fbm(q*2. + vec2(0., Fw)))*.25*(.4 + high + hat);
     col = mix(col, vec3(.03, .03, .08), .5*smoothstep(.05, .0, abs(p.x - shipX + n.x*.02) - .02 + dy*.25)*smoothstep(.075, .0, dy));   // the ship, mirrored and broken by the swell
+    col += vec3(1., .8, .55)*.16*smoothstep(.0025, .0, abs(dy - .002))*smoothstep(shipX - .13, shipX - .03, p.x)*step(p.x, shipX - .02);   // her wake
+    col += vec3(1., .82, .55)*(.12 + .5*lhOn)*exp(-pow((p.x - LHX + n.x*.03)*240., 2.))*smoothstep(.07, .0, dy)*(.4 + .6*noise(vec2(dy*260., T*3.)));   // the lighthouse's light in the water
     col = mix(col, sky, smoothstep(.03, 0., dy)*.6*(1. - sdk));
   }
-  col += drop*.15; col *= 1. - .25*length(uv - .5); col += (hash(gl_FragCoord.xy + T) - .5)*.03;
+  col += drop*.15;
+  col = max(mix(vec3(dot(col, vec3(.299, .587, .114))), col, 1.2), 0.);
+  float sunM = smoothstep(sr + .006, sr - .004, ds)*step(hz, uv.y);
+  col = mix(calm(col, .16, .28 + .2*k + .25*drop), calm(col, .45, .95), sunM);                      // the sky round the songs stays deep; the sun's disc itself still burns
+  col *= 1. - .25*length(uv - .5); col += (hash(gl_FragCoord.xy + T) - .5)*.03;
   O = vec4(col, 1.);
 }`,
   // Starship: flying through deep space. Stars rush out from the point you're heading for and draw into lines
@@ -3982,6 +4049,8 @@ void main(){
   col += mix(acc, vec3(1.), .5)*exp(-pow((d - kickT*1.9)*5., 2.))*k*.3;
   col += vec3(.6, .8, 1.)*drop*(.1 + .28*smoothstep(0., .8, d));
   col += acc*.15*k/(1. + d*d*40.);
+  col = max(mix(vec3(dot(col, vec3(.299, .587, .114))), col, 1.1), 0.);
+  col = calm(col, .16, .28 + .2*k + .25*drop);                                                  // deep space behind the songs; the streaks and fireballs flare on the hits
   col *= 1. - .35*pow(length(uv - .5)*1.25, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.02;
   O = vec4(col, 1.);
 }`,
@@ -4345,12 +4414,12 @@ void main(){
   vec2 gr = vec2(hx, hy)/e2.x*.4; gr /= 1. + .45*length(gr);                                                      // however hard it heaves, the mirror never tips right over
   vec3 n = normalize(vec3(-gr, 1.)), v = normalize(vec3(p.x*.045, -.3 + p.y*.045, -1.)), r = reflect(v, n);
   // the room, laid out on its ceiling: row after row of long lamps, so the mirror is never looking at plain dark
-  vec2 e = r.xy/max(r.z, .08); float w = max(fwidth(e.x) + fwidth(e.y), .004)*.75, lv = .85 + .4*level + .35*k + .4*drop;
-  vec3 env = mix(night*.7 + c3*.06, c3*.42 + c1*.06, smoothstep(-2.2, 2.2, e.y + .4*e.x)) + c3*.12*exp(-dot(e, e)*.3);
+  vec2 e = r.xy/max(r.z, .08); float w = max(fwidth(e.x) + fwidth(e.y), .004)*.75, lv = .62 + .3*level + .45*k + .5*drop;
+  vec3 env = mix(night*.6 + c3*.04, c3*.2 + c1*.04, smoothstep(-2.2, 2.2, e.y + .4*e.x)) + c3*.07*exp(-dot(e, e)*.3);
   vec2 ee = rot2(.32)*e; float per = 1.55, row = floor(ee.y/per), sf = fract(ee.y/per), wn = w/per, rh = hash(vec2(row, 3.));
   float seg = fract(ee.x/2.3 + rh), gapx = smoothstep(.04 - w/2.3, .04 + w/2.3, seg)*smoothstep(.96 + w/2.3, .96 - w/2.3, seg);   // each row is lamps end to end, a gap between
-  float pan = smoothstep(.08 - wn, .08 + wn, sf)*smoothstep(.56 + wn, .56 - wn, sf)*gapx;                                           // a wide soft lamp
-  env += mix(c1, vec3(1.), .45)*pan*(.3 + .95*smoothstep(.08, .56, sf))*(.8 + .4*rh)*1.05*lv;                                      // brighter toward one edge, like a real soft lamp
+  float pan = smoothstep(.26 - wn, .26 + wn, sf)*smoothstep(.48 + wn, .48 - wn, sf)*gapx;                                           // a soft lamp
+  env += mix(c1, vec3(1.), .45)*pan*(.3 + .95*smoothstep(.26, .48, sf))*(.8 + .4*rh)*.8*lv;                                      // brighter toward one edge, like a real soft lamp
   float tube = smoothstep(.011 + wn, .011 - wn, abs(sf - .7))*smoothstep(.1, .14, fract(ee.x/1.7 + rh*3.));                    // a thin warm tube
   env += c2*tube*(1.9 + 2.5*hat)*lv;
   float cool = smoothstep(.82 - wn, .82 + wn, sf)*smoothstep(.92 + wn, .92 - wn, sf)*smoothstep(.2, .23, fract(ee.x/3.1 + rh*7.)); // a cool strip
@@ -4360,6 +4429,7 @@ void main(){
   vec3 col = env*mix(mix(vec3(.8, .83, .88), c1, .35), vec3(1.), fres)*(.78 + .22*smoothstep(-.9, .9, h0));
   col += c1*.06*fres;
   col = col/(1. + .22*col);                                                                                               // the lamps are bright: ease them toward white, don't clip them
+  col = calm(col, .17, .3 + .22*k + .25*drop);                                                                             // crisp reflections, but no brighter than the songs can stand, except on the hits
   col = mix(col, vec3(1.) - (vec3(1.) - col)*.55, light*.6);
   col *= 1. - .32*pow(length(uv - .5)*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.012;
   O = vec4(col, 1.);
@@ -4370,6 +4440,18 @@ void main(){
   // peaks picks up their light; stars turn slowly behind. Every kick lifts and brightens the curtains, the
   // mids make them glow, hi-hats run a shimmer along the rays, a drop floods the sky.
   aurora: `
+// a ragged line of spruces along a crest at height base: how much of the tree line covers (x, y)
+float spruces(float x, float y, float base, float px){
+  float cw = 1./75., id = floor(x/cw), c = 0.;
+  for (int i = -1; i <= 1; i++){
+    float cid = id + float(i), h1 = hash(vec2(cid, 3.)), h2 = hash(vec2(cid, 7.));
+    if (h2 < .1) continue;                                                                          // a gap
+    float x0 = (cid + .5 + (h1 - .5)*.7)*cw, H = .012 + .03*h2*h2 + .008*h1, u = (y - base)/H;
+    float hw = H*.16*(1. - u)*(1.15 - .45*fract(u*5. + h1*3.)) + .0006;                               // tiers of drooping boughs
+    c = max(c, smoothstep(hw + px, hw - px, abs(x - x0))*step(-.3, u)*step(u, 1.));
+  }
+  return c;
+}
 float crest(float v){ return 1. - abs(v*2. - 1.); }                                         // sharp ridges out of smooth noise
 float peaks(float x){ return .035 + .17*pow(crest(noise(vec2(x*.85 + 3., 1.))), 1.5) + .06*crest(noise(vec2(x*2.6, 4.))) + .02*crest(noise(vec2(x*7.3, 8.))) + .007*noise(vec2(x*23., 2.)); }
 void main(){
@@ -4414,8 +4496,20 @@ void main(){
   mtn = mix(mtn, night*.5 + glowc*.1, .55*smoothstep(.02, .0, y));                                     // mist lying along the shore
   col = mix(col, mtn, ridge);
   // nearer, lower hills, almost black, with trees along their crest
-  float hx = x*1.9 + 7., nh = .012 + .034*noise(vec2(hx, 2.)) + .012*noise(vec2(hx*3.1, 5.)), tree = max(0., 1. - abs(fract(x*38. + noise(vec2(x*9., 1.))*2.) - .5)*2.6)*.014*(.5 + hash(vec2(floor(x*38. + noise(vec2(x*9., 1.))*2.), 3.)));
-  col = mix(col, night*.28 + glowc*.012, smoothstep(nh + tree + .0015, nh + tree - .0015, y));
+  float hx = x*1.9 + 7., nh = .012 + .034*noise(vec2(hx, 2.)) + .012*noise(vec2(hx*3.1, 5.)), tpx = 1.4/R.y;
+  float hill = smoothstep(nh + tpx, nh - tpx, y); if (y < .11) hill = max(hill, spruces(x, y, nh - .003, tpx));
+  col = mix(col, night*.28 + glowc*.012, hill);
+  // a cabin on the shore below the trees, snow on its roof, its windows lit, a thread of smoke from its chimney
+  vec2 cq = vec2(x - .62, y - .003);
+  float cwall = smoothstep(tpx, -tpx, abs(cq.x) - .014)*step(0., cq.y)*step(cq.y, .013), roofT = .013 + (.019 - abs(cq.x))*.72;
+  float croof = smoothstep(tpx, -tpx, cq.y - roofT)*step(.0115, cq.y)*step(abs(cq.x), .019), cchim = step(abs(cq.x + .007), .0019)*step(.015, cq.y)*step(cq.y, .029);
+  float csm = smoothstep(.55, .8, noise(vec2((cq.x + .007 - (cq.y - .03)*.6)*90., cq.y*40. - T*.6)))*exp(-abs(cq.x + .007 - (cq.y - .03)*.6)*160.)*smoothstep(.03, .04, cq.y)*smoothstep(.12, .04, cq.y);
+  col = mix(col, night*.5 + glowc*.03, csm*.5);
+  col = mix(col, night*.3 + glowc*.05 + vec3(.05, .03, .02)*smoothstep(.016, .004, abs(cq.x)), max(cwall, cchim));   // log walls, faintly lit by the sky and the windows
+  col = mix(col, (vec3(.26, .3, .36) + glowc*.5)*(.5 + .35*smoothstep(.0115, roofT, cq.y)), croof);                  // snow over the whole roof, brighter toward the ridge
+  float cwin = smoothstep(tpx, -tpx, max(abs(abs(cq.x) - .0065) - .0028, abs(cq.y - .0062) - .0028));
+  col += vec3(1., .7, .38)*cwin*(.9 + .2*k)*(.9 + .1*noise(vec2(T*5., 1.)));
+  col += vec3(1., .7, .38)*.05*exp(-dot(cq*vec2(1., 1.6), cq*vec2(1., 1.6))*3000.);                 // their glow
   // the lake: a darker, softer copy, with pale streaks where ripples catch the sky
   if (water > .5){
     col = col*(.9 - .25*dw) + night*.08;
@@ -4423,6 +4517,10 @@ void main(){
     col += c1*.05*exp(-dw*22.);                                                               // mist along the far shore
   }
   col *= .9 + .12*level;
+  // the lights turned down rather than capped, so their rays keep their shape (a cap flattened them into one band), and
+  // richer, so they stay green rather than grey; a soft cap only for what's left too bright
+  col = max(mix(vec3(dot(col, vec3(.299, .587, .114))), col, 1.3), 0.)*(.42 + .12*k + .2*drop);
+  col = calm(col, .17, .36 + .15*k + .2*drop);
   col = mix(col, vec3(1.) - (vec3(1.) - col)*.55, light*.6);
   col *= 1. - .3*pow(length(uv - .5)*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.022;
   O = vec4(col, 1.);
@@ -4523,77 +4621,92 @@ void main(){
   col *= 1. - .35*pow(length(uv - .5)*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.03;
   O = vec4(col, 1.);
 }`,
-  // Lava lamp, close up through the curved glass. The wax is real 3D (raymarched): heavy masses swell out of the
-  // hot pool at the bottom, neck, pinch off, rise, cool under the cap and sink again, never quite round. Wax is
-  // lit from inside by the bulb below, so thin parts glow yellow and thick parts go deep and red, and its light
-  // bleeds into the liquid around it. Your color mix sets the wax (first color), its depths (second) and its
-  // hottest glow (third); the liquid takes the opposite hue. Every kick pulses the bulb and makes the wax
-  // breathe out a little; a drop flares it.
+  // Lava Lamp: one lamp standing on a table in a dark room. A tall tapered glass between a metal base and cap;
+  // inside, the wax lifts off the hot pool at the bottom in slow masses that neck, pinch off, rise, merge under the
+  // cap and sink again, seen through the curved glass (squeezed toward its edges, with streaks of reflected light).
+  // The wax is lit by the bulb below, so its thin edges and undersides glow hot and its thick middles go deep; its
+  // light tints the liquid, and the lamp throws a warm glow on the wall and a pool of light on the table. Your color
+  // mix sets the wax (first color), its depths (second) and its hottest glow (third); the liquid takes the opposite
+  // hue. The wax runs on the steady clock, never on the beat (wax that twitched with every kick looked broken): the
+  // bulb pulses on every kick and the wax breathes out a little, the room's glow swells with the music, a drop
+  // flares the whole lamp. The lamp stands right of the middle, clear of the song titles.
   lava: `
-float smin(float a, float b, float k){ float h = max(k - abs(a - b), 0.)/k; return min(a, b) - h*h*h*k/6.; }
-float sdEll(vec3 p, vec3 r){ float k0 = length(p/r), k1 = length(p/(r*r)); return k0*(k0 - 1.)/k1; }
-float bulb, swell;
-// The wax runs on the steady clock, never on the beat: wax that twitched with every kick looked broken.
-float wax(vec3 p){
-  p += .075*sin(p.yzx*2.6 + T*vec3(.24, .28, .2)) + .03*sin(p.zxy*5.7 - T*vec3(.37, .32, .44));   // slow folding
-  float d = p.y + 1.02 - .07*sin(p.x*1.7 + T*.27) - .05*sin(p.z*2.9 - T*.33);                      // the hot pool
-  d = smin(d, 1.2 - p.y + .06*sin(p.x*1.3 - T*.21), .4);                                         // the cap of cooled wax
-  for (int i = 0; i < 2; i++){                                                                     // columns heaving up out of the pool
-    float fi = float(i), ph = T*(.17 + .045*fi) + fi*2.6, up = .5 + .5*sin(ph), x = (fi - .5)*1.9 + .5*sin(T*.07 + fi*4.);
-    d = smin(d, sdEll(p - vec3(x, -1.1 + .22*up, .1*sin(ph*.7)), vec3(.4, .2 + .5*up, .34)*swell), .55);
-  }
-  for (int i = 0; i < 7; i++){                                                                     // loose masses rising and sinking
+float swell;
+const float LX = .56, BASE0 = .1, GLASS0 = .333, GLASS1 = .8, CAP1 = .865;
+// the glass: its half-width at height y (in screen heights), widest a third of the way up
+float glassR(float y){ float v = (y - GLASS0)/(GLASS1 - GLASS0); return .105*mix(.68, 1., smoothstep(0., .3, v))*mix(1., .43, smoothstep(.3, 1., v)); }
+// the wax as a field (above .42 is wax): the hot pool at the bottom, cooled wax under the cap, and masses that each
+// take half a minute or so to rise and sink. Each one only reaches as far as twice its size, so two masses join
+// when they come close and part again as they draw apart, and a mass necks off the pool as it lifts
+float waxF(vec2 w){
+  float f = pow(clamp(1. - (w.y - (GLASS0 + .018 + .008*sin(w.x*55. + T*.31) + .005*sin(w.x*120. - T*.47)))/.05, 0., 1.), 3.);
+  f += pow(clamp(1. - ((GLASS1 - .012 + .004*sin(w.x*70. - T*.2)) - w.y)/.035, 0., 1.), 3.);
+  for (int i = 0; i < 6; i++){
     float fi = float(i), h1 = hash(vec2(fi, 3.1)), h2 = hash(vec2(fi, 7.7)), h3 = hash(vec2(fi, 1.3));
-    float big = i < 2 ? 1. : i < 5 ? .62 : .36;
-    float u = fract(T*(.019 + .011*h1)/(.55 + .45*big) + h2), s = sin(u*6.2832), y = -1.2 + 2.45*(.5 - .5*cos(u*6.2832));
-    float x = (fi/6. - .5)*2.9 + (h3 - .5)*.5 + .22*sin(T*.11 + fi*2.1), z = (h1 - .5)*.5;
-    float r = big*(.36 + .08*h2)*swell;
-    vec3 q = p - vec3(x, y, z); q.y += dot(q.xz, q.xz)*.8*s;                                        // rising wax domes on top, sinking wax underneath
-    d = smin(d, sdEll(q, r*vec3(1. - .1*abs(s), 1. + .3*abs(s), 1. - .1*abs(s))), .4);
+    float ph = fract(T/(26. + 22.*h1) + h2)*6.2832, up = .5 - .5*cos(ph);                     // lingers at the bottom and the top, quickest in between
+    float y = GLASS0 + .03 + (GLASS1 - GLASS0 - .07)*up, r = (.024 + .026*h3)*swell, e = 1. + .5*abs(sin(ph));   // stretched tall while it moves fastest
+    float x = clamp((h2 - .5)*1.3 + .35*sin(T*.043 + fi*2.3), -1., 1.)*max(glassR(y) - r*.9, 0.);
+    vec2 d = (w - vec2(x, y))/vec2(1., e);
+    f += pow(max(0., 1. - dot(d, d)/(4.*r*r)), 3.);
   }
-  return d;
+  return f;
 }
-vec3 nrm(vec3 p){ const vec2 e = vec2(.003, -.003); return normalize(e.xyy*wax(p + e.xyy) + e.yyx*wax(p + e.yyx) + e.yxy*wax(p + e.yxy) + e.xxx*wax(p + e.xxx)); }
+// dark metal, turned on a lathe: s = across the cone (-1 left edge, 1 right), with a highlight running down it
+vec3 metalAt(float s){ float m = .05 + .5*pow(max(0., 1. - abs(s + .42)*2.4), 2.) + .2*pow(max(0., 1. - abs(s - .62)*4.5), 2.); return mix(vec3(.03, .026, .024) + night*.3, vec3(.62, .57, .52), m)*(1. - .35*s*s); }
 void main(){
-  vec2 uv = gl_FragCoord.xy/R; float asp = R.x/R.y, k = exp(-kickT*3.5);
-  bulb = .55*k + .8*drop + .25*bass;
+  vec2 uv = gl_FragCoord.xy/R; float asp = R.x/R.y, k = exp(-kickT*3.5), px = 1./R.y, aa = 1.2*px;
+  float bulb = .55*k + .8*drop + .25*bass;
   swell = 1. + .028*kickT*9.*exp(1. - kickT*9.) + .07*dropT*4.*exp(1. - dropT*4.);   // a kick makes the wax breathe out and back, smoothly
-  // the jar is a cylinder: what's inside squeezes together toward its edges
-  float xn = uv.x*2. - 1., lens = asin(clamp(xn*.93, -1., 1.))/asin(.93);
-  vec2 sp = vec2(lens*asp*1.04, (uv.y - .5)*2.);
-  vec3 ro = vec3(0., 0., -3.6), rd = normalize(vec3(sp, 3.6));
-  vec3 wMid = c1, wDeep = c2*.8, wHot = mix(c3, vec3(1.), .18);
+  vec2 P = vec2(uv.x*asp, uv.y); float dx = P.x - LX*asp;
+  vec3 wMid = c1, wDeep = c2*.8, wHot = mix(c3, vec3(1.), .18), warm = mix(wMid, wHot, .3);
   vec3 liq = hueShift(c2, -1.8); liq = max(liq, 0.)/max(max(liq.r, max(liq.g, liq.b)), .01);
-  // the liquid: deep and tinted, lit from the bulb below
-  float cyl = 1. - .5*pow(abs(xn), 2.2);
-  vec3 col = mix(liq*.5 + wMid*.08, liq*.07, smoothstep(-.15, 1.05, uv.y))*cyl;
-  col += mix(liq, wMid, .45)*exp(-pow(length(vec2(xn*.9, uv.y + .1)), 2.)*2.4)*(.3 + .8*bulb);
-  // the wax, gathering the light it spills into the liquid on the way
-  float t = 2.3, hit = 0., halo = 0.;
-  for (int i = 0; i < 72; i++){
-    float d = wax(ro + rd*t); if (d < .002){ hit = 1.; break; }
-    halo += exp(-d*12.)*min(d, .1); t += d*.85; if (t > 4.7) break;
+  float glow = .6 + .35*level + .5*bulb, inLamp = 0.;                                            // how hard the lamp is burning; inLamp = how much of this pixel is the glass
+  // the room: a dark wall, warm round the lamp, and the table top under it with a pool of light round the foot
+  vec2 gq = vec2(dx, P.y - .55);
+  vec3 col = night*.85 + mix(liq, warm, .6)*.19*exp(-dot(gq*vec2(.9, .65), gq*vec2(.9, .65))*2.6)*glow
+           + mix(warm, liq, .3)*.13*exp(-dot(gq*vec2(2.2, 1.1), gq*vec2(2.2, 1.1))*8.)*glow;
+  if (P.y < BASE0){
+    float dd = BASE0 - P.y;
+    col = night*.55 + warm*.16*exp(-pow(dx*5.5, 2.) - dd*10.)*glow + warm*.05*exp(-dd*30. - pow(dx*2., 2.))*glow + vec3(.012)*smoothstep(.006, 0., dd);
   }
-  col += mix(wMid, wHot, .3)*halo*(.5 + .6*bulb)*cyl;
-  if (hit > 0.){
-    vec3 p = ro + rd*t, n = nrm(p);
-    float thick = clamp(-wax(p + rd*.2)/.17, 0., 1.);                                 // how much wax the light must cross
-    float edge = 1. - max(0., dot(-rd, n)), heat = clamp(smoothstep(1.25, -1.1, p.y) + .35*bulb, 0., 1.3);
-    vec3 w = mix(wMid*1.15, wDeep, thick*.7);
-    w = mix(w, wHot*1.25, clamp(heat*.5 + edge*edge*.6 - thick*.3, 0., 1.));         // hot and thin = bright
-    w *= (.9 + .35*heat)*(.82 + .22*max(0., -n.y) + .1*edge);
-    vec3 L = normalize(vec3(-.5, .7, -.55)), Hv = normalize(L - rd);
-    w += vec3(1., .96, .9)*(pow(max(0., dot(n, Hv)), 60.)*.5 + pow(max(0., dot(n, Hv)), 6.)*.05);
-    w = mix(w, w*liq*1.2, smoothstep(3.3, 4.4, t)*.5);                               // wax further back sinks into the liquid's color
-    col = w*cyl + col*.12;
+  // the base: a metal cone, lit at its rim by the glass above it
+  if (P.y >= BASE0 && P.y < GLASS0 + .003){
+    float f = (P.y - BASE0)/(GLASS0 - BASE0), Rb = mix(.118, .074, f), s = clamp(dx/Rb, -1., 1.);
+    vec3 mc = metalAt(s)*(.6 + .4*f) + warm*(exp(-(GLASS0 - P.y)*40.)*.35 + .06*(1. - abs(s)))*glow;
+    col = mix(col, mc, smoothstep(aa, -aa, abs(dx) - Rb));
   }
-  // the glass itself: reflections down its length, darkening where it curves away
-  float gl1 = exp(-pow((xn + .7)*9., 2.)), gl2 = exp(-pow((xn + .58)*26., 2.)), gl3 = exp(-pow((xn - .76)*11., 2.));
-  col += vec3(1., .95, .92)*(gl1*.1 + gl2*.07 + gl3*.06)*(.8 + .2*sin(uv.y*3. + 1.));
-  col *= 1. - .55*smoothstep(.72, 1., abs(xn));
-  col *= .66 + .34*level + .22*k + .3*drop;
+  // the cap
+  if (P.y > GLASS1 - .003 && P.y < CAP1){
+    float f = (P.y - GLASS1)/(CAP1 - GLASS1), Rc = mix(.047, .029, f), s = clamp(dx/Rc, -1., 1.);
+    vec3 mc = metalAt(s)*(.85 - .3*f) + warm*exp(-(P.y - GLASS1)*45.)*.25*glow;
+    col = mix(col, mc*smoothstep(-aa, aa, CAP1 - P.y), smoothstep(aa, -aa, abs(dx) - Rc));
+  }
+  // the glass, and the liquid and wax seen through it
+  if (P.y >= GLASS0 && P.y <= GLASS1){
+    float Rg = glassR(P.y), cov = smoothstep(aa, -aa, abs(dx) - Rg);
+    if (cov > 0.){
+      float s = clamp(dx/Rg, -.999, .999), vy = (P.y - GLASS0)/(GLASS1 - GLASS0);
+      vec2 w = vec2(Rg*asin(s*.97)/asin(.97), P.y);                                              // the curved glass squeezes what's behind it toward its edges
+      const float e = .0025;
+      float F = waxF(w), Fx = waxF(w + vec2(e, 0.)), Fy = waxF(w + vec2(0., e));
+      vec2 grad = vec2(Fx - F, Fy - F)/e;
+      float a = clamp((F - .42)/(length(grad)*px*1.3 + 1e-4) + .5, 0., 1.);                      // a clean edge, one pixel soft
+      vec3 lc = liq*(.09 + .42*exp(-vy*3.2))*glow + mix(warm, liq, .4)*.35*smoothstep(.1, .42, F)*glow;   // the liquid, lit from the bulb, warmed round the wax
+      float h = clamp((F - .42)/.5, 0., 1.), thin = 1. - h;
+      vec3 n = vec3(-normalize(grad + 1e-6)*sqrt(1. - h), sqrt(h));
+      vec3 wx = mix(wDeep*.75, wMid*1.15, .15 + .85*thin*thin);                                    // thick middles deep, thin edges bright: the bulb shines through them
+      float heat = smoothstep(.75, .35, P.y)*.5 + max(0., -n.y)*.7;                               // near the bulb and on its undersides
+      wx = mix(wx, wHot*1.35, clamp(heat*.5 + pow(thin, 3.)*.6, 0., 1.))*(.75 + .4*glow);
+      wx += vec3(1., .96, .9)*pow(max(0., dot(n, normalize(vec3(-.45, .55, .7)))), 30.)*.3;
+      vec3 inner = mix(lc, wx, a)*(.5 + .5*sqrt(1. - s*s));                                      // darker where the glass curves away
+      inner += vec3(1., .96, .92)*(.2*exp(-pow((s + .62)*10., 2.)) + .07*exp(-pow((s - .72)*5., 2.)))*(.6 + .4*vy);   // streaks of the room reflected down its length
+      inner += mix(liq, vec3(1.), .5)*.08*smoothstep(.85, 1., abs(s));
+      col = mix(col, inner, cov); inLamp = cov;
+    }
+  }
+  col = calm(col, .17, .3 + .2*k + .25*drop + .22*inLamp);                                      // the room stays a glow behind the songs; the lamp itself may shine, and all of it flares on the hits
   col = mix(col, vec3(1.) - (vec3(1.) - col)*.5, light*.5);
-  col *= 1. - .18*pow(length(uv - .5)*1.4, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.02;
+  col *= 1. - .22*pow(length(uv - vec2(LX, .5))*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.02;
   O = vec4(col, 1.);
 }`,
   // Embers: a slow drift low over a bed of burning charcoal, in real 3D (raymarched). The lumps are broken
@@ -4624,8 +4737,9 @@ const float SC = 2.7, FAR = 7.;
 const vec3 N0 = normalize(vec3(1., .85, .45)), N1 = normalize(vec3(-.8, 1., .7)), N2 = normalize(vec3(.55, .7, -1.)), N3 = normalize(vec3(-1., .6, -.65));
 float stoke, gLump, gFloor; vec2 hitCell;
 float heatField(vec2 g){ return fbm(g*.21 + vec2(T*.034, -T*.023)); }
-// +1 = this patch of the bed burns blue, -1 = magenta, 0 = ordinary fire
-float tintAt(vec2 g){ float n = noise(g*.3 + vec2(T*.013, 7.3)); return smoothstep(.66, .76, n) - smoothstep(.34, .24, n); }
+// +1 = a patch of the bed burning blue, -1 = magenta, 0 = ordinary fire. The bed burns ordinary fire: whole fields of
+// colored fire read as neon, not as coals (a rare blue or magenta spark still flies up, see sparks)
+float tintAt(vec2 g){ return 0.; }
 // fire of a given heat, in an ordinary or a colored patch. A colored flame gets brighter with heat but never
 // whiter, so it stays a color; and the two are blended as colors, so a patch's edge never passes through green
 vec3 flame(float t, float a){
@@ -4689,7 +4803,7 @@ vec3 sparks(vec2 p, float sc, float spd, float seed, float r, float soft){
   float dd = dot(d, d), a;
   if (soft > .5) a = smoothstep(r, r*.6, sqrt(dd))*.15*(1. + .7*smoothstep(r*.5, r*.95, sqrt(dd)));        // out of focus, close to the lens: a soft disc, brighter at its rim
   else { float R2 = min(r*2.4, .12); R2 *= R2; float c = max(0., 1. - dd/(r*r)), g = max(0., 1. - dd/R2); a = c*c + .16*g*g*g; }   // a hot point and the glow round it, both ending well inside the cell
-  float hh = fract(h*71.3), ta = hh > .9 ? 1. : hh < .1 ? -1. : 0.;                             // now and then a blue or a magenta one
+  float hh = fract(h*71.3), ta = soft > .5 ? 0. : hh > .97 ? 1. : hh < .03 ? -1. : 0.;          // once in a while a small blue or magenta one
   return flame(.42 + .62*br + .25*stoke, ta)*a*br*3.2;                                          // white-hot when it leaves the fire, red as it dies
 }
 void main(){
@@ -4697,15 +4811,15 @@ void main(){
   stoke = .22*bass + .3*k + .4*drop;
   vec2 sp = vec2((uv.x - .5)*asp, uv.y - .5)*2.;
   float shim = noise(vec2(sp.x*9., sp.y*6. - T*1.5)) + .5*noise(vec2(sp.x*21., sp.y*15. - T*2.6)) - .75;
-  sp += vec2(shim, shim*.5)*.0035*smoothstep(-1., .6, sp.y);                                    // the air above a fire is never still
+  sp += vec2(shim, shim*.5)*(.0035 + .014*drop)*smoothstep(-1., .6, sp.y);                       // the air above a fire is never still, and a drop sets it rippling
   vec3 ro = vec3(.3*sin(T*.027), .78, T*.026), rd = normalize(vec3(sp.x, sp.y - .8, 1.55));      // creeping forward over the bed
   // the dark above the fire: smoke lit from below
   float up = max(rd.y, 0.);
-  vec3 haze = ramp(.14 + .5*noise(vec2(sp.x*.9 + T*.04, 3.)) + .2*stoke)*.24;                  // the glow in the air takes the colors of the fire under it
+  vec3 haze = ramp(.3 + .35*noise(vec2(sp.x*.9 + T*.04, 3.)) + .2*stoke)*.2;                   // the glow in the air takes the colors of the fire under it
   vec3 col = haze*exp(-up*7.)*(.8 + .4*fbm(vec2(sp.x*1.3 + T*.02, up*5. - T*.12)));
   if (rd.y < -.01){
     float t = (ro.y - .39)/-rd.y, hit = 0.;
-    vec3 far = haze*.9 + ramp(.5 + .3*stoke)*.06; col = far;                                   // the far side of the fire is lost in its own haze
+    vec3 far = haze*.28 + ramp(.5 + .3*stoke)*.03; col = far;                                    // the far side of the fire is lost in dark smoke (a red fog here turned the whole bed red)                                   // the far side of the fire is lost in its own haze
     if (t < FAR) for (int i = ZERO; i < 72; i++){ float d = map(ro + rd*t); if (d < .0013*t){ hit = 1.; break; } t += d*.88; if (t > FAR) break; }
     if (hit > 0.){
       vec3 p = ro + rd*t, pc = p*SC; vec2 cell = hitCell; float isFloor = step(pc.y - rubble(pc.xz), .016), e = .0012 + .0007*t;   // the bed, or a lump lying on it: decided by height alone, so the line where they meet is clean
@@ -4718,8 +4832,9 @@ void main(){
         if (i < 4) n += ev*m; else if (i == 4) o1 = clamp(m/hd, 0., 1.); else o2 = clamp(m/hd, 0., 1.);
       }
       float encl = 1. - o1, ao = .5*(o1 + o2), low = smoothstep(.6, .05, pc.y);                 // tucked into a gap? down near the bed?
+      float encF = isFloor > .5 ? smoothstep(.45, .92, encl) : encl;                            // on the bed the ground itself is always near, so only a real gap beside a coal counts
       float h01 = smoothstep(.22, .78, heatField(pc.xz)), tf = tintAt(pc.xz);                   // how hot the fire under here is, and what color it burns
-      float fireT = .16 + .88*pow(h01, 1.15) + .16*stoke + .2*drop;                             // the whole scale shows across the bed: violet where it's dying, blue at its heart
+      float fireT = .4 + .42*pow(h01, 1.3) + .1*stoke + .12*drop;                              // coal colors: deep crimson where it's dying, orange-yellow at its heart
       vec3 fire = flame(fireT, sign(tf)*step(.5, abs(tf))), c;
       float fw = t*px*SC*2.6;                                                                   // how much of the bed one pixel covers (so far detail stays smooth)
       vec4 hh = lumpHash(cell); mat2 ry, rt; turn(hh, ry, rt); float cid = hash(cell + 5.1), lt0 = isFloor > .5 ? tf : tintAt(cell + .5);
@@ -4733,25 +4848,26 @@ void main(){
       float H, tb, heat;
       if (isFloor > .5){
         float cav = 1. - rubble(pc.xz)/.2;                                                           // fire shows in the hollows of the bed; the humps are going grey
-        H = clamp(fireT*.85 + .45*cav*cav - .12, 0., 1.3); tb = H*.85 + (bh - .5)*.5 - .12 + .15*encl; heat = clamp(H + .25 + .2*encl, 0., 1.3);
+        H = clamp(fireT*.35 + .45*cav*cav*cav + .85*encF - .3, 0., 1.3);                         // open ground goes to ash; the fire lives down in the gaps beside the coals tb = H*.7 + (bh - .5)*.4 - .2 + .15*encl; heat = clamp(H + .05 + .2*encl, 0., 1.3);
       } else {
-        H = clamp(-.14 + 1.15*smoothstep(.3, .72, heatField(cell + .5)) + (cid - .5)*.5 + .12*sin(T*(.35 + cid*.5) + cid*30.) + stoke*.3, 0., 1.2);
+        H = clamp(-.3 + 1.05*smoothstep(.36, .76, heatField(cell + .5)) + (cid - .5)*.6 + .12*sin(T*(.35 + cid*.5) + cid*30.) + stoke*.3, 0., 1.2);   // most lumps dark, a few burning through
         float expo = clamp(n.y*.6 + .4, 0., 1.)*o1;                                                 // out in the open air, where a coal cools
         tb = H*.8 + (bh - .5)*.22 - .2*expo + .22*encl + .1*low; heat = clamp(H + .3*encl + .15*low, 0., 1.3);
       }
       float ash = smoothstep(.2, .75, n.y)*smoothstep(.6, .25, tb)*smoothstep(.3, .6, noise(sq2*6.)*.6 + noise(sq2*17.)*.4 + .14)*smoothstep(.02, .14, cv);
       vec3 body = mix(vec3(.035, .03, .028)*(.5 + grain), vec3(.42, .38, .35)*(.65 + .6*rough), ash*.85);
-      vec3 lit = fire*((.15 + .85*(.5 - .5*n.y))*(.2 + .8*low)*(.35 + .65*ao)*1.3 + .12) + vec3(.03, .035, .05)*(.5 + .5*n.y)*ao;   // firelight from below, a little night from above
+      vec3 lit = fire*((.15 + .85*(.5 - .5*n.y))*(.2 + .8*low)*(.35 + .65*ao)*1.3 + .05) + vec3(.075, .072, .075)*(.4 + .6*n.y)*ao;   // firelight from below, a little room light from above (it shows the ash grey)
+      lit *= isFloor > .5 ? .3 + .7*encF : 1.;                                                       // firelight reaches the ground only near the coals
       c = body*lit + fire*pow(1. - max(dot(n, -rd), 0.), 4.)*.07*(.2 + .8*low);                     // and the dull sheen charcoal has
       // the cracks show the fire inside: a bright line, its light seeping red into the edges of the blocks
-      float on = smoothstep(.05, .32, heat), tk = min(.36 + .56*heat + .12*(bh - .5) + .1*k + .2*drop, .97) + .16*drop;   // white-hot at most; a drop puts a blue edge on the white
-      float cw = max(.045, pw), core = smoothstep(cw, 0., cv)*min(1., .045/cw + .2), seep = exp(-cv*(16. - 3.*heat));
-      c += flame(tk, lt)*core*on*(1.6 + .8*drop) + flame(tk - .32, lt)*seep*on*.32*(1. - .6*ash);
+      float on = smoothstep(.3, .75, heat)*(.7 + .5*k + .3*drop), tk = min(.42 + .36*heat + .12*(bh - .5) + .1*k + .14*drop, .86);   // only hot coals show their cracks, and they pulse with the kick; yellow-white at most
+      float cw = max(.03, pw), core = smoothstep(cw, 0., cv)*min(1., .03/cw + .2), seep = exp(-cv*(18. - 3.*heat)), bedK = isFloor > .5 ? .35*smoothstep(5., 2., t) : 1.;   // the bed's small cracks stay faint: a bright net over it read as a grid
+      c += (flame(tk, lt)*core*on*(1.4 + .6*drop)*smoothstep(4.6, 2.2, t) + flame(tk - .32, lt)*seep*on*.3*(1. - .6*ash)*smoothstep(6., 3., t))*bedK;   // far off, the fine crack lines crowd into a bright band: only their glow stays
       // and when a piece is hot enough its crust glows too: never paler than orange, and darker in the middle of each block
-      float crust = smoothstep(.5, .92, tb + .12*seep)*(.5 + .6*rough)*(.5 + .5*exp(-cv*5.))*(1. - .7*ash);
+      float crust = smoothstep(.62, .98, tb + .12*seep)*(.5 + .6*rough)*(.5 + .5*mix(.45, exp(-cv*5.), smoothstep(5., 2.4, t)))*(1. - .7*ash)*(1. - .5*smoothstep(3.5, 6., t));   // far off, the blocks blur into one glow
       c += flame(min(tb, .47) + .06*drop, lt)*crust*(.34 + .3*drop);
-      c += fire*encl*low*.3;                                                                        // firelight caught in the gaps
-      float fog = max(1. - exp(-max(t - 1.2, 0.)*.32), smoothstep(4.8, FAR, t));
+      c += fire*encF*low*.3;                                                                        // firelight caught in the gaps
+      float fog = max(1. - exp(-max(t - 1.4, 0.)*.26), smoothstep(4.3, FAR, t));
       col = mix(c, far, fog) + fire*.06*(1. - exp(-t*.45))*exp(-max(pc.y, 0.)*1.6)*(1. - fog);       // the glow of the bed hangs low in the air
     }
   }
@@ -4765,7 +4881,7 @@ void main(){
   // the shower a kick throws up, out of one coal: thrown white-hot, cooling and fading fast as it arcs away
   {
     vec3 o = vec3(ro.x + (hash(vec2(kickN, 2.)) - .5)*1.3, .2, ro.z + .85 + .75*hash(vec2(kickN, 5.)));
-    float bt = tintAt(o.xz*SC), fadeK = exp(-kickT*4.6);
+    float bt = tintAt(o.xz*SC), fadeK = exp(-kickT*4.6)*smoothstep(0., .07, kickT);           // it fades in: thrown all at once from one point, the first frames were a glowing ball
     vec3 oc = o - ro; vec2 c2 = vec2(1.55*oc.x/oc.z, 1.55*(oc.y + .4*kickT)/oc.z + .8);                // only the part of the picture the shower can reach works it out
     if (kickT < 1.4 && length(sp - c2) < 1.55*(.12 + 1.15*kickT)/oc.z) for (int i = ZERO; i < 26; i++){
       float fi = float(i), h1 = hash(vec2(fi, kickN)), h2 = hash(vec2(fi + 7., kickN)), h3 = hash(vec2(fi + 3., kickN*1.7)), life = .5 + .9*h3;
@@ -4779,8 +4895,9 @@ void main(){
       col += flame(1.02 - .62*age, bt)*(exp(-dd*dd/(w*w)) + .1*exp(-dd*dd/(w*w*30.)))*(1. - age)*(1. - .6*uu)*fadeK*3.;
     }
   }
-  col *= .82 + .26*level + .12*k + .2*drop;
+  col *= 1.02 + .32*level + .16*k + .22*drop;
   float mx = max(col.r, max(col.g, col.b)); col *= (1. - exp(-mx*1.3))/max(mx, .0001);         // roll off the brightness but keep the hue: orange must not wash out to beige
+  col = calm(col, .17, .3 + .2*k + .25*drop);                                                   // the fire stays a glow behind the songs; it flares on the hits
   col = mix(col, vec3(1.) - (vec3(1.) - col)*.5, light*.5);
   col *= 1. - .3*pow(length(uv - .5)*1.35, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.02;
   O = vec4(col, 1.);
@@ -4862,6 +4979,8 @@ void main(){
     col += mix(aqua, vec3(1.), .7)*(smoothstep(px*1.6, 0., abs(d - r))*.7 + smoothstep(r*.45, 0., length(p - c - r*vec2(-.35, .35)))*.55)*smoothstep(0., .06, tt)*smoothstep(1., .85, tt)*(.7 + .8*k);
   }
   col *= .82 + .22*level + .16*k + .22*drop;
+  col = max(mix(vec3(dot(col, vec3(.299, .587, .114))), col, 1.15), 0.)*(.62 + .1*k + .15*drop);   // sunlit water turned down, so the shafts and the lines on the floor keep their sparkle,
+  col = calm(col, .16, .32 + .2*k + .25*drop);                                                  // and a soft cap for what's left too bright, except on the hits
   col = mix(col, vec3(1.) - (vec3(1.) - col)*.55, light*.6);
   col *= 1. - .3*pow(length(uv - .5)*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.02;
   O = vec4(col, 1.);
@@ -4920,10 +5039,11 @@ void main(){
   vec3 n = normalize(vec3((h0 - hx)/e*.12 - ring*.45, (h0 - hy)/e*.12, 1.)), rf = reflect(vec3(0., 0., -1.), n);
   float lamp = pow(max(0., dot(rf, normalize(vec3(-.28, .4, .87)))), 90.), sky = .5 + .5*smoothstep(-.25, .3, rf.y + .4*rf.x);
   vec3 col = night*.6 + c2*.07*sky*sky + vec3(.8, .9, 1.)*lamp*.5;                                      // black water
-  vec3 fc = film(d + .25*(n.x + n.y))*(.42 + .6*sky)*(.9 + .35*level + .3*k) + vec3(1.)*lamp*.55;     // the oil: its color leans with the ripples, as the angle you see it at changes
+  vec3 fc = film(d + .25*(n.x + n.y))*(.32 + .42*sky)*(.8 + .25*level + .45*k) + vec3(1.)*lamp*.45;     // the oil: its color leans with the ripples, as the angle you see it at changes
   col = mix(col, fc, cover);
-  col += vec3(.75, .8, .85)*smoothstep(.0, .05, d)*smoothstep(.2, .08, d)*.22*cover*sky;            // the silver of the thinnest oil, at each slick's rim
+  col += vec3(.75, .8, .85)*smoothstep(.0, .05, d)*smoothstep(.2, .08, d)*.13*cover*sky;            // the silver of the thinnest oil, at each slick's rim
   col *= .86 + .22*level + .15*drop;
+  col = calm(col, .16, .28 + .22*k + .25*drop);                                                 // oil on black water at night: deep colors behind the songs
   col = mix(col, vec3(1.) - (vec3(1.) - col)*.55, light*.6);
   col *= 1. - .32*pow(length(uv - .5)*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.016;
   O = vec4(col, 1.);
@@ -4958,12 +5078,12 @@ vec4 chips(vec2 q, float seed, float sparkle){
     vec2 g = vec2(float(i), float(j)), r = g + vec2(hash(n + g + seed), hash(n + g + seed + 31.7)) - f; float d = dot(r, r);
     if (d < d1){ d2 = d1; d1 = d; id = n + g; rv = r; } else if (d < d2) d2 = d;
   }
-  float edge = sqrt(d2) - sqrt(d1), h = hash(id + seed + 3.3), there = step(.22, fract(h*5.7));  // some places hold no chip: the light behind shows
+  float edge = sqrt(d2) - sqrt(d1), h = hash(id + seed + 3.3), there = step(.34, fract(h*5.7));  // some places hold no chip: the dark behind shows
   vec2 tilt = normalize(vec2(fract(h*13.1) - .5, fract(h*29.3) - .5) + 1e-4);
   vec3 g0 = glass(h), c = g0*(.55 + .4*dot(rv, tilt) + .25*smoothstep(.0, .35, edge));      // tilted its own way to the light, thinner and paler at the rim
   c += g0*g0*.5*pow(max(0., 1. - abs(dot(rv, vec2(-tilt.y, tilt.x)) - .08)*7.), 2.)*smoothstep(.06, .2, edge);   // the streak of light a cut face throws
   float body = smoothstep(.0, .035, edge);
-  c = c*body + (vec3(1., .97, .9)*.55 + g0*.4)*smoothstep(.015, .04, edge)*smoothstep(.085, .045, edge);    // the bevel, catching the light
+  c = c*body + (vec3(1., .97, .9)*.28 + g0*.45)*smoothstep(.015, .04, edge)*smoothstep(.085, .045, edge);    // the bevel, catching the light
   c += hueShift(g0, 2.1)*.35*smoothstep(.1, .05, edge)*smoothstep(.0, .05, edge);                // and a little rainbow in it
   c += vec3(1.)*pow(max(0., 1. - length(rv - tilt*.16)*5.), 3.)*step(.6, fract(h*9.1))*(.3 + 2.*sparkle);   // a glint on some of them
   return vec4(c*there, body*there);
@@ -4984,16 +5104,18 @@ void main(){
   // the chamber: two sheets of chips and a scatter of beads, sliding past each other as the tube turns
   vec2 qa = rot2(turn)*f*3.1 + vec2(turn*1.7, -turn*1.1), qb = rot2(-turn*1.6 + 1.)*f*5.3 + vec2(-turn*2.3, turn*1.4) + 7., qc = rot2(turn*2.3 + 2.)*f*7.1 + vec2(turn*3.1, turn*2.2) + 3.;
   vec4 A = chips(qa, 0., hat), B = chips(qb, 40., hat); vec3 C = beads(qc, 80., hat);
-  vec3 back = night*1.6 + c3*.1 + mix(c1, c2, .5)*.06;                                           // the dim light behind
+  vec3 back = night*1.1 + c3*.05 + mix(c1, c2, .5)*.03;                                          // the dim light behind
   vec3 col = back*(1. - .75*A.a)*(1. - .6*B.a) + A.rgb*(.62 + .75*B.rgb) + B.rgb*.34*(1. - .5*A.a) + C*.85;   // light through both sheets: where chips overlap, colors mix
   // wires: thin dark lines with a bright edge, lying across the chamber
   vec2 qw = rot2(turn*.7 + .5)*f*2.3 + vec2(turn*.9, 0.); float wd = abs(fract(qw.y + .25*sin(qw.x*2.)) - .5), wire = smoothstep(.012, .004, wd)*step(.55, hash(vec2(floor(qw.y + .25*sin(qw.x*2.)), 9.)));
   col = mix(col, vec3(.02) + vec3(1., .9, .7)*.5*smoothstep(.004, .0, abs(wd - .006)), wire*.85);
   // the mirrors: a fine dark line at every seam, and a little light lost at each reflection out from the middle
   col *= .72 + .28*smoothstep(.0, .012*zoom, seam);
-  col *= (.5 + .45*level + .3*bass + .3*k)*(.45 + .75*exp(-dot(cell, cell)*.16/(zoom*zoom)*1.2));
+  col *= (.36 + .3*level + .2*bass + .45*k + .5*drop)*(.45 + .75*exp(-dot(cell, cell)*.16/(zoom*zoom)*1.2));
   col += mix(c1, vec3(1.), .6)*.16*k*exp(-dot(p, p)*3.);
   col = col/(1. + .12*col);
+  col = max(mix(vec3(dot(col, vec3(.299, .587, .114))), col, 1.25), 0.);                       // a little richer, so darker never means greyer
+  col = calm(col, .16, .27 + .2*k + .22*drop);                                                     // stained glass at night: deep colors behind the songs, brighter on the hits
   col = mix(col, vec3(1.) - (vec3(1.) - col)*.55, light*.6);
   col *= 1. - .35*pow(length(uv - .5)*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.016;
   O = vec4(col, 1.);
@@ -5039,6 +5161,30 @@ void main(){
     // far hills on the horizon
     float ridge = hz + .022*noise(vec2(p.x*2.6, 2.)) + .009*noise(vec2(p.x*9., 5.));
     col = mix(col, night*.45, smoothstep(ridge + .002, ridge - .002, uv.y));
+    // a little town along the far shore, houses and a church spire, windows lit; a bolt or a flicker shows them up
+    float flashL = bolt*exp(-abs(p.x - bx)*1.2)*.6 + sheet*.08;
+    if (uv.y < hz + .05 && p.x > .3*asp - .02 && p.x < .3*asp + .3) for (int i = 0; i < 12; i++){
+      float fi = float(i), h1 = hash(vec2(fi, 31.)), h2 = hash(vec2(fi, 37.));
+      float hx0 = .3*asp + fi*.022 + .008*h1, rb = hz + .022*noise(vec2(hx0*2.6, 2.)) + .009*noise(vec2(hx0*9., 5.)) - .0025;
+      float hw = .0035 + .0035*h2, hh = .0035 + .0035*h1;
+      vec2 hq = vec2(p.x - hx0, uv.y - rb);
+      float house = smoothstep(px, -px, abs(hq.x) - hw)*step(0., hq.y)*smoothstep(px, -px, hq.y - hh - (hw - abs(hq.x))*.8);   // walls under a gabled roof
+      if (i == 5) house = max(house, smoothstep(px, -px, abs(hq.x + hw + .002) - .0022)*step(0., hq.y)*smoothstep(px, -px, hq.y - .019 - (.0022 - abs(hq.x + hw + .002))*4.5));   // the church tower and its spire
+      col = mix(col, night*.42 + mix(c1, vec3(1.), .6)*flashL*.35, house);
+      float lit = step(.3, hash(vec2(fi, 41.)))*smoothstep(px, -px, max(abs(hq.x - hw*.45*sign(h1 - .5)), abs(hq.y - hh*.45)) - .001);
+      col += vec3(1., .72, .4)*lit*(.8 + .2*sin(T*(1.3 + fi*.4) + fi*2.))*.9;
+    }
+    // a few trees on the hills to the left, tossing in the wind
+    if (uv.y < hz + .07 && p.x < -.36*asp + .2) for (int i = 0; i < 3; i++){
+      float fi = float(i), tx = -.36*asp + fi*.05 + .015*hash(vec2(fi, 51.)), tb = hz + .022*noise(vec2(tx*2.6, 2.)) + .009*noise(vec2(tx*9., 5.)) - .002, th = .02 + .012*hash(vec2(fi, 53.));
+      float sway = .003*sin(T*1.7 + fi*2.) + .002*sin(T*3.1 + fi) + .004*bass, hh = clamp((uv.y - tb)/th, 0., 1.);
+      vec2 tq = vec2(p.x - tx, uv.y - tb);
+      float trunk = smoothstep(px, -px, abs(tq.x - hh*hh*(.005 + sway)) - .0011*(1. - hh*.5))*step(0., tq.y)*step(tq.y, th*.6);
+      vec2 cq = tq - vec2(.004 + sway*1.3, th*.62), cq2 = tq - vec2(.0015 + sway, th*.86), cq3 = tq - vec2(.009 + sway*1.6, th*.74);
+      float ragged = .0025*(noise(vec2(atan(cq.y, cq.x)*3. + T*1.5, fi*7.)) - .5);                    // a full crown of leaves, in clumps, its edge ruffling
+      float crown = smoothstep(px*1.5, -px*1.5, min(min(length(cq) - .0085, length(cq2) - .0062), length(cq3) - .0058) + ragged);
+      col = mix(col, night*.42 + mix(c1, vec3(1.), .6)*flashL*.3, max(trunk, crown));
+    }
   } else {
     // ---- the water: dark, ruffled, holding the sky's light and the bolt's reflection
     float dw = (hz - uv.y)/hz, zz = 1./(dw + .06);
@@ -5046,6 +5192,10 @@ void main(){
     col = night*.55 + c2*.09*(1. - dw) + c2*.1*smoothstep(.55, .95, rip)*(1. - dw*.6) + c3*.14*smoothstep(.84, .98, rip)*(1. - dw)*(.6 + .6*bass);   // and white horses on the far water
     col += mix(c1, vec3(1.), .6)*bolt*exp(-abs(p.x - bx - lean - (rip - .5)*.05)*(7. + 9.*dw))*(.25 + .9*rip)*(1. - .5*dw);
     col += c3*sheet*.12*exp(-abs(p.x - fl.x)*2.5)*(.4 + .6*rip);
+    if (dw < .16 && p.x > .3*asp - .02 && p.x < .3*asp + .3) for (int i = 0; i < 12; i++){            // the town's lights, broken up on the water
+      float fi = float(i), hx0 = .3*asp + fi*.022 + .008*hash(vec2(fi, 31.)) - (.0035 + .0035*hash(vec2(fi, 37.)))*.45*sign(hash(vec2(fi, 31.)) - .5);
+      col += vec3(1., .72, .4)*step(.3, hash(vec2(fi, 41.)))*.14*exp(-pow((p.x - hx0 + (rip - .5)*.006)*700., 2.))*smoothstep(.16, .0, dw)*(.3 + .7*rip);
+    }
   }
   // ---- the bolt itself
   if (bolt > .003 && uv.y > hz - .005 && uv.y < topY){
@@ -5086,6 +5236,10 @@ void main(){
 // a row of pines: q.x counts trees along the row, q.y is the height above their feet (in tree widths)
 // returns how much tree is here, and how much of that is snow lying on its branches. gaps = how many trees are
 // missing; clear = a stretch of the row (in tree widths) kept free of trees
+// a filled convex quad / triangle, its corners given clockwise, with soft edges e wide (for drawing the cabin)
+float cabEdge(vec2 p, vec2 a, vec2 b){ vec2 e = b - a; return ((p.x - a.x)*e.y - (p.y - a.y)*e.x)/length(e); }
+float cabQuad(vec2 p, vec2 a, vec2 b, vec2 c, vec2 d, float e){ return smoothstep(-e, e, min(min(cabEdge(p, a, b), cabEdge(p, b, c)), min(cabEdge(p, c, d), cabEdge(p, d, a)))); }
+float cabTri(vec2 p, vec2 a, vec2 b, vec2 c, float e){ return smoothstep(-e, e, min(min(cabEdge(p, a, b), cabEdge(p, b, c)), cabEdge(p, c, a))); }
 vec2 forest(vec2 q, float seed, float aa, float gaps, float clear){
   float id = floor(q.x), c = 0., sn = 0.;
   for (int i = -1; i <= 1; i++){
@@ -5121,24 +5275,89 @@ void main(){
   vec2 f1 = forest(vec2(p.x*6. + 11., (uv.y - g1)*6.), 2., aa*6., .16, -99.);
   col = mix(col, mix(midTree, midSnow*1.45, f1.y*.85), f1.x);
   col = mix(col, midSnow, smoothstep(aa, -aa, uv.y - g1));
-  // ---- the cabin in the clearing: snow on its roof, a lit window, smoke from the chimney
-  float cx = .17*asp, cy = .31 + .03*noise(vec2(cx*1.4, 4.)) - .004;
-  vec2 cq = p - vec2(cx, cy);
-  float roofY = .087 - abs(cq.x)*.75;
-  float wall = step(abs(cq.x), .05)*step(0., cq.y)*step(cq.y, .042);
-  float roof = step(.042, cq.y)*step(cq.y, roofY)*step(abs(cq.x), .066);
-  float chim = step(abs(cq.x - .028), .007)*step(.05, cq.y)*step(cq.y, .1);
-  vec2 wq = cq - vec2(-.012, .02);
-  float win = step(abs(wq.x), .012)*step(abs(wq.y), .01)*(1. - step(abs(wq.x), .0015))*(1. - step(abs(wq.y), .0015));
-  float warm = 1. + .7*k + .5*drop;
-  float smoke = smoothstep(.5, .85, fbm(vec2((p.x - cx - .028 - (uv.y - cy - .1)*.5)*28. - T*.15, (uv.y - cy)*9. - T*.5)))
-    *exp(-abs(p.x - cx - .028 - (uv.y - cy - .1)*.5)*30.)*step(cy + .1, uv.y)*smoothstep(cy + .42, cy + .1, uv.y);
-  col = mix(col, c3*.5 + mist*.35, smoke*.6);
-  col = mix(col, night*.55 + c1*.03, clamp(wall + roof + chim, 0., 1.));
-  col = mix(col, c3*.62, roof*step(roofY - .011, cq.y));
-  col = mix(col, c1*warm, win);
-  col += c1*.3*exp(-dot(wq, wq)*1200.)*warm;
-  col += c1*.14*exp(-pow((p.x - cx + .012)*13., 2.) - pow((cy - uv.y)*45., 2.))*step(uv.y, cy)*warm;     // window light on the snow
+  // ---- the cabin in the clearing, seen a little from one end: log walls with their ends crossing at the corners,
+  // snow heaped on the roof and icicles hanging from its eave, a lit window with snow on its sill, a lantern by the
+  // door, a little window lit up in the gable, a woodpile against the end, a stone chimney smoking, and a trodden
+  // path through the snow to the door. s counts half cabin widths from the middle of its front foot
+  float cs = .045, ca = aa/cs, cx = .17*asp, cy = .31 + .03*noise(vec2(cx*1.4, 4.)) - .004;
+  vec2 s = (p - vec2(cx, cy))/cs;
+  float warm = (1. + .7*k + .5*drop)*(.88 + .12*noise(vec2(T*6., 3.)));                       // the fire inside flickers
+  // smoke from the chimney, behind everything: it leans with the wind and spreads as it rises
+  float sh = s.y - 1.68, sx = s.x + .58 - max(sh, 0.)*.5;
+  float smoke = smoothstep(.4, .82, fbm(vec2(sx*.9 - T*.15, sh*.35 - T*.5)))*exp(-abs(sx)*1.3/(1. + max(sh, 0.)*.22))*smoothstep(0., .5, sh)*smoothstep(8., 1., sh);
+  col = mix(col, c3*.5 + mist*.35, smoke*.55);
+  vec3 wood = mix(night*.5, vec3(.075, .05, .04), .7), ends = vec3(.15, .1, .065), snowC = c3*.6;
+  float wall = 0., lip = .63 - .045*noise(vec2(s.x*6., 2.));                                    // the snow's ragged edge along the eave
+  // the long front wall: round logs, darker in the grooves, shadowed under the eave
+  float wF = cabQuad(s, vec2(-1.1, -.05), vec2(-1.1, .78), vec2(.45, .78), vec2(.45, -.05), ca);
+  float lv = fract(s.y/.111), logS = sqrt(max(0., sin(lv*3.1416))), grain = noise(vec2(s.x*14., floor(s.y/.111)*7.));
+  vec3 cab = wood*(.45 + .55*logS)*(.85 + .3*grain)*(.5 + .5*smoothstep(lip - .02, lip - .3, s.y));
+  // the end wall, turned away from the moon, its logs running back
+  float wS = cabQuad(s, vec2(.45, -.05), vec2(.45, .78), vec2(1., .88), vec2(1., .04), ca), lv2 = fract((s.y - (s.x - .45)*.18)/.111);
+  cab = mix(cab, wood*.55*(.5 + .5*sqrt(max(0., sin(lv2*3.1416)))), wS);
+  // its gable: upright boards, and a small window lit up under the roof
+  float gab = cabTri(s, vec2(.45, .76), vec2(.725, 1.33), vec2(1., .86), ca);
+  cab = mix(cab, wood*.6*(.75 + .25*smoothstep(.0, .12, abs(fract((s.x - .45)*15.) - .5))), gab);
+  vec2 gw = s - vec2(.725, 1.); float gwin = cabQuad(gw, vec2(-.07, -.08), vec2(-.07, .08), vec2(.07, .1), vec2(.07, -.06), ca)*(1. - step(abs(gw.x), .012));
+  // the log ends crossing at both front corners
+  vec2 le = vec2(s.x + 1.13, (lv - .5)*.111), re = vec2(s.x - .47, (lv - .5)*.111);
+  float lend = max(smoothstep(.058 + ca, .058 - ca, length(le)), smoothstep(.058 + ca, .058 - ca, length(re)))*step(-.05, s.y)*step(s.y, .76);
+  cab = mix(cab, ends*(.75 + .25*sin(min(length(le), length(re))*140.)), lend);
+  float body = max(max(wF, wS), max(gab, lend));
+  // the door: upright planks, a glint of its latch
+  float door = cabQuad(s, vec2(.06, -.05), vec2(.06, .6), vec2(.34, .6), vec2(.34, -.05), ca);
+  cab = mix(cab, wood*.7*(.7 + .3*smoothstep(.0, .1, abs(fract(s.x*22.) - .5)))*(.85 + .3*smoothstep(.6, .3, s.y)), door);
+  cab += c1*.5*warm*exp(-dot(s - vec2(.29, .28), s - vec2(.29, .28))*4000.)*door;
+  // the window: a wooden frame, four panes glowing with the fire, darker where the curtains hang, snow on the sill
+  vec2 wq = s - vec2(-.53, .41);
+  float wfr = cabQuad(wq, vec2(-.27, -.2), vec2(-.27, .2), vec2(.27, .2), vec2(.27, -.2), ca);
+  float glass = cabQuad(wq, vec2(-.23, -.16), vec2(-.23, .16), vec2(.23, .16), vec2(.23, -.16), ca)*smoothstep(.012, .022, abs(wq.x))*smoothstep(.012, .022, abs(wq.y));
+  vec3 glow = c1*warm*(.75 + .35*exp(-dot(wq*vec2(1.5, 2.), wq*vec2(1.5, 2.))*6.))*(1. - .55*smoothstep(.12, .21, abs(wq.x)));
+  cab = mix(cab, wood*.9, wfr);
+  cab = mix(cab, glow, glass);
+  cab = mix(cab, glow*.7, gwin*gab);
+  col = mix(col, cab, body);
+  wall = body;
+  // the woodpile against the left end: split ends in rows, snow on top
+  vec2 wp = s - vec2(-1.47, 0.); float pile = cabQuad(wp, vec2(-.3, -.05), vec2(-.3, .38), vec2(.28, .38), vec2(.28, -.05), ca);
+  vec2 lg = vec2(wp.x*11. + .5*mod(floor(wp.y*10.), 2.), wp.y*10.), lf = fract(lg) - .5;
+  vec3 pileC = mix(night*.4, ends*(.65 + .35*hash(floor(lg)))*(.8 + .2*sin(length(lf)*30.)), smoothstep(.47, .38, length(lf)));
+  col = mix(col, pileC, pile); wall = max(wall, pile);
+  float pileSnow = smoothstep(ca, -ca, length((wp - vec2(-.01, .38))*vec2(1., 3.4)) - .32)*step(.33, wp.y);
+  col = mix(col, snowC*(.9 + .15*noise(s*9.)), pileSnow); wall = max(wall, pileSnow);
+  // the roof: deep snow over all of it, lumpy, brighter on the side toward the moon, overhanging the eave in a lip
+  float rF = cabQuad(s, vec2(-1.3, .5), vec2(-1., 1.36), vec2(.76, 1.36), vec2(.6, .5), ca)*smoothstep(-ca, ca, s.y - lip);
+  float cap = smoothstep(ca, -ca, s.y - 1.36 - .07*smoothstep(-1.03, -.7, s.x)*smoothstep(.8, .5, s.x)*(.6 + .4*noise(vec2(s.x*5., 3.))))*step(1.26, s.y)*step(-1.03, s.x)*step(s.x, .82);
+  float rB = cabQuad(s, vec2(.7, 1.36), vec2(.8, 1.41), vec2(1.13, .84), vec2(1.03, .8), ca);
+  float roofM = max(max(rF, cap), rB);
+  vec3 roofC = snowC*(.82 + .16*noise(s*vec2(4., 7.)) + .12*smoothstep(.2, -.9, s.x))*(.8 + .25*smoothstep(lip, 1.3, s.y));   // the upper roof catches more of the moon
+  roofC = mix(roofC, snowC*.5, rB*(1. - rF));
+  col = mix(col, roofC, roofM); wall = max(wall, roofM);
+  // the stone chimney through the roof, snow on its top and banked at its foot
+  float chim = cabQuad(s, vec2(-.7, 1.), vec2(-.7, 1.66), vec2(-.46, 1.66), vec2(-.46, 1.), ca);
+  vec2 st = vec2(s.x*14. + .5*mod(floor(s.y*12.), 2.), s.y*12.), sf = fract(st) - .5;
+  col = mix(col, vec3(.09, .09, .1)*(.55 + .5*hash(floor(st)))*smoothstep(.5, .36, max(abs(sf.x), abs(sf.y))) + night*.15, chim);
+  float chSnow = max(smoothstep(ca, -ca, length((s - vec2(-.58, 1.67))*vec2(1., 2.6)) - .15), smoothstep(ca, -ca, length((s - vec2(-.58, 1.02))*vec2(1., 2.2)) - .2)*step(.95, s.y));
+  col = mix(col, snowC*.95, chSnow); wall = max(wall, max(chim, chSnow));
+  // icicles hanging from the lip, long and short
+  float icx = s.x*11., icI = floor(icx), icF = fract(icx) - .5, icL = (.05 + .22*pow(hash(vec2(icI, 4.)), 2.))*step(.3, hash(vec2(icI, 9.)))*step(-1.2, s.x)*step(s.x, .52);
+  float icTop = .63 - .045*noise(vec2((icI + .5)/11.*6., 2.)) + .01, icT = clamp((icTop - s.y)/max(icL, 1e-3), 0., 1.);
+  float ice = smoothstep(.06, .0, abs(icF) - .3*(1. - icT))*step(s.y, icTop)*step(icTop - icL, s.y)*step(.001, icL);
+  col = mix(col, c3*(.55 + .35*smoothstep(.1, -.2, icF)), ice*.85); wall = max(wall, ice);
+  // the lantern by the door, and the light it and the window throw on the snow
+  float lan = length((s - vec2(.42, .62))*vec2(1., .75));
+  col = mix(col, c1*warm*1.3, smoothstep(.045 + ca, .045 - ca, lan));
+  col += c1*warm*(.22*exp(-lan*lan*60.) + .06*exp(-lan*lan*5.));
+  // snow drifted against the walls, hiding their feet
+  float bank = smoothstep(ca, -ca, s.y - (.06 + .1*noise(vec2(s.x*2.6, 7.)) + .08*smoothstep(-1.2, -1.8, s.x)))*smoothstep(-2., -1.75, s.x)*smoothstep(1.2, 1., s.x);
+  col = mix(col, midSnow*(.97 + .06*noise(s*6.)), bank);                                        // the same snow as the ground they rise from
+  // the path trodden from the door toward you, and footprints in it
+  float pc = .2 + .45*sin(s.y*.8) - .1*s.y, pw = .16 - .06*s.y, onPath = smoothstep(pw, pw*.4, abs(s.x - pc))*smoothstep(.1, -.1, s.y)*smoothstep(-4.2, -2.6, s.y);
+  float fy = s.y/(.2 - .03*s.y), fi = floor(fy), side = mod(fi, 2.)*2. - 1.;
+  float foot = smoothstep(1., .6, length(vec2((s.x - pc - side*pw*.3)/(pw*.22), (fract(fy) - .5)*2.6)));
+  col *= 1. - (.13*onPath + .12*foot*onPath)*smoothstep(-.3, .05, -s.y);
+  col += c1*.16*warm*exp(-pow((s.x + .53)*1.1, 2.) - pow(s.y*1.5, 2.))*step(s.y, .06);            // window light on the snow
+  col += c1*.1*warm*exp(-pow((s.x - .3)*1.6, 2.) - pow(s.y*2.2, 2.))*step(s.y, .06);              // and the lantern's
   // ---- the near pines, almost black, and the snowfield in front of them
   vec2 f2 = forest(vec2(p.x*4.2 + 27., (uv.y - g2)*4.2), 3., aa*4.2, .45, .17*asp*4.2 + 27.);
   col = mix(col, mix(night*.3, (c3*.6 + c2*.06)*(.8 + .3*noise(p*vec2(60., 140.))), f2.y*.9), f2.x);
@@ -5478,7 +5697,7 @@ void main(){
 void main(){
   vec2 uv = gl_FragCoord.xy/R; float asp = R.x/R.y, hz = .42, k = exp(-kickT*4.), aa = 1.5/R.y;
   vec2 p = vec2((uv.x - .5)*asp, uv.y);
-  vec3 col;
+  vec3 col; float sunM = 0.;
   if (uv.y > hz){
     // ---- the sky: haze at the horizon, the third color above, night at the top; stars
     float sy = (uv.y - hz)/(1. - hz);
@@ -5486,11 +5705,11 @@ void main(){
     vec2 sc = floor(gl_FragCoord.xy/2.);
     col += step(.997, hash(sc))*smoothstep(.4, .8, sy)*(.4 + .5*sin(T*3. + hash(sc + 1.)*40.))*(1. + 2.*hat);
     // ---- the sun, cut by bars that slide down and widen toward its foot
-    vec2 sp = p - vec2(0., hz + .17); float sr = .21 + .006*k + .02*drop, sd = length(sp);
+    vec2 sp = p - vec2(0., hz + .15); float sr = .18 + .006*k + .02*drop, sd = length(sp);
     col += c2*.3/(1. + sd*sd*22.)*(1. + .7*k + drop);
     float yb = (sp.y + sr)/(2.*sr), gap = step(fract(yb*11. + T*.3), .6*(1. - yb/.5))*step(yb, .5);
     vec3 sunc = mix(c2*1.15 + vec3(.1, 0., .04), vec3(1., .88, .35), smoothstep(-.12, .18, sp.y));
-    col = mix(col, sunc, smoothstep(sr, sr - aa*1.5, sd)*(1. - gap));
+    col = mix(col, sunc, smoothstep(sr, sr - aa*1.5, sd)*(1. - gap)); sunM = smoothstep(sr, sr - aa*1.5, sd)*(1. - gap);
     // ---- mountains: dark, with a neon line along their ridges and faint strata
     float ridge = hz + (.11*pow(noise(vec2(p.x*3., 1.)), 1.3) + .05*noise(vec2(p.x*9., 4.)) + .012*noise(vec2(p.x*30., 7.)))*smoothstep(.04, .55, abs(p.x))*(1. + .15*level + .12*kickT*10.*exp(1. - kickT*10.));
     float under = smoothstep(aa, -aa, uv.y - ridge);
@@ -5513,6 +5732,8 @@ void main(){
   col += mix(c2, vec3(1.), .4)*.25*drop*exp(-abs(uv.y - hz)*12.);
   col *= .9 + .15*level;
   col *= .95 + .05*sin(gl_FragCoord.y*3.1416);
+  col = max(mix(vec3(dot(col, vec3(.299, .587, .114))), col, 1.15), 0.);
+  col = mix(calm(col, .13, .22 + .2*k + .25*drop), calm(col, .26, .5 + .2*k + .2*drop), sunM);      // neon behind the songs (the purple sky fills most of it, so it sits lower), flaring on the hits; the sun keeps its glow
   col = mix(col, vec3(1.) - (vec3(1.) - col)*.55, light*.6);
   col *= 1. - .3*pow(length(uv - .5)*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.02;
   O = vec4(col, 1.);
@@ -5550,14 +5771,22 @@ float bough(vec2 p){
   return d;
 }
 // a pagoda: five roofs with upturned eaves and a spire. q = from the middle of its foot, in pagoda heights. win = its lit windows
-float pagoda(vec2 q, float e, out float win){
-  win = 0.; if (abs(q.x) > .5 || q.y < -.02 || q.y > 1.25) return 0.;
+// rim = roof edges catching the moon (to its right); lan = lanterns hanging under the eave tips
+float pagoda(vec2 q, float e, out float win, out float rim, out float lan){
+  win = 0.; rim = 0.; lan = 0.; if (abs(q.x) > .56 || q.y < -.02 || q.y > 1.25) return 0.;
   float m = 0.;
   for (int j = ZERO; j < 5; j++){
-    float fj = float(j), y0 = fj*.17, w = .36 - fj*.05, ax = abs(q.x)/w, lift = .05*ax*ax*ax;
+    float fj = float(j), y0 = fj*.17, w = .36 - fj*.05, ax = abs(q.x)/w, lift = .05*ax*ax*ax, top = y0 + .1 + .06*(1. - ax) + lift;
     m = max(m, smoothstep(w*.5 + e, w*.5 - e, abs(q.x))*step(y0 - .005, q.y)*step(q.y, y0 + .1));                                            // the storey
-    m = max(m, smoothstep(1. + e/w, 1. - e/w, ax)*smoothstep(y0 + .088 + lift - e, y0 + .088 + lift + e, q.y)*smoothstep(y0 + .1 + .06*(1. - ax) + lift + e, y0 + .1 + .06*(1. - ax) + lift - e, q.y));   // its roof
-    win = max(win, step(abs(abs(q.x) - w*.24), w*.07)*step(abs(q.y - y0 - .05), .018));
+    float roof = smoothstep(1. + e/w, 1. - e/w, ax)*smoothstep(y0 + .088 + lift - e, y0 + .088 + lift + e, q.y)*smoothstep(top + e, top - e, q.y);
+    m = max(m, roof);                                                                                                                            // its roof
+    rim = max(rim, roof*smoothstep(top - .016, top - .004, q.y)*smoothstep(-.4, .9, q.x/w));
+    if (j > 0) m = max(m, smoothstep(w*.5 + .03 + e, w*.5 + .03 - e, abs(q.x))*(smoothstep(.005 + e, .005 - e, abs(q.y - y0 - .028))           // a balcony rail round the storey,
+                         + step(abs(fract(q.x*60.) - .5), .18)*step(y0, q.y)*step(q.y, y0 + .028)));                                            // on little posts
+    win = max(win, step(abs(abs(q.x) - w*.24), w*.08)*step(abs(q.y - y0 - .055), .022)*(.65 + .35*step(.3, abs(fract(q.x/w*28.) - .5)*2.)));   // lattice doors lit from inside
+    vec2 lp = vec2(sign(q.x)*(w - .015) + .006*sin(T*1.3 + fj*1.7), y0 + .1); float ld = length((q - lp)*vec2(1., .8));
+    lan = max(lan, smoothstep(.014 + e, .014 - e, ld) + .35*exp(-ld*ld*1800.));
+    m = max(m, smoothstep(.0025 + e, .0025 - e, abs(q.x - lp.x))*step(lp.y, q.y)*step(q.y, y0 + .088 + .05));                                // its cord
   }
   m = max(m, smoothstep(.008 + e, .008 - e, abs(q.x))*step(.85, q.y)*step(q.y, 1.2));                                                           // the spire
   m = max(m, smoothstep(.022 + e, .022 - e, abs(q.x))*step(abs(fract(q.y*22.) - .5), .2)*step(.93, q.y)*step(q.y, 1.12));                         // and its rings
@@ -5599,11 +5828,22 @@ vec3 far(vec2 p){
   float h2 = HZ + .004 + .016*noise(vec2(p.x*2.6 + 9., 2.)) + .006*noise(vec2(p.x*8.3, 7.)) + .02*sqrt(tb)*(.6 + .4*noise(vec2(p.x*60., 3.)));
   vec3 dark = vec3(.06, .032, .1);
   // the pagoda on its rise, the gate at the water's edge
-  float win; vec2 pq = (p - vec2(-.47, HZ + .03))/.27; float pg = pagoda(pq, px/.27, win);
+  float win, rim, lan; vec2 pq = (p - vec2(-.47, HZ + .03))/.27; float pg = pagoda(pq, px/.27, win, rim, lan);
   c = mix(c, dark + vec3(.9, .8, .7)*.05*smoothstep(-.2, .3, pq.x), pg);
+  c = mix(c, mix(dark, vec3(1., .86, .8), .32), rim*pg);                                              // roof edges catching the moon
   c += vec3(1., .62, .25)*win*pg*(.7 + .5*kp + .4*sin(T*1.7 + pq.y*30.)*.2);
+  c = mix(c, vec3(1., .5, .22)*(.9 + .3*kp), clamp(lan, 0., 1.)*.85) + vec3(1., .5, .22)*lan*.15*(1. + .4*kp);   // red-paper lanterns, glowing
   vec2 tq = (p - vec2(.63, HZ + .004))/.105; float tg = torii(tq, px/.105);
   c = mix(c, mix(dark, vec3(.5, .09, .08), .55) + vec3(.9, .6, .5)*.06*smoothstep(.3, -.3, tq.x), tg);
+  vec2 lq = (p - vec2(.5, HZ + .002))/.042; float le = px/.042;                                      // a stone lantern at the water's edge, lit
+  float toro = smoothstep(le, -le, max(abs(lq.x) - .2, abs(lq.y - .04) - .05)) + smoothstep(le, -le, max(abs(lq.x) - .07, abs(lq.y - .27) - .19))
+             + smoothstep(le, -le, max(abs(lq.x) - .25, abs(lq.y - .485) - .035)) + smoothstep(le, -le, max(abs(lq.x) - .16, abs(lq.y - .635) - .115))
+             + smoothstep(le, -le, max(abs(lq.x) - .34 + (lq.y - .75)*1.1 - .06*smoothstep(.1, .34, abs(lq.x))*0., abs(lq.y - .82) - .07))
+             + smoothstep(.07 + le, .07 - le, length(lq - vec2(0., .95)));
+  float fire = smoothstep(le, -le, max(abs(lq.x) - .085, abs(lq.y - .635) - .075));
+  c = mix(c, dark*1.2 + vec3(.9, .8, .7)*.04, min(toro, 1.));
+  c = mix(c, vec3(1., .66, .32)*(1. + .25*kp + .1*sin(T*7.)), fire);
+  c += vec3(1., .6, .28)*.18*exp(-dot(lq - vec2(0., .63), lq - vec2(0., .63))*3.)*(1. + .3*kp);
   c = mix(c, mix(dark, mix(acc, vec3(1.), .2)*.32, .55*smoothstep(.3, 1., tb)*smoothstep(HZ + .008, HZ + .02, p.y)), smoothstep(h2 + px, h2 - px, p.y));   // the trees are in bloom too
   return c;
 }
