@@ -61,6 +61,23 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .pill .i { width: 17px; height: 17px; }
 .pill.accent { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .pill.accent:hover { filter: brightness(1.07); }
+/* the Open dialog: files, web addresses, radio, podcasts, playlist files */
+#openDlg { width: min(640px, calc(100vw - 32px)); }
+#openTabs { margin-bottom: 14px; }
+#openBody { min-height: 220px; max-height: min(62vh, 560px); overflow-y: auto; padding-right: 4px; }
+#openBody h3 { margin: 18px 0 6px; }
+.obtns { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.orowin { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.orowin .field { flex: 1; min-width: 0; margin: 0; }
+.olist { display: flex; flex-direction: column; gap: 2px; }
+.orow { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-radius: calc(10px * var(--r)); }
+.orow:hover { background: rgba(255, 255, 255, .04); }
+.orow img, .orow .oph { width: 40px; height: 40px; flex: none; border-radius: calc(8px * var(--r)); object-fit: cover; background: var(--night); }
+.orow .ot { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.orow .ot b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.orow .ot small { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.orow .pill { flex: none; padding: 6px 12px; }
+.orow .odel { padding: 6px 10px; color: var(--muted); }
 .pill:disabled { opacity: .45; cursor: default; filter: none; }
 .iconbtn { width: 36px; height: 36px; border-radius: 50%; background: var(--raise); color: var(--muted); font-weight: 700; flex: none; display: inline-grid; place-items: center; }
 .iconbtn:hover { color: var(--text); }
@@ -190,7 +207,7 @@ body.playing .eq i { animation: eq .9s ease-in-out infinite alternate; }
 .vbadge.done { background: rgba(10, 8, 24, .84); color: var(--text); font-weight: 400; }
 .vcard .cn { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
 
-.vplayer { position: fixed; inset: 0; z-index: 25; background: #0B0916; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.vplayer { position: fixed; inset: 0; z-index: 25; background: #0B0916; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .vbar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--deep); border-bottom: 1px solid var(--line); }
 .vbtn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); flex: none; }
 .vbtn:hover { color: var(--text); background: rgba(255, 255, 255, .08); }
@@ -198,7 +215,63 @@ body.playing .eq i { animation: eq .9s ease-in-out infinite alternate; }
 .vmeta { flex: 1; min-width: 0; padding-left: 4px; }
 .vmeta b { display: block; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vmeta span { display: block; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#vid { width: 100%; height: 100%; display: block; background: #000; outline: none; }
+.vmeta .vlive { background: none; border: 0; padding: 0; margin: 0; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.vmeta .vlive:hover { color: var(--text); }
+.vstage { position: relative; overflow: hidden; background: #000; min-height: 0; }
+#vid { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; transform: translate(-50%, -50%); display: block; background: #000; outline: none; }
+.vsubs { position: absolute; left: 5%; right: 5%; bottom: 4%; z-index: 1; text-align: center; pointer-events: none; line-height: 1.32; font-family: "Segoe UI", system-ui, sans-serif; font-weight: 600; color: #fff; transition: transform .3s; }
+.vsubs span { padding: .04em .32em; border-radius: .14em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.vsubs.st-box span { background: rgba(0, 0, 0, .74); }
+.vsubs.st-outline span, .vsubs.st-yellow span { -webkit-text-stroke: .1em #000; paint-order: stroke fill; text-shadow: .04em .06em .12em rgba(0, 0, 0, .9); }
+.vsubs.st-yellow { color: #FFE14D; }
+.vplayer.fs.awake .vsubs { transform: translateY(-64px); }
+.vsync { display: flex; align-items: center; gap: 6px; padding: 4px 10px; }
+.vsync span { flex: 1; font-size: 14px; }
+.vsync output { min-width: 66px; text-align: center; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.vsync button { min-width: 30px; height: 30px; border-radius: calc(8px * var(--r)); border: 1px solid var(--line); color: var(--text); font-size: 16px; }
+.vsync button:hover { background: rgba(255, 255, 255, .08); }
+.vsync .vsync0 { font-size: 12.5px; padding: 0 8px; color: var(--muted); }
+.vstage.snap::after { content: ""; position: absolute; inset: 0; background: #fff; animation: vsnap .35s ease-out forwards; pointer-events: none; }
+@keyframes vsnap { from { opacity: .75; } to { opacity: 0; } }
+/* Loudbox's own video controls: the seek bar (with chapters, bookmarks and the A-B loop on it) and a row of buttons */
+.vctl { position: relative; z-index: 2; padding: 6px 14px 8px; background: var(--deep); border-top: 1px solid var(--line); }
+.vseekw { position: relative; height: 22px; display: flex; align-items: center; }
+.vseekw input { width: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.vmarks { position: absolute; left: 8px; right: 8px; top: 50%; height: 12px; transform: translateY(-50%); pointer-events: none; }
+.vmarks i { position: absolute; top: 0; bottom: 0; }
+.vmarks .ch { width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .55); top: 2px; bottom: 2px; }
+.vmarks .bm { width: 8px; height: 8px; margin-left: -4px; top: -6px; bottom: auto; border-radius: 50%; background: #FFD25A; box-shadow: 0 0 0 1.5px #0B0916; }
+.vmarks .ab { background: color-mix(in srgb, var(--accent) 35%, transparent); border-left: 2px solid var(--accent); border-right: 2px solid var(--accent); top: -2px; bottom: -2px; border-radius: 3px; }
+.vhover { position: absolute; bottom: 26px; transform: translateX(-50%); padding: 4px 9px; border-radius: calc(8px * var(--r)); background: rgba(11, 9, 22, .92); color: #fff; font-size: 12.5px; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.vhover small { display: block; color: rgba(255, 255, 255, .7); font-size: 11.5px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.vrow { display: flex; align-items: center; gap: 4px; }
+.vrow .vbtn { width: 36px; height: 36px; }
+.vrow .vvol { flex: 0 1 90px; width: 90px; min-width: 50px; margin: 0 4px; accent-color: var(--accent); }
+.vtime { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 4px 8px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; border-radius: calc(8px * var(--r)); }
+.vtime:hover { color: var(--text); }
+.vtime small { margin-left: 8px; color: var(--muted); }
+.vgrow { flex: 1; }
+.vpill { flex: none; white-space: nowrap; height: 30px; padding: 0 10px; border-radius: calc(999px * var(--r)); color: var(--muted); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; border: 1px solid var(--line); }
+.vpill:hover { color: var(--text); }
+.vpill[aria-pressed="true"], .vpill.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.vmenu { position: absolute; z-index: 4; bottom: 70px; min-width: 200px; max-width: min(380px, calc(100vw - 28px)); max-height: min(60vh, 460px); overflow-y: auto; padding: 6px; background: var(--deep); border: 1px solid var(--line); border-radius: calc(12px * var(--r)); box-shadow: 0 14px 40px rgba(0, 0, 0, .5); }
+.vmenu h4 { margin: 8px 10px 4px; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.vmenu .vmi { display: flex; align-items: center; gap: 8px; }
+.vmenu .vmi > button:first-child { flex: 1; min-width: 0; display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: calc(8px * var(--r)); text-align: left; color: var(--text); font-size: 14px; }
+.vmenu .vmi > button:first-child:hover, .vmenu .vmi > button:first-child:focus-visible { background: rgba(255, 255, 255, .08); }
+.vmenu .vmi > button[aria-checked="true"] { color: var(--accent); font-weight: 600; }
+.vmenu .vmi span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vmenu .vmi small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.vmenu .vdel { width: 28px; height: 28px; border-radius: 50%; color: var(--muted); display: grid; place-items: center; }
+.vmenu .vdel:hover { color: var(--text); background: rgba(255, 255, 255, .08); }
+.vmenu p { margin: 6px 10px 8px; color: var(--muted); font-size: 13px; }
+.vview h4 { margin: 14px 0 6px; font-size: 14px; font-weight: 600; }
+.vview h4 small { color: var(--muted); font-weight: 400; }
+.vview .seg button { padding: 6px 8px; font-size: 13px; }
+.vview .pill { margin-top: 14px; }
+/* songs: the speed and the A-B loop, between the times under the seek bar */
+.mfx { display: flex; gap: 6px; justify-content: center; min-width: 0; }
+.mfx button { padding: 0 8px; border-radius: calc(999px * var(--r)); background: var(--accent); color: var(--on-accent); font-size: 11.5px; font-weight: 600; line-height: 18px; white-space: nowrap; }
 #vid.sharp { filter: url(#vSharpF); }
 .vsound .vpich { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
 .vbtn[aria-expanded="true"] { color: var(--text); background: rgba(255, 255, 255, .12); }
@@ -214,6 +287,9 @@ body.playing .eq i { animation: eq .9s ease-in-out infinite alternate; }
 .vosd .vmeter i { display: block; height: 100%; background: #fff; }
 .vosd .vmeter i.hot { background: var(--accent); }
 .vplayer.fs { grid-template-rows: minmax(0, 1fr); }
+.vplayer.fs .vstage { grid-row: 1 / -1; }
+.vplayer.fs .vctl { position: absolute; left: 0; right: 0; bottom: 0; border: 0; background: linear-gradient(rgba(11, 9, 22, 0), rgba(11, 9, 22, .92)); opacity: 0; transition: opacity .3s; }
+.vplayer.fs.awake .vctl, .vplayer.fs .vctl:focus-within { opacity: 1; }
 .vplayer.fs .vbar { position: absolute; left: 0; right: 0; top: 0; z-index: 2; border: 0; background: linear-gradient(rgba(11, 9, 22, .9), rgba(11, 9, 22, 0)); opacity: 0; transition: opacity .3s; }
 .vplayer.fs.awake .vbar, .vplayer.fs .vbar:focus-within { opacity: 1; }
 .vplayer.fs .vosd { top: 40px; }
@@ -397,6 +473,11 @@ select.field { padding: 0 10px; }
 .presets { display: flex; gap: 6px; flex-wrap: wrap; }
 .presets button { padding: 6px 12px; border-radius: calc(999px * var(--r)); background: var(--night); color: var(--muted); }
 .presets button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.geq { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; margin-top: 14px; text-align: center; }
+.geq output { display: block; height: 16px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.geq label { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+.gslot { position: relative; height: 132px; }
+.gslot input { position: absolute; left: 50%; top: 50%; width: 120px; margin: 0; transform: translate(-50%, -50%) rotate(-90deg); }
 .bands { display: grid; grid-template-columns: auto minmax(0, 1fr) 52px; gap: 6px 12px; align-items: center; margin-top: 12px; }
 .bands label { font-size: 13.5px; }
 .bands output { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; text-align: right; }
@@ -2301,6 +2382,10 @@ applyLook();
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3"/></symbol>
+  <symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 10.2a2.4 2.4 0 1 0 0 3.6M17 10.2a2.4 2.4 0 1 0 0 3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-chap" viewBox="0 0 24 24"><path d="M4 6.5h10M4 12h10M4 17.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17 5h3.5v14l-1.75-1.6L17 19z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3.2L9 6h6l1.8 2.5H20v10H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
 </svg>
@@ -2314,6 +2399,7 @@ applyLook();
     <span class="spacer"></span>
     <button id="updateBtn" class="pill" hidden title="Download new songs from your synced playlists and rescan your Music folder"><svg class="i"><use href="#i-refresh"/></svg>Update library</button>
     <button id="vfBtn" class="pill" hidden title="Choose which folders the Videos tab shows"><svg class="i"><use href="#i-folder"/></svg>Folders</button>
+    <button id="openBtn" class="pill" title="Open files, folders, web addresses, internet radio, podcasts and playlist files"><svg class="i"><use href="#i-folder"/></svg>Open</button>
     <button id="addBtn" class="pill" hidden><svg class="i"><use href="#i-plus"/></svg>Add music</button>
     <button id="lookBtn" class="iconbtn" title="Customize: colors, layout, text (C)" aria-label="Customize"><svg class="i"><use href="#i-palette"/></svg></button>
     <button id="keysBtn" class="iconbtn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">?</button>
@@ -2361,7 +2447,7 @@ applyLook();
   </div>
   <div class="seek">
     <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Song position">
-    <div class="times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+    <div class="times"><span id="tCur">0:00</span><span id="mFx" class="mfx"></span><span id="tDur">0:00</span></div>
   </div>
   <div class="controls">
     <button id="shuffleBtn" class="cb mode" aria-pressed="false" title="Shuffle (S)"><svg class="i"><use href="#i-shuffle"/></svg></button>
@@ -2407,14 +2493,32 @@ applyLook();
 <div id="vplayer" class="vplayer" role="dialog" aria-modal="true" aria-labelledby="vTitle" hidden>
   <div class="vbar">
     <button id="vClose" class="vbtn" title="Back to your videos (Esc)" aria-label="Close video"><svg class="i"><use href="#i-back"/></svg></button>
-    <div class="vmeta"><b id="vTitle"></b><span id="vSub"></span></div>
+    <div class="vmeta"><b id="vTitle"></b><span id="vSub"></span><button id="vLiveConv" class="vlive" type="button" hidden>Save a full-quality copy instead</button></div>
     <span id="vChip" class="vchip" hidden></span>
     <button id="vSoundBtn" class="vbtn" title="Sound and picture: volume boost, clearer voices, sharpening (S)" aria-label="Sound and picture settings" aria-expanded="false" aria-controls="vSound"><svg class="i"><use href="#i-sliders"/></svg></button>
     <button id="vPrev" class="vbtn" title="Previous video (P)" aria-label="Previous video"><svg class="i"><use href="#i-prev"/></svg></button>
     <button id="vNext" class="vbtn" title="Next video (N)" aria-label="Next video"><svg class="i"><use href="#i-next"/></svg></button>
     <button id="vFsBtn" class="vbtn" title="Full screen (F)" aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
   </div>
-  <video id="vid" controls controlslist="nofullscreen" disablepictureinpicture playsinline preload="metadata"></video>
+  <div id="vStage" class="vstage"><video id="vid" playsinline preload="metadata"></video><div id="vSubs" class="vsubs" aria-live="off"></div></div>
+  <input id="vSubFile" type="file" accept=".srt,.vtt,.ass,.ssa" hidden>
+  <div id="vCtl" class="vctl">
+    <div id="vSeekW" class="vseekw"><input id="vSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="Video position"><div id="vMarks" class="vmarks" aria-hidden="true"></div><div id="vHover" class="vhover" hidden></div></div>
+    <div class="vrow">
+      <button id="vPlay" class="vbtn" title="Play or pause (Space)" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button>
+      <button id="vMute" class="vbtn" title="Mute (M)" aria-label="Mute"><svg class="i"><use href="#i-vol"/></svg></button>
+      <input id="vVol" class="vvol" type="range" min="0" max="100" step="1" aria-label="Volume">
+      <button id="vTime" class="vtime" title="Click to switch between time played and time left">0:00 / 0:00</button>
+      <span class="vgrow"></span>
+      <button id="vSpeedBtn" class="vpill" title="Speed: [ slower, ] faster, \ normal" aria-haspopup="menu" aria-expanded="false">1×</button>
+      <button id="vAbBtn" class="vpill" title="A-B loop (B): press at the start, again at the end, and again to stop" aria-pressed="false">A-B</button>
+      <button id="vCcBtn" class="vbtn" title="Subtitles, sound tracks and timing (V)" aria-label="Subtitles, sound tracks and timing" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#i-cc"/></svg></button>
+      <button id="vChapBtn" class="vbtn" title="Chapters and bookmarks (Shift+B adds a bookmark)" aria-label="Chapters and bookmarks" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#i-chap"/></svg></button>
+      <button id="vSnapBtn" class="vbtn" title="Save this frame as a picture (Shift+S)" aria-label="Save this frame as a picture"><svg class="i"><use href="#i-camera"/></svg></button>
+      <button id="vPipBtn" class="vbtn" title="Picture in picture (I)" aria-label="Picture in picture" hidden><svg class="i"><use href="#i-pip"/></svg></button>
+    </div>
+  </div>
+  <div id="vMenu" class="vmenu" role="menu" hidden></div>
   <div id="vOsd" class="vosd" role="status" aria-live="polite"></div>
   <div id="vSound" class="vsound" role="group" aria-labelledby="vSoundTitle" hidden>
     <h3 id="vSoundTitle">Sound</h3>
@@ -2429,6 +2533,9 @@ applyLook();
     <div class="srowlbl"><label for="vSharp">Sharpen</label><output id="vSharpOut" for="vSharp"></output></div>
     <input id="vSharp" type="range" min="0" max="3" step="1">
     <p id="vSharpNote" class="lk-note"></p>
+    <div id="vView" class="vview"></div>
+    <h3 class="vpich">Subtitles</h3>
+    <div id="vSubStyle" class="vview"></div>
   </div>
 </div>
 
@@ -2457,7 +2564,17 @@ applyLook();
   <dl>
     <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
     <dt><kbd>N</kbd> <kbd>P</kbd></dt><dd>Next or previous song</dd>
-    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Back or forward 10 seconds</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Back or forward 10 seconds (with <kbd>Shift</kbd>: 3 seconds, with <kbd>Ctrl</kbd>: a minute)</dd>
+    <dt><kbd>[</kbd> <kbd>]</kbd> <kbd>\</kbd></dt><dd>Slower, faster, normal speed (the pitch stays the same)</dd>
+    <dt><kbd>B</kbd></dt><dd>A-B loop: press at the start of the part, again at its end, and again to stop</dd>
+    <dt><kbd>,</kbd> <kbd>.</kbd></dt><dd>In a video: one frame back or forward</dd>
+    <dt><kbd>Shift</kbd> <kbd>B</kbd></dt><dd>In a video: bookmark this moment; <kbd>Shift</kbd> <kbd>N</kbd> <kbd>P</kbd> jump to the next or previous chapter or bookmark</dd>
+    <dt><kbd>Shift</kbd> <kbd>S</kbd></dt><dd>In a video: save the frame as a picture, in Videos › Snapshots</dd>
+    <dt><kbd>A</kbd> <kbd>C</kbd> <kbd>Z</kbd> <kbd>R</kbd></dt><dd>In a video: aspect ratio, crop, zoom, rotate</dd>
+    <dt><kbd>V</kbd> <kbd>T</kbd></dt><dd>In a video: next subtitles, next sound track (drop a subtitle file on the video to add it)</dd>
+    <dt><kbd>G</kbd> <kbd>H</kbd></dt><dd>In a video: subtitles earlier or later (0.1 s)</dd>
+    <dt><kbd>J</kbd> <kbd>L</kbd></dt><dd>In a video: sound earlier or later (0.05 s), when it's out of step with the picture</dd>
+    <dt><kbd>I</kbd></dt><dd>In a video: picture in picture</dd>
     <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Volume up or down</dd>
     <dt><kbd>M</kbd></dt><dd>Mute</dd>
     <dt><kbd>S</kbd> <kbd>R</kbd></dt><dd>Shuffle, repeat</dd>
@@ -2486,6 +2603,9 @@ applyLook();
   <p class="lk-note">Louder than 100%, for when Windows is already at full. It never crackles, but your songs are already mastered loud: 200% gives about 1.5 dB more, and past that it mostly squashes the sound. Shortcut: keep pressing <kbd>↑</kbd> past 100%.</p>
   <div class="srowlbl" style="margin-top:14px"><label for="xfade">Crossfade between songs</label><output id="xfadeOut" for="xfade"></output></div>
   <input id="xfade" type="range" min="0" max="12" step="1">
+  <div class="srowlbl" style="margin-top:14px"><label for="speedR">Speed</label><output id="speedOut" for="speedR"></output></div>
+  <input id="speedR" type="range" min="0" max="14" step="1">
+  <p class="lk-note">Faster or slower without changing the pitch. Shortcuts: <kbd>[</kbd> <kbd>]</kbd>, and <kbd>\</kbd> for normal speed.</p>
   <label class="switch"><input id="levelChk" type="checkbox"><span>Even out volume</span><small>Plays quiet and loud songs at about the same level.</small></label>
   <label class="switch"><input id="trimChk" type="checkbox"><span>Skip silence</span><small id="trimNote">Skips the quiet seconds at the start and end of songs, so crossfades land on the music.</small></label>
   <label class="switch"><input id="smartChk" type="checkbox"><span>Smart shuffle</span><small>No artist twice in a row, songs you just heard wait their turn, and liked songs come up a bit more often.</small></label>
@@ -2501,7 +2621,20 @@ applyLook();
   <label class="switch"><input id="volKeysChk" type="checkbox"><span>Double-press volume to skip</span><small>While something is playing, quickly press volume up twice for the next song, or volume down twice for the previous one. Your volume goes back to where it was. Works with headphone and keyboard volume buttons.</small></label>
   <h3>Equalizer</h3>
   <div id="presets" class="presets" role="group" aria-label="Equalizer presets"></div>
-  <div id="bands" class="bands"></div>
+  <div id="bands" class="geq" role="group" aria-label="Equalizer bands, in hertz"></div>
+  <p class="lk-note">Low notes on the left, high on the right. Each band goes 12 dB up or down; boosts make a bit of room first, so they don't crackle.</p>
+  <h3>Pitch and balance</h3>
+  <div class="srowlbl"><label for="pitchR">Pitch</label><output id="pitchOut" for="pitchR"></output></div>
+  <input id="pitchR" class="bipolar" type="range" min="-12" max="12" step="1">
+  <p class="lk-note">Higher or lower without changing the speed: sing along in your own key, or play along in tune. Songs only.</p>
+  <div class="srowlbl" style="margin-top:14px"><label for="balR">Balance</label><output id="balOut" for="balR"></output></div>
+  <input id="balR" class="bipolar" type="range" min="-100" max="100" step="5">
+  <label class="switch"><input id="monoChk" type="checkbox"><span>Mono</span><small>Both ears hear everything, for one earbud or hearing on one side. Balance and mono work in videos too.</small></label>
+  <h3>Bluetooth delay</h3>
+  <div class="srowlbl"><label for="btR">How late the sound arrives</label><output id="btOut" for="btR"></output></div>
+  <input id="btR" type="range" min="0" max="500" step="10">
+  <p class="lk-note">Bluetooth headphones and some speakers play the sound a little late. The visuals already wait for it (Customize › Beat sync can measure it by tapping along).</p>
+  <label class="switch"><input id="btVidChk" type="checkbox"><span>Fix it in videos too</span><small>Plays videos’ sound that much earlier, so lips match. Videos that convert as they play need to be in your Videos folders for this.</small></label>
   <label class="switch"><input id="vizChk" type="checkbox"><span>Visualizer</span><small>Bars around the disc move with the music.</small></label>
   <p id="soundNote" class="note" hidden>The equalizer, visualizer and volume boost only work when you open the player from the Loudbox shortcut.</p>
   <form method="dialog" class="dlgbtns"><span class="spacer"></span><button class="pill accent">Done</button></form>
@@ -2574,6 +2707,18 @@ applyLook();
 
 <div id="ctx" class="ctx" role="menu" aria-label="Song options" hidden></div>
 
+<dialog id="openDlg" aria-labelledby="openTitle">
+  <h2 id="openTitle">Open</h2>
+  <div id="openTabs" class="seg" role="radiogroup" aria-label="What to open">
+    <button type="button" role="radio" data-otab="files">Files</button><button type="button" role="radio" data-otab="web">Web address</button><button type="button" role="radio" data-otab="radio">Radio</button><button type="button" role="radio" data-otab="pods">Podcasts</button><button type="button" role="radio" data-otab="lists">Playlist files</button>
+  </div>
+  <div id="openBody"></div>
+  <div class="dlgbtns"><span class="spacer"></span><button id="openClose" class="pill" type="button">Close</button></div>
+</dialog>
+<input id="openFiles" type="file" multiple hidden accept="audio/*,video/*,.mkv,.opus,.flac,.m3u,.m3u8,.pls">
+<input id="openFolder" type="file" webkitdirectory multiple hidden>
+<input id="openList" type="file" hidden accept=".m3u,.m3u8,.pls,audio/x-mpegurl,audio/x-scpls">
+
 <dialog id="addDlg" aria-labelledby="addTitle">
   <h2 id="addTitle">Add music</h2>
   <p id="addHint" class="hint">Paste a link to a song or a playlist on YouTube or YouTube Music.</p>
@@ -2608,11 +2753,82 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STORE_KEY = 'musicPlayer.v1';
 // LUFS that "Even out volume" aims for: the library median (about -9.4), so it lifts quiet songs
 // instead of turning the typical one down. Was -12, which made most songs about 2.5 dB quieter.
+// a 10-band graphic equalizer, the bands an octave apart (the ends are shelves, so Bass and Treble lift
+// everything below and above them)
+const EQ_BANDS = [
+  { f: 31, type: 'lowshelf', label: '31', name: '31 Hz, deep bass' }, { f: 62, type: 'peaking', label: '62', name: '62 Hz, bass' },
+  { f: 125, type: 'peaking', label: '125', name: '125 Hz, upper bass' }, { f: 250, type: 'peaking', label: '250', name: '250 Hz, low mids' },
+  { f: 500, type: 'peaking', label: '500', name: '500 Hz, mids' }, { f: 1000, type: 'peaking', label: '1k', name: '1 kHz, mids' },
+  { f: 2000, type: 'peaking', label: '2k', name: '2 kHz, upper mids' }, { f: 4000, type: 'peaking', label: '4k', name: '4 kHz, presence' },
+  { f: 8000, type: 'peaking', label: '8k', name: '8 kHz, brilliance' }, { f: 16000, type: 'highshelf', label: '16k', name: '16 kHz, air' },
+];
+const EQ_PRESETS = {
+  'Flat': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  'Bass boost': [6, 6, 4, 2, 0, 0, 0, 0, 0, 0],
+  'Bass and treble': [5, 4, 2, 0, -1, -1, 0, 2, 3, 4],
+  'Vocals': [-2, -2, -1, 0, 1, 2, 4, 4, 2, 0],
+  'Late night': [-3, -3, -2, -1, 0, 0, -1, -1, -2, -3],
+  'Rock': [4, 3, 2, 0, -1, -1, 1, 3, 4, 4],
+  'Pop': [-1, 1, 3, 4, 3, 0, -1, -1, 0, 1],
+  'Hip-hop': [6, 5, 3, 1, -1, -1, 1, 0, 1, 2],
+  'Electronic': [5, 4, 1, 0, -2, 1, 0, 2, 4, 5],
+  'Jazz': [3, 2, 1, 2, -1, -1, 0, 1, 2, 3],
+  'Classical': [4, 3, 2, 1, 0, 0, 0, 1, 2, 3],
+  'Acoustic': [3, 3, 2, 1, 1, 1, 2, 3, 2, 1],
+  'Treble boost': [0, 0, 0, 0, 0, 1, 2, 4, 6, 7],
+  'Small speakers': [-6, -3, 2, 3, 1, 0, 1, 2, 1, 0],
+};
+// the old 5-band settings (Bass 60, Low mids 230, Mids 910, Presence 3600, Treble 14000 Hz) carried over
+function eqFrom5(old) {
+  const F = [60, 230, 910, 3600, 14000].map(Math.log2);
+  return EQ_BANDS.map(b => {
+    const x = Math.log2(b.f);
+    if (x <= F[0]) return old[0];
+    if (x >= F[4]) return old[4];
+    let i = 0; while (x > F[i + 1]) i++;
+    const t = (x - F[i]) / (F[i + 1] - F[i]);
+    return Math.round(old[i] + (old[i + 1] - old[i]) * t);
+  });
+}
+// pitch: higher or lower without changing the speed. Two read heads sweep through a short delay line
+// at the new rate, each faded in and out so the jumps don't click (a classic granular pitch shifter).
+const PITCH_WORKLET = `
+class LoudboxPitch extends AudioWorkletProcessor {
+  static get parameterDescriptors() { return [{ name: 'ratio', defaultValue: 1, minValue: 0.25, maxValue: 4, automationRate: 'k-rate' }]; }
+  constructor() {
+    super();
+    this.N = 1 << 14; this.m = this.N - 1;
+    this.buf = [new Float32Array(this.N), new Float32Array(this.N)];
+    this.w = 0; this.ph = 0; this.win = Math.round(sampleRate * 0.075);
+  }
+  process(inputs, outputs, params) {
+    const inp = inputs[0] || [], out = outputs[0], r = params.ratio[0], n = out[0].length;
+    const m = this.m, win = this.win, step = (1 - r) / win, B = this.buf;
+    for (let i = 0; i < n; i++) {
+      const w = this.w;
+      for (let c = 0; c < 2; c++) { const ch = inp[c] || inp[0]; B[c][w] = ch ? ch[i] : 0; }
+      let ph = this.ph + step; ph -= Math.floor(ph); this.ph = ph;
+      const ph2 = ph + 0.5 - Math.floor(ph + 0.5), g1 = Math.sin(Math.PI * ph), g2 = Math.sqrt(1 - g1 * g1);   // equal power: no dip between the heads
+      const p1 = w - 2 - ph * win, p2 = w - 2 - ph2 * win;
+      const i1 = Math.floor(p1), f1 = p1 - i1, i2 = Math.floor(p2), f2 = p2 - i2;
+      for (let c = 0; c < out.length && c < 2; c++) {
+        const b = B[c];
+        out[c][i] = g1 * (b[i1 & m] * (1 - f1) + b[(i1 + 1) & m] * f1) + g2 * (b[i2 & m] * (1 - f2) + b[(i2 + 1) & m] * f2);
+      }
+      this.w = (w + 1) & m;
+    }
+    return true;
+  }
+}
+registerProcessor('loudbox-pitch', LoudboxPitch);`;
+let eqPre = null, pitchIn = null, pitchDry = null, pitchWet = null, pitchNode = null, pitchLoading = null;
+const outStages = [];   // balance and mono, at the very end of the music's and the video's sound
 const LEVEL_TARGET = -9.5;
 const defaults = {
   vol: 80, muted: false, shuffle: false, repeat: 'off', likes: {}, plays: {}, last: null,
   sort: 'order', gsort: 'count', vsort: 'folder', pl: null, view: 'songs', xfade: 4, level: true,
-  eq: [0, 0, 0, 0, 0], viz: !REDUCED, hist: [], statRange: 7, merge: {},
+  eq: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], viz: !REDUCED,
+  bal: 0, mono: false, pitch: 0, syncVideo: false,   // balance (−100 left … 100 right), pitch in semitones, Bluetooth delay in videos too hist: [], statRange: 7, merge: {},
   smart: true, night: 'off', trim: true, hp: '', boost: 100, volKeys: true,   // volKeys: double-press a volume button to skip   // boost: % on top of full volume (100–300)   // hp: headphone tuning ('crusher-anc-2' or none)
   cuts: {},    // silence found at each song's start and end: key -> [start, end] (end 0 = plays to the end)
   edits: {},   // your fixes from "Edit song info": key -> { title, artists, album, start, end }
@@ -2620,7 +2836,8 @@ const defaults = {
 let store;
 try { store = Object.assign({}, defaults, JSON.parse(localStorage.getItem(STORE_KEY) || '{}')); }
 catch (e) { store = Object.assign({}, defaults); }
-if (!Array.isArray(store.eq) || store.eq.length !== 5) store.eq = defaults.eq.slice();
+if (Array.isArray(store.eq) && store.eq.length === 5) store.eq = eqFrom5(store.eq);   // from the 5-band equalizer (before 1.7)
+if (!Array.isArray(store.eq) || store.eq.length !== 10) store.eq = defaults.eq.slice();
 if (!Array.isArray(store.hist)) store.hist = [];
 for (const k of ['merge', 'cuts', 'edits']) if (!store[k] || typeof store[k] !== 'object' || Array.isArray(store[k])) store[k] = {};
 if (!['off', 'on', 'auto'].includes(store.night)) store.night = 'off';
@@ -2807,12 +3024,526 @@ function setLibrary(lib) {
     t.artist = t.artists.join(', ');
     t.hay += ' ' + (t.title + ' ' + t.artist + (t.edited ? ' ' + t.album : '')).toLowerCase();
   }
+  appendGuests();   // files you opened, radio, podcasts, playlist files (see "open anything")
   playlists = [...new Set(tracks.map(t => t.pl))];
   if (playlists.length > 1) { if (pl !== '*' && !playlists.includes(pl)) pl = '*'; }
   else pl = playlists[0] || '*';
 }
+/* ================= open anything: files, web addresses, radio, podcasts, playlist files =================
+   Things from outside the library join the song list as "guests", each kind in a tab beside your playlists:
+   Opened (files you opened, until Loudbox closes), Radio (stations you've played), Podcasts (episodes of the
+   shows you follow, newest first), and one tab per imported playlist file. "All music" leaves them out, and so
+   do mixes, stats and Skip silence. The web is reached through the helper (see /_net/ in server.js). */
+const GUEST_TABS = { open: 'Opened', radio: 'Radio', pod: 'Podcasts' };
+const libTracks = () => tracks.filter(t => !t.guest);
+for (const k of ['radio', 'pods', 'imports']) if (!Array.isArray(store[k])) store[k] = [];
+if (!store.podPos || typeof store.podPos !== 'object' || Array.isArray(store.podPos)) store.podPos = {};
+let openedItems = [];   // files and addresses opened this session: { key, src, title, artist, dur, live, url }
+let libCount = 0, netTok = '';
+const pathSrc = new Map();   // a file outside the library (from a playlist file) → where the helper serves it this session (null: it isn't there)
+const liveAudioUrl = u => netTok && /^https?:\/\//i.test(u || '') ? `/_live/${netTok}?audio=1&u=${encodeURIComponent(u)}` : '';
+const netUrl = (u, icy) => netTok && /^https?:\/\//i.test(u || '') ? `/_net/${netTok}?${icy ? 'icy=1&' : ''}u=${encodeURIComponent(u)}` : '';
+async function netReady(force) {
+  if (netTok && !force) return true;
+  if (!HELPER) return false;
+  try { const r = await api('net', {}); if (r.ok && r.token !== netTok) { netTok = r.token; refreshGuests(); } } catch (e) {}
+  return !!netTok;
+}
+async function netFetch(u, secs = 25) {
+  if (!(await netReady())) throw new Error('the helper isn’t running');
+  const r = await fetch(`/_net/${netTok}?t=${secs}&u=${encodeURIComponent(u)}`);
+  if (r.status === 404 && (await netReady(true))) return netFetch(u, secs);   // the helper restarted
+  if (!r.ok) throw new Error(r.status === 502 ? 'no answer from that address' : `the site answered ${r.status}`);
+  return r;
+}
+const netText = async (u, secs) => (await netFetch(u, secs)).text();
+const netJson = async (u, secs) => JSON.parse(await netText(u, secs));
+const splitArtist = name => { const m = /^(.+?)\s+[-–]\s+(.+)$/.exec(name); return m ? [m[1].trim(), m[2].trim()] : ['', name]; };
+// every guest, in tab order
+function guestData() {
+  const out = [];
+  openedItems.forEach((o, n) => out.push({ kind: 'open', pl: GUEST_TABS.open, n: n + 1, ...o }));
+  store.radio.forEach((r, n) => out.push({ kind: 'radio', pl: GUEST_TABS.radio, n: n + 1, key: 'radio:' + r.url, src: r.conv || convStations.has(r.url) ? liveAudioUrl(r.url) : netUrl(r.url, true), url: r.url, title: r.name,
+    artist: r.country || 'Internet radio', album: r.tags || '', cover: r.icon ? netUrl(r.icon) : '', live: true }));
+  const eps = [];
+  for (const p of store.pods) for (const e of p.eps || []) eps.push([p, e]);
+  eps.sort((a, b) => (b[1].date || 0) - (a[1].date || 0));
+  eps.forEach(([p, e], n) => out.push({ kind: 'pod', pl: GUEST_TABS.pod, n: n + 1, key: 'pod:' + e.url, src: netUrl(e.url), url: e.url, title: e.title,
+    artist: p.title, album: p.title, dur: e.dur || 0, cover: netUrl(e.img || p.img), added: e.date || 0, year: e.date ? new Date(e.date * 1000).getFullYear() : '' }));
+  for (const im of store.imports) im.items.forEach((it, n) => {
+    const base = { kind: 'import', pl: im.name, n: n + 1 };
+    if (it.key) out.push({ ...base, clone: it.key });
+    else if (it.url) out.push({ ...base, key: 'url:' + it.url, src: netUrl(it.url, it.live), url: it.url, title: it.title || it.url, artist: it.artist || '', dur: it.dur || 0, live: !!it.live });
+    else if (it.path && pathSrc.get(it.path) !== null) out.push({ ...base, key: 'file:' + it.path.toLowerCase(), src: pathSrc.get(it.path) || '', path: it.path, title: it.title, artist: it.artist || '', dur: it.dur || 0 });
+  });
+  return out;
+}
+function guestTrack(g, i) {
+  const who = g.artist || GUEST_TABS[g.kind] || g.pl;
+  return { i, key: g.key, src: g.src, pl: g.pl, n: g.n, title: g.title || 'Untitled', artist: who, artists: [who], akeys: [normName(who) || 'unknown'],
+    album: g.album || '', albumKey: '', edited: false, year: g.year || '', dur: g.dur || 0, cover: g.cover || '', col: '', lu: null, added: g.added || 0,
+    hay: `${g.title || ''} ${who} ${g.album || ''}`.toLowerCase(), guest: g.kind, live: !!g.live, url: g.url || '', path: g.path || '' };
+}
+// guests go after the library's songs; an imported playlist's library songs are copies of them (same key,
+// so likes and plays are shared)
+function appendGuests() {
+  const lib = new Map();
+  for (const t of tracks) if (!lib.has(t.key)) lib.set(t.key, t);
+  libCount = tracks.length;
+  for (const g of guestData()) {
+    const i = tracks.length;
+    if (g.clone) { const lt = lib.get(g.clone); if (lt) tracks.push({ ...lt, i, pl: g.pl, n: g.n, guest: 'import' }); }
+    else if (g.src || g.kind !== 'open') tracks.push(guestTrack(g, i));   // a web one's address comes once the helper answers (so its tab is there from the start)
+  }
+}
+// after guests change: song numbers move, so the queue is kept by tab and key
+function refreshGuests(showTab) {
+  const keyOf = i => tracks[i] ? tracks[i].pl + '\u0001' + tracks[i].key : null;
+  const saved = { base: base.map(keyOf), order: order.map(keyOf), queue: queue.map(keyOf), cur: current && keyOf(current.i), posKey: keyOf(order[pos]) };
+  tracks.length = libCount; appendGuests();
+  playlists = [...new Set(tracks.map(t => t.pl))];
+  const idx = new Map(tracks.map(t => [t.pl + '\u0001' + t.key, t.i]));
+  const remap = a => a.map(k => idx.get(k)).filter(i => i != null);
+  base = remap(saved.base); order = remap(saved.order); queue = remap(saved.queue);
+  pos = saved.posKey != null && idx.has(saved.posKey) ? order.indexOf(idx.get(saved.posKey)) : -1;
+  if (saved.cur && idx.has(saved.cur)) current = tracks[idx.get(saved.cur)];
+  if (showTab && playlists.includes(showTab)) { pl = showTab; store.pl = pl; ui.detail = null; save(); if (ui.view !== 'songs') setView('songs'); }
+  else if (pl !== '*' && !playlists.includes(pl)) { pl = '*'; store.pl = pl; save(); }
+  mixCache = null;
+  renderHeader(); renderView(); renderUpNext();
+}
+// play these guests (by key, in a tab) from the first
+function playGuests(tab, keys) {
+  const list = scopeTracksOf(tab), first = list.find(t => keys.includes(t.key));
+  if (!first) return;
+  startWith(list.map(t => t.i), first);
+}
+const scopeTracksOf = tab => tracks.filter(t => t.pl === tab).sort(byOrder);
+
+/* ---- files: the Open button, or dropped on the window ---- */
+const AUDIO_FILE = /\.(mp3|m4a|m4b|aac|opus|ogg|oga|flac|wav|weba|wma|ape|aiff?|wv|mka|ac3|eac3|dts|tta|mpc|amr|caf|mp2|alac)$/i, VIDEO_FILE = /\.(mp4|m4v|mov|webm|mkv|ogv|avi|wmv|flv|mpe?g|ts|m2ts|mts|3gp|vob|divx|asf|rmvb?)$/i, LIST_FILE = /\.(m3u8?|pls)$/i, SUB_FILE = /\.(srt|vtt|ass|ssa)$/i;
+const fileKey = f => `file:${f.webkitRelativePath || f.name}|${f.size}|${f.lastModified}`;
+async function openFileList(files) {
+  files = [...files].sort((a, b) => collator.compare(a.webkitRelativePath || a.name, b.webkitRelativePath || b.name));
+  const songs = files.filter(f => AUDIO_FILE.test(f.name)), vids = files.filter(f => VIDEO_FILE.test(f.name)), lists = files.filter(f => LIST_FILE.test(f.name));
+  for (const f of lists) await importPlaylistText(await f.text(), f.name.replace(/\.[^.]+$/, ''));
+  if (songs.length) {
+    const keys = [];
+    for (const f of songs) {
+      const key = fileKey(f);
+      keys.push(key);
+      if (openedItems.some(o => o.key === key)) continue;
+      const [artist, title] = splitArtist(fileTitle(f.name));
+      openedItems.push({ key, src: URL.createObjectURL(f), title, artist: artist || (f.webkitRelativePath ? f.webkitRelativePath.split('/').slice(-2, -1)[0] : '') || 'Opened file', dur: 0 });
+    }
+    refreshGuests(GUEST_TABS.open);
+    playGuests(GUEST_TABS.open, keys);
+    measureOpened();
+  } else if (vids.length) await openVideoFiles(vids);
+  if (!songs.length && !vids.length && !lists.length) toast(files.some(f => SUB_FILE.test(f.name)) ? 'Open a video first, then drop subtitles on it.' : 'Loudbox opens songs, videos and playlist files (.m3u, .pls).');
+  if (songs.length && vids.length) toast(`${plural(vids.length, 'video was', 'videos were')} left out: open videos on their own.`);
+  if ($('openDlg').open && (songs.length || vids.length)) $('openDlg').close();
+}
+// opened songs' lengths, read one at a time
+let measuring = false;
+async function measureOpened() {
+  if (measuring) return; measuring = true;
+  let changed = false;
+  for (const o of openedItems) {
+    if (o.dur || o.live || o.measured) continue;
+    o.measured = true;
+    const a = new Audio(); a.preload = 'metadata';
+    o.dur = await new Promise(res => { a.onloadedmetadata = () => res(isFinite(a.duration) ? a.duration : 0); a.onerror = () => res(0); a.src = o.src; setTimeout(() => res(0), 8000); });
+    a.removeAttribute('src'); changed = changed || !!o.dur;
+  }
+  measuring = false;
+  if (changed) refreshGuests();
+}
+async function openVideoFiles(files) {
+  await loadVideos();
+  const ks = [];
+  for (const f of files) {
+    const id = fileKey(f);
+    let k = videos.findIndex(v => v.id === id);
+    if (k < 0) {
+      videos.push({ id, url: URL.createObjectURL(f), title: f.name.replace(/\.[^.]+$/, ''), file: f.name, folder: 'Opened files', subs: [], size: f.size, added: Math.floor(f.lastModified / 1000), dur: 0, h: 0, thumb: '', opened: true });
+      k = videos.length - 1;
+    }
+    ks.push(k);
+  }
+  openVideo(ks[0], ks);
+  vid.addEventListener('error', () => { if (vctx && vctx.k === ks[0] && vid.error && !live) toast('Edge can’t play this video’s format from a dropped file. Right-click the file and choose Open with › Loudbox instead: then it plays, converted as it goes.'); }, { once: true });
+}
+// dropped on the window: files, and whole folders (read through their entries)
+async function filesFromDrop(dt) {
+  const entries = [...dt.items].map(it => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
+  if (!entries.length) return [...dt.files];
+  const out = [];
+  const walk = async (en, path, depth) => {
+    if (en.isFile) { const f = await new Promise(r => en.file(r, () => r(null))); if (f) { if (path) Object.defineProperty(f, 'webkitRelativePath', { value: path + f.name }); out.push(f); } return; }
+    if (!en.isDirectory || depth > 6 || out.length > 5000) return;
+    const rd = en.createReader();
+    for (;;) {
+      const batch = await new Promise(r => rd.readEntries(r, () => r([])));
+      if (!batch.length) break;
+      for (const c of batch) await walk(c, path + en.name + '/', depth + 1);
+    }
+  };
+  for (const en of entries) await walk(en, '', 0);
+  return out;
+}
+document.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files') && !e.defaultPrevented) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+document.addEventListener('drop', async e => {
+  if (e.defaultPrevented || !e.dataTransfer || !e.dataTransfer.files.length) return;
+  e.preventDefault();
+  openFileList(await filesFromDrop(e.dataTransfer));
+});
+$('openFiles').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; openFileList(f); });
+$('openFolder').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; openFileList(f); });
+$('openList').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await importPlaylistText(await f.text(), f.name.replace(/\.[^.]+$/, '')); renderOpen(); });
+
+/* ---- web addresses: a stream, a song or video file, a playlist file or a podcast feed ---- */
+async function openAddress(u) {
+  u = u.trim();
+  if (!/^https?:\/\/\S+$/i.test(u)) { openNote('Paste an address that starts with http:// or https://'); return; }
+  if (/(youtube\.com|youtu\.be)\//i.test(u)) { openNote('That’s a YouTube link: use Add music to download it.'); return; }
+  openNote('Looking at that address…');
+  let r, type = '';
+  try {
+    const ctl = new AbortController();
+    if (!(await netReady())) throw new Error('the helper isn’t running');
+    r = await fetch(`/_net/${netTok}?t=20&u=${encodeURIComponent(u)}`, { signal: ctl.signal });
+    type = (r.headers.get('content-type') || '').toLowerCase();
+    if (!r.ok) throw new Error(`the site answered ${r.status}`);
+    const name = decodeURIComponent(r.headers.get('x-icy-name') || '');
+    if (/mpegurl|scpls|x-scpls/.test(type) || LIST_FILE.test(u.split('?')[0])) {
+      const text = await r.text();
+      const ents = parsePlaylist(text), nm = decodeURIComponent(u.split('?')[0].split('/').pop().replace(/\.[^.]+$/, ''));
+      // a station's .m3u or .pls: one or a few addresses of the same stream
+      if (ents.length && ents.length <= 3 && ents.every(x => /^https?:\/\//i.test(x.loc)) && !/#EXT-X-/.test(text)) { await addStation({ url: ents[0].loc, name: name || ents[0].title || nm || 'Station' }, true); $('openDlg').close(); return; }
+      if (/#EXT-X-/.test(text)) { await openLiveAddress(u, name || nm); return; }   // HLS: a live channel, a video or a station
+      const n = await importPlaylistText(text, nm || 'Web playlist', u);
+      if (n) $('openDlg').close();
+      return;
+    }
+    if (/dash\+xml/.test(type) || /\.mpd$/i.test(u.split('?')[0])) { ctl.abort(); await openLiveAddress(u, name); return; }
+    if (/xml|rss|atom/.test(type)) { const text = await r.text(); ctl.abort(); await followFeed(u, text); return; }
+    ctl.abort();
+    if (/text\/html/.test(type)) { openNote('That’s a web page, not a stream or a file. Look for the station’s or file’s own address (often ending in .mp3, .aac, .m3u or .pls).'); return; }
+    const live = !r.headers.get('content-length') || /icy|aacp|ogg/.test(type) || !!r.headers.get('x-icy-name');
+    if (/^video\//.test(type)) { await loadVideos(); videos.push({ id: 'url:' + u, url: netUrl(u), title: decodeURIComponent(u.split('?')[0].split('/').pop()) || 'Video', file: u, folder: 'Opened from the web', subs: [], size: 0, added: 0, dur: 0, h: 0, thumb: '', opened: true }); openVideo(videos.length - 1, [videos.length - 1]); $('openDlg').close(); return; }
+    if (live && $('openKeep').checked) { await addStation({ url: u, name: name || u.replace(/^https?:\/\//, '').split('/')[0] }, true); $('openDlg').close(); return; }
+    const key = 'url:' + u;
+    if (!openedItems.some(o => o.key === key)) {
+      const [artist, title] = splitArtist(name || decodeURIComponent(u.split('?')[0].split('/').pop()).replace(/\.[^.]+$/, '') || u);
+      openedItems.push({ key, src: netUrl(u, live), url: u, title, artist: artist || u.replace(/^https?:\/\//, '').split('/')[0], live, dur: 0 });
+    }
+    refreshGuests(GUEST_TABS.open); playGuests(GUEST_TABS.open, [key]); measureOpened();
+    $('openDlg').close();
+  } catch (e) { if (e.name !== 'AbortError') openNote(`That didn’t open: ${e.message}.`); }
+}
+
+// a stream only ffmpeg reads (HLS, DASH): a picture plays in the video player, sound alone as a station
+async function openLiveAddress(u, name) {
+  openNote('Looking inside that stream…');
+  let r;
+  try { r = await api('liveprobe', { u }); } catch (e) { r = { ok: false, message: 'the helper isn’t responding' }; }
+  if (!r.ok) { openNote(`That didn’t open: ${r.message}`); return; }
+  const host = u.replace(/^https?:\/\//, '').split('/')[0];
+  if (!r.video) { await addStation({ url: u, name: name || r.title || host, conv: true }, true); $('openDlg').close(); return; }
+  await loadVideos();
+  const id = 'url:' + u;
+  let k = videos.findIndex(v => v.id === id);
+  if (k < 0) { videos.push({ id, url: '', title: r.title || name || host, file: u, folder: 'Opened from the web', subs: [], size: 0, added: 0, dur: r.dur || 0, h: 0, thumb: '', opened: true, needs: 'live' }); k = videos.length - 1; }
+  $('openDlg').close();
+  openVideo(k, [k]);
+}
+
+/* ---- internet radio: Radio Browser (radio-browser.info), a free directory of about 50,000 stations ---- */
+const RB_HOSTS = ['all', 'de1', 'de2', 'fi1'];
+async function radioSearch(q) {
+  const path = q ? `/json/stations/search?limit=40&hidebroken=true&order=clickcount&reverse=true&name=${encodeURIComponent(q)}` : '/json/stations/topclick/40?hidebroken=true';
+  const tagPath = q ? `/json/stations/search?limit=25&hidebroken=true&order=clickcount&reverse=true&tag=${encodeURIComponent(q.toLowerCase())}` : '';
+  let err;
+  for (const h of RB_HOSTS) {
+    try {
+      const base = `https://${h}.api.radio-browser.info`;
+      const [a, b] = await Promise.all([netJson(base + path, 15), tagPath ? netJson(base + tagPath, 15).catch(() => []) : []]);
+      const seen = new Set(), out = [];
+      for (const s of [...a, ...b]) {
+        const url = s.url_resolved || s.url;
+        if (!url || seen.has(url)) continue;
+        const conv = !!s.hls || !/^(mp3|aac|aac\+|ogg|opus|flac|)$/i.test(s.codec || '');   // HLS, Windows Media…: converted as it plays
+        seen.add(url);
+        out.push({ url, name: String(s.name || '').trim() || url, home: s.homepage || '', icon: s.favicon || '', country: s.country || '', tags: String(s.tags || '').split(',').slice(0, 3).join(', '), codec: s.codec || '', kbps: s.bitrate || 0, conv });
+      }
+      return out;
+    } catch (e) { err = e; }
+  }
+  throw err || new Error('Radio Browser isn’t answering');
+}
+async function addStation(s, play) {
+  if (!store.radio.some(r => r.url === s.url)) { store.radio.push({ url: s.url, name: s.name, home: s.home || '', icon: s.icon || '', country: s.country || '', tags: s.tags || '', conv: !!s.conv }); save(); }
+  refreshGuests(GUEST_TABS.radio);
+  if (play) playGuests(GUEST_TABS.radio, ['radio:' + s.url]);
+}
+function removeStation(url) { store.radio = store.radio.filter(r => r.url !== url); save(); refreshGuests(); }
+// the song a station is playing now (its "ICY" title), sent by the helper
+function radioTitle(o) {
+  for (const t of tracks) if (t.live && t.url === o.u) t.now = o.title;
+  if (current && current.live && current.url === o.u) { current.now = o.title; showNow(); }
+}
+
+/* ---- podcasts: found through Apple Podcasts' search, read from the show's own feed ---- */
+const durSecs = d => { d = String(d || '').trim(); if (!d) return 0; if (/^\d+$/.test(d)) return +d; const p = d.split(':').map(Number); return p.reduce((s, x) => s * 60 + (x || 0), 0); };
+function parseFeed(text, feed) {
+  const doc = new DOMParser().parseFromString(text, 'text/xml');
+  const ch = doc.querySelector('channel');
+  if (!ch || doc.querySelector('parsererror')) throw new Error('that isn’t a podcast feed');
+  const kid = (el, name) => [...el.children].find(c => c.nodeName === name);
+  const txt = (el, name) => { const c = kid(el, name); return c ? c.textContent.trim() : ''; };
+  const img = el => { const c = kid(el, 'itunes:image'); if (c && c.getAttribute('href')) return c.getAttribute('href'); const i = kid(el, 'image'); return i ? txt(i, 'url') : ''; };
+  const eps = [];
+  for (const it of ch.querySelectorAll('item')) {
+    const enc = kid(it, 'enclosure'), url = enc && enc.getAttribute('url');
+    if (!url || !/^https?:/i.test(url) || (enc.getAttribute('type') || 'audio').startsWith('video')) continue;
+    const date = Math.floor((Date.parse(txt(it, 'pubDate')) || 0) / 1000);
+    eps.push({ url, title: txt(it, 'title') || 'Episode', date, dur: durSecs(txt(it, 'itunes:duration')), img: img(it) });
+    if (eps.length >= 150) break;
+  }
+  if (!eps.length) throw new Error('that feed has no episodes Loudbox can play');
+  return { feed, title: txt(ch, 'title') || 'Podcast', by: txt(ch, 'itunes:author') || txt(ch, 'author') || '', img: img(ch), eps, checked: Math.floor(Date.now() / 1000) };
+}
+async function followFeed(feed, text) {
+  try {
+    const p = parseFeed(text || await netText(feed, 30), feed);
+    const at = store.pods.findIndex(x => x.feed === feed);
+    if (at >= 0) store.pods[at] = p; else store.pods.push(p);
+    save(); refreshGuests(GUEST_TABS.pod);
+    toast(`Following “${p.title}”: ${plural(p.eps.length, 'episode', 'episodes')} in Podcasts.`);
+    if ($('openDlg').open) renderOpen();
+  } catch (e) { openNote(`That podcast couldn’t be read: ${e.message}.`); toast(`That podcast couldn’t be read: ${e.message}.`); }
+}
+function unfollow(feed) { store.pods = store.pods.filter(p => p.feed !== feed); save(); refreshGuests(); }
+// new episodes: each followed show is read again once a session (and from the Open dialog)
+async function refreshPods(force) {
+  let n = 0;
+  for (const p of store.pods) {
+    if (!force && Date.now() / 1000 - (p.checked || 0) < 3 * 3600) continue;
+    try { const q = parseFeed(await netText(p.feed, 30), p.feed); n += q.eps.filter(e => !p.eps.some(x => x.url === e.url)).length; Object.assign(p, q); } catch (e) { p.checked = Math.floor(Date.now() / 1000); }
+  }
+  save(); refreshGuests();
+  return n;
+}
+async function podSearch(q) {
+  const j = await netJson(`https://itunes.apple.com/search?media=podcast&limit=25&term=${encodeURIComponent(q)}`, 20);
+  return (j.results || []).filter(r => r.feedUrl).map(r => ({ feed: r.feedUrl, title: r.collectionName || r.trackName, by: r.artistName || '', img: r.artworkUrl100 || '' }));
+}
+// an episode starts where you left it, and is marked done near its end
+const podResume = t => t && t.guest === 'pod' && store.podPos[t.key] && !store.podPos[t.key][1] ? store.podPos[t.key][0] : 0;
+let podSaved = 0;
+function podProgress(el) {
+  if (!current || current.guest !== 'pod' || !isFinite(el.duration)) return;
+  const t = el.currentTime, done = t > el.duration - 30;
+  if (Math.abs(t - podSaved) < 5 && !done) return;
+  podSaved = t;
+  store.podPos[current.key] = [Math.floor(t), done ? 1 : 0]; save();
+}
+
+/* ---- playlist files: .m3u / .m3u8 / .pls in and out ---- */
+function parsePlaylist(text) {
+  text = String(text).replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+  const out = [];
+  if (/^\s*\[playlist\]/i.test(text)) {
+    const kv = {};
+    for (const l of text.split('\n')) { const m = /^\s*(File|Title|Length)(\d+)\s*=\s*(.*)$/i.exec(l); if (m) (kv[m[2]] ||= {})[m[1].toLowerCase()] = m[3].trim(); }
+    for (const n of Object.keys(kv).sort((a, b) => a - b)) if (kv[n].file) out.push({ loc: kv[n].file, title: kv[n].title || '', dur: +kv[n].length || 0 });
+    return out;
+  }
+  let info = null;
+  for (const raw of text.split('\n')) {
+    const l = raw.trim();
+    if (!l) continue;
+    if (/^#EXTINF:/i.test(l)) { const m = /^#EXTINF:\s*(-?[\d.]+)[^,]*,(.*)$/i.exec(l); info = m ? { dur: +m[1], title: m[2].trim() } : null; continue; }
+    if (l[0] === '#') continue;
+    out.push({ loc: l, title: info ? info.title : '', dur: info && info.dur > 0 ? info.dur : 0 });
+    info = null;
+  }
+  return out;
+}
+// a playlist's entries become library songs (matched by file name), web addresses, or (through the helper)
+// files elsewhere on this computer; it's kept as a tab of its own
+async function importPlaylistText(text, name, from) {
+  const entries = parsePlaylist(text);
+  if (!entries.length) { toast('That playlist file is empty.'); return 0; }
+  const byName = new Map(), byPath = new Map();
+  for (const t of libTracks()) {
+    const rel = decodeURIComponent(String(t.src).replace(/^\.\.\//, '')).toLowerCase();
+    byPath.set(rel, t.key); const b = rel.split('/').pop(); if (!byName.has(b)) byName.set(b, t.key);
+  }
+  const items = [], paths = [];
+  for (const e of entries) {
+    let loc = e.loc;
+    if (from && !/^[a-z]+:\/\//i.test(loc) && !/^[a-z]:[\\/]|^[\\/]/i.test(loc)) { try { loc = new URL(loc, from).href; } catch (x) {} }
+    const [artist, title] = splitArtist(e.title || '');
+    if (/^https?:\/\//i.test(loc)) { items.push({ url: loc, title: title || loc, artist, dur: e.dur, live: !e.dur }); continue; }
+    const p = loc.replace(/^file:\/\/\/?/i, '').replace(/\\/g, '/'), low = decodeURIComponent(p).toLowerCase();
+    const tail2 = low.split('/').slice(-2).join('/');
+    const key = byPath.get(tail2) || byName.get(low.split('/').pop());
+    if (key) items.push({ key });
+    else if (/^[a-z]:\/|^\//i.test(p)) { const it = { path: loc, title: title || fileTitle(p), artist, dur: e.dur }; items.push(it); paths.push(it); }
+  }
+  if (paths.length) await resolvePaths(paths);
+  const kept = items.filter(it => it.key || it.url || pathSrc.get(it.path)).length;
+  if (!kept) { toast('None of that playlist’s songs were found: they aren’t in your library or on this computer.'); return 0; }
+  let nm = name.trim() || 'Playlist';
+  if (playlists.includes(nm) && !store.imports.some(i => i.name === nm)) nm += ' (playlist file)';
+  store.imports = store.imports.filter(i => i.name !== nm);
+  store.imports.push({ name: nm, items });
+  save(); refreshGuests(nm);
+  const ks = tracks.filter(t => t.pl === nm).sort(byOrder);
+  if (ks.length) startWith(ks.map(t => t.i), ks[0]);
+  toast(kept < entries.length ? `“${nm}”: ${kept} of ${entries.length} songs found.` : `“${nm}”: ${plural(kept, 'song', 'songs')}.`);
+  return kept;
+}
+// files outside the library are served by the helper only while it runs, so they're looked up each session
+async function resolvePaths(items) {
+  if (!HELPER || !items.length) return;
+  try { const r = await api('openpaths', { paths: items.map(it => it.path) }); if (r.ok) r.files.forEach((f, k) => pathSrc.set(items[k].path, f ? f.url : null)); } catch (e) {}   // null: not on this computer
+}
+function removeImport(name) { store.imports = store.imports.filter(i => i.name !== name); save(); refreshGuests(); }
+// a tab as an .m3u8 file: in Music\Playlists (through the helper), with paths other players can follow
+async function exportPlaylist(tab) {
+  const list = (tab === '*' ? libTracks() : tracks.filter(t => t.pl === tab)).sort(byOrder);
+  if (!list.length) { toast('That playlist is empty.'); return; }
+  const lines = ['#EXTM3U'];
+  for (const t of list) {
+    const loc = t.url || t.path || (/^\.\.\//.test(t.src) ? '../' + decodeURIComponent(t.src.slice(3)) : '');
+    if (!loc) continue;
+    const who = t.live || t.artist === t.pl || t.artist === 'Opened file' ? '' : t.artist;
+    lines.push(`#EXTINF:${t.live ? -1 : Math.round(t.dur || 0)},${who ? who + ' - ' : ''}${t.title}`, loc);
+  }
+  const name = tab === '*' ? 'All music' : tab, text = lines.join('\n') + '\n';
+  if (HELPER) {
+    try { const r = await api('saveplaylist', { name, text }); if (r.ok) { toast(`Saved “${r.name}” in Music › Playlists. VLC and other players can open it.`); return; } toast(r.message || 'That didn’t save.'); } catch (e) { toast('The helper isn’t responding.'); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'audio/x-mpegurl' })); a.download = name + '.m3u8'; a.click();
+}
+
+/* ---- the Open dialog ---- */
+let openTab = 'files';
+const openNote = msg => { const n = $('openMsg'); if (n) n.textContent = msg; };
+const orow = (img, main, sub, btns) => `<div class="orow">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="oph"></span>'}<span class="ot"><b>${esc(main)}</b><small>${esc(sub)}</small></span>${btns}</div>`;
+const obtn = (attrs, label, cls = '') => `<button type="button" class="pill ${cls}" ${attrs}>${label}</button>`;
+function renderOpen() {
+  document.querySelectorAll('#openTabs button').forEach(b => b.setAttribute('aria-checked', b.dataset.otab === openTab));
+  const need = !HELPER && openTab !== 'files' && openTab !== 'lists' ? '<p class="note">This needs Loudbox’s helper: open Loudbox from its shortcut.</p>' : '';
+  let h = '';
+  if (openTab === 'files') {
+    h = `<p class="hint">Play songs and videos from anywhere on this computer: a USB stick, Downloads, another folder. You can also drag files or whole folders onto the window.</p>
+      <div class="obtns">${obtn('data-o="files"', '<svg class="i"><use href="#i-plus"/></svg>Open files…')}${obtn('data-o="folder"', '<svg class="i"><use href="#i-folder"/></svg>Open a folder…')}</div>
+      <p class="lk-note">Songs play in the <b>${GUEST_TABS.open}</b> tab and videos in the video player. They’re forgotten when Loudbox closes; to keep songs, put them in your Music folder.</p>`
+      + (openedItems.length ? `<div class="obtns">${obtn('data-o="clear"', `Clear the ${plural(openedItems.length, 'opened song', 'opened songs')}`)}</div>` : '');
+  } else if (openTab === 'web') {
+    h = `<p class="hint">A web address of a radio stream, a song or video file, a playlist (.m3u, .pls) or a podcast feed.</p>
+      <div class="orowin"><input id="openUrl" class="field" type="url" placeholder="https://…" autocomplete="off" spellcheck="false" aria-label="Web address">${obtn('data-o="go"', 'Play', 'accent')}</div>
+      <label class="switch"><input id="openKeep" type="checkbox" checked><span>Keep live streams in Radio</span><small>So the station is there next time.</small></label>`;
+  } else if (openTab === 'radio') {
+    h = `<div class="orowin"><input id="radioQ" class="field" type="search" placeholder="Search stations: a name, a genre, a city" autocomplete="off" aria-label="Search radio stations">${obtn('data-o="rsearch"', 'Search', 'accent')}</div>
+      <p class="lk-note">Searches Radio Browser (radio-browser.info), a free directory of stations. Stations you play stay in the <b>${GUEST_TABS.radio}</b> tab.</p>
+      <div id="radioRes" class="olist"></div>`
+      + (store.radio.length ? '<h3>Your stations</h3><div class="olist">' + store.radio.map(r => orow(r.icon && netUrl(r.icon), r.name, [r.country, r.tags].filter(Boolean).join(' · '),
+        obtn(`data-o="rplay" data-u="${esc(r.url)}"`, 'Play') + obtn(`data-o="rdel" data-u="${esc(r.url)}" aria-label="Remove ${esc(r.name)}"`, '✕', 'odel'))).join('') + '</div>' : '');
+  } else if (openTab === 'pods') {
+    h = `<div class="orowin"><input id="podQ" class="field" type="search" placeholder="Search podcasts, or paste a feed address" autocomplete="off" aria-label="Search podcasts">${obtn('data-o="psearch"', 'Search', 'accent')}</div>
+      <p class="lk-note">Searches Apple Podcasts’ directory; episodes come from the show’s own feed. Episodes of shows you follow are in the <b>${GUEST_TABS.pod}</b> tab, newest first, and each starts where you left it.</p>
+      <div id="podRes" class="olist"></div>`
+      + (store.pods.length ? `<h3>Shows you follow</h3><div class="olist">` + store.pods.map(p => orow(netUrl(p.img), p.title, `${p.by ? p.by + ' · ' : ''}${plural(p.eps.length, 'episode', 'episodes')}`,
+        obtn(`data-o="pdel" data-u="${esc(p.feed)}" aria-label="Stop following ${esc(p.title)}"`, 'Unfollow'))).join('') + `</div><div class="obtns">${obtn('data-o="prefresh"', 'Check for new episodes')}</div>` : '');
+  } else if (openTab === 'lists') {
+    const tabs = ['*', ...playlists];
+    h = `<p class="hint">Playlist files (.m3u, .m3u8, .pls) from VLC, Winamp, foobar2000, iTunes or a phone. Songs in your library are matched by their file names.</p>
+      <div class="obtns">${obtn('data-o="import"', '<svg class="i"><use href="#i-plus"/></svg>Import a playlist file…')}</div>`
+      + (store.imports.length ? '<h3>Imported</h3><div class="olist">' + store.imports.map(im => orow('', im.name, plural(im.items.length, 'song', 'songs'),
+        obtn(`data-o="idel" data-u="${esc(im.name)}" aria-label="Remove ${esc(im.name)}"`, '✕', 'odel'))).join('') + '</div>' : '')
+      + `<h3>Save a playlist as a file</h3><div class="orowin"><select id="expSel" class="field" aria-label="Playlist to save">${tabs.map(t => `<option value="${esc(t)}"${t === pl ? ' selected' : ''}>${t === '*' ? 'All music' : esc(t)}</option>`).join('')}</select>${obtn('data-o="export"', 'Save as .m3u8')}</div>
+      <p class="lk-note">${HELPER ? 'Saved in your Music folder, under Playlists.' : 'Downloaded as a file.'}</p>`;
+  }
+  $('openBody').innerHTML = need + h + '<p id="openMsg" class="ainfo" aria-live="polite"></p>';
+  const f = $('openBody').querySelector('input.field, select.field'); if (f) f.focus();
+}
+function openOpen(tab) {
+  if (tab) openTab = tab;
+  renderOpen();
+  if (!$('openDlg').open) $('openDlg').showModal();
+  if (openTab === 'radio' && !$('radioRes').innerHTML) showStations('');
+}
+async function showStations(q) {
+  const box = $('radioRes'); if (!box) return;
+  box.innerHTML = `<p class="lk-note">${q ? 'Searching…' : 'Loading popular stations…'}</p>`;
+  try {
+    const list = await radioSearch(q);
+    if (!$('radioRes')) return;
+    lastStations = list;
+    box.innerHTML = (q ? '' : '<h3>Popular now</h3>') + (list.length ? list.map((s, k) => orow(s.icon && netUrl(s.icon), s.name,
+      [s.country, s.tags, s.codec && `${s.codec}${s.kbps ? ' ' + s.kbps + ' kbps' : ''}`].filter(Boolean).join(' · '), obtn(`data-o="rpick" data-k="${k}"`, 'Play'))).join('')
+      : '<p class="lk-note">No stations found. Try a shorter name, or a genre like “jazz”.</p>');
+  } catch (e) { box.innerHTML = `<p class="lk-note">Radio Browser didn’t answer (${esc(e.message)}). Try again in a moment.</p>`; }
+}
+let lastStations = [], lastPods = [];
+async function showPods(q) {
+  const box = $('podRes'); if (!box || !q.trim()) return;
+  if (/^https?:\/\//i.test(q.trim())) { box.innerHTML = '<p class="lk-note">Reading the feed…</p>'; await followFeed(q.trim()); return; }
+  box.innerHTML = '<p class="lk-note">Searching…</p>';
+  try {
+    lastPods = await podSearch(q.trim());
+    if (!$('podRes')) return;
+    box.innerHTML = lastPods.length ? lastPods.map((p, k) => orow(netUrl(p.img), p.title, p.by, store.pods.some(x => x.feed === p.feed) ? '<span class="lk-note">Following</span>' : obtn(`data-o="pfollow" data-k="${k}"`, 'Follow'))).join('')
+      : '<p class="lk-note">No podcasts found.</p>';
+  } catch (e) { box.innerHTML = `<p class="lk-note">The search didn’t answer (${esc(e.message)}).</p>`; }
+}
+$('openBtn').addEventListener('click', () => openOpen());
+$('openTabs').addEventListener('click', e => { const b = e.target.closest('[data-otab]'); if (b) { openTab = b.dataset.otab; renderOpen(); if (openTab === 'radio') showStations(''); } });
+$('openClose').addEventListener('click', () => $('openDlg').close());
+$('openBody').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (e.target.id === 'openUrl') openAddress(e.target.value);
+  else if (e.target.id === 'radioQ') showStations(e.target.value.trim());
+  else if (e.target.id === 'podQ') showPods(e.target.value);
+  else return;
+  e.preventDefault();
+});
+$('openBody').addEventListener('click', async e => {
+  const b = e.target.closest('[data-o]'); if (!b) return;
+  const o = b.dataset.o, u = b.dataset.u;
+  if (o === 'files') $('openFiles').click();
+  else if (o === 'folder') $('openFolder').click();
+  else if (o === 'clear') { openedItems.forEach(x => { if (x.src.startsWith('blob:')) URL.revokeObjectURL(x.src); }); openedItems = []; refreshGuests(); renderOpen(); }
+  else if (o === 'go') openAddress($('openUrl').value);
+  else if (o === 'rsearch') showStations($('radioQ').value.trim());
+  else if (o === 'rpick') { const s = lastStations[+b.dataset.k]; if (s) { await addStation(s, true); $('openDlg').close(); } }
+  else if (o === 'rplay') { playGuests(GUEST_TABS.radio, ['radio:' + u]); refreshGuests(GUEST_TABS.radio); $('openDlg').close(); }
+  else if (o === 'rdel') { removeStation(u); renderOpen(); }
+  else if (o === 'psearch') showPods($('podQ').value);
+  else if (o === 'pfollow') { const p = lastPods[+b.dataset.k]; if (p) { b.disabled = true; b.textContent = 'Reading…'; await followFeed(p.feed); } }
+  else if (o === 'pdel') { unfollow(u); renderOpen(); }
+  else if (o === 'prefresh') { b.disabled = true; b.textContent = 'Checking…'; const n = await refreshPods(true); renderOpen(); openNote(n ? `${plural(n, 'new episode', 'new episodes')}.` : 'No new episodes.'); }
+  else if (o === 'import') $('openList').click();
+  else if (o === 'idel') { removeImport(u); renderOpen(); }
+  else if (o === 'export') exportPlaylist($('expSel').value);
+});
+// once the helper answers: the web works, files from imported playlists are found, and shows get new episodes
+(async () => {
+  await new Promise(r => setTimeout(r, 0));
+  if (!(await netReady())) return;
+  const paths = store.imports.flatMap(im => im.items.filter(it => it.path));
+  if (paths.length) { await resolvePaths(paths); refreshGuests(); }
+  if (store.pods.length) refreshPods(false).catch(() => {});
+})();
+
 const byOrder = (a, b) => collator.compare(a.pl, b.pl) || ((a.n == null ? 1e9 : a.n) - (b.n == null ? 1e9 : b.n)) || collator.compare(a.title, b.title);
-const scopeTracks = () => tracks.filter(t => pl === '*' || t.pl === pl);
+const scopeTracks = () => tracks.filter(t => pl === '*' ? !t.guest : t.pl === pl);
 const playsOf = t => store.plays[t.key] || 0;
 function coverFor(list, primaryKey) {
   let pool = list.filter(t => t.cover);
@@ -2852,20 +3583,17 @@ function albumGroups() {
 /* ================= audio engine ================= */
 // Two decks so songs can crossfade. With the helper, both run through Web Audio:
 // deck -> leveling gain -> crossfade gain -> equalizer -> night mode -> analyser -> volume -> limiter -> speakers
+// Playback speed for songs (videos have their own), and the A-B loop, which works on a song or a video
+const SPEEDS = [.25, .5, .67, .75, .8, .9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4];
+const speedLabel = x => `${+x.toFixed(2)}×`;
+const speedStep = (x, dir) => dir === 0 ? 1 : dir > 0 ? SPEEDS.find(v => v > x + .001) || SPEEDS[SPEEDS.length - 1] : [...SPEEDS].reverse().find(v => v < x - .001) || SPEEDS[0];
+let mSpeed = 1;
+const ab = { el: null, a: null, b: null, timer: 0 };
 const decks = [0, 1].map(() => { const el = new Audio(); el.preload = 'auto'; return { el, level: 1, lev: 1, src: null, gLev: null, gXf: null }; });
 let A = 0;
 const act = () => decks[A].el;
 let actx = null, master = null, musicLim = null, analyser = null, freq = null, eqNodes = [], nightNode = null, hpM = null, vg = null;   // vg: the video's sound chain
 let fade = 1;   // sleep-timer fade
-const EQ_BANDS = [
-  { f: 60, type: 'lowshelf', label: 'Bass' }, { f: 230, type: 'peaking', label: 'Low mids' },
-  { f: 910, type: 'peaking', label: 'Mids' }, { f: 3600, type: 'peaking', label: 'Presence' },
-  { f: 14000, type: 'highshelf', label: 'Treble' },
-];
-const EQ_PRESETS = {
-  'Flat': [0, 0, 0, 0, 0], 'Bass boost': [7, 3, 0, 0, 0], 'Bass and treble': [5, 2, -1, 2, 4],
-  'Vocals': [-2, -1, 2, 4, 1], 'Late night': [-3, -1, 0, -1, -3],
-};
 function ensureAudio() {
   if (!GRAPH || actx) { if (actx && actx.state === 'suspended') actx.resume(); return; }
   // In a browser, Web Audio only starts from a real click or key press, otherwise it starts muted.
@@ -2881,18 +3609,22 @@ function ensureAudio() {
     limiter.threshold.value = -1.5; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = .003; limiter.release.value = .25;
     eqNodes = EQ_BANDS.map((b, k) => {
       const f = actx.createBiquadFilter(); f.type = b.type; f.frequency.value = b.f;
-      if (b.type === 'peaking') f.Q.value = 1;
+      if (b.type === 'peaking') f.Q.value = 1.4;
       f.gain.value = store.eq[k] || 0; return f;
     });
     for (let k = 0; k < eqNodes.length - 1; k++) eqNodes[k].connect(eqNodes[k + 1]);
     // night mode: a gentle compressor that does nothing (ratio 1) until it's turned on
     nightNode = actx.createDynamicsCompressor();
     nightNode.threshold.value = 0; nightNode.ratio.value = 1; nightNode.knee.value = 0; nightNode.attack.value = .006; nightNode.release.value = .3;
-    eqNodes[eqNodes.length - 1].connect(nightNode); nightNode.connect(analyser);
+    eqPre = actx.createGain(); pitchDry = actx.createGain(); pitchWet = actx.createGain(); pitchWet.gain.value = 0;
+    eqNodes[eqNodes.length - 1].connect(eqPre); pitchIn = eqPre;
+    eqPre.connect(pitchDry); pitchDry.connect(nightNode); pitchWet.connect(nightNode);
+    nightNode.connect(analyser);
     hpM = makeHp();
     const clip = makeClipper();
-    analyser.connect(master); master.connect(hpM.input); hpM.output.connect(limiter); limiter.connect(clip.input); clip.output.connect(actx.destination);
-    applyNight(); applyHp(true);
+    analyser.connect(master); master.connect(hpM.input); hpM.output.connect(limiter); limiter.connect(clip.input);
+    const out = makeOut(actx); clip.output.connect(out.input); out.output.connect(actx.destination);
+    applyNight(); applyHp(true); applyEq(); applyPitch();
     for (const d of decks) {
       d.src = actx.createMediaElementSource(d.el); d.gLev = actx.createGain(); d.gXf = actx.createGain();
       d.src.connect(d.gLev); d.gLev.connect(d.gXf); d.gXf.connect(eqNodes[0]);
@@ -2908,6 +3640,7 @@ function levelGain(t) {
   return Math.pow(10, Math.max(-10, Math.min(4, LEVEL_TARGET - t.lu)) / 20);
 }
 function applyDeck(d) {
+  d.el.defaultPlaybackRate = d.el.playbackRate = mSpeed;
   const lev = store.level ? d.lev : 1;
   if (actx && d.gXf) {
     const now = actx.currentTime;
@@ -2949,7 +3682,48 @@ function volStep(dir) {
 }
 function applyEq() {
   eqNodes.forEach((f, k) => f.gain.setTargetAtTime(store.eq[k] || 0, actx.currentTime, .05));
+  // room for the boosts, so the limiter doesn't have to squash them
+  if (eqPre) eqPre.gain.setTargetAtTime(Math.pow(10, -Math.max(0, ...store.eq) * .5 / 20), actx.currentTime, .05);
 }
+// balance and mono: the same stage ends the music's and the video's sound
+function makeOut(c) {
+  const g = (v = 1) => { const n = c.createGain(); n.gain.value = v; return n; };
+  const input = g(), pass = g(), mono = g(0), st = g(), split = c.createChannelSplitter(2), gL = g(), gR = g(), merge = c.createChannelMerger(2);
+  mono.channelCount = 1; mono.channelCountMode = 'explicit'; mono.channelInterpretation = 'speakers';   // (L+R)/2
+  st.channelCount = 2; st.channelCountMode = 'explicit'; st.channelInterpretation = 'speakers';          // mono goes to both ears
+  input.connect(pass); input.connect(mono); pass.connect(st); mono.connect(st); st.connect(split);
+  split.connect(gL, 0); split.connect(gR, 1); gL.connect(merge, 0, 0); gR.connect(merge, 0, 1);
+  const o = { input, output: merge, pass, mono, gL, gR, c };
+  outStages.push(o); applyOut(o, true);
+  return o;
+}
+function applyOut(o, now) {
+  const t = o.c.currentTime, k = now ? 0 : .03, bal = Math.max(-100, Math.min(100, store.bal || 0)) / 100;
+  o.pass.gain.setTargetAtTime(store.mono ? 0 : 1, t, k); o.mono.gain.setTargetAtTime(store.mono ? 1 : 0, t, k);
+  o.gL.gain.setTargetAtTime(Math.min(1, 1 - bal), t, k); o.gR.gain.setTargetAtTime(Math.min(1, 1 + bal), t, k);
+}
+async function ensurePitch() {
+  if (pitchNode || !actx || !actx.audioWorklet || !pitchIn) return pitchNode;
+  if (!pitchLoading) pitchLoading = (async () => {
+    const url = URL.createObjectURL(new Blob([PITCH_WORKLET], { type: 'text/javascript' }));
+    await actx.audioWorklet.addModule(url);
+    URL.revokeObjectURL(url);
+    pitchNode = new AudioWorkletNode(actx, 'loudbox-pitch', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
+    pitchIn.connect(pitchNode); pitchNode.connect(pitchWet);
+  })().catch(e => { console.warn('Pitch unavailable', e); pitchLoading = null; });
+  await pitchLoading;
+  return pitchNode;
+}
+async function applyPitch() {
+  if (!actx || !pitchDry) return;
+  const on = !!store.pitch && !!(await ensurePitch()), now = actx.currentTime;
+  if (pitchNode) pitchNode.parameters.get('ratio').setValueAtTime(Math.pow(2, (store.pitch || 0) / 12), now);
+  pitchDry.gain.setTargetAtTime(on ? 0 : 1, now, .02);
+  pitchWet.gain.setTargetAtTime(on ? 1 : 0, now, .02);
+}
+function applyTools() { outStages.forEach(o => applyOut(o)); applyPitch(); }
+const pitchText = p => !p ? 'Normal' : `${p > 0 ? '+' : '−'}${plural(Math.abs(p), 'semitone', 'semitones')}`;
+const balText = b => !b ? 'Center' : `${Math.abs(b)}% ${b < 0 ? 'left' : 'right'}`;
 /* night mode: quiet parts come up and loud parts go down, so low volume late at night still sounds full */
 const lateNow = () => { const h = new Date().getHours(); return h >= 22 || h < 7; };
 const nightOn = () => store.night === 'on' || (store.night === 'auto' && lateNow());
@@ -3039,7 +3813,7 @@ function endXfade() {
   decks[A].level = 1; applyDeck(decks[A]);
 }
 function maybeCrossfade(el) {
-  if (xf || !store.xfade || store.repeat === 'one' || sleep.mode === 'end' || el.paused) return;
+  if (xf || !store.xfade || store.repeat === 'one' || sleep.mode === 'end' || el.paused || (ab.el === el && ab.b != null)) return;
   const d = el.duration;
   if (!isFinite(d) || d < 20) return;
   // fade where the music really ends, not at the end of the silence after it
@@ -3097,6 +3871,38 @@ function advance(auto) {   // which song is next; moves the position
   return null;
 }
 const loopOn = () => store.repeat === 'one' && sleep.mode !== 'end';
+// a song or station Edge can't play: converted by the helper (a file once, into Player\vtracks; a station as it plays)
+const rescued = new Set(), convStations = new Set();
+async function songRescue(el) {
+  const t = current, src = el.getAttribute('src') || '';
+  if (!t || !t.guest || !HELPER || rescued.has(t.pl + '|' + t.key)) return false;
+  rescued.add(t.pl + '|' + t.key);
+  if (t.live) {
+    if (t.guest !== 'radio' || convStations.has(t.url) || src.startsWith('/_live/')) return false;
+    convStations.add(t.url); refreshGuests();
+    if (current && current.url === t.url) load(current, true);
+    return true;
+  }
+  const m = /^\/_open\/([0-9a-f]+)\//.exec(src);
+  if (!m && !src.startsWith('blob:')) return false;
+  toast(`Converting “${t.title}” so it can play…`);
+  let r;
+  try {
+    if (m) r = await api('aconv', { id: 'open:' + m[1] });
+    else {
+      const b = await (await fetch(src)).blob();
+      r = await (await fetch(`/api/aconvup?name=${encodeURIComponent(t.title)}`, { method: 'POST', headers: { 'x-music-player': '1' }, body: b })).json();
+    }
+  } catch (e) { r = { ok: false, message: 'the helper isn’t responding' }; }
+  if (!r.ok) { toast(`Couldn’t convert “${t.title}”: ${r.message}`); return false; }
+  // the converted copy plays from now on (this session)
+  const o = openedItems.find(x => x.key === t.key);
+  if (o) { o.src = r.url; if (!o.dur && r.dur) o.dur = r.dur; }
+  if (t.path) pathSrc.set(t.path, r.url);
+  for (const x of tracks) if (x.key === t.key) { x.src = r.url; if (!x.dur && r.dur) x.dur = r.dur; }
+  if (current && current.key === t.key) load(current, true);
+  return true;
+}
 function load(t, autoplay) {
   endXfade();
   const d = decks[A];
@@ -3176,7 +3982,7 @@ function cutsOf(t) {
   const ed = (t && store.edits[t.key]) || {}, c = (t && store.trim && store.cuts[t.key]) || [0, 0];
   return { start: ed.start != null ? ed.start : c[0], end: ed.end != null ? ed.end : c[1] };
 }
-const srcAt = t => { const s = cutsOf(t).start; return s > 0 ? `${t.src}#t=${s}` : t.src; };
+const srcAt = t => { const s = podResume(t) || cutsOf(t).start; return s > 0 ? `${t.src}#t=${s}` : t.src; };
 function findCuts(buf) {
   // loudness every 50 ms; quiet means 40 dB under the loudest part (and never louder than -55 dB)
   const sr = buf.sampleRate, win = Math.max(1, Math.round(sr * .05)), n = Math.floor(buf.length / win), chans = [];
@@ -3203,7 +4009,7 @@ function findCuts(buf) {
 let decoder = null, scanTimer = 0, cutsUnsaved = 0;
 const checking = new Set();
 async function checkSong(t) {
-  if (!GRAPH || !t || !store.trim || store.cuts[t.key] || checking.has(t.key)) return;
+  if (!GRAPH || !t || t.guest || !store.trim || store.cuts[t.key] || checking.has(t.key)) return;
   checking.add(t.key);
   try {
     let r;
@@ -3225,16 +4031,16 @@ function scanStep() {
   if (scanTimer === -1) return;   // already checking one (turning Skip silence off and on doesn't start a second scan)
   scanTimer = 0;
   if (!GRAPH || !store.trim || helperUp === false) { scanTimer = setTimeout(scanStep, 15000); return; }
-  const t = tracks.find(x => !store.cuts[x.key] && !checking.has(x.key));
+  const t = tracks.find(x => !x.guest && !store.cuts[x.key] && !checking.has(x.key));
   if (!t) { if (cutsUnsaved) { cutsUnsaved = 0; save(); } trimNote(); return; }
   scanTimer = -1;
   checkSong(t).finally(() => { trimNote(); scanTimer = setTimeout(scanStep, document.hidden ? 3000 : 1200); });
 }
 function trimNote() {
   if (!$('sound').open) return;
-  const done = tracks.filter(t => store.cuts[t.key]).length, trimmed = tracks.filter(t => { const c = store.cuts[t.key]; return c && (c[0] || c[1]); }).length;
+  const lib = libTracks(), done = lib.filter(t => store.cuts[t.key]).length, trimmed = lib.filter(t => { const c = store.cuts[t.key]; return c && (c[0] || c[1]); }).length;
   $('trimNote').textContent = 'Skips the quiet seconds at the start and end of songs, so crossfades land on the music. '
-    + (!GRAPH ? '' : done < tracks.length ? `Checked ${done} of ${tracks.length} songs so far.` : `All ${tracks.length} songs checked: ${trimmed} had silence to skip.`);
+    + (!GRAPH ? '' : done < lib.length ? `Checked ${done} of ${lib.length} songs so far.` : `All ${lib.length} songs checked: ${trimmed} had silence to skip.`);
 }
 // the quiet tail of a song is skipped like the song ended there
 function pastEnd(el) {
@@ -3272,7 +4078,7 @@ function rowHTML(t) {
     + `<span class="al">${esc(t.album)}</span>`
     + `<button class="rb like" data-act="like" aria-pressed="${liked}" aria-label="${liked ? 'Unlike' : 'Like'} ${esc(t.title)}" title="${liked ? 'Unlike' : 'Like'}"><svg class="i"><use href="#i-heart"/></svg></button>`
     + `<button class="rb qn" data-act="next" aria-label="Play ${esc(t.title)} next" title="Play next"><svg class="i"><use href="#i-queue"/></svg></button>`
-    + `<span class="dur">${t.dur ? fmt(t.dur) : ''}</span></div>`;
+    + `<span class="dur">${t.live ? 'Live' : t.dur ? fmt(t.dur) : ''}</span></div>`;
 }
 const amountOfTime = total => total >= 3600 ? `${Math.round(total / 3600)} hours` : `${Math.round(total / 60)} minutes`;
 function renderHeader() {
@@ -3293,8 +4099,8 @@ function renderHeader() {
   }
   $('plName').textContent = look.title.trim() || (pl === '*' ? 'All music' : pl);
   const inPl = scopeTracks();
-  $('statSongs').textContent = plural(inPl.length, 'song', 'songs');
-  $('statTime').textContent = amountOfTime(inPl.reduce((s, t) => s + t.dur, 0));
+  $('statSongs').textContent = pl === GUEST_TABS.radio ? plural(inPl.length, 'station', 'stations') : pl === GUEST_TABS.pod ? plural(inPl.length, 'episode', 'episodes') : plural(inPl.length, 'song', 'songs');
+  $('statTime').textContent = pl === GUEST_TABS.radio ? '' : amountOfTime(inPl.reduce((s, t) => s + t.dur, 0));
   tabs.hidden = playlists.length < 2;
   if (playlists.length > 1) tabs.innerHTML = ['*', ...playlists].map(p => `<button data-pl="${esc(p)}" aria-pressed="${p === pl}">${p === '*' ? 'All music' : esc(p)}</button>`).join('');
 }
@@ -3420,7 +4226,7 @@ function openDetail(type, key) { ui.detail = { type, key }; renderView(); listEl
 /* stats */
 function statsData(days) {
   const since = days ? Date.now() / 1000 - days * 86400 : 0;
-  const byKey = new Map(tracks.map(t => [t.key, t]));
+  const byKey = new Map(libTracks().map(t => [t.key, t]));
   const songs = new Map(), artists = new Map(), hours = new Array(24).fill(0);
   let total = 0, plays = 0;
   for (const [k, ts, s] of store.hist) {
@@ -3498,7 +4304,7 @@ function buildMixes() {
   const stamp = [store.hist.length, Object.keys(store.likes).length, tracks.length, pl, new Date().toDateString()].join('|');
   if (mixCache && mixCache.stamp === stamp) return mixCache.mixes;
   const now = Date.now() / 1000, DAY = 86400, pool = scopeTracks();
-  const byKey = new Map(tracks.map(t => [t.key, t])), info = new Map(), art30 = new Map(), artAll = new Map();
+  const byKey = new Map(libTracks().map(t => [t.key, t])), info = new Map(), art30 = new Map(), artAll = new Map();
   for (const [k, ts, s] of store.hist) {
     if (s < 1) continue;
     const t = byKey.get(k);
@@ -3575,7 +4381,7 @@ function periodOf(p) {
   return [0, 'All time'];
 }
 function wrapData(since) {
-  const byKey = new Map(tracks.map(t => [t.key, t]));
+  const byKey = new Map(libTracks().map(t => [t.key, t]));
   const songs = new Map(), artists = new Map(), hours = new Array(24).fill(0), days = new Map(), dates = new Map(), dayPlays = new Map();
   let total = 0, plays = 0;
   for (const [k, ts, s] of store.hist) {
@@ -3593,7 +4399,7 @@ function wrapData(since) {
   }
   const topSongs = [...songs.values()].filter(x => x.plays).sort((a, b) => b.plays - a.plays || b.sec - a.sec).slice(0, 25);
   const topArtists = [...artists.values()].sort((a, b) => b.sec - a.sec).slice(0, 5);
-  for (const a of topArtists) a.cover = coverFor(tracks.filter(t => t.akeys.includes(a.key)), a.key);
+  for (const a of topArtists) a.cover = coverFor(libTracks().filter(t => t.akeys.includes(a.key)), a.key);
   // the longest run of days in a row with at least five minutes of music
   let streak = 0, run = 0, prevDay = null;
   for (const d of [...days.keys()].filter(d => days.get(d) >= 300).sort((a, b) => a - b)) { run = prevDay != null && d === prevDay + 1 ? run + 1 : 1; prevDay = d; streak = Math.max(streak, run); }
@@ -3730,12 +4536,57 @@ $('addQual').addEventListener('change', () => { vstore.dlq = $('addQual').value 
 // (so the play bar and captions get a little crisper too). It makes edges crisper; it can't bring back detail
 // the file doesn't have. That only comes from a sharper file.
 const SHARP = [0, .14, .26, .42], SHARP_NAMES = ['Off', 'Light', 'Medium', 'Strong'];
-function vScale() {
-  const r = vid.getBoundingClientRect(), dpr = devicePixelRatio || 1;
-  if (!vid.videoWidth || !vid.videoHeight || !r.width || !r.height) return null;
-  const s = Math.min(r.width / vid.videoWidth, r.height / vid.videoHeight) * dpr;
-  return { s, w: Math.round(vid.videoWidth * s), h: Math.round(vid.videoHeight * s) };
+// how big the shown part of the picture is on the screen, in screen pixels, and how much it's stretched
+function vScale() { return vBox; }
+// The picture's view (for this session): aspect ratio, crop, zoom and rotation. The video sits in a frame of its
+// own (vStage) and is sized and turned there, so its controls never turn with it. Crop shows only the middle of
+// the picture in that shape (for black bars that are part of the video).
+const VRATIO = { '16:9': 16 / 9, '4:3': 4 / 3, '21:9': 21 / 9, '1:1': 1 };
+const VVIEW = {
+  aspect: { name: 'Aspect ratio', key: 'A', opts: [['auto', 'Original'], ['16:9', '16:9'], ['4:3', '4:3'], ['21:9', '21:9'], ['fill', 'Fill the window']] },
+  crop: { name: 'Crop', key: 'C', opts: [['none', 'None'], ['16:9', '16:9'], ['4:3', '4:3'], ['21:9', '21:9'], ['1:1', 'Square']] },
+  zoom: { name: 'Zoom', key: 'Z', opts: [[1, '1×'], [1.25, '1.25×'], [1.5, '1.5×'], [2, '2×']] },
+  rot: { name: 'Rotate', key: 'R', opts: [[0, '0°'], [90, '90°'], [180, '180°'], [270, '270°']] },
+};
+const vview = { aspect: 'auto', crop: 'none', zoom: 1, rot: 0 };
+const vViewBox = CSS.supports && CSS.supports('object-view-box', 'inset(0% 0% 0% 0%)');
+let vBox = null;
+function applyVideoView() {
+  const st = $('vStage'), SW = st.clientWidth, SH = st.clientHeight, vw = vid.videoWidth, vh = vid.videoHeight, dpr = devicePixelRatio || 1;
+  if (!SW || !SH || !vw || !vh) { vid.removeAttribute('style'); vBox = null; return; }
+  const n = vw / vh, c = VRATIO[vview.crop] || 0;
+  let rw = vw, rh = vh;   // the part of the picture that shows
+  if (c) { if (c > n) rh = vw / c; else rw = vh * c; }
+  const odd = vview.rot % 180 !== 0, AW = odd ? SH : SW, AH = odd ? SW : SH;
+  const asp = vview.aspect === 'fill' ? AW / AH : VRATIO[vview.aspect] || rw / rh;
+  let bw = AW, bh = AW / asp; if (bh > AH) { bh = AH; bw = AH * asp; }
+  bw *= vview.zoom; bh *= vview.zoom;
+  const ix = ((vw - rw) / 2 / vw * 100).toFixed(3), iy = ((vh - rh) / 2 / vh * 100).toFixed(3);
+  vid.style.width = bw + 'px'; vid.style.height = bh + 'px';
+  vid.style.transform = `translate(-50%, -50%) rotate(${vview.rot}deg)`;
+  vid.style.objectFit = c && !vViewBox ? 'cover' : 'fill';
+  vid.style.setProperty('object-view-box', c && vViewBox ? `inset(${iy}% ${ix}% ${iy}% ${ix}%)` : 'none');
+  const sx = bw / rw * dpr;
+  vBox = { s: sx, w: Math.round(rw * sx), h: Math.round(bh * dpr) };
 }
+function setVView(k, v, say) {
+  vview[k] = v; applyVideoView(); applyVideoPicture(); renderVView();
+  if (say) vOsdText(`${VVIEW[k].name}: ${VVIEW[k].opts.find(o => o[0] === v)[1]}`);
+}
+function cycleVView(k) { const o = VVIEW[k].opts, i = o.findIndex(x => x[0] === vview[k]); setVView(k, o[(i + 1) % o.length][0], true); }
+function renderVView() {
+  $('vView').innerHTML = Object.entries(VVIEW).map(([k, d]) => `<h4 id="vv-${k}">${d.name} <small>(${d.key})</small></h4>
+    <div class="seg" role="radiogroup" aria-labelledby="vv-${k}">${d.opts.map(([v, l]) => `<button type="button" role="radio" data-vk="${k}" data-vv="${v}" aria-checked="${vview[k] === v}">${l}</button>`).join('')}</div>`).join('')
+    + (vview.crop !== 'none' ? '<p class="lk-note">Crop shows only the middle of the picture in that shape, for black bars that are part of the video.</p>' : '')
+    + '<button type="button" class="pill" data-vreset>Reset the picture</button>';
+}
+$('vView').addEventListener('click', e => {
+  const b = e.target.closest('[data-vk]');
+  if (b) { const k = b.dataset.vk; setVView(k, typeof vview[k] === 'number' ? +b.dataset.vv : b.dataset.vv); return; }
+  if (e.target.closest('[data-vreset]')) { Object.assign(vview, { aspect: 'auto', crop: 'none', zoom: 1, rot: 0 }); applyVideoView(); applyVideoPicture(); renderVView(); }
+});
+new ResizeObserver(() => { if (vOpen()) { applyVideoView(); applyVideoPicture(); vSubLayout(); } }).observe($('vStage'));
+vid.addEventListener('loadedmetadata', applyVideoView);
 function applyVideoPicture() {
   const lvl = Math.max(0, Math.min(3, vstore.sharp | 0)), a = SHARP[lvl], sc = vScale();
   setRange($('vSharp'), lvl); $('vSharpOut').textContent = SHARP_NAMES[lvl];
@@ -3765,7 +4616,7 @@ function videoTitle(v) {
 }
 const sizeText = b => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`;
 // under a recording the date is already in the title, so show its size instead
-const videoNote = (v, withFolder) => [withFolder ? folderName(v.folder) : '', REC_NAME.test(v.title) ? sizeText(v.size) : dayText(new Date(v.added * 1000))].filter(Boolean).join(', ');
+const videoNote = (v, withFolder) => [withFolder ? folderName(v.folder) : '', REC_NAME.test(v.title) ? sizeText(v.size) : v.added ? dayText(new Date(v.added * 1000)) : ''].filter(Boolean).join(', ');
 const folderName = f => f || 'Videos';
 function loadVideos(force) {
   if (videosLoading) return videosLoading;
@@ -3779,7 +4630,7 @@ function loadVideos(force) {
 function vcardHTML(v, k) {
   const p = vProgress(v), done = p >= .95;
   return `<button class="vcard" data-vid="${k}"><span class="vthumb">${v.thumb ? `<img src="${esc(v.thumb)}" alt="" loading="lazy" decoding="async">` : ''}`
-    + (v.needs ? '<span class="vbadge">Needs converting</span>' : done ? '<span class="vbadge done">Watched</span>' : '')
+    + (v.needs ? '<span class="vbadge done">Converts as it plays</span>' : done ? '<span class="vbadge done">Watched</span>' : '')
     + (v.dur ? `<span class="vdur">${fmt(v.dur)}</span>` : '')
     + (p > .02 && !done ? `<span class="vprog" aria-hidden="true"><i style="width:${(p * 100).toFixed(1)}%"></i></span>` : '')
     + `</span><span class="cn">${esc(videoTitle(v))}</span><span class="cm">${esc(videoNote(v, store.vsort !== 'folder' || !!query))}</span></button>`;
@@ -3830,19 +4681,24 @@ function renderVideos() {
 function openVideo(k, list) {
   const v = videos && videos[k];
   if (!v) return;
-  if (v.needs) { askConvert(v); return; }
   if (current && !act().paused) { endXfade(); act().pause(); }   // the music stops while a video plays
   saveVideoPos();
   vctx = { k, list };
-  vid.innerHTML = v.subs.map(s => `<track kind="subtitles" src="${esc(s.url)}" srclang="${esc((s.lang || 'en').split(/[-_.]/)[0])}" label="${esc(s.label)}">`).join('');
-  vid.src = v.url;
+  vid.innerHTML = '';
+  if (ab.el === vid) abClear(true);
+  vMenuClose();
+  if (!(v.needs && liveStart(v))) { liveStop(); vid.src = v.url; }
+  vid.defaultPlaybackRate = vid.playbackRate = vSpeed;
+  vTracksOpen();
   vid.volume = vstore.vol; vid.muted = vstore.muted;
   ensureVideoAudio(); applyVideoSound(true);   // each folder has its own boost
   const p = vstore.pos[v.id], at = p && p[0] > 5 && vProgress(v) < .95 ? p[0] : 0;
   // only for this video: if another one is picked before this loads, it doesn't jump to this spot
-  if (at) { const src = vid.src; vid.addEventListener('loadedmetadata', () => { if (vid.src === src) vid.currentTime = at; }, { once: true }); }
+  if (at && live) live.from = at;   // the live conversion starts there
+  else if (at) { const src = vid.src; vid.addEventListener('loadedmetadata', () => { if (vid.src === src) vid.currentTime = at; }, { once: true }); }
   $('vTitle').textContent = videoTitle(v);
-  $('vSub').textContent = [videoNote(v, true), v.h ? `${v.h}p` : '', at ? `continuing from ${fmt(at)}` : ''].filter(Boolean).join(', ');
+  $('vSub').textContent = [videoNote(v, true), v.h ? `${v.h}p` : '', at ? `continuing from ${fmt(at)}` : '', live ? 'converted as it plays' : ''].filter(Boolean).join(', ');
+  liveNote(v);
   const idx = list.indexOf(k);
   $('vPrev').disabled = idx <= 0; $('vNext').disabled = idx < 0 || idx >= list.length - 1;
   document.title = `${videoTitle(v)} – Videos`;
@@ -3859,17 +4715,156 @@ function openVideo(k, list) {
 const openedVideos = [];
 async function playOpened(o) {
   if (!o || !o.url) return;
+  const ov = videos && videos.find(v => v.id === o.id);
+  if (ov && o.needs !== undefined) { ov.needs = o.needs; if (o.dur) ov.dur = o.dur; }
+  if (o.kind === 'audio') {
+    if (!openedItems.some(x => x.key === o.id)) { const [artist, title] = splitArtist(fileTitle(o.name)); openedItems.push({ key: o.id, src: o.url, title, artist: artist || 'Opened file', dur: 0 }); }
+    refreshGuests(GUEST_TABS.open); playGuests(GUEST_TABS.open, [o.id]); measureOpened();
+    return;
+  }
   await loadVideos();
   let k = videos.findIndex(v => v.id === o.id);
   if (k < 0) {
-    const v = { id: o.id, url: o.url, title: String(o.name || 'Video').replace(/\.[^.]+$/, ''), file: o.name, folder: 'Opened files', subs: [], size: o.size || 0, added: o.added || 0, dur: 0, h: 0, thumb: '', opened: true };
+    const v = { id: o.id, url: o.url, title: String(o.name || 'Video').replace(/\.[^.]+$/, ''), file: o.name, folder: 'Opened files', subs: [], size: o.size || 0, added: o.added || 0, dur: o.dur || 0, h: 0, thumb: '', opened: true, needs: o.needs || null };
     openedVideos.push(v); videos.push(v); k = videos.length - 1;
   }
   openVideo(k, [k]);
   vid.addEventListener('error', () => {
-    if (vctx && vctx.k === k && vid.error) toast('Loudbox can’t play this video’s format. Move it into your Videos folder, and the Videos tab can convert it.');
+    if (vctx && vctx.k === k && vid.error && !live) toast('This video wouldn’t play, even converted as it plays. The file may be damaged.');
   }, { once: true });
 }
+/* ---- any format, as it plays ----
+   A video Edge can't open (MKV with AC-3 sound, AVI, WMV, HEVC on PCs without its decoder, an HLS stream…)
+   plays anyway: the helper repackages or converts it while it plays (/_live/ in server.js), and the pieces
+   go to Edge through Media Source. Seeking somewhere not loaded yet starts the helper again from there.
+   Only about a minute and a half is converted ahead, so pausing doesn't keep the computer busy. */
+let live = null;
+const LIVE_AHEAD = 90, LIVE_BEHIND = 40;
+const sbIdle = sb => sb && sb.updating ? new Promise(r => sb.addEventListener('updateend', r, { once: true })) : Promise.resolve();
+const liveSleep = ms => new Promise(r => setTimeout(r, ms));
+function liveStop() {
+  if (!live) return;
+  const L = live; live = null; L.gen++;
+  if (L.ctl) L.ctl.abort();
+  setTimeout(() => URL.revokeObjectURL(L.url), 0);
+  $('vLiveConv').hidden = true;
+}
+// starts playing `v` live (false: not possible here, so the caller plays it the usual way)
+function liveStart(v, force) {
+  if (!netTok || !window.MediaSource || /^file:/.test(v.id)) return false;
+  liveStop();
+  const ms = new MediaSource();
+  const L = live = { v, ms, sb: null, mime: '', gen: 0, from: 0, force: !!force, ctl: null, url: URL.createObjectURL(ms), retries: 0 };
+  vid.src = L.url;
+  ms.addEventListener('sourceopen', () => {
+    if (live !== L) return;
+    if (v.dur) { try { ms.duration = v.dur; } catch (e) {} }
+    if (L.from) vid.currentTime = L.from;
+    liveFeed(L, L.from);
+  }, { once: true });
+  return true;
+}
+function liveNote(v) {
+  // a copy at full quality can be made of videos in the Videos folders (not of opened ones)
+  $('vLiveConv').hidden = !(live && v && v.needs && !v.opened);
+}
+$('vLiveConv').addEventListener('click', () => { const v = vctx && videos[vctx.k]; if (v) { vid.pause(); askConvert(v); } });
+const liveQuery = (v, t) => `/_live/${netTok}?${v.id.startsWith('url:') ? 'u=' + encodeURIComponent(v.id.slice(4)) : 'id=' + encodeURIComponent(v.id)}&t=${t.toFixed(3)}`;
+function liveAhead(t) {
+  const b = vid.buffered;
+  for (let i = 0; i < b.length; i++) if (t >= b.start(i) - .3 && t <= b.end(i)) return b.end(i) - t;
+  return 0;
+}
+async function liveFeed(L, t) {
+  const gen = ++L.gen;
+  if (L.ctl) L.ctl.abort();
+  const ctl = L.ctl = new AbortController();
+  L.from = t;
+  const stale = () => gen !== L.gen || live !== L;
+  let r;
+  try {
+    r = await fetch(liveQuery(L.v, t) + (L.force ? '&force=1' : ''), { signal: ctl.signal });
+    if (r.status === 404 && !stale() && (await netReady(true))) r = await fetch(liveQuery(L.v, t) + (L.force ? '&force=1' : ''), { signal: ctl.signal });
+  } catch (e) { if (!stale()) liveFail(L); return; }
+  if (stale()) { ctl.abort(); return; }
+  if (!r.ok) { liveFail(L); return; }
+  const mime = `video/mp4; codecs="${r.headers.get('x-codecs')}"`;
+  try {
+    if (!MediaSource.isTypeSupported(mime)) {
+      ctl.abort();
+      if (r.headers.get('x-copy') === '1' && !L.force) { L.force = true; liveFeed(L, t); } else liveFail(L);
+      return;
+    }
+    await sbIdle(L.sb);
+    if (!L.sb) { L.sb = L.ms.addSourceBuffer(mime); L.sb.mode = 'segments'; }
+    else {
+      if (L.ms.readyState === 'open') L.sb.abort();   // drop the half-read piece of the earlier stream (after the end, there is none)
+      if (mime !== L.mime && L.sb.changeType) L.sb.changeType(mime);
+      const b = L.sb.buffered;   // keep what's loaded near here, drop the rest
+      if (b.length) { L.sb.remove(0, Infinity); await sbIdle(L.sb); }
+    }
+    L.mime = mime;
+    L.sb.timestampOffset = +r.headers.get('x-start') || 0;   // each piece starts at 0: this places it
+  } catch (e) { ctl.abort(); if (!stale()) liveFail(L); return; }
+  const rd = r.body.getReader();
+  for (;;) {
+    while (!stale() && liveAhead(vid.currentTime) > LIVE_AHEAD) await liveSleep(800);
+    let part;
+    try { part = await rd.read(); } catch (e) { return; }
+    if (stale()) { ctl.abort(); return; }
+    if (part.done) break;
+    try { await liveAppend(L, part.value, stale); } catch (e) { ctl.abort(); if (!stale()) liveFail(L); return; }
+    if (stale()) { ctl.abort(); return; }
+  }
+  // the end: finish the stream, or carry on if the conversion stopped early
+  const end = vid.buffered.length ? vid.buffered.end(vid.buffered.length - 1) : 0;
+  if (L.v.dur && end < L.v.dur - 3 && L.retries++ < 3) { liveFeed(L, end); return; }
+  try { await sbIdle(L.sb); if (L.ms.readyState === 'open') L.ms.endOfStream(); } catch (e) {}
+}
+async function liveAppend(L, data, stale) {
+  for (let n = 0; ; n++) {
+    await sbIdle(L.sb);
+    if (stale()) return;
+    try { L.sb.appendBuffer(data); await sbIdle(L.sb); break; }
+    catch (e) {
+      if (e.name !== 'QuotaExceededError' || n > 30) throw e;
+      const cut = vid.currentTime - 5;   // full: make room behind where it's playing, or wait for it to play on
+      if (cut > 1) { L.sb.remove(0, cut); await sbIdle(L.sb); }
+      await liveSleep(1000);
+    }
+  }
+  const b = L.sb.buffered, behind = vid.currentTime - LIVE_BEHIND;
+  if (b.length && b.start(0) < behind - 30) { L.sb.remove(0, behind); await sbIdle(L.sb); }
+}
+function liveFail(L) {
+  if (live !== L) return;
+  if (!L.force) { const t = vid.currentTime || L.from; liveStart(L.v, true); live.from = t; return; }   // copying the picture failed: start again, converting it
+  liveStop();
+  toast('This video wouldn’t play, even converted as it plays. The file may be damaged, or ffmpeg can’t read it.');
+}
+// seeking somewhere that isn't loaded (and isn't about to be) starts the conversion again from there
+let liveSeekT = 0;
+vid.addEventListener('seeking', () => {
+  const L = live;
+  if (!L || !L.sb) return;
+  const t = vid.currentTime, b = vid.buffered;
+  const loadedEnd = b.length ? b.end(b.length - 1) : L.from;
+  if (liveAhead(t) > .5 || (t >= L.from - .5 && t <= Math.max(loadedEnd, L.from) + 8)) return;
+  clearTimeout(liveSeekT);
+  liveSeekT = setTimeout(() => { if (live === L) { L.retries = 0; liveFeed(L, Math.max(0, vid.currentTime)); } }, 200);   // arrow keys held down: once
+});
+// a video Edge said it could open but then couldn't: try it live (first copying the picture, then converting it)
+vid.addEventListener('error', () => {
+  if (!vOpen() || !vctx || !vid.error || !HELPER) return;
+  const v = videos && videos[vctx.k];
+  if (!v || /^file:/.test(v.id)) return;
+  const t = vid.currentTime || 0;
+  if (live) { if (!live.force) { liveStart(v, true); live.from = t; } return; }
+  if (v.liveTried) return;
+  v.liveTried = true; v.needs = v.needs || 'live';
+  if (liveStart(v)) { live.from = t; liveNote(v); vid.play().catch(() => {}); }
+}, true);
+
 function saveVideoPos(force) {
   if (!vctx || !vid.getAttribute('src')) return;
   const v = videos[vctx.k], d = vid.duration || v.dur || 0, t = vid.currentTime || 0;
@@ -3886,8 +4881,11 @@ function closeVideo() {
   if (!vOpen()) return;
   saveVideoPos();
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  vid.pause(); vid.removeAttribute('src'); vid.innerHTML = ''; vid.load();
-  toggleVSound(false); $('vOsd').classList.remove('on');
+  if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+  if (ab.el === vid) abClear(true);
+  liveStop(); vid.pause(); vid.removeAttribute('src'); vid.innerHTML = ''; vid.load();
+  vTracksClose();
+  toggleVSound(false); vMenuClose(); $('vOsd').classList.remove('on');
   $('vplayer').hidden = true;
   setTimeout(kickAlive, 0);   // the living background comes back
   const back = vctx && vctx.k; vctx = null;
@@ -3906,11 +4904,12 @@ function ensureVideoAudio() {
   if (!actx) return false;
   try {
     const c = actx, g = (v = 1) => { const n = c.createGain(); n.gain.value = v; return n; };
-    const src = c.createMediaElementSource(vid);
+    const src = c.createMediaElementSource(vid), vIn = g(), aIn = g(0);
+    const aSrc = c.createMediaElementSource(vAud);   // another sound track, or the sound moved in time (see vAudApply)
     // up-mix everything to 5.1 the standard way: mono goes to the center, stereo stays left/right
     const up = g(); up.channelCount = 6; up.channelCountMode = 'explicit'; up.channelInterpretation = 'speakers';
     const split = c.createChannelSplitter(6);
-    src.connect(up); up.connect(split);
+    src.connect(vIn); vIn.connect(up); aSrc.connect(aIn); aIn.connect(up); up.connect(split);
     const lo = g(), ro = g(), center = g(.707), lfe = g(.5), sl = g(.707), sr = g(.707);
     split.connect(lo, 0); split.connect(ro, 1);
     split.connect(center, 2); center.connect(lo); center.connect(ro);
@@ -3930,8 +4929,10 @@ function ensureVideoAudio() {
     even.threshold.value = 0; even.ratio.value = 1; even.knee.value = 0; even.attack.value = .01; even.release.value = .4;
     lim.threshold.value = -1; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .2;
     const clip = makeClipper();
-    merge.connect(boost); boost.connect(even); even.connect(hp.input); hp.output.connect(lim); lim.connect(clip.input); clip.output.connect(c.destination);
-    vg = { center, lfe, sl, sr, speech, sideG, boost, even, hp, lim };
+    merge.connect(boost); boost.connect(even); even.connect(hp.input); hp.output.connect(lim); lim.connect(clip.input);
+    const out = makeOut(c); clip.output.connect(out.input); out.output.connect(c.destination);
+    vg = { center, lfe, sl, sr, speech, sideG, boost, even, hp, lim, vIn, aIn };
+    vAudGains();
     applyHp(true); applyVideoSound(true);
     return true;
   } catch (e) { console.warn('Video sound chain unavailable', e); return false; }
@@ -3973,6 +4974,52 @@ function vVolStep(dir) {
   vOsd();
 }
 let vOsdTimer = 0;
+function setMSpeed(x) {
+  mSpeed = Math.max(.25, Math.min(4, x));
+  for (const d of decks) d.el.defaultPlaybackRate = d.el.playbackRate = mSpeed;
+  setRange($('speedR'), SPEEDS.indexOf(mSpeed) < 0 ? 6 : SPEEDS.indexOf(mSpeed)); $('speedOut').textContent = mSpeed === 1 ? 'Normal' : speedLabel(mSpeed);
+  mFxShow();
+}
+// the loop: B once marks its start, again its end (then it repeats), again stops it
+function abSay(msg) { if (ab.el === vid) vOsdText(msg); else toast(msg); }
+function abClear(quiet) {
+  const had = ab.a != null; clearInterval(ab.timer); ab.timer = 0;
+  ab.el = null; ab.a = ab.b = null; abShow();
+  if (had && !quiet) toast('Loop off');
+}
+function abCycle(el) {
+  if (ab.el && ab.el !== el) abClear(true);
+  const t = el.currentTime;
+  if (ab.a == null) { ab.el = el; ab.a = t; abSay(`Loop starts at ${fmt(t)}. Press B at its end.`); }
+  else if (ab.b == null) {
+    if (t < ab.a + .3) { abSay('The end of the loop has to come after its start.'); return; }
+    ab.b = t; abSay(`Looping ${fmt(ab.a)}–${fmt(ab.b)}. Press B to stop.`);
+    ab.timer = setInterval(() => {
+      if (!ab.el || ab.b == null) return;
+      if (ab.el !== vid && ab.el !== act()) { abClear(true); return; }   // the song changed
+      if (ab.el.currentTime >= ab.b || ab.el.ended) { if (ab.el !== vid) endXfade(); ab.el.currentTime = ab.a; if (ab.el.paused && ab.el.ended) ab.el.play().catch(() => {}); }
+    }, 25);
+  } else { const v = ab.el === vid; abClear(true); abSay('Loop off'); if (v) vMarks(); }
+  abShow();
+}
+function abShow() { mFxShow(); if (typeof vMarks === 'function') { vMarks(); const on = ab.el === vid && ab.a != null; $('vAbBtn').setAttribute('aria-pressed', on); $('vAbBtn').textContent = on && ab.b == null ? 'A…' : 'A-B'; } }
+// the speed and the loop, shown between the song's times; click one to switch it off
+function mFxShow() {
+  const p = [];
+  if (mSpeed !== 1) p.push(`<button type="button" data-mfx="speed" title="Playing at ${speedLabel(mSpeed)}. Click for normal speed.">${speedLabel(mSpeed)}</button>`);
+  if (ab.el && ab.el !== vid && ab.a != null) p.push(`<button type="button" data-mfx="loop" title="A-B loop. Click to stop it.">${ab.b == null ? `A ${fmt(ab.a)} …` : `${fmt(ab.a)}–${fmt(ab.b)}`} ✕</button>`);
+  $('mFx').innerHTML = p.join('');
+}
+$('mFx').addEventListener('click', e => {
+  const b = e.target.closest('[data-mfx]'); if (!b) return;
+  if (b.dataset.mfx === 'speed') { setMSpeed(1); toast('Normal speed'); } else abClear();
+});
+$('speedR').addEventListener('input', e => setMSpeed(SPEEDS[+e.target.value] || 1));
+setMSpeed(1);
+function mJump(sec) {
+  if (!current) return;
+  const el = act(); endXfade(); el.currentTime = Math.max(0, Math.min((el.duration || 0) - .25, el.currentTime + sec));
+}
 function vOsd() {
   const total = vid.muted ? 0 : Math.round(vid.volume * vBoostPct()), el = $('vOsd');
   el.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${total ? 'vol' : 'mute'}"/></svg>`
@@ -3985,7 +5032,7 @@ function toggleVSound(open) {
   const p = $('vSound'), b = $('vSoundBtn');
   if (open == null) open = p.hidden;
   p.hidden = !open; b.setAttribute('aria-expanded', open);
-  if (open) { applyVideoSound(); applyVideoPicture(); $('vBoost').focus(); vWake(); }
+  if (open) { vMenuClose(); applyVideoSound(); applyVideoPicture(); renderVView(); renderSubStyle(); $('vBoost').focus(); vWake(); }
 }
 function vFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -3994,7 +5041,7 @@ function vFullscreen() {
 let vWakeTimer = 0;
 function vWake() {
   const p = $('vplayer'); p.classList.add('awake'); clearTimeout(vWakeTimer);
-  vWakeTimer = setTimeout(() => { if ($('vSound').hidden) p.classList.remove('awake'); }, 2500);
+  vWakeTimer = setTimeout(() => { if ($('vSound').hidden && $('vMenu').hidden && !p.querySelector('.vctl:hover')) p.classList.remove('awake'); }, 2500);
 }
 $('vSoundBtn').addEventListener('click', () => toggleVSound());
 $('vFsBtn').addEventListener('click', vFullscreen);
@@ -4003,7 +5050,7 @@ $('vplayer').addEventListener('pointermove', vWake);
 document.addEventListener('fullscreenchange', () => {
   const on = document.fullscreenElement === $('vplayer');
   $('vplayer').classList.toggle('fs', on);
-  if (vOpen()) requestAnimationFrame(applyVideoPicture);   // the picture's size on screen changed
+  if (vOpen()) requestAnimationFrame(() => { applyVideoView(); applyVideoPicture(); });   // the picture's size on screen changed
   $('vFsBtn').setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen'); $('vFsBtn').title = on ? 'Leave full screen (F)' : 'Full screen (F)';
   vWake();
 });
@@ -4030,27 +5077,429 @@ vid.addEventListener('play', () => syncVolKeys());
 vid.addEventListener('ended', () => { saveVideoPos(true); const idx = vctx ? vctx.list.indexOf(vctx.k) : -1; if (vctx && idx >= 0 && idx < vctx.list.length - 1) vStep(1); });
 vid.addEventListener('volumechange', () => { vstore.vol = vid.volume; vstore.muted = vid.muted; saveV(); });
 vid.addEventListener('play', () => { if (current && !act().paused) { endXfade(); act().pause(); } });
-vid.addEventListener('error', () => { if (vOpen() && vid.getAttribute('src')) toast('This video wouldn’t play. It may have been moved, or its format isn’t supported.'); });
+vid.addEventListener('error', () => { if (vOpen() && vid.getAttribute('src') && !live) toast('This video wouldn’t play. It may have been moved, or its format isn’t supported.'); });
 $('vClose').addEventListener('click', closeVideo);
 $('vPrev').addEventListener('click', () => vStep(-1));
 $('vNext').addEventListener('click', () => vStep(1));
 function videoKey(e) {
-  const onVideo = e.target === vid, tag = e.target.tagName;
+  const tag = e.target.tagName, inMenu = !!e.target.closest('#vMenu');
+  vWake();
   switch (e.key) {
     case 'Escape':
-      if (!$('vSound').hidden) { e.preventDefault(); toggleVSound(false); $('vSoundBtn').focus(); }
+      if (vMenuFor) { e.preventDefault(); const b = vMenuFor; vMenuClose(); b.focus(); }
+      else if (!$('vSound').hidden) { e.preventDefault(); toggleVSound(false); $('vSoundBtn').focus(); }
       else if (!document.fullscreenElement) { e.preventDefault(); closeVideo(); }
       break;
-    case 'ArrowUp': case 'ArrowDown': if (tag === 'INPUT') return; e.preventDefault(); vVolStep(e.key === 'ArrowUp' ? 1 : -1); break;
-    case 's': case 'S': e.preventDefault(); toggleVSound(); break;
-    case ' ': if (onVideo || tag === 'BUTTON') return; e.preventDefault(); vid.paused ? vid.play() : vid.pause(); break;
+    case 'ArrowUp': case 'ArrowDown':
+      if (inMenu) { e.preventDefault(); const bs = [...$('vMenu').querySelectorAll('.vmi > button:first-child')], i = bs.indexOf(document.activeElement); (bs[i + (e.key === 'ArrowDown' ? 1 : -1)] || bs[i] || bs[0]).focus(); return; }
+      if (tag === 'INPUT') return; e.preventDefault(); vVolStep(e.key === 'ArrowUp' ? 1 : -1); break;
+    case 's': case 'S': e.preventDefault(); if (e.shiftKey) vSnap(); else toggleVSound(); break;
+    case ' ': if (tag === 'BUTTON') return; e.preventDefault(); vid.paused ? vid.play() : vid.pause(); break;
     case 'k': case 'K': vid.paused ? vid.play() : vid.pause(); break;
-    case 'ArrowRight': case 'ArrowLeft': if (onVideo || tag === 'INPUT') return; e.preventDefault(); vid.currentTime = Math.max(0, Math.min(vid.duration || 0, vid.currentTime + (e.key === 'ArrowRight' ? 10 : -10))); break;
+    case 'ArrowRight': case 'ArrowLeft': if (tag === 'INPUT') return; e.preventDefault(); vJump((e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 3 : 10)); break;
     case 'f': case 'F': e.preventDefault(); vFullscreen(); break;
     case 'm': case 'M': vid.muted = !vid.muted; vOsd(); break;
-    case 'n': case 'N': vStep(1); break;
-    case 'p': case 'P': vStep(-1); break;
+    case 'n': case 'N': if (e.shiftKey) vChapStep(1); else vStep(1); break;
+    case 'p': case 'P': if (e.shiftKey) vChapStep(-1); else vStep(-1); break;
+    case '[': case ']': setVSpeed(speedStep(vSpeed, e.key === ']' ? 1 : -1)); break;
+    case '\\': setVSpeed(1); break;
+    case 'b': case 'B': if (e.shiftKey) vMarkAdd(); else abCycle(vid); break;
+    case ',': case '.': e.preventDefault(); vFrame(e.key === '.' ? 1 : -1); break;
+    case 'a': case 'A': cycleVView('aspect'); break;
+    case 'c': case 'C': cycleVView('crop'); break;
+    case 'z': case 'Z': cycleVView('zoom'); break;
+    case 'r': case 'R': cycleVView('rot'); break;
+    case 'v': case 'V': vSubCycle(); break;
+    case 't': case 'T': { const a = (vNow() && vNow().auds) || []; if (a.length < 2) vOsdText('This video has one sound track'); else { vAudN = (vAudN + 1) % a.length; vAudApply(true); } break; }
+    case 'g': case 'G': vSyncStep('s', -1); break;
+    case 'h': case 'H': vSyncStep('s', 1); break;
+    case 'j': case 'J': vSyncStep('a', -1); break;
+    case 'l': case 'L': vSyncStep('a', 1); break;
+    case 'i': case 'I': vPip(); break;
   }
+}
+
+// ---- Loudbox's own video controls ----
+let vSpeed = 1, vDrag = false;
+const vNow = () => vctx && videos && videos[vctx.k];
+const fmtMs = t => `${fmt(t)}.${String(Math.floor((t % 1) * 1000)).padStart(3, '0')}`;
+function vOsdText(msg) {
+  const el = $('vOsd'); el.textContent = msg;
+  el.classList.add('on'); clearTimeout(vOsdTimer);
+  vOsdTimer = setTimeout(() => el.classList.remove('on'), 1600);
+}
+// chapters (from the file) and your bookmarks, in time order: what Shift+N and Shift+P jump between
+const vChaps = () => (vNow() && vNow().chap) || [];
+const vBookmarks = () => { const v = vNow(); return (v && vstore.marks && vstore.marks[v.id]) || []; };
+const vChapAt = t => { const c = vChaps(); let r = null; for (const x of c) if (x[0] <= t + .05) r = x; return r; };
+function vSync() {
+  const d = vid.duration || 0, t = vid.currentTime || 0;
+  if (!vDrag) setRange($('vSeek'), d ? Math.round(t / d * 1000) : 0);
+  const ch = vChapAt(t);
+  $('vTime').innerHTML = `${vstore.left && d ? '−' + fmt(d - t) : fmt(t)} / ${fmt(d)}${ch && vChaps().length > 1 ? `<small>${esc(ch[1])}</small>` : ''}`;
+  $('vPlay').querySelector('use').setAttribute('href', vid.paused ? '#i-play' : '#i-pause');
+  $('vPlay').setAttribute('aria-label', vid.paused ? 'Play' : 'Pause');
+  const mute = vid.muted || !vid.volume;
+  $('vMute').querySelector('use').setAttribute('href', mute ? '#i-mute' : '#i-vol');
+  if (document.activeElement !== $('vVol')) setRange($('vVol'), Math.round((vid.muted ? 0 : vid.volume) * 100));
+  $('vSpeedBtn').textContent = speedLabel(vSpeed); $('vSpeedBtn').classList.toggle('on', vSpeed !== 1);
+}
+// the marks on the seek bar: chapter lines, bookmark dots, the A-B loop's stretch
+function vMarks() {
+  const d = vid.duration || (vNow() && vNow().dur) || 0, pc = t => `${(Math.max(0, Math.min(1, t / d)) * 100).toFixed(3)}%`;
+  if (!d) { $('vMarks').innerHTML = ''; return; }
+  let h = vChaps().filter(c => c[0] > .5).map(c => `<i class="ch" style="left:${pc(c[0])}"></i>`).join('');
+  h += vBookmarks().map(t => `<i class="bm" style="left:${pc(t)}"></i>`).join('');
+  if (ab.el === vid && ab.a != null) h += `<i class="ab" style="left:${pc(ab.a)};width:${ab.b == null ? '0' : (Math.max(0, ab.b - ab.a) / d * 100).toFixed(3) + '%'}"></i>`;
+  $('vMarks').innerHTML = h;
+}
+setInterval(() => { if (vOpen()) vSync(); }, 250);
+for (const ev of ['play', 'pause', 'seeked', 'loadedmetadata', 'volumechange', 'ratechange']) vid.addEventListener(ev, () => { vSync(); if (ev === 'loadedmetadata') vMarks(); });
+$('vSeek').addEventListener('input', e => { vDrag = true; const d = vid.duration || 0; if (d) vid.currentTime = +e.target.value / 1000 * d; vSync(); });
+$('vSeek').addEventListener('change', () => { vDrag = false; });
+$('vSeekW').addEventListener('pointermove', e => {
+  const d = vid.duration || 0, r = $('vSeek').getBoundingClientRect(), x = Math.max(0, Math.min(1, (e.clientX - r.left - 8) / (r.width - 16)));
+  if (!d) return;
+  const t = x * d, ch = vChapAt(t), hv = $('vHover');
+  hv.innerHTML = fmt(t) + (ch && vChaps().length > 1 ? `<small>${esc(ch[1])}</small>` : '');
+  hv.style.left = `${e.clientX - $('vSeekW').getBoundingClientRect().left}px`; hv.hidden = false;
+});
+$('vSeekW').addEventListener('pointerleave', () => { $('vHover').hidden = true; });
+$('vPlay').addEventListener('click', () => { vid.paused ? vid.play() : vid.pause(); });
+$('vMute').addEventListener('click', () => { vid.muted = !vid.muted; vOsd(); });
+$('vVol').addEventListener('input', e => { vid.volume = +e.target.value / 100; vid.muted = false; vOsd(); });
+$('vTime').addEventListener('click', () => { vstore.left = !vstore.left; saveV(); vSync(); });
+$('vStage').addEventListener('click', e => { if (e.target === vid || e.target === $('vStage')) { vMenuClose(); vid.paused ? vid.play() : vid.pause(); } });
+function vJump(sec) { const d = vid.duration || 0; vid.currentTime = Math.max(0, Math.min(d ? d - .1 : 0, vid.currentTime + sec)); vOsdText(`${sec > 0 ? '+' : '−'}${Math.abs(sec) >= 60 ? Math.abs(sec) / 60 + ' min' : Math.abs(sec) + ' s'} · ${fmt(vid.currentTime)}`); }
+function setVSpeed(x, say = true) { vSpeed = Math.max(.25, Math.min(4, x)); vid.defaultPlaybackRate = vid.playbackRate = vSpeed; vSync(); if (say) vOsdText(vSpeed === 1 ? 'Normal speed' : `Speed ${speedLabel(vSpeed)}`); }
+// one frame at a time (the video pauses): the file's own frame rate, or 30 a second if it's unknown
+function vFrame(dir) {
+  const v = vNow(), fps = (v && v.fps) || 30;
+  vid.pause(); vid.currentTime = Math.max(0, Math.min((vid.duration || 0) - .001, vid.currentTime + dir / fps));
+  vOsdText(`Frame ${dir > 0 ? 'forward' : 'back'} · ${fmtMs(vid.currentTime)}`);
+}
+// the next or previous chapter or bookmark
+function vChapStep(dir) {
+  const t = vid.currentTime, pts = [...new Set([...vChaps().map(c => c[0]), ...vBookmarks()])].sort((a, b) => a - b);
+  const to = dir > 0 ? pts.find(p => p > t + .5) : [...pts].reverse().find(p => p < t - 2) ?? 0;
+  if (to == null) { vOsdText(pts.length ? 'That was the last one' : 'This video has no chapters or bookmarks. Shift+B adds a bookmark.'); return; }
+  vid.currentTime = to; const ch = vChaps().find(c => Math.abs(c[0] - to) < .01);
+  vOsdText(ch ? ch[1] : `Bookmark · ${fmt(to)}`);
+}
+function vMarkAdd() {
+  const v = vNow(); if (!v) return;
+  const t = Math.round(vid.currentTime * 10) / 10, m = (vstore.marks ||= {})[v.id] ||= [];
+  if (m.some(x => Math.abs(x - t) < 1)) { vOsdText('There’s a bookmark here already'); return; }
+  m.push(t); m.sort((a, b) => a - b); saveV(); vMarks(); vOsdText(`Bookmarked ${fmt(t)}`);
+}
+function vMarkDel(t) { const v = vNow(), m = v && vstore.marks && vstore.marks[v.id]; if (!m) return; m.splice(m.indexOf(t), 1); if (!m.length) delete vstore.marks[v.id]; saveV(); vMarks(); }
+// save the frame on screen, full size, as a PNG in Videos\Snapshots
+async function vSnap() {
+  const v = vNow(); if (!v || !vid.videoWidth) return;
+  const c = document.createElement('canvas'); c.width = vid.videoWidth; c.height = vid.videoHeight;
+  try { c.getContext('2d').drawImage(vid, 0, 0); } catch (e) { vOsdText('This frame couldn’t be saved'); return; }
+  $('vStage').classList.remove('snap'); void $('vStage').offsetWidth; $('vStage').classList.add('snap');
+  vOsdText('Saving the frame…');
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1] || ''); fr.readAsDataURL(blob); });
+  const t = vid.currentTime, stamp = [Math.floor(t / 3600), Math.floor(t / 60) % 60, Math.floor(t % 60)].map((x, i) => i ? String(x).padStart(2, '0') : x).join('-');
+  try { const r = await api('snapshot', { name: `${videoTitle(v)} ${stamp}`, data }); vOsdText(r.ok ? `Saved “${r.name}” in Videos › Snapshots` : r.message || 'That didn’t work'); }
+  catch (e) { vOsdText('The helper isn’t responding, so the picture wasn’t saved'); }
+}
+// picture in picture, where this window offers it
+const vPipOk = !!document.pictureInPictureEnabled;
+$('vPipBtn').hidden = !vPipOk;
+function vPip() {
+  if (!vPipOk) { vOsdText('Picture in picture isn’t available in this window. The mini player (in the main window) stays on top instead.'); return; }
+  if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+  else vid.requestPictureInPicture().catch(() => vOsdText('Picture in picture didn’t start'));
+}
+// the little menus above the control bar: speed, subtitles, chapters and bookmarks
+let vMenuFor = null;
+function vMenuClose() { if (!vMenuFor) return; vMenuFor.setAttribute('aria-expanded', 'false'); vMenuFor = null; $('vMenu').hidden = true; }
+function vMenuOpen(btn, html) {
+  if (vMenuFor === btn) { vMenuClose(); return; }
+  vMenuClose(); if (!$('vSound').hidden) toggleVSound(false);
+  const m = $('vMenu'); m.innerHTML = html; m.hidden = false; vMenuFor = btn; btn.setAttribute('aria-expanded', 'true');
+  const pr = $('vplayer').getBoundingClientRect(), br = btn.getBoundingClientRect();
+  m.style.right = Math.max(14, pr.right - br.right - 40) + 'px'; m.style.bottom = (pr.bottom - $('vCtl').getBoundingClientRect().top + 8) + 'px';
+  const f = m.querySelector('[aria-checked="true"]') || m.querySelector('button'); if (f) f.focus();
+}
+const vmi = (attrs, label, note = '', checked, del) => `<div class="vmi"><button type="button" role="menuitem${checked != null ? 'radio' : ''}" ${attrs}${checked != null ? ` aria-checked="${checked}"` : ''}><span>${esc(label)}</span>${note ? `<small>${note}</small>` : ''}</button>${del || ''}</div>`;
+$('vSpeedBtn').addEventListener('click', e => vMenuOpen(e.currentTarget, '<h4>Speed</h4>' + SPEEDS.map(x => vmi(`data-vspeed="${x}"`, x === 1 ? 'Normal' : speedLabel(x), '', vSpeed === x)).join('')
+  + '<p>The pitch stays the same. <kbd>[</kbd> <kbd>]</kbd> change it, <kbd>\\</kbd> goes back to normal.</p>'));
+$('vCcBtn').addEventListener('click', e => vTrackMenu(e.currentTarget));
+function vChapMenu(btn) {
+  const t = vid.currentTime, cur = vChapAt(t), ch = vChaps(), bm = vBookmarks();
+  let h = '';
+  if (ch.length) h += '<h4>Chapters</h4>' + ch.map(c => vmi(`data-vgo="${c[0]}"`, c[1], fmt(c[0]), c === cur)).join('');
+  h += '<h4>Bookmarks</h4>' + (bm.length ? bm.map(x => vmi(`data-vgo="${x}"`, `Bookmark`, fmt(x), null, `<button type="button" class="vdel" data-vdel="${x}" aria-label="Delete the bookmark at ${fmt(x)}"><svg class="i"><use href="#i-close"/></svg></button>`)).join('') : '<p>None yet.</p>');
+  h += vmi('data-vmark', 'Bookmark this moment', 'Shift+B');
+  vMenuOpen(btn, h);
+}
+$('vChapBtn').addEventListener('click', e => vChapMenu(e.currentTarget));
+$('vMenu').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.vspeed) { setVSpeed(+b.dataset.vspeed); vMenuClose(); }
+  else if (b.dataset.vsub != null) { vSubPick(b.dataset.vsub, true); vMenuClose(); }
+  else if (b.dataset.vsubload != null) { vMenuClose(); $('vSubFile').click(); }
+  else if (b.dataset.vaud != null) { vAudN = +b.dataset.vaud; vAudApply(true); vMenuClose(); }
+  else if (b.dataset.vsync != null) {
+    const row = b.closest('.vsync'), k = row.dataset.k, d = +b.dataset.vsync;
+    if (d) vSyncStep(k, d); else vSyncSet(k, 0, true);
+    row.querySelector('output').textContent = fmtShift(vSyncGet()[k]);
+  }
+  else if (b.dataset.vgo != null) { vid.currentTime = +b.dataset.vgo; vMenuClose(); }
+  else if (b.dataset.vdel != null) { vMarkDel(+b.dataset.vdel); const k = vMenuFor; vMenuClose(); vChapMenu(k); }
+  else if (b.dataset.vmark != null) { vMarkAdd(); vMenuClose(); }
+});
+document.addEventListener('pointerdown', e => { if (vMenuFor && !e.target.closest('#vMenu') && !e.target.closest('[aria-haspopup="menu"]')) vMenuClose(); }, true);
+$('vAbBtn').addEventListener('click', () => abCycle(vid));
+$('vSnapBtn').addEventListener('click', vSnap);
+$('vPipBtn').addEventListener('click', vPip);
+// Edge's own picture-in-picture window can play and pause too
+vid.addEventListener('enterpictureinpicture', () => $('vPipBtn').setAttribute('aria-pressed', 'true'));
+vid.addEventListener('leavepictureinpicture', () => $('vPipBtn').setAttribute('aria-pressed', 'false'));
+
+// ---- Tracks and sync: subtitles Loudbox draws itself, any of a file's sound tracks, and delays ----
+// Subtitles are drawn over the picture by Loudbox (not Edge), so they can be any size and style, moved earlier
+// or later, and come from inside the video, from a file next to it, or from a file you drop on it.
+const SUB_SIZES = [['s', 'Small', .042], ['m', 'Medium', .052], ['l', 'Large', .064], ['xl', 'Huge', .08]];
+const SUB_STYLES = [['box', 'Box'], ['outline', 'Outline'], ['yellow', 'Yellow']];
+const SUB_POS = [['low', 'Bottom'], ['raised', 'Higher']];
+vstore.sub = Object.assign({ size: 'm', style: 'box', pos: 'low' }, vstore.sub || {});
+vstore.sync ||= {};   // a video's id → { s: subtitle delay, a: sound delay } in seconds (+ = later)
+const subTime = s => { const m = /(?:(\d+):)?(\d{1,2}):(\d{1,2})[.,](\d{1,3})/.exec(s || ''); return m ? (+m[1] || 0) * 3600 + +m[2] * 60 + +m[3] + +m[4].padEnd(3, '0') / 1000 : NaN; };
+// a line's text as safe HTML: only italic, bold and underline survive
+function subHtml(t) {
+  return t.replace(/<(?!\/?[ibu]>)[^>]*>/gi, '')
+    .replace(/&(amp|lt|gt|nbsp);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', nbsp: ' ' })[k])
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/&lt;(\/?[ibu])&gt;/gi, '<$1>').replace(/\n/g, '<br>');
+}
+// .ass / .ssa (anime fansubs): the [Events] lines, with their styling codes taken out
+function parseAss(text) {
+  const out = []; let fmt = null, inEv = false;
+  for (const line of text.split('\n')) {
+    const l = line.trim();
+    if (l[0] === '[') { inEv = /^\[events\]/i.test(l); continue; }
+    if (!inEv) continue;
+    if (/^format\s*:/i.test(l)) { fmt = l.replace(/^format\s*:/i, '').split(',').map(x => x.trim().toLowerCase()); continue; }
+    if (!fmt || !/^dialogue\s*:/i.test(l)) continue;
+    const parts = l.replace(/^dialogue\s*:/i, '').split(','), n = fmt.length, f = parts.slice(0, n - 1).concat(parts.slice(n - 1).join(','));
+    const get = k => (f[fmt.indexOf(k)] || '').trim(), raw = get('text');
+    if (/\{[^}]*\\p[1-9]/.test(raw)) continue;   // a drawing, not words
+    const tx = raw.replace(/\{\\i1\}/g, '<i>').replace(/\{\\i0\}/g, '</i>').replace(/\{[^}]*\}/g, '').replace(/\\N/gi, '\n').replace(/\\h/g, ' ').trim();
+    const s = subTime(get('start')), e = subTime(get('end'));
+    if (tx && s < e) out.push({ s, e, h: subHtml(tx) });
+  }
+  return out.sort((x, y) => x.s - y.s);
+}
+// .srt and .vtt
+function parseSubs(text) {
+  text = String(text || '').replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+  if (/^\s*\[script info\]/i.test(text) || /\n\[events\]/i.test(text)) return parseAss(text);
+  const out = [];
+  for (const block of text.split(/\n[ \t]*\n/)) {
+    const lines = block.split('\n'), i = lines.findIndex(l => l.includes('-->'));
+    if (i < 0) continue;
+    const [a, b] = lines[i].split('-->'), s = subTime(a), e = subTime(b), tx = lines.slice(i + 1).join('\n').trim();
+    if (tx && s < e) out.push({ s, e, h: subHtml(tx) });
+  }
+  return out.sort((x, y) => x.s - y.s);
+}
+// subtitle files come in UTF-8, UTF-16, or (older ones) Windows' Western encoding
+function decodeSubBytes(b) {
+  if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(b);
+  if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder('utf-16be').decode(b);
+  const t = new TextDecoder('utf-8').decode(b);
+  return t.includes('�') ? new TextDecoder('windows-1252').decode(b) : t;
+}
+let vSubCues = null, vSubKey = '', vSubShown = '';
+const vLoadedSubs = {};   // a video's id → the subtitle files you loaded for it (until Loudbox closes)
+const subCache = new Map();
+// every subtitle track this video can show: next to the file, inside it, and ones you loaded
+function vSubList() {
+  const v = vNow(); if (!v) return [];
+  const L = [];
+  (v.subs || []).forEach((s, i) => L.push({ key: 'f' + i, label: s.label, note: 'file', load: () => fetch(s.url).then(r => { if (!r.ok) throw new Error('the file can’t be read'); return r.text(); }) }));
+  (v.esubs || []).forEach((s, i) => L.push({ key: 'e' + i, label: s.label, note: 'in the video', load: async () => { const r = await api('vtrack', { id: v.id, kind: 'sub', n: i }); if (!r.ok) throw new Error(r.message); return r.text; } }));
+  (vLoadedSubs[v.id] || []).forEach((s, i) => L.push({ key: 'u' + i, label: s.name, note: 'loaded', load: async () => s.text }));
+  return L;
+}
+async function vSubPick(key, say) {
+  const v = vNow(); if (!v) return;
+  if (!key) { vSubCues = null; vSubKey = ''; vstore.cc = 'off'; saveV(); vSubDraw(true); if (say) vOsdText('Subtitles off'); return; }
+  const tr = vSubList().find(t => t.key === key); if (!tr) return;
+  vSubKey = key; vstore.cc = tr.label; saveV();
+  const ck = `${v.id}|${key}|${key[0] === 'u' ? tr.label : ''}`;
+  let cues = subCache.get(ck);
+  if (!cues) {
+    if (say) vOsdText(`Loading subtitles: ${tr.label}…`);
+    try { cues = parseSubs(await tr.load()); }
+    catch (e) { if (vSubKey === key && vNow() === v) { vSubKey = ''; vSubCues = null; vSubDraw(true); vOsdText(`Those subtitles couldn’t be loaded${e && e.message ? ': ' + e.message : ''}`); } return; }
+    subCache.set(ck, cues);
+  }
+  if (vNow() !== v || vSubKey !== key) return;   // something else was picked meanwhile
+  vSubCues = cues; vSubDraw(true);
+  if (!cues.length) vOsdText(`“${tr.label}” has no lines Loudbox can read`);
+  else if (say) vOsdText(`Subtitles: ${tr.label}`);
+}
+function vSubCycle() {
+  const L = vSubList();
+  if (!L.length) { vOsdText('This video has no subtitles. Drop a subtitle file on it, or load one from the subtitles menu.'); return; }
+  const i = L.findIndex(t => t.key === vSubKey);
+  vSubPick(i + 1 >= L.length ? '' : L[i + 1].key, true);
+}
+async function vSubAddFile(f) {
+  const v = vNow(); if (!v || !f) return;
+  if (!/\.(srt|vtt|ass|ssa)$/i.test(f.name)) { vOsdText('Loudbox reads .srt, .vtt, .ass and .ssa subtitle files'); return; }
+  const text = decodeSubBytes(new Uint8Array(await f.arrayBuffer()));
+  const list = vLoadedSubs[v.id] ||= [];
+  let i = list.findIndex(s => s.name === f.name);
+  if (i < 0) { list.push({ name: f.name, text }); i = list.length - 1; } else list[i].text = text;
+  subCache.delete(`${v.id}|u${i}|${f.name}`);
+  vSubPick('u' + i, true);
+}
+$('vSubFile').addEventListener('change', e => { vSubAddFile(e.target.files[0]); e.target.value = ''; });
+// drop a subtitle file anywhere on the video player
+
+$('vplayer').addEventListener('drop', e => { const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (!f || !SUB_FILE.test(f.name)) return; e.preventDefault(); vSubAddFile(f); });
+// the lines on screen now (with the delay), found by halving the list
+function vSubDraw(force) {
+  let h = '';
+  if (vSubCues && vSubCues.length && vOpen()) {
+    const t = vid.currentTime - vSyncGet().s, c = vSubCues;
+    let lo = 0, hi = c.length - 1, k = -1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (c[m].s <= t) { k = m; lo = m + 1; } else hi = m - 1; }
+    const on = [];
+    for (let i = k; i >= 0 && i > k - 40; i--) if (c[i].e > t) on.unshift(c[i].h);
+    h = on.map(x => `<span>${x}</span>`).join('<br>');
+  }
+  if (h !== vSubShown || force) { vSubShown = h; $('vSubs').innerHTML = h; }
+}
+(function subLoop() { if (vSubCues && vOpen()) vSubDraw(); requestAnimationFrame(subLoop); })();
+// also on these, for when the window is in the background and animation frames slow down
+for (const ev of ['seeked', 'timeupdate']) vid.addEventListener(ev, () => { if (vSubCues) vSubDraw(); });
+// their size follows the window: a share of a 16:9 picture's height
+function vSubLayout() {
+  const st = $('vStage'), el = $('vSubs'), H = st.clientHeight, W = st.clientWidth, o = vstore.sub;
+  const f = (SUB_SIZES.find(x => x[0] === o.size) || SUB_SIZES[1])[2];
+  el.className = `vsubs st-${o.style}`;
+  el.style.fontSize = Math.max(13, Math.min(H, W * 9 / 16) * f) + 'px';
+  el.style.bottom = (o.pos === 'raised' ? 15 : 4) + '%';
+}
+function renderSubStyle() {
+  const o = vstore.sub, seg = (k, name, opts) => `<h4 id="vs-${k}">${name}</h4><div class="seg" role="radiogroup" aria-labelledby="vs-${k}">${opts.map(([v, l]) => `<button type="button" role="radio" data-sk="${k}" data-sv="${v}" aria-checked="${o[k] === v}">${l}</button>`).join('')}</div>`;
+  $('vSubStyle').innerHTML = seg('size', 'Size', SUB_SIZES) + seg('style', 'Style', SUB_STYLES) + seg('pos', 'Position', SUB_POS)
+    + '<p class="lk-note">Pick subtitles and fix their timing in the subtitles menu on the bar (<kbd>V</kbd> switches them, <kbd>G</kbd> <kbd>H</kbd> move them earlier or later). You can also drop a subtitle file on the video.</p>';
+}
+$('vSubStyle').addEventListener('click', e => {
+  const b = e.target.closest('[data-sk]'); if (!b) return;
+  vstore.sub[b.dataset.sk] = b.dataset.sv; saveV(); vSubLayout(); renderSubStyle(); vSubDraw(true);
+});
+// delays: subtitles and sound, each moved earlier or later for this video (remembered)
+const vSyncGet = () => { const v = vNow(); return (v && vstore.sync[v.id]) || { s: 0, a: 0 }; };
+// the sound's shift as played: this video's own, minus the Bluetooth delay when that's on for videos
+const vShiftA = () => Math.round((vSyncGet().a - (store.syncVideo ? Math.max(0, Math.min(.5, (store.syncMs || 0) / 1000)) : 0)) * 1000) / 1000;
+const fmtShift = x => { const d = Math.abs(x); return !d ? 'no delay' : `${x > 0 ? '+' : '−'}${Math.abs(d * 10 - Math.round(d * 10)) < 1e-6 ? d.toFixed(1) : d.toFixed(2)} s`; };
+const fmtSync = (x, what) => { const d = Math.abs(x); return !d ? `${what} in sync` : `${what} ${fmtShift(x).slice(1)} ${x > 0 ? 'later' : 'earlier'}`; };
+function vSyncSet(k, val, say) {
+  const v = vNow(); if (!v) return;
+  const lim = k === 's' ? 60 : 5;
+  val = Math.round(Math.max(-lim, Math.min(lim, val)) * 1000) / 1000;
+  const o = vstore.sync[v.id] ||= { s: 0, a: 0 }; o[k] = val;
+  if (!o.s && !o.a) delete vstore.sync[v.id];
+  saveV();
+  if (k === 'a') vAudApply(); else vSubDraw(true);
+  if (say) vOsdText(fmtSync(val, k === 's' ? 'Subtitles' : 'Sound'));
+}
+const vSyncStep = (k, dir) => vSyncSet(k, vSyncGet()[k] + dir * (k === 's' ? .1 : .05), true);
+const vSyncRow = (k, name, k1, k2) => `<div class="vsync" data-k="${k}"><span>${name}</span><button type="button" data-vsync="-1" title="Earlier (${k1})" aria-label="${name} earlier">−</button><output>${fmtShift(vSyncGet()[k])}</output><button type="button" data-vsync="1" title="Later (${k2})" aria-label="${name} later">+</button><button type="button" class="vsync0" data-vsync="0" title="No delay">Reset</button></div>`;
+// Sound: another track of the file, or the sound moved earlier or later, plays from a second, hidden player
+// kept in step with the picture. The video's own sound is then silenced in the sound chain (so boost, clearer
+// voices and the rest still work on the new sound).
+const vAud = new Audio(); vAud.preload = 'auto';
+let vAudN = 0, vAudUrl = '', vAudBusy = 0, vAudTimer = 0;
+const chName = ch => ch >= 6 ? `${ch - 1}.1` : ch === 2 ? 'Stereo' : ch === 1 ? 'Mono' : ch ? `${ch} channels` : '';
+function vAudGains() {
+  if (!vg || !vg.vIn) return;
+  const t = actx.currentTime;
+  vg.vIn.gain.setTargetAtTime(vAudUrl ? 0 : 1, t, .01); vg.aIn.gain.setTargetAtTime(vAudUrl ? 1 : 0, t, .01);
+}
+function vAudStop() {
+  ++vAudBusy; clearInterval(vAudTimer); vAudTimer = 0;
+  if (vAudUrl) { vAudUrl = ''; vAud.pause(); vAud.removeAttribute('src'); vAud.load(); }
+  vAudGains();
+}
+async function vAudApply(say) {
+  const v = vNow(); if (!v) return;
+  const auds = v.auds || [], label = auds[vAudN] ? auds[vAudN].label : '';
+  if (!vAudN && !vShiftA()) { vAudStop(); if (say && label) vOsdText(`Sound: ${label}`); return; }
+  ensureVideoAudio();
+  if (!vg || !vg.aIn) { vOsdText('Switching the sound needs Loudbox’s helper: open Loudbox from its shortcut.'); return; }
+  let url;
+  if (vAudN > 0) {
+    const n = vAudN, tok = ++vAudBusy;
+    if (say) vOsdText(`Getting the sound ready: ${label}…`);
+    const r = await api('vtrack', { id: v.id, kind: 'audio', n }).catch(() => ({ ok: false, message: 'The helper isn’t responding.' }));
+    if (tok !== vAudBusy || vNow() !== v || vAudN !== n) return;   // something else was picked meanwhile
+    if (!r.ok) { vOsdText(r.message || 'That sound track can’t be played.'); vAudN = 0; vAudApply(); return; }
+    url = new URL(r.url, location.href).href;
+  } else if (live) {
+    // a video converting as it plays: its sound, taken out of the file (only for the Videos folders)
+    const tok = ++vAudBusy;
+    const r = v.opened ? { ok: false } : await api('vtrack', { id: v.id, kind: 'audio', n: 0 }).catch(() => ({ ok: false }));
+    if (tok !== vAudBusy || vNow() !== v) return;
+    if (!r.ok) { vAudStop(); if (say) vOsdText('This video’s sound can’t be moved while it converts as it plays.'); return; }
+    url = new URL(r.url, location.href).href;
+  } else url = new URL(v.url, location.href).href;
+  if (url !== vAudUrl) { vAudUrl = url; vAud.src = url; }
+  vAud.volume = vid.volume; vAud.muted = vid.muted;
+  vAudGains();
+  clearInterval(vAudTimer); vAudTimer = setInterval(vAudTick, 150); vAudTick(true);
+  if (say && vAudN > 0) vOsdText(`Sound: ${label}`);
+}
+// keeps the second player on the picture's time (minus the delay): small slips are eased out by playing a
+// little faster or slower, big ones (a seek) jump
+function vAudTick(hard) {
+  if (!vAudUrl) return;
+  const base = vid.playbackRate || 1, target = vid.currentTime - vShiftA(), end = vAud.duration && target >= vAud.duration - .05;
+  if (vid.paused || vid.seeking || vid.readyState < 3 || target < 0 || end) {
+    if (!vAud.paused) vAud.pause();
+    if (!end && vAud.readyState && Math.abs(vAud.currentTime - Math.max(0, target)) > .05) vAud.currentTime = Math.max(0, target);
+    return;
+  }
+  if (!vAud.readyState) return;
+  const drift = vAud.currentTime - target;
+  if (hard === true || vAud.paused || Math.abs(drift) > .3) {
+    vAud.currentTime = target; vAud.playbackRate = base;
+    if (vAud.paused) vAud.play().catch(() => {});
+    return;
+  }
+  vAud.playbackRate = Math.abs(drift) < .02 ? base : base * (drift > 0 ? .96 : 1.04);
+}
+for (const ev of ['play', 'pause', 'seeked', 'ratechange']) vid.addEventListener(ev, () => vAudTick(ev !== 'pause'));
+vid.addEventListener('volumechange', () => { vAud.volume = vid.volume; vAud.muted = vid.muted; });
+vAud.addEventListener('loadedmetadata', () => vAudTick(true));
+function vTracksOpen() {
+  vSubCues = null; vSubKey = ''; vSubDraw(true); vSubLayout();
+  vAudN = 0; vAudStop();
+  const L = vSubList(), want = vstore.cc && vstore.cc !== 'off' && L.find(t => t.label === vstore.cc);
+  if (want) vSubPick(want.key);
+  if (vShiftA()) vAudApply();
+}
+function vTracksClose() { vAudStop(); vSubCues = null; vSubKey = ''; vSubDraw(true); }
+// the menu: subtitles, sound tracks, and the two delays
+function vTrackMenu(btn) {
+  const v = vNow(); if (!v) return;
+  const auds = v.auds || [];
+  let h = '<h4>Subtitles</h4>' + vmi('data-vsub=""', 'Off', '', !vSubKey) + vSubList().map(t => vmi(`data-vsub="${t.key}"`, t.label, t.note, vSubKey === t.key)).join('')
+    + vmi('data-vsubload', 'Load a subtitle file…', '.srt .vtt .ass');
+  if (v.isubs) h += `<p>This video also has ${plural(v.isubs, 'subtitle track', 'subtitle tracks')} made of pictures (from a Blu-ray or DVD), which Loudbox can’t show.</p>`;
+  if (auds.length > 1) h += '<h4>Sound track</h4>' + auds.map((a, i) => vmi(`data-vaud="${i}"`, a.label, chName(a.ch), vAudN === i)).join('');
+  h += '<h4>Timing</h4>' + vSyncRow('s', 'Subtitles', 'G', 'H') + vSyncRow('a', 'Sound', 'J', 'L');
+  vMenuOpen(btn, h);
 }
 
 let convVideo = null;
@@ -4178,18 +5627,18 @@ function lookChanged() {
 function showNow() {
   const t = current;
   $('npTitle').textContent = t ? t.title : 'Pick a song';
-  $('npArtist').textContent = t ? t.artist : (tracks.length ? 'Click any song to start.' : '');
+  $('npArtist').textContent = t ? t.now || t.artist : (libTracks().length ? 'Click any song to start.' : '');
   $('npAlbum').textContent = t ? [t.album && t.album !== t.title ? t.album : '', t.year].filter(Boolean).join(', ') : '';
   const disc = $('disc'), art = $('discArt');
   if (t && t.cover) { art.src = t.cover; disc.classList.remove('blank'); } else { art.removeAttribute('src'); disc.classList.add('blank'); }
   setAccent(t && t.col);
   setCoverPic();
   $('likeBtn').setAttribute('aria-pressed', !!(t && store.likes[t.key]));
-  document.title = t ? `${t.title} – ${t.artist}` : 'Loudbox';
+  document.title = t ? `${t.title} – ${t.now || t.artist}` : 'Loudbox';
   if ('mediaSession' in navigator && t) {
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: t.title, artist: t.artist, album: t.album || (pl === '*' ? '' : pl),
+        title: t.title, artist: t.now || t.artist, album: t.album || (pl === '*' ? '' : pl),
         artwork: t.cover ? [{ src: new URL(t.cover, location.href).href, sizes: '360x360', type: 'image/jpeg' }] : [],
       });
     } catch (e) {}
@@ -4243,7 +5692,7 @@ async function lrclib(t) {
 async function lyrLoad(force) {
   const t = current;
   if (!store.lyrics) return lyrDraw();
-  if (!t) { lyr.key = ''; lyr.t = null; lyr.state = ''; return lyrDraw(); }
+  if (!t || t.live) { lyr.key = ''; lyr.t = null; lyr.state = ''; return lyrDraw(); }
   if (!force && lyr.key === t.key) return;
   const req = ++lyr.req;
   Object.assign(lyr, { key: t.key, t, lines: [], times: new Float64Array(0), plain: '', state: 'loading', from: '' });
@@ -9969,7 +11418,7 @@ async function keepAlive() {
       const r = await fetch('/api/alive?id=' + windowId, { headers: { 'x-music-player': '1' }, cache: 'no-store' });
       if (!r.ok || !r.body) throw new Error('alive ' + r.status);
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
-      fails = 0; setHelper(true); syncVolKeys(true); identifyWindow();
+      fails = 0; setHelper(true); syncVolKeys(true); identifyWindow(); if (netTok) netReady(true);   // a restarted helper has a new web token
       let buf = '';
       for (;;) {
         // the helper says it's still here every 15 s, and sends volume-button skips
@@ -9980,6 +11429,7 @@ async function keepAlive() {
         for (const l of lines) {
           if (l.startsWith('key ')) volKey(l.slice(4).trim());
           else if (l.startsWith('open ')) { try { playOpened(JSON.parse(l.slice(5))); } catch (e) {} }
+          else if (l.startsWith('icy ')) { try { radioTitle(JSON.parse(l.slice(4))); } catch (e) {} }
         }
       }
     } catch (e) {}
@@ -10057,7 +11507,8 @@ async function reloadLibrary() {
   });
   mixCache = null;
   setLibrary(window.LIBRARY);
-  const idx = new Map(tracks.map(t => [t.key, t.i]));
+  const idx = new Map();
+  for (const t of tracks) if (!idx.has(t.key)) idx.set(t.key, t.i);   // a library song, not its copy in an imported playlist
   const remap = arr => arr.map(k => idx.get(k)).filter(i => i != null);
   base = remap(saved.base); order = remap(saved.order); queue = remap(saved.queue);
   pos = saved.posKey != null && idx.has(saved.posKey) ? order.indexOf(idx.get(saved.posKey)) : -1;
@@ -10147,7 +11598,12 @@ function renderSound() {
   trimNote();
   const p = presetName();
   $('presets').innerHTML = Object.keys(EQ_PRESETS).map(n => `<button type="button" data-preset="${esc(n)}" aria-pressed="${n === p}">${esc(n)}</button>`).join('');
-  $('bands').innerHTML = EQ_BANDS.map((b, k) => `<label for="band${k}">${b.label}</label><input id="band${k}" class="bipolar" type="range" min="-12" max="12" step="1" data-band="${k}" ${GRAPH ? '' : 'disabled'}><output for="band${k}">${(store.eq[k] > 0 ? '+' : '') + store.eq[k]} dB</output>`).join('');
+  $('bands').innerHTML = EQ_BANDS.map((b, k) => `<div><output for="band${k}">${(store.eq[k] > 0 ? '+' : '') + store.eq[k]}</output><div class="gslot"><input id="band${k}" class="bipolar" type="range" min="-12" max="12" step="1" data-band="${k}" aria-label="${b.name}" aria-valuetext="${store.eq[k]} dB" ${GRAPH ? '' : 'disabled'}></div><label for="band${k}">${b.label}</label></div>`).join('');
+  setRange($('pitchR'), store.pitch || 0); $('pitchOut').textContent = pitchText(store.pitch || 0);
+  setRange($('balR'), store.bal || 0); $('balOut').textContent = balText(store.bal || 0);
+  $('monoChk').checked = !!store.mono; $('btVidChk').checked = !!store.syncVideo;
+  setRange($('btR'), Math.max(0, Math.min(500, store.syncMs || 0))); $('btOut').textContent = `${Math.max(0, store.syncMs || 0)} ms`;
+  for (const id of ['pitchR', 'balR', 'monoChk']) $(id).disabled = !GRAPH;
   EQ_BANDS.forEach((b, k) => setRange($('band' + k), store.eq[k]));
   $('presets').querySelectorAll('button').forEach(b => { b.disabled = !GRAPH; });
   $('vizChk').disabled = !GRAPH;
@@ -10156,10 +11612,14 @@ function renderSound() {
 $('sound').addEventListener('input', e => {
   const el = e.target;
   if (el.id === 'boostR') { ensureAudio(); setBoost(+el.value); }
+  else if (el.id === 'pitchR') { ensureAudio(); store.pitch = +el.value; setRange(el, store.pitch); $('pitchOut').textContent = pitchText(store.pitch); applyPitch(); save(); }
+  else if (el.id === 'balR') { ensureAudio(); store.bal = +el.value; setRange(el, store.bal); $('balOut').textContent = balText(store.bal); outStages.forEach(o => applyOut(o)); save(); }
+  else if (el.id === 'btR') { store.syncMs = +el.value; setRange(el, store.syncMs); $('btOut').textContent = `${store.syncMs} ms`; save(); if (store.syncVideo && vOpen()) vAudApply(); }
   else if (el.id === 'xfade') { store.xfade = +el.value; setRange(el, store.xfade); $('xfadeOut').textContent = store.xfade ? plural(store.xfade, 'second', 'seconds') : 'Off'; save(); }
   else if (el.dataset.band != null) {
     const k = +el.dataset.band; store.eq[k] = +el.value; setRange(el, store.eq[k]);
-    el.nextElementSibling.textContent = (store.eq[k] > 0 ? '+' : '') + store.eq[k] + ' dB';
+    $('bands').querySelector(`output[for="band${k}"]`).textContent = (store.eq[k] > 0 ? '+' : '') + store.eq[k];
+    el.setAttribute('aria-valuetext', store.eq[k] + ' dB');
     const p = presetName(); $('presets').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.preset === p));
     if (actx) applyEq(); save();
   }
@@ -10168,6 +11628,8 @@ $('sound').addEventListener('change', e => {
   if (e.target.id === 'levelChk') { store.level = e.target.checked; decks.forEach(applyDeck); save(); }
   if (e.target.id === 'vizChk') { store.viz = e.target.checked; save(); kickViz(); }
   if (e.target.id === 'hpChk') setHeadphones(e.target.checked);
+  if (e.target.id === 'monoChk') { ensureAudio(); store.mono = e.target.checked; outStages.forEach(o => applyOut(o)); save(); }
+  if (e.target.id === 'btVidChk') { store.syncVideo = e.target.checked; save(); if (vOpen()) vAudApply(); }
   if (e.target.id === 'volKeysChk') { store.volKeys = e.target.checked; save(); syncVolKeys(); }
   if (e.target.id === 'smartChk') { store.smart = e.target.checked; save(); if (store.shuffle && current && base.length) { arrange(current.i); renderUpNext(); } }
   if (e.target.id === 'trimChk') {
@@ -11014,8 +12476,11 @@ function ckActions() {
   a('Customize colors, layout and text', 'i-palette', openLook, 'customize theme look style font colors layout settings appearance');
   for (const id in THEMES) a(`Theme: ${THEMES[id].name}`, 'i-palette', () => setTheme(id), 'theme color look dark light');
   a('Sound settings', 'i-sliders', () => { renderSound(); $('sound').showModal(); }, 'sound equalizer eq crossfade bass volume level silence');
+  a('Mono on or off', 'i-sliders', () => { ensureAudio(); store.mono = !store.mono; outStages.forEach(o => applyOut(o)); save(); toast(store.mono ? 'Mono: both ears hear everything.' : 'Stereo.'); }, 'mono stereo balance one ear');
+  a('Pitch back to normal', 'i-sliders', () => { store.pitch = 0; applyPitch(); save(); toast('Pitch: normal.'); }, 'pitch key transpose semitone');
   for (const n in EQ_PRESETS) a(`Equalizer: ${n}`, 'i-sliders', () => { store.eq = EQ_PRESETS[n].slice(); save(); if (actx) applyEq(); toast(`Equalizer: ${n}`); }, 'eq equalizer sound preset');
   for (const v of VIEWS) if (v !== 'videos' || HELPER) a(`Go to ${VIEW_NAMES[v]}`, 'i-list', () => setView(v), 'go view page open tab');
+  a('Open files, radio, podcasts…', 'i-folder', () => openOpen(), 'open file folder radio station stream podcast m3u pls playlist import export url web');
   if (HELPER) { a('Add music', 'i-plus', openAdd, 'add download youtube link new song playlist'); a('Update library', 'i-refresh', startUpdate, 'update rescan sync download refresh'); }
   a('Keyboard shortcuts', 'i-search', () => $('keys').showModal(), 'keys help hotkeys shortcuts');
   return A;
@@ -11024,7 +12489,7 @@ function ckFind(q) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean), out = [];
   const head = label => out.push({ head: label });
   if (!words.length) {
-    const recent = [], seen = new Set(), byKey = new Map(tracks.map(t => [t.key, t]));
+    const recent = [], seen = new Set(), byKey = new Map(libTracks().map(t => [t.key, t]));
     for (let k = store.hist.length - 1; k >= 0 && recent.length < 5; k--) { const t = byKey.get(store.hist[k][0]); if (t && !seen.has(t.key)) { seen.add(t.key); recent.push(t); } }
     if (recent.length) { head('Recently played'); recent.forEach(t => out.push(songItem(t))); }
     head('Do something');
@@ -11288,10 +12753,11 @@ decks.forEach(d => {
     kickViz(); syncMiniPlay(); if (onStage()) stageWake(); syncVolKeys();
   });
   el.addEventListener('playing', () => { if (mine()) errStreak = 0; });
-  el.addEventListener('loadedmetadata', () => { if (mine()) { $('tDur').textContent = fmt(el.duration); updatePosition(); } });
+  el.addEventListener('loadedmetadata', () => { if (mine()) { $('tDur').textContent = isFinite(el.duration) ? fmt(el.duration) : 'Live'; updatePosition(); } });
   el.addEventListener('seeked', () => { if (mine()) { if (session) session.pos = el.currentTime; updatePosition(); } });
   el.addEventListener('timeupdate', () => {
     if (!mine()) return;
+    podProgress(el);
     const dur = el.duration;
     if (!seeking) { setRange($('seek'), isFinite(dur) && dur ? el.currentTime / dur * 1000 : 0); $('tCur').textContent = fmt(el.currentTime); }
     if (current && session && !el.paused) {
@@ -11315,6 +12781,7 @@ decks.forEach(d => {
   });
   el.addEventListener('error', async () => {
     if (!mine() || !current || !el.getAttribute('src')) return;
+    if (await songRescue(el)) return;
     // If the helper is gone, every song fails: say so once instead of skipping through the list.
     if (HELPER && !(await helperAnswers())) { setHelper(false); el.pause(); return; }
     if (!mine()) return;
@@ -11438,6 +12905,12 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.ctrlKey && e.key.toLowerCase() === 'f' && !vOpen()) { e.preventDefault(); if (onStage()) setStage(false); if ($('tools').hidden) setView('songs'); $('q').focus(); $('q').select(); return; }
+  // Ctrl+← →: a minute back or forward, in a song or a video
+  if (e.ctrlKey && !e.altKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && !document.querySelector('dialog[open]')) {
+    e.preventDefault(); const sec = e.key === 'ArrowRight' ? 60 : -60;
+    if (vOpen()) vJump(sec); else mJump(sec);
+    return;
+  }
   if (e.ctrlKey || e.altKey || e.metaKey) return;
   if (!$('ctx').hidden) return;   // the right-click menu handles its own keys
   const tag = e.target.tagName;
@@ -11450,8 +12923,10 @@ document.addEventListener('keydown', e => {
     case 'k': case 'K': toggle(); break;
     case 'n': case 'N': next(false); break;
     case 'p': case 'P': prev(); break;
-    case 'ArrowRight': if (tag === 'INPUT') return; e.preventDefault(); endXfade(); el.currentTime = Math.min(el.duration || 0, el.currentTime + 10); break;
-    case 'ArrowLeft': if (tag === 'INPUT') return; e.preventDefault(); endXfade(); el.currentTime = Math.max(0, el.currentTime - 10); break;
+    case 'ArrowRight': case 'ArrowLeft': if (tag === 'INPUT') return; e.preventDefault(); mJump((e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 3 : 10)); break;
+    case '[': case ']': setMSpeed(speedStep(mSpeed, e.key === ']' ? 1 : -1)); toast(`Speed ${speedLabel(mSpeed)}`); break;
+    case '\\': setMSpeed(1); toast('Normal speed'); break;
+    case 'b': case 'B': if (current) abCycle(act()); break;
     case '+': case '=': volStep(1); break;
     case '-': case '_': volStep(-1); break;
     case 'ArrowUp': case 'ArrowDown': if (onRow || tag === 'INPUT') return; e.preventDefault(); volStep(e.key === 'ArrowUp' ? 1 : -1); break;
@@ -11487,7 +12962,7 @@ applyVolume();
 updateSleep();
 renderUpNext();
 if (store.last) {
-  const t = tracks.find(x => x.key === store.last.key);
+  const t = tracks.find(x => !x.guest && x.key === store.last.key);
   if (t) {
     const at = store.last.time || 0;
     base = (shown.length ? shown : scopeTracks().sort(byOrder).map(x => x.i)).slice();
