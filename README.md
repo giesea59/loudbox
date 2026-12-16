@@ -63,6 +63,10 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
   belt, a planet and a space station, a different boss at each big moment, power-up capsules and
   your results at the end) or Bricks (stages of shaped walls in an order picked by the song, a boss wall at each big moment,
   capsules for a wide paddle, lasers or a fireball, and multiball) under Customize → Sets.
+- **Painted worlds with tools (new in 1.7):** Eclipse Duel, Wild West, Dragon’s Hoard, Haunted Manor,
+  Casino, Sunken City, Mad Lab and many more: painted scenes that move with the music. Most have a tool
+  you can turn on the player itself (press `X`, then click or hold): lasers, a black hole, a katana,
+  dragon fire, a grappling hook. Press `Z` to put everything back.
 - **Beat sync:** Bluetooth headphones play sound later than the computer thinks. Tap along to a
   song once (Customize → Sets) and every background lands on the beat you hear.
 - **Lyrics to sing along (new in 1.2):** press `Y` or click Lyrics. The current line lights up and
