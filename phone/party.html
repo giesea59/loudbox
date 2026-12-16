@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Loudbox party</title>
+<meta name="theme-color" content="#1C1833">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="/party.css">
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-up" viewBox="0 0 24 24"><path class="ln" d="M12 19V6M6 11.5 12 5.5l6 6"/></symbol>
+  <symbol id="i-skip" viewBox="0 0 24 24"><path d="M6 5.8v12.4a.7.7 0 0 0 1.1.6L16 12.6a.7.7 0 0 0 0-1.2L7.1 5.2a.7.7 0 0 0-1.1.6z"/><rect x="16.6" y="5" width="2.4" height="14" rx="1"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path class="ln" d="M5 7h14M5 12h14M5 17h9"/></symbol>
+  <symbol id="i-aim" viewBox="0 0 24 24"><circle class="ln" cx="12" cy="12" r="6.5"/><path class="ln" d="M12 2.8v4M12 17.2v4M2.8 12h4M17.2 12h4"/><circle cx="12" cy="12" r="1.6"/></symbol>
+</svg>
+
+<main id="join" hidden>
+  <img src="/icon.png" width="84" height="84" alt="">
+  <h1>Join the party</h1>
+  <p id="joinText">Vote for the next song, and mess with the big screen.</p>
+  <form id="joinForm">
+    <label for="name">What should the others call you?</label>
+    <input id="name" maxlength="18" autocomplete="given-name" enterkeyhint="go" placeholder="Your name" required>
+    <div id="codeRow" hidden><label for="code">The code on the screen</label><input id="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000"></div>
+    <button class="big">Join</button>
+  </form>
+  <p id="joinErr" role="alert"></p>
+</main>
+
+<div id="app" hidden>
+  <header>
+    <span id="cover"><img id="coverPic" alt=""></span>
+    <div id="nowText"><small id="nowBy"></small><b id="nowT"></b><span id="nowA"></span></div>
+    <button id="skip" aria-pressed="false"><svg><use href="#i-skip"/></svg><span id="skipN"></span></button>
+    <i id="line"></i>
+  </header>
+
+  <main id="vote">
+    <input id="q" type="search" placeholder="Find a song" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Find a song">
+    <section id="nextBox"><h2>Up next</h2><ul id="next"></ul></section>
+    <section id="findBox"><h2 id="findH"></h2><ul id="found"></ul></section>
+  </main>
+
+  <main id="throw" hidden>
+    <h2 id="toolT"></h2>
+    <p id="toolSay"></p>
+    <div id="pad" role="application" aria-label="Aim at the big screen: press, move, let go"><img id="view" alt=""><canvas id="trail"></canvas><span id="wait"></span></div>
+    <p id="padHint">Your name follows your finger on the big screen. Let go to fire.</p>
+  </main>
+
+  <nav aria-label="Views"><button id="tabVote" aria-current="true"><svg><use href="#i-list"/></svg>Vote</button><button id="tabThrow"><svg><use href="#i-aim"/></svg><span id="toolTab">Big screen</span></button></nav>
+</div>
+<div id="lost" role="status" hidden>Looking for the party…</div>
+<div id="toast" role="status" hidden></div>
+<script src="/party.js"></script>
+</body>
+</html>

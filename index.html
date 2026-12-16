@@ -270,6 +270,7 @@ body.playing .eq i { animation: eq .9s ease-in-out infinite alternate; }
 .vview .seg button { padding: 6px 8px; font-size: 13px; }
 .vview .pill { margin-top: 14px; }
 /* songs: the speed and the A-B loop, between the times under the seek bar */
+.mfx:not(:empty) { margin: 0 7px; }
 .mfx { display: flex; gap: 6px; justify-content: center; min-width: 0; }
 .mfx button { padding: 0 8px; border-radius: calc(999px * var(--r)); background: var(--accent); color: var(--on-accent); font-size: 11.5px; font-weight: 600; line-height: 18px; white-space: nowrap; }
 #vid.sharp { filter: url(#vSharpF); }
@@ -464,6 +465,27 @@ select.field { padding: 0 10px; }
 .vfl small { display: block; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vfrow { display: flex; gap: 8px; }
 .vfrow .field { flex: 1; min-width: 0; }
+.phpair { display: flex; align-items: center; gap: 20px; margin-top: 16px; }
+.phpair svg { width: 168px; height: 168px; flex: none; background: #FFFFFF; border-radius: calc(12px * var(--r)); }
+.phpair ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.phpair b { font-weight: 600; overflow-wrap: anywhere; user-select: text; }
+.phpair .code { display: block; font-size: 30px; line-height: 1.2; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.phfix { display: grid; justify-items: start; gap: 8px; margin-top: 14px; padding: 12px 14px; border-radius: calc(12px * var(--r)); background: color-mix(in srgb, var(--accent) 12%, var(--night)); }
+.phfix.quiet { background: none; padding: 0; gap: 4px; } .phfix small { color: var(--muted); font-size: 13px; }
+.phok { margin: 14px 0 0; color: var(--accent); }
+.phsec { margin-top: 18px; border-top: 1px solid var(--line); }
+@media (max-width: 480px) { .phpair { flex-direction: column; align-items: flex-start; } }
+/* the party on the screen: the code to join, friends' names where they aim and hit */
+#partyLayer { position: fixed; inset: 0; z-index: 82; pointer-events: none; overflow: hidden; }
+#partyCard { position: fixed; z-index: 60; right: calc(var(--ms, 0px) + 22px); bottom: calc(var(--chin, 0px) + var(--stat, 0px) + 22px); display: flex; align-items: center; gap: 14px; padding: 12px 16px 12px 12px; border-radius: 16px; background: color-mix(in srgb, var(--night) 88%, transparent); box-shadow: 0 8px 30px rgba(0, 0, 0, .45); color: var(--text); }
+#partyCard svg { width: 116px; height: 116px; background: #FFFFFF; border-radius: 10px; flex: none; } #partyCard div { display: grid; gap: 2px; font-size: 14px; } #partyCard b { font-size: 18px; } #partyCard .code { font-size: 24px; letter-spacing: .08em; font-variant-numeric: tabular-nums; color: var(--accent); }
+html:not(.npbar) #partyCard { bottom: 22px; right: calc(var(--panel-w, 0px) + 36px); } html.stage #partyCard { right: 22px; bottom: 22px; }
+.ptag { position: absolute; transform: translate(-50%, -100%); padding: 3px 11px; border-radius: 99px; background: var(--c); color: #14101E; font-weight: 700; font-size: 15px; white-space: nowrap; animation: ptag 1.7s ease-out forwards; }
+@keyframes ptag { 0% { opacity: 0; translate: 0 8px; scale: .7; } 12% { opacity: 1; translate: 0 -14px; scale: 1.06; } 70% { opacity: 1; } 100% { opacity: 0; translate: 0 -64px; scale: 1; } }
+.paim { position: absolute; left: 0; top: 0; margin: -13px 0 0 18px; padding: 3px 10px; border-radius: 99px; font-weight: 700; font-size: 15px; color: var(--c); background: rgba(12, 9, 20, .78); white-space: nowrap; transition: transform .11s linear; }
+.paim::before { content: ""; position: absolute; left: -29px; top: 2px; width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--c); box-shadow: 0 0 0 2px rgba(0, 0, 0, .45); }
+.pbit { position: absolute; width: 11px; height: 7px; border-radius: 2px; background: var(--c); animation: pbit .95s cubic-bezier(.15, .7, .4, 1) forwards; }
+@keyframes pbit { to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; } }
 .flabel { display: block; margin: 16px 0 6px; color: var(--muted); font-size: 13.5px; }
 .switch { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; margin-top: 16px; cursor: pointer; }
 .switch input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
@@ -471,6 +493,27 @@ select.field { padding: 0 10px; }
 .srowlbl { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; }
 .srowlbl output { color: var(--muted); font-variant-numeric: tabular-nums; }
 .presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.pmix { display: grid; grid-template-columns: auto 1fr 3.2em; gap: 9px 14px; align-items: center; margin-top: 14px; }
+.pmix output { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+#updWhy:empty { display: none; }
+.updnotes { max-height: 46vh; overflow-y: auto; font-size: 14.5px; color: var(--muted); }
+.updnotes p, .updnotes ul { margin: 0 0 10px; } .updnotes ul { padding-left: 20px; } .updnotes b { color: var(--text); } .updnotes li { margin: 3px 0; }
+.pbar { height: 6px; border-radius: 99px; background: var(--night); overflow: hidden; margin-top: 8px; }
+.pbar i { display: block; height: 100%; background: var(--accent); transition: width .4s; }
+.hpfind { display: flex; gap: 8px; margin-top: 10px; }
+.hpfind input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--night); color: var(--text); font: inherit; }
+.hphits { max-height: 246px; overflow-y: auto; margin-top: 8px; }
+.hprow { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 10px; border-radius: 8px; text-align: left; }
+.hprow:hover, .hprow:focus-visible { background: var(--night); }
+.hprow small { color: var(--muted); white-space: nowrap; }
+.hpcurve { display: block; width: 100%; height: 74px; margin-top: 12px; border-radius: 8px; background: var(--night); }
+.hpcurve path { fill: none; vector-effect: non-scaling-stroke; }
+.hpcurve .z { stroke: var(--line); stroke-dasharray: 3 4; }
+.hpcurve .l { stroke: var(--accent); stroke-width: 2; }
+.hpcurve .a { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+.hpaxis { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 4px; }
+.xb.kar { font-size: 12.5px !important; }
+.xb.kar[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .presets button { padding: 6px 12px; border-radius: calc(999px * var(--r)); background: var(--night); color: var(--muted); }
 .presets button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .geq { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; margin-top: 14px; text-align: center; }
@@ -622,7 +665,8 @@ html.npbar.framed .knob::after { top: calc(100% + 4px); }
 html.npbar.framed .knob:active { cursor: grabbing; }
 html.npbar.framed .vol:has(input:focus-visible) .knob { outline: 2px solid var(--accent); outline-offset: 3px; }
 html.npbar.framed .pwr { display: block; position: relative; }
-/* lyrics come up in a box on the screen */
+/* lyrics come up in a box on the screen (the bar holds still meanwhile: anything that sways would pull the box into itself) */
+html .now.lyr-on { translate: none !important; }
 html.npbar.framed .now.lyr-on .lyr {
   position: fixed; z-index: 2; top: calc(var(--mt) + 16px); right: calc(var(--ms) + 16px); bottom: calc(var(--chin) + var(--stat) + 12px); width: min(440px, 42vw);
   padding: 12px 14px; background: color-mix(in srgb, var(--night) 95%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
@@ -2113,6 +2157,11 @@ html.npbar.kit.framed.frame-weather .now::before, html.npbar.kit.framed.frame-we
 html.npbar.kit.framed.frame-sill :is(.controls, .extras)::before, html.npbar.kit.framed.frame-sill .controls::after { display: none; }
 @media (max-width: 1100px) { html.npbar.kit.framed .pwr::after { display: none; } }
 
+/* the copy behind the desktop's icons: nothing but the scene, over the whole screen */
+html.wall, html.wall body { overflow: hidden; background: #000; }
+html.wall body > :not(#alive, #aliveGL, #aliveMD, #artLayer, script, style) { display: none !important; }
+html.wall :is(#alive, #aliveGL, #aliveMD) { inset: 0 !important; width: 100% !important; height: 100% !important; border-radius: 0 !important; z-index: 0; }
+html.wall body::before { inset: -90px !important; }
 /* ---------- backgrounds ---------- */
 html.bg-plain .now { background: var(--deep); }
 html.bg-cover body::before, html.bg-image body::before {
@@ -2513,6 +2562,9 @@ html.stage .lyr-body.plain p { font-size: clamp(18px, 2.8vh, 30px); }
 </style>
 <script>
 'use strict';
+// shown as the desktop background (?wall, see "a scene as the desktop background" further down). That copy never saves anything: its storage only reads
+const WALL = /[?&]wall\b/.test(location.search);
+if (WALL) { document.documentElement.classList.add('wall'); for (const k of ['setItem', 'removeItem', 'clear']) Storage.prototype[k] = () => {}; }
 /* ================= your settings, likes and stats, kept by the helper too =================
    They live in this window's storage, which belongs to the program showing the page (Loudbox.exe,
    or Edge before it). The helper keeps a copy in Player\state.json, so they come along when that
@@ -2522,6 +2574,7 @@ const STATE_KEYS = ['musicPlayer.v1', 'musicPlayer.look', 'musicPlayer.videos'],
 // storage from before Loudbox.exe, say) takes the helper's newer copy instead of writing over it.
 const readState = () => { const s = {}; for (const k of STATE_KEYS) { const v = localStorage.getItem(k); if (v !== null) s[k] = v; } return s; };
 try {
+  if (WALL) throw 0;
   // synchronous on purpose: everything below reads the storage straight away
   const x = new XMLHttpRequest();
   x.open('GET', '/api/state', false);
@@ -2536,6 +2589,7 @@ try {
 } catch (e) {}
 let stateSent = null, stateSeen = JSON.stringify(readState());
 function backupState() {
+  if (WALL) return;
   const state = readState();
   if (!Object.keys(state).length) return;
   const now = JSON.stringify(state);
@@ -2553,7 +2607,7 @@ addEventListener('visibilitychange', () => { if (document.hidden) backupState();
 /* Inside Loudbox.exe (WebView2, which has chrome.webview) the media session isn't connected to
    Windows, so media buttons and the volume flyout wouldn't reach the player. The program connects
    them itself: this sends it what's playing and runs the handlers for the buttons it reports. */
-if (window.chrome && chrome.webview && navigator.mediaSession) {
+if (!WALL && window.chrome && chrome.webview && navigator.mediaSession) {
   const ms = navigator.mediaSession, handlers = {};
   let meta = null, sent = '';
   const realSet = ms.setActionHandler.bind(ms);
@@ -2796,6 +2850,8 @@ applyLook();
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.6l2 2.2h8.4A1.5 1.5 0 0 1 21 9.7v7.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-boom" viewBox="0 0 24 24"><path d="M12 2.8l1.9 4.6 4.3-2.5-1.3 4.8 4.9.5-4 2.9 3 3.9-4.9-.6.2 4.9-3.5-3.5-2.9 4-1.2-4.8-4.6 1.8 2-4.5-4.7-1.6 4.5-2-2.4-4.3 4.7 1.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="3" y="6" width="12.5" height="12" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 10.6l5.3-3v8.8l-5.3-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9.2" cy="12" r="2.1"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.8 17.8h2.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.7-1.7h2.1A4.4 4.4 0 0 0 21 10.3C21 6.5 17 3.5 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7.6" cy="11.2" r="1.35"/><circle cx="10.3" cy="7.5" r="1.35"/><circle cx="14.8" cy="7.6" r="1.35"/></symbol>
@@ -2815,18 +2871,22 @@ applyLook();
 </svg>
 
 <canvas id="aliveMD" aria-hidden="true"></canvas><canvas id="aliveGL" aria-hidden="true"></canvas><canvas id="alive" aria-hidden="true"></canvas><canvas id="spill" aria-hidden="true"></canvas><canvas id="toyCv" aria-hidden="true"></canvas><div id="artLayer" hidden aria-hidden="true"></div><div id="glass" aria-hidden="true"></div><div id="case" aria-hidden="true"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><i class="c5"></i><i class="c6"></i></div>
+<div id="partyLayer" aria-hidden="true"></div><div id="partyCard" hidden></div>
 <div id="showStrip" aria-hidden="true"><div class="sc-art"></div><div class="sc-text"><div class="sc-t"></div><div class="sc-a"></div><div class="sc-bar"><i></i></div></div></div>
 <header class="head">
   <div class="shelf">
     <h1 id="plName">Music</h1>
     <p class="stats"><span id="statSongs"></span><span id="statTime"></span></p>
     <span class="spacer"></span>
+    <button id="newVer" class="pill accent" type="button" hidden></button>
     <button id="updateBtn" class="pill" hidden title="Download new songs from your synced playlists and rescan your Music folder"><svg class="i"><use href="#i-refresh"/></svg>Update library</button>
     <button id="vfBtn" class="pill" hidden title="Choose which folders the Videos tab shows"><svg class="i"><use href="#i-folder"/></svg>Folders</button>
     <button id="openBtn" class="pill" title="Open files, folders, web addresses, internet radio, podcasts and playlist files"><svg class="i"><use href="#i-folder"/></svg>Open</button>
     <button id="addBtn" class="pill" hidden><svg class="i"><use href="#i-plus"/></svg>Add music</button>
     <button id="lookBtn" class="iconbtn" title="Customize: colors, layout, text (C)" aria-label="Customize"><svg class="i"><use href="#i-palette"/></svg></button>
     <button id="toyBtn" class="iconbtn" aria-pressed="false" title="Play with this scene (X)" aria-label="Play with this scene" hidden><svg class="i"><use href="#i-boom"/></svg></button>
+    <button id="clipBtn" class="iconbtn" aria-pressed="false" title="Clips: save what just happened (G)" aria-label="Clips" hidden><svg class="i"><use href="#i-clip"/></svg></button>
+    <button id="phoneBtn" class="iconbtn" title="Phones: your music on yours, and parties with friends" aria-label="Phones and party" hidden><svg class="i"><use href="#i-phone"/></svg></button>
     <button id="keysBtn" class="iconbtn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">?</button>
   </div>
   <div class="bar">
@@ -2900,6 +2960,7 @@ applyLook();
   <section id="lyr" class="lyr" aria-label="Lyrics">
     <div class="lyr-head"><h2>Lyrics</h2>
       <span id="lyrOff" class="lyr-off"></span>
+      <button id="lyrKar" class="xb kar" type="button" aria-pressed="false" title="Turn the vocals off and sing it yourself (V)" hidden>Karaoke</button>
       <button class="xb" data-lyr="-0.25" title="Lyrics sooner by ¼ second" aria-label="Lyrics sooner">−</button>
       <button class="xb" data-lyr="0.25" title="Lyrics later by ¼ second" aria-label="Lyrics later">+</button>
       <button class="xb" data-lyr="x" title="Back to Up next (Y)" aria-label="Hide lyrics"><svg class="i"><use href="#i-close"/></svg></button>
@@ -2952,7 +3013,7 @@ applyLook();
     <p id="vBoostNote" class="lk-note">For quiet movies. A limiter stops it from crackling, and each folder remembers its own boost. Shortcut: <b>↑</b> <b>↓</b>.</p>
     <label class="switch"><input id="vVoices" type="checkbox"><span>Clearer voices</span><small>Brings dialogue forward and pushes music and effects back a little.</small></label>
     <label class="switch"><input id="vEven" type="checkbox"><span>Even out loud and quiet</span><small>Whispers come up and explosions come down, so you stop reaching for the volume.</small></label>
-    <label class="switch"><input id="vHp" type="checkbox"><span>Tune for Skullcandy Crusher ANC 2</span><small>Calms their heavy bass and brings back the voice range they hide. Works for music too.</small></label>
+    <label class="switch"><input id="vHp" type="checkbox"><span>Tune for your headphones</span><small></small></label>
     <p id="vSoundNote" class="note" hidden>Sound settings start working after you click play once.</p>
     <h3 class="vpich">Picture</h3>
     <div class="srowlbl"><label for="vSharp">Sharpen</label><output id="vSharpOut" for="vSharp"></output></div>
@@ -2973,6 +3034,32 @@ applyLook();
   <div class="vfrow"><input id="vfPath" class="field" type="text" placeholder="Paste or type a folder's path" autocomplete="off" spellcheck="false"><button id="vfAdd" class="pill" type="button">Add</button><button id="vfPick" class="pill" type="button">Browse…</button></div>
   <p id="vfInfo" class="ainfo" aria-live="polite"></p>
   <div class="dlgbtns"><span class="spacer"></span><button id="vfDone" class="pill accent" type="button">Done</button></div>
+</dialog>
+
+<dialog id="phoneDlg" aria-labelledby="phTitle">
+  <h2 id="phTitle">Phones</h2>
+  <p class="hint">Over your own network. Everything stays between this PC and the phones; nothing goes online.</p>
+  <label class="switch" style="margin-top:0"><input id="phOn" type="checkbox"><span>My phone</span><small>Plays this library on a phone you pair here. It can listen, but not change anything on this PC.</small></label>
+  <label class="switch"><input id="ptOn" type="checkbox"><span>Party</span><small>Friends scan a code, vote for the next song and use the scene’s tool on your screen. They can’t play, copy or delete anything.</small></label>
+  <p id="phInfo" class="ainfo" role="status"></p>
+  <div id="phNet"></div>
+  <div id="ptMore" class="phsec" hidden>
+    <h3>Join the party</h3>
+    <div id="ptPair" class="phpair"></div>
+    <label class="switch"><input id="ptCode" type="checkbox"><span>Show the code on the screen</span></label>
+    <label class="switch"><input id="ptSongs" type="checkbox"><span>Friends pick songs</span><small>The one with the most votes plays next. Half of them can skip a song.</small></label>
+    <label class="switch"><input id="ptTools" type="checkbox"><span>Friends use the tool</span><small>What they break puts itself back once it’s been quiet for a while. Z does it right away.</small></label>
+    <h3 id="ptListLbl">Who’s here</h3>
+    <ul id="ptList" class="vfl" aria-labelledby="ptListLbl"></ul>
+  </div>
+  <div id="phMore" class="phsec" hidden>
+    <h3>Pair my phone</h3>
+    <div id="phPair" class="phpair"></div>
+    <p class="lk-note">To keep Loudbox like an app, use Share or the menu in the phone’s browser, then “Add to Home Screen”. An iPhone may ask for a code once more there.</p>
+    <h3 id="phListLbl">Paired phones</h3>
+    <ul id="phList" class="vfl" aria-labelledby="phListLbl"></ul>
+  </div>
+  <div class="dlgbtns"><span class="spacer"></span><button id="phDone" class="pill accent" type="button">Done</button></div>
 </dialog>
 
 <dialog id="convDlg" aria-labelledby="convTitle">
@@ -3011,6 +3098,9 @@ applyLook();
     <dt><kbd>F11</kbd></dt><dd>Make the window full screen, with everything still on it</dd>
     <dt><kbd>H</kbd></dt><dd>Hide the controls and show the whole background, until you press H again (play, skip and volume keys still work)</dd>
     <dt><kbd>Y</kbd></dt><dd>Lyrics to sing along</dd>
+    <dt><kbd>V</kbd></dt><dd>Karaoke: vocals off or back on</dd>
+    <dt><kbd>G</kbd></dt><dd>Save the last 30 seconds as a clip</dd>
+    <dt><kbd>D</kbd></dt><dd>Show the scene on your desktop, behind the icons</dd>
     <dt><kbd>X</kbd> <kbd>Z</kbd></dt><dd>In the sets that have one: pick up the scene’s tool and wreck the player with it, and put everything back</dd>
     <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>S</kbd></dt><dd>In a video: volume (boosts up to 400%) and sound settings</dd>
     <dt><kbd>I</kbd></dt><dd>Edit the playing song’s info</dd>
@@ -3027,7 +3117,10 @@ applyLook();
   <div class="srowlbl"><label for="boostR">Volume boost</label><output id="boostOut" for="boostR"></output></div>
   <input id="boostR" type="range" min="100" max="300" step="5">
   <p class="lk-note">Louder than 100%, for when Windows is already at full. It never crackles, but your songs are already mastered loud: 200% gives about 1.5 dB more, and past that it mostly squashes the sound. Shortcut: keep pressing <kbd>↑</kbd> past 100%.</p>
-  <div class="srowlbl" style="margin-top:14px"><label for="xfade">Crossfade between songs</label><output id="xfadeOut" for="xfade"></output></div>
+  <h3 id="partsLbl">Parts of the song</h3>
+  <div id="partsBox"></div>
+  <h3>Playing</h3>
+  <div class="srowlbl"><label for="xfade">Crossfade between songs</label><output id="xfadeOut" for="xfade"></output></div>
   <input id="xfade" type="range" min="0" max="12" step="1">
   <div class="srowlbl" style="margin-top:14px"><label for="speedR">Speed</label><output id="speedOut" for="speedR"></output></div>
   <input id="speedR" type="range" min="0" max="14" step="1">
@@ -3043,7 +3136,7 @@ applyLook();
   </div>
   <p class="lk-note">Brings loud and quiet parts closer together, so everything stays clear at low volume.</p>
   <h3>Headphones</h3>
-  <label class="switch" style="margin-top:0"><input id="hpChk" type="checkbox"><span>Tune for Skullcandy Crusher ANC 2</span><small>Brings back the vocals and treble these headphones hide, and keeps your bass. In videos it also calms the bass so voices are clearer.</small></label>
+  <div id="hpBox"></div>
   <label class="switch"><input id="volKeysChk" type="checkbox"><span>Double-press volume to skip</span><small>While something is playing, quickly press volume up twice for the next song, or volume down twice for the previous one. Your volume goes back to where it was. Works with headphone and keyboard volume buttons.</small></label>
   <h3>Equalizer</h3>
   <div id="presets" class="presets" role="group" aria-label="Equalizer presets"></div>
@@ -3066,6 +3159,25 @@ applyLook();
   <form method="dialog" class="dlgbtns"><span class="spacer"></span><button class="pill accent">Done</button></form>
 </dialog>
 
+<dialog id="updDlg" aria-labelledby="updTitle">
+  <h2 id="updTitle"></h2>
+  <div id="updNotes" class="updnotes"></div>
+  <div id="updBar" hidden><div class="srowlbl"><span>Downloading</span><output></output></div><div class="pbar"><i></i></div></div>
+  <p id="updWhy" class="note" role="status"></p>
+  <form method="dialog" class="dlgbtns"><a id="updPage" class="linkbtn" target="_blank" rel="noreferrer">See it on GitHub</a><span class="spacer"></span><button class="pill">Close</button><button type="button" id="updGo" class="pill accent"></button></form>
+</dialog>
+<dialog id="clipDlg" aria-labelledby="clipTitle">
+  <h2 id="clipTitle">Clips</h2>
+  <p class="lk-note">Something good just happened? Press <kbd>G</kbd> and the scene and the music are saved as a video.</p>
+  <button type="button" id="clipGo" class="pill accent" style="margin-top:12px"></button>
+  <p id="clipSeen" class="lk-note" hidden><span id="clipName"></span> <button type="button" id="clipOpen" class="linkbtn">Show in folder</button></p>
+  <label class="switch"><input id="clipOnChk" type="checkbox"><span>Always ready</span><small>Keeps the last seconds in memory while music plays. Nothing is written to your disk until you save a clip.</small></label>
+  <h3 id="clipLen">Length</h3>
+  <div id="clipSeg" class="seg" role="radiogroup" aria-labelledby="clipLen"><button type="button" role="radio" data-secs="15">15 seconds</button><button type="button" role="radio" data-secs="30">30 seconds</button><button type="button" role="radio" data-secs="60">A minute</button></div>
+  <label class="switch"><input id="clipSmall" type="checkbox"><span>Small enough for Discord</span><small>Every clip stays under 10 MB. Without this the picture is better and the file bigger.</small></label>
+  <label class="switch"><input id="clipCopy" type="checkbox"><span>Copy it when it’s done</span><small>So you can paste it straight into a message with Ctrl+V.</small></label>
+  <form method="dialog" class="dlgbtns"><span class="spacer"></span><button class="pill">Close</button></form>
+</dialog>
 <dialog id="lookDlg" class="drawer" aria-labelledby="lookTitle">
   <div class="lk-top">
     <div class="lk-title"><h2 id="lookTitle">Customize</h2><button id="lookClose" class="iconbtn" type="button" title="Close (Esc)" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
@@ -3169,13 +3281,94 @@ applyLook();
   </div>
 </dialog>
 
+<script type="text/worker" id="splitWorker">
+// The song splitter. It takes a song as stereo samples from the helper, runs HTDemucs over it in pieces of 7.8 seconds that overlap, and
+// sends voice, drums, bass and the rest back as it goes. The sound processing follows demucs (MIT, Meta) and demucs-web (MIT, timcsy);
+// the network is htdemucs-web-onnx (MIT, monteslu), in 21 steps short enough to leave the graphics card time for the scene
+const N = 4096, HOP = 1024, LEN = 343980, BINS = 2048, FR = 336, STRIDE = Math.floor(LEN * .75), OV = LEN - STRIDE, NN = BINS * FR;
+// ---- a Fourier transform of two real signals at once: one as the real part, the other as the imaginary
+const REV = new Uint16Array(N), WIN = new Float32Array(N); for (let i = 0; i < N; i++) { let r = 0; for (let b = 0; b < 12; b++) r |= ((i >> b) & 1) << (11 - b); REV[i] = r; WIN[i] = .5 * (1 - Math.cos(2 * Math.PI * i / N)); }
+const TWC = [], TWS = []; for (let sz = 8; sz <= N; sz <<= 1) { const H = sz >> 1, c = new Float32Array(H), q = new Float32Array(H); for (let j = 0; j < H; j++) { c[j] = Math.cos(2 * Math.PI * j / sz); q[j] = Math.sin(2 * Math.PI * j / sz); } TWC.push(c); TWS.push(q); }
+function fft(re, im, inv) {   // in place, the input already in bit-reversed order
+  for (let i = 0; i < N; i += 4) { const a = re[i], b = re[i + 1], c = re[i + 2], d = re[i + 3], e = im[i], f = im[i + 1], g = im[i + 2], h = im[i + 3], p = a + b, q = a - b, r = c + d, s = c - d, t = e + f, u = e - f, v = g + h, w = g - h; re[i] = p + r; im[i] = t + v; re[i + 2] = p - r; im[i + 2] = t - v; if (inv) { re[i + 1] = q - w; im[i + 1] = u + s; re[i + 3] = q + w; im[i + 3] = u - s; } else { re[i + 1] = q + w; im[i + 1] = u - s; re[i + 3] = q - w; im[i + 3] = u + s; } }
+  const g = inv ? 1 : -1; for (let sz = 8, n = 0; sz <= N; sz <<= 1, n++) { const H = sz >> 1, C = TWC[n], S = TWS[n]; for (let o = 0; o < N; o += sz) for (let j = 0, a = o, b = o + H; j < H; j++, a++, b++) { const c = C[j], s = S[j] * g, p = re[b], q = im[b], x = p * c - q * s, y = p * s + q * c, u = re[a], v = im[a]; re[a] = u + x; im[a] = v + y; re[b] = u - x; im[b] = v - y; } }
+}
+const PADL = 1536, PADR = PADL + FR * HOP - LEN, PL = PADL + N / 2, TOT = PL + LEN + PADR + N / 2, K = 1 / Math.sqrt(N), BK = 16, RE = Array.from({ length: BK }, () => new Float32Array(N)), IM = Array.from({ length: BK }, () => new Float32Array(N));
+function reflect(x, l, r) { const n = x.length, o = new Float32Array(l + n + r); for (let i = 0; i < l; i++) o[i] = x[Math.min(l - i, n - 1)]; o.set(x, l); for (let i = 0; i < r; i++) o[l + n + i] = x[Math.max(0, n - 2 - i)]; return o; }
+function spec(L, R, out) {   // what the model sees: real and imaginary parts of both channels, 2048 bins by 336 moments
+  const a = reflect(reflect(L, PADL, PADR), N / 2, N / 2), b = reflect(reflect(R, PADL, PADR), N / 2, N / 2);
+  for (let f0 = 0; f0 < FR; f0 += BK) {
+    for (let m = 0; m < BK; m++) { const s = (f0 + m + 2) * HOP, re = RE[m], im = IM[m]; for (let i = 0; i < N; i++) { const j = REV[i], w = WIN[j]; re[i] = a[s + j] * w; im[i] = b[s + j] * w; } fft(re, im, false); }
+    for (let m = 0; m < BK; m++) { const f = f0 + m; out[f] = RE[m][0] * K; out[NN + f] = 0; out[2 * NN + f] = IM[m][0] * K; out[3 * NN + f] = 0; }
+    const h = .5 * K; for (let k = 1; k < BINS; k++) { const q = N - k, o = k * FR + f0; for (let m = 0; m < BK; m++) { const re = RE[m], im = IM[m], ar = re[k], ai = im[k], br = re[q], bi = im[q], z = o + m; out[z] = (ar + br) * h; out[NN + z] = (ai - bi) * h; out[2 * NN + z] = (ai + bi) * h; out[3 * NN + z] = (br - ar) * h; } }
+  }
+}
+const SUM = new Float32Array(TOT); for (let f = 0; f < FR + 4; f++) for (let i = 0; i < N && f * HOP + i < TOT; i++) SUM[f * HOP + i] += WIN[i] * WIN[i];
+const tl = new Float32Array(TOT), tr = new Float32Array(TOT);
+function unspec(d, at, L, R) {   // and back, added onto L and R
+  tl.fill(0); tr.fill(0); const G = Math.sqrt(N) / N;
+  for (let f0 = 0; f0 < FR; f0 += BK) {
+    for (let m = 0; m < BK; m++) { RE[m][0] = d[at + f0 + m]; IM[m][0] = d[at + 2 * NN + f0 + m]; RE[m][REV[N / 2]] = 0; IM[m][REV[N / 2]] = 0; }
+    for (let k = 1; k < BINS; k++) { const o = at + k * FR + f0, u = REV[k], v = REV[N - k]; for (let m = 0; m < BK; m++) { const z = o + m, lr = d[z], li = d[NN + z], rr = d[2 * NN + z], ri = d[3 * NN + z], re = RE[m], im = IM[m]; re[u] = lr - ri; im[u] = li + rr; re[v] = lr + ri; im[v] = rr - li; } }
+    for (let m = 0; m < BK; m++) { const re = RE[m], im = IM[m], s = (f0 + m + 2) * HOP; fft(re, im, true); for (let i = 0; i < N; i++) { const w = WIN[i] * G; tl[s + i] += re[i] * w; tr[s + i] += im[i] * w; } }
+  }
+  for (let i = 0; i < LEN; i++) { const j = PL + i, w = SUM[j]; L[i] += tl[j] / w; R[i] += tr[j] / w; }
+}
+const CPU = ['/ReduceMean', '/Sub', '/Pow', '/ReduceMean_1', '/Clip', '/Sqrt', '/Add', '/Div', '/ReduceMean_2', '/Sub_1', '/Pow_1', '/ReduceMean_3', '/Clip_1', '/Sqrt_1', '/Add_1', '/Div_1'];
+let ort = null, parts = null, dev = null, stopped = '';
+const H = { 'x-music-player': '1' };
+async function load(base) {
+  if (parts) return; ort = await import(base + 'ort.jspi.min.mjs'); ort.env.wasm.wasmPaths = base; ort.env.wasm.numThreads = 1; ort.env.logLevel = 'error';
+  const man = await (await fetch(base + 'htdemucs_split_manifest.json')).json(), list = [];
+  for (const p of man.pieces) list.push({ ...p, s: await ort.InferenceSession.create(new Uint8Array(await (await fetch(base + p.file)).arrayBuffer()), { executionProviders: [list.length ? 'webgpu' : { name: 'webgpu', forceCpuNodeNames: CPU }], graphOptimizationLevel: 'all', preferredOutputLocation: 'gpu-buffer' }) });
+  dev = await ort.env.webgpu.device; parts = { list, end: man.outputs, last: new Map() }; list.forEach((p, i) => p.inputs.forEach(k => parts.last.set(k, i)));
+}
+async function infer(mix, mag, gentle) {
+  const T = new Map([['mix', new ort.Tensor('float32', mix, [1, 2, LEN])], ['mag', new ort.Tensor('float32', mag, [1, 4, BINS, FR])]]);
+  for (const [i, p] of parts.list.entries()) {
+    const feed = {}; for (const k of p.inputs) feed[k] = T.get(k); const r = await p.s.run(feed); for (const k in r) T.set(k, r[k]);
+    for (const k of p.inputs) if (parts.last.get(k) === i && k !== 'mix' && k !== 'mag') { T.get(k).dispose(); T.delete(k); }
+    if (gentle) { await dev.queue.onSubmittedWorkDone(); await new Promise(r => setTimeout(r, gentle)); }   // a moment for the scene between two steps
+  }
+  const x = await T.get(parts.end.freq).getData(), t = await T.get(parts.end.time).getData(); for (const v of T.values()) if (v.dispose) v.dispose(); return [x, t];
+}
+// how loud each part is, fifty times a second, for the scenes
+function loudness() {
+  const W = 882, sum = [0, 0, 0, 0], out = [[], [], [], []]; let n = 0;
+  return { add(q, len) { for (let i = 0; i < len; i++) { for (let p = 0; p < 4; p++) { const a = q[p * 2][i], b = q[p * 2 + 1][i]; sum[p] += a * a + b * b; } if (++n === W) { for (let p = 0; p < 4; p++) { out[p].push(Math.sqrt(sum[p] / W / 2)); sum[p] = 0; } n = 0; } } },
+    done() { const top = out.map(o => { const s = o.slice().sort((a, b) => a - b); return s[Math.floor(s.length * .97)] || 0; }), max = Math.max(...top), env = { hz: 44100 / W }; 'vdbo'.split('').forEach((k, p) => { const u = new Uint8Array(out[p].length); if (top[p] > .006 && top[p] > max * .03) for (let i = 0; i < u.length; i++) u[i] = Math.min(255, 255 * Math.pow(out[p][i] / top[p], .8)); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); env[k] = btoa(s); }); return env; } };
+}
+async function split({ id, f, secs, origin, gentle }) {
+  const call = async (p, body) => (await fetch(origin + '/api/parts/' + p, { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
+  await load(origin + '/Player/splitter/'); const o = await call('open', { f }); if (!o.ok) throw new Error(o.message || 'That song can’t be split.');
+  let fine = false; const song = await fetch(origin + '/api/pcm?f=' + encodeURIComponent(f), { headers: H }); if (!song.ok) throw new Error('That song can’t be read.');
+  const rd = song.body.getReader(), L = new Float32Array(LEN), R = new Float32Array(LEN), mix = new Float32Array(2 * LEN), mag = new Float32Array(4 * NN), keep = Array.from({ length: 8 }, () => new Float32Array(OV)), env = loudness(); let have = 0, eof = false, left = new Uint8Array(0), at = 0, sent = Promise.resolve();
+  const send = async (q, n) => { env.add(q, n); const b = new Float32Array(n * 8); for (let c = 0; c < 8; c++) { const v = q[c]; for (let i = 0, j = c; i < n; i++, j += 8) b[j] = v[i]; } await sent; sent = fetch(origin + '/api/parts/push?id=' + o.id, { method: 'POST', headers: H, body: b.buffer }).then(r => r.json()).then(r => { if (!r.ok) throw new Error(r.message); }); sent.catch(() => {}); at += n; postMessage({ id, p: Math.min(.99, at / 44100 / (secs || 240)) }); };
+  let extra = null;   // samples read past the end of this piece
+  const fill = async () => { while (have < LEN && !eof) { if (!extra) { const { value, done } = await rd.read(); if (done) { eof = true; break; } const u = new Uint8Array(left.length + value.length); u.set(left); u.set(value, left.length); const n = u.length >> 3; left = u.slice(n * 8); extra = new Float32Array(u.buffer.slice(0, n * 8)); } const n = Math.min(extra.length >> 1, LEN - have); for (let i = 0; i < n; i++) { L[have + i] = extra[i * 2]; R[have + i] = extra[i * 2 + 1]; } have += n; extra = n * 2 < extra.length ? extra.subarray(n * 2) : null; } };
+  try {
+    for (let first = true; ; first = false) {
+      await fill(); if (stopped === id) { rd.cancel(); return null; }
+      if (have <= OV && eof && !first) { await send(keep, have); break; }   // all that's left was already worked out with the piece before
+      L.fill(0, have); R.fill(0, have); mix.set(L, 0); mix.set(R, LEN); spec(L, R, mag); const [X, Y] = await infer(mix, mag, gentle), q = [];
+      for (const t of [3, 0, 1]) { const l = Y.slice(t * 2 * LEN, (t * 2 + 1) * LEN), r = Y.slice((t * 2 + 1) * LEN, (t * 2 + 2) * LEN); unspec(X, t * 4 * NN, l, r); q.push(l, r); }   // voice, drums, bass
+      const a = new Float32Array(LEN), b = new Float32Array(LEN); for (let i = 0; i < LEN; i++) { a[i] = L[i] - q[0][i] - q[2][i] - q[4][i]; b[i] = R[i] - q[1][i] - q[3][i] - q[5][i]; } q.push(a, b);   // the rest is what's left, so the four always add up to the song
+      if (!first) for (let c = 0; c < 8; c++) { const v = q[c], k = keep[c]; for (let i = 0; i < OV; i++) { const w = i / OV; v[i] = k[i] * (1 - w) + v[i] * w; } }
+      if (eof && !extra && have <= LEN && (have < LEN || first)) { await send(q, have); break; }
+      for (let c = 0; c < 8; c++) keep[c].set(q[c].subarray(STRIDE)); await send(q, STRIDE); L.copyWithin(0, STRIDE); R.copyWithin(0, STRIDE); have -= STRIDE;
+    }
+    await sent; const e = env.done(), r = await call('close', { id: o.id, env: e }); if (!r.ok) throw new Error(r.message || 'The parts couldn’t be saved.'); fine = true; return { url: r.url, env: e };
+  } finally { if (!fine) call('close', { id: o.id }).catch(() => {}); }
+}
+onmessage = async ({ data: m }) => { if (m.stop) { stopped = m.stop; return; } try { const r = await split(m); postMessage(r ? { id: m.id, done: true, ...r } : { id: m.id, stopped: true }); } catch (e) { postMessage({ id: m.id, err: String(e && e.message || e).slice(0, 300) }); } };
+</script>
 <script src="library.js"></script>
 <script>
 'use strict';
 /* ================= setup ================= */
 const IN_APP = !!(window.chrome && chrome.webview);   // inside Loudbox.exe (WebView2)
 const GRAPH = /^https?:$/.test(location.protocol);   // Web Audio needs the helper (file:// audio can't be processed)
-const HELPER = GRAPH;
+const HELPER = GRAPH && !WALL;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STORE_KEY = 'musicPlayer.v1';
 // LUFS that "Even out volume" aims for: the library median (about -9.4), so it lifts quiet songs
@@ -3255,11 +3448,19 @@ const defaults = {
   vol: 80, muted: false, shuffle: false, repeat: 'off', likes: {}, plays: {}, last: null,
   sort: 'order', gsort: 'count', vsort: 'folder', pl: null, view: 'songs', xfade: 4, level: true,
   eq: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], viz: !REDUCED,
-  bal: 0, mono: false, pitch: 0, syncVideo: false,   // balance (−100 left … 100 right), pitch in semitones, Bluetooth delay in videos too hist: [], statRange: 7, merge: {},
-  smart: true, night: 'off', trim: true, hp: '', boost: 100, volKeys: true,   // volKeys: double-press a volume button to skip   // boost: % on top of full volume (100–300)   // hp: headphone tuning ('crusher-anc-2' or none)
+  bal: 0, mono: false, pitch: 0, syncVideo: false,   // balance (−100 left … 100 right), pitch in semitones, Bluetooth delay in videos too
+  hist: [], statRange: 7, merge: {},
+  partySongs: true, partyTools: true, partyCode: true,   // at a party: friends pick songs, use the tool, see the code on the screen
+  updLook: true, seenVer: '',   // ask GitHub for a newer version once a day; the version this window last ran
+  wall: false,   // the scene is the desktop background too
+  clips: false, clipSecs: 30, clipSmall: true, clipCopy: true,   // keep the last seconds ready for a clip; how long; under 10 MB; on the clipboard when it's done
+  mix: [100, 100, 100, 100], partsFollow: true,   // how loud the vocals, drums, bass and the rest are; split songs so scenes can follow each part
+  smart: true, night: 'off', trim: true, hp: '', boost: 100, volKeys: true,   // volKeys: double-press a volume button to skip   // boost: % on top of full volume (100–300) 
+  hpEq: null, hpWas: '', hpAmt: 100, hpBass: false,   // hp: headphone tuning ('crusher-anc-2', 'eq' = the measured pair in hpEq, or none); hpWas: what to turn on again
   cuts: {},    // silence found at each song's start and end: key -> [start, end] (end 0 = plays to the end)
   edits: {},   // your fixes from "Edit song info": key -> { title, artists, album, start, end }
 };
+let partsLive = false, partyLive = false;   // true once the parts of a song and the party (further down) are set up
 let store;
 try { store = Object.assign({}, defaults, JSON.parse(localStorage.getItem(STORE_KEY) || '{}')); }
 catch (e) { store = Object.assign({}, defaults); }
@@ -3268,7 +3469,9 @@ if (!Array.isArray(store.eq) || store.eq.length !== 10) store.eq = defaults.eq.s
 if (!Array.isArray(store.hist)) store.hist = [];
 for (const k of ['merge', 'cuts', 'edits']) if (!store[k] || typeof store[k] !== 'object' || Array.isArray(store[k])) store[k] = {};
 if (!['off', 'on', 'auto'].includes(store.night)) store.night = 'off';
-if (!['', 'crusher-anc-2'].includes(store.hp)) store.hp = '';
+if (!store.hpEq || typeof store.hpEq.n !== 'string' || !/^[0-9a-z]{60}$/.test(store.hpEq.e)) store.hpEq = null;
+for (const k of ['hp', 'hpWas']) if (!['', 'crusher-anc-2', store.hpEq ? 'eq' : ''].includes(store[k])) store[k] = '';
+if (!(store.hpAmt >= 0 && store.hpAmt <= 100)) store.hpAmt = 100;
 store.boost = Math.max(100, Math.min(300, Math.round(+store.boost / 5) * 5 || 100));
 let saveTimer = 0;
 let saveWarned = false;
@@ -3455,6 +3658,7 @@ function setLibrary(lib) {
   playlists = [...new Set(tracks.map(t => t.pl))];
   if (playlists.length > 1) { if (pl !== '*' && !playlists.includes(pl)) pl = '*'; }
   else pl = playlists[0] || '*';
+  if (phoneOn) sharePhone();
 }
 /* ================= open anything: files, web addresses, radio, podcasts, playlist files =================
    Things from outside the library join the song list as "guests", each kind in a tab beside your playlists:
@@ -3466,7 +3670,7 @@ const libTracks = () => tracks.filter(t => !t.guest);
 for (const k of ['radio', 'pods', 'imports']) if (!Array.isArray(store[k])) store[k] = [];
 if (!store.podPos || typeof store.podPos !== 'object' || Array.isArray(store.podPos)) store.podPos = {};
 let openedItems = [];   // files and addresses opened this session: { key, src, title, artist, dur, live, url }
-let libCount = 0, netTok = '';
+let libCount = 0, netTok = '', phoneOn = false;   // phoneOn: the Phone switch or a party (see "phones" below)
 const pathSrc = new Map();   // a file outside the library (from a playlist file) → where the helper serves it this session (null: it isn't there)
 const liveAudioUrl = u => netTok && /^https?:\/\//i.test(u || '') ? `/_live/${netTok}?audio=1&u=${encodeURIComponent(u)}` : '';
 const netUrl = (u, icy) => netTok && /^https?:\/\//i.test(u || '') ? `/_net/${netTok}?${icy ? 'icy=1&' : ''}u=${encodeURIComponent(u)}` : '';
@@ -4016,7 +4220,7 @@ const speedLabel = x => `${+x.toFixed(2)}×`;
 const speedStep = (x, dir) => dir === 0 ? 1 : dir > 0 ? SPEEDS.find(v => v > x + .001) || SPEEDS[SPEEDS.length - 1] : [...SPEEDS].reverse().find(v => v < x - .001) || SPEEDS[0];
 let mSpeed = 1;
 const ab = { el: null, a: null, b: null, timer: 0 };
-const decks = [0, 1].map(() => { const el = new Audio(); el.preload = 'auto'; return { el, level: 1, lev: 1, src: null, gLev: null, gXf: null }; });
+const decks = [0, 1].map(() => { const el = WALL ? wallDeck() : new Audio(); el.preload = 'auto'; return { el, level: 1, lev: 1, src: null, gLev: null, gXf: null }; });
 let A = 0;
 const act = () => decks[A].el;
 let actx = null, master = null, musicLim = null, analyser = null, freq = null, eqNodes = [], nightNode = null, hpM = null, vg = null;   // vg: the video's sound chain
@@ -4054,7 +4258,7 @@ function ensureAudio() {
     applyNight(); applyHp(true); applyEq(); applyPitch();
     for (const d of decks) {
       d.src = actx.createMediaElementSource(d.el); d.gLev = actx.createGain(); d.gXf = actx.createGain();
-      d.src.connect(d.gLev); d.gLev.connect(d.gXf); d.gXf.connect(eqNodes[0]);
+      d.gDir = actx.createGain(); d.src.connect(d.gDir); d.gDir.connect(d.gLev); d.gLev.connect(d.gXf); d.gXf.connect(eqNodes[0]);
     }
     applyVolume();
     kickViz();
@@ -4166,13 +4370,6 @@ function setNight(v) {
   toast(v === 'on' ? 'Night mode on.' : v === 'auto' ? 'Night mode turns on by itself from 10 PM to 7 AM.' : 'Night mode off.');
   if ($('sound').open) renderSound();
 }
-/* headphone tuning: a gentle correction for the headphones' own sound.
-   Crusher ANC 2 (from published review measurements): bass far above neutral, a dip around 4 kHz,
-   quiet treble. Music keeps its bass; videos also lose some, which frees room for voices and the boost.
-   Values: [preamp, bass shelf at 120 Hz, peak at 4 kHz, treble shelf from 9 kHz], in dB. */
-const HP_PROFILES = {
-  'crusher-anc-2': { name: 'Skullcandy Crusher ANC 2', music: [-1, 0, 3.5, 3.5], video: [0, -6, 4, 4] },
-};
 /* Web Audio's compressor isn't a perfect limiter: drum hits slip past it (measured peaks of 1.26 at
    300% boost, which crackles). This soft clipper after it is straight up to 0.85 and then bends
    smoothly toward 0.95, so whatever slips through is rounded off instead of clipped. It takes input
@@ -4198,29 +4395,94 @@ function tuneLimiter(lim, boosted, base) {
   lim.attack.setTargetAtTime(boosted ? .001 : .003, t, .05);
   lim.release.setTargetAtTime(boosted ? .1 : .25, t, .05);
 }
+/* headphone tuning: every pair colors the sound in its own way, and this takes that color out again. The corrections for 6,000
+   models come from AutoEq's measurements (headphones.txt, read when you first look for yours); the Crusher ANC 2 isn't among them
+   and has Loudbox's own: bass far above neutral, a dip around 4 kHz, quiet treble (from published reviews). Music keeps its bass
+   there, videos also lose some, which frees room for voices.
+   A correction is eleven filters: low shelf, eight bands, high shelf, and one more low shelf for keeping your own bass. */
+const HP_OWN = { n: 'Skullcandy Crusher ANC 2', k: 'o', own: true }, HP_KIND = { o: 'Over-ear', i: 'In-ear', b: 'Earbuds' };
 function makeHp() {
-  const pre = actx.createGain();
-  const mk = (type, f, q) => { const b = actx.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; b.gain.value = 0; return b; };
-  const fs = [mk('lowshelf', 120), mk('peaking', 4000, 1.4), mk('highshelf', 9000)];
-  pre.connect(fs[0]); fs[0].connect(fs[1]); fs[1].connect(fs[2]);
-  return { input: pre, output: fs[2], pre, fs };
+  const pre = actx.createGain(), mk = (type, f, q) => { const b = actx.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; b.gain.value = 0; return b; };
+  const fs = [mk('lowshelf', 105), ...Array.from({ length: 8 }, () => mk('peaking', 1000, 1)), mk('highshelf', 10000), mk('lowshelf', 150)];
+  fs.reduce((a, b) => (a.connect(b), b), pre); return { input: pre, output: fs[10], pre, fs };
 }
-function tuneHp(chain, vals, now) {
-  if (!chain) return;
-  const t = actx.currentTime, tc = now ? .001 : .12;
-  chain.pre.gain.setTargetAtTime(Math.pow(10, vals[0] / 20), t, tc);
-  chain.fs.forEach((f, k) => f.gain.setTargetAtTime(vals[k + 1], t, tc));
+const hpNow = () => store.hp === 'eq' ? store.hpEq : store.hp ? HP_OWN : null, hpPick = () => hpNow() || (store.hpWas === 'eq' ? store.hpEq : store.hpWas ? HP_OWN : null);
+// what one filter does at a frequency, in dB (the same sums the browser's own filters use)
+function hpDb(type, fc, g, q, f, sr = 48000) {
+  if (!g) return 0; const A = 10 ** (g / 40), w0 = 2 * Math.PI * Math.min(fc, sr * .49) / sr, c = Math.cos(w0), s = Math.sin(w0), al = type ? s / 2 * Math.SQRT2 : s / 2 / q, r = 2 * Math.sqrt(A) * al, k = type; let b, a;
+  if (!type) { b = [1 + al * A, -2 * c, 1 - al * A]; a = [1 + al / A, -2 * c, 1 - al / A]; }
+  else { b = [A * (A + 1 - k * (A - 1) * c + r), k * 2 * A * (A - 1 - k * (A + 1) * c), A * (A + 1 - k * (A - 1) * c - r)]; a = [A + 1 + k * (A - 1) * c + r, -k * 2 * (A - 1 + k * (A + 1) * c), A + 1 + k * (A - 1) * c - r]; }   // type: 1 low shelf, -1 high shelf
+  const w = 2 * Math.PI * f / sr, m = v => v[0] ** 2 + v[1] ** 2 + v[2] ** 2 + 2 * (v[0] * v[1] + v[1] * v[2]) * Math.cos(w) + 2 * v[0] * v[2] * Math.cos(2 * w); return 10 * Math.log10(m(b) / m(a));
 }
-function applyHp(now) {
-  if (!actx) return;
-  const p = HP_PROFILES[store.hp], off = [0, 0, 0, 0];
-  tuneHp(hpM, p ? p.music : off, now);
-  if (vg) tuneHp(vg.hp, p ? p.video : off, now);
+const hpType = i => i === 0 || i === 10 ? 1 : i === 9 ? -1 : 0, hpAt = (rows, f) => rows.reduce((s, [fc, g, q], i) => s + hpDb(hpType(i), fc, g, q, f), 0);
+// how much there is of each frequency in music, and how much of it the ear counts, in dB: for turning it on without it getting louder
+const HP_MUSIC = [[31, -8, -5], [50, -2, -2.5], [63, 0, -1.5], [100, 0, -.6], [200, -4, 0], [400, -7, 0], [800, -9.5, .3], [1600, -12, 2.8], [3150, -15, 4], [6300, -19, 4], [10000, -24, 4], [14000, -30, 4]];
+function hpTune(h, video) {   // -> { pre, rows: [Hz, dB, Q] for each of the eleven } or null
+  if (!h) return null; const flat = Array.from({ length: 11 }, (x, i) => [[105, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 10000, 150][i], 0, 1]);
+  if (h.own) { const v = video ? [0, -6, 4, 4] : [-1, 0, 3.5, 3.5]; flat[0] = [120, v[1], 1]; flat[1] = [4000, v[2], 1.4]; flat[9] = [9000, v[3], 1]; return { pre: v[0], rows: flat }; }
+  const n = (i, l) => parseInt(h.e.substr(i, l), 36), amt = Math.max(0, Math.min(100, store.hpAmt)) / 100, dB = i => (n(i, 2) - 300) / 10 * amt;
+  flat[0][1] = dB(0); flat[9][1] = dB(2); for (let k = 0; k < 8; k++) flat[k + 1] = [n(4 + k * 7, 3), dB(7 + k * 7), Math.max(.1, n(9 + k * 7, 2) / 100)];
+  if (store.hpBass) { const low = [35, 50, 70, 95].reduce((s, f) => s + hpAt(flat, f), 0) / 4; if (low < 0) flat[10][1] = -low * 1.15; }
+  const sum = (c, on) => HP_MUSIC.reduce((s, m) => s + 10 ** ((m[1] + (c ? m[2] : 0) + (on ? hpAt(flat, m[0]) : 0)) / 10), 0), up = c => 10 * Math.log10(sum(c, 1) / sum(c, 0));
+  return { pre: Math.max(-12, Math.min(0, -up(1), .5 - up(0))), rows: flat };   // as loud as before, and no more for the limiter to catch
 }
-function setHeadphones(on) {
-  store.hp = on ? 'crusher-anc-2' : ''; save(); applyHp();
-  $('hpChk').checked = $('vHp').checked = on;
+function tuneHp(chain, v, now) {
+  if (!chain) return; const t = actx.currentTime, tc = now ? .001 : .12; chain.pre.gain.setTargetAtTime(v ? 10 ** (v.pre / 20) : 1, t, tc);
+  chain.fs.forEach((f, k) => { f.gain.setTargetAtTime(v ? v.rows[k][1] : 0, t, tc); if (v) { f.frequency.setTargetAtTime(v.rows[k][0], t, tc); if (!hpType(k)) f.Q.setTargetAtTime(v.rows[k][2], t, tc); } });
 }
+function applyHp(now) { if (!actx) return; const h = hpNow(); tuneHp(hpM, hpTune(h, false), now); if (vg) tuneHp(vg.hp, hpTune(h, true), now); }
+function setHeadphones(on) {   // on, off, or a pair from the list
+  if (on && on.n) { if (on.own) store.hp = 'crusher-anc-2'; else { store.hpEq = { n: on.n, k: on.k, by: on.by, e: on.e }; store.hp = 'eq'; } store.hpWas = store.hp; }
+  else if (on) store.hp = store.hpWas || ''; else { if (store.hp) store.hpWas = store.hp; store.hp = ''; }
+  save(); applyHp(); hpShow();
+}
+// ---------- finding yours ----------
+const hpDir = { list: null, by: [], get: null, err: false, find: false, here: null };
+const HP_KNOWN = /^(Sony|Apple|Bose|Beats|Sennheiser|Samsung|JBL|HyperX|SteelSeries|Razer|Logitech|Skullcandy|Anker|Audio-Technica|Beyerdynamic|AKG|Corsair|Jabra|Google|Marshall|Philips|Shure|Turtle Beach|Bang|Bowers) /i;   // what most people own comes first
+const hpKey = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9+]+/g, '');
+function hpLoad() {
+  return hpDir.get || (hpDir.get = fetch('headphones.txt').then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => {
+    const l = t.split('\n'); hpDir.by = ((l.find(x => /^# Measured by: /.test(x)) || '').slice(15)).split(', '); hpDir.list = [HP_OWN, ...l.filter(x => x && x[0] !== '#').map(x => { const [n, d] = x.split('\t'); return { n, k: d[0], by: hpDir.by[d.charCodeAt(1) - 65] || '', e: d.slice(2) }; })]; for (const h of hpDir.list) { h.s = ''; h.w = new Set(); for (const w of h.n.split(/[^A-Za-z0-9+]+/)) { h.w.add(h.s.length); h.s += hpKey(w); } h.known = HP_KNOWN.test(h.n); } hpDir.err = false;
+  }).catch(() => { hpDir.err = true; hpDir.get = null; }).finally(hpShow));
+}
+function hpFind(q) {   // "xm5", "airpods pro", "qc45", "hd 600"…: every word has to be somewhere in the name; the plain model comes before its variations
+  const w = q.toLowerCase().replace(/\bqc(?=[ \d]|$)/g, 'quietcomfort ').replace(/\bxm(\d)/g, '1000xm$1').replace(/\bnc ?700\b/g, 'noise cancelling headphones 700').split(/\s+/).map(hpKey).filter(Boolean); if (!w.length || !hpDir.list) return [];
+  return hpDir.list.map(h => {
+    let sc = h.n.length + (/\(/.test(h.n) ? 40 : 0) - (h.known ? 14 : 0);
+    for (const x of w) { let i = h.s.indexOf(x); while (i >= 0 && !h.w.has(i) && h.s.indexOf(x, i + 1) >= 0) i = h.s.indexOf(x, i + 1); if (i < 0) { const r = { 2: 'ii', 3: 'iii', 4: 'iv' }[x]; i = r ? h.s.lastIndexOf(r) : -1; if (i < 0 || !h.w.has(i)) return null; } else if (!h.w.has(i)) sc += 9; if (/\d$/.test(x) && /\d/.test(h.s[i + x.length] || '')) sc += 30; }
+    return [sc, h]; }).filter(Boolean).sort((a, b) => a[0] - b[0]).slice(0, 60).map(x => x[1]);
+}
+async function hpHere() {   // headphones Windows knows about, if their names say which they are
+  if (hpDir.here || !HELPER) return; hpDir.here = []; let r; try { r = await api('outputs'); } catch (e) { return; } await hpLoad(); if (!hpDir.list) return; const seen = new Set(), out = [];
+  for (const d of (r.list || []).sort((a, b) => b.now - a.now)) {
+    let n = d.name.replace(/^.*[’']s\s+/i, '').replace(/^LE[-_]/i, '').replace(/\s*[-_(]?\s*(stereo|hands-?free.*|ag audio|\([0-9a-f]{4}\)|headphones?|headset|earbuds)\s*$/i, '').trim(); const k = hpKey(n.replace(/\bqc(?=[ \d])/ig, 'quietcomfort')); if (k.length < 5) continue;
+    const h = hpDir.list.filter(x => { const i = x.s.indexOf(k); return i >= 0 && /^(wireless|bluetooth|headphones|tws|truewireless)?$/.test(hpKey(x.n.replace(/\(.*\)/, '')).slice(i + k.length)); }).sort((a, b) => a.n.length - b.n.length)[0]; if (h && !seen.has(h.n)) { seen.add(h.n); out.push({ h, now: d.now }); }
+  }
+  hpDir.here = out; hpShow();
+}
+function hpCurve(v) {   // what the correction does, from 30 Hz to 14 kHz
+  const W = 300, H = 74, X = f => Math.log(f / 30) / Math.log(14000 / 30) * W, q = []; for (let i = 0; i <= 100; i++) { const f = 30 * (14000 / 30) ** (i / 100); q.push([f, hpAt(v.rows, f)]); } const top = Math.max(7, ...q.map(x => Math.abs(x[1]))), p = q.map(([f, g]) => `${X(f).toFixed(1)},${(H / 2 - g / top * (H / 2 - 4)).toFixed(1)}`);
+  return `<svg class="hpcurve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="z" d="M0 ${H / 2}H${W}"/><path class="a" d="M0 ${H / 2}L${p.join('L')}L${W} ${H / 2}Z"/><path class="l" d="M${p.join('L')}"/></svg><div class="hpaxis" aria-hidden="true"><span>Bass</span><span>Voices</span><span>Treble</span></div>`;
+}
+const hpRow = (h, i, r) => `<button type="button" class="hprow" data-hpi="${i}"><span>${esc(h.n)}</span><small>${r || HP_KIND[h.k]}</small></button>`;
+let hpShown = [];
+function hpList() {
+  const q = $('hpQ') ? $('hpQ').value.trim() : '', here = hpDir.here || []; hpShown = q ? hpFind(q) : here.map(x => x.h);
+  $('hpHits').innerHTML = hpDir.err ? '<p class="note">The list of headphones couldn’t be loaded.</p>' : q && !hpDir.list ? '<p class="lk-note">Loading…</p>' : q && !hpShown.length ? '<p class="lk-note">No measurements of those. One from the same series is usually close.</p>' : (q ? '' : here.length ? '<p class="lk-note">Used on this computer:</p>' : '') + hpShown.map((h, i) => hpRow(h, i, !q && here[i].now ? 'Connected now' : '')).join('');
+}
+function hpShow() {
+  const h = hpPick(), on = !!hpNow(); $('vHp').checked = on; $('vHp').disabled = !h; $('vHp').nextElementSibling.textContent = h ? `Tune for ${h.n}` : 'Tune for your headphones'; $('vHp').nextElementSibling.nextElementSibling.textContent = !h ? 'Choose yours first: in the music player, open Sound and look under Headphones.' : h.own ? 'Calms their heavy bass and brings back the voice range they hide. Works for music too.' : 'Takes out the color they add to the sound. Works for music too.';
+  const box = $('hpBox'); if (!$('sound').open) return; if (!GRAPH) { box.innerHTML = ''; return; }
+  if (!h || hpDir.find) { if (!$('hpQ')) box.innerHTML = `<p class="lk-note" style="margin-top:0">Every pair of headphones colors the sound. Pick yours and Loudbox takes that color out again, using measurements of 6,000 models.</p><div class="hpfind"><input id="hpQ" type="search" placeholder="Sony WH-1000XM5, AirPods Pro, HyperX Cloud II…" aria-label="Find your headphones" autocomplete="off" spellcheck="false">${h ? '<button type="button" class="pill" data-hpdo="back">Cancel</button>' : ''}</div><div id="hpHits" class="hphits"></div>`; hpList(); hpHere(); return; }
+  const v = hpTune(h, false); box.innerHTML = `<label class="switch" style="margin-top:0"><input id="hpChk" type="checkbox" ${on ? 'checked' : ''}><span>Tune for ${esc(h.n)}</span><small>${h.own ? 'Brings back the vocals and treble these headphones hide, and keeps your bass. In videos it also calms the bass so voices are clearer.' : `${HP_KIND[h.k]}, measured by ${esc(h.by)}. The line shows what Loudbox turns up and down.`}</small></label>${hpCurve(v)}${h.own ? '' : `<div class="srowlbl"><label for="hpAmt">Strength</label><output id="hpAmtOut" for="hpAmt">${store.hpAmt}%</output></div><input id="hpAmt" type="range" min="0" max="100" step="5" value="${store.hpAmt}"><label class="switch"><input id="hpBass" type="checkbox" ${store.hpBass ? 'checked' : ''}><span>Keep their bass</span><small>Corrects the rest, but never takes bass away.</small></label>`}<button type="button" class="linkbtn" data-hpdo="find" style="margin-top:12px">Choose other headphones</button>`; if (!h.own) setRange($('hpAmt'), store.hpAmt);
+}
+function hpOpen() { hpDir.find = true; renderSound(); if (!$('sound').open) $('sound').showModal(); hpShow(); $('hpBox').scrollIntoView({ block: 'center' }); if ($('hpQ')) $('hpQ').focus(); }
+$('hpBox').addEventListener('input', e => {
+  if (e.target.id === 'hpQ') { hpLoad(); hpList(); } else if (e.target.id === 'hpAmt') { ensureAudio(); store.hpAmt = +e.target.value; setRange(e.target, store.hpAmt); $('hpAmtOut').textContent = store.hpAmt + '%'; save(); applyHp(); const c = document.createElement('div'); c.innerHTML = hpCurve(hpTune(hpPick(), false)); $('hpBox').querySelector('.hpcurve').replaceWith(c.firstChild); }
+});
+$('hpBox').addEventListener('change', e => { if (e.target.id === 'hpChk') { ensureAudio(); setHeadphones(e.target.checked); $('hpChk').focus(); } else if (e.target.id === 'hpBass') { ensureAudio(); store.hpBass = e.target.checked; save(); applyHp(); hpShow(); $('hpBass').focus(); } });
+$('hpBox').addEventListener('click', e => { const b = e.target.closest('[data-hpi], [data-hpdo]'); if (!b) return; ensureAudio(); if (b.dataset.hpdo) { hpDir.find = b.dataset.hpdo === 'find'; $('hpBox').innerHTML = ''; hpShow(); if ($('hpQ')) $('hpQ').focus(); return; } const h = hpShown[+b.dataset.hpi]; if (h) { hpDir.find = false; setHeadphones(h); toast(`Tuned for ${h.n}.`); if ($('hpChk')) $('hpChk').focus(); } });
+$('hpBox').addEventListener('keydown', e => { const r = [...$('hpBox').querySelectorAll('.hprow')], i = r.indexOf(document.activeElement); if (e.key === 'Enter' && e.target.id === 'hpQ' && r[0]) { e.preventDefault(); r[0].click(); } else if (e.key === 'ArrowDown' && r.length && i < r.length - 1) { e.preventDefault(); r[i + 1].focus(); } else if (e.key === 'ArrowUp' && i >= 0) { e.preventDefault(); (r[i - 1] || $('hpQ')).focus(); } });
 
 /* crossfade */
 let xf = null, xfTimer = 0;
@@ -4236,7 +4498,7 @@ function endXfade() {
   if (!xf) return;
   const old = decks[xf.from];
   clearInterval(xfTimer); xf = null;
-  old.el.pause(); old.el.removeAttribute('src'); old.el.load(); old.level = 1;
+  old.el.pause(); old.el.removeAttribute('src'); old.el.load(); old.level = 1; partsDrop(old);
   decks[A].level = 1; applyDeck(decks[A]);
 }
 function maybeCrossfade(el) {
@@ -4250,7 +4512,7 @@ function maybeCrossfade(el) {
   const i = advance(true);
   if (i == null) return;
   const t = tracks[i], from = A, to = 1 - A, nd = decks[to];
-  nd.el.src = srcAt(t); nd.el.loop = false; nd.level = 0; nd.lev = levelGain(t); applyDeck(nd);
+  nd.el.src = srcAt(t); nd.el.loop = false; nd.level = 0; nd.lev = levelGain(t); applyDeck(nd); partsCue(nd, t);
   A = to;
   xf = { from, to, start: performance.now(), dur: len * 1000 };
   xfTimer = setInterval(stepXfade, 40);
@@ -4292,6 +4554,7 @@ function arrange(startI) {
 function startWith(list, t) { base = list.slice(); arrange(t.i); load(t, true); }
 function advance(auto) {   // which song is next; moves the position
   if (queue.length) return queue.shift();
+  const voted = partyTake(); if (voted != null) return voted;   // what friends at the party picked
   if (!order.length) return null;
   if (pos + 1 < order.length) return order[++pos];
   if (store.repeat === 'all' || !auto) { if (store.shuffle) order = smartShuffled(base); pos = 0; return order[0]; }
@@ -4333,18 +4596,19 @@ async function songRescue(el) {
 function load(t, autoplay) {
   endXfade();
   const d = decks[A];
-  d.el.src = srcAt(t); d.el.loop = loopOn(); d.level = 1; d.lev = levelGain(t); applyDeck(d);
+  d.el.src = srcAt(t); d.el.loop = loopOn(); d.level = 1; d.lev = levelGain(t); applyDeck(d); partsCue(d, t);
   if (autoplay) playActive();
   setCurrent(t);
 }
 function setCurrent(t) {
-  current = t; counted = false;
+  current = t; counted = false; if (partyLive) { party.nowBy = party.by || ''; party.by = ''; party.skips.clear(); setTimeout(partyPush, 200); }
   session = { key: t.key, entry: null, pos: 0 };
   showNow(); markCurrent(); renderUpNext();
   store.last = { key: t.key, time: 0 }; save();
   if (look.bgRotate === 'song' && Date.now() - picChanged > 2000) nextPicture();
   // find this song's silence now, and the next one's, so its crossfade lands right
   checkSong(t).then(() => { const n = upcoming(1)[0]; if (n) checkSong(tracks[n.i]); });
+  partsShow(); clearTimeout(spl.later); spl.later = setTimeout(partsTick, 900);   // skipping through songs shouldn't split them all
 }
 function playActive() {
   ensureAudio();
@@ -5377,7 +5641,7 @@ function applyVideoSound(now) {
   const pct = vBoostPct();
   $('vChip').hidden = pct <= 100; $('vChip').textContent = `Boost ${pct}%`;
   setRange($('vBoost'), pct); $('vBoostOut').textContent = pct > 100 ? `${pct}%` : 'Off';
-  $('vVoices').checked = vstore.voices; $('vEven').checked = vstore.even; $('vHp').checked = !!store.hp;
+  $('vVoices').checked = vstore.voices; $('vEven').checked = vstore.even; hpShow();
   $('vSoundNote').hidden = !!vg;
   if (!vg) return;
   const t = actx.currentTime, tc = now ? .001 : .08, set = (p, v) => p.setTargetAtTime(v, t, tc);
@@ -5435,11 +5699,12 @@ function mFxShow() {
   const p = [];
   if (mSpeed !== 1) p.push(`<button type="button" data-mfx="speed" title="Playing at ${speedLabel(mSpeed)}. Click for normal speed.">${speedLabel(mSpeed)}</button>`);
   if (ab.el && ab.el !== vid && ab.a != null) p.push(`<button type="button" data-mfx="loop" title="A-B loop. Click to stop it.">${ab.b == null ? `A ${fmt(ab.a)} …` : `${fmt(ab.a)}–${fmt(ab.b)}`} ✕</button>`);
+  if (partsLive && partsOn()) { const e = partsOf(current), wait = spl.st && spl.st.ready && e && !e.ready && !e.err; p.push(`<button type="button" data-mfx="parts" title="${esc(partsName())}. Click to bring every part back.">${wait ? `Splitting ${Math.round((e.p || 0) * 100)}%` : esc(partsName())} ✕</button>`); }
   $('mFx').innerHTML = p.join('');
 }
 $('mFx').addEventListener('click', e => {
   const b = e.target.closest('[data-mfx]'); if (!b) return;
-  if (b.dataset.mfx === 'speed') { setMSpeed(1); toast('Normal speed'); } else abClear();
+  if (b.dataset.mfx === 'speed') { setMSpeed(1); toast('Normal speed'); } else if (b.dataset.mfx === 'parts') setMix([100, 100, 100, 100], true); else abClear();
 });
 $('speedR').addEventListener('input', e => setMSpeed(SPEEDS[+e.target.value] || 1));
 setMSpeed(1);
@@ -6211,7 +6476,7 @@ $('lyr').addEventListener('click', e => {
 for (const ev of ['wheel', 'touchmove', 'pointerdown']) $('lyrBody').addEventListener(ev, () => { lyr.userAt = performance.now(); }, { passive: true });
 $('lyrWeb').addEventListener('change', e => { store.lyrOnline = e.target.checked; save(); if (e.target.checked && lyr.state === 'none') lyrLoad(true); });
 function upcoming(limit) {
-  const out = queue.map((i, qi) => ({ i, qi }));
+  const out = queue.map((i, qi) => ({ i, qi })); if (partyLive) for (const p of partyList()) out.push({ i: p.i, party: p.s });
   for (let k = pos + 1; k < order.length && out.length < limit; k++) out.push({ i: order[k], k });
   if (store.repeat === 'all' && !store.shuffle) for (let k = 0; k < pos && out.length < limit; k++) out.push({ i: order[k], k });
   return out.slice(0, limit);
@@ -6219,7 +6484,7 @@ function upcoming(limit) {
 function renderUpNext() {
   const items = current ? upcoming(6) : [];
   $('upnext').innerHTML = items.length
-    ? items.map(u => { const t = tracks[u.i]; return `<li><button data-k="${u.k == null ? '' : u.k}" data-qi="${u.qi == null ? '' : u.qi}">${artHTML(t)}<span><span class="t">${esc(t.title)}</span><span class="a">${esc(t.artist)}</span></span>${u.qi != null ? '<span class="q">Queued</span>' : ''}</button></li>`; }).join('')
+    ? items.map(u => { const t = tracks[u.i]; return `<li><button data-k="${u.k == null ? '' : u.k}" data-qi="${u.qi == null ? '' : u.qi}"${u.party ? ` data-party="${esc(u.party.key)}"` : ''}>${artHTML(t)}<span><span class="t">${esc(t.title)}</span><span class="a">${esc(t.artist)}</span></span>${u.qi != null ? '<span class="q">Queued</span>' : u.party ? `<span class="q">${plural(u.party.votes.size, 'vote', 'votes')}</span>` : ''}</button></li>`; }).join('')
     : `<li class="none">${current ? (store.repeat === 'one' ? 'This song repeats.' : 'Nothing after this song.') : 'Songs you play show what’s coming here.'}</li>`;
   const nx = items[0] && tracks[items[0].i];
   $('stageNext').textContent = nx ? `Next: ${nx.title} · ${nx.artist}` : '';
@@ -6312,7 +6577,8 @@ let aliveRaf = 0, aliveLast = 0, aliveIdle = 0, aliveKind = '', aliveW = 0, aliv
 let pal = null, palKey = '', palAt = 0;
 const beat = { level: 0, bass: 0, mid: 0, high: 0, pulse: 0, hit: false, big: false, last: 0, bins: null, prev: null, flux: [], acc: 0, count: 0 };
 let beatAn = null;
-const aliveOn = () => document.documentElement.classList.contains('alive') && !document.hidden && !(typeof vOpen === 'function' && vOpen());
+let wallRest = false;   // the desktop can't be seen: its scene rests
+const aliveOn = () => document.documentElement.classList.contains('alive') && !document.hidden && !wallRest && !(typeof vOpen === 'function' && vOpen());
 function kickAlive() {
   if (aliveRaf) return;
   if (!aliveOn()) { ag.setTransform(1, 0, 0, 1, 0, 0); ag.clearRect(0, 0, aliveCv.width, aliveCv.height); spillOff(); return; }
@@ -6320,7 +6586,7 @@ function kickAlive() {
 }
 document.addEventListener('visibilitychange', kickAlive);
 addEventListener('resize', () => { aliveKind = ''; });
-function fxPlaying() { return !!(analyser && !act().paused); }
+function fxPlaying() { return WALL ? !act().paused : !!(analyser && !act().paused); }
 
 /* The live stand-in: spectral flux (how much the sound under 1.5 kHz suddenly got louder, kicks counting
    double) against the last second's average. */
@@ -6512,7 +6778,7 @@ function beatState(now, dt, playing) {
   const finish = () => { a.onBeat = a.onKick; a.beatEnv = a.kick; a.onDown = a.onKick && a.kickStr > .75; return a; };
   if (!playing) { a.level = .05; a.bass = a.mid = a.high = a.energy = 0; songPrev = -1; return finish(); }
   const url = act().src, m = beatMaps.get(url);
-  if (m === undefined && !mapping && url && !/^blob:/.test(url)) mapSong(url);
+  if (m === undefined && !mapping && url && !WALL && !/^blob:/.test(url)) mapSong(url);
   if (!m) return finish();
   const t = songTime(now), tp = songPrev; songPrev = t;
   const jump = tp < 0 || t < tp || t - tp > .3;
@@ -6528,6 +6794,9 @@ function beatState(now, dt, playing) {
   // what the simpler effects read
   a.pulse = Math.max(a.kick, a.snare * .5, a.drop); a.hit = a.onKick || (a.onSnare && a.snareStr > .6); a.big = a.onDrop || (a.onKick && a.kickStr > .85);
   a.bass = Math.max(m.bassLv[h] * .6, a.kick); a.mid = Math.max(a.level * .5, a.snare); a.high = Math.max(a.level * .4, a.hat);
+  // split songs: the real voice, drums, bass and the rest, as loud as you have them turned up
+  const pe = store.partsFollow && partsAt.get(partsSrc(current)), ev = pe && pe.env;
+  if (ev) { const i = Math.max(0, Math.round(t * ev.hz)), q = (k, n) => (ev[k][Math.min(i, ev[k].length - 1)] || 0) / 255 * Math.pow(store.mix[n] / 100, .8); a.split = true; a.vox = q('v', 0); a.drm = q('d', 1); a.bas = q('b', 2); a.oth = q('o', 3); a.bass = Math.max(a.bas * .7, a.kick * Math.min(1, .25 + a.drm)); a.mid = Math.max(a.vox * .8, a.snare); a.high = Math.max(a.oth * .5, a.hat); }
   return finish();
 }
 
@@ -12020,7 +12289,7 @@ float rays(vec2 p, float inner, float n, float sd){ float a = atan(p.y, p.x)/6.2
 float streaks(vec2 p, float n, float sp, float sd){ float y = p.y*n, i = floor(y), h = hash(vec2(i, sd)), x = fract(p.x*(.35 + .5*h) + T*sp*(.6 + h) + h*9.), w = abs(fract(y) - .5); return step(.55, h)*smoothstep(.45*h, .0, w)*smoothstep(0., .25, x)*smoothstep(.75, .35, x); }
 void main(){
   vec2 uv = gl_FragCoord.xy/R, w = vec2(uv.x - .5, .5 - uv.y)*vec2(R.x/R.y, 1.)/max(1., R.x/R.y/imgA); int sh = int(X[3].x + .5); float t = X[3].y, sd = X[3].z, flip = X[5].w, en = X[5].x, hit = exp(-X[5].y*7.), zm = X[4].z; vec2 cam = X[4].xy; TW = floor(T*12.)/12.; vec2 p = rot(X[4].w)*w; vec3 col; vec2 E = vec2(.5, .235);   // E: the eclipse, in the sky's picture
-  float gust = .75 + .45*sin(T*.7) + .5*bass; bool ok = X[10].w > .5, fx = X[13].w > .5; float PP = R.y*max(1., R.x/R.y/imgA), n12 = floor(T*12.), fg = .94 + .22*bass + .26*hit;
+  float gust = .75 + .45*sin(T*.7) + .5*bass; bool ok = X[10].w > .5, fx = X[13].w > .5, sp2 = X[13].z > .5; float PP = R.y*max(1., R.x/R.y/imgA), n12 = floor(T*12.), HV = sp2 ? X[13].x : bass, MV = sp2 ? X[13].y : bass, fg = sp2 ? .78 + .46*MV + .22*hit : .94 + .22*bass + .26*hit, gh = sp2 ? .70 + .25*sin(T*.7) + .95*HV : gust, gm = sp2 ? .70 + .25*sin(T*.9) + .80*MV : gust;
   if (sh == 0 || sh == 3 || sh == 4 || sh == 6 || sh == 8){
     // the sky and the sea
     vec2 q; if (sh == 6) q = (p/(1.45 + (zm - 1.)*.5) + cam*.4)/vec2(imgA, 1.) + vec2(.5 - .085*flip, .365); else if (sh == 4) q = (p/(1.25 + (zm - 1.)*.6) + cam*.35)/vec2(imgA, 1.) + vec2(.5, .40); else q = (p/(1. + (zm - 1.)*.45) + cam*.30)/vec2(imgA, 1.) + .5;
@@ -12035,16 +12304,16 @@ void main(){
       vec4 G2 = X[9], G1 = X[8]; vec2 p2 = p/zm + cam, p1 = p/(1. + (zm - 1.)*1.35) + cam*1.5; float br = sin(T*1.5)*.004; G2.z *= 1. + br; G1.z *= 1. + sin(T*1.9 + 1.)*.004;
       // what the still water gives back of them
       vec2 ha = toP(X[7].xy, G2, 1.), hb = toP(X[7].zw, G2, 1.);
-      { float f2 = G2.y + G2.z*.485, dy = p2.y - f2; if (dy > 0.){ vec2 m = vec2(p2.x + (noise(vec2(p2.x*18., p2.y*70. - T*1.5)) - .5)*(.02 + dy*.10), f2 - dy*1.05); vec4 c = lay(L2, blowHim(toU(m, G2, 1.), gust)); col = mix(col, c.rgb*vec3(.55, .40, .50), c.a*.55*smoothstep(.42, .0, dy)); if (fx) lay4(col, fireC(burning(m, ha, hb, 1., -.34, 1.05, n12, fg, PP*zm)), .55*smoothstep(.42, .02, dy)); } for (int i = 0; i < 2; i++){ vec2 f = toP(i == 0 ? vec2(.17, .965) : vec2(.29, .985), G2, 1.), d = (p2 - f)*vec2(1., 4.2); float r = length(d), k = fract(T*.45 + float(i)*.5); col += vec3(.85, .62, .60)*exp(-pow((r - k*.30)*60., 2.))*(1. - k)*.28*step(p2.y, f2 + .10); } }
-      vec4 c2 = lit(L2, blowHim(toU(p2, G2, 1.), gust), vec2(-.006, -.010), vec3(1.2, .55, .42), .65); c2.rgb *= vec3(.92, .84, .88); c2.rgb += c2.rgb*smoothstep(.25, .6, c2.r - c2.b)*(.5 + 1.8*bass); col = mix(col, vec3(.45, .16, .18), .10*smoothstep(.5, 0., abs(p2.y - .28))); float s2, b2 = seg(p2, ha, hb, s2); vec3 hot = vec3(1.15, .40, .10)*fg*(.85 + .3*hash(vec2(n12, 5.))); if (fx){ col += col*hot*exp(-b2*7.)*.55 + vec3(1., .30, .06)*burning(p2, ha, hb, 1., -.34, 1.05, n12, fg, 20./length(hb - ha))*.62; lay4(col, fireC(max(burning(p2, ha, hb, 1., -.34, 1.05, n12, fg, PP*zm), burning(p2, ha, hb, -1., .50, .30, n12 + 9., fg*.9, PP*zm))), 1.); } c2.rgb += c2.rgb*hot*exp(-b2*8.)*.5; col = over(col, c2); if (fx) lay4(col, fireC(burning(p2, ha, hb, 1., -.22, .52, floor(T*10.) + 5., fg*.95, PP*zm)), .92*smoothstep(.005, .075, onBlade(p2, ha, hb, 1.).y));
+      { float f2 = G2.y + G2.z*.485, dy = p2.y - f2; if (dy > 0.){ vec2 m = vec2(p2.x + (noise(vec2(p2.x*18., p2.y*70. - T*1.5)) - .5)*(.02 + dy*.10), f2 - dy*1.05); vec4 c = lay(L2, blowHim(toU(m, G2, 1.), gm)); col = mix(col, c.rgb*vec3(.55, .40, .50), c.a*.55*smoothstep(.42, .0, dy)); if (fx) lay4(col, fireC(burning(m, ha, hb, 1., -.34, 1.05, n12, fg, PP*zm)), .55*smoothstep(.42, .02, dy)); } for (int i = 0; i < 2; i++){ vec2 f = toP(i == 0 ? vec2(.17, .965) : vec2(.29, .985), G2, 1.), d = (p2 - f)*vec2(1., 4.2); float r = length(d), k = fract(T*.45 + float(i)*.5); col += vec3(.85, .62, .60)*exp(-pow((r - k*.30)*60., 2.))*(1. - k)*.28*step(p2.y, f2 + .10); } }
+      vec4 c2 = lit(L2, blowHim(toU(p2, G2, 1.), gm), vec2(-.006, -.010), vec3(1.2, .55, .42), .65); c2.rgb *= vec3(.92, .84, .88); c2.rgb += c2.rgb*smoothstep(.25, .6, c2.r - c2.b)*(.5 + 1.8*MV); col = mix(col, vec3(.45, .16, .18), .10*smoothstep(.5, 0., abs(p2.y - .28))); float s2, b2 = seg(p2, ha, hb, s2); vec3 hot = vec3(1.15, .40, .10)*fg*(.85 + .3*hash(vec2(n12, 5.))); if (fx){ col += col*hot*exp(-b2*7.)*.55 + vec3(1., .30, .06)*burning(p2, ha, hb, 1., -.34, 1.05, n12, fg, 20./length(hb - ha))*.62; lay4(col, fireC(max(burning(p2, ha, hb, 1., -.34, 1.05, n12, fg, PP*zm), burning(p2, ha, hb, -1., .50, .30, n12 + 9., fg*.9, PP*zm))), 1.); } c2.rgb += c2.rgb*hot*exp(-b2*8.)*.5; col = over(col, c2); if (fx) lay4(col, fireC(burning(p2, ha, hb, 1., -.22, .52, floor(T*10.) + 5., fg*.95, PP*zm)), .92*smoothstep(.005, .075, onBlade(p2, ha, hb, 1.).y));
       { float f1 = G1.y + G1.z*.49, dy = p1.y - f1 + .02; if (dy > 0.){ vec2 m = vec2(p1.x + (noise(vec2(p1.x*14., p1.y*50. - T*1.6)) - .5)*(.02 + dy*.12), f1 - dy*1.05); vec4 c = lay(L1, toU(m, G1, 1.)); col = mix(col, c.rgb*vec3(.50, .42, .60), c.a*.5*smoothstep(.30, .0, dy)); } for (int i = 0; i < 2; i++){ vec2 f = toP(i == 0 ? vec2(.32, .985) : vec2(.83, .90), G1, 1.), d = (p1 - f)*vec2(1., 4.); float r = length(d), k = fract(T*.5 + float(i)*.37); col += vec3(.80, .80, 1.)*exp(-pow((r - k*.36)*46., 2.))*(1. - k)*.30; } }
-      vec4 c1 = lit(L1, blowHer(toU(p1, G1, 1.), gust), vec2(.006, -.010), vec3(1.25, .62, .50), .60); c1.rgb *= vec3(.93, .86, .92); vec2 h = toP(X[6].xy, G1, 1.), e = toP(X[6].zw, G1, 1.); float s, bd = seg(p1, h, e, s), st = exp(-X[12].x*7.), pw = .16 + .55*bass + .75*hit + st, P1 = PP*(1. + (zm - 1.)*1.35); c1.rgb += c1.rgb*vec3(.28, .75, 1.1)*min(pw, 1.2)*.42*exp(-bd*11.); c1.rgb = mix(c1.rgb, vec3(.84, .985, 1.), smoothstep(.026, .010, bd)*smoothstep(.40, .72, lum(c1.rgb))*(.25 + .6*min(pw, 1.))); col += col*vec3(.3, .8, 1.2)*(min(pw, 1.2)*exp(-bd*8.)*.30 + st*.55); if (fx) strike(col, p1, e, X[12].x, X[12].y, P1); col = over(col, c1); if (fx) crackle(col, p1, h, e, min(pw, 1.1), 1., P1);
+      vec4 c1 = lit(L1, blowHer(toU(p1, G1, 1.), gh), vec2(.006, -.010), vec3(1.25, .62, .50), .60); c1.rgb *= vec3(.93, .86, .92); vec2 h = toP(X[6].xy, G1, 1.), e = toP(X[6].zw, G1, 1.); float s, bd = seg(p1, h, e, s), st = exp(-X[12].x*7.), pw = sp2 ? .08 + 1.05*HV + .18*hit + st : .16 + .55*bass + .75*hit + st, P1 = PP*(1. + (zm - 1.)*1.35); c1.rgb += c1.rgb*vec3(.28, .75, 1.1)*min(pw, 1.2)*.42*exp(-bd*11.); c1.rgb = mix(c1.rgb, vec3(.84, .985, 1.), smoothstep(.026, .010, bd)*smoothstep(.40, .72, lum(c1.rgb))*(.25 + .6*min(pw, 1.))); col += col*vec3(.3, .8, 1.2)*(min(pw, 1.2)*exp(-bd*8.)*.30 + st*.55); if (fx) strike(col, p1, e, X[12].x, X[12].y, P1); col = over(col, c1); if (fx) crackle(col, p1, h, e, min(pw, 1.1), 1., P1);
     } else if (ok && sh != 8){
       vec4 G = X[8]; vec2 q1 = p/zm + cam; float P1 = PP*zm;
       if (sh == 3){ float ln = streaks(q1 + vec2(0., .2), 42., 2.6*flip, 1.); col = mix(col, vec3(.95, .97, 1.), ln*.55); col = mix(col, vec3(.02, .02, .07), streaks(q1 + 3., 30., 2.1*flip, 7.)*.65); float gy = G.y + G.z*.43; col = mix(col, vec3(.80, .92, 1.), smoothstep(.0, .02, q1.y - gy)*(.18 + .5*smoothstep(.45, .8, fbm(vec2(q1.x*3. + T*7.*flip, (q1.y - gy)*26.))))); }
       if (sh == 3) col = drag(col, q1, G, flip, vec2(flip, 0.), .42);
-      G.y += sh == 3 ? .010*abs(sin(TW*13.)) : sh == 6 ? .010*sin(T*2.) : 0.; vec2 u = toU(q1, G, flip); u = sh == 3 ? blowTrail(u, 1.2) : sh == 4 ? blowSwing(u, 1.2) : blowUp(u, 1.2); vec4 c = lit(L1, u, sh == 6 ? vec2(0., .012) : vec2(0., -.012), sh == 4 ? vec3(1.1, .36, .16) : vec3(1.1, .8, .9), sh == 4 ? .34 : .50);
-      vec4 B = sh == 4 ? X[7] : X[6]; vec2 h = toP(B.xy, G, flip), e = toP(B.zw, G, flip); float s, bd = seg(q1, h, e, s), st = exp(-X[12].x*7.), pw = .42 + .5*bass + .6*hit + st; vec3 lc = sh == 4 ? vec3(1.15, .40, .10) : vec3(.30, .78, 1.15); c.rgb += c.rgb*lc*min(pw, 1.3)*exp(-bd*10.)*(sh == 4 ? .45 : .26); if (sh != 4) c.rgb = mix(c.rgb, vec3(.84, .985, 1.), smoothstep(.026, .010, bd)*smoothstep(.40, .72, lum(c.rgb))*(.25 + .6*min(pw, 1.))); if (sh == 4) c.rgb += c.rgb*smoothstep(.25, .6, c.r - c.b)*(.8 + 1.6*bass); col += col*lc*(min(pw, 1.3)*exp(-bd*6.)*.24 + (sh == 6 ? st*.5 : 0.));
+      G.y += sh == 3 ? .010*abs(sin(TW*13.)) : sh == 6 ? .010*sin(T*2.) : 0.; vec2 u = toU(q1, G, flip); u = sh == 3 ? blowTrail(u, sp2 ? .85 + .7*HV : 1.2) : sh == 4 ? blowSwing(u, sp2 ? .85 + .7*MV : 1.2) : blowUp(u, sp2 ? .85 + .7*HV : 1.2); vec4 c = lit(L1, u, sh == 6 ? vec2(0., .012) : vec2(0., -.012), sh == 4 ? vec3(1.1, .36, .16) : vec3(1.1, .8, .9), sh == 4 ? .34 : .50);
+      vec4 B = sh == 4 ? X[7] : X[6]; vec2 h = toP(B.xy, G, flip), e = toP(B.zw, G, flip); float s, bd = seg(q1, h, e, s), st = exp(-X[12].x*7.), pw = !sp2 ? .42 + .5*bass + .6*hit + st : sh == 4 ? .36 + .6*MV + .6*hit + st : .26 + .9*HV + .22*hit + st; vec3 lc = sh == 4 ? vec3(1.15, .40, .10) : vec3(.30, .78, 1.15); c.rgb += c.rgb*lc*min(pw, 1.3)*exp(-bd*10.)*(sh == 4 ? .45 : .26); if (sh != 4) c.rgb = mix(c.rgb, vec3(.84, .985, 1.), smoothstep(.026, .010, bd)*smoothstep(.40, .72, lum(c.rgb))*(.25 + .6*min(pw, 1.))); if (sh == 4) c.rgb += c.rgb*smoothstep(.25, .6, c.r - c.b)*(.8 + 1.6*MV); col += col*lc*(min(pw, 1.3)*exp(-bd*6.)*.24 + (sh == 6 ? st*.5 : 0.));
       if (fx){
         if (sh == 3){ lay4(col, boltC(wakeF(q1, h, e, -flip, sd)), .95); vec2 tl = e + vec2(-.95*flip, .03); for (int i = 0; i < 2; i++){ float fi = float(i), hh = hash(vec2(n12, sd + fi)); vec2 q3 = onBlade(q1, e, tl, hh < .5 ? 1. : -1.); if (hh < .55 + .4*pw - .3*fi) lay4(col, boltC(boltF(q3*vec2(1., 1.25), 12. + floor(hash(vec2(n12 + 5., sd + fi))*5.99), 0.)*(i == 0 ? .78 : .55)), 1.); } }
         if (sh == 4){ float sw = exp(-t*1.5), f = scythe(q1, h, e, -flip, 1.0 + .62*sw + .16*hit, floor(T*14.), fg*(.96 + .2*sw), P1); lay4(col, fireC(f), 1.); lay4(col, fireC(burning(q1, h, e, flip, .35, .34, n12 + 13., fg*.92, P1)), 1.); }
@@ -12062,12 +12331,12 @@ void main(){
     col = texture(L1, q + j + jc).rgb; if (fm > .01){ vec3 cf = vec3(0.); for (int i = 0; i < 2; i++){ float ph = fract(TW*1.5 + .5*float(i) + noise(q*4.)), wf = 1. - abs(1. - 2.*ph); cf += wf*texture(L1, q + vec2((noise(vec2(q.x*30., q.y*20. + TW*6. + float(i)*9.)) - .5)*.026, (ph - .5)*.050)).rgb; } col = mix(col, cf*(1. + .25*bass + .30*hit), fm); } vec3 bl = textureLod(L1, q, 4.5).rgb, bl2 = textureLod(L1, q, 6.).rgb; float cy = smoothstep(.06, .30, min(col.g, col.b) - col.r), em = smoothstep(.14, .45, col.r - col.b)*smoothstep(.10, .45, col.r - col.g*.8), hi = smoothstep(.62, .95, lum(col));
     float fz = .6 + .4*step(.35, hash(vec2(floor(T*17.), 3.))); col += col*cy*(.20 + .7*bass + .8*hit)*fz + (max(bl - .5, 0.)*(.18 + .30*bass + .34*hit) + max(bl2 - .5, 0.)*.22*bass)*(sh == 5 ? .55 : 1.); col += col*em*(.10 + .55*bass + .35*flick(2.));
     if (sh == 5){ vec2 d = p/zm + cam - C; float r = length(d), a = atan(d.y, d.x), st = pow(abs(cos(a*2. + .3)), 60.) + .6*pow(abs(cos(a*2. + 1.1)), 90.); col += vec3(1., .93, .88)*(.016/(r + .03)*(.25 + 1.1*hit + .25*bass)*smoothstep(.62, .05, r) + st*.045/(r + .05)*(.20 + 1.2*hit)*smoothstep(.8, .1, r)); float rg = X[5].y*1.5; col += vec3(.9, .95, 1.)*exp(-pow((length(d*vec2(1., 1.5)) - rg)*16., 2.))*exp(-rg*2.6)*.45; col = mix(col, vec3(.02, .01, .03), rays(d, .52, 130., 2.)*(.35 + .4*hit)); col = mix(col, vec3(1., .97, .92), rays(rot(.5)*d, .62, 90., 8.)*(.12 + .45*hit)); }
-    if (fx && sh == 5){ vec2 q5 = p/zm + cam, h = vec2(-.183, .089), e = vec2(.100, -.228); crackle(col, q5, h, e, .40 + .5*bass + .5*hit, 5., PP*zm);
+    if (fx && sh == 5){ vec2 q5 = p/zm + cam, h = vec2(-.183, .089), e = vec2(.100, -.228); crackle(col, q5, h, e, sp2 ? .25 + .75*HV + .35*hit : .40 + .5*bass + .5*hit, 5., PP*zm);
       float ka = X[5].y, kn = floor(ka*12.); if (ka < .34) for (int i = 0; i < 4; i++){ float fi = float(i), an = 6.2832*(fi*.25 + .22*hash(vec2(sd + fi, X[14].x))) + .3; vec2 to = C + vec2(cos(an), sin(an))*(.34 + .40*hash(vec2(fi, X[14].x + 2.)))*(.6 + .8*X[14].y); float f5 = boltF(onBlade(q5, C, to, hash(vec2(fi, kn)) < .5 ? -1. : 1.), 12. + floor(hash(vec2(fi + X[14].x, kn))*5.99), 0.)*(kn < 1. ? 1.15 : kn < 2. ? .80 : kn < 3. ? .50 : .28); lay4(col, boltC(f5), 1.); } }
     if (fx && sh == 7){ vec2 a = vec2(-.811, .462), b = vec2(.816, -.459), q7 = onBlade(p/zm + cam, a, b, 1.); float go = max(exp(-t*.9), .85*hit), k7 = floor(T*12.); for (int i = 0; i < 2; i++){ float h7 = hash(vec2(k7, sd + float(i)*5.)); float x7 = q7.x*(2.6 + float(i)*.9) + h7, c7 = floor(x7); if (hash(vec2(k7 + c7*3., sd + float(i)*5.)) < .20 + go*.75 - float(i)*.25 && q7.x > .04 && q7.x < .95) lay4(col, boltC(boltF(vec2(fract(x7), q7.y*(2.6 + float(i)*.9)*(h7 < .5 ? -1. : 1.)), 4. + floor(hash(vec2(k7 + c7, sd + 2. + float(i)))*7.99), 0.)*(.66 + .40*go)), 1.); } }
     // a glint runs across her eyes, the seam of his helm flares
-    if (sh == 1) for (int i = 0; i < 2; i++){ vec2 d = (q - (i == 0 ? vec2(.575, .447) : vec2(.715, .457)))*vec2(X[8].w, 1.); float l = exp(-abs(d.y)*260.)*exp(-abs(d.x)*9.) + .5*exp(-length(d)*70.); col += vec3(1., .86, .45)*l*(1.3*hit*(.4 + en) + .25*bass); }
-    if (sh == 2){ vec2 d = (q - vec2(.5, .522))*vec2(X[8].w, 1.); col += vec3(1.3, .42, .10)*(exp(-abs(d.y)*150.)*exp(-abs(d.x)*3.2)*(.15*bass + 1.*hit) + exp(-length(d)*9.)*(.06 + .16*bass + .25*hit)); }
+    if (sh == 1) for (int i = 0; i < 2; i++){ vec2 d = (q - (i == 0 ? vec2(.575, .447) : vec2(.715, .457)))*vec2(X[8].w, 1.); float l = exp(-abs(d.y)*260.)*exp(-abs(d.x)*9.) + .5*exp(-length(d)*70.); col += vec3(1., .86, .45)*l*(sp2 ? 1.25*HV*HV + .3*hit*en : 1.3*hit*(.4 + en) + .25*bass); }
+    if (sh == 2){ vec2 d = (q - vec2(.5, .522))*vec2(X[8].w, 1.); col += vec3(1.3, .42, .10)*(exp(-abs(d.y)*150.)*exp(-abs(d.x)*3.2)*(.15*MV + 1.*hit) + exp(-length(d)*9.)*(.06 + .16*MV + .25*hit)); }
     if (sh == 1 || sh == 2) col = mix(col, sh == 1 ? vec3(.01, .02, .07) : vec3(.05, .01, .01), rays(p, .60, 150., 4.)*(.15 + .75*en*hit));
     if (sh == 7){ col += col*cy*1.2*exp(-t*1.3); col += vec3(.6, .9, 1.)*exp(-t*3.2)*.55; col = mix(col, vec3(1.), rays(p, .55, 140., 6.)*exp(-t*1.8)*.7); }
     if (sh == 8) col += vec3(1., .72, .36)*max(bl2 - .42, 0.)*(.35 + .25*sin(T*.5) + .4*bass);
@@ -12362,6 +12631,9 @@ function paintedFlies(s, F, g, toS, a, now, dt, un) {
 const KOI = [[[246, 242, 236], [[226, 70, 40], [.18, .3, -.2, .5, .1, .26], [.48, .2, .25, .38]]], [[250, 140, 40]], [[240, 200, 110], [[255, 236, 180], [.3, .2, 0, .6, .15, 0]]],
   [[244, 240, 232], [[25, 24, 28], [.25, .14, .3, .55, .18, -.28, .75, .1, 0]], [[214, 60, 36], [.4, .16, -.1]]], [[30, 30, 36], [[230, 100, 40], [.22, .16, .2, .5, .14, -.25]], [[240, 236, 228], [.7, .12, 0]]], [[236, 90, 44], [[248, 244, 238], [.35, .2, 0, .7, .14, .2]]]];
 function koiNew(i, W) { const [base, ...pat] = KOI[i % KOI.length]; return { x: .3 + Math.random() * .4, y: .45 + Math.random() * .4, h: Math.random() * 6.3, sp: .04, boost: 0, ph: Math.random() * 6.3, base, pat, L: (.75 + Math.random() * .45), seek: i % 2 === 0, turn: 0 }; }
+// one soft circle, drawn along each fish for its shadow (a blur for every circle took nearly all of the graphics card's time here)
+let koiShadePic = null;
+function koiShade() { if (!koiShadePic) { const c = koiShadePic = document.createElement('canvas'), q = c.getContext('2d'), gr = q.createRadialGradient(32, 32, 0, 32, 32, 32); c.width = c.height = 64; for (const [at, al] of [[0, 1], [.25, .97], [.4, .86], [.55, .62], [.7, .33], [.85, .1], [1, 0]]) gr.addColorStop(at, `rgba(0,12,16,${al})`); q.fillStyle = gr; q.fillRect(0, 0, 64, 64); } return koiShadePic; }
 function koiDraw(g, f, toS, un) {
   const L = 92 * un * f.L, [hx, hy] = toS(f.x, f.y), dx = Math.cos(f.h), dy = Math.sin(f.h), N = 12, pts = [];
   for (let i = 0; i <= N; i++) { const t = i / N, sw = Math.sin(f.ph - t * 3.6) * L * .085 * Math.pow(t, 1.3); pts.push([hx - dx * t * L - dy * sw, hy - dy * t * L + dx * sw, t]); }
@@ -12369,7 +12641,7 @@ function koiDraw(g, f, toS, un) {
   const body = (ox, oy, col) => { g.fillStyle = col; for (const [x, y, t] of pts) { if (t > .92) continue; g.beginPath(); g.arc(x + ox, y + oy, Math.max(.5, wid(t)), 0, 6.283); g.fill(); } };
   const rgb = (c, al) => `rgba(${c[0]},${c[1]},${c[2]},${al})`, [tx, ty] = pts[N], [px, py] = pts[N - 2], ta = Math.atan2(ty - py, tx - px);
   // the shadow on the stones, softened by the water
-  g.save(); g.filter = `blur(${(3 * un).toFixed(1)}px)`; body(L * .1, L * .16, 'rgba(0,12,16,.32)'); g.restore();
+  g.save(); const al0 = g.globalAlpha * .32, sh = koiShade(), soft = 3 * un; for (const [x, y, t] of pts) { if (t > .92) continue; const r0 = Math.max(.5, wid(t)), r = r0 + soft * 2; g.globalAlpha = al0 * (1 - Math.exp(-r0 * r0 / (2 * soft * soft))); g.drawImage(sh, x + L * .1 - r, y + L * .16 - r, r * 2, r * 2); } g.restore();
   // the tail fan and the fins, filmy
   g.fillStyle = rgb(f.base, .55); g.beginPath(); g.moveTo(px, py);
   g.quadraticCurveTo(tx + Math.cos(ta + .9) * L * .2, ty + Math.sin(ta + .9) * L * .2, tx + Math.cos(ta + .25) * L * .1, ty + Math.sin(ta + .25) * L * .1);
@@ -13156,7 +13428,7 @@ const ANIME_SHOTS = {
   final: { id: 7, a: 'final', len: [3.8, 6], cams: [[[1.22, 1.02], [0, 0], [0, 0], [.02, 0]], [[1.06, 1.14], [-.02, .02], [0, 0], [-.01, .01]]] },
   after: { id: 8, a: 'her', len: [7, 30], cams: [[[1.0, 1.30], [0, 0], [0, -.05], [0, 0]]] },
 };
-const animeDir = { k: 'stand', a: 'her', b: 'him', at: 0, cam: 0, seed: 1, last: [], kicks: 0, e: 0, imp: 0, impT: 0, hit: 0, shake: 0, want: '', rush: 0, bolt: -1e9, boltN: 0 };
+const animeDir = { k: 'stand', a: 'her', b: 'him', at: 0, cam: 0, seed: 1, last: [], kicks: 0, e: 0, imp: 0, impT: 0, hit: 0, shake: 0, want: '', rush: 0, bolt: -1e9, boltN: 0, v: 0, m: 0, hush: 0, lead: 0 };
 const animeHas = k => { const s = ANIME_SHOTS[k]; return !!animeTex.t[s.a] && (!s.b || !!animeTex.t[s.b]) && !!glS.prog['anime#' + s.id]; };   // its pictures are in, its program is built
 function animeBuild() { for (const k of ['stand', 'clash', 'dash', 'final', 'swing', 'leap', 'eyes', 'helm', 'after']) { const n = 'anime#' + ANIME_SHOTS[k].id; if (!(n in glS.prog)) { glProgram(n); return; } } }   // one at a time, while the two stare at each other
 function animeCut(k, now, hard) {
@@ -13167,13 +13439,20 @@ function paintedAnime(s, C, g, toS, a, now, dt, un, W, H) {
   if (D.on !== s) { D.on = s; D.k = 'stand'; D.a = 'her'; D.b = 'him'; D.at = now; D.cam = 0; D.flip = 1; }
   const sh = ANIME_SHOTS[D.k], age = (now - D.at) / 1000, pl = fxPlaying(), el = act(), left = pl && el.duration && isFinite(el.duration) ? el.duration - el.currentTime : 1e9; D.e += ((pl ? a.energy || a.level || 0 : 0) - D.e) * Math.min(1, sec * .9); const hot = D.e > .42;
   if (a.onKick) { D.kicks++; D.hit = now; D.shake = Math.max(D.shake, (hot ? .9 : .3) * (a.kickStr || .5)); } if (a.onSnare) D.shake = Math.max(D.shake, .5);
+  // a split song tells who is playing: she is the voice, he is the drums and the bass. lead: 1 hers, -1 his, 0 both or nobody
+  let cue = ''; if (a.split && pl) {
+    const beatLv = Math.max(a.drm, a.bas * .85); D.v += (a.vox - D.v) * Math.min(1, sec * (a.vox > D.v ? 14 : 2.2)); D.m += (beatLv - D.m) * Math.min(1, sec * (beatLv > D.m ? 14 : 1.6));
+    if (a.vox > .30) { if (D.hush > 2.4) cue = 'her'; D.hush = 0; } else { const h = D.hush; D.hush += sec; if (h < 1.6 && D.hush >= 1.6 && D.m > .35) cue = 'him'; }
+    D.lead = D.hush > 1.2 ? (D.m > .3 ? -1 : 0) : D.m < .28 || D.v - D.m > .20 ? 1 : D.m - D.v > .26 ? -1 : 0;
+  } else { D.v = a.bass || 0; D.m = a.bass || 0; D.lead = 0; D.hush = 0; }
   // ---- what comes next
   const beat = a.onDown || (a.onKick && D.kicks >= 4), due = age > sh.len[0] * (hot ? 1 : 1.7) && (pl ? beat : age > 9), late = age > sh.len[1] * (hot ? 1 : 1.5);
   if (a.onDrop && D.k !== 'final' && D.k !== 'after' && left > 18) { if (!animeCut('final', now, 3)) animeCut('clash', now, 1); }
   else if (D.want) { if (animeCut(D.want, now, 2)) D.want = ''; else D.want = ''; }
+  else if (cue && D.k !== 'final' && D.k !== 'after' && left > 15 && age > .9 && animeCut(cue === 'her' ? (hot ? (D.last[0] === 'leap' ? 'dash' : R() < .5 ? 'leap' : 'dash') : 'eyes') : hot ? 'swing' : 'helm', now, hot ? 2 : 0)) {}   // the singing starts, or leaves the stage to the band
   else if (left < 13 && D.k !== 'after' && animeHas('after')) animeCut('after', now, 0);
   else if (D.k === 'after' && left > 20) { if (age > 5) animeCut('stand', now, 0); }
-  else if (D.k !== 'after' && (due || late)) { const pool = (hot ? ['dash', 'swing', 'clash', 'leap', 'clash', 'eyes', 'helm', 'dash', 'leap', 'swing'] : ['stand', 'eyes', 'helm', 'stand', 'stand']).filter(k => animeHas(k) && !D.last.slice(0, hot ? 2 : 1).includes(k)); const prev = D.k, n = prev === 'dash' && hot && R() < .6 && animeHas('clash') ? 'clash' : prev === 'leap' && hot && R() < .6 && animeHas('clash') ? 'clash' : prev === 'eyes' && hot && animeHas('dash') ? 'dash' : prev === 'helm' && hot && animeHas('swing') ? 'swing' : pool[R() * pool.length | 0] || 'stand'; animeCut(n, now, hot ? (n === 'clash' ? 1 : R() < .45 ? 2 : 0) : 0); }
+  else if (D.k !== 'after' && (due || late)) { const pool = (D.lead > 0 ? (hot ? ['dash', 'leap', 'eyes', 'dash', 'leap', 'clash'] : ['eyes', 'stand', 'stand']) : D.lead < 0 ? (hot ? ['swing', 'helm', 'clash', 'swing', 'clash'] : ['helm', 'stand', 'helm']) : hot ? ['dash', 'swing', 'clash', 'leap', 'clash', 'eyes', 'helm', 'dash', 'leap', 'swing'] : ['stand', 'eyes', 'helm', 'stand', 'stand']).filter(k => animeHas(k) && !D.last.slice(0, hot ? 2 : 1).includes(k)); const prev = D.k, n = prev === 'dash' && hot && R() < .6 && animeHas('clash') ? 'clash' : prev === 'leap' && hot && R() < .6 && animeHas('clash') ? 'clash' : prev === 'eyes' && hot && animeHas('dash') ? 'dash' : prev === 'helm' && hot && animeHas('swing') ? 'swing' : pool[R() * pool.length | 0] || 'stand'; animeCut(n, now, hot ? (n === 'clash' ? 1 : R() < .45 ? 2 : 0) : 0); }
   else if (hot && a.onKick && (a.kickStr || 0) > .7 && age > .5 && now - D.impT > 1400 && R() < .30) { D.imp = D.k === 'clash' ? 1 : 2; D.impT = now; }
   // ---- the camera
   const S = ANIME_SHOTS[D.k], t = (now - D.at) / 1000, c = S.cams[D.cam % S.cams.length], u = Math.min(1, t / (S.len[1] * .9)), ez = 1 - Math.pow(1 - u, hot || D.k === 'final' ? 2.6 : 1.4), L = i => c[i][0] + (c[i][1] - c[i][0]) * ez, punch = .16 * Math.exp(-t * 11) * (hot ? 1 : .25), kk = Math.exp(-(now - D.hit) / 130) * (hot ? .030 : .010); D.shake *= Math.exp(-sec * 7); const q = D.shake * .016, st = Math.floor(now / 41);
@@ -13182,7 +13461,7 @@ function paintedAnime(s, C, g, toS, a, now, dt, un, W, H) {
   x.set([S.id, t, D.seed, on ? D.imp + Math.min(.99, imp / (D.imp === 3 ? 330 : 130)) : 0], 12); x.set([L(1) * D.flip + rn(1) * q, L(2) + rn(2) * q, L(0) + punch + kk, L(3) * D.flip + rn(3) * q * .8], 16); x.set([D.e, Math.min(9, (now - D.hit) / 1000), 0, D.flip], 20);
   const A = S.A || [0, 0, 1], B = S.B || [0, 0, 1], as = k => (animeTex.t[k] ? animeTex.t[k].asp : 1.78); x.set(S.bl || [0, 0, 0, 0], 24); x.set(S.bl2 || [0, 0, 0, 0], 28); x.set([...A, as(D.a)], 32); x.set([...B, as(D.b)], 36); D.rush *= Math.exp(-sec * 1.6); x.set([S.C ? S.C[0] : 0, S.C ? S.C[1] : 0, D.rush, animeTex.t[S.a] && (!S.b || animeTex.t[S.b]) ? 1 : 0], 40);
   if (a.onKick && (D.k === 'stand' || D.k === 'leap') && t > .35 && (a.kickStr || 0) > (hot ? .45 : .7) && now - D.bolt > (hot ? 1300 : 4200) && R() < .7) { D.bolt = now; D.boltN = R() * 100; D.shake = Math.max(D.shake, .9); }
-  x.set([Math.min(9, (now - D.bolt) / 1000), D.boltN, 0, 0], 48); x.set([0, 0, 0, animeTex.t.fire && animeTex.t.bolt ? 1 : 0], 52); if (a.onKick) { D.kickN = R() * 100; D.kickP = a.kickStr || .5; } x.set([D.kickN || 0, D.kickP || 0, 0, 0], 56);
+  x.set([Math.min(9, (now - D.bolt) / 1000), D.boltN, 0, 0], 48); x.set([D.v, D.m, a.split ? 1 : 0, animeTex.t.fire && animeTex.t.bolt ? 1 : 0], 52); if (a.onKick) { D.kickN = R() * 100; D.kickP = a.kickStr || .5; } x.set([D.kickN || 0, D.kickP || 0, 0, 0], 56);
   // ---- embers and spray, in front of it all
   const P = o.sp, em = (X, Y, n, vx, vy, o2) => { for (let i = 0; i < n && P.length < 520; i++) P.push({ x: X + (R() - .5) * (o2 || .1), y: Y + (R() - .5) * .1, vx: vx * (.4 + R()), vy: vy * (.3 + R()) + (R() - .5) * .04, t: .6 + R() * .5, c: .25 + R() * .5, m: Math.pow(R(), 3) }); };
   if (D.k === 'stand' || D.k === 'helm' || D.k === 'after') { if (R() < sec * (D.k === 'helm' ? 60 : 26)) em(D.k === 'after' ? .62 : .5 + R() * .5, .55 + R() * .5, 1, D.k === 'after' ? .05 : -.10, -.10, .5); } else if (D.k === 'swing') { if (R() < sec * 90) em(.2 + R() * .5, .4 + R() * .5, 1, .5, -.1, .4); } else if (D.k === 'clash' && a.onKick) for (let i = 0; i < 70 && P.length < 520; i++) { const an = R() * 6.283, v = .2 + R() * .9; P.push({ x: .5 + S.C[0], y: .5 + S.C[1], vx: Math.cos(an) * v, vy: Math.sin(an) * v * .7, t: .7 + R() * .4, c: .9 + R(), m: Math.pow(R(), 2.5) }); }
@@ -13387,7 +13666,7 @@ function drawAlive(now) {
   let glass = false;
   if (thru) { glScr.lines = H / fx.screen; glass = drawShader(fx.gl, a, now, dt, W, H); glCv.classList.toggle('on', glass); }
   aliveCv.classList.toggle('thru', glass);   // the drawing itself steps out of sight: the glass is showing it
-  spillTick(dt, a, now);
+  spillTick(dt, a, now); if (window.clipReady) clipFrame(now, kind !== 'none'); if (partyLive && party.look) { party.look = false; partyView(); }
   aliveRaf = requestAnimationFrame(drawAlive);
 }
 /* ---------- the scene over the music ----------
@@ -14196,6 +14475,8 @@ async function keepAlive() {
         const lines = buf.split('\n'); buf = lines.pop();
         for (const l of lines) {
           if (l.startsWith('key ')) volKey(l.slice(4).trim());
+          else if (l === 'phone') { phoneOn = true; sharePhone(); if (!party.info) api('phone').then(r => { if (r.ok) partySeen(r.party); }, () => {}); }
+          else if (l.startsWith('party ')) { try { partySays(JSON.parse(l.slice(6))); } catch (e) {} }
           else if (l.startsWith('open ')) { try { playOpened(JSON.parse(l.slice(5))); } catch (e) {} }
           else if (l.startsWith('icy ')) { try { radioTitle(JSON.parse(l.slice(4))); } catch (e) {} }
         }
@@ -14360,7 +14641,7 @@ function renderSound() {
   $('levelChk').checked = store.level; $('vizChk').checked = store.viz;
   $('trimChk').checked = store.trim; $('smartChk').checked = store.smart;
   $('trimChk').disabled = !GRAPH;
-  $('hpChk').checked = !!store.hp; $('hpChk').disabled = !GRAPH;
+  setTimeout(hpShow, 0);
   $('volKeysChk').checked = !!store.volKeys;
   $('nightSeg').querySelectorAll('[data-night]').forEach(b => { b.setAttribute('aria-checked', b.dataset.night === store.night); b.disabled = !GRAPH; });
   trimNote();
@@ -14375,7 +14656,7 @@ function renderSound() {
   EQ_BANDS.forEach((b, k) => setRange($('band' + k), store.eq[k]));
   $('presets').querySelectorAll('button').forEach(b => { b.disabled = !GRAPH; });
   $('vizChk').disabled = !GRAPH;
-  $('soundNote').hidden = GRAPH;
+  $('soundNote').hidden = GRAPH; splitCheck(); setTimeout(partsShow, 0);
 }
 $('sound').addEventListener('input', e => {
   const el = e.target;
@@ -14395,7 +14676,6 @@ $('sound').addEventListener('input', e => {
 $('sound').addEventListener('change', e => {
   if (e.target.id === 'levelChk') { store.level = e.target.checked; decks.forEach(applyDeck); save(); }
   if (e.target.id === 'vizChk') { store.viz = e.target.checked; save(); kickViz(); }
-  if (e.target.id === 'hpChk') setHeadphones(e.target.checked);
   if (e.target.id === 'monoChk') { ensureAudio(); store.mono = e.target.checked; outStages.forEach(o => applyOut(o)); save(); }
   if (e.target.id === 'btVidChk') { store.syncVideo = e.target.checked; save(); if (vOpen()) vAudApply(); }
   if (e.target.id === 'volKeysChk') { store.volKeys = e.target.checked; save(); syncVolKeys(); }
@@ -14653,6 +14933,7 @@ function lookTabHTML() {
       ${lkSeg('fxDetail', 'Effect detail', [['low', 'Light'], ['mid', 'Normal'], ['high', 'Sharp']])}
       <p class="lk-note">How finely the moving backgrounds are drawn. Light is easiest on the battery.</p>
       ${lkSwitch('spill', 'Scene over the music', 'Rain on the glass in front of your songs, fireflies gathering round the one playing, ripples from a koi pond rocking them, smoke rising from the one playing, ink dripping onto it, Glitch tearing them apart, wax bouncing round them, sunlight dancing on them, and in Liquid Metal and Meltdown the songs ride the bass.', 'pattern=' + Object.keys(SPILL).join(','))}
+      ${wallCan() ? `<label class="switch"><input type="checkbox" id="wallChk"${store.wall ? ' checked' : ''}><span>On the desktop too</span><small>The scene plays behind your desktop icons, in time with the music. It rests whenever a window covers it, and goes away when you close Loudbox. Shortcut: D.</small></label>` : ''}
       <div class="lk-row"><span class="lk-lbl">Beat sync</span><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <button type="button" class="field" data-act="syncNudge" data-d="-10" style="cursor:pointer;width:auto" aria-label="Earlier by 10 ms">−</button>
         <span id="syncVal" style="min-width:64px;text-align:center">${(store.syncMs > 0 ? '+' : '') + (store.syncMs || 0)} ms</span>
@@ -14773,6 +15054,7 @@ function lookTabHTML() {
     <h3>Your own CSS</h3>
     <p class="lk-note">For anything the options don’t cover. It applies as you type. For example: <code>.np-title { color: gold; }</code></p>
     <textarea id="lkCss" class="field" data-k="css" spellcheck="false" aria-label="Your own CSS" placeholder=".np-title { color: gold; }">${esc(look.css)}</textarea>
+    ${verTabHTML()}
     <h3>Start over</h3>
     <button type="button" class="pill warn" data-act="resetAll">Reset the whole look</button>
     <p class="lk-note">Your saved looks stay.</p>`;
@@ -14788,7 +15070,7 @@ function renderLook(keepScroll) {
   document.querySelectorAll('.lk-tabs [data-tab]').forEach(b => { const on = b.dataset.tab === lookTab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
   body.innerHTML = lookTabHTML();
   body.querySelectorAll('input[type=range]').forEach(el => setRange(el, +el.value));
-  syncLookIfs();
+  syncLookIfs(); if (lookTab === 'saved' && HELPER) { if (ver.info) verShow(); else verLook(''); }
   body.scrollTop = keepScroll ? top : 0;
 }
 function openLook() {
@@ -14950,6 +15232,8 @@ $('lookBody').addEventListener('click', e => {
     case 'silkMix': { const m = SILK_MIXES[btn.dataset.mix]; lookSet(() => { if (m) { look.silkMode = 'custom'; SILK_KEYS.forEach((k, i) => look[k] = m[i + 1]); } else look.silkMode = 'accent'; }, true); break; }
     case 'pickFont': $('lkFontFile').click(); break;
     case 'openSet': $('lkSetFile').click(); break;
+    case 'verCheck': { const l = $('verLine'); if (l) l.textContent = 'Asking GitHub…'; verLook('now'); break; }
+    case 'verNews': (ver.info && ver.info.latest ? Promise.resolve() : verLook('now')).then(verOpen); break;
     case 'exportSet': if (look.saved[i]) setFile(look.saved[i].name, look.saved[i].look).then(() => lkSay(`“${look.saved[i].name}” is in your Downloads. Send that file to a friend.`), () => lkSay('Couldn’t make the file.')); break;
     case 'delPic': {
       // a second click deletes Loudbox's copy; the picture you added it from stays where it was
@@ -15298,6 +15582,12 @@ function ckActions() {
   a('Customize colors, layout and text', 'i-palette', openLook, 'customize theme look style font colors layout settings appearance');
   for (const id in THEMES) a(`Theme: ${THEMES[id].name}`, 'i-palette', () => setTheme(id), 'theme color look dark light');
   a('Sound settings', 'i-sliders', () => { renderSound(); $('sound').showModal(); }, 'sound equalizer eq crossfade bass volume level silence');
+  if (HELPER) for (const [n, m] of PART_SETS) if (n !== partsName()) a(n === 'Everything' ? 'Bring back every part of the song' : n === 'Karaoke' ? 'Karaoke: vocals off' : `Hear ${n.toLowerCase()}`, 'i-lyrics', () => setMix(m, true), 'karaoke vocals voice singing instrumental stems parts split drums bass acapella remove');
+  if (GRAPH) { a('Tune for your headphones', 'i-sliders', hpOpen, 'headphones earphones earbuds headset tuning correction eq profile sony bose airpods beats sennheiser skullcandy crusher jbl autoeq sound'); if (hpPick()) a(`Headphone tuning ${hpNow() ? 'off' : 'on'}`, 'i-sliders', () => { ensureAudio(); setHeadphones(!hpNow()); toast(hpNow() ? `Tuned for ${hpNow().n}.` : 'Headphone tuning off.'); }, 'headphones earphones sound'); }
+  if (wallCan()) a(store.wall ? 'Take the scene off the desktop' : 'Put the scene on the desktop', 'i-spark', () => wallSet(!store.wall), 'wallpaper background desktop live animated screen');
+  if (clipCan()) { a(`Save the last ${store.clipSecs} seconds as a clip`, 'i-clip', clipSave, 'clip record video capture share discord replay g'); a('Clips…', 'i-clip', () => { $('clipDlg').showModal(); clipShow(); }, 'clip settings length video discord record'); }
+  if (HELPER) a('Look for a new version of Loudbox', 'i-refresh', () => verLook('now').then(v => { if (v && v.latest) verOpen(); else toast((v && v.error) || 'Couldn’t look for a new version.'); }), 'update version upgrade new release whats new changelog');
+  if (HELPER) { a('Play on your phone', 'i-phone', openPhone, 'phone mobile iphone android wifi pair qr code'); a(party.on ? 'End the party' : 'Start a party: friends vote from their phones', 'i-phone', () => { if (party.on) partySwitch(false); else { openPhone(); partySwitch(true); } }, 'party friends guests vote phones jukebox qr code join'); }
   a('Mono on or off', 'i-sliders', () => { ensureAudio(); store.mono = !store.mono; outStages.forEach(o => applyOut(o)); save(); toast(store.mono ? 'Mono: both ears hear everything.' : 'Stereo.'); }, 'mono stereo balance one ear');
   a('Pitch back to normal', 'i-sliders', () => { store.pitch = 0; applyPitch(); save(); toast('Pitch: normal.'); }, 'pitch key transpose semitone');
   for (const n in EQ_PRESETS) a(`Equalizer: ${n}`, 'i-sliders', () => { store.eq = EQ_PRESETS[n].slice(); save(); if (actx) applyEq(); toast(`Equalizer: ${n}`); }, 'eq equalizer sound preset');
@@ -15489,7 +15779,7 @@ $('tabs').addEventListener('click', e => {
 $('keysBtn').addEventListener('click', () => $('keys').showModal());
 // Settings close with a click beside them, like a menu. Only a click that starts and ends outside counts, so letting
 // go of a slider past the edge doesn't close them. (The ones you type into, like Edit info, wait for their buttons.)
-for (const d of [$('sound'), $('keys'), $('vfDlg')]) {
+for (const d of [$('sound'), $('keys'), $('vfDlg'), $('phoneDlg'), $('clipDlg')]) {
   let downOut = false;
   const outside = e => { if (e.target !== d) return false; const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
   d.addEventListener('pointerdown', e => { downOut = outside(e); });
@@ -15642,7 +15932,7 @@ if ('mediaSession' in navigator) {
    pressing a key brings everything back, except after H: then it stays until H (or Esc) again, and the keys
    for the music (play, skip, seek, volume, mute, shuffle, repeat, like) work without bringing anything back.
    With a frame on, its buttons stay on it and can be clicked too. */
-const SHOW_KEYS = new Set([' ', 'n', 'N', 'p', 'P', 'ArrowLeft', 'ArrowRight', '+', '=', '-', '_', 'm', 'M', 's', 'S', 'r', 'R', 'l', 'L',
+const SHOW_KEYS = new Set([' ', 'g', 'G', 'v', 'V', 'n', 'N', 'p', 'P', 'ArrowLeft', 'ArrowRight', '+', '=', '-', '_', 'm', 'M', 's', 'S', 'r', 'R', 'l', 'L',
   'MediaPlayPause', 'MediaTrackNext', 'MediaTrackPrevious', 'MediaStop', 'AudioVolumeUp', 'AudioVolumeDown', 'AudioVolumeMute']);
 const show = { on: false, auto: false, pin: false, idleAt: performance.now(), mx: 0, my: 0, x: 0, y: 0, paused: 0 };
 function showStripSync() {
@@ -15812,7 +16102,7 @@ function smashSet(on) {   // the set was chosen, or left
    player works as usual, wrecked or not; Z (or the button in Customize) puts everything back. */
 const toy = { armed: false, pat: '', fx: [], p: [], marks: [], m: { x: innerWidth / 2, y: innerHeight / 2, vx: 0, vy: 0, down: false, at: 0 }, raf: 0, at: 0, a: null, st: {}, shake: 0, song: '' };
 const TR = Math.random, TAU = Math.PI * 2;
-const toyNow = () => TOYS[look.pattern];
+const toyNow = () => TOYS[look.pattern], toyOn = () => toy.armed || toy.guest;   // guest: a friend's gesture is being played back (see the party)
 function toyWake() {   // the player comes off its hinges: from here on its parts are boxes
   if (smash.on) { if (smash.toy && !smash.loose && !smash.gone && (smash.scroll !== listEl.scrollTop || smash.size !== innerWidth + 'x' + innerHeight)) smashCollect(); return true; } if (smashAway() || document.documentElement.classList.contains('stage')) return false;
   smash.on = true; smash.toy = true; toy.pat = look.pattern; document.documentElement.classList.add('smash'); $('smashReset').hidden = false; smashCollect(); smash.at = performance.now(); if (!smash.raf) smash.raf = requestAnimationFrame(smashTick); return true;
@@ -15979,14 +16269,14 @@ const TOYS = {
   tomb: { name: 'Sandfall', say: 'Hold to bury the player in sand. Let go, and sweep to dig it out.', pile: SAND, rate: 34,
     init: () => ({ p: pileMake(toyNow().pile) }), down() {},
     step(S, dt, now) { const T = toyNow(), m = toy.m, W = innerWidth, H = innerHeight, p = S.p; if (m.down) { pilePour(p, m.x, T.rate, W, p.snow ? 420 : 64, p.snow ? .010 : .0115); if (!p.snow) toyPuffAt(m.x, H - p.h[Math.max(0, Math.min(p.n - 1, m.x / W * p.n | 0))] * H, 1, { k: 'dust', v: 120, r: 30, gr: 60, life: .8, up: -20 }); } },
-    always(S, dt) { const m = toy.m, W = innerWidth, H = innerHeight; pileStep(S.p, dt, W, H); if (!(m.down && toy.armed) && performance.now() - m.at < 90) pileDig(S.p, m.x, m.y, 60, m.vx * .5, m.vy * .5, W, H); S.busy = S.p.gr.length > 0 || pileAvg(S.p) > .001; },
+    always(S, dt) { const m = toy.m, W = innerWidth, H = innerHeight; pileStep(S.p, dt, W, H); if (!(m.down && toyOn()) && performance.now() - m.at < 90) pileDig(S.p, m.x, m.y, 60, m.vx * .5, m.vy * .5, W, H); S.busy = S.p.gr.length > 0 || pileAvg(S.p) > .001; },
     draw(g, S) { pileDraw(S.p, g, innerWidth, innerHeight); }, clear(S) { S.p.h.fill(0); S.p.gr = []; },
     cursor(g, x, y, S) { const sn = S.p.snow; toyRing(g, x, y, 13, sn ? 'rgba(220,240,255,.95)' : 'rgba(255,220,150,.95)', 1.8); if (TR() < (sn ? .25 : .7)) S.p.gr.push({ x: x + (TR() - .5) * (sn ? 24 : 10), y: y + TR() * 12, vx: (TR() - .5) * 60, vy: 60, m: 0, t: 160 + TR() * 120, r: sn ? 1 + TR() * 1.6 : 1 }); } },
   pirate: { thru: true, open: true, name: 'Flood', say: 'Hold to let the sea in. Let go and it takes everything out with it.',
     init: () => ({ l: 0, h: new Float32Array(160), v: new Float32Array(160) }), down() { toyWake(); }, y(S, x) { const i = Math.max(0, Math.min(159, x / innerWidth * 160 | 0)), t = performance.now() / 1000; return innerHeight * (1 - S.l) - S.h[i] - 9 * Math.sin(x * .011 + t * 1.5) - 5 * Math.sin(x * .023 - t * 2.1); },
-    step() {}, always(S, dt) { const m = toy.m, a = toy.a; S.l = Math.max(0, Math.min(.94, S.l + dt * (m.down && toy.armed ? .26 : -.085))); for (let k = 0; k < 2; k++) for (let i = 0; i < 160; i++) { const l = S.h[Math.max(0, i - 1)], r = S.h[Math.min(159, i + 1)]; S.v[i] += ((l + r - 2 * S.h[i]) * 210 - S.h[i] * 5 - S.v[i] * 1.1) * dt / 2; } for (let i = 0; i < 160; i++) S.h[i] = Math.max(-90, Math.min(90, S.h[i] + S.v[i] * dt)); if (a && a.onKick) { const c = TR() * 160; for (let i = 0; i < 160; i++) S.v[i] += 260 * Math.exp(-Math.pow((i - c) / 9, 2)); } const sy = this.y(S, m.x); if (Math.abs(m.y - sy) < 60 && performance.now() - m.at < 60) { const c = m.x / innerWidth * 160; for (let i = 0; i < 160; i++) S.v[i] += m.vy * .12 * Math.exp(-Math.pow((i - c) / 4, 2)); }
+    step() {}, always(S, dt) { const m = toy.m, a = toy.a; S.l = Math.max(0, Math.min(.94, S.l + dt * (m.down && toyOn() ? .26 : -.085))); for (let k = 0; k < 2; k++) for (let i = 0; i < 160; i++) { const l = S.h[Math.max(0, i - 1)], r = S.h[Math.min(159, i + 1)]; S.v[i] += ((l + r - 2 * S.h[i]) * 210 - S.h[i] * 5 - S.v[i] * 1.1) * dt / 2; } for (let i = 0; i < 160; i++) S.h[i] = Math.max(-90, Math.min(90, S.h[i] + S.v[i] * dt)); if (a && a.onKick) { const c = TR() * 160; for (let i = 0; i < 160; i++) S.v[i] += 260 * Math.exp(-Math.pow((i - c) / 9, 2)); } const sy = this.y(S, m.x); if (Math.abs(m.y - sy) < 60 && performance.now() - m.at < 60) { const c = m.x / innerWidth * 160; for (let i = 0; i < 160; i++) S.v[i] += m.vy * .12 * Math.exp(-Math.pow((i - c) / 4, 2)); }
       S.busy = S.l > .002; if (smash.on && S.l > .01) for (const b of toyBodies()) if (b.stuck && b.y > this.y(S, b.x) + 26) toyLoose(b, b.x + (TR() - .5) * b.hw); },
-    force(b, h, S) { if (!(toy.m.down && toy.armed)) { if (!b.out) b.out = b.x < innerWidth / 2 ? -1 : 1; b.vx += (b.out * (420 + b.hw) - b.vx) * 1.5 * h; } else { b.out = 0; b.vx += (Math.max(0, 60 - b.x) - Math.max(0, b.x - innerWidth + 60)) * 20 * h; } const sy = this.y(S, b.x), s = Math.max(0, Math.min(1, (b.y + b.hh - sy) / (b.hh * 2))), t = performance.now() / 1000; b.vy += SMASH_G * h * (1 - 1.75 * s); if (s > 0) { const k = 1 - 2.2 * s * h; b.vy *= 1 - 3.4 * s * h; b.vx = b.vx * k + (Math.sin(t * .5 + b.hw) * 110 + (this.y(S, b.x + 12) - this.y(S, b.x - 12)) * 14) * s * h * 3; b.w = b.w * k + ((this.y(S, b.x + 20) - this.y(S, b.x - 20)) / 40 - Math.sin(b.a)) * 9 * s * h; } },
+    force(b, h, S) { if (!(toy.m.down && toyOn())) { if (!b.out) b.out = b.x < innerWidth / 2 ? -1 : 1; b.vx += (b.out * (420 + b.hw) - b.vx) * 1.5 * h; } else { b.out = 0; b.vx += (Math.max(0, 60 - b.x) - Math.max(0, b.x - innerWidth + 60)) * 20 * h; } const sy = this.y(S, b.x), s = Math.max(0, Math.min(1, (b.y + b.hh - sy) / (b.hh * 2))), t = performance.now() / 1000; b.vy += SMASH_G * h * (1 - 1.75 * s); if (s > 0) { const k = 1 - 2.2 * s * h; b.vy *= 1 - 3.4 * s * h; b.vx = b.vx * k + (Math.sin(t * .5 + b.hw) * 110 + (this.y(S, b.x + 12) - this.y(S, b.x - 12)) * 14) * s * h * 3; b.w = b.w * k + ((this.y(S, b.x + 20) - this.y(S, b.x - 20)) / 40 - Math.sin(b.a)) * 9 * s * h; } },
     draw(g, S) { if (S.l < .003) return; const W = innerWidth, H = innerHeight, top = H * (1 - S.l), path = o => { g.beginPath(); g.moveTo(-5, H + 5); for (let x = -5; x <= W + 10; x += 9) g.lineTo(x, this.y(S, x) + o); g.lineTo(W + 5, H + 5); g.closePath(); }; path(0); const gr = g.createLinearGradient(0, top - 20, 0, H); gr.addColorStop(0, 'rgba(40,128,140,.50)'); gr.addColorStop(.25, 'rgba(14,72,92,.66)'); gr.addColorStop(1, 'rgba(3,18,34,.88)'); g.fillStyle = gr; g.fill(); g.save(); g.clip(); g.globalCompositeOperation = 'lighter'; const t = performance.now() / 1000; g.lineWidth = 1.5; for (let k = 0; k < 9; k++) { g.strokeStyle = `rgba(150,236,230,${(.15 * (1 - k / 10)).toFixed(3)})`; g.beginPath(); for (let x = -5; x <= W + 12; x += 14) { const y = this.y(S, x) + 16 + k * 20 + 9 * Math.sin(x * .017 + t * (1.2 + k * .1) + k * 2.1) + 5 * Math.sin(x * .041 - t + k); x < 0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); } g.restore(); g.lineJoin = 'round'; for (const [w, c] of [[5, 'rgba(220,246,244,.30)'], [1.6, 'rgba(250,255,255,.9)']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let x = -5; x <= W + 10; x += 9) x < 0 ? g.moveTo(x, this.y(S, x)) : g.lineTo(x, this.y(S, x)); g.stroke(); } }, clear(S) { S.l = 0; S.h.fill(0); S.v.fill(0); },
     cursor(g, x, y) { g.save(); g.translate(x, y); g.strokeStyle = '#F4D58A'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 13, 0, TAU); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + performance.now() / 1400; g.moveTo(Math.cos(a) * 3, Math.sin(a) * 3); g.lineTo(Math.cos(a) * 20, Math.sin(a) * 20); } g.stroke(); g.restore(); } },
   sunken: { thru: true, name: 'Bubbles', say: 'Click things to float them off in a bubble. Pop one and see what swims out.',
@@ -16114,20 +16404,20 @@ function toyRun() { if (!toy.raf) { toy.at = performance.now(); toy.raf = reques
 function toyTick(now) {
   toy.raf = 0; const T = TOYS[toy.kind]; if (!T) return toyWipe(); const dt = Math.max(0, Math.min(.034, (now - toy.at) / 1000)); toy.at = now; const cv = $('toyCv'), dpr = Math.min(1.5, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, g = cv.getContext('2d'), S = toy.st, away = smashAway();
   cv.style.display = 'block'; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  if (toy.armed && T.step) T.step(S, dt, now); if (T.always) T.always(S, dt, now); if (smash.on && smash.toy) for (const b of toyBodies()) { if (b.far) { b.sc = (b.sc == null ? 1 : b.sc) * Math.exp(-b.far * dt); if (b.sc < .07) b.off = true; } if (b.off) toyGone(b); } { const r = $('smashReset'), hid = !(smash.on || toy.armed || S.busy || toy.marks.length); if (r.hidden !== hid) r.hidden = hid; }
+  if (toyOn() && T.step) T.step(S, dt, now); if (T.always) T.always(S, dt, now); if (smash.on && smash.toy) for (const b of toyBodies()) { if (b.far) { b.sc = (b.sc == null ? 1 : b.sc) * Math.exp(-b.far * dt); if (b.sc < .07) b.off = true; } if (b.off) toyGone(b); } { const r = $('smashReset'), hid = !(smash.on || toy.armed || S.busy || toy.marks.length); if (r.hidden !== hid) r.hidden = hid; }
   if (!away) for (const m of toy.marks) m(g); if (T.draw) T.draw(g, S, now); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; toyParts(g, dt);
   toy.fx = toy.fx.filter(f => { f.t += dt; const u = Math.min(1, f.t / f.life); f.draw(g, u, dt); g.globalCompositeOperation = 'source-over'; if (u >= 1) { if (f.end) f.end(); return false; } return true; });
   if (toy.armed && !document.querySelector('dialog[open]')) T.cursor(g, toy.m.x, toy.m.y, S, now); g.globalCompositeOperation = 'source-over';
   // the whole player jolts with a blow
   toy.shake *= Math.exp(-7 * dt); if (smash.layer) smash.layer.style.translate = toy.shake > .3 ? `${((TR() - .5) * toy.shake).toFixed(1)}px ${((TR() - .5) * toy.shake).toFixed(1)}px` : '';
   if (toy.a) toy.a = Object.assign({}, toy.a, { onKick: false });
-  if (toy.armed || toy.fx.length || toy.p.length || S.busy || (smash.toy && smash.on)) toy.raf = requestAnimationFrame(toyTick); else if (!toy.marks.length) toyWipe();
+  if (toyOn() || toy.fx.length || toy.p.length || S.busy || (smash.toy && smash.on)) toy.raf = requestAnimationFrame(toyTick); else if (!toy.marks.length) toyWipe();
 }
 function toyBeat(a) { if (!toy.kind) return; toy.a = { onKick: a.onKick || (toy.a && toy.a.onKick), bass: a.bass, level: a.level, kick: a.kick }; const T = TOYS[toy.kind]; if (a.onKick && T && T.beat) T.beat(a); }
 function toyReset() { toy.marks = []; toy.fx = []; toy.p = []; const T = TOYS[toy.kind]; if (T && T.clear) T.clear(toy.st); if (toy.st.eaten) toy.st.eaten = []; }
-const toyFree = e => e.target.closest && e.target.closest('#lookBtn, #toyBtn, dialog, #ctx, .vplayer');
-addEventListener('pointermove', e => { const m = toy.m, t = performance.now(), d = Math.max(6, t - m.at); m.vx = (e.clientX - m.x) / d * 1000; m.vy = (e.clientY - m.y) / d * 1000; m.x = e.clientX; m.y = e.clientY; m.at = t; if (toy.armed) { const T = toyNow(); if (T && T.move) T.move(toy.st, m.x, m.y); if (m.down) { e.preventDefault(); e.stopPropagation(); } } else if (toy.kind && toy.st.busy) toyRun(); }, { capture: true, passive: false });
-addEventListener('pointerdown', e => { if (!toy.armed || e.button || toyFree(e)) return; e.preventDefault(); e.stopImmediatePropagation(); toy.m.x = e.clientX; toy.m.y = e.clientY; toy.m.down = true; aliveIdle = performance.now(); kickAlive(); toyNow().down(toy.st); }, true);
+const toyFree = e => e.target.closest && e.target.closest('#lookBtn, #toyBtn, #phoneBtn, #clipBtn, dialog, #ctx, .vplayer');
+addEventListener('pointermove', e => { if (toy.guest) return; const m = toy.m, t = performance.now(), d = Math.max(6, t - m.at); m.vx = (e.clientX - m.x) / d * 1000; m.vy = (e.clientY - m.y) / d * 1000; m.x = e.clientX; m.y = e.clientY; m.at = t; if (toy.armed) { const T = toyNow(); if (T && T.move) T.move(toy.st, m.x, m.y); if (m.down) { e.preventDefault(); e.stopPropagation(); } } else if (toy.kind && toy.st.busy) toyRun(); }, { capture: true, passive: false });
+addEventListener('pointerdown', e => { if (!toy.armed || e.button || toyFree(e)) return; e.preventDefault(); e.stopImmediatePropagation(); if (toy.guest) return; toy.m.x = e.clientX; toy.m.y = e.clientY; toy.m.down = true; aliveIdle = performance.now(); kickAlive(); toyNow().down(toy.st); }, true);
 for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => { if (!toy.m.down) return; toy.m.down = false; const T = TOYS[toy.kind]; if (T && T.up) T.up(toy.st); }, true);
 for (const ev of ['click', 'dblclick', 'mousedown', 'contextmenu']) addEventListener(ev, e => { if (toy.armed && !toyFree(e) && e.isTrusted) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 $('toyBtn').addEventListener('click', () => toyArm(!toy.armed));
@@ -16233,6 +16523,9 @@ document.addEventListener('keydown', e => {
     case 'f': case 'F': setStage(!onStage()); break;
     case 'h': case 'H': if (!onStage()) { setShowcase(true, false, true); toast('Press H again to bring the controls back. Play, skip and volume keys still work.'); } break;
     case 'y': case 'Y': lyrToggle(); break;
+    case 'v': case 'V': if (HELPER) karaoke(); break;
+    case 'g': case 'G': clipSave(); break;
+    case 'd': case 'D': if (wallCan()) wallSet(!store.wall); break;
     case 'x': case 'X': toyArm(!toy.armed); break;
     case 'z': case 'Z': smashReset(); break;
     case 'i': case 'I': if (current) openEdit(current); break;
@@ -16249,7 +16542,423 @@ window.addEventListener('beforeunload', () => {
   saveNow();
 });
 
+/* ================= the parts of a song =================
+   A song comes apart into its voice, drums, bass and everything else. A neural network does it on the graphics card, once a song, in
+   the background (see splitWorker above); the helper keeps the result as one file of eight channels in Player\parts. While a part is
+   turned down, that file plays instead of the song, through the same leveling, crossfade and equalizer. The song itself runs along
+   silently as the clock, so nothing else in the player has to know. How loud each part is over time also tells the scenes who is
+   playing right now (a.vox, a.drm, a.bas, a.oth in beatState). */
+const PARTS = [['Vocals', 'v'], ['Drums', 'd'], ['Bass', 'b'], ['Everything else', 'o']];
+const PART_SETS = [['Everything', [100, 100, 100, 100]], ['Karaoke', [0, 100, 100, 100]], ['Just vocals', [100, 0, 0, 0]], ['No drums', [100, 0, 100, 100]], ['Drums and bass', [0, 100, 100, 0]]];
+if (!Array.isArray(store.mix) || store.mix.length !== 4 || store.mix.some(v => !(v >= 0 && v <= 100))) store.mix = [100, 100, 100, 100];
+const spl = { st: null, gpu: null, w: null, job: null, idle: 0, poll: 0, bat: null };   // st: what the helper says (see /api/split); job: the song being split
+const partsAt = new Map();   // a song's address -> { ready, url, env }, { look }, { p } while it's split, or { err }
+const partsSrc = t => t && !t.live && /^(\.\.\/|\/_open\/)/.test(t.src || '') ? t.src : '';
+const partsOn = () => store.mix.some(v => v !== 100);
+const partsName = () => { const s = PART_SETS.find(([, m]) => m.every((v, k) => v === store.mix[k])); return s ? s[0] : 'Parts'; };
+const partsOf = t => partsAt.get(partsSrc(t));
+if (navigator.getBattery) navigator.getBattery().then(b => { spl.bat = b; b.addEventListener('chargingchange', () => partsTick()); }, () => {});
+async function splitCheck() {
+  if (!HELPER) return null;
+  try { spl.st = await api('split'); } catch (e) { return null; }
+  // asking wakes a laptop's big graphics card, so only once there's a reason to
+  if (spl.gpu == null && (spl.st.ready || partsOn() || $('sound').open)) { spl.gpu = false; try { const a = navigator.gpu && await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); spl.gpu = !!a && a.features.has('shader-f16'); } catch (e) {} }
+  if (spl.st.getting && !spl.poll) spl.poll = setInterval(splitCheck, 700);
+  if (!spl.st.getting && spl.poll) { clearInterval(spl.poll); spl.poll = 0; if (spl.st.ready) { toast('The song splitter is ready.'); partsTick(); } else if (spl.st.message) toast(spl.st.message); }
+  partsShow(); if (spl.st.ready && spl.gpu && !spl.job) partsTick();   // a song may have started before this was known
+  return spl.st;
+}
+async function splitGet() { try { await api('split/get', {}); } catch (e) {} if (spl.st) spl.st.getting = true; await splitCheck(); }
+// looks after the song that's playing, then the one that comes next: finds its parts, or splits it
+let partsBusy = false;
+async function partsTick() {
+  if (partsBusy || !HELPER || !spl.st || !spl.gpu) return; partsBusy = true;
+  try {
+    const follow = store.partsFollow && spl.st.ready && aliveOn() && !(spl.bat && !spl.bat.charging), n = upcoming(1)[0], list = partsOn() || follow ? [current, n && tracks[n.i]].filter(partsSrc) : [];
+    for (const [k, t] of list.entries()) {
+      const src = partsSrc(t); let e = partsAt.get(src);
+      if (!e) { e = { look: true }; partsAt.set(src, e); while (partsAt.size > 40) partsAt.delete(partsAt.keys().next().value); try { const r = await api('parts?f=' + encodeURIComponent(src)); Object.assign(e, r.ready ? { ready: true, url: r.url, env: envOf8(r.env) } : {}); } catch (x) { partsAt.delete(src); continue; } e.look = false; if (e.ready) partsPlay(); }
+      if (e.ready || e.err) continue;
+      if (spl.job && spl.job.src !== src && k === 0) { spl.w.postMessage({ stop: spl.job.id }); return; }   // the next song can wait: this one is playing
+      if (!spl.job && spl.st.ready && t.dur < 2400) splitStart(t, src, e);
+      break;
+    }
+    if (spl.job && !list.some(t => partsSrc(t) === spl.job.src)) spl.w.postMessage({ stop: spl.job.id });
+  } finally { partsBusy = false; partsShow(); }
+}
+function envOf8(e) { if (!e || !e.hz) return null; const o = { hz: e.hz }; try { for (const [, k] of PARTS) o[k] = Uint8Array.from(atob(e[k] || ''), c => c.charCodeAt(0)); } catch (x) { return null; } return o; }
+function splitStart(t, src, e) {
+  clearTimeout(spl.idle);
+  if (!spl.w) {
+    const url = URL.createObjectURL(new Blob([$('splitWorker').textContent], { type: 'text/javascript' })); spl.w = new Worker(url, { type: 'module' });
+    spl.w.onmessage = ({ data: m }) => {
+      const j = spl.job; if (!j || m.id !== j.id) return; if (m.p != null) { j.e.p = m.p; partsShow(); return; }
+      spl.job = null; delete j.e.p; if (m.done) { Object.assign(j.e, { ready: true, url: m.url, env: envOf8(m.env) }); partsPlay(); splitCheck(); } else if (m.err) { j.e.err = m.err; console.warn('Loudbox splitter: ' + m.err); } else partsAt.delete(j.src);
+      spl.idle = setTimeout(() => { if (!spl.job && spl.w) { spl.w.terminate(); spl.w = null; } }, 90000);   // and the graphics card's memory is free again
+      partsTick();
+    };
+    spl.w.onerror = x => { const j = spl.job; spl.job = null; if (j) { delete j.e.p; j.e.err = x.message || 'The splitter stopped.'; } spl.w.terminate(); spl.w = null; partsShow(); };
+  }
+  const id = Math.random().toString(36).slice(2); e.p = 0; spl.job = { id, src, e }; spl.w.postMessage({ id, f: src, secs: t.dur || 0, origin: location.origin, gentle: aliveOn() && !act().paused ? 3 : 0 });
+}
+// ---------- playing them ----------
+function partsDeck(d) {   // the parts' own way into this deck: eight channels, four faders, then on through the deck's gains
+  if (d.p || !actx) return d.p;
+  const el = new Audio(), src = actx.createMediaElementSource(el), sp = actx.createChannelSplitter(8), out = actx.createGain(); el.preload = 'auto'; out.gain.value = 0; src.connect(sp);
+  const g = PARTS.map((x, k) => { const m = actx.createChannelMerger(2), v = actx.createGain(); sp.connect(m, k * 2, 0); sp.connect(m, k * 2 + 1, 1); m.connect(v); v.connect(out); return v; }); out.connect(d.gLev);
+  d.p = { el, g, out, url: '', want: false, on: false, run: 0, lead: .05 }; partsGains(d.p, true); return d.p;
+}
+function partsGains(p, now) { p.g.forEach((v, k) => v.gain.setTargetAtTime(Math.pow(store.mix[k] / 100, 1.6), actx.currentTime, now ? .001 : .04)); }
+function partsAudible(d, on, k) { const t = actx.currentTime; d.p.on = on; d.p.out.gain.setTargetAtTime(on ? 1 : 0, t, k); d.gDir.gain.setTargetAtTime(on ? 0 : 1, t, k); }
+const partsWait = ms => new Promise(r => setTimeout(r, ms));
+async function partsAlign(d) {   // puts the parts at the same moment as the song, out of earshot, then lets them take over
+  const p = d.p, el = d.el, run = ++p.run, mine = () => p.run === run && p.want;
+  if (p.el.readyState < 1) await Promise.race([new Promise(r => { p.el.addEventListener('loadedmetadata', r, { once: true }); p.el.addEventListener('error', r, { once: true }); }), partsWait(5000)]);
+  if (!mine()) return; if (p.el.error || p.el.readyState < 1) { p.want = false; partsAudible(d, false, .02); return; }
+  p.el.playbackRate = el.playbackRate; if (el.paused) { p.el.pause(); p.el.currentTime = el.currentTime; partsAudible(d, true, .01); return; }
+  if (p.on) p.out.gain.setTargetAtTime(0, actx.currentTime, .006);
+  p.el.currentTime = el.currentTime + p.lead; try { await p.el.play(); } catch (e) {}
+  for (let i = 0; i < 5; i++) { await partsWait(i ? 130 : 90); if (!mine() || el.paused) return; const off = p.el.currentTime - el.currentTime; if (Math.abs(off) < .018) break; p.lead = Math.max(0, Math.min(.6, p.lead - off)); p.el.currentTime = el.currentTime + p.lead; }
+  if (mine()) partsAudible(d, true, .02);
+}
+function partsPlay() {   // the parts of the song that's playing take over, or hand back to it
+  const d = decks[A], e = partsOf(current); if (!actx || !d.gDir) return;
+  if (partsOn() && e && e.ready) { const p = partsDeck(d); if (p.url !== e.url) { p.url = e.url; p.el.src = e.url; } if (!p.want || !p.on) { p.want = true; partsAlign(d); } }
+  else if (d.p && (d.p.want || d.p.on)) { d.p.want = false; d.p.run++; partsAudible(d, false, .03); const el = d.p.el; setTimeout(() => { if (!d.p.want) el.pause(); }, 250); }
+}
+function partsCue(d, t) {   // a song was put on this deck: if its parts are there, they start with it
+  if (!actx || !d.gDir) return; const e = partsOf(t), go = partsOn() && e && e.ready; if (!go && !d.p) return; const p = partsDeck(d); p.run++; p.want = !!go;
+  if (go) { if (p.url !== e.url) { p.url = e.url; p.el.src = e.url; } partsAudible(d, true, .001); } else { p.el.pause(); partsAudible(d, false, .001); }
+}
+function partsDrop(d) { if (!d.p) return; d.p.run++; d.p.want = false; d.p.el.pause(); d.p.el.removeAttribute('src'); d.p.url = ''; if (actx) partsAudible(d, false, .001); }
+for (const d of decks) {
+  const el = d.el, p = () => d.p && d.p.want ? d.p : null;
+  el.addEventListener('playing', () => { if (p()) partsAlign(d); else if (d === decks[A]) partsPlay(); });   // (the first song after opening: its parts were found before there was any sound) el.addEventListener('pause', () => { if (p()) { d.p.run++; d.p.el.pause(); } });
+  el.addEventListener('seeked', () => { if (p()) partsAlign(d); }); el.addEventListener('ratechange', () => { if (p()) d.p.el.playbackRate = el.playbackRate; });
+}
+setInterval(() => { const d = decks[A], p = d.p; if (p && p.want && p.on && !d.el.paused && !d.el.seeking && Math.abs(p.el.currentTime - d.el.currentTime) > .09) partsAlign(d); }, 4000);
+// ---------- turning them up and down ----------
+function setMix(m, say) {
+  ensureAudio(); store.mix = m.map(v => Math.max(0, Math.min(100, Math.round(v)))); save(); decks.forEach(d => { if (d.p) partsGains(d.p); }); partsPlay(); partsShow(); splitCheck().then(() => { partsTick(); if (say) partsSay(); });
+}
+function partsSay() {
+  const e = partsOf(current), n = partsName();
+  if (!partsOn()) toast('Every part of the song is back.');
+  else if (!spl.gpu) toast('This computer’s graphics can’t split songs.');
+  else if (!spl.st || !spl.st.ready) { renderSound(); if (!$('sound').open) $('sound').showModal(); $('partsBox').scrollIntoView({ block: 'center' }); }
+  else if (current && !partsSrc(current)) toast('Only songs from your own files can be split.');
+  else if (e && e.err) toast('This song couldn’t be split.');
+  else toast(e && e.ready ? { Karaoke: 'Vocals off. Sing it yourself.', 'Just vocals': 'Just the vocals.' }[n] || `${n}.` : 'Splitting this song. It changes over in a few seconds.');
+}
+function karaoke() { setMix(store.mix[0] ? [0, ...store.mix.slice(1)] : [100, ...store.mix.slice(1)], true); }
+const mb = n => n > 1e9 ? (n / 1e9).toFixed(1) + ' GB' : Math.round(n / 1e6) + ' MB';
+let partsDrag = 0;
+function partsShow() {
+  mFxShow(); const k = $('lyrKar'); if (k) { k.hidden = !HELPER || spl.gpu === false; k.setAttribute('aria-pressed', store.mix[0] === 0); }
+  const box = $('partsBox'); if (!box || !$('sound').open) return; $('partsLbl').hidden = box.hidden = !HELPER; const st = spl.st, e = partsOf(current);
+  if (!st) { box.innerHTML = ''; return; }
+  if (!spl.gpu) { box.innerHTML = '<p class="lk-note">Splitting songs needs a newer graphics card than this computer has.</p>'; return; }
+  if (!st.ready) { box.innerHTML = st.getting ? `<div class="srowlbl"><span>Getting the song splitter</span><output>${mb(st.have)} of ${mb(st.total)}</output></div><div class="pbar"><i style="width:${(st.have / st.total * 100).toFixed(1)}%"></i></div>` : `<p class="lk-note" style="margin-top:0">Turn the singing down and sing it yourself, or hear just the drums. Songs are split on this computer; nothing is sent anywhere.</p><button type="button" class="pill accent" data-parts="get" style="margin-top:10px">Get the song splitter (${mb(st.total - st.have)})</button>${st.message ? `<p class="note">${esc(st.message)}</p>` : ''}`; return; }
+  if (!box.querySelector('.pmix')) box.innerHTML = `<div class="presets" role="group" aria-label="Parts of the song"></div><div class="pmix">${PARTS.map(([n], i) => `<label for="part${i}">${n}</label><input id="part${i}" type="range" min="0" max="100" step="1" data-part="${i}"><output for="part${i}"></output>`).join('')}</div><p class="lk-note" id="partsNote" role="status"></p><label class="switch"><input id="partsFollow" type="checkbox"><span>Scenes follow each part</span><small>Splits songs as they play, so the scenes know the singing from the drums and the bass. In Eclipse Duel, she fights to the vocals and he swings to the beat.</small></label><p class="lk-note" id="partsUsed"></p>`;
+  const now = partsName(); box.querySelector('.presets').innerHTML = PART_SETS.map(([n]) => `<button type="button" data-partset="${n}" aria-pressed="${n === now}">${n}</button>`).join('');
+  PARTS.forEach((x, i) => { const r = $('part' + i); if (document.activeElement !== r || !partsDrag) setRange(r, store.mix[i]); r.nextElementSibling.textContent = store.mix[i] ? store.mix[i] + '%' : 'Off'; });
+  $('partsFollow').checked = !!store.partsFollow; const a = spl.job && e === spl.job.e;
+  $('partsNote').textContent = !current ? 'Play a song first.' : !partsSrc(current) ? 'Only songs from your own files can be split.' : a ? `Splitting this song: ${Math.round((e.p || 0) * 100)}%` : e && e.err ? 'This song couldn’t be split.' : e && e.ready ? 'This song is split.' : partsOn() ? 'Waiting to split this song…' : 'Move a slider and Loudbox splits this song. It takes a few seconds, once.';
+  $('partsUsed').innerHTML = st.songs ? `${plural(st.songs, 'split song takes', 'split songs take')} up ${mb(st.used)}. <button type="button" class="linkbtn" data-parts="clear">Clear them</button>` : '';
+}
+$('partsBox').addEventListener('input', e => { const i = e.target.dataset.part; if (i != null) { partsDrag = Date.now(); const m = store.mix.slice(); m[+i] = +e.target.value; setRange(e.target, m[+i]); setMix(m); } else if (e.target.id === 'partsFollow') { store.partsFollow = e.target.checked; save(); partsTick(); } });
+$('partsBox').addEventListener('change', () => { partsDrag = 0; });
+$('partsBox').addEventListener('click', async e => {
+  const b = e.target.closest('[data-parts], [data-partset]'); if (!b) return; if (b.dataset.partset) return setMix(PART_SETS.find(([n]) => n === b.dataset.partset)[1]);
+  if (b.dataset.parts === 'get') splitGet(); else if (b.dataset.parts === 'clear') { if (spl.job) spl.w.postMessage({ stop: spl.job.id }); decks.forEach(partsDrop); await api('split/clear', {}); partsAt.clear(); await splitCheck(); partsTick(); }
+});
+$('lyrKar').addEventListener('click', karaoke);
+partsLive = true; if (HELPER) setTimeout(splitCheck, partsOn() ? 50 : 2500);   // a part is still turned down from last time: find out right away
+
+/* ================= clips =================
+   G saves what just happened as a video: the scene, the song and what you heard. While clips are on, every other frame of the scene
+   is drawn once more, smaller, and packed by the graphics card; the last half minute stays in memory and nothing is written until
+   you ask. The sound is taken before the volume and the headphone tuning, so a clip sounds right for whoever gets it. The helper
+   turns it into one file, small enough for a Discord message. */
+const CLIP_FPS = 30, clip = { cv: null, g: null, w: 0, h: 0, cfg: null, enc: null, cs: null, ch: [], pcm: [], t0: 0, n: -1, c: 0, at: -1e9, raf: 0, tap: null, busy: false, due: 0, card: null, key: '', words: null, saved: null, starting: false };
+if (![15, 30, 60].includes(store.clipSecs)) store.clipSecs = 30;
+const clipCan = () => HELPER && GRAPH && typeof VideoEncoder === 'function' && typeof AudioWorkletNode === 'function';
+const clipHave = () => clip.ch.length / CLIP_FPS;
+const clipReset = () => { clip.ch = []; clip.pcm = []; clip.t0 = performance.now(); clip.n = -1; };
+async function clipStart() {   // the encoder and the tap on the sound; both stay until clips are switched off
+  if (clip.starting || clip.enc || !clipCan()) return; clip.starting = true;
+  try {
+    ensureAudio(); if (!clip.tap) {
+      const code = `class T extends AudioWorkletProcessor { constructor() { super(); this.b = new Float32Array(4096); this.n = 0; this.c = 0; this.on = true; this.port.onmessage = e => { this.on = e.data; }; }
+        process(i) { if (!this.on) { this.n = 0; return true; } const a = i[0], l = a && a[0], r = a && (a[1] || a[0]), b = this.b; if (!this.n) this.c = currentTime; for (let k = 0; k < 128; k++) { b[this.n++] = l ? l[k] : 0; b[this.n++] = r ? r[k] : 0; } if (this.n >= 4096) { this.port.postMessage([this.c, b], [b.buffer]); this.b = new Float32Array(4096); this.n = 0; } return true; } }
+        registerProcessor('loudbox-tap', T);`, url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+      await actx.audioWorklet.addModule(url); URL.revokeObjectURL(url); const n = new AudioWorkletNode(actx, 'loudbox-tap', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] }), hush = actx.createGain(); hush.gain.value = 0; analyser.connect(n); n.connect(hush); hush.connect(actx.destination);
+      n.port.onmessage = ({ data }) => { clip.pcm.push(data); const keep = data[0] - store.clipSecs - 14; while (clip.pcm.length && clip.pcm[0][0] < keep) clip.pcm.shift(); }; clip.tap = n;
+    } else clip.tap.port.postMessage(true);
+    const asp = Math.max(1.2, Math.min(2.4, clipArea()[2] / clipArea()[3] || 16 / 9)); clip.h = 720; clip.w = Math.round(720 * asp / 16) * 16; clip.cfg = null;
+    for (const [codec, hw] of [['avc1.64002A', 'prefer-hardware'], ['avc1.42E02A', 'no-preference'], ['vp8', 'no-preference']]) { const c = { codec, width: clip.w, height: clip.h, bitrate: 9e6, framerate: CLIP_FPS, latencyMode: 'realtime', hardwareAcceleration: hw }; if (codec[0] === 'a') c.avc = { format: 'annexb' }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) { clip.cfg = c; break; } } catch (e) {} }
+    if (!clip.cfg) throw new Error('This computer can’t record video.'); clip.cv = new OffscreenCanvas(clip.w, clip.h); clip.g = clip.cv.getContext('2d', { alpha: false }); clip.key = ''; clipReset();
+    clip.enc = new VideoEncoder({ output: (c, m) => { const u = new Uint8Array(c.byteLength); c.copyTo(u); const n = Math.round(c.timestamp * CLIP_FPS / 1e6); clip.ch.push({ n, c: clip.times.get(n) || 0, key: c.type === 'key', u }); clip.times.delete(n); if (m && m.decoderConfig && m.decoderConfig.colorSpace) clip.cs = m.decoderConfig.colorSpace; const keep = (store.clipSecs + 3) * CLIP_FPS; if (clip.ch.length > keep + 150) clip.ch.splice(0, clip.ch.length - keep); }, error: e => { console.warn('Loudbox clips: ' + e.message); clipStop(); } }); clip.times = new Map();
+    clip.enc.configure(clip.cfg);
+  } catch (e) { console.warn('Loudbox clips: ' + e.message); store.clips = false; save(); clipStop(); toast(e.message || 'Clips don’t work on this computer.'); }
+  clip.starting = false; clipShow();
+}
+function clipStop() { if (clip.enc) { try { clip.enc.close(); } catch (e) {} } clip.enc = null; clip.cv = clip.g = null; clip.ch = []; clip.pcm = []; clip.due = 0; if (clip.tap) clip.tap.port.postMessage(false); }
+function clipSync() { if (store.clips && clipCan()) { if (actx && !clip.enc && !act().paused) clipStart(); if (!clip.raf) clip.raf = requestAnimationFrame(clipLoop); } else if (clip.enc) clipStop(); }
+// where the scene is in the window: all of it, or the screen of a machine
+function clipArea() { if (!glassBox) return [0, 0, innerWidth, innerHeight]; const r = glassEl.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }
+// called right after the scene was drawn (its picture is gone again once the frame is on the screen), and by clipLoop when there is no scene
+function clipFrame(now, scene) {
+  if (!clip.enc || clip.enc.state !== 'configured' || !fxPlaying() || vOpen()) return; let n = Math.floor((now - clip.t0) * CLIP_FPS / 1000 + .12); if (n <= clip.n) return;
+  if (n > clip.n + 9) { clip.t0 = now - (clip.n + 1) * 1000 / CLIP_FPS; n = clip.n + 1; }   // after a pause it simply goes on where it stopped
+  if (clip.enc.encodeQueueSize > 6) return; clip.n = n; clip.at = now; const lat = Math.min(.4, (actx.baseLatency || 0) + (actx.outputLatency || 0)) + syncOff();
+  clipDraw(now, scene); clip.times.set(n, actx.currentTime - lat); const f = new VideoFrame(clip.cv, { timestamp: Math.round(n * 1e6 / CLIP_FPS) }); clip.enc.encode(f, { keyFrame: !clip.ch.length || n % 45 === 0 }); f.close();
+  if (clip.due && clipHave() >= clip.due) { clip.due = 0; clipSave(); }
+}
+function clipLoop(now) { clip.raf = 0; if (!store.clips) return; if (now - clip.at > 60 && clip.enc) clipFrame(now, false); clip.raf = requestAnimationFrame(clipLoop); }
+const clipFont = (px, w = 700) => `${w} ${px}px ${getComputedStyle(document.body).fontFamily}`;
+function clipCover(g, im, x, y, s, r) { g.save(); g.beginPath(); g.roundRect(x, y, s, s, r); g.clip(); if (im) { const k = Math.min(im.naturalWidth, im.naturalHeight); g.drawImage(im, (im.naturalWidth - k) / 2, (im.naturalHeight - k) / 2, k, k, x, y, s, s); } else { g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(x, y, s, s); } g.restore(); }
+function clipCard() {   // the song's name in the corner, and the picture behind everything for when no scene is showing: painted once a song
+  const t = current, st = getComputedStyle(document.documentElement), key = [t && t.key, look.pattern, clip.w].join(); if (key === clip.key) return; clip.key = key; const W = clip.w, H = clip.h, im = new Image(); clip.accent = st.getPropertyValue('--accent').trim() || '#86E3D6'; clip.night = st.getPropertyValue('--night').trim() || '#100E18';
+  const paint = pic => {
+    if (clip.key !== key || !clip.cv) return; const c = new OffscreenCanvas(W, 190), g = c.getContext('2d'), sh = g.createLinearGradient(0, 0, 0, 190); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.72)'); g.fillStyle = sh; g.fillRect(0, 0, W, 190);
+    const fit = (s, px, w, max) => { g.font = clipFont(px, w); if (g.measureText(s).width <= max) return s; while (s.length > 1 && g.measureText(s + '…').width > max) s = s.slice(0, -1); return s.trimEnd() + '…'; }; clipCover(g, pic, 30, 88, 76, 8); g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; const ti = t ? t.title : '', ar = t ? t.now || t.artist || '' : ''; g.fillText(fit(ti, 28, 700, W * .62), 124, 122); g.fillStyle = 'rgba(255,255,255,.78)'; g.fillText(fit(ar, 19, 600, W * .62), 124, 149);
+    g.font = clipFont(15, 700); g.letterSpacing = '3px'; g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.5)'; g.fillText('LOUDBOX', W - 27, 149); clip.card = c;
+    const b = new OffscreenCanvas(W, H), q = b.getContext('2d'), s = new OffscreenCanvas(48, 27), z = s.getContext('2d'); q.fillStyle = clip.night; q.fillRect(0, 0, W, H); if (pic) { z.drawImage(pic, 0, 0, 48, 27); q.imageSmoothingQuality = 'high'; q.filter = 'blur(26px) saturate(1.2)'; q.drawImage(s, -50, -50, W + 100, H + 100); q.filter = 'none'; q.fillStyle = 'rgba(8,6,16,.52)'; q.fillRect(0, 0, W, H); } clip.back = b; clip.pic = pic;
+  };
+  paint(null); if (t && t.cover) { im.onload = () => paint(im); im.src = t.cover; }
+}
+function clipDraw(now, scene) {
+  clipCard(); const g = clip.g, W = clip.w, H = clip.h, over = c => { if (!c.width || !c.height) return; const k = Math.max(W / c.width, H / c.height), w = c.width * k, h = c.height * k; g.drawImage(c, (W - w) / 2, (H - h) / 2, w, h); };
+  g.globalAlpha = 1; g.drawImage(clip.back, 0, 0); const el = act(), u = el.duration ? el.currentTime / el.duration : 0;
+  if (scene) { for (const c of [mdCv, glCv]) if (c.classList.contains('on')) over(c); if (!aliveCv.classList.contains('thru')) over(aliveCv); } else {
+    const s = H * .50, x = W * .5 - s / 2, y = H * .15; clipCover(g, clip.pic, x, y, s, 18); if (freq && analyser) { analyser.getByteFrequencyData(freq); const N = 56, bw = W * .62 / N, hz = actx.sampleRate / analyser.fftSize; g.fillStyle = clip.accent; for (let k = 0; k < N; k++) { const a = Math.floor(40 * 300 ** (k / N) / hz), b = Math.max(a + 1, Math.ceil(40 * 300 ** ((k + 1) / N) / hz)); let v = 0; for (let i = a; i < b && i < freq.length; i++) v = Math.max(v, freq[i]); const l = 4 + Math.pow(Math.max(0, v / 255 - .25) / .75, 1.5) * H * .10; g.beginPath(); g.roundRect(W * .19 + k * bw, H * .755 - l / 2, bw * .56, l, bw * .28); g.fill(); } } }
+  const tc = $('toyCv'); if (scene && tc.style.display === 'block' && tc.width) { const [ax, ay, aw, ah] = clipArea(), q = tc.width / innerWidth, k = Math.max(W / aw, H / ah); g.save(); g.drawImage(tc, ax * q, ay * q, aw * q, ah * q, (W - aw * k) / 2, (H - ah * k) / 2, aw * k, ah * k); g.restore(); }
+  if (clip.card) g.drawImage(clip.card, 0, H - 190); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, H - 5, W, 5); g.fillStyle = clip.accent; g.fillRect(0, H - 5, W * u, 5);
+  // the line being sung, when the lyrics are open
+  const li = lyr.state === 'synced' && document.querySelector('.now').classList.contains('lyr-on') && lyr.lines[lyr.idx], tx = li ? (li.text || (li.words || []).map(w => w.w).join('')).trim() : ''; if (tx) { g.save(); g.font = clipFont(Math.min(38, W * .9 / Math.max(1, tx.length) * 2), 700); g.textAlign = 'center'; g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 14; g.fillStyle = '#fff'; g.fillText(tx, W / 2, H * .72, W * .92); g.restore(); }
+}
+// ---------- saving one ----------
+async function clipSave() {
+  if (!clipCan()) return toast('Clips need the Loudbox app on a computer.'); if (clip.busy) return toast('Still saving the last clip.'); if (clip.due) return toast(`Recording: ${Math.floor(clipHave())} of ${clip.due} seconds.`);
+  if (!store.clips || !clip.enc) { store.clips = true; save(); clipSync(); clip.due = store.clipSecs; clipShow(); return toast(act().paused ? `Clips are on. Play something, and the first ${store.clipSecs} seconds are saved. After that, G saves the last ${store.clipSecs}.` : `Clips are on. The first one starts now and is saved in ${store.clipSecs} seconds. After that, G saves the last ${store.clipSecs}.`); }
+  if (clipHave() < 4) return toast('Let it play for a few seconds first.');
+  clip.busy = true; clipShow(); toast('Saving the clip…');
+  try {
+    await clip.enc.flush(); const all = clip.ch.slice(), want = store.clipSecs * CLIP_FPS, last = all[all.length - 1].n; let i = all.findIndex(c => c.n > last - want); while (i > 0 && !all[i].key) i--; while (i < all.length && !all[i].key) i++; const fr = all.slice(i); if (fr.length < 60) throw new Error('There isn’t enough to save yet.');
+    const n0 = fr[0].n, frames = last - n0 + 1, secs = Math.min(store.clipSecs, frames / CLIP_FPS), skip = frames / CLIP_FPS - secs, sr = actx.sampleRate, pcm = new Float32Array(Math.ceil(frames / CLIP_FPS * sr) * 2);
+    const put = (from, at, len) => { for (const [c, b] of clip.pcm) { const o = Math.round((c - from) * sr); if (o >= len || o + b.length / 2 <= 0) continue; const s = Math.max(0, -o), e = Math.min(b.length / 2, len - o); pcm.set(b.subarray(s * 2, e * 2), (at + o + s) * 2); } };
+    for (let s = 0; s < fr.length;) { let e = s; while (e + 1 < fr.length && Math.abs(fr[e + 1].c - fr[s].c - (fr[e + 1].n - fr[s].n) / CLIP_FPS) < .12) e++; const at = Math.round((fr[s].n - n0) / CLIP_FPS * sr), end = e + 1 < fr.length ? Math.round((fr[e + 1].n - n0) / CLIP_FPS * sr) : pcm.length / 2; put(fr[s].c, at, end - at); s = e + 1; }   // one stretch at a time: a pause cuts the sound where it cuts the picture
+    // the frames in the simplest wrapping there is (IVF): a header, then size, number and data of each
+    let size = 32; for (const c of fr) size += 12 + c.u.length; const t = current, meta = new TextEncoder().encode(JSON.stringify({ name: t ? [t.title, t.artist].filter(Boolean).join(' - ') : 'Loudbox', secs, skip, rate: sr, video: size, full: !!(clip.cs && clip.cs.fullRange), matrix: (clip.cs && clip.cs.matrix) || 'bt709', small: store.clipSmall !== false, copy: store.clipCopy !== false }));
+    const body = new Uint8Array(4 + meta.length + size + pcm.byteLength), dv = new DataView(body.buffer); dv.setUint32(0, meta.length, true); body.set(meta, 4); let o = 4 + meta.length; const four = s => { for (const ch of s) body[o++] = ch.charCodeAt(0); };
+    const h0 = o; four('DKIF'); dv.setUint16(h0 + 6, 32, true); o = h0 + 8; four(clip.cfg.codec[0] === 'a' ? 'H264' : 'VP80'); dv.setUint16(h0 + 12, clip.w, true); dv.setUint16(h0 + 14, clip.h, true); dv.setUint32(h0 + 16, CLIP_FPS, true); dv.setUint32(h0 + 20, 1, true); dv.setUint32(h0 + 24, fr.length, true); o = h0 + 32; for (const c of fr) { dv.setUint32(o, c.u.length, true); dv.setUint32(o + 4, c.n - n0, true); body.set(c.u, o + 12); o += 12 + c.u.length; } body.set(new Uint8Array(pcm.buffer), o);
+    const r = await (await fetch('/api/clip', { method: 'POST', headers: { 'x-music-player': '1' }, body })).json(); if (!r.ok) throw new Error(r.message || 'The clip couldn’t be saved.'); clip.saved = r.name; toast(r.copied ? 'Clip saved and copied. Paste it into Discord with Ctrl+V.' : 'Clip saved in your Videos folder, under Loudbox clips.');
+  } catch (e) { toast(e.message || 'The clip couldn’t be saved.'); console.warn('Loudbox clips: ' + e.message); }
+  clip.busy = false; clipShow();
+}
+function clipShow() {
+  const b = $('clipBtn'); b.hidden = !clipCan(); b.setAttribute('aria-pressed', !!store.clips); if (!$('clipDlg').open) return; const L = store.clipSecs;
+  $('clipGo').textContent = clip.busy ? 'Saving…' : clip.due ? `Recording the first ${clip.due} seconds…` : store.clips ? `Save the last ${L} seconds` : 'Record the first clip'; $('clipGo').disabled = clip.busy || !!clip.due; $('clipOnChk').checked = !!store.clips; $('clipSmall').checked = store.clipSmall !== false; $('clipCopy').checked = store.clipCopy !== false;
+  $('clipSeg').querySelectorAll('[data-secs]').forEach(x => x.setAttribute('aria-checked', +x.dataset.secs === L)); $('clipSeen').hidden = !clip.saved; if (clip.saved) $('clipName').textContent = clip.saved;
+}
+$('clipBtn').addEventListener('click', () => { $('clipDlg').showModal(); clipShow(); });
+$('clipDlg').addEventListener('click', e => { const s = e.target.closest('[data-secs]'); if (s) { store.clipSecs = +s.dataset.secs; save(); clipShow(); } else if (e.target.id === 'clipGo') { if (store.clips) $('clipDlg').close(); clipSave(); } else if (e.target.id === 'clipOpen') api('clip/show', { name: clip.saved }).catch(() => {}); });
+$('clipDlg').addEventListener('change', e => { const v = e.target.checked; if (e.target.id === 'clipOnChk') { store.clips = v; clip.due = 0; clipSync(); } else if (e.target.id === 'clipSmall') store.clipSmall = v; else if (e.target.id === 'clipCopy') store.clipCopy = v; save(); clipShow(); });
+for (const d of decks) d.el.addEventListener('playing', () => setTimeout(clipSync, 600));
+clipShow();
+window.clipReady = true;
+
+/* ================= a scene as the desktop background =================
+   Loudbox.exe can open this page once more behind the desktop's icons, with "?wall" at the end: the same scenes, without the player.
+   That copy makes no sound and saves nothing (see WALL at the top). The player tells it which song is on, where in it you are, the
+   song's beats and the look; the copy works out the rest by itself, so it stays smooth even when the player is minimized. */
+const wallCh = typeof BroadcastChannel === 'function' && GRAPH ? new BroadcastChannel('loudbox-wall') : null, wallHad = {}, wallNow = () => performance.timeOrigin + performance.now();
+const wallCan = () => !WALL && !!(wallCh && window.loudboxHost && loudboxHost.wallpaper && chrome.webview);
+function wallSend(all) {   // from the player: always the clock, the rest only when it changed
+  if (WALL || !store.wall || !wallCh) return; const now = performance.now(), el = act(), m = { clock: { at: performance.timeOrigin + now, pos: songTime(now), rate: el.playbackRate || 1, paused: !fxPlaying(), dur: el.duration || 0 } };
+  const put = (k, v) => { if (all || wallHad[k] !== v) { wallHad[k] = v; return true; } }, t = current, map = beatMaps.get(el.src), e = partsOf(t), env = store.partsFollow && e && e.env, lk = JSON.stringify(look), mix = store.mix.join();
+  if (put('src', el.src) && t) m.song = { src: el.src, t: { key: t.key, src: t.src, title: t.title, artist: t.artist, album: t.album, cover: t.cover, col: t.col, artists: t.artists, dur: t.dur } };
+  if (map && put('map', map)) m.map = map; if (put('env', env || null)) m.env = env || null; if (put('mix', mix)) m.mix = store.mix; if (put('look', lk)) m.look = lk; wallCh.postMessage(m);
+}
+function wallSet(on, quiet) {
+  if (on && !wallCan()) return toast(IN_APP ? 'Close Loudbox and open it again, then this works.' : 'This needs the Loudbox app on Windows.');
+  store.wall = !!on; save(); chrome.webview.postMessage(JSON.stringify({ type: 'wallpaper', on: !!on })); if (!quiet) toast(on ? 'The scene is on your desktop now, behind the icons.' : 'Your own desktop background is back.');
+  if ($('lookDlg').open) renderLook(); if (on) wallSend(true);
+}
+// the clock of the player: a stand-in for the song that only knows where it is
+function wallDeck() {
+  const c = { at: 0, pos: 0, rate: 1, paused: true, dur: 0 }, none = () => {};
+  return { c, off: 0, src: '', volume: 1, readyState: 4, networkState: 1, seeking: false, ended: false, error: null, muted: false, preservesPitch: true, buffered: { length: 0 },
+    get currentTime() { return c.paused ? c.pos : Math.min(c.dur || 1e9, c.pos + (wallNow() + this.off - c.at) / 1000 * c.rate); }, set currentTime(v) {}, get duration() { return c.dur || NaN; }, get paused() { return c.paused; }, get playbackRate() { return c.rate; }, set playbackRate(v) {},
+    play: () => Promise.resolve(), pause: none, load: none, addEventListener: none, removeEventListener: none, setAttribute: none, removeAttribute: none, dispatchEvent: none };
+}
+function wallStart() {
+  const el = decks[0].el; store.syncMs = 0; store.partsFollow = true; look.zoom = 100; applyLook();
+  wallCh.onmessage = ({ data: m }) => {
+    if (m.t) { const n = wallNow(), off = m.m - (m.t + n) / 2; if (n - m.t < 60) el.off = el.off ? el.off * .7 + off * .3 : off; }   // the two copies' clocks can differ a little
+    if (m.look) { look = Object.assign({}, look, JSON.parse(m.look), { zoom: 100 }); applyLook(); }
+    if (m.song) { el.src = m.song.src; current = m.song.t; setCoverPic(); setAccent(current.col); partsAt.clear(); for (const k of beatMaps.keys()) if (k !== el.src) beatMaps.delete(k); }
+    if (m.map) beatMaps.set(el.src, m.map); if (m.mix) store.mix = m.mix; if ('env' in m && current) { if (m.env) partsAt.set(partsSrc(current), { ready: true, env: m.env }); else partsAt.delete(partsSrc(current)); }
+    if (m.clock) { const was = el.c.paused; Object.assign(el.c, m.clock); document.body.classList.toggle('playing', !el.c.paused); if (was !== el.c.paused) kickAlive(); }
+  };
+  const ask = first => wallCh.postMessage({ hello: !!first, t: wallNow() }); ask(true); setInterval(() => ask(!current), 5000);
+  if (window.chrome && chrome.webview) chrome.webview.addEventListener('message', e => { if (e.data && e.data.type === 'sleep') { wallRest = !!e.data.on; kickAlive(); } });   // nobody can see the desktop: rest
+}
+if (wallCh && !WALL) {
+  wallCh.onmessage = ({ data: m }) => { if (m.t) wallCh.postMessage({ t: m.t, m: wallNow() }); if (m.hello) wallSend(true); };
+  for (const d of decks) for (const ev of ['playing', 'pause', 'seeked', 'ratechange']) d.el.addEventListener(ev, () => setTimeout(wallSend, 30));
+  setInterval(() => wallSend(), 1000);
+  if (window.chrome && chrome.webview) chrome.webview.addEventListener('message', e => { const d = e.data; if (d && d.type === 'wallpaper' && !d.on && store.wall) { store.wall = false; save(); toast(d.message || 'The desktop background stopped.'); if ($('lookDlg').open) renderLook(); } });
+  if (store.wall && wallCan()) setTimeout(() => wallSet(true, true), 1500);   // it was on when Loudbox was closed
+}
+$('lookBody').addEventListener('change', e => { if (e.target.id === 'wallChk') wallSet(e.target.checked); });
+
+/* ================= new versions =================
+   Once a day Loudbox asks GitHub whether a newer version is out (you can turn that off). Nothing is downloaded until you say so; the
+   helper checks what it got and the installer inside it does the rest, so this window closes and opens again as the new one. */
+const ver = { info: null, timer: 0 };
+const verNotes = s => esc(s || '').split(/\n{2,}/).map(p => { const l = p.split('\n').filter(x => x.trim()), li = l.filter(x => /^\s*[-*] /.test(x)), f = x => x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/^#+\s*/, ''); return li.length && li.length === l.length ? `<ul>${li.map(x => `<li>${f(x.replace(/^\s*[-*] /, ''))}</li>`).join('')}</ul>` : l.length ? `<p>${l.map(f).join('<br>')}</p>` : ''; }).join('');
+async function verLook(how) {
+  try { ver.info = await api('version' + (how ? '?look=' + how : '')); } catch (e) { return null; } const v = ver.info, l = v && v.latest;
+  if (!v || !v.version) { ver.info = null; toast('Loudbox was updated, but its old helper is still running. Close Loudbox, wait two minutes, and open it again.'); return null; }
+  if (store.seenVer !== v.version) { if (store.seenVer) toast(`Loudbox is now ${v.version}. What’s new is in Customize › More.`); store.seenVer = v.version; save(); }
+  $('newVer').hidden = !v.newer; if (v.newer) $('newVer').textContent = `Loudbox ${l.version} is out`; verShow(); return v;
+}
+function verShow() {
+  const v = ver.info, l = v && v.latest, line = $('verLine'); if (line && v) line.textContent = `Loudbox ${v.version}. ` + (v.newer ? `${l.version} is out.` : v.error ? v.error : l ? 'That’s the newest version.' : '');
+  if (!$('updDlg').open || !v || !l) return; $('updTitle').textContent = v.newer ? `Loudbox ${l.version}` : `What’s new in ${l.version}`; $('updGo').hidden = !v.newer || !!v.cant || v.getting || ver.busy; if (!ver.closing) $('updWhy').textContent = v.newer ? v.cant || v.message : ''; $('updPage').href = l.page;
+  $('updBar').hidden = !v.getting; if (v.getting) { $('updBar').querySelector('output').textContent = v.have >= l.size ? 'Checking it…' : `${mb(v.have)} of ${mb(l.size)}`; $('updBar').querySelector('i').style.width = `${l.size ? v.have / l.size * 100 : 0}%`; } $('updGo').textContent = `Update now (${mb(l.size)})`;
+}
+function verOpen() { if (!ver.info || !ver.info.latest) return; $('updNotes').innerHTML = verNotes(ver.info.latest.notes); if (!$('updDlg').open) $('updDlg').showModal(); $('updNotes').scrollTop = 0; verShow(); }
+async function verGet() {
+  if (ver.busy) return; ver.busy = true; try { await api('version/get', {}); } catch (e) {}
+  for (;;) { await new Promise(r => setTimeout(r, 500)); const v = await verLook(); if (!v) break; if (v.getting) continue; if (v.ready) { ver.closing = true; $('updWhy').textContent = 'Loudbox closes now and opens again by itself in a few seconds.'; saveNow(); await new Promise(r => setTimeout(r, 1800)); const r = await api('version/install', {}).catch(() => null); if (r && !r.ok) { ver.closing = false; $('updWhy').textContent = r.message; } else if (!IN_APP) setTimeout(() => window.close(), 1500); } break; }
+  ver.busy = false; if (!ver.info || !ver.info.ready) verShow();
+}
+const verTabHTML = () => HELPER ? `<h3>Loudbox</h3><p id="verLine" class="lk-note" role="status"></p><div class="dlgbtns" style="justify-content:flex-start;margin-top:8px"><button type="button" class="pill" data-act="verCheck">Look for a new version</button><button type="button" class="pill" data-act="verNews">What’s new</button></div><label class="switch"><input id="verAuto" type="checkbox"${store.updLook !== false ? ' checked' : ''}><span>Tell me about new versions</span><small>Asks GitHub once a day. Nothing is downloaded by itself.</small></label>` : '';
+$('newVer').addEventListener('click', verOpen); $('updGo').addEventListener('click', verGet);
+$('lookBody').addEventListener('change', e => { if (e.target.id === 'verAuto') { store.updLook = e.target.checked; save(); } });
+if (HELPER) { setTimeout(() => verLook(), 1500); setTimeout(() => { if (store.updLook !== false) verLook('day'); }, 9000); setInterval(() => { if (store.updLook !== false) verLook('day'); }, 4 * 3600e3); }
+
+/* ================= phones =================
+   Your library on your phone, and friends joining a party from theirs, over the same network, when you switch it on (see
+   phone/ in the Player folder). The helper says "phone" on the connection above while it's on, and then this window sends it the
+   songs' names as shown here (cleaned up, with your fixes) and your imported playlists, so phones show the same ones. */
+let phoneShareTimer = 0, phoneTimer = 0, phoneBusy = false;
+function sharePhone() {
+  clearTimeout(phoneShareTimer);
+  phoneShareTimer = setTimeout(() => {
+    const lib = libTracks(), have = new Set(lib.map(t => t.key));
+    const lists = store.imports.map(im => ({ name: im.name, keys: im.items.map(it => it.key).filter(k => have.has(k)) })).filter(l => l.keys.length);
+    api('phone', { names: lib.map(t => [t.key, t.title, t.artist, t.album && t.album !== t.pl ? t.album : '']), lists }).then(r => { if (r.ok && !r.on && !r.party) phoneOn = false; }, () => {});
+  }, 400);
+}
+const qrSvg = (q, label) => q ? `<svg viewBox="-4 -4 ${q.size + 8} ${q.size + 8}" role="img" aria-label="${label}"><path fill="#000000" shape-rendering="crispEdges" d="${q.path}"/></svg>` : '<svg viewBox="0 0 1 1" style="opacity:.2"></svg>';
+const keepHTML = (el, html) => { if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; } };
+// what stands between a phone and this PC, and the button that fixes it
+function phoneNetHTML(n) {
+  if (!n || !n.windows) return '<p class="lk-note">Phones have to be on the same network as this computer.</p>'; if (!n.looked) return '<p class="lk-note">Looking at your network…</p>'; let h = '';
+  if (n.came) h += `<p class="phok"><b>A phone got through${n.last ? ` (${esc(n.last)})` : ''}.</b></p>`;
+  if (n.open === false) h += n.sealed ? '<div class="phfix"><b>Windows blocks every incoming connection on this network.</b><small>Windows Security › Firewall › this network › untick “Blocks all incoming connections”.</small></div>' : `<div class="phfix"><b>Windows Firewall keeps phones out on this network.</b><button type="button" class="pill accent" data-net="rule">Let phones in</button><small>Windows asks for your permission. It lets devices on your own network open Loudbox’s phone page, and nothing else.</small></div>`;
+  if (n.hot && n.hot.on) h += `<div class="phpair">${qrSvg(n.hot.qr, 'QR code to join this PC’s Wi-Fi')}<div><b>First join this PC’s own Wi-Fi</b><p class="lk-note">Scan this, or pick <b>${esc(n.hot.ssid)}</b> in the phone’s Wi-Fi settings. Password: <b>${esc(n.hot.pass)}</b></p><button type="button" class="linkbtn" data-net="hotspot-off">Switch the hotspot off</button></div></div>`;
+  else if (n.hot && n.hot.can && !n.came) h += `<div class="phfix${n.apart ? '' : ' quiet'}">${n.apart ? `<b>“${esc(n.name)}” looks like a guest network.</b><small>Those usually keep devices apart, so a phone can’t find this PC even though both are online.</small>` : '<small>Phone can’t open the page? Guest, hotel and school Wi-Fi keeps devices apart.</small>'}<button type="button" class="${n.apart ? 'pill accent' : 'linkbtn'}" data-net="hotspot">Use this PC’s own Wi-Fi instead</button></div>`;
+  return h;
+}
+function phoneShow(r) {
+  if (!r.ok) { $('phOn').checked = false; $('phMore').hidden = $('ptMore').hidden = true; $('phInfo').textContent = r.error ? 'Loudbox was updated, but its old helper is still running. Close Loudbox, wait two minutes, and open it again.' : r.message || 'That didn’t work.'; return; }
+  const any = r.on || !!r.party; phoneOn = any; $('phOn').checked = r.on; $('ptOn').checked = !!r.party; partySeen(r.party);
+  const ready = any && r.state === 'on' && !!r.url; $('phInfo').textContent = r.message || (!any || ready ? '' : r.state === 'on' ? 'This PC isn’t on a network right now. Connect it to your Wi-Fi.' : 'Starting…');
+  keepHTML($('phNet'), any ? phoneNetHTML(r.net) : ''); $('phMore').hidden = !ready || !r.on; $('ptMore').hidden = !ready || !r.party; if (!ready) return;
+  if (r.on) {
+    keepHTML($('phPair'), `${qrSvg(r.qr, 'QR code for your phone’s camera')}<ol><li>${r.net && r.net.hot && r.net.hot.on ? 'Then point' : 'Point'} the phone’s camera at this.</li><li>Or open <b>${esc(r.url.replace(/^http:\/\/|\/$/g, ''))}</b> and type <b class="code">${r.code ? r.code.slice(0, 3) + ' ' + r.code.slice(3) : '…'}</b></li></ol>`);
+    keepHTML($('phList'), r.devices.length ? r.devices.map(d => `<li><span><b>${esc(d.name)}</b><small>${d.playing ? 'Playing' : d.seen ? 'Last here ' + ago(d.seen / 1000) : 'Paired ' + ago(d.added / 1000)}</small></span><button class="pill" type="button" data-phdel="${esc(d.id)}" aria-label="Remove ${esc(d.name)}">Remove</button></li>`).join('') : '<li><span><small>None yet</small></span></li>');
+  }
+  if (r.party) {
+    keepHTML($('ptPair'), `${qrSvg(r.party.qr, 'QR code to join the party')}<ol><li>Friends point their camera at this${r.net && r.net.hot && r.net.hot.on ? ', after joining the Wi-Fi above' : ''}.</li><li>Or open <b>${esc(r.party.url.replace(/^http:\/\//, ''))}</b> and type <b class="code">${r.party.code.slice(0, 3)} ${r.party.code.slice(3)}</b></li></ol>`);
+    keepHTML($('ptList'), r.party.guests.length ? r.party.guests.map(g => `<li><span><b style="color:${esc(g.color)}">${esc(g.name)}</b><small>${g.here ? 'Here' : 'Away'}</small></span><button class="pill" type="button" data-kick="${esc(g.id)}" aria-label="Remove ${esc(g.name)}">Remove</button></li>`).join('') : '<li><span><small>Nobody yet</small></span></li>');
+    $('ptSongs').checked = store.partySongs !== false; $('ptTools').checked = store.partyTools !== false; $('ptCode').checked = store.partyCode !== false;
+  }
+}
+async function phoneDo(body) {
+  if (phoneBusy && !body) return; phoneBusy = true;
+  try { const r = await api('phone', body || ($('phOn').checked ? { pairing: true } : {})); if ($('phoneDlg').open) phoneShow(r); else if (r.ok) partySeen(r.party); }
+  catch (e) { $('phInfo').textContent = 'The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'; }
+  phoneBusy = false;
+}
+// the pairing code only works while this window is open
+function openPhone() { $('phMore').hidden = $('ptMore').hidden = true; $('phInfo').textContent = ''; keepHTML($('phNet'), ''); $('phoneDlg').showModal(); phoneDo({}); clearInterval(phoneTimer); phoneTimer = setInterval(phoneDo, 1500); }
+$('phoneBtn').hidden = !HELPER;
+$('phoneBtn').addEventListener('click', openPhone);
+$('phOn').addEventListener('change', e => phoneDo({ on: e.target.checked, pairing: e.target.checked }));
+$('ptOn').addEventListener('change', e => partySwitch(e.target.checked));
+$('phoneDlg').addEventListener('click', async e => {
+  const b = e.target.closest('[data-phdel], [data-kick], [data-net]'); if (!b) return; if (b.dataset.phdel) return phoneDo({ remove: b.dataset.phdel }); if (b.dataset.kick) { party.songs.forEach(s => s.votes.delete(b.dataset.kick)); return phoneDo({ kick: b.dataset.kick }); }
+  b.disabled = true; $('phInfo').textContent = { rule: 'Windows is asking for your permission…', hotspot: 'Starting the hotspot…', 'hotspot-off': 'Switching the hotspot off…' }[b.dataset.net]; await phoneDo({ net: b.dataset.net }); $('phNet').dataset.html = '';
+});
+$('phoneDlg').addEventListener('change', e => { const k = { ptSongs: 'partySongs', ptTools: 'partyTools', ptCode: 'partyCode' }[e.target.id]; if (k) { store[k] = e.target.checked; save(); partyCard(); partyPush(); } });
+$('phDone').addEventListener('click', () => $('phoneDlg').close());
+$('phoneDlg').addEventListener('close', () => { clearInterval(phoneTimer); api('phone', { pairing: false }).catch(() => {}); });
+
+/* ================= the party =================
+   Friends vote from their phones. The songs they picked wait in party.songs, most votes first, and play after your own "Play next"
+   songs and before the list goes on. They can also use the scene's tool: a gesture on the phone is played back here at the same
+   place, with their name on it. What they break puts itself back once it's been quiet for a while. */
+const party = { on: false, info: null, songs: [], guests: [], skips: new Set(), sent: '', sentAt: 0, shots: [], shot: null, aims: new Map(), shotAt: 0, view: null, look: false };
+const partyList = () => party.on ? party.songs.filter(s => s.votes.size).map(s => ({ s, i: tracks.findIndex(t => t.key === s.key) })).filter(x => x.i >= 0).sort((a, b) => b.s.votes.size - a.s.votes.size || a.s.at - b.s.at) : [];
+function partyTake() { const n = partyList()[0]; if (!n) return null; party.songs = party.songs.filter(s => s !== n.s); party.by = n.s.by; setTimeout(partyPush, 60); return n.i; }
+const partyNeed = () => { const n = party.guests.filter(g => g.here).length; return n < 2 ? 1 : Math.max(2, Math.ceil(n / 2)); };
+function partySwitch(on) { if (on) { party.songs = []; party.skips.clear(); party.sent = ''; } phoneDo({ party: on }).then(() => { if (on) { partyPush(true); toast('The party is on. Friends scan the code on your screen.'); } }); }
+function partySeen(info) {   // what the helper says about it; also after the window was opened again in the middle of one
+  const was = party.on; party.on = !!info; party.info = info; if (info) party.guests = info.guests; if (was !== party.on) { if (!party.on) { party.songs = []; party.shots = []; party.aims.clear(); partyAims(); } renderUpNext(); if (party.on) partyPush(true); } partyCard();
+}
+function partyCard() {
+  const c = $('partyCard'), p = party.info, show = party.on && store.partyCode !== false && !!p && !!p.url; c.hidden = !show; if (!show) return;
+  keepHTML(c, `${qrSvg(p.qr, 'QR code to join the party')}<div><b>Join the party</b><span>${esc(p.url.replace(/^http:\/\//, ''))}</span><span class="code">${p.code.slice(0, 3)} ${p.code.slice(3)}</span><span>${plural(party.guests.filter(g => g.here).length, 'friend', 'friends')} here</span></div>`);
+}
+function partyPush(force) {   // what the phones show: the song, the votes, the tool, the colors of the set
+  if (!party.on) return; const t = current, el = act(), T = toyNow(), st = getComputedStyle(document.documentElement), v = n => st.getPropertyValue(n).trim(), need = partyNeed();
+  for (const id of party.skips) if (!party.guests.some(g => g.id === id)) party.skips.delete(id);
+  const m = { now: t ? { k: t.key, t: t.title, a: t.now || t.artist, c: t.cover ? 1 : 0, by: party.nowBy || '', dur: Math.round(el.duration || t.dur || 0), paused: !!el.paused } : null, list: partyList().slice(0, 40).map(({ s, i }) => ({ k: s.key, t: tracks[i].title, a: tracks[i].artist, c: tracks[i].cover ? 1 : 0, n: s.votes.size, by: s.by, byId: s.byId, ids: [...s.votes] })),
+    skip: store.partySongs !== false && t ? { n: party.skips.size, need, ids: [...party.skips] } : null, songs: store.partySongs !== false, tool: store.partyTools !== false && T ? { name: T.name, say: T.say.replace(/\bclick\b/gi, x => x[0] === 'C' ? 'Tap' : 'tap') } : null, throwing: store.partyTools !== false, look: { night: v('--night'), deep: v('--deep'), raise: v('--raise'), text: v('--text'), muted: v('--muted'), accent: v('--accent'), on: v('--on-accent') }, asp: +(innerWidth / innerHeight).toFixed(3) };
+  const s = JSON.stringify(m), now = Date.now(); if (!force && s === party.sent && now - party.sentAt < 8000) return; party.sent = s; party.sentAt = now; m.now && (m.now.at = +(el.currentTime || 0).toFixed(1)); api('phone', { partyState: m }).catch(() => {});
+}
+function partyView() {   // a small picture of the scene for the phones to aim at, about once a second; there is nothing of your screen in it but the scene
+  if (!party.on || store.partyTools === false || !party.guests.some(g => g.here) || !aliveOn()) return; const c = party.view || (party.view = document.createElement('canvas')), g = c.getContext('2d'), w = 320, h = Math.max(120, Math.min(400, Math.round(320 * innerHeight / innerWidth))); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--night'); g.fillRect(0, 0, w, h); const [ax, ay, aw, ah] = clipArea(), at = [ax / innerWidth * w, ay / innerHeight * h, aw / innerWidth * w, ah / innerHeight * h]; for (const x of [mdCv, glCv]) if (x.classList.contains('on')) g.drawImage(x, ...at); if (!aliveCv.classList.contains('thru')) g.drawImage(aliveCv, ...at); const tc = $('toyCv'); if (tc.style.display === 'block' && tc.width) g.drawImage(tc, 0, 0, w, h);
+  api('phone', { partyView: c.toDataURL('image/jpeg', .55) }).catch(() => {});
+}
+function partySays(m) {
+  if (m.do === 'crowd') { const had = new Set(party.guests.map(g => g.id)); for (const g of m.guests) if (!had.has(g.id) && had.size + m.guests.length) partyTag(g, innerWidth / 2, innerHeight * .4, `${g.name} joined`); party.guests = m.guests; partyCard(); partyPush(); return; }
+  if (!party.on) return; const who = { id: m.id, name: m.name, color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#fff' };
+  if (m.do === 'vote' && store.partySongs !== false) {
+    let s = party.songs.find(x => x.key === m.k); if (m.on) { if (!s) { if (!tracks.some(t => t.key === m.k && !t.guest) || party.songs.filter(x => x.byId === m.id && x.votes.size).length >= 5) return; s = { key: m.k, votes: new Set(), by: m.name, byId: m.id, at: Date.now() }; party.songs.push(s); } s.votes.add(m.id); } else if (s) { s.votes.delete(m.id); if (!s.votes.size) party.songs = party.songs.filter(x => x !== s); } renderUpNext(); partyPush();
+  } else if (m.do === 'skip' && store.partySongs !== false) { if (m.on) party.skips.add(m.id); else party.skips.delete(m.id); if (current && party.skips.size >= partyNeed()) { party.skips.clear(); toast('Your friends skipped this song.'); next(false); } partyPush(); }
+  else if (m.do === 'aim') { if (m.on && store.partyTools !== false) party.aims.set(m.id, { ...who, x: m.x, y: m.y, at: performance.now() }); else party.aims.delete(m.id); partyAims(); }
+  else if (m.do === 'fire' && store.partyTools !== false) { party.aims.delete(m.id); partyAims(); if (party.shots.length < 12) party.shots.push({ ...who, pts: m.pts }); partyShoot(); }
+}
+// ---------- on the screen ----------
+function partyTag(who, x, y, text) { const d = document.createElement('div'); d.className = 'ptag'; d.textContent = text || who.name; d.style.cssText = `left:${x}px;top:${y}px;--c:${who.color}`; $('partyLayer').append(d); setTimeout(() => d.remove(), 1700); }
+function partyAims() { const L = $('partyLayer'), now = performance.now(); for (const [id, a] of party.aims) { if (now - a.at > 2500) { party.aims.delete(id); continue; } let d = L.querySelector(`[data-aim="${CSS.escape(id)}"]`); if (!d) { d = document.createElement('div'); d.className = 'paim'; d.dataset.aim = id; d.textContent = a.name; d.style.setProperty('--c', a.color); L.append(d); } d.style.transform = `translate(${a.x * innerWidth}px, ${a.y * innerHeight}px)`; } for (const d of L.querySelectorAll('[data-aim]')) if (!party.aims.has(d.dataset.aim)) d.remove(); }
+function partyBurst(who, x, y) { for (let i = 0; i < 14; i++) { const d = document.createElement('i'), a = i / 14 * Math.PI * 2 + Math.random() * .4, r = 70 + Math.random() * 90; d.className = 'pbit'; d.style.cssText = `left:${x}px;top:${y}px;--c:${i % 3 ? who.color : '#fff'};--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r + 40}px;--rot:${(Math.random() * 720 | 0) - 360}deg`; $('partyLayer').append(d); setTimeout(() => d.remove(), 950); } }
+function partyShoot() {   // one gesture after the other, with the set's tool; yours goes first
+  if (party.shot || !party.shots.length) return; const m = toy.m, T = toyNow(); if (m.down && toy.armed) { setTimeout(partyShoot, 150); return; }
+  const g = party.shot = party.shots.shift(), P = g.pts, W = innerWidth, H = innerHeight, end = P[P.length - 1][2], at = t => { let i = 0; while (i < P.length - 1 && P[i + 1][2] <= t) i++; const a = P[i], b = P[Math.min(P.length - 1, i + 1)], u = b[2] > a[2] ? Math.min(1, (t - a[2]) / (b[2] - a[2])) : 0; return [(a[0] + (b[0] - a[0]) * u) * W, (a[1] + (b[1] - a[1]) * u) * H]; }, [x0, y0] = at(0), keep = [m.x, m.y]; party.shotAt = performance.now(); partyTag(g, ...at(end));
+  const can = T && !document.documentElement.classList.contains('stage') && !document.hidden; if (!can) { partyBurst(g, ...at(end)); party.shot = null; setTimeout(partyShoot, 120); return; }
+  if (toy.kind !== look.pattern) { toy.kind = look.pattern; toy.st = T.init(); } toy.guest = true; Object.assign(m, { x: x0, y: y0, vx: 0, vy: 0, at: performance.now() }); m.down = true; T.down(toy.st); toyRun(); aliveIdle = performance.now(); kickAlive(); const t0 = performance.now(), hold = Math.max(70, end);
+  const step = () => {
+    const t = performance.now() - t0, [x, y] = at(Math.min(t, end)), now = performance.now(), d = Math.max(6, now - m.at); m.vx = (x - m.x) / d * 1000; m.vy = (y - m.y) / d * 1000; m.x = x; m.y = y; m.at = now; if (T.move && toyNow() === T) T.move(toy.st, x, y); if (t < hold && toyNow() === T) { requestAnimationFrame(step); return; }
+    m.down = false; if (T.up && toyNow() === T) T.up(toy.st); setTimeout(() => { toy.guest = false; if (!toy.armed) { m.x = keep[0]; m.y = keep[1]; if (smash.toy && smash.on && !smash.loose && !smash.gone) smashSet(false); } party.shot = null; partyShoot(); }, 90);
+  }; requestAnimationFrame(step);
+}
+setInterval(() => { if (!party.on) return; partyPush(); partyAims(); if (party.shotAt && !party.shot && !party.shots.length && !toy.armed && performance.now() - party.shotAt > 18000) { party.shotAt = 0; if (smash.on || toy.marks.length) smashReset(); } }, 1000);
+setInterval(() => { party.look = party.on; }, 1300);   // taken right after the scene was drawn (see drawAlive)
+$('upnext').addEventListener('click', e => { const b = e.target.closest('[data-party]'); if (!b) return; e.stopImmediatePropagation(); const i = tracks.findIndex(t => t.key === b.dataset.party); party.songs = party.songs.filter(s => s.key !== b.dataset.party); if (i >= 0) load(tracks[i], true); partyPush(); }, true);
+partyLive = true;
+
 /* ================= start ================= */
+if (WALL) wallStart();
+else {
 setLibrary(window.LIBRARY);
 renderHeader();
 renderView();
@@ -16280,6 +16989,7 @@ if (HELPER) {
   scanTimer = setTimeout(scanStep, 8000);   // find the silence in every song, a little at a time
 }
 setInterval(() => { if (store.night === 'auto') applyNight(); }, 60000);
+}
 </script>
 </body>
 </html>

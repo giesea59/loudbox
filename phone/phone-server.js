@@ -1,0 +1,310 @@
+// Loudbox on a phone: the only part of Loudbox that listens on the home network.
+//
+// control.js starts this as its own process while the Phone switch is on, and Deno holds it to very little:
+// it can listen on one port and read the Music folder. It can't write files, run programs or go online, so
+// there is no way from here to downloads, conversions or file management. server.js itself still listens on
+// 127.0.0.1 only.
+//
+// Routes: the phone page itself (open to the home network, has nothing personal in it), POST /pair, and for
+// paired phones only: /library, /song/<key>, /cover/<key> and /alive. Songs are asked for by their key in the
+// library, never by a path.
+// During a party also /party (a page of its own) and POST /party/join; friends who joined get one WebSocket,
+// /party/ws, and covers. They see song names, vote, and send gestures. They can't play or download anything.
+//
+// It talks to control.js in JSON lines: instructions arrive on stdin, news goes out on stdout. When stdin
+// closes (Loudbox closed), it stops.
+
+const PORT = +Deno.args[0], PLAYER_DIR = Deno.args[1];
+const WIN = Deno.build.os === "windows", SEP = WIN ? "\\" : "/";
+const MUSIC_DIR = PLAYER_DIR.replace(/[\\/][^\\/]+$/, "");
+const COOKIE = "loudbox_phone";
+const TRIES = 8, LOCK_MS = 30_000;   // wrong codes before the code changes, and the pause after that
+
+const AUDIO = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", opus: "audio/ogg", ogg: "audio/ogg", flac: "audio/flac", wav: "audio/wav", webm: "audio/webm" };
+const IMAGES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+const PAGES = {   // everything anyone on the network can load without pairing
+  "/": ["phone/index.html", "text/html; charset=utf-8"],
+  "/app.js": ["phone/app.js", "text/javascript; charset=utf-8"],
+  "/app.css": ["phone/app.css", "text/css; charset=utf-8"],
+  "/manifest.webmanifest": ["phone/manifest.webmanifest", "application/manifest+json; charset=utf-8"],
+  "/icon.png": ["icon.png", "image/png"],
+};
+const PARTY_PAGES = {
+  "/party": ["phone/party.html", "text/html; charset=utf-8"],
+  "/party.js": ["phone/party.js", "text/javascript; charset=utf-8"],
+  "/party.css": ["phone/party.css", "text/css; charset=utf-8"],
+};
+const SAFE = {
+  "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "x-frame-options": "DENY",
+  "cross-origin-resource-policy": "same-origin",
+  "content-security-policy": "default-src 'self'; img-src 'self' data:; connect-src 'self' ws:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+};
+const extOf = (name) => (/\.([^.\\/]+)$/.exec(name)?.[1] || "").toLowerCase();
+const tell = (msg) => Deno.stdout.writeSync(new TextEncoder().encode(JSON.stringify(msg) + "\n"));
+const json = (data, status = 200, headers = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { ...SAFE, "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
+const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+const sha = async (text) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))));
+const randomHex = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
+
+// ---------- this computer's addresses at home ----------
+const isHome = (ip) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
+function homeAddresses() {
+  // a real Wi-Fi or Ethernet connection first; the made-up networks of virtual machines and VPNs last
+  const rank = (i) => (/vethernet|virtual|vmware|vbox|docker|wsl|hyper-v|tailscale|zerotier|vpn|^(br|tun|tap|utun|veth)/i.test(i.name) ? 10 : 0) +
+    (i.address.startsWith("192.168.") ? 0 : i.address.startsWith("10.") ? 1 : 2);
+  try {
+    return Deno.networkInterfaces().filter((i) => i.family === "IPv4" && isHome(i.address)).sort((a, b) => rank(a) - rank(b)).map((i) => i.address);
+  } catch { return []; }
+}
+let addresses = [];
+function checkAddresses() {
+  const now = homeAddresses();
+  if (now.join() !== addresses.join()) { addresses = now; tell({ type: "addresses", addresses }); }
+}
+
+// ---------- pairing ----------
+let devices = new Map();   // SHA-256 of a phone's token -> its id. The tokens themselves are only on the phones.
+let pairing = null;        // { code, secret, wrong }, only while the PC shows the code
+let lockedUntil = 0;
+function newCode() {
+  // 900000 fits a 32-bit number 4772 times; the few numbers past that are drawn again, so every code is as likely
+  let n; do { n = crypto.getRandomValues(new Uint32Array(1))[0]; } while (n >= 900_000 * 4772);
+  pairing = { code: String(100_000 + n % 900_000), secret: randomHex(10), wrong: 0 };
+  tell({ type: "code", code: pairing.code, secret: pairing.secret });
+}
+const tokenOf = (req) => new RegExp(`(?:^|;\\s*)${COOKIE}=([0-9a-f]{64})(?:;|$)`).exec(req.headers.get("cookie") || "")?.[1];
+async function deviceOf(req) {
+  const token = tokenOf(req);
+  return token ? devices.get(await sha(token)) : undefined;
+}
+const cookie = (token) => `${COOKIE}=${token}; Path=/; Max-Age=34560000; HttpOnly; SameSite=Strict`;
+function nameOf(ua) {
+  if (/iPhone/.test(ua)) return "iPhone";
+  if (/iPad/.test(ua)) return "iPad";
+  const m = /Android [\d.]+; ([^;)]+)/.exec(ua);
+  if (m) return m[1].trim().length > 2 ? `Android (${m[1].trim().slice(0, 30)})` : "Android phone";
+  return /Macintosh/.test(ua) ? "Mac or iPad" : /Windows/.test(ua) ? "Windows PC" : "Phone";
+}
+async function pair(req) {
+  // JSON only: a web page elsewhere can't send that here without asking first, and it never gets a yes
+  if (!/^application\/json/i.test(req.headers.get("content-type") || "")) return json({ error: "forbidden" }, 403);
+  const text = await req.text();
+  let body = {};
+  try { body = JSON.parse(text.slice(0, 500)) || {}; } catch { /* counts as a wrong code */ }
+  if (!pairing) return json({ ok: false, message: "Open Phone in Loudbox on your PC first. The code shows there." }, 403);
+  if (Date.now() < lockedUntil) return json({ ok: false, message: "Too many wrong codes. Wait half a minute, then use the new code on your PC." }, 429);
+  const secret = String(body.secret || ""), code = String(body.code || "").replace(/\D/g, "");
+  if (!(secret ? secret === pairing.secret : code === pairing.code)) {
+    if (secret) return json({ ok: false, message: "That QR code has been used or has changed. Type the code your PC shows now." }, 403);
+    if (++pairing.wrong >= TRIES) { lockedUntil = Date.now() + LOCK_MS; newCode(); tell({ type: "log", text: "too many wrong codes, made a new one" }); }
+    return json({ ok: false, message: "That isn’t the code your PC shows." }, 403);
+  }
+  const token = randomHex(32), device = { id: randomHex(6), hash: await sha(token), name: nameOf(req.headers.get("user-agent") || ""), added: Date.now() };
+  devices.set(device.hash, device.id);
+  tell({ type: "paired", device });
+  newCode();   // each code pairs one phone
+  return json({ ok: true }, 200, { "set-cookie": cookie(token) });
+}
+
+// ---------- the library ----------
+// library.js has the songs. The player window on the PC sends the titles and artist names as it shows them
+// (cleaned up, with your own fixes) and your imported playlists; likes come from state.json. Read only.
+let songs = new Map(), libStamp = "", names = new Map(), lists = [], shared = 0;
+const stamp = (file) => { try { const s = Deno.statSync(file); return `${s.mtime?.getTime()}.${s.size}`; } catch { return "0"; } };
+const inPlayer = (name) => `${PLAYER_DIR}${SEP}${name}`;
+function loadSongs() {
+  const now = stamp(inPlayer("library.js"));
+  if (now === libStamp) return;
+  let tracks;
+  try {
+    const text = Deno.readTextFileSync(inPlayer("library.js"));
+    tracks = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)).tracks;
+  } catch { if (songs.size) return; tracks = []; }   // being rewritten right now: keep the last good one, look again next time
+  libStamp = now;
+  songs = new Map();
+  for (const t of Array.isArray(tracks) ? tracks : []) if (t && t.f) songs.set(String(t.id || t.f), t);
+}
+function likes() {
+  try { return Object.entries(JSON.parse(JSON.parse(Deno.readTextFileSync(inPlayer("state.json")))["musicPlayer.v1"]).likes || {}).filter((x) => x[1]).map((x) => x[0]); } catch { return []; }
+}
+function library(req) {
+  loadSongs();
+  const tag = `"${libStamp}-${stamp(inPlayer("state.json"))}-${shared}"`;
+  const token = tokenOf(req), headers = { etag: tag, "cache-control": "private, no-cache", "set-cookie": cookie(token) };   // each visit renews the pairing
+  if ((req.headers.get("if-none-match") || "").replace(/^W\//, "") === tag) return new Response(null, { status: 304, headers: { ...SAFE, ...headers } });
+  const tracks = [];
+  for (const [key, t] of songs) {
+    const n = names.get(key) || [];
+    tracks.push({ k: key, t: n[0] || t.t || "Untitled", a: n[1] || t.a || "Unknown artist", al: n[2] || (t.al !== t.p && t.al) || "", p: t.p || "Music",
+      n: t.n ?? null, d: t.d || 0, c: t.c ? 1 : 0, col: /^#[0-9a-f]{6}$/i.test(t.col) ? t.col : "", at: t.added || 0, x: extOf(t.f) });
+  }
+  return json({ tracks, likes: likes(), lists }, 200, headers);
+}
+// Where a song or cover is on disk: only from the library, and only an audio file in the Music folder
+// (outside the Player folder) or a picture in Player\covers.
+function songPath(t) {
+  let parts;
+  try { parts = decodeURIComponent(t.f).split("/"); } catch { return null; }
+  if (parts.shift() !== ".." || !parts.length || !AUDIO[extOf(t.f)]) return null;
+  if (parts.some((s) => !s || s === "." || s === ".." || /[\0\\]/.test(s) || (WIN && s.includes(":")))) return null;
+  if (parts[0].toLowerCase() === PLAYER_DIR.split(/[\\/]/).pop().toLowerCase()) return null;
+  return MUSIC_DIR + SEP + parts.join(SEP);
+}
+const coverPath = (t) => { const m = /^covers\/([^\\/:\0]+)$/.exec(t.c || ""); return m && IMAGES[extOf(m[1])] ? inPlayer(`covers${SEP}${m[1]}`) : null; };
+
+async function sendFile(req, path, type, device, maxAge) {
+  let file, size;
+  try { file = await Deno.open(path); size = (await file.stat()).size; } catch { file?.close(); return json({ error: "not found" }, 404); }
+  const headers = { ...SAFE, "content-type": type, "accept-ranges": "bytes", "cache-control": `private, max-age=${maxAge}` };
+  let start = 0, end = size - 1, status = 200;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") || "");
+  if (m && (m[1] || m[2])) {
+    if (m[1]) { start = +m[1]; if (m[2]) end = Math.min(+m[2], end); } else start = Math.max(0, size - +m[2]);
+    if (start >= size || start > end) { file.close(); return new Response(null, { status: 416, headers: { ...SAFE, "content-range": `bytes */${size}` } }); }
+    status = 206; headers["content-range"] = `bytes ${start}-${end}/${size}`;
+  }
+  let left = end - start + 1;
+  headers["content-length"] = String(left);
+  if (req.method === "HEAD" || !left) { file.close(); return new Response(null, { status, headers }); }
+  if (start) await file.seek(start, Deno.SeekMode.Start);
+  return new Response(new ReadableStream({
+    async pull(ctl) {
+      try {
+        // a phone you remove on the PC stops here, even halfway through a song
+        if (device && ![...devices.values()].includes(device)) throw new Error("removed");
+        const buf = new Uint8Array(Math.min(65_536, left)), n = await file.read(buf);
+        if (!n) throw new Error("the file got shorter");
+        left -= n; ctl.enqueue(buf.subarray(0, n));
+        if (!left) { file.close(); ctl.close(); }
+      } catch (e) { try { file.close(); } catch { /* closed */ } ctl.error(e); }
+    },
+    cancel() { try { file.close(); } catch { /* closed */ } },
+  }), { status, headers });
+}
+
+// ---------- the party ----------
+// While it's on, whoever has the party's code can join from the same network. Friends exist only in memory: when the
+// party ends, they're forgotten. What they send goes to the player window, which decides what happens.
+const GUEST = "loudbox_guest", MAX_GUESTS = 40;
+const COLORS = ["#FF7A90", "#7FE3FF", "#FFD166", "#9BE564", "#C792FF", "#FF9F5A", "#5FE0C0", "#FF7AE0", "#8FA8FF", "#F4F06A"];
+let party = null;   // { secret, code, wrong, until, guests: Map(hash of the token -> guest), state, view }
+const guestName = (v) => String(v || "").replace(/[\p{C}<>]/gu, "").replace(/\s+/g, " ").trim().slice(0, 18);
+const people = () => party ? [...party.guests.values()].map((g) => ({ id: g.id, name: g.name, color: g.color, here: g.socks.size > 0 })) : [];
+const crowd = () => tell({ type: "crowd", guests: people() });
+const guestToken = (req) => new RegExp(`(?:^|;\\s*)${GUEST}=([0-9a-f]{64})(?:;|$)`).exec(req.headers.get("cookie") || "")?.[1];
+async function guestOf(req) { const t = party && guestToken(req); return t ? party.guests.get(await sha(t)) : undefined; }
+function partySet(m) {
+  if (!m.on) { if (party) for (const g of party.guests.values()) for (const w of g.socks) { say(w, { t: "bye", why: "The party is over." }); try { w.close(); } catch { /* closed */ } } party = null; return; }
+  if (!party) party = { secret: m.secret, code: m.code, wrong: 0, until: 0, guests: new Map(), state: null, view: "" };
+}
+const say = (w, m) => { try { if (w.readyState === 1) w.send(JSON.stringify(m)); } catch { /* gone */ } };
+function stateFor(g) {   // the same for everyone, except what they voted for themselves
+  const s = party.state; if (!s) return { t: "state", wait: true };
+  return { t: "state", ...s, list: (s.list || []).map(({ ids, byId, ...x }) => ({ ...x, mine: (ids || []).includes(g.id), own: byId === g.id })), skip: s.skip ? { n: s.skip.n, need: s.skip.need, mine: (s.skip.ids || []).includes(g.id) } : null, here: people().filter((p) => p.here).length };
+}
+function shout(m) { if (party) for (const g of party.guests.values()) for (const w of g.socks) say(w, m || stateFor(g)); }
+async function join(req) {
+  if (!/^application\/json/i.test(req.headers.get("content-type") || "")) return json({ error: "forbidden" }, 403);
+  let body = {}; try { body = JSON.parse((await req.text()).slice(0, 500)) || {}; } catch { /* counts as a wrong code */ }
+  if (!party) return json({ ok: false, message: "There’s no party right now." }, 403);
+  const old = await guestOf(req); if (old) { if (body.name) { old.name = guestName(body.name) || old.name; crowd(); } return json({ ok: true }); }
+  if (Date.now() < party.until) return json({ ok: false, message: "Too many wrong codes. Wait half a minute." }, 429);
+  const secret = String(body.secret || ""), code = String(body.code || "").replace(/\D/g, "");
+  if (!(secret ? secret === party.secret : code === party.code)) { if (++party.wrong >= TRIES) { party.wrong = 0; party.until = Date.now() + LOCK_MS; } return json({ ok: false, message: secret ? "That party is over. Scan the code on the screen again." : "That isn’t the code on the screen." }, 403); }
+  if (party.guests.size >= MAX_GUESTS) return json({ ok: false, message: "The party is full." }, 403);
+  const name = guestName(body.name); if (!name) return json({ ok: false, message: "What should the others call you?" }, 400);
+  const token = randomHex(32), used = new Set([...party.guests.values()].map((g) => g.color)); party.guests.set(await sha(token), { id: randomHex(4), name, color: COLORS.find((c) => !used.has(c)) || COLORS[party.guests.size % COLORS.length], socks: new Set(), at: {}, count: 0 });
+  crowd(); return json({ ok: true }, 200, { "set-cookie": `${GUEST}=${token}; Path=/; HttpOnly; SameSite=Strict` });
+}
+const unit = (v) => Math.max(0, Math.min(1, Number(v) || 0));
+function guestSays(g, w, m) {
+  const now = Date.now(), soon = (k, ms) => { if (now - (g.at[k] || 0) < ms) return true; g.at[k] = now; return false; }, act = (x) => tell({ type: "guest", id: g.id, name: g.name, color: g.color, ...x });
+  if (m.t === "aim") { if (!soon("aim", 70)) act({ do: "aim", x: unit(m.x), y: unit(m.y), on: !!m.on }); }
+  else if (m.t === "fire") {
+    if (soon("fire", 1100)) return; let last = 0;
+    const pts = (Array.isArray(m.pts) ? m.pts : []).slice(0, 60).map((p) => Array.isArray(p) ? [unit(p[0]), unit(p[1]), last = Math.max(last, Math.min(1800, Math.round(Number(p[2]) || 0)))] : null).filter(Boolean); if (pts.length) act({ do: "fire", pts });
+  } else if (m.t === "vote") { if (!soon("vote", 220) && songs.has(String(m.k))) act({ do: "vote", k: String(m.k), on: !!m.on }); }
+  else if (m.t === "skip") { if (!soon("skip", 500)) act({ do: "skip", on: !!m.on }); }
+  else if (m.t === "name") { const n = guestName(m.name); if (n && !soon("name", 1500)) { g.name = n; say(w, { t: "me", id: g.id, name: g.name, color: g.color }); crowd(); } }
+  else if (m.t === "find") {
+    if (soon("find", 90)) return; loadSongs(); const plain = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, ""), words = plain(String(m.q || "").slice(0, 60)).split(/\s+/).filter(Boolean), out = [];
+    for (const [k, t] of songs) { const n = names.get(k) || [], title = n[0] || t.t || "Untitled", artist = n[1] || t.a || ""; const hay = plain(`${title} ${artist}`); if (words.every((x) => hay.includes(x))) out.push({ k, t: title, a: artist, c: t.c ? 1 : 0, s: words.length ? hay.indexOf(words[0]) : Math.random() }); if (words.length && out.length > 400) break; }
+    say(w, { t: "found", n: m.n, list: out.sort((a, b) => a.s - b.s).slice(0, 40).map(({ s: _, ...x }) => x) });
+  }
+}
+async function partySocket(req) {
+  const g = await guestOf(req); if (!g) return json({ error: "not in the party" }, 401);
+  if (req.headers.get("origin") !== `http://${req.headers.get("host")}` || g.socks.size > 3) return json({ error: "forbidden" }, 403);
+  const { socket: w, response } = Deno.upgradeWebSocket(req, { idleTimeout: 40 });
+  w.onopen = () => { g.socks.add(w); say(w, { t: "me", id: g.id, name: g.name, color: g.color }); say(w, stateFor(g)); if (party?.view) say(w, { t: "view", jpg: party.view }); crowd(); shout(); };
+  w.onmessage = (e) => { if (typeof e.data !== "string" || e.data.length > 6000 || !party || ![...party.guests.values()].includes(g)) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === "object") guestSays(g, w, m); };
+  w.onclose = w.onerror = () => { if (!g.socks.delete(w)) return; tell({ type: "guest", id: g.id, name: g.name, color: g.color, do: "aim", on: false, x: 0, y: 0 }); if (party) { crowd(); shout(); } };
+  return response;
+}
+
+// ---------- requests ----------
+const arrived = new Map();   // who opened a page here, so the PC can say "a phone got through"
+async function handler(req, info) {
+  const from = info.remoteAddr.hostname, host = req.headers.get("host");
+  // only this computer and others on a home network, and only under this computer's own address (not some website's name for it)
+  if (!isHome(from) && from !== "127.0.0.1") return json({ error: "forbidden" }, 403);
+  if (![...addresses, "127.0.0.1"].some((a) => host === `${a}:${PORT}`)) return json({ error: "forbidden" }, 403);
+  const origin = req.headers.get("origin");
+  if (origin && origin !== `http://${host}`) return json({ error: "forbidden" }, 403);
+  const site = req.headers.get("sec-fetch-site");
+  if (site === "cross-site" || site === "same-site") return json({ error: "forbidden" }, 403);
+
+  const url = new URL(req.url), path = url.pathname;
+  if (path === "/pair" && req.method === "POST") return await pair(req);
+  if (path === "/party/join" && req.method === "POST") return await join(req);
+  if (path === "/party/ws") return party ? await partySocket(req) : json({ error: "no party" }, 404);
+  if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "not allowed" }, 405);
+  const page = (Object.hasOwn(PAGES, path) && PAGES[path]) || (Object.hasOwn(PARTY_PAGES, path) && PARTY_PAGES[path]);
+  if ((path === "/" || path === "/party") && from !== "127.0.0.1" && Date.now() - (arrived.get(from) || 0) > 5000) { arrived.set(from, Date.now()); tell({ type: "arrived", ip: from, name: nameOf(req.headers.get("user-agent") || "") }); }
+  if (page) {
+    try { return new Response(await Deno.readFile(inPlayer(page[0].replaceAll("/", SEP))), { headers: { ...SAFE, "content-type": page[1], "cache-control": "no-cache" } }); }
+    catch { return json({ error: "not found" }, 404); }
+  }
+
+  const device = await deviceOf(req), cover = /^\/cover\//.test(path);
+  if (!device && !(cover && await guestOf(req))) return json({ error: "not paired" }, 401);
+  if (path === "/library") { tell({ type: "seen", id: device }); return library(req); }
+  if (path === "/alive") { tell({ type: "seen", id: device, hold: url.searchParams.get("playing") === "1" ? 600 : 60 }); return json({ ok: true }); }
+  const m = /^\/(song|cover)\/([^/]+)$/.exec(path);
+  if (!m) return json({ error: "not found" }, 404);
+  if (!songs.size) loadSongs();
+  let key; try { key = decodeURIComponent(m[2]); } catch { /* not a key */ }
+  const t = songs.get(key), song = m[1] === "song", file = t && (song ? songPath(t) : coverPath(t));
+  if (!file) return json({ error: "not found" }, 404);
+  // a locked phone may not get to say it's still playing, so each song counts for its own length and a bit
+  if (song && req.method === "GET" && !url.searchParams.has("wait")) tell({ type: "seen", id: device, hold: Math.min(5400, Math.round(+t.d || 0) + 600) });
+  return await sendFile(req, file, song ? AUDIO[extOf(t.f)] : IMAGES[extOf(t.c)], device, song ? 3600 : 604_800);
+}
+
+// ---------- start ----------
+checkAddresses();
+setInterval(checkAddresses, 10_000);
+try {
+  Deno.serve({
+    port: PORT, hostname: "0.0.0.0", onListen: () => tell({ type: "ready" }),
+    onError: (e) => { tell({ type: "log", text: `request failed: ${e?.message || e}` }); return json({ error: "server error" }, 500); },
+  }, handler);
+} catch (e) { tell({ type: "failed", inUse: e instanceof Deno.errors.AddrInUse, text: String(e?.message || e) }); Deno.exit(1); }
+
+let buf = "";
+for await (const chunk of Deno.stdin.readable.pipeThrough(new TextDecoderStream())) {
+  buf += chunk;
+  const lines = buf.split("\n"); buf = lines.pop();
+  for (const line of lines) {
+    let m; try { m = JSON.parse(line); } catch { continue; }
+    if (m.type === "devices") devices = new Map(m.devices.map((d) => [d.hash, d.id]));
+    else if (m.type === "pairing") { if (!m.on) pairing = null; else if (!pairing) newCode(); }
+    else if (m.type === "party") partySet(m);
+    else if (m.type === "partyState") { if (party) { party.state = m.state; shout(); } }
+    else if (m.type === "partyView") { if (party) { party.view = String(m.jpg || ""); shout({ t: "view", jpg: party.view }); } }
+    else if (m.type === "kick") { if (party) for (const [h, g] of party.guests) if (g.id === m.id) { for (const w of g.socks) { say(w, { t: "bye", why: "You were taken off the party." }); try { w.close(); } catch { /* closed */ } } party.guests.delete(h); crowd(); } }
+    else if (m.type === "shared") { names = new Map(m.names.map(([k, ...rest]) => [k, rest])); lists = m.lists; shared++; }
+  }
+}
+Deno.exit(0);

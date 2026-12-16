@@ -34,7 +34,7 @@ const IDLE_EXIT_MS = 75_000;
 const args = new Set(Deno.args);
 
 const TYPES = {
-  html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8",
+  html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", wasm: "application/wasm", css: "text/css; charset=utf-8",
   json: "application/json; charset=utf-8", txt: "text/plain; charset=utf-8", svg: "image/svg+xml",
   jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", ico: "image/x-icon",
   mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", opus: "audio/ogg", ogg: "audio/ogg",
@@ -162,6 +162,7 @@ function aliveStream(id) {
       aliveConns++;
       aliveSinks.set(id, (line) => { try { ctl.enqueue(enc.encode(line + "\n")); } catch { close(); } });
       ctl.enqueue(enc.encode("ok\n"));
+      if (phone?.isOn()) ctl.enqueue(enc.encode("phone\n"));
       // a file opened with Loudbox before this window was ready
       for (const o of pendingOpen.splice(0)) ctl.enqueue(enc.encode(`open ${JSON.stringify(o)}\n`));
       timer = setInterval(() => { try { ctl.enqueue(enc.encode(".\n")); } catch { close(); } }, 15_000);
@@ -229,7 +230,7 @@ async function netProxy(req, u, sp) {
   if (!/^https?:\/\/[^\s]+$/i.test(u) || u.length > 4000) return new Response("Bad address", { status: 400 });
   const icy = sp.has("icy"), secs = Math.min(120, +sp.get("t") || 0);
   const args = ["-sS", "-L", "--max-redirs", "8", "--proto", "=http,https", "--proto-redir", "=http,https", "-N", "-D", "-",
-    "-A", "Loudbox/1.7 (music player)", "--connect-timeout", "15"];   // not --compressed: the length passed on must be the length sent
+    "-A", `Loudbox/${VERSION} (music player)`, "--connect-timeout", "15"];   // not --compressed: the length passed on must be the length sent
   if (secs) args.push("--max-time", String(secs));
   const range = req.headers.get("range");
   if (range && /^bytes=\d*-\d*$/.test(range)) args.push("-H", `Range: ${range}`);
@@ -336,7 +337,7 @@ async function liveVideo(req, sp) {
   // the picture is copied as it is when Edge decodes it (4:2:0 colour only: other kinds show wrong colours)
   const copy = !sp.has("force") && (LIVE_COPY[c.vcodec] || hevcOk) && /^(yuvj?420p(10le)?|nv12|p010le|)$/.test(c.pix || "");
   const a = ["-hide_banner", "-nostdin", "-v", "error"];
-  if (fromWeb) a.push("-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5", "-user_agent", "Loudbox/1.7");
+  if (fromWeb) a.push("-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5", "-user_agent", `Loudbox/${VERSION}`);
   // what comes out starts at 0, which is `start` in the video: exactly where asked when the picture is
   // converted; when it's only copied, the key frame before that (and the sound starts there too, so they match)
   const start = copy && t > 0 ? await keyframeBefore(input, t) : t;
@@ -387,7 +388,7 @@ async function keyframeBefore(input, t) {
 function liveAudio(sp) {
   const u = String(sp.get("u") || "");
   if (!/^https?:\/\/\S+$/i.test(u)) return new Response("Bad address", { status: 400 });
-  return pipeProcess(["-hide_banner", "-nostdin", "-v", "error", "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5", "-user_agent", "Loudbox/1.7",
+  return pipeProcess(["-hide_banner", "-nostdin", "-v", "error", "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5", "-user_agent", `Loudbox/${VERSION}`,
     "-i", u, "-vn", "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-f", "adts", "pipe:1"], { "content-type": "audio/aac" });
 }
 // ffmpeg's output as the answer; ffmpeg stops when the player stops reading
@@ -1138,6 +1139,211 @@ function convert(rel) {
   });
 }
 
+// ---------- splitting songs ----------
+// A song comes apart into voice, drums, bass and the rest. The page does the work, on the graphics card (see "the parts of a song" in
+// index.html); the helper gets it what it needs. It fetches the network once (HTDemucs by Meta, as htdemucs-web-onnx by monteslu, and
+// Microsoft's ONNX Runtime; all MIT), checking every file's fingerprint. It hands the page the song as plain samples, and packs what
+// comes back into Player\parts: one Opus file of eight channels a song, and how loud each part is over time (for the scenes).
+const SPLIT_DIR = `${PLAYER_DIR}${SEP}splitter`, PARTS_DIR = `${PLAYER_DIR}${SEP}parts`, PARTS_MAX = 4e9;
+const NET_URL = "https://huggingface.co/monteslu/htdemucs-web-onnx/resolve/a4a57cc0cf707e5b9a3e6ad3c2c4b21fcbe608c1/", ORT_URL = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+const SPLIT_FILES = [
+  ["ort.jspi.min.mjs", 70904, "722bdee68871a7787afbd667ea2d65a1261f635455b601bc8a1a4e65f22ea46d", ORT_URL],
+  ["ort-wasm-simd-threaded.jspi.mjs", 51321, "eeb051cdbdb9f6edd8992cb4f81ad3c94ad01e4d8f767ffb415143e8afc41fc5", ORT_URL],
+  ["ort-wasm-simd-threaded.jspi.wasm", 17920659, "b89a3efceeb6df2ba29a66fef59f48fd7b7c22a62af54c3cfe05e63863a07fd5", ORT_URL],
+  ["htdemucs_split_manifest.json", 5318, "3b8f5089fa43b9483b816c837d69a955aeb8d0fb88bc8a0b57b778c1e9005768", NET_URL],
+  ["htdemucs_p00.onnx", 28110, "dc981b294afd05180890334d7a1994bd01af049c828634f5e9589c996baf9342", NET_URL],
+  ["htdemucs_p01.onnx", 16551977, "a3dbe16bfa14cc438bc9906e7949658794d4df8a23260815d4ebc7bbaa0e2cba", NET_URL],
+  ["htdemucs_p02.onnx", 293808, "2dd65ec05b6d1b3eba32394b7c39c3081d7086542373a5011e01a414b4f8504e", NET_URL],
+  ["htdemucs_p03.onnx", 6207085, "e306ad650ef8f41c34f5c68b0f25fbc2d9944ebecc810dddfd00e96f9370bf82", NET_URL],
+  ["htdemucs_p04.onnx", 21052, "b67b06ddbacdce6d25f3c2390018b1c3cac81124e85e99abeaab223b7a5ea4bd", NET_URL],
+  ["htdemucs_p05.onnx", 36401, "72800f59b4897a8d4768ae89a60712c24c3b35528348b6d3298a53cceed1df2a", NET_URL],
+  ["htdemucs_p06.onnx", 293435, "3a13a16ba15a5a6b1afb99597ab4dc72333d002d634964017244b46fec14be7d", NET_URL],
+  ["htdemucs_p07.onnx", 6205601, "745602c473ea3887e483fd2ced4ed191356294c9591d0cf595c9cf048c81ebf1", NET_URL],
+  ["htdemucs_p08.onnx", 16789948, "9885a20cd42090b0033c2dc9be4f236b15e930896d0040caf684f0600402e0a0", NET_URL],
+  ["htdemucs_p09.onnx", 12663168, "c477f4ce84e2a936effab2a2c6260dba42a4062e02fddeb5f18afe1d2c757615", NET_URL],
+  ["htdemucs_p10.onnx", 12656234, "56cc39a9bb812a5cd4daefe0a0d903dc7b752866d88694b4e7063dcf764a6060", NET_URL],
+  ["htdemucs_p11.onnx", 12663251, "6bbb50b8afe31ea1dce6c9c2a5025d5dd35a05331841eeeade983ac443b21e09", NET_URL],
+  ["htdemucs_p12.onnx", 12655956, "857583f4618a255f675cb146aef3276cf3aca682a0df34c05c2913ef6197ed50", NET_URL],
+  ["htdemucs_p13.onnx", 22007636, "a72774f04ee131596066c9768f430f8671e85635a44b56972310e368a3a5f71b", NET_URL],
+  ["htdemucs_p14.onnx", 5149584, "90542229d4662c01e428282838d1b39b840dfce7f2081a4ac5157e7b6fd3b6e3", NET_URL],
+  ["htdemucs_p15.onnx", 884773, "e46d3a24d84627ed85b13328a07e2717a9ddfdfb7fe8e318739d08db022b97c3", NET_URL],
+  ["htdemucs_p16.onnx", 441716, "1f4acdec85a277613cc7929d4f51601ce0a58bee5f77034f437192b7a8db0d66", NET_URL],
+  ["htdemucs_p17.onnx", 184145, "396a306a69ab388eb4b6773106c10862bb3249808109144c2d8e9b49c1d28988", NET_URL],
+  ["htdemucs_p18.onnx", 43437, "488d9cb2672cb1211a719a9170c76eef1cf1d278d832f8a756ce4cfa85836346", NET_URL],
+  ["htdemucs_p19.onnx", 73203, "331d197571f917b752416592b3cc776ede027a87258adf461d65bfd5753db327", NET_URL],
+  ["htdemucs_p20.onnx", 30725, "b7acdfcda80ca8d1f23768af12ec8b93d5b46d5f3918629859380ee5d864777e", NET_URL],
+];
+const SPLIT_TOTAL = SPLIT_FILES.reduce((s, f) => s + f[1], 0);
+const splitGet = { on: false, message: "" };
+const fileSize = (p) => { try { return Deno.statSync(p).size; } catch { return 0; } };
+const splitHave = () => SPLIT_FILES.reduce((s, [n, size]) => s + (fileSize(`${SPLIT_DIR}${SEP}${n}`) === size ? size : Math.min(size, fileSize(`${SPLIT_DIR}${SEP}${n}.part`))), 0);
+const splitReady = () => SPLIT_FILES.every(([n, size]) => fileSize(`${SPLIT_DIR}${SEP}${n}`) === size);
+const hexOf = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
+async function splitFetch() {
+  if (splitGet.on) return; splitGet.on = true; splitGet.message = "";
+  try {
+    Deno.mkdirSync(SPLIT_DIR, { recursive: true });
+    for (const [name, size, sha, from] of SPLIT_FILES) {
+      const to = `${SPLIT_DIR}${SEP}${name}`; if (fileSize(to) === size) continue;
+      for (let tries = 0; ; tries++) {
+        const { code } = await new Deno.Command(WIN ? "curl.exe" : "curl", { args: ["-fsSL", "--connect-timeout", "20", "--retry", "2", "-o", `${to}.part`, from + name], stdin: "null", stdout: "null", stderr: "null" }).output();
+        if (code === 0 && fileSize(`${to}.part`) === size && hexOf(await crypto.subtle.digest("SHA-256", Deno.readFileSync(`${to}.part`))) === sha) { Deno.renameSync(`${to}.part`, to); break; }
+        try { Deno.removeSync(`${to}.part`); } catch { /* nothing came */ }
+        if (tries === 2) throw new Error(code ? "The download didn't go through. Check your internet connection and try again." : "A downloaded file was damaged. Try again.");
+      }
+    }
+  } catch (e) { splitGet.message = e.message; log(`splitter: ${e.message}`); }
+  splitGet.on = false;
+}
+// ---------- newer versions of Loudbox ----------
+// VERSION is this copy's; a release on GitHub with a higher number is offered, downloaded when you say so, checked against the
+// fingerprint GitHub lists for it, and put in place by the installer that came with it (install.ps1 -Update).
+const VERSION = "1.8.0";
+const RELEASES = Deno.env.get("LOUDBOX_RELEASES") || "https://api.github.com/repos/giesea59/loudbox/releases/latest";   // (another address only for testing)
+const UPDATE_DIR = `${PLAYER_DIR}${SEP}update`;
+const upd = { at: 0, latest: null, error: "", on: false, ready: "", message: "" };
+const newer = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+async function curlOut(args) { const r = await new Deno.Command(WIN ? "curl.exe" : "curl", { args: ["-fsSL", "--connect-timeout", "15", ...args], stdin: "null", stdout: "piped", stderr: "null" }).output().catch(() => null); return r && r.success ? r.stdout : null; }
+async function versionLook() {
+  upd.at = Date.now(); const raw = await curlOut(["--max-time", "30", "-H", "Accept: application/vnd.github+json", "-A", "Loudbox", RELEASES]); if (!raw) { upd.error = "Couldn't reach GitHub. Check your internet connection."; return; }
+  try {
+    const r = JSON.parse(decode(raw)), v = /^v(\d+\.\d+(?:\.\d+)?)$/.exec(r.tag_name || ""), a = (r.assets || []).find((x) => x.name === "Loudbox.zip"); if (!v) throw new Error("no version");
+    const sha = a && /^sha256:([0-9a-f]{64})$/.exec(a.digest || ""), home = Deno.env.get("LOUDBOX_RELEASES") ? "http" : "https://github.com/giesea59/loudbox/releases/download/";
+    upd.latest = { version: v[1], notes: String(r.body || "").slice(0, 6000), date: String(r.published_at || "").slice(0, 10), page: `https://github.com/giesea59/loudbox/releases/tag/v${v[1]}`, size: a ? a.size : 0, sha: sha ? sha[1] : "", from: a && String(a.browser_download_url).startsWith(home) ? a.browser_download_url : "" }; upd.error = "";
+  } catch { upd.error = "GitHub's answer wasn't what Loudbox expected. Try again later."; }
+}
+function versionCan() {   // why this copy can't replace itself, or ""
+  if (exists(`${PLAYER_DIR}${SEP}.git`)) return "This copy is the one Loudbox is made in, so it doesn't replace itself.";
+  if (!WIN) return "On a Mac or on Linux, download the new version and run its installer once more."; return "";
+}
+async function versionInfo(look) {   // look: "now" asks GitHub again, "day" only once a day
+  if (look === "now" || (look === "day" && Date.now() - upd.at > 20 * 3600e3)) await versionLook();
+  const l = upd.latest, part = l ? fileSize(`${UPDATE_DIR}${SEP}Loudbox.zip`) || fileSize(`${UPDATE_DIR}${SEP}Loudbox.zip.part`) : 0;
+  return { ok: true, version: VERSION, newer: !!l && newer(l.version, VERSION), latest: l && { version: l.version, notes: l.notes, date: l.date, page: l.page, size: l.size }, looked: upd.at, error: upd.error, cant: versionCan(), getting: upd.on, have: upd.on ? part : 0, ready: !!l && upd.ready === l.version, message: upd.message };
+}
+async function updateGet() {
+  const l = upd.latest; if (upd.on || !l || !newer(l.version, VERSION) || versionCan()) return; upd.on = true; upd.message = ""; upd.ready = "";
+  try {
+    if (!l.from || !l.sha) throw new Error("This release can't be checked, so Loudbox doesn't install it by itself. Download it from GitHub instead.");
+    try { Deno.removeSync(UPDATE_DIR, { recursive: true }); } catch { /* none yet */ } Deno.mkdirSync(UPDATE_DIR, { recursive: true }); const zip = `${UPDATE_DIR}${SEP}Loudbox.zip`;
+    if (!await curlOut(["--retry", "2", "-o", zip + ".part", l.from])) throw new Error("The download didn't go through. Check your internet connection and try again.");
+    if (hexOf(await crypto.subtle.digest("SHA-256", Deno.readFileSync(zip + ".part"))) !== l.sha) throw new Error("The download was damaged, so nothing was changed. Try again.");
+    Deno.renameSync(zip + ".part", zip);
+    const r = await new Deno.Command("powershell.exe", { args: ["-NoProfile", "-NonInteractive", "-Command", "$ProgressPreference='SilentlyContinue'; Expand-Archive -LiteralPath $env:LB_ZIP -DestinationPath $env:LB_TO -Force"], env: { LB_ZIP: zip, LB_TO: `${UPDATE_DIR}${SEP}new` }, stdin: "null", stdout: "null", stderr: "null" }).output();
+    if (!r.success || !exists(`${UPDATE_DIR}${SEP}new${SEP}Loudbox${SEP}files${SEP}install.ps1`)) throw new Error("The download couldn't be unpacked. Is the disk full?"); upd.ready = l.version;
+  } catch (e) { upd.message = e.message; log(`update: ${e.message}`); }
+  upd.on = false;
+}
+async function updateInstall() {   // the installer closes the player and this helper, so it has to be a program of its own
+  const l = upd.latest, ps1 = `${UPDATE_DIR}${SEP}new${SEP}Loudbox${SEP}files${SEP}install.ps1`; if (!l || upd.ready !== l.version || !exists(ps1) || versionCan()) return { ok: false, message: "Get the update first." };
+  const cmd = "Start-Process powershell.exe -WindowStyle Hidden -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File \"{0}\" -Update -MusicDir \"{1}\" -VideosDir \"{2}\"' -f $env:LB_PS1, $env:LB_MUSIC, $env:LB_VIDEOS)";
+  const r = await new Deno.Command("powershell.exe", { args: ["-NoProfile", "-NonInteractive", "-Command", cmd], env: { LB_PS1: ps1, LB_MUSIC: MUSIC_DIR, LB_VIDEOS: VIDEOS_DIR }, stdin: "null", stdout: "null", stderr: "null" }).output();
+  log(`updating to ${l.version}`); return { ok: r.success, message: r.success ? "" : "The installer didn't start." };
+}
+setTimeout(() => { if (!upd.on && !upd.ready) try { Deno.removeSync(UPDATE_DIR, { recursive: true }); } catch { /* nothing left over from an update */ } }, 20_000);
+// a clip: the page sends the recording (a short description, the pictures as H.264 in IVF, the sound as samples) and gets one MP4 back.
+// "small" keeps it under Discord's 10 MB: two passes, so the bits go where the picture needs them
+const CLIPS_DIR = `${VIDEOS_DIR}${SEP}Loudbox clips`;
+let clipBusy = false;
+async function clipMake(req) {
+  if (req.method !== "POST" || clipBusy) return json({ ok: false, message: "Still saving the last clip." }, 409);
+  clipBusy = true; const tmp = `${CLIPS_DIR}${SEP}.clip-${crypto.randomUUID().slice(0, 8)}`, rm = (p) => { try { Deno.removeSync(p); } catch { /* not there */ } };
+  try {
+    const u = new Uint8Array(await req.arrayBuffer()), dv = new DataView(u.buffer), n = dv.getUint32(0, true); if (n > 4000 || u.length < n + 100) throw new Error("The recording is damaged.");
+    const m = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))), num = (v, lo, hi) => { const x = Number(v); if (!(x >= lo && x <= hi)) throw new Error("The recording is damaged."); return x; };
+    const secs = num(m.secs, 1, 70), skip = num(m.skip, 0, 20), rate = num(m.rate, 8000, 192000), video = num(m.video, 33, u.length - 4 - n); Deno.mkdirSync(CLIPS_DIR, { recursive: true });
+    Deno.writeFileSync(tmp + ".ivf", u.subarray(4 + n, 4 + n + video)); Deno.writeFileSync(tmp + ".pcm", u.subarray(4 + n + video));
+    const d = new Date(), two = (x) => String(x).padStart(2, "0"), stamp = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`;
+    const title = String(m.name || "Loudbox").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 120), name = `${title.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").replace(/[. ]+$/, "").trim() || "Loudbox"} ${stamp}.mp4`, out = `${CLIPS_DIR}${SEP}${name}`;
+    const from = /^smpte170m|bt470bg$/.test(m.matrix) ? "bt601" : "bt709", vf = `trim=start=${skip.toFixed(4)}:duration=${secs.toFixed(4)},setpts=PTS-STARTPTS,scale=in_range=${m.full ? "pc" : "tv"}:out_range=tv:in_color_matrix=${from}:out_color_matrix=bt709,format=yuv420p,fps=30`;
+    const af = `atrim=start=${skip.toFixed(4)}:duration=${secs.toFixed(4)},asetpts=PTS-STARTPTS,alimiter=limit=0.93:level=false,afade=t=in:d=0.06,afade=t=out:st=${Math.max(0, secs - .5).toFixed(3)}:d=0.5`;
+    const threads = String(Math.max(4, Math.round((navigator.hardwareConcurrency || 8) * .75))), go = async (args) => { const r = await new Deno.Command(tool("ffmpeg.exe"), { args: ["-y", "-hide_banner", "-v", "error", "-threads", "4", ...args], cwd: CLIPS_DIR, stdin: "null", stdout: "null", stderr: "piped" }).output(); if (!r.success) throw new Error(decode(r.stderr).trim().split(/\r?\n/).pop() || "The video couldn't be made."); };
+    const pic = ["-i", tmp + ".ivf"], snd = ["-f", "f32le", "-ar", String(rate), "-ac", "2", "-i", tmp + ".pcm"], x264 = ["-c:v", "libx264", "-preset", "medium", "-profile:v", "high", "-threads", threads, "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"];
+    const last = [...pic, ...snd, "-map", "0:v", "-map", "1:a", "-vf", vf, "-af", af], end = ["-c:a", "aac", "-b:a", "160k", "-metadata", `title=${title}`, "-movflags", "+faststart", tmp + ".mp4"];
+    if (m.small === false) await go([...last, ...x264, "-crf", "17", ...end]);
+    else for (let kbps = Math.floor(Math.min(8000, (9_550_000 * 8 / secs - 165_000) / 1000)), tries = 0; ; tries++) {
+      const rates = ["-b:v", `${kbps}k`, "-maxrate", `${Math.round(kbps * 2.2)}k`, "-bufsize", `${kbps * 4}k`, "-passlogfile", tmp];
+      await go([...pic, "-vf", vf, ...x264, ...rates, "-pass:v", "1", "-an", "-f", "null", "-"]); await go([...last, ...x264, ...rates, "-pass:v", "2", ...end]);
+      const size = fileSize(tmp + ".mp4"); if (size < 9_900_000 || tries === 2) break; kbps = Math.floor(kbps * 9_300_000 / size);
+    }
+    Deno.renameSync(tmp + ".mp4", out); let copied = false;
+    if (m.copy && WIN) { const r = await new Deno.Command("powershell.exe", { args: ["-NoProfile", "-NonInteractive", "-STA", "-Command", "Set-Clipboard -LiteralPath $env:LOUDBOX_CLIP"], env: { LOUDBOX_CLIP: out }, stdin: "null", stdout: "null", stderr: "null" }).output().catch(() => null); copied = !!r && r.success; }
+    return json({ ok: true, name, size: fileSize(out), copied });
+  } catch (e) { log(`clip: ${e.message}`); return json({ ok: false, message: e.message || "The clip couldn't be saved." }, 500); }
+  finally { clipBusy = false; for (const x of [".ivf", ".pcm", ".mp4", "-0.log", "-0.log.mbtree", "-0.log.temp", "-0.log.mbtree.temp"]) rm(tmp + x); }
+}
+function clipReveal(name) {   // opens the folder with the clip picked out
+  const p = `${CLIPS_DIR}${SEP}${baseName(String(name || ""))}`; if (!exists(p)) return;
+  const [cmd, args] = WIN ? ["explorer.exe", ["/select,", p]] : MAC ? ["open", ["-R", p]] : ["xdg-open", [CLIPS_DIR]];
+  try { new Deno.Command(cmd, { args, stdin: "null", stdout: "null", stderr: "null" }).spawn().status.catch(() => {}); } catch { /* no file manager */ }
+}
+// the names Windows gives the speakers and headphones it knows, so the page can suggest the tuning that fits (state 1: connected now, 8: not connected)
+async function soundOutputs() {
+  if (!WIN) return [];
+  const ps = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-ChildItem 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Render' | ForEach-Object { $s=(Get-ItemProperty $_.PSPath).DeviceState; if ($s -eq 1 -or $s -eq 8) { $p=Get-ItemProperty (Join-Path $_.PSPath 'Properties'); \"$s|\" + $p.'{b3f8fa53-0004-438e-9003-51a46e139bfc},6' } }";
+  const r = await new Deno.Command("powershell.exe", { args: ["-NoProfile", "-NonInteractive", "-Command", ps], stdin: "null", stdout: "piped", stderr: "null" }).output().catch(() => null);
+  return !r || !r.success ? [] : decode(r.stdout).split(/\r?\n/).map((l) => /^(1|8)\|(.+)$/.exec(l.trim())).filter(Boolean).map((m) => ({ name: m[2].slice(0, 80), now: m[1] === "1" }));
+}
+// a song's parts are kept under its path, size and date, so a changed file is split again
+function splitSong(f) {
+  const s = String(f || "").split("#")[0], o = s.startsWith("/_open/") ? opened.get(s.split("/")[2]) : null;
+  return o || (s.startsWith("/_") ? null : songFile(s));
+}
+async function partsKey(p) { const st = Deno.statSync(p); return hexOf(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${p}|${st.size}|${st.mtime?.getTime() || 0}`))).slice(0, 24); }
+try { for (const e of Deno.readDirSync(PARTS_DIR)) if (e.name.endsWith(".part")) Deno.removeSync(`${PARTS_DIR}${SEP}${e.name}`); } catch { /* none left over from last time */ }
+function partsUsed(trim) {
+  const all = []; let n = 0; try { for (const e of Deno.readDirSync(PARTS_DIR)) if (/^[0-9a-f]{24}\.webm$/.test(e.name)) { const st = Deno.statSync(`${PARTS_DIR}${SEP}${e.name}`); all.push([st.mtime?.getTime() || 0, st.size, e.name]); n += st.size; } } catch { /* none yet */ }
+  if (trim) { all.sort((a, b) => a[0] - b[0]); while (n > PARTS_MAX && all.length > 1) { const [, size, name] = all.shift(); try { Deno.removeSync(`${PARTS_DIR}${SEP}${name}`); Deno.removeSync(`${PARTS_DIR}${SEP}${name.replace(".webm", ".json")}`); } catch { /* in use */ } n -= size; } }
+  return { used: n, songs: all.length };
+}
+// the song as stereo samples at 44.1 kHz, as fast as the page reads them
+function songSamples(f) {
+  const p = splitSong(f); if (!p || !exists(p)) return new Response("Not found", { status: 404 });
+  const child = new Deno.Command(tool("ffmpeg.exe"), { args: ["-v", "error", "-i", p, "-map", "0:a:0", "-ac", "2", "-ar", "44100", "-f", "f32le", "-"], stdin: "null", stdout: "piped", stderr: "null" }).spawn(), r = child.stdout.getReader(), stop = () => { try { child.kill(); } catch { /* done */ } };
+  return new Response(new ReadableStream({ async pull(c) { const { value, done } = await r.read(); if (done) c.close(); else c.enqueue(value); }, cancel: stop }), { headers: { "content-type": "application/octet-stream", "cache-control": "no-store" } });
+}
+const partsIn = new Map();   // songs being packed: id -> { child, w, key }
+async function partsPush(req) {
+  const j = partsIn.get(new URL(req.url).searchParams.get("id") || ""); if (!j) return json({ ok: false, message: "That song isn't being split any more." }, 410);
+  try { j.at = Date.now(); await j.w.write(new Uint8Array(await req.arrayBuffer())); return json({ ok: true }); } catch (e) { return json({ ok: false, message: String(e.message || e) }, 500); }
+}
+async function partsApi(path, body) {
+  if (path === "/api/split/get") { splitFetch(); return json({ ok: true }); }
+  if (path === "/api/split/clear") { partsIn.clear(); for (const d of body.all ? [PARTS_DIR, SPLIT_DIR] : [PARTS_DIR]) { try { Deno.removeSync(d, { recursive: true }); } catch { /* none */ } } return json({ ok: true }); }
+  if (path === "/api/parts/open") {
+    const p = splitSong(body.f); if (!p || !exists(p)) return json({ ok: false, message: "That song can't be split." });
+    const key = await partsKey(p), id = crypto.randomUUID(); Deno.mkdirSync(PARTS_DIR, { recursive: true });
+    for (const [k, j] of partsIn) if (j.key === key || Date.now() - j.at > 120_000) { partsIn.delete(k); try { j.child.kill(); } catch { /* gone */ } }
+    const tmp = `${PARTS_DIR}${SEP}${key}.${id.slice(0, 8)}.part`, child = new Deno.Command(tool("ffmpeg.exe"), { args: ["-v", "error", "-y", "-f", "f32le", "-ar", "44100", "-ac", "8", "-i", "-", "-c:a", "libopus", "-mapping_family", "255", "-b:a", "512k", "-f", "webm", tmp], stdin: "piped", stdout: "null", stderr: "null" }).spawn();
+    partsIn.set(id, { child, w: child.stdin.getWriter(), key, tmp, at: Date.now() }); return json({ ok: true, id });
+  }
+  if (path === "/api/parts/close") {
+    const j = partsIn.get(String(body.id || "")); if (!j) return json({ ok: false }); partsIn.delete(String(body.id));
+    if (!body.env) { try { j.child.kill(); } catch { /* gone */ } await j.child.status; try { Deno.removeSync(j.tmp); } catch { /* gone */ } return json({ ok: true }); }
+    await j.w.close(); const { code } = await j.child.status; if (code !== 0) { try { Deno.removeSync(j.tmp); } catch { /* gone */ } return json({ ok: false, message: "The parts couldn't be saved." }); }
+    Deno.writeTextFileSync(`${PARTS_DIR}${SEP}${j.key}.json`, JSON.stringify(body.env)); Deno.renameSync(j.tmp, `${PARTS_DIR}${SEP}${j.key}.webm`); partsUsed(true); return json({ ok: true, url: `parts/${j.key}.webm` });
+  }
+  return json({ error: "not found" }, 404);
+}
+async function partsOf(f) {
+  const p = splitSong(f); if (!p || !exists(p)) return json({ ok: false });
+  const key = await partsKey(p), file = `${PARTS_DIR}${SEP}${key}.webm`; if (!exists(file)) return json({ ok: true, ready: false });
+  let env = null; try { env = JSON.parse(Deno.readTextFileSync(file.replace(".webm", ".json"))); const n = new Date(); Deno.utimeSync(file, n, n); } catch { /* the sound still works without it */ }
+  return json({ ok: true, ready: true, url: `parts/${key}.webm`, env });
+}
+
+// ---------- phone ----------
+// The Phone switch and the party: the library on a phone, and friends joining in, over the same network. This helper never
+// listens on the network itself. While either is on, phone/control.js runs a second, read-only program that does
+// (phone/phone-server.js). With both off, none of it is loaded.
+let phone = null, phoneLoading = null;
+function phoneControl() {
+  return phoneLoading ||= import("./phone/control.js").then((m) => phone = m.phoneControl({
+    playerDir: PLAYER_DIR, musicDir: MUSIC_DIR, sep: SEP, port: PORT + 1, log,
+    sendWindows: (line) => { for (const send of aliveSinks.values()) send(line); },
+  }));
+}
+
 // ---------- API ----------
 // anims: Lottie animation files for the art layer; gif: animated stickers
 const ASSET_EXTS = { pictures: ["jpg", "png", "webp", "gif"], fonts: ["woff2", "woff", "ttf", "otf"], anims: ["json"] };
@@ -1175,9 +1381,15 @@ async function api(req, path) {
   if (origin && origin !== ORIGIN) return json({ error: "forbidden" }, 403);
   lastPing = Date.now();
   if (path === "/api/aconvup") return await songUpload(req);   // its body is the file, not JSON
+  if (path === "/api/parts/push") return await partsPush(req);
+  if (path === "/api/clip") return await clipMake(req);   // its body is the recording, not JSON
   const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
 
   if (path === "/api/ping") return json({ ok: true, windows: aliveConns, job: jobView() });
+  if (path === "/api/split") return json({ ok: true, ready: splitReady(), getting: splitGet.on, have: splitHave(), total: SPLIT_TOTAL, message: splitGet.message, ...partsUsed() });
+  if (path === "/api/parts") return await partsOf(new URL(req.url).searchParams.get("f"));
+  if (path === "/api/pcm") return songSamples(new URL(req.url).searchParams.get("f"));
+  if (req.method === "POST" && (path.startsWith("/api/split/") || path.startsWith("/api/parts/"))) return await partsApi(path, body);
   // a copy of the window's settings, likes and stats (see the top of index.html)
   if (path === "/api/state") {
     const file = `${PLAYER_DIR}${SEP}state.json`;
@@ -1218,7 +1430,16 @@ async function api(req, path) {
     if (!r.success) log(`couldn't give the window its taskbar identity: ${decode(r.stderr).trim().split(/\r?\n/)[0]}`);
     return json({ ok: r.success });
   }
+  if (path === "/api/version") return json(await versionInfo(new URL(req.url).searchParams.get("look")));
+  if (path === "/api/version/get") { updateGet(); return json({ ok: true }); }
+  if (path === "/api/version/install") return json(await updateInstall());
+  if (path === "/api/clip/show") { clipReveal(body.name); return json({ ok: true }); }
+  if (path === "/api/outputs") return json({ ok: true, list: await soundOutputs() });
   if (path === "/api/job") return json({ job: jobView() });
+  if (path === "/api/phone") {
+    try { const p = await phoneControl(); return json(req.method === "POST" ? await p.act(body) : p.view()); }
+    catch (e) { phoneLoading = null; log(`phone: ${e?.stack || e}`); return json({ ok: false, message: "The phone version couldn’t start. Run the Loudbox installer again." }); }
+  }
   if (path === "/api/folders") {
     const video = new URL(req.url).searchParams.get("kind") === "video";
     const folders = [];
@@ -1440,12 +1661,14 @@ Deno.serve({
   port: PORT, hostname: HOST, onListen() {},
   onError(err) { log(`request failed: ${err?.stack || err}`); return new Response("Server error", { status: 500 }); },
 }, handler);
+// the Phone switch was left on
+try { if (JSON.parse(Deno.readTextFileSync(`${PLAYER_DIR}${SEP}phone.json`)).on) phoneControl().catch((e) => log(`phone: ${e?.stack || e}`)); } catch { /* never used */ }
 if (args.has("--open")) openWindow().catch((e) => log(`couldn't open the window: ${e?.message || e}`));
 if (!args.has("--stay")) {
   // Close only when no player window has been connected for a while. Sleep, hibernate and
   // background-window timer throttling don't close the connection, so they can't close the helper.
   setInterval(() => {
-    if (aliveConns > 0 || (job && job.state === "running")) { lastPing = Date.now(); return; }
+    if (aliveConns > 0 || (job && job.state === "running") || phone?.inUse()) { lastPing = Date.now(); return; }
     if (Date.now() - lastPing > IDLE_EXIT_MS) { log("no player window for a while, closing"); Deno.exit(0); }
   }, 10_000);
 }

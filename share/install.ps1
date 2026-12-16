@@ -9,18 +9,30 @@
   -ToolsFrom <folder>  copy the tools from a folder instead of downloading them
   -MusicDir / -VideosDir / -ShortcutDirs  install somewhere else (for testing)
   -NoOpen  don't open the player at the end
+  -Update  run by Loudbox itself (Customize > More): replaces the player and opens it again, leaves your shortcuts alone
 #>
 param(
     [string]$ToolsFrom,
     [string]$MusicDir,
     [string]$VideosDir,
     [string[]]$ShortcutDirs,
-    [switch]$NoOpen
+    [switch]$NoOpen,
+    [switch]$Update
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest is many times faster without the progress bar
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+# during an update there is no window to read a message in: say it in one, and open the player again whatever happened
+trap {
+    if ($Update) {
+        Add-Type -AssemblyName System.Windows.Forms
+        [Windows.Forms.MessageBox]::Show("Loudbox couldn't finish updating: $($_.Exception.Message)`n`nYour songs and settings are safe. If it doesn't open now, download it from github.com/giesea59/loudbox and install it once more.", 'Loudbox') | Out-Null
+        if ($loudbox -and (Test-Path $loudbox)) { Start-Process -FilePath $loudbox }
+    }
+    break
+}
 
 function Say([string]$Text, [string]$Color = 'Gray') { Write-Host $Text -ForegroundColor $Color }
 
@@ -29,6 +41,7 @@ $music  = if ($MusicDir)  { $MusicDir }  else { [Environment]::GetFolderPath('My
 $videos = if ($VideosDir) { $VideosDir } else { [Environment]::GetFolderPath('MyVideos') }
 $player = Join-Path $music 'Player'
 $tools  = Join-Path $player 'tools'
+$loudbox = Join-Path $player 'Loudbox.exe'
 if (-not $ShortcutDirs) { $ShortcutDirs = [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs') }
 
 Say ''
@@ -38,17 +51,21 @@ New-Item -ItemType Directory -Force $player, $tools, $videos | Out-Null
 # ---------- 1. the player ----------
 # An update closes Loudbox and its helper first: a helper still running would keep serving the
 # old version, and its deno.exe couldn't be replaced while it runs.
-Get-Process Loudbox -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null; $_.WaitForExit(5000) | Out-Null }
+# Only the Loudbox in this folder: another copy of it has nothing to do with this.
+$mine = @(Get-Process Loudbox -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $loudbox })
+$mine | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object { $_.CloseMainWindow() | Out-Null }
+foreach ($p in $mine) { if (-not $p.WaitForExit(6000)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; $p.WaitForExit(3000) | Out-Null } }
 $serverJs = (Join-Path $player 'server.js').ToLower()
 Get-CimInstance Win32_Process -Filter "Name = 'deno.exe'" -ErrorAction SilentlyContinue |
     Where-Object { $_.CommandLine -and $_.CommandLine.ToLower().Contains($serverJs) } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Say 'Copying the player...' 'Yellow'
-foreach ($f in 'index.html', 'server.js', 'build-library.ps1', 'volume-keys.ps1', 'app-identity.ps1', 'loudbox.ico', 'icon.png', 'Update library.bat') {
+foreach ($f in 'index.html', 'server.js', 'build-library.ps1', 'volume-keys.ps1', 'app-identity.ps1', 'loudbox.ico', 'icon.png', 'headphones.txt', 'Update library.bat') {
     Copy-Item -LiteralPath (Join-Path $src $f) -Destination $player -Force
 }
 # the MilkDrop visualizer for the Acid Trip set; without it that set falls back to a simpler drawn version
 if (Test-Path -LiteralPath (Join-Path $src 'vendor')) { Copy-Item -LiteralPath (Join-Path $src 'vendor') -Destination $player -Recurse -Force }
+if (Test-Path -LiteralPath (Join-Path $src 'phone')) { Copy-Item -LiteralPath (Join-Path $src 'phone') -Destination $player -Recurse -Force }
 if (Test-Path -LiteralPath (Join-Path $src 'scenes')) { Copy-Item -LiteralPath (Join-Path $src 'scenes') -Destination $player -Recurse -Force }
 $lists = Join-Path $player 'playlists.txt'
 if (-not (Test-Path $lists)) { Set-Content -LiteralPath $lists -Value '' -Encoding UTF8 }
@@ -125,21 +142,21 @@ foreach ($check in @(@('deno.exe', '--version'), @('yt-dlp.exe', '--version'), @
 # ---------- 3. Loudbox.exe ----------
 # Its own window, built here with the C# compiler that comes with Windows, on WebView2 (also part
 # of Windows). Without either, the shortcuts open the player in an Edge window instead.
-$exe = Join-Path $player 'Loudbox.exe'
 $webview = Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue |
     Where-Object { $_.pv -and $_.pv -ne '0.0.0.0' } | Select-Object -First 1
 $useExe = $false
 if ($webview) {
     Say 'Building Loudbox.exe...' 'Yellow'
     try {
-        Get-Process Loudbox -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null; $_.WaitForExit(5000) | Out-Null }
         & (Join-Path $src 'build-exe.ps1') -Source $src -Out $player | Out-Null
         Get-ChildItem -LiteralPath $player -File | Unblock-File
-        $useExe = Test-Path $exe
+        $useExe = Test-Path $loudbox
     } catch { Say "  Couldn't build it, so Loudbox will open in an Edge window: $($_.Exception.Message)" 'DarkYellow' }
 } else {
     Say "  This PC doesn't have Microsoft's WebView2 Runtime, so Loudbox will open in an Edge window." 'DarkYellow'
 }
+
+if ($Update -and $useExe) { Start-Process -FilePath $loudbox; return }   # the shortcuts already lead there
 
 # ---------- 4. shortcuts ----------
 Say 'Making the shortcuts...' 'Yellow'
@@ -158,7 +175,7 @@ foreach ($dir in @($ShortcutDirs) + $player) {
     $path = Join-Path $dir 'Loudbox.lnk'
     $lnk = $shell.CreateShortcut($path)
     if ($useExe) {
-        $lnk.TargetPath = $exe; $lnk.Arguments = ''; $lnk.IconLocation = "$exe,0"; $lnk.WindowStyle = 1
+        $lnk.TargetPath = $loudbox; $lnk.Arguments = ''; $lnk.IconLocation = "$loudbox,0"; $lnk.WindowStyle = 1
     } else {
         $lnk.TargetPath = Join-Path $env:SystemRoot 'System32\conhost.exe'
         $lnk.Arguments = $arguments

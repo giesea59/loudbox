@@ -17,3 +17,6 @@
 !/share/
 !/vendor/
 !/scenes/
+!/phone/
+!/headphones.txt
+!/.gitattributes
