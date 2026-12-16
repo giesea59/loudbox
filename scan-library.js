@@ -56,7 +56,7 @@ else if (exists(listFile)) {
     const name = parts[0], url = parts.slice(1).join("|"), dest = `${MUSIC}${SEP}${name}`;
     say(); say(`Checking ${name} for new songs...`);
     const child = new Deno.Command(YTDLP, {
-      args: ["-t", "mp3", "--embed-metadata", "--parse-metadata", `%(album|${name})s:%(meta_album)s`,
+      args: ["-f", "ba/b", "-x", "--embed-metadata", "--parse-metadata", `%(album|${name})s:%(meta_album)s`,
         "--quiet", "--no-warnings", "--no-simulate", "--print", "after_move:  + %(title)s",
         "--download-archive", `${dest}${SEP}.archive.txt`, "-o", `${dest}${SEP}%(playlist_index)03d - %(title)s.%(ext)s`, url],
       stdout: "piped", stderr: "piped", stdin: "null", env,
@@ -98,9 +98,10 @@ for (const folder of folders) {
   }
 }
 await eachLimited(toRead, 8, async ([e, stamp]) => {
-  const out = await run(FFPROBE, ["-v", "error", "-show_entries", "format=duration:format_tags=title,artist,album,date,purl,comment", "-of", "json", e.full]);
+  const out = await run(FFPROBE, ["-v", "error", "-select_streams", "a:0", "-show_entries", "format=duration:format_tags=title,artist,album,date,purl,comment:stream_tags=title,artist,album,date,purl,comment", "-of", "json", e.full]);
   let j = {}; try { j = JSON.parse(dec(out.stdout) || "{}"); } catch { /* unreadable */ }
-  const tags = j.format?.tags || {}, tag = (k) => tags[k] ?? tags[k.toUpperCase()] ?? null;
+  const ft = j.format?.tags, tags = (ft && (ft.title || ft.TITLE) ? ft : j.streams?.[0]?.tags) || ft || {},   // Opus and Ogg keep their tags on the audio stream
+    tag = (k) => tags[k] ?? tags[k.toUpperCase()] ?? null;
   const url = tag("purl") || tag("comment") || "";
   e.meta = { stamp, t: tag("title"), a: tag("artist"), al: tag("album"), y: /^(\d{4})/.exec(tag("date") || "")?.[1] || null,
     d: j.format?.duration ? Math.round(+j.format.duration * 10) / 10 : 0, id: /[?&]v=([\w-]{11})/.exec(url)?.[1] || null, lu: null };

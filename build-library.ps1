@@ -62,7 +62,8 @@ if ($SkipDownloads) {
         Write-Host "Checking $name for new songs..." -ForegroundColor Cyan
         $script:added = 0; $script:skipped = 0
         $ErrorActionPreference = 'Continue'
-        & $ytdlp -t mp3 --embed-metadata --parse-metadata "%(album|$name)s:%(meta_album)s" `
+        # -x keeps the audio YouTube serves (usually Opus, else AAC) as it is: no second lossy encode
+        & $ytdlp -f 'ba/b' -x --embed-metadata --parse-metadata "%(album|$name)s:%(meta_album)s" `
             --quiet --no-warnings --no-simulate --print 'after_move:  + %(title)s' `
             --download-archive (Join-Path $dest '.archive.txt') `
             -o (Join-Path $dest '%(playlist_index)03d - %(title)s.%(ext)s') $url 2>&1 |
@@ -100,8 +101,10 @@ foreach ($folder in $folders) {
         $stamp = '{0}|{1}' -f $f.Length, $f.LastWriteTimeUtc.Ticks
         $meta = $cache[$f.FullName]
         if (-not $meta -or $meta.stamp -ne $stamp) {
-            $j = (& $ffprobe -v error -show_entries 'format=duration:format_tags=title,artist,album,date,purl,comment' -of json $f.FullName | Out-String) | ConvertFrom-Json
+            $j = (& $ffprobe -v error -select_streams a:0 -show_entries 'format=duration:format_tags=title,artist,album,date,purl,comment:stream_tags=title,artist,album,date,purl,comment' -of json $f.FullName | Out-String) | ConvertFrom-Json
+            # MP3 and M4A keep their tags on the file; Opus and Ogg keep them on the audio stream
             $tags = $j.format.tags
+            if (-not ($tags -and $tags.title) -and $j.streams -and $j.streams[0].tags) { $tags = $j.streams[0].tags }
             $url = if ($tags.purl) { $tags.purl } else { $tags.comment }
             $id = $null
             if ($url -match '[?&]v=([\w-]{11})') { $id = $Matches[1] }

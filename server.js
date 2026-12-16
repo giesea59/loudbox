@@ -174,13 +174,17 @@ function aliveStream(id) {
 // "Open with → Loudbox" on a video anywhere on this computer (Downloads, a USB drive): Loudbox.exe sends
 // the path here. Only files opened this way are served, under /_open/<id>/<name>, and the newest player
 // window is told to play it (or the next window to open, if none is open yet).
-const OPEN_EXTS = ["mp4", "m4v", "mov", "webm", "mkv", "ogv"];
+const OPEN_EXTS = ["mp4", "m4v", "mov", "webm", "mkv", "ogv", "avi", "wmv", "flv", "mpg", "mpeg", "ts", "m2ts", "mts", "3gp", "vob", "divx", "asf", "rm", "rmvb"];
+const OPEN_AUDIO = ["mp3", "m4a", "aac", "opus", "ogg", "oga", "flac", "wav", "weba",
+  // these play once converted (see /api/aconv): Windows Media, Apple Lossless, Monkey's Audio, AIFF, WavPack…
+  "wma", "ape", "aiff", "aif", "wv", "mka", "ac3", "eac3", "dts", "tta", "mpc", "amr", "m4b", "caf", "mp2", "alac"];
+const NATIVE_AUDIO = new Set(["mp3", "m4a", "aac", "opus", "ogg", "oga", "flac", "wav", "weba", "m4b"]);
 const opened = new Map();   // id -> path
 let pendingOpen = [];
-async function openFile(p) {
+async function registerOpen(p) {
   p = String(p || "");
   const ext = p.split(".").pop().toLowerCase();
-  if (!OPEN_EXTS.includes(ext)) return { ok: false, message: "Loudbox opens video files (MP4, MOV, WebM, MKV)." };
+  if (!OPEN_EXTS.includes(ext) && !OPEN_AUDIO.includes(ext)) return { ok: false, message: "Loudbox opens songs and videos, but not that kind of file." };
   let info;
   try { info = await Deno.stat(p); } catch { return { ok: false, message: "That file isn't there anymore." }; }
   if (!info.isFile) return { ok: false, message: "That isn't a file." };
@@ -188,11 +192,254 @@ async function openFile(p) {
   const id = Array.from(new Uint8Array(h).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
   opened.set(id, p);
   const name = p.split(/[\\/]/).pop();
-  const o = { id: "open:" + id, url: `/_open/${id}/${encodeURIComponent(name)}`, name, size: info.size, added: Math.floor((info.mtime?.getTime() || Date.now()) / 1000) };
+  const kind = OPEN_AUDIO.includes(ext) ? "audio" : "video";
+  // a video is looked at now (to play it live if Edge can't), a song only if its kind of file may need converting
+  let needs = null, dur = 0;
+  if (kind === "video") { const info = await probeVideo(p); liveInfo.set("open:" + id, info); needs = info.vcodec ? needsFor(ext, info.vcodec, info.acodec, info.pix) : null; dur = info.dur || 0; }
+  else if (!NATIVE_AUDIO.has(ext)) needs = "audio";
+  return { ok: true, id: "open:" + id, kind, needs, dur, url: `/_open/${id}/${encodeURIComponent(name)}`, name, size: info.size, added: Math.floor((info.mtime?.getTime() || Date.now()) / 1000) };
+}
+async function openFile(p) {
+  const o = await registerOpen(p);
+  if (!o.ok) return o;
+  delete o.ok;
   const sinks = [...aliveSinks.values()];
   if (sinks.length) sinks[sinks.length - 1](`open ${JSON.stringify(o)}`);
   else { pendingOpen.push(o); pendingOpen = pendingOpen.slice(-1); }
   return { ok: true, sent: sinks.length > 0 };
+}
+
+// ---------- the web, through curl ----------
+// The helper itself may only talk to this computer, so internet radio, podcasts and web addresses are fetched
+// by curl (part of Windows 10 and 11, and of macOS), and passed on to the player as /_net/<token>?u=<address>.
+// Only the player knows the token (it asks /api/net, which other websites can't), so no other page can use
+// this. Seeking works (a Range asked for is passed on), and a radio station's "now playing" title (ICY
+// metadata) is taken out of the sound and sent to the player windows as "icy {...}".
+const NET_TOKEN = crypto.randomUUID().replace(/-/g, "");
+const CURL = Deno.build.os === "windows" ? (() => { const p = `${Deno.env.get("SystemRoot") || "C:\\Windows"}\\System32\\curl.exe`; return exists(p) ? p : "curl.exe"; })() : "curl";
+const icyNow = new Map();   // address -> latest title
+function icySay(u, title) {
+  if (icyNow.get(u) === title) return;
+  icyNow.set(u, title); if (icyNow.size > 50) icyNow.delete(icyNow.keys().next().value);
+  for (const push of aliveSinks.values()) push(`icy ${JSON.stringify({ u, title })}`);
+}
+const cat = (a, b) => { const c = new Uint8Array(a.length + b.length); c.set(a); c.set(b, a.length); return c; };
+function headerEnd(b) { for (let i = 0; i + 3 < b.length; i++) if (b[i] === 13 && b[i + 1] === 10 && b[i + 2] === 13 && b[i + 3] === 10) return i; return -1; }
+async function netProxy(req, u, sp) {
+  if (!/^https?:\/\/[^\s]+$/i.test(u) || u.length > 4000) return new Response("Bad address", { status: 400 });
+  const icy = sp.has("icy"), secs = Math.min(120, +sp.get("t") || 0);
+  const args = ["-sS", "-L", "--max-redirs", "8", "--proto", "=http,https", "--proto-redir", "=http,https", "-N", "-D", "-",
+    "-A", "Loudbox/1.7 (music player)", "--connect-timeout", "15"];   // not --compressed: the length passed on must be the length sent
+  if (secs) args.push("--max-time", String(secs));
+  const range = req.headers.get("range");
+  if (range && /^bytes=\d*-\d*$/.test(range)) args.push("-H", `Range: ${range}`);
+  if (icy) args.push("-H", "Icy-MetaData: 1");
+  args.push(u);
+  let child;
+  try { child = new Deno.Command(CURL, { args, stdout: "piped", stderr: "null", stdin: "null" }).spawn(); }
+  catch { return new Response("curl is missing", { status: 502 }); }
+  const reader = child.stdout.getReader();
+  const kill = () => { try { child.kill(); } catch { /* done */ } };
+  // curl writes each response's headers first (one block per redirect), then the body
+  let buf = new Uint8Array(0), status = 0, head = {};
+  for (;;) {
+    const end = headerEnd(buf);
+    if (end < 0) {
+      const { value, done } = await reader.read();
+      if (done || buf.length > 256_000) { kill(); return new Response("No answer from that address", { status: 502 }); }
+      buf = cat(buf, value); continue;
+    }
+    const lines = new TextDecoder().decode(buf.subarray(0, end)).split("\r\n");
+    buf = buf.subarray(end + 4);
+    status = +(/^\S+\s+(\d{3})/.exec(lines[0])?.[1] || 0);
+    head = {};
+    for (const l of lines.slice(1)) { const k = l.indexOf(":"); if (k > 0) head[l.slice(0, k).trim().toLowerCase()] = l.slice(k + 1).trim(); }
+    if ((status >= 300 && status < 400 && head.location) || status === 100) continue;   // curl followed it: the next block is the answer
+    break;
+  }
+  const h = { "cache-control": "no-store", "content-type": head["content-type"] || "application/octet-stream", "x-content-type-options": "nosniff" };
+  const metaint = icy ? +head["icy-metaint"] || 0 : 0;
+  if (!metaint) for (const k of ["content-length", "content-range", "accept-ranges"]) if (head[k]) h[k] = head[k];
+  if (head["icy-name"]) h["x-icy-name"] = encodeURIComponent(head["icy-name"]);
+  // radio: every <metaint> bytes of sound comes one length byte and that many 16-byte blocks of "StreamTitle='…';"
+  let left = metaint, meta = null, metaLeft = 0;
+  const strip = (chunk) => {
+    if (!metaint) return chunk;
+    const out = [];
+    let i = 0;
+    while (i < chunk.length) {
+      if (meta) {
+        const n = Math.min(metaLeft, chunk.length - i);
+        meta.push(chunk.subarray(i, i + n)); metaLeft -= n; i += n;
+        if (!metaLeft) {
+          const text = new TextDecoder().decode(meta.reduce((a, b) => cat(a, b), new Uint8Array(0)));
+          const m = /StreamTitle='(.*?)';/s.exec(text);
+          if (m && m[1].trim()) icySay(u, m[1].trim().slice(0, 300));
+          meta = null; left = metaint;
+        }
+      } else if (left) {
+        const n = Math.min(left, chunk.length - i);
+        out.push(chunk.subarray(i, i + n)); left -= n; i += n;
+      } else {
+        metaLeft = chunk[i] * 16; i++;
+        if (metaLeft) meta = []; else left = metaint;
+      }
+    }
+    return out.length === 1 ? out[0] : out.reduce((a, b) => cat(a, b), new Uint8Array(0));
+  };
+  const body = new ReadableStream({
+    start(ctl) { if (buf.length) { const b = strip(buf); if (b.length) ctl.enqueue(b); } },
+    async pull(ctl) {
+      try {
+        const { value, done } = await reader.read();
+        if (done) { ctl.close(); return; }
+        const b = strip(value); if (b.length) ctl.enqueue(b);
+      } catch { try { ctl.close(); } catch { /* closed */ } }
+    },
+    cancel() { kill(); },
+  });
+  return new Response(body, { status: status >= 200 && status < 600 ? status : 502, headers: h });
+}
+
+// ---------- any format, as it plays ----------
+// Videos Edge can't open play anyway: ffmpeg repackages or converts them while they play, into fragmented MP4
+// that the player feeds to Edge through Media Source (see liveFetch in index.html). Seeking starts ffmpeg
+// again at that point. A picture that needs converting is made at up to 1080p, with the graphics card's
+// encoder when there is one (NVIDIA, Intel, AMD), so it keeps up; "Convert" still makes a full-quality copy.
+var liveInfo = new Map();   // "open:…" or "url:…" -> what ffprobe found
+var hwEnc;                    // the graphics card's H.264 encoder, "" for none (checked once)
+async function pickEncoder() {
+  if (hwEnc !== undefined) return hwEnc;
+  hwEnc = "";
+  for (const enc of ["h264_nvenc", "h264_qsv", "h264_amf"]) {
+    try {
+      const r = await new Deno.Command(tool("ffmpeg.exe"), { args: ["-v", "error", "-nostdin", "-f", "lavfi", "-i", "testsrc2=s=640x360:d=0.5", "-pix_fmt", "yuv420p", "-frames:v", "8", "-c:v", enc, "-f", "null", "-"], stdout: "null", stderr: "null", stdin: "null" }).output();
+      if (r.success) { hwEnc = enc; break; }
+    } catch { /* not this one */ }
+  }
+  log(`live video: ${hwEnc || "libx264"}`);
+  return hwEnc;
+}
+const LIVE_COPY = { h264: "avc1.640033", vp9: "vp09.00.51.08", av1: "av01.0.13M.08" };
+async function liveVideo(req, sp) {
+  const id = String(sp.get("id") || ""), u = String(sp.get("u") || ""), t = Math.max(0, +sp.get("t") || 0);
+  let input, c, fromWeb = false;
+  if (u) {
+    if (!/^https?:\/\/\S+$/i.test(u)) return new Response("Bad address", { status: 400 });
+    input = u; fromWeb = true;
+    c = liveInfo.get("url:" + u) || await probeVideo(u, AbortSignal.timeout(25000)).catch(() => null);
+    if (c) liveInfo.set("url:" + u, c);
+  } else if (id.startsWith("open:")) { input = opened.get(id.slice(5)); c = liveInfo.get(id); }
+  else { input = videoPath(id); if (!vcache) await scanVideos(); c = vcache?.[id]; }
+  if (!input || !c || !c.vcodec) return new Response("Not found", { status: 404 });
+  const hevcOk = c.vcodec === "hevc" && extraPlays.has(bitDepth(c.pix) > 8 ? "hevc10" : "hevc");
+  // the picture is copied as it is when Edge decodes it (4:2:0 colour only: other kinds show wrong colours)
+  const copy = !sp.has("force") && (LIVE_COPY[c.vcodec] || hevcOk) && /^(yuvj?420p(10le)?|nv12|p010le|)$/.test(c.pix || "");
+  const a = ["-hide_banner", "-nostdin", "-v", "error"];
+  if (fromWeb) a.push("-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5", "-user_agent", "Loudbox/1.7");
+  // what comes out starts at 0, which is `start` in the video: exactly where asked when the picture is
+  // converted; when it's only copied, the key frame before that (and the sound starts there too, so they match)
+  const start = copy && t > 0 ? await keyframeBefore(input, t) : t;
+  if (start > 0) a.push("-ss", (copy ? start + 0.01 : start).toFixed(3));
+  a.push("-i", input, "-map", "0:V:0", "-map", "0:a:0?", "-sn", "-dn");
+  let codecs;
+  if (copy) {
+    a.push("-c:v", "copy");
+    if (c.vcodec === "hevc") a.push("-tag:v", "hvc1");
+    codecs = LIVE_COPY[c.vcodec] || (bitDepth(c.pix) > 8 ? "hvc1.2.4.L153.B0" : "hvc1.1.6.L153.B0");
+  } else {
+    const hdr = /smpte2084|arib-std-b67/.test(c.trc || "");
+    const vf = ["scale=-2:'min(ih,1080)'"];
+    if (hdr) vf.push("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv");
+    vf.push("format=yuv420p");
+    a.push("-vf", vf.join(","));
+    const enc = sp.has("sw") ? "" : await pickEncoder();
+    if (enc === "h264_nvenc") a.push("-c:v", enc, "-preset", "p4", "-rc", "vbr", "-cq", "21", "-b:v", "0");
+    else if (enc === "h264_qsv") a.push("-c:v", enc, "-preset", "faster", "-global_quality", "22");
+    else if (enc === "h264_amf") a.push("-c:v", enc, "-quality", "speed", "-rc", "cqp", "-qp_i", "20", "-qp_p", "22");
+    else a.push("-c:v", "libx264", "-preset", "veryfast", "-crf", "21");
+    a.push("-g", "60", "-profile:v", "high");
+    codecs = "avc1.640028";
+  }
+  if (c.acodec) {
+    // the sound is always made fresh: quick, and the start of a piece must already say what the sound is
+    // (copied AAC from HLS and .ts files only says so later, which Edge refuses). Surround stays surround.
+    const ch = c.auds?.[0]?.ch || 2;
+    a.push("-c:a", "aac", "-b:a", ch > 2 ? "384k" : "192k");
+    if (ch > 6) a.push("-ac", "6");
+    codecs += ",mp4a.40.2";
+  }
+  a.push("-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-frag_duration", "2000000", "-max_muxing_queue_size", "4096", "pipe:1");
+  return pipeProcess(a, { "content-type": "video/mp4", "x-codecs": codecs, "x-start": String(start), "x-copy": copy ? "1" : "0" });
+}
+async function keyframeBefore(input, t) {
+  try {
+    const o = await new Deno.Command(tool("ffprobe.exe"), {
+      args: ["-v", "error", "-select_streams", "v:0", "-skip_frame", "nokey", "-show_entries", "frame=pts_time,pkt_dts_time:format=start_time", "-of", "json", "-read_intervals", `${Math.max(0, t - 30)}%${t + 0.05}`, input],
+      stdout: "piped", stderr: "null", stdin: "null", signal: AbortSignal.timeout(15000),
+    }).output();
+    const j = JSON.parse(decode(o.stdout) || "{}"), t0 = +j.format?.start_time || 0;
+    const keys = (j.frames || []).map((f) => +(f.pts_time ?? f.pkt_dts_time) - t0).filter((x) => isFinite(x) && x <= t + 0.001);
+    return keys.length ? Math.max(0, ...keys) : t;
+  } catch { return t; }
+}
+// a radio stream Edge can't play itself (HLS, Windows Media…) as AAC
+function liveAudio(sp) {
+  const u = String(sp.get("u") || "");
+  if (!/^https?:\/\/\S+$/i.test(u)) return new Response("Bad address", { status: 400 });
+  return pipeProcess(["-hide_banner", "-nostdin", "-v", "error", "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5", "-user_agent", "Loudbox/1.7",
+    "-i", u, "-vn", "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-f", "adts", "pipe:1"], { "content-type": "audio/aac" });
+}
+// ffmpeg's output as the answer; ffmpeg stops when the player stops reading
+function pipeProcess(args, headers) {
+  let child;
+  try { child = new Deno.Command(tool("ffmpeg.exe"), { args, stdout: "piped", stderr: "piped", stdin: "null" }).spawn(); }
+  catch { return new Response("ffmpeg is missing", { status: 502 }); }
+  const kill = () => { try { child.kill(); } catch { /* done */ } };
+  (async () => { let err = ""; for await (const b of child.stderr) err = (err + decode(b)).slice(-600); const st = await child.status; if (!st.success && err.trim()) log(`live: ${err.trim()}`); })().catch(() => {});
+  const reader = child.stdout.getReader();
+  const body = new ReadableStream({
+    async pull(ctl) {
+      try { const { value, done } = await reader.read(); if (done) ctl.close(); else ctl.enqueue(value); }
+      catch { try { ctl.close(); } catch { /* closed */ } }
+    },
+    cancel() { kill(); },
+  }, { highWaterMark: 4 });
+  return new Response(body, { headers: { ...headers, "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+}
+// a song Edge can't play, converted once into vtracks\: lossless stays lossless (FLAC), the rest becomes AAC
+const LOSSLESS = /^(alac|ape|wavpack|tta|mlp|truehd|pcm_.*|shorten|tak)$/;
+async function convertSong(path, key) {
+  const info = await probeVideo(path);
+  if (!info.acodec) return { ok: false, message: "That file has no sound Loudbox can read." };
+  const lossless = LOSSLESS.test(info.acodec);
+  const bytes = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(key));
+  const name = [...new Uint8Array(bytes)].slice(0, 10).map((b) => b.toString(16).padStart(2, "0")).join("") + (lossless ? ".flac" : ".m4a");
+  const out = `${TRACK_DIR}${SEP}${name}`;
+  if (!exists(out)) {
+    Deno.mkdirSync(TRACK_DIR, { recursive: true });
+    const tmp = `${out}.part`;
+    const a = ["-v", "error", "-nostdin", "-y", "-i", path, "-map", "0:a:0", "-map_metadata", "0", "-vn"];
+    if (lossless) a.push("-c:a", "flac", "-f", "flac"); else a.push("-c:a", "aac", "-b:a", "256k", "-f", "ipod", "-movflags", "+faststart");
+    a.push(tmp);
+    const r = await new Deno.Command(tool("ffmpeg.exe"), { args: a, stdout: "null", stderr: "piped", stdin: "null" }).output();
+    if (!r.success || !exists(tmp)) { try { Deno.removeSync(tmp); } catch { /* none */ } log(`song convert: ${decode(r.stderr).slice(-300)}`); return { ok: false, message: "ffmpeg couldn’t convert that song." }; }
+    Deno.renameSync(tmp, out); pruneTracks();
+  }
+  return { ok: true, url: `/Player/vtracks/${name}`, dur: info.dur || 0, title: info.title || "" };
+}
+// a song dropped on the window (the browser doesn't say where it is, so the player sends it here)
+async function songUpload(req) {
+  const name = (new URL(req.url).searchParams.get("name") || "song").replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").slice(0, 120);
+  const len = +req.headers.get("content-length") || 0;
+  if (!req.body || len > 400_000_000) return json({ ok: false, message: "That file is too big." }, 400);
+  Deno.mkdirSync(TRACK_DIR, { recursive: true });
+  const tmp = `${TRACK_DIR}${SEP}upload-${crypto.randomUUID()}-${name}`;
+  try {
+    const f = await Deno.open(tmp, { write: true, create: true });
+    await req.body.pipeTo(f.writable);
+    return json(await convertSong(tmp, `up|${name}|${len}`));
+  } finally { try { Deno.removeSync(tmp); } catch { /* gone */ } }
 }
 
 // ---------- volume buttons ----------
@@ -438,10 +685,20 @@ async function lookup(url) {
     : { ok: true, kind: "song", title: title || "Untitled", artist: who || "" };
 }
 
-// kind "music": MP3s into Music\<folder>, then the music library is rebuilt.
+// kind "music": songs (the audio YouTube serves, kept as it is: usually Opus, else AAC) into Music\<folder>, then the music library is rebuilt.
 // kind "video": MP4s into Videos\<folder> (folder "" = the Videos folder itself), with
 // English subtitles as .vtt files when the site has them.
-function download(url, folder, sync, playlist, kind) {
+// Videos come in the sharpest version up to `height` (720 to 2160), in any picture format Edge plays.
+// yt-dlp's own "-t mp4" preset sorts by codec before resolution, so it always took the H.264 stream:
+// on YouTube that stops at 1080p, and its 1080p looks softer than the VP9 or AV1 one at the same size.
+// Now resolution comes first and the codec (`codec`, the one this PC decodes best) only breaks ties.
+const DL_HEIGHTS = new Set([720, 1080, 1440, 2160]), DL_CODECS = new Set(["av01", "vp9", "h264"]);
+function videoFormatArgs(height, codec) {
+  const h = DL_HEIGHTS.has(+height) ? +height : 1080, c = DL_CODECS.has(codec) ? codec : "h264";
+  // lang: the original audio track first; hdr:sdr: plain pictures, as HDR ones look washed out on most screens
+  return ["--merge-output-format", "mp4", "--remux-video", "mp4", "-S", `lang,res:${h},fps,hdr:sdr,vcodec:${c},acodec:aac`];
+}
+function download(url, folder, sync, playlist, kind, quality = {}) {
   const video = kind === "video";
   const dest = folder ? `${video ? VIDEOS_DIR : MUSIC_DIR}${SEP}${folder}` : (video ? VIDEOS_DIR : null);
   if (!dest) return null;
@@ -455,8 +712,8 @@ function download(url, folder, sync, playlist, kind) {
     Deno.mkdirSync(dest, { recursive: true });
     if (video) Deno.mkdirSync(`${PLAYER_DIR}${SEP}video-archives`, { recursive: true });
     const a = video
-      ? ["-t", "mp4", "--embed-metadata", "--embed-thumbnail", "--write-subs", "--sub-langs", "en.*,-live_chat", "--convert-subs", "vtt"]
-      : ["-t", "mp3", "--embed-metadata", "--parse-metadata", `%(album|${folder})s:%(meta_album)s`];
+      ? [...videoFormatArgs(quality.height, quality.codec), "--embed-metadata", "--embed-thumbnail", "--write-subs", "--sub-langs", "en.*,-live_chat", "--convert-subs", "vtt"]
+      : ["-f", "ba/b", "-x", "--embed-metadata", "--parse-metadata", `%(album|${folder})s:%(meta_album)s`];
     a.push(
       "--no-simulate", "--no-warnings", "--newline", "--progress",
       "--progress-template", "download:PCT %(progress._percent_str)s",
@@ -601,9 +858,20 @@ function videoPath(rel) {
   return `${root}${SEP}${rel.replaceAll("/", SEP)}`;
 }
 
+// Formats only some PCs play (HEVC, which TV episodes often come in, and Dolby sound): the player asks Edge
+// and passes on the ones it can play ("hevc", "hevc10", "ac3", "eac3"). Such a file then plays as it is, or
+// is only repackaged, instead of having its picture re-encoded.
+let extraPlays = new Set();
+function setExtraPlays(list) {
+  if (typeof list !== "string") return;
+  extraPlays = new Set(list.split(",").filter((x) => ["hevc", "hevc10", "ac3", "eac3"].includes(x)));
+}
+const bitDepth = (pix) => +(/p(\d\d)(?:le|be)$/.exec(pix || "")?.[1] || 8);
+
 // What it takes to make a video playable: nothing, repackaging, new sound, or a new picture.
-function needsFor(ext, vcodec, acodec) {
-  const vOk = OK_VIDEO.has(vcodec), aOk = !acodec || OK_AUDIO.has(acodec);
+function needsFor(ext, vcodec, acodec, pix) {
+  const vOk = OK_VIDEO.has(vcodec) || (vcodec === "hevc" && extraPlays.has(bitDepth(pix) > 8 ? "hevc10" : "hevc"));
+  const aOk = !acodec || OK_AUDIO.has(acodec) || extraPlays.has(acodec);
   if (PLAY_EXT.has(ext) && vOk && aOk) return null;
   if (vOk && aOk) return "remux";
   if (vOk) return "audio";
@@ -625,10 +893,11 @@ function walkVideos(dir, rel, out, subs, depth, max = 5) {
   }
 }
 
-async function probeVideo(path) {
+async function probeVideo(path, signal) {
   const out = await new Deno.Command(tool("ffprobe.exe"), {
-    args: ["-v", "error", "-show_entries",
-      "format=duration:format_tags=title:stream=index,codec_type,codec_name,width,height:stream_tags=language,title:stream_disposition=attached_pic",
+    signal,
+    args: ["-v", "error", "-show_chapters", "-show_entries",
+      "format=duration:format_tags=title:stream=index,codec_type,codec_name,width,height,pix_fmt,color_transfer,avg_frame_rate,r_frame_rate,channels:stream_tags=language,title:stream_disposition=attached_pic,default:chapter=start_time:chapter_tags=title",
       "-of", "json", path],
     stdout: "piped", stderr: "null", stdin: "null",
   }).output();
@@ -638,12 +907,22 @@ async function probeVideo(path) {
   const v = streams.find((s) => s.codec_type === "video" && !s.disposition?.attached_pic);
   const cover = streams.find((s) => s.codec_type === "video" && s.disposition?.attached_pic);
   const a = streams.find((s) => s.codec_type === "audio");
+  // frames a second, for stepping one frame at a time ("30000/1001" → 29.97)
+  const rate = (r) => { const [n, d] = String(r || "").split("/").map(Number); return n > 0 && d > 0 && n / d < 400 ? Math.round(n / d * 1000) / 1000 : 0; };
   return {
+    fps: rate(v?.avg_frame_rate) || rate(v?.r_frame_rate),
+    chap: (j.chapters || []).map((c, i) => [Math.round(+c.start_time * 1000) / 1000, String(c.tags?.title || c.tags?.TITLE || `Chapter ${i + 1}`).slice(0, 120)]).filter((c) => isFinite(c[0])),
     dur: +j.format?.duration || 0, title: j.format?.tags?.title || j.format?.tags?.TITLE || "",
     w: v?.width || 0, h: v?.height || 0, vcodec: v?.codec_name || "", acodec: a?.codec_name || "",
+    pix: v?.pix_fmt || "", trc: v?.color_transfer || "",
     cover: cover ? cover.index : null,
     subs: streams.filter((s) => s.codec_type === "subtitle" && TEXT_SUBS.has(s.codec_name))
       .map((s) => ({ index: s.index, lang: s.tags?.language || "", title: s.tags?.title || "" })),
+    // subtitles that are pictures (Blu-ray and DVD rips): they can't be shown, but the player says they're there
+    isubs: streams.filter((s) => s.codec_type === "subtitle" && !TEXT_SUBS.has(s.codec_name)).length,
+    // every sound track: films often have several languages, a commentary, or a stereo and a surround mix
+    auds: streams.filter((s) => s.codec_type === "audio")
+      .map((s) => ({ index: s.index, codec: s.codec_name || "", ch: s.channels || 0, lang: s.tags?.language || "", title: s.tags?.title || "" })),
   };
 }
 
@@ -690,6 +969,7 @@ function scanVideos() {
       const mtime = st.mtime?.getTime() || 0;
       let c = vcache[rel];
       if (!c || c.size !== st.size || c.mtime !== mtime) { c = vcache[rel] = { size: st.size, mtime, added: st.birthtime?.getTime() || mtime, fresh: true }; }
+      else if (c.vcodec && (c.pix == null || c.chap == null || c.auds == null)) c.fresh = true;   // probed before 1.7: look again for the bit depth, chapters, frame rate and tracks (the thumbnail stays)
       if (c.fresh || c.thumb == null) todo.push([rel, c]);
       items.push([rel, c]);
     }
@@ -710,7 +990,7 @@ function scanVideos() {
     const videos = [];
     for (const [rel, c] of items) {
       if (!c.vcodec && !c.acodec) continue; // not readable as a video
-      const ext = extOf(rel), needs = needsFor(ext, c.vcodec, c.acodec);
+      const ext = extOf(rel), needs = needsFor(ext, c.vcodec, c.acodec, c.pix);
       const base = rel.replace(/\.[^./]+$/, "");
       // already converted: show the MP4 only (an .mp4 that needs converting is its own original, so it stays)
       if (needs && ((ext !== "mp4" && lower.has(`${base}.mp4`.toLowerCase())) || lower.has(`${base} (converted).mp4`.toLowerCase()))) continue;
@@ -728,7 +1008,10 @@ function scanVideos() {
       videos.push({
         id: rel, url: VIDEO_URL + encodeRel(rel), folder: outside ? labels[outside] + folder.slice(outside.length) : folder, outside: !!outside, file, title: c.title || stem,
         dur: c.dur, w: c.w, h: c.h, size: c.size, added: Math.floor((c.added || c.mtime) / 1000),
-        needs, thumb: c.thumb ? `/Player/vthumbs/${c.thumb}` : null, subs: sidecars,
+        needs, thumb: c.thumb ? `/Player/vthumbs/${c.thumb}` : null, subs: sidecars, chap: c.chap || [], fps: c.fps || 0,
+        // the tracks inside the file (the player asks for one with /api/vsub or /api/vaudio, by its number here)
+        esubs: (c.subs || []).map((s, i) => ({ lang: s.lang, label: trackLabel(s.lang, s.title, `Subtitles ${i + 1}`) })), isubs: c.isubs || 0,
+        auds: (c.auds || []).length > 1 ? c.auds.map((a, i) => ({ lang: a.lang, label: trackLabel(a.lang, a.title, `Sound ${i + 1}`), ch: a.ch })) : [],
       });
     }
     return { videos };
@@ -736,17 +1019,74 @@ function scanVideos() {
   return scanning;
 }
 
+// "English", "English (Commentary)", "Japanese (SDH)"
+function trackLabel(lang, title, none) {
+  const l = lang && lang !== "und" ? subLabel(lang) : "";
+  const t = String(title || "").trim();
+  return l && t && t.toLowerCase() !== l.toLowerCase() ? `${l} (${t})` : l || t || none;
+}
+
+// A track out of a video, made once and kept in vtracks\ (cleared down to the newest 2 GB).
+const TRACK_DIR = `${PLAYER_DIR}${SEP}vtracks`;
+const trackJobs = new Map();
+function pruneTracks() {
+  try {
+    const all = [...Deno.readDirSync(TRACK_DIR)].filter((e) => e.isFile).map((e) => { const p = `${TRACK_DIR}${SEP}${e.name}`, st = Deno.statSync(p); return { p, size: st.size, t: st.mtime?.getTime() || 0 }; })
+      .sort((a, b) => b.t - a.t);
+    let sum = 0;
+    for (const f of all) { sum += f.size; if (sum > 2e9) { try { Deno.removeSync(f.p); } catch { /* in use */ } } }
+  } catch { /* no folder yet */ }
+}
+// the ways an audio track can play in Edge as it is; anything else (Dolby, DTS, PCM…) becomes AAC
+const AUDIO_AS = { aac: ["m4a", "ipod"], mp3: ["mp3", "mp3"], opus: ["webm", "webm"], vorbis: ["webm", "webm"], flac: ["flac", "flac"] };
+async function extractTrack(id, kind, n) {
+  const full = videoPath(id), c = vcache?.[id];
+  if (!full || !c || !exists(full)) return { ok: false, message: "That video isn’t in your Videos folder any more." };
+  const list = kind === "sub" ? c.subs : c.auds, tr = list && list[n];
+  if (!tr) return { ok: false, message: "That track isn’t in the file." };
+  const as = kind === "sub" ? ["vtt", "webvtt"] : AUDIO_AS[tr.codec] || ["m4a", "ipod"];
+  const name = `${(await thumbName(id, c)).replace(/\.jpg$/, "")}-${kind}${n}.${as[0]}`, out = `${TRACK_DIR}${SEP}${name}`;
+  const url = `/Player/vtracks/${name}`;
+  if (exists(out)) { try { const now = new Date(); Deno.utimeSync(out, now, now); } catch { /* fine */ } return { ok: true, url, file: out }; }
+  if (!trackJobs.has(name)) {
+    trackJobs.set(name, (async () => {
+      Deno.mkdirSync(TRACK_DIR, { recursive: true });
+      const tmp = `${out}.part`;
+      const a = ["-v", "error", "-nostdin", "-y", "-i", full, "-map", `0:${tr.index}`, "-vn"];
+      if (kind === "sub") a.push("-f", "webvtt");
+      else if (AUDIO_AS[tr.codec]) a.push("-c:a", "copy", "-f", as[1]);
+      else a.push("-c:a", "aac", "-b:a", tr.ch > 2 ? "320k" : "192k", "-f", "ipod");   // surround stays surround; the player mixes it down
+      if (as[1] === "ipod") a.push("-movflags", "+faststart");
+      a.push(tmp);
+      const r = await new Deno.Command(tool("ffmpeg.exe"), { args: a, stdout: "null", stderr: "piped", stdin: "null" }).output();
+      if (!r.success || !exists(tmp)) { try { Deno.removeSync(tmp); } catch { /* none */ } log(`track ${kind}${n} of ${id}: ${decode(r.stderr).slice(-400)}`); return false; }
+      Deno.renameSync(tmp, out); pruneTracks(); return true;
+    })().finally(() => trackJobs.delete(name)));
+  }
+  return (await trackJobs.get(name)) ? { ok: true, url, file: out } : { ok: false, message: "ffmpeg couldn’t take that track out of the file." };
+}
+
 function srtToVtt(text) {
   return "WEBVTT\n\n" + text.replace(/^\uFEFF/, "").replace(/\r/g, "").replace(/(\d\d:\d\d:\d\d),(\d\d\d)/g, "$1.$2");
 }
 
+// The sound tracks a converted copy keeps: all of them (languages, commentary), so they can still be picked.
+// When the sound is copied as it is, only the tracks an MP4 can hold and Edge can play come along.
+function convAudioMaps(c, needs) {
+  const auds = c.auds || [];
+  if (!auds.length) return ["-map", "0:a:0?"];
+  const copying = needs === "remux" || (needs !== "audio" && (!c.acodec || OK_AUDIO.has(c.acodec) || extraPlays.has(c.acodec)));
+  const keep = copying ? auds.filter((t, i) => i === 0 || OK_AUDIO.has(t.codec) || extraPlays.has(t.codec)) : auds;
+  return keep.flatMap((t) => ["-map", `0:${t.index}`]);
+}
 // Makes an MP4 copy next to a video Edge can't play. The original is never changed.
 function convert(rel) {
   const full = videoPath(rel);
   const c = vcache?.[rel];
   if (!full || !c || !exists(full)) return null;
-  const needs = needsFor(extOf(rel), c.vcodec, c.acodec);
+  const needs = needsFor(extOf(rel), c.vcodec, c.acodec, c.pix);
   if (!needs) return null;
+  const audioOk = !c.acodec || OK_AUDIO.has(c.acodec) || extraPlays.has(c.acodec);
   const outside = rel[0] === "@";   // from another folder: the copy goes to Videos\Converted (see extraFolders)
   const stemPath = outside ? `${VIDEOS_DIR}${SEP}${CONVERTED}${SEP}${baseName(full).replace(/\.[^.]+$/, "")}` : full.replace(/\.[^.\\/]+$/, "");
   const out = exists(`${stemPath}.mp4`) ? `${stemPath} (converted).mp4` : `${stemPath}.mp4`;
@@ -755,10 +1095,22 @@ function convert(rel) {
   return startJob("convert", `Converting ${name}`, async () => {
     job.step = "Converting"; job.current = c.title || name; job.percent = 0;
     if (outside) Deno.mkdirSync(`${VIDEOS_DIR}${SEP}${CONVERTED}`, { recursive: true });
-    const a = ["-hide_banner", "-nostdin", "-y", "-i", full, "-map", "0:V:0", "-map", "0:a:0?"];
+    const a = ["-hide_banner", "-nostdin", "-y", "-i", full, "-map", "0:V:0", ...convAudioMaps(c, needs)];
     if (needs === "remux") a.push("-c", "copy");
     else if (needs === "audio") a.push("-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ac", "2");
-    else a.push("-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ac", "2");
+    else {
+      // A new picture, at the video's own size. It used to be x264 "veryfast" at CRF 21, which smears fine
+      // detail like hair, grain and text, and 10-bit HEVC (most TV episodes) was cut to 8 bits with no
+      // dithering, which bands skies and dark scenes. Now: "slow" at CRF 18, close to the original by eye;
+      // 10 bits come down with error-diffusion dithering, and HDR is tone-mapped so it isn't washed out.
+      const hdr = /smpte2084|arib-std-b67/.test(c.trc || "");
+      const vf = hdr ? "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv:d=error_diffusion,format=yuv420p"
+        : bitDepth(c.pix) > 8 ? "zscale=d=error_diffusion,format=yuv420p" : "format=yuv420p";
+      a.push("-vf", vf, "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-profile:v", "high");
+      if (hdr) a.push("-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709");
+      if (audioOk) a.push("-c:a", "copy"); else a.push("-c:a", "aac", "-b:a", "192k", "-ac", "2");
+    }
+    if (c.vcodec === "hevc" && needs !== "transcode") a.push("-tag:v", "hvc1");   // the HEVC label Edge and Apple expect in MP4
     a.push("-movflags", "+faststart", "-progress", "pipe:1", "-nostats", tmp);
     const code = await run(tool("ffmpeg.exe"), a, (line) => {
       const m = /^out_time_(?:us|ms)=(\d+)/.exec(line);
@@ -822,6 +1174,7 @@ async function api(req, path) {
   const origin = req.headers.get("origin");
   if (origin && origin !== ORIGIN) return json({ error: "forbidden" }, 403);
   lastPing = Date.now();
+  if (path === "/api/aconvup") return await songUpload(req);   // its body is the file, not JSON
   const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
 
   if (path === "/api/ping") return json({ ok: true, windows: aliveConns, job: jobView() });
@@ -876,7 +1229,7 @@ async function api(req, path) {
     } catch { /* no such folder yet */ }
     return json({ folders: folders.sort((a, b) => a.localeCompare(b)) });
   }
-  if (path === "/api/videos") return json({ ok: true, ...(await scanVideos()) });
+  if (path === "/api/videos") { setExtraPlays(new URL(req.url).searchParams.get("plays")); return json({ ok: true, ...(await scanVideos()) }); }
   if (path === "/api/video-folders" && req.method !== "POST") return json(extraFolderList());
   if (path === "/api/video-folders") {
     if (body.remove) {
@@ -903,6 +1256,38 @@ async function api(req, path) {
   if (req.method !== "POST") return json({ error: "not found" }, 404);
 
   if (path === "/api/open") return json(await openFile(body.path));
+  if (path === "/api/net") return json({ ok: true, token: NET_TOKEN });
+  if (path === "/api/aconv") {
+    const id = String(body.id || ""), p = id.startsWith("open:") ? opened.get(id.slice(5)) : null;
+    if (!p) return json({ ok: false, message: "That file isn’t open any more." });
+    let st; try { st = Deno.statSync(p); } catch { return json({ ok: false, message: "That file isn’t there any more." }); }
+    return json(await convertSong(p, `${p}|${st.size}|${st.mtime?.getTime()}`));
+  }
+  if (path === "/api/liveprobe") {
+    // a web address: is it a video (played live) or only sound (played as a radio stream)?
+    const u = String(body.u || "");
+    if (!/^https?:\/\/\S+$/i.test(u)) return json({ ok: false, message: "That isn’t a web address." });
+    const c = await probeVideo(u, AbortSignal.timeout(25000)).catch(() => null);
+    if (!c || (!c.vcodec && !c.acodec)) return json({ ok: false, message: "ffmpeg couldn’t read that address." });
+    liveInfo.set("url:" + u, c);
+    return json({ ok: true, video: !!c.vcodec, dur: c.dur || 0, title: c.title || "" });
+  }
+  if (path === "/api/openpaths") {
+    // a playlist file's songs that aren't in the library: each one that exists can be played from /_open/
+    const out = [];
+    for (const p of (Array.isArray(body.paths) ? body.paths : []).slice(0, 2000)) { const o = await registerOpen(p); out.push(o.ok ? o : null); }
+    return json({ ok: true, files: out });
+  }
+  if (path === "/api/saveplaylist") {
+    // a playlist as an .m3u8 file in Music\Playlists, with paths other players (VLC, foobar2000, phones) can follow
+    const name = String(body.name || "Playlist").replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "Playlist";
+    const text = String(body.text || "");
+    if (!text.startsWith("#EXTM3U") || text.length > 5_000_000) return json({ ok: false, message: "That playlist couldn’t be saved." }, 400);
+    const dir = `${MUSIC_DIR}${SEP}Playlists`;
+    Deno.mkdirSync(dir, { recursive: true });
+    Deno.writeTextFileSync(`${dir}${SEP}${name}.m3u8`, "\uFEFF" + text.replace(/\r?\n/g, "\r\n"));
+    return json({ ok: true, path: `${dir}${SEP}${name}.m3u8`, name: `${name}.m3u8` });
+  }
   if (path === "/api/assets") {
     // a background picture or a font for Customize, kept in Player\pictures or Player\fonts
     const kind = body.kind === "font" ? "fonts" : body.kind === "anim" ? "anims" : "pictures";
@@ -920,6 +1305,25 @@ async function api(req, path) {
     const name = `${hash}.${ext}`;
     if (!exists(`${dir}${SEP}${name}`)) Deno.writeFileSync(`${dir}${SEP}${name}`, bytes);
     return json({ ok: true, url: `${kind}/${name}` });
+  }
+  if (path === "/api/vtrack") {
+    // one of the tracks inside a video: {id, kind: "sub" | "audio", n} → a subtitle track's text, or an audio track's address
+    const kind = body.kind === "sub" ? "sub" : "audio", r = await extractTrack(String(body.id || ""), kind, body.n | 0);
+    if (!r.ok || kind !== "sub") return json(r.ok ? { ok: true, url: r.url } : r);
+    return json({ ok: true, text: decode(await Deno.readFile(r.file)) });
+  }
+  if (path === "/api/snapshot") {
+    // a frame of a video, saved as a PNG picture in Videos\Snapshots ("<video> 1-02-03.png")
+    let bytes;
+    try { bytes = Uint8Array.from(atob(String(body.data || "")), (c) => c.charCodeAt(0)); } catch { return json({ ok: false, message: "That picture couldn’t be read." }, 400); }
+    if (bytes.length < 8 || bytes[0] !== 0x89 || bytes[1] !== 0x50 || bytes.length > 60_000_000) return json({ ok: false, message: "That picture couldn’t be saved." }, 400);
+    const stem = String(body.name || "Video").replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 90) || "Video";
+    const dir = `${VIDEOS_DIR}${SEP}Snapshots`;
+    Deno.mkdirSync(dir, { recursive: true });
+    let name = `${stem}.png`;
+    for (let i = 2; exists(`${dir}${SEP}${name}`); i++) name = `${stem} (${i}).png`;
+    Deno.writeFileSync(`${dir}${SEP}${name}`, bytes);
+    return json({ ok: true, name, folder: dir });
   }
   if (path === "/api/lyrics") {
     // keeps (or, with no data, forgets) what the online lookup found for one song
@@ -948,6 +1352,7 @@ async function api(req, path) {
     if (job && job.state === "running") return json({ ok: false, message: "Something else is running. Wait for it to finish, or stop it." }, 409);
     if (path === "/api/update") { update(); return json({ ok: true, job: jobView() }); }
     if (path === "/api/convert") {
+      setExtraPlays(body.plays);
       if (!vcache) await scanVideos();
       if (!convert(String(body.id || ""))) return json({ ok: false, message: "That video plays already, or it isn't in your Videos folder anymore." });
       return json({ ok: true, job: jobView() });
@@ -958,7 +1363,7 @@ async function api(req, path) {
     const folder = kind === "video" && body.folder === "" ? "" : cleanFolderName(body.folder);
     if (folder == null) return json({ ok: false, message: "Pick a folder name, without characters like / or :" }, 400);
     const playlist = typeof body.playlist === "boolean" ? body.playlist : isPlaylistUrl(url);
-    if (!download(url, folder, !!body.sync, playlist, kind)) return json({ ok: false, message: "Pick a folder to save to." }, 400);
+    if (!download(url, folder, !!body.sync, playlist, kind, { height: body.height, codec: body.codec })) return json({ ok: false, message: "Pick a folder to save to." }, 400);
     return json({ ok: true, job: jobView() });
   }
   if (path === "/api/job/cancel") {
@@ -988,6 +1393,16 @@ async function handler(req) {
   if (path.startsWith("/api/")) return await api(req, path);
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
   if (path === "/" || path === "/Player") return Response.redirect(`${ORIGIN}/Player/`, 302);
+  if (path.startsWith("/_live/")) {
+    if (path.slice(7) !== NET_TOKEN) return new Response("Not found", { status: 404 });
+    const sp = new URL(req.url).searchParams;
+    return sp.has("audio") ? liveAudio(sp) : await liveVideo(req, sp);
+  }
+  if (path.startsWith("/_net/")) {
+    if (path.slice(6) !== NET_TOKEN) return new Response("Not found", { status: 404 });
+    const sp = new URL(req.url).searchParams;
+    return await netProxy(req, String(sp.get("u") || ""), sp);
+  }
   if (path.startsWith("/_open/")) {
     const file = opened.get(path.split("/")[2]);
     return file ? await serveFile(req, file, false) : new Response("Not found", { status: 404 });
