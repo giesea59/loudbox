@@ -685,7 +685,7 @@ async function lookup(url) {
     : { ok: true, kind: "song", title: title || "Untitled", artist: who || "" };
 }
 
-// kind "music": MP3s into Music\<folder>, then the music library is rebuilt.
+// kind "music": songs (the audio YouTube serves, kept as it is: usually Opus, else AAC) into Music\<folder>, then the music library is rebuilt.
 // kind "video": MP4s into Videos\<folder> (folder "" = the Videos folder itself), with
 // English subtitles as .vtt files when the site has them.
 // Videos come in the sharpest version up to `height` (720 to 2160), in any picture format Edge plays.
@@ -713,7 +713,7 @@ function download(url, folder, sync, playlist, kind, quality = {}) {
     if (video) Deno.mkdirSync(`${PLAYER_DIR}${SEP}video-archives`, { recursive: true });
     const a = video
       ? [...videoFormatArgs(quality.height, quality.codec), "--embed-metadata", "--embed-thumbnail", "--write-subs", "--sub-langs", "en.*,-live_chat", "--convert-subs", "vtt"]
-      : ["-t", "mp3", "--embed-metadata", "--parse-metadata", `%(album|${folder})s:%(meta_album)s`];
+      : ["-f", "ba/b", "-x", "--embed-metadata", "--parse-metadata", `%(album|${folder})s:%(meta_album)s`];
     a.push(
       "--no-simulate", "--no-warnings", "--newline", "--progress",
       "--progress-template", "download:PCT %(progress._percent_str)s",
