@@ -16,7 +16,8 @@ ADDING MUSIC
   Each folder shows up as a playlist.
 
 UPDATING
-Run "Install Loudbox.bat" from a newer zip. Your songs, likes and settings stay.
+Loudbox tells you when there is a newer version and can update itself (Customize > More).
+Running "Install Loudbox.bat" from a newer zip works too. Your songs, likes and settings stay.
 
 REMOVING
 Delete the Music\Player folder and the two "Loudbox" shortcuts. Your songs aren't touched.

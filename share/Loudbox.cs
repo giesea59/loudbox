@@ -81,6 +81,12 @@ static class Program {
   public static readonly int Port = ParsePort(Environment.GetEnvironmentVariable("MUSIC_PLAYER_PORT"));
   static int ParsePort(string s) { int p; return int.TryParse(s, out p) && p > 1024 && p < 65536 ? p : 43117; }
   public static readonly string Origin = "http://127.0.0.1:" + Port;
+  // where the window's size and the browser engine's data are kept
+  public static readonly string DataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Port == 43117 ? "Loudbox" : "Loudbox-" + Port);
+  // the same for both windows: they share one browser, which is how the desktop scene hears from the player
+  public static Task<CoreWebView2Environment> Browser() {
+    return CoreWebView2Environment.CreateAsync(null, Path.Combine(DataDir, "WebView2"), new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required --enable-features=HardwareMediaKeyHandling"));
+  }
   public static string PlayerDir;
 
   [DllImport("shell32.dll")] static extern int SetCurrentProcessExplicitAppUserModelID([MarshalAs(UnmanagedType.LPWStr)] string id);
@@ -100,8 +106,16 @@ static class Program {
     PlayerDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
     foreach (var a in args) if (File.Exists(a)) { OpenPath = Path.GetFullPath(a); break; }
 
+    // the scene behind the desktop's icons is a process of its own (see Wallpaper)
+    int parent;
+    if (args.Length == 2 && args[0] == "--wallpaper" && int.TryParse(args[1], out parent)) {
+      Application.EnableVisualStyles();
+      Environment.ExitCode = Wallpaper.Run(parent);
+      return;
+    }
+
     bool first;
-    using (var mutex = new Mutex(true, "Local\\" + AppId, out first)) {
+    using (var mutex = new Mutex(true, "Local\\" + AppId + (Port == 43117 ? "" : "." + Port), out first)) {
       if (!first) {
         // the open window plays it: wait for its helper (it may still be starting), then pass the file on
         if (OpenPath != null) {
@@ -182,7 +196,8 @@ static class Program {
 class MainForm : Form {
   readonly WebView2 web = new WebView2();
   readonly Label status = new Label();
-  readonly string dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Loudbox");
+  readonly string dataDir = Program.DataDir;
+  Process wall;   // the scene on the desktop, while it's on
   bool fullScreen;
   FormWindowState stateBeforeFull;
   Rectangle boundsBeforeFull;
@@ -208,7 +223,7 @@ class MainForm : Form {
     Controls.Add(web);
 
     Load += async (s, e) => await Start();
-    FormClosing += (s, e) => SaveBounds();
+    FormClosing += (s, e) => { SaveBounds(); StopWallpaper(); };
   }
 
   async Task Start() {
@@ -221,9 +236,7 @@ class MainForm : Form {
           await Task.Delay(250);
         }
       }
-      var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required --enable-features=HardwareMediaKeyHandling");
-      var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(dataDir, "WebView2"), options);
-      await web.EnsureCoreWebView2Async(env);
+      await web.EnsureCoreWebView2Async(await Program.Browser());
       var core = web.CoreWebView2;
       core.Settings.AreDevToolsEnabled = false;
       core.Settings.IsStatusBarEnabled = false;
@@ -250,6 +263,15 @@ class MainForm : Form {
           } catch (Exception) { /* not a message for us */ }
         };
       } catch (Exception) { /* no media controls on this Windows; the player still works */ }
+      // what this program can do for the page, and what the page asks of it
+      await core.AddScriptToExecuteOnDocumentCreatedAsync("window.loudboxHost={wallpaper:true}");
+      core.WebMessageReceived += (s, e) => {
+        try {
+          var m = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(e.TryGetWebMessageAsString());
+          object type, on; if (!m.TryGetValue("type", out type) || (string)type != "wallpaper" || !m.TryGetValue("on", out on)) return;
+          StopWallpaper(); if (on is bool && (bool)on) StartWallpaper();
+        } catch (Exception) { /* not a message for us */ }
+      };
       // the helper keeps it until the page connects, then sends it there
       if (Program.OpenPath != null) {
         var err = await Task.Run(() => Program.SendOpen(Program.OpenPath));
@@ -263,6 +285,25 @@ class MainForm : Form {
     } catch (Exception ex) {
       status.Text = "Loudbox couldn't start.\n" + ex.Message;
     }
+  }
+
+  void StartWallpaper() {
+    try {
+      var p = Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, "--wallpaper " + Process.GetCurrentProcess().Id) { UseShellExecute = false });
+      wall = p; p.EnableRaisingEvents = true;
+      p.Exited += (s, e) => { try { BeginInvoke((Action)(() => {
+        if (wall != p) return;   // it was switched off
+        wall = null; TellWallpaperOff(p.ExitCode == 2 ? "Loudbox can’t reach behind the icons on this version of Windows." : "The scene on the desktop stopped.");
+      })); } catch (Exception) { } };
+    } catch (Exception) { TellWallpaperOff("The scene on the desktop couldn’t start."); }
+  }
+  void TellWallpaperOff(string message) {
+    if (web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsJson(new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "type", "wallpaper" }, { "on", false }, { "message", message } }));
+  }
+  void StopWallpaper() {
+    var p = wall; wall = null; if (p == null) return;
+    try { using (var stop = EventWaitHandle.OpenExisting(Wallpaper.StopName(Process.GetCurrentProcess().Id))) stop.Set(); } catch (Exception) { }
+    try { if (!p.WaitForExit(2500)) p.Kill(); } catch (Exception) { }
   }
 
   static void OpenOutside(string uri) {
@@ -306,4 +347,123 @@ class MainForm : Form {
       File.WriteAllText(BoundsFile, r.X + "," + r.Y + "," + r.Width + "," + r.Height + (max ? ",max" : ""));
     } catch (Exception) { }
   }
+}
+
+// The scene as the desktop background: the player's page once more, with "?wall" (no controls, no sound, saves nothing), in a window
+// placed between the desktop's picture and its icons. It runs as its own process because such a window shares its input with
+// Explorer: should it ever hang, only it does. It ends with the player, or when the player says so.
+class Wallpaper : Form {
+  readonly WebView2 web = new WebView2();
+  readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
+  bool asleep, locked, ready; int lost; Rectangle placed; IntPtr under;
+
+  public static string StopName(int parent) { return "Local\\Loudbox.Wallpaper." + parent; }
+  public static int Run(int parent) {
+    var form = new Wallpaper();
+    using (var stop = new EventWaitHandle(false, EventResetMode.ManualReset, StopName(parent))) {
+      var h = form.Handle;   // makes the window, unseen; its messages reach this thread from now on
+      if (!form.Place()) { form.Dispose(); return 2; }
+      var watch = new Thread(() => {
+        try { using (var p = Process.GetProcessById(parent)) while (!stop.WaitOne(400) && !p.HasExited) { } } catch (Exception) { /* the player is gone */ }
+        try { form.BeginInvoke((Action)form.Close); } catch (Exception) { }
+      });
+      watch.IsBackground = true; watch.Start();
+      form.FormClosed += (s, e) => Application.ExitThread();
+      form.Begin(); Application.Run();
+    }
+    return Environment.ExitCode;
+  }
+
+  Wallpaper() {
+    FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; BackColor = Color.Black; Text = "Loudbox scene";
+    web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = Color.Black; Controls.Add(web);
+    timer.Interval = 700; timer.Tick += (s, e) => Check();
+    Microsoft.Win32.SystemEvents.SessionSwitch += (s, e) => { if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock) locked = true; else if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock) locked = false; };
+  }
+  protected override bool ShowWithoutActivation { get { return true; } }
+  protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x80; return p; } }   // never takes the focus, never in Alt+Tab
+
+  async void Begin() {
+    try {
+      await web.EnsureCoreWebView2Async(await Program.Browser());
+      var core = web.CoreWebView2; core.IsMuted = true; core.Settings.AreDevToolsEnabled = false; core.Settings.AreDefaultContextMenusEnabled = false;
+      core.NavigationCompleted += (s, e) => { if (!e.IsSuccess) { Environment.ExitCode = 3; Close(); return; } ready = true; asleep = false; Show(); Place(); Check(); };
+      core.ProcessFailed += (s, e) => { Environment.ExitCode = 3; Close(); };
+      web.Source = new Uri(Program.Origin + "/Player/?wall"); timer.Start();
+    } catch (Exception) { Environment.ExitCode = 3; Close(); }
+  }
+
+  // Puts the window behind the icons. Up to Windows 11 23H2 a hidden "WorkerW" window exists for that, behind the one with the icons.
+  // Since 24H2 the icons are a transparent layer over the picture in one window ("Progman"), and ours goes in between as a layer too.
+  bool Place() {
+    var progman = FindWindowW("Progman", null); if (progman == IntPtr.Zero) return false;
+    IntPtr none; SendMessageTimeoutW(progman, 0x052C, new IntPtr(0xD), new IntPtr(1), 0, 1000, out none);
+    bool layers = (Long(progman, -20) & 0x00200000) != 0; IntPtr icons = FindWindowExW(progman, IntPtr.Zero, "SHELLDLL_DefView", null), into = IntPtr.Zero;
+    if (layers) { if (icons == IntPtr.Zero) return false; into = progman; }
+    else {
+      EnumWindows((h, l) => { if (FindWindowExW(h, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) into = FindWindowExW(IntPtr.Zero, h, "WorkerW", null); return true; }, IntPtr.Zero);
+      if (into == IntPtr.Zero) into = FindWindowExW(progman, IntPtr.Zero, "WorkerW", null);
+      if (into == IntPtr.Zero) return false;
+    }
+    SetWindowLongPtrW(Handle, -16, new IntPtr((Long(Handle, -16) & ~0x80CF0000L) | 0x40000000L));   // a child now, without a frame
+    if (layers) { SetWindowLongPtrW(Handle, -20, new IntPtr(Long(Handle, -20) | 0x80000)); SetLayeredWindowAttributes(Handle, 0, 255, 2); }
+    if (GetParent(Handle) != into) SetParent(Handle, into);
+    if (GetParent(Handle) != into) return false;
+    var b = Screen.PrimaryScreen.Bounds; var at = new POINT { x = b.Left, y = b.Top }; MapWindowPoints(IntPtr.Zero, into, ref at, 1);
+    SetWindowPos(Handle, layers ? icons : IntPtr.Zero, at.x, at.y, b.Width, b.Height, (uint)(0x10 | (ready ? 0x40 : 0)));
+    if (layers) { var picture = FindWindowExW(progman, IntPtr.Zero, "WorkerW", null); if (picture != IntPtr.Zero) SetWindowPos(picture, new IntPtr(1), 0, 0, 0, 0, 0x13); }
+    placed = b; under = into; return true;
+  }
+
+  void Check() {
+    if (!ready) return;
+    // another screen size, or Explorer started again and took its windows with it: find the place once more
+    if (!IsWindow(under) || Screen.PrimaryScreen.Bounds != placed) { if (!Place() && ++lost > 20) { Environment.ExitCode = 2; Close(); } return; }
+    lost = 0; bool rest = locked || Covered(); if (rest == asleep) return;
+    asleep = rest; web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"sleep\",\"on\":" + (rest ? "true" : "false") + "}");
+  }
+
+  // does one window cover the whole desktop? Then nobody sees the scene and it rests
+  static bool Covered() {
+    bool covered = false; var wa = Screen.PrimaryScreen.WorkingArea;
+    EnumWindows((h, l) => {
+      if (!IsWindowVisible(h) || IsIconic(h)) return true;
+      int cloaked; if (DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) return true;
+      long ex = Long(h, -20); if ((ex & 0x20) != 0 || (ex & 0x80000) != 0) return true;   // see-through overlays
+      var name = new System.Text.StringBuilder(64); GetClassNameW(h, name, 64); var n = name.ToString(); if (n == "Progman" || n == "WorkerW" || n == "Shell_TrayWnd") return true;
+      RECT r; if (DwmGetWindowAttribute(h, 9, out r, 16) != 0 && !GetWindowRect(h, out r)) return true;
+      if (r.l <= wa.Left + 3 && r.t <= wa.Top + 3 && r.r >= wa.Right - 3 && r.b >= wa.Bottom - 3) { covered = true; return false; }
+      return true;
+    }, IntPtr.Zero);
+    return covered;
+  }
+
+  protected override void OnFormClosed(FormClosedEventArgs e) {
+    timer.Stop(); base.OnFormClosed(e);
+    SystemParametersInfoW(0x14, 0, null, 0);   // Windows draws its own picture again
+  }
+
+  struct POINT { public int x, y; }
+  [StructLayout(LayoutKind.Sequential)] struct RECT { public int l, t, r, b; }
+  delegate bool EnumProc(IntPtr h, IntPtr l);
+  static long Long(IntPtr h, int i) { return GetWindowLongPtrW(h, i).ToInt64(); }
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowW(string cls, string name);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowExW(IntPtr parent, IntPtr after, string cls, string name);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeoutW(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr result);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, System.Text.StringBuilder b, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SystemParametersInfoW(uint action, uint p, string v, uint f);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc p, IntPtr l);
+  [DllImport("user32.dll")] static extern IntPtr GetWindowLongPtrW(IntPtr h, int i);
+  [DllImport("user32.dll")] static extern IntPtr SetWindowLongPtrW(IntPtr h, int i, IntPtr v);
+  [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
+  [DllImport("user32.dll")] static extern IntPtr SetParent(IntPtr h, IntPtr parent);
+  [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr h);
+  [DllImport("user32.dll")] static extern int MapWindowPoints(IntPtr from, IntPtr to, ref POINT p, uint n);
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
+  [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int size);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT v, int size);
 }

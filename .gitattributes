@@ -1,0 +1,2 @@
+# A Mac or Linux can't run a script with Windows line endings
+*.sh text eol=lf

@@ -15,7 +15,10 @@ $dlls = 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll'
 foreach ($d in $dlls) {
   $from = Join-Path $Source $d
   if (-not (Test-Path $from)) { throw "$d is missing from $Source." }
-  if ((Resolve-Path $Source).Path -ne (Resolve-Path $Out).Path) { Copy-Item -LiteralPath $from -Destination $Out -Force }
+  # the same file is left alone: an open Loudbox holds on to it
+  $to = Join-Path $Out $d
+  if ((Test-Path $to) -and (Get-FileHash $from).Hash -eq (Get-FileHash $to).Hash) { continue }
+  Copy-Item -LiteralPath $from -Destination $Out -Force
 }
 $icon = Join-Path $Source 'loudbox.ico'
 if (-not (Test-Path $icon)) { $icon = Join-Path $Out 'loudbox.ico' }

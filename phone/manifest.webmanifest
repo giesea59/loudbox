@@ -1,0 +1,13 @@
+{
+  "name": "Loudbox",
+  "short_name": "Loudbox",
+  "description": "Your music, played from your PC",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1C1833",
+  "theme_color": "#1C1833",
+  "icons": [{ "src": "/icon.png", "sizes": "256x256", "type": "image/png", "purpose": "any" }]
+}
