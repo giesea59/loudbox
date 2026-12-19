@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Loudbox</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="kit.css">
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.7-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 5.8v12.4a.7.7 0 0 0 1.1.6L16 12.6a.7.7 0 0 0 0-1.2L7.1 5.2a.7.7 0 0 0-1.1.6z"/><rect x="16.6" y="5" width="2.4" height="14" rx="1"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 5.8v12.4a.7.7 0 0 1-1.1.6L8 12.6a.7.7 0 0 1 0-1.2l8.9-6.2a.7.7 0 0 1 1.1.6z"/><rect x="5" y="5" width="2.4" height="14" rx="1"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path class="ln" d="M3.5 7h3.2c1.6 0 2.8.8 3.7 2.2l3.2 5.6c.9 1.4 2.1 2.2 3.7 2.2h2.9M3.5 17h3.2c1.6 0 2.8-.8 3.7-2.2M13.6 9.2c.9-1.4 2.1-2.2 3.7-2.2h2.9M17.8 4.5 20.5 7l-2.7 2.5M17.8 14.5l2.7 2.5-2.7 2.5"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path class="ln" d="M4.5 12v-2a3 3 0 0 1 3-3h11M16 4.5 18.7 7 16 9.5M19.5 12v2a3 3 0 0 1-3 3h-11M8 14.5 5.3 17 8 19.5"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path class="ln" d="M12 19.5s-7.5-4.6-7.5-9.7A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 7.5 2.4c0 5.1-7.5 9.7-7.5 9.7z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path class="ln" d="M14.5 5.5 8 12l6.5 6.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path class="ln" d="M5.5 9.5 12 16l6.5-6.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path class="ln" d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-boom" viewBox="0 0 24 24"><path d="M12 2.8l1.9 4.6 4.3-2.5-1.3 4.8 4.9.5-4 2.9 3 3.9-4.9-.6.2 4.9-3.5-3.5-2.9 4-1.2-4.8-4.6 1.8 2-4.5-4.7-1.6 4.5-2-2.4-4.3 4.7 1.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path class="ln" d="M5 7h14M5 12h14M5 17h9"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path class="ln" d="M6 4.5v6M6 14.5v5M12 4.5v9M12 17.5v2M18 4.5v3M18 11.5v8"/><circle class="ln" cx="6" cy="12.5" r="2"/><circle class="ln" cx="12" cy="15.5" r="2"/><circle class="ln" cx="18" cy="9.5" r="2"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><rect class="ln" x="4" y="4.5" width="16" height="15" rx="3"/><path class="ln" d="m4.5 16 4.6-4.6 3.6 3.6 2.6-2.6 4.2 4.2"/><circle cx="15.2" cy="8.8" r="1.5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path class="ln" d="M9 17.2V6.4l10-2v10.8"/><circle class="ln" cx="6.6" cy="17.2" r="2.4"/><circle class="ln" cx="16.6" cy="15.2" r="2.4"/></symbol>
+  <symbol id="i-pc" viewBox="0 0 24 24"><rect class="ln" x="3.5" y="5" width="17" height="11" rx="2"/><path class="ln" d="M9 19.5h6M12 16v3.5"/></symbol>
+</svg>
+
+<div id="stage"><div id="poster"></div><img id="back2" alt=""></div>
+
+<main id="home">
+  <header id="top">
+    <div class="line"><button id="back" class="ib" aria-label="Back" hidden><svg><use href="#i-back"/></svg></button><h1 id="title">Music</h1><span id="count"></span><button class="ib" data-toy hidden><svg><use href="#i-boom"/></svg></button></div>
+    <input id="q" type="search" placeholder="Search songs, artists and albums" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search your music">
+    <nav id="tabs" aria-label="Views"><button data-view="songs">Songs</button><button data-view="artists">Artists</button><button data-view="playlists">Playlists</button><button data-view="liked">Liked</button></nav>
+    <div id="tools"><button id="playAll" class="pill accent"><svg><use href="#i-play"/></svg>Play</button><button id="shuffleAll" class="pill"><svg><use href="#i-shuffle"/></svg>Shuffle</button>
+      <select id="sort" aria-label="Sort by"><option value="order">Playlist order</option><option value="title">Title</option><option value="artist">Artist</option><option value="new">Newest first</option></select></div>
+  </header>
+  <div id="roll"><div id="empty" hidden><h2>No music here yet</h2><p>Bring your playlists over from Loudbox on your PC. They stay on this phone, so they play anywhere.</p><button id="emptyPc" class="big">Get music from my PC</button><button id="emptyPhone" class="big two">Use the music on this phone</button></div>
+  <ul id="list"></ul><div id="end"></div></div>
+</main>
+
+<div id="bar" hidden><button id="barOpen" aria-label="Now playing"><span class="art"></span><span class="what"><b></b><small></small></span></button><span class="ks"><button id="barPlay" class="cb play" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button><button id="barNext" class="cb" aria-label="Next song"><svg class="i"><use href="#i-next"/></svg></button></span><i id="barLine"></i></div>
+
+<nav id="nav" aria-label="Main"><button id="toMusic" data-go=""><svg><use href="#i-note"/></svg>Music</button><button id="toLook" data-go="look"><svg><use href="#i-set"/></svg>Look</button><button id="toSound" data-go="sound"><svg><use href="#i-sound"/></svg>Sound</button><button id="toPc" data-go="pc"><svg><use href="#i-pc"/></svg>My PC<em id="copyDot" hidden></em><em id="updDot" hidden></em></button></nav>
+
+<section id="now" role="dialog" aria-label="Now playing" hidden>
+  <div id="touch"></div>
+  <div class="ui extras" id="nowTop"><button id="nowClose" class="xb" aria-label="Back to the list"><svg class="i"><use href="#i-down"/></svg></button><button id="from"><span></span><svg><use href="#i-note"/></svg></button><button class="xb" data-toy hidden><svg class="i"><use href="#i-boom"/></svg></button><button id="nowSet" class="xb" aria-label="Look: sets and customizing"><svg class="i"><use href="#i-set"/></svg></button><button id="nowQueue" class="xb" aria-label="Up next"><svg class="i"><use href="#i-list"/></svg></button></div>
+  <div class="ui" id="setName"></div>
+  <div class="ui" id="nowBox">
+    <button id="playPool" class="pill accent" hidden></button>
+    <img id="plate" alt="" hidden>
+    <div id="song" class="extras"><span class="art disc"></span><div><b id="nTitle" class="np-title"></b><small id="nArtist" class="np-artist"></small></div><button id="nLike" class="xb" aria-label="Like" aria-pressed="false"><svg class="i"><use href="#i-heart"/></svg></button></div>
+    <div id="seekRow" class="seek"><input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in the song"><div class="times"><span id="tNow">0:00</span><span id="tAll">0:00</span></div></div>
+    <div id="keys" class="ks"><button id="kShuffle" class="cb mode" aria-label="Shuffle" aria-pressed="false"><svg class="i"><use href="#i-shuffle"/></svg></button><button id="kPrev" class="cb" aria-label="Previous song"><svg class="i"><use href="#i-prev"/></svg></button><button id="kPlay" class="cb play" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button><button id="kNext" class="cb" aria-label="Next song"><svg class="i"><use href="#i-next"/></svg></button><button id="kRepeat" class="cb mode" aria-label="Repeat: off" aria-pressed="false"><svg class="i"><use href="#i-repeat"/></svg><em class="one" hidden>1</em></button></div>
+  </div>
+</section>
+
+<section id="look" class="page" hidden><header class="line"><button class="ib" data-back aria-label="Back"><svg><use href="#i-back"/></svg></button><h1>Look</h1></header><div id="lookTabs" class="seg"><button data-tab="sets">Sets</button><button data-tab="own">Customize</button></div><div class="body"><div id="wallBox" class="card" hidden><span><b>Your wallpaper</b><small id="wallSay"></small></span><button id="wallGo" class="pill accent"></button></div><div id="setList"></div><div id="own" hidden></div></div></section>
+<section id="queue" class="page" hidden><header class="line"><button class="ib" data-back aria-label="Back"><svg><use href="#i-back"/></svg></button><h1>Up next</h1></header><div class="body"><ul id="upnext"></ul></div></section>
+<section id="sound" class="page" hidden><header class="line"><button class="ib" data-back aria-label="Back"><svg><use href="#i-back"/></svg></button><h1>Sound</h1></header><div class="body">
+  <p id="soundNo" class="card" hidden>This phone doesn’t offer the sound processor Loudbox uses, so these don’t do anything here.</p>
+  <h2>Headphones and speakers</h2><div id="tuneBox"></div>
+  <h2>Louder<span class="forDev"></span></h2><div class="rl"><label for="boost">Volume boost</label><output id="boostOut"></output></div><input id="boost" type="range" min="0" max="10" step="1"><p class="hint">For when the phone is already at full volume. A limiter keeps it from crackling.</p>
+  <h2>Equalizer<span class="forDev"></span></h2><div id="presets" class="chips"></div><div id="bands"></div>
+  <h2>Playing</h2><div class="rl"><label for="fade">Crossfade between songs</label><output id="fadeOut"></output></div><input id="fade" type="range" min="0" max="12" step="1">
+  <label class="sw"><input type="checkbox" id="even"><span><b>Even out volume</b><small>Loud and quiet songs play at about the same level.</small></span></label>
+  <h2>Sleep timer</h2><div id="sleep" class="chips"></div></div></section>
+<section id="pc" class="page" hidden><header class="line"><button class="ib" data-back aria-label="Back"><svg><use href="#i-back"/></svg></button><h1>Your music</h1></header><div class="body">
+  <div id="pcPair"><h2>From your PC</h2><ol><li>Open Loudbox on your PC and click the phone button.</li><li><span>Switch on <b>My phone</b>.</span></li><li>Type the six digits it shows. Both have to be on the same Wi-Fi.</li></ol>
+    <form id="pairForm"><input id="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" aria-label="Code from your PC"><button class="big">Connect</button></form><details><summary>It can’t find my PC</summary><p class="hint">Type the address the PC shows above the code, for example 192.168.1.20:43118.</p><input id="where" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="Address from your PC" aria-label="Address from your PC"></details><p id="pairErr" role="alert"></p></div>
+  <div id="pcList" hidden><h2>Copy to this phone</h2><p class="hint" id="pcHint"></p><ul id="pcPick"></ul><button id="copyGo" class="big" disabled>Copy</button><div id="copyBox" class="card" hidden><b id="copyT"></b><small id="copyS"></small><div class="prog"><i></i></div><button id="copyStop" class="link">Stop</button></div><p id="copyMsg" role="status"></p></div>
+  <div id="linkBox" hidden><h2>From links</h2><p class="hint">Playlists from YouTube and YouTube Music. Loudbox looks for new songs in them and brings them here, without your PC. Best on Wi-Fi.</p><ul id="linkList"></ul><div id="linkRun" class="card" hidden><b id="linkT"></b><small id="linkS"></small><div class="prog"><i></i></div><button id="linkStop" class="link">Stop</button></div><p id="linkMsg" role="status"></p><button id="linkAll" class="big">Update all</button>
+    <details id="linkAdd"><summary>Add a playlist link</summary><form id="linkForm"><input id="linkUrl" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="https://music.youtube.com/playlist?list=…" aria-label="Playlist link"><input id="linkName" autocomplete="off" placeholder="Name it (optional)" aria-label="Name"><button class="big two">Add and download</button></form><p id="linkErr" role="alert"></p></details></div>
+  <h2>On this phone</h2><label class="sw"><input type="checkbox" id="phoneMusic"><span><b>Music that was already here</b><small>Shows songs other apps keep on this phone, as a playlist of its own.</small></span></label>
+  <button id="unpair" class="link" hidden>Disconnect from this PC</button>
+  <h2>This app</h2><div id="updBox"></div><p class="hint" id="about"></p><button id="notes" class="link">Copy notes for a bug report</button></div></section>
+<section id="game" hidden><div id="table"></div><div id="gameBar"><span class="art"></span><span class="what"><b></b><small></small></span><button id="gPlay" class="ib" aria-label="Play"><svg><use href="#i-play"/></svg></button><button id="gNext" class="ib" aria-label="Next song"><svg><use href="#i-next"/></svg></button></div></section>
+
+<canvas id="spill" aria-hidden="true"></canvas><canvas id="toyCv" aria-hidden="true"></canvas>
+<div id="toyBar" hidden><b></b><button id="smashReset" hidden>Put it back</button><button id="toyDone">Done</button></div>
+<div id="shade" hidden></div>
+<div id="menu" role="dialog" aria-modal="true" aria-label="Song options" hidden><p><b></b><small></small></p><button data-do="next">Play next</button><button data-do="queue">Add to the queue</button><button data-do="like">Like</button><button data-do="artist">Go to artist</button><button data-do="close">Cancel</button></div>
+<div id="toast" role="status" hidden></div>
+<script src="sets.js"></script><script src="tune.js"></script><script src="sets-look.js"></script><script src="kit.js"></script><script src="mock.js"></script><script src="app.js"></script>
+</body>
+</html>

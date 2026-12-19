@@ -1,0 +1,6 @@
+// talls.js: photographs sets in the app at an upright phone's shape while a song plays. node talls.js outdir set,set [wait ms]
+const { open } = require('./cdp.js'), fs = require('fs'); const [dir, sets, wait] = process.argv.slice(2); fs.mkdirSync(dir, { recursive: true });
+(async () => { const b = await open('http://127.0.0.1:43170/', 412, 915); try { await b.send('Emulation.setDeviceMetricsOverride', { width: 412, height: 915, deviceScaleFactor: 1.75, mobile: true }); await b.sleep(800);
+  await b.js(`mem.detail='high';play(songs.map(t=>t.k),songs[2].k)`); await b.sleep(900); await b.js(`document.getElementById('barOpen').click();document.getElementById('now').classList.add('clear')`); await b.sleep(2500);
+  for (const k of sets.split(',')) { const [id, n] = k.split(':'); await b.js(`sceneShown=0;setSet(${JSON.stringify(id)})`); for (let i = 0; i < 90 && !await b.js('return sceneShown'); i++) await b.sleep(100); await b.sleep(+wait || 3000); if (n) { await b.js(`frame.contentWindow.eval('casinoRot.i=${n};casinoRot.since=performance.now()')`); await b.sleep(3500); } await b.shot(`${dir}/${k.replace(':', '-')}.jpg`); }
+  console.log('errors', b.errs, await b.js(`return frame.contentWindow.eval('[glPic.state,glPic.tall,glPic.asp]')`)); } finally { await b.close(); } })().catch(e => { console.error('STOPPED', e.message); process.exit(1); });

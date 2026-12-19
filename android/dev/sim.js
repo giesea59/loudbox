@@ -1,0 +1,2 @@
+// sim.js game "code": runs code in the page with one game (g) held still, and prints what it gives back
+const { open } = require('./cdp.js'); (async () => { const b = await open('http://127.0.0.1:43170/table.html?g=' + process.argv[2], 412, 915); try { await b.sleep(1500); const r = await b.send('Runtime.evaluate', { expression: 'hold=true;' + process.argv[3], returnByValue: true, awaitPromise: true, timeout: 110000 }); console.log(r.exceptionDetails ? JSON.stringify(r.exceptionDetails).slice(0, 700) : JSON.stringify(r.result.value)); } finally { await b.close(); } })();

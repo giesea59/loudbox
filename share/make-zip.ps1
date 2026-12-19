@@ -20,6 +20,9 @@ foreach ($f in 'index.html', 'server.js', 'build-library.ps1', 'scan-library.js'
 Copy-Item -LiteralPath (Join-Path $player 'vendor') -Destination (Join-Path $root 'files') -Recurse -Force
 # the phone version and the party page
 Copy-Item -LiteralPath (Join-Path $player 'phone') -Destination (Join-Path $root 'files') -Recurse -Force
+Remove-Item -Path (Join-Path $root 'files\phone\*.apk'), (Join-Path $root 'files\phone\Loudbox.json') -Force -ErrorAction SilentlyContinue   # the Android app is a download of its own
+# the games behind some sets
+Copy-Item -LiteralPath (Join-Path $player 'games') -Destination (Join-Path $root 'files') -Recurse -Force
 # the painted scenes behind some sets
 Copy-Item -LiteralPath (Join-Path $player 'scenes') -Destination (Join-Path $root 'files') -Recurse -Force
 foreach ($f in 'install.ps1', 'build-exe.ps1', 'Loudbox.cs', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll') {

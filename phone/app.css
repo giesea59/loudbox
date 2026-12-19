@@ -33,6 +33,8 @@ b { font-weight: 600; }
 #pairForm .pill { padding: 0 20px; min-height: 52px; border-radius: 26px; }
 #code { width: 172px; height: 52px; border-radius: 14px; border: 1px solid var(--line); background: var(--deep); text-align: center; font-size: 25px; letter-spacing: .16em; }
 #code::placeholder { color: var(--line); }
+#getApp { color: var(--accent); min-height: 44px; display: inline-flex; align-items: center; }
+#getApp[hidden] { display: none; }
 #pairing #pairErr { min-height: 44px; color: #F2A37B; }
 
 #app { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }

@@ -511,6 +511,9 @@ html:not(.npbar) #partyCard { bottom: 22px; right: calc(var(--panel-w, 0px) + 36
 .hpcurve .z { stroke: var(--line); stroke-dasharray: 3 4; }
 .hpcurve .l { stroke: var(--accent); stroke-width: 2; }
 .hpcurve .a { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+.hpcurve .b { stroke: var(--muted); stroke-width: 1.6; opacity: .75; } .hpcurve.spkpic { height: 96px; margin-top: 16px; } .hpaxis i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin: 0 4px 0 8px; } .hpaxis .kb { background: var(--muted); } .hpaxis .kl { background: var(--accent); }
+.spkbar { margin-top: 18px; } .spkbar i { width: 34%; animation: spkbar 1.5s ease-in-out infinite alternate; } @keyframes spkbar { to { transform: translateX(194%); } }
+.presets .spkgo { background: var(--accent); color: var(--on-accent); font-weight: 650; } .hpmine { display: inline-flex; } .presets .hpmine button:first-child { border-radius: 99px 0 0 99px; padding-right: 6px; } .presets .hpmine button:last-child { border-radius: 0 99px 99px 0; padding: 0 12px 0 6px; color: var(--muted); }
 .hpaxis { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 4px; }
 .xb.kar { font-size: 12.5px !important; }
 .xb.kar[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
@@ -1478,6 +1481,14 @@ html.showcase #smashLayer { visibility: hidden; } html.showcase .sm-part { trans
 .sm-hide { visibility: hidden !important; } .sm-part { position: relative; z-index: 40; transition: none !important; will-change: transform; cursor: grab; }
 html.smashed .head, html.smashed .now, html.smashed .shelf, html.smashed .bar, html.smashed .tools, html.smashed .views, html.smashed .tabs, html.smashed .controls, html.smashed .extras, html.smashed .vol { overflow: visible !important; } html.smash .row, html.smash .row * { user-select: none; -webkit-user-drag: none; }
 html.smash .head { position: relative; z-index: 5; } html.smash .now { z-index: 6; } html.sm-drag, html.sm-drag * { cursor: grabbing !important; } html.smash :is(#lookBtn, #toyBtn) { position: relative; z-index: 70; }
+#gameLayer { position: fixed; inset: 0; z-index: -1; pointer-events: none; display: none; } #gameLayer.on { display: block; }
+html.gaming #gameLayer { z-index: 3; pointer-events: auto; } html.gaming .now { z-index: 4; } html.gaming :is(.head, .list) { opacity: 0; pointer-events: none; visibility: hidden; } html.gaming #case { z-index: 3; }
+#gamePlay { position: fixed; z-index: 5; right: calc(var(--ms, 0px) + 24px); bottom: calc(var(--chin, 0px) + var(--stat, 0px) + 20px); min-height: 46px; padding: 0 22px; border-radius: 23px; background: var(--accent); color: var(--on-accent); font-weight: 700; box-shadow: 0 6px 22px rgba(0, 0, 0, .5); }
+html:not(.playable) #gamePlay, html:not(.alive) #gamePlay, html.gaming #gamePlay, html.showcase #gamePlay, html.stage #gamePlay { display: none; } html.playable.party-on #gamePlay { right: auto; left: calc(var(--ms, 0px) + 24px); }
+html.gaming #partyCard:not(.need) { display: none; }
+html.tabled:not(.showcase):not(.gaming):not(.stage) .list { background: linear-gradient(90deg, color-mix(in srgb, var(--deep) 87%, transparent), color-mix(in srgb, var(--deep) 74%, transparent) 26%, color-mix(in srgb, var(--deep) 46%, transparent) 62%, color-mix(in srgb, var(--deep) 54%, transparent)); } html.tabled:not(.showcase):not(.stage) .head { background: linear-gradient(color-mix(in srgb, var(--deep) 83%, transparent), color-mix(in srgb, var(--deep) 52%, transparent)); }
+html.gaming:not(.tabled) .now { background: linear-gradient(color-mix(in srgb, var(--deep) 60%, transparent), color-mix(in srgb, var(--deep) 94%, transparent) 40%); }
+html.pat-hockey { --plate: "FACE-OFF" !important; } html.pat-bowling { --plate: "STARLITE LANES" !important; --plate2: "TEN PIN  \00B7  EST. 1962" !important; } html.pat-darts { --plate: "THE BULL\2019S EYE" !important; } html.pat-hoops { --plate: "BUZZER BEATER" !important; } html.pat-kick { --plate: "FIELD GOAL" !important; --plate2: "0:03  \00B7  4TH QTR" !important; } html.pat-golf { --plate: "LANTERN GREEN" !important; --plate2: "NINE HOLES  \00B7  AFTER DARK" !important; } html.pat-pingpong { --plate: "NIGHT OWLS" !important; --plate2: "TABLE TENNIS CLUB" !important; } html.pat-whack { --plate: "GOPHER GULCH" !important; --plate2: "COUNTY FAIR  \00B7  EST. 1958" !important; } html.pat-skee { --plate: "ALLEY ROLL" !important; --plate2: "ON THE BOARDWALK" !important; } html.pat-gallery { --plate: "TIN DUCK GALLERY" !important; }
 #toyCv { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 75; pointer-events: none; display: none; }
 html.toy-armed, html.toy-armed body, html.toy-armed body * { cursor: none !important; user-select: none !important; } html.toy-armed :is(#lookBtn, #lookBtn *, #toyBtn, #toyBtn *), html.toy-armed dialog, html.toy-armed dialog * { cursor: default !important; }
 #toyBtn[aria-pressed="true"] { background: var(--accent); color: var(--night); } #toyBtn[hidden] { display: none; }
@@ -2159,8 +2170,9 @@ html.npbar.kit.framed.frame-sill :is(.controls, .extras)::before, html.npbar.kit
 
 /* the copy behind the desktop's icons: nothing but the scene, over the whole screen */
 html.wall, html.wall body { overflow: hidden; background: #000; }
-html.wall body > :not(#alive, #aliveGL, #aliveMD, #artLayer, script, style) { display: none !important; }
+html.wall body > :not(#alive, #aliveGL, #aliveMD, #artLayer, #gameLayer, script, style) { display: none !important; }
 html.wall :is(#alive, #aliveGL, #aliveMD) { inset: 0 !important; width: 100% !important; height: 100% !important; border-radius: 0 !important; z-index: 0; }
+html.wall #gameLayer { z-index: 0; }
 html.wall body::before { inset: -90px !important; }
 /* ---------- backgrounds ---------- */
 html.bg-plain .now { background: var(--deep); }
@@ -2684,7 +2696,24 @@ const FRAMES = { none: ['None'], monitor: ['Old monitor'], cabinet: ['Arcade cab
   west: ['Saddle leather', 1], casino: ['Lacquer and brass', 1], volcano: ['Carved tiki', 1], dojo: ['Lacquer and drumskin', 1], smash: ['Garage steel', 1], anime: ['Eclipse', 1] };
 const TAB_STYLES = { pill: 'Plain', scroll: 'Treasure map', manga: 'Comic panel', neon: 'Neon sign', tape: 'Tape label', petal: 'Blossom', terminal: 'Terminal' };
 /* a faint pattern over the background, tinted with the accent color */
-const PATTERNS = { none: 'None', ribbons: 'Painted ribbons', meadow: 'Summer meadow (painted)', pond: 'Koi pond (painted)', glitch: 'Glitch', waves: 'Waves', dots: 'Comic fight', comicpage: 'Comic page (painted)', streamroom: 'Stream room (painted)', firefight: 'Firefight (painted)', hoard: 'Dragon\u2019s hoard (painted)', alley: 'Neon alley (painted)', haunt: 'Haunted manor (painted)', titan: 'Sea titan (painted)', forge: 'Dwarven forge (painted)', starship: 'Starship bridge (painted)', sunken: 'Sunken city (painted)', lantern: 'Lantern festival (painted)', pirate: 'Pirate storm (painted)', wizard: 'Wizard\u2019s study (painted)', northern: 'Northern lights (painted)', arena: 'Arena concert (painted)', airship: 'Sky galleon (painted)', tomb: 'Pharaoh\u2019s tomb (painted)', lab: 'Mad lab (painted)', jungle: 'Jungle temple (painted)', west: 'Wild west (painted)', casino: 'Casino jackpot (painted)', volcano: 'Volcano isle (painted)', smash: 'Smash: a wall to wreck', anime: 'Eclipse duel (painted)', dojo: 'Taiko dojo (painted)', grid: 'Grid', stars: 'Stars', petals: 'Petals', scan: 'Scan lines', swirl: 'Swirl', smoke: 'Smoke', ink: 'Ink in water', metal: 'Liquid metal', ooze: 'Radioactive ooze', aurora: 'Aurora', plasma: 'Plasma', lava: 'Lava lamp', embers: 'Embers', caustic: 'Caustics', oil: 'Oil slick', kaleido: 'Kaleidoscope', storm: 'Thunderstorm', snow: 'Snowfall', deepsea: 'Jellyfish (shader)', abyss: 'Shipwreck (painted)', bridge: 'Starship bridge (painted)', blackhole: 'Black hole', rain: 'Rain on glass', outrun: 'Outrun', voyage: 'Night voyage (painted)', coast: 'Neon coast (painted)', snowp: 'Snowy cabin (painted)', stormp: 'Prairie storm (painted)', aurorap: 'Aurora lake (painted)', rainp: 'Rainy street (painted)', photo: 'Living picture (uses your background picture)' };
+/* the sets you can play: the program behind each (games/), what its button says, and whether friends at a party can join. "over": a set
+   with a scene of its own, where the game takes the scene's place only while you play */
+const GAMES = {
+  pool: { file: 'pool', set: 'pool', play: 'Play pool', party: true, make: o => Pool.create(o), hay: 'pool billiards eight ball 8 cue' },
+  hockey: { file: 'hockey', set: 'hockey', play: 'Play air hockey', parlor: true, make: o => Hockey.create(o), hay: 'air hockey puck arcade' },
+  bowling: { file: 'bowling', set: 'bowling', play: 'Go bowling', parlor: true, party: true, make: o => Bowling.create(o), hay: 'bowling ten pin strike lanes' },
+  darts: { file: 'darts', set: 'darts', play: 'Play darts', parlor: true, party: true, make: o => Darts.create(o), hay: 'darts 301 bullseye pub' },
+  pingpong: { file: 'pingpong', set: 'pingpong', play: 'Play ping pong', parlor: true, make: o => Pingpong.create(o), hay: 'ping pong table tennis paddle club night owls' },
+  golf: { file: 'golf', set: 'golf', play: 'Putt a round', parlor: true, make: o => Golf.create(o), hay: 'golf putting green mini golf putt nine holes lantern' },
+  kick: { file: 'kick', set: 'kick', play: 'Kick a field goal', parlor: true, make: o => Kick.create(o), hay: 'football field goal kick kicker uprights stadium sports' },
+  grid: { file: 'arcade', set: 'arcade', play: 'Play the arcade', parlor: true, over: true, make: o => Arcade.create(o), hay: 'neon arcade rhythm lanes dash runner pixel' },
+  hoops: { file: 'hoops', set: 'hoops', play: 'Shoot hoops', parlor: true, party: true, make: o => Hoops.create(o), hay: 'basketball hoops hoop shot arcade fair' },
+  whack: { file: 'whack', set: 'whack', play: 'Whack gophers', parlor: true, make: o => Whack.create(o), hay: 'whack a mole gopher mallet arcade fair' },
+  skee: { file: 'skee', set: 'skee', play: 'Roll some balls', parlor: true, party: true, make: o => Skee.create(o), hay: 'skee ball alley roll rings boardwalk arcade' },
+  gallery: { file: 'gallery', set: 'gallery', play: 'Shoot tin ducks', parlor: true, make: o => Gallery.create(o), hay: 'shooting gallery tin ducks cork gun fair midway' },
+  starship: { file: 'asteroids', set: 'stardeck', play: 'Shoot asteroids', parlor: true, over: true, make: o => Asteroids.create(o), hay: 'asteroids space shooter ship lasers' },
+  bridge: { file: 'asteroids', set: 'starship', play: 'Shoot asteroids', parlor: true, over: true, make: o => Asteroids.create(o) } };
+const PATTERNS = { none: 'None', pool: 'Pool table (play it)', hockey: 'Air hockey (play it)', bowling: 'Bowling alley (play it)', darts: 'Dartboard (play it)', hoops: 'Basketball hoops (play it)', kick: 'Football stadium (play it)', golf: 'Putting green (play it)', pingpong: 'Ping pong table (play it)', whack: 'Gopher booth (play it)', skee: 'Alley roll (play it)', gallery: 'Shooting gallery (play it)', ribbons: 'Painted ribbons', meadow: 'Summer meadow (painted)', pond: 'Koi pond (painted)', glitch: 'Glitch', waves: 'Waves', dots: 'Comic fight', comicpage: 'Comic page (painted)', streamroom: 'Stream room (painted)', firefight: 'Firefight (painted)', hoard: 'Dragon\u2019s hoard (painted)', alley: 'Neon alley (painted)', haunt: 'Haunted manor (painted)', titan: 'Sea titan (painted)', forge: 'Dwarven forge (painted)', starship: 'Starship bridge (painted)', sunken: 'Sunken city (painted)', lantern: 'Lantern festival (painted)', pirate: 'Pirate storm (painted)', wizard: 'Wizard\u2019s study (painted)', northern: 'Northern lights (painted)', arena: 'Arena concert (painted)', airship: 'Sky galleon (painted)', tomb: 'Pharaoh\u2019s tomb (painted)', lab: 'Mad lab (painted)', jungle: 'Jungle temple (painted)', west: 'Wild west (painted)', casino: 'Casino jackpot (painted)', volcano: 'Volcano isle (painted)', smash: 'Smash: a wall to wreck', anime: 'Eclipse duel (painted)', dojo: 'Taiko dojo (painted)', grid: 'Grid', stars: 'Stars', petals: 'Petals', scan: 'Scan lines', swirl: 'Swirl', smoke: 'Smoke', ink: 'Ink in water', metal: 'Liquid metal', ooze: 'Radioactive ooze', aurora: 'Aurora', plasma: 'Plasma', lava: 'Lava lamp', embers: 'Embers', caustic: 'Caustics', oil: 'Oil slick', kaleido: 'Kaleidoscope', storm: 'Thunderstorm', snow: 'Snowfall', deepsea: 'Jellyfish (shader)', abyss: 'Shipwreck (painted)', bridge: 'Starship bridge (painted)', blackhole: 'Black hole', rain: 'Rain on glass', outrun: 'Outrun', voyage: 'Night voyage (painted)', coast: 'Neon coast (painted)', snowp: 'Snowy cabin (painted)', stormp: 'Prairie storm (painted)', aurorap: 'Aurora lake (painted)', rainp: 'Rainy street (painted)', photo: 'Living picture (uses your background picture)' };
 const PIC_URL = /^pictures\/[0-9a-f]{16}\.(jpg|png|webp|gif)$/, FONT_URL = /^fonts\/[0-9a-f]{16}\.(woff2|woff|ttf|otf)$/, ANIM_URL = /^anims\/[0-9a-f]{16}\.json$/;
 const LOOK_DEFAULTS = {
   theme: '2am', colors: {}, accentMode: 'cover', accent: '#86E3D6',
@@ -2810,7 +2839,7 @@ function applyLook() {
   for (const f in FRAMES) root.classList.toggle('frame-' + f, f === frame);
   // Plain: the set's colors and fonts stay, but no pattern, no styled tabs and nothing moving
   for (const s in TAB_STYLES) root.classList.toggle('tabs-' + s, L.tabStyle === s && s !== 'pill' && L.fx !== 'plain');
-  for (const p in PATTERNS) root.classList.toggle('pat-' + p, L.pattern === p && p !== 'none' && L.fx !== 'plain');
+  for (const p in PATTERNS) root.classList.toggle('pat-' + p, L.pattern === p && p !== 'none' && L.fx !== 'plain'); root.classList.toggle('playable', !!GAMES[L.pattern] && L.fx !== 'plain'); root.classList.toggle('tabled', !!GAMES[L.pattern] && !GAMES[L.pattern].over && L.fx !== 'plain');
   root.classList.toggle('alive', L.fx === 'moving' && !on.calm);
   if (window.aliveReady) kickAlive();
   if (window.artReady) artSync();
@@ -2871,7 +2900,7 @@ applyLook();
 </svg>
 
 <canvas id="aliveMD" aria-hidden="true"></canvas><canvas id="aliveGL" aria-hidden="true"></canvas><canvas id="alive" aria-hidden="true"></canvas><canvas id="spill" aria-hidden="true"></canvas><canvas id="toyCv" aria-hidden="true"></canvas><div id="artLayer" hidden aria-hidden="true"></div><div id="glass" aria-hidden="true"></div><div id="case" aria-hidden="true"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><i class="c5"></i><i class="c6"></i></div>
-<div id="partyLayer" aria-hidden="true"></div><div id="partyCard" hidden></div>
+<div id="gameLayer"></div><button id="gamePlay" type="button"></button><div id="partyLayer" aria-hidden="true"></div><div id="partyCard" hidden></div>
 <div id="showStrip" aria-hidden="true"><div class="sc-art"></div><div class="sc-text"><div class="sc-t"></div><div class="sc-a"></div><div class="sc-bar"><i></i></div></div></div>
 <header class="head">
   <div class="shelf">
@@ -3135,7 +3164,7 @@ applyLook();
     <button type="button" role="radio" data-night="auto">From 10 PM to 7 AM</button>
   </div>
   <p class="lk-note">Brings loud and quiet parts closer together, so everything stays clear at low volume.</p>
-  <h3>Headphones</h3>
+  <h3>Headphones and speakers</h3>
   <div id="hpBox"></div>
   <label class="switch"><input id="volKeysChk" type="checkbox"><span>Double-press volume to skip</span><small>While something is playing, quickly press volume up twice for the next song, or volume down twice for the previous one. Your volume goes back to where it was. Works with headphone and keyboard volume buttons.</small></label>
   <h3>Equalizer</h3>
@@ -3165,6 +3194,17 @@ applyLook();
   <div id="updBar" hidden><div class="srowlbl"><span>Downloading</span><output></output></div><div class="pbar"><i></i></div></div>
   <p id="updWhy" class="note" role="status"></p>
   <form method="dialog" class="dlgbtns"><a id="updPage" class="linkbtn" target="_blank" rel="noreferrer">See it on GitHub</a><span class="spacer"></span><button class="pill">Close</button><button type="button" id="updGo" class="pill accent"></button></form>
+</dialog>
+<dialog id="spkDlg" aria-labelledby="spkTitle">
+  <h2 id="spkTitle">Listen and tune</h2>
+  <p class="hint">For speakers, a soundbar, a TV or anything else that plays out loud. Loudbox plays a sweep twice and listens, about 20 seconds in all.</p>
+  <p class="lk-note">Put the microphone where you usually sit, set the volume you normally use, and keep the room quiet. Nothing is kept or sent anywhere.</p>
+  <label class="flabel" for="spkName">What is it?</label><input id="spkName" class="field" maxlength="40" autocomplete="off" style="width:100%">
+  <div id="spkMicRow" hidden><label class="flabel" for="spkMic">Microphone</label><select id="spkMic" class="field" style="width:100%"></select></div>
+  <div id="spkRes"></div>
+  <div id="spkBusy" class="pbar spkbar" hidden><i></i></div>
+  <p id="spkSay" class="lk-note" role="status"></p>
+  <form method="dialog" class="dlgbtns"><span class="spacer"></span><button class="pill">Close</button><button type="button" id="spkGo" class="pill accent">Start</button><button type="button" id="spkKeep" class="pill accent" hidden>Use it</button></form>
 </dialog>
 <dialog id="clipDlg" aria-labelledby="clipTitle">
   <h2 id="clipTitle">Clips</h2>
@@ -3456,7 +3496,7 @@ const defaults = {
   clips: false, clipSecs: 30, clipSmall: true, clipCopy: true,   // keep the last seconds ready for a clip; how long; under 10 MB; on the clipboard when it's done
   mix: [100, 100, 100, 100], partsFollow: true,   // how loud the vocals, drums, bass and the rest are; split songs so scenes can follow each part
   smart: true, night: 'off', trim: true, hp: '', boost: 100, volKeys: true,   // volKeys: double-press a volume button to skip   // boost: % on top of full volume (100–300) 
-  hpEq: null, hpWas: '', hpAmt: 100, hpBass: false,   // hp: headphone tuning ('crusher-anc-2', 'eq' = the measured pair in hpEq, or none); hpWas: what to turn on again
+  hpEq: null, hpWas: '', hpAmt: 100, hpBass: false, hpMine: [],   // hp: headphone tuning ('crusher-anc-2', 'eq' = the measured pair in hpEq, or none); hpWas: what to turn on again
   cuts: {},    // silence found at each song's start and end: key -> [start, end] (end 0 = plays to the end)
   edits: {},   // your fixes from "Edit song info": key -> { title, artists, album, start, end }
 };
@@ -4400,7 +4440,7 @@ function tuneLimiter(lim, boosted, base) {
    and has Loudbox's own: bass far above neutral, a dip around 4 kHz, quiet treble (from published reviews). Music keeps its bass
    there, videos also lose some, which frees room for voices.
    A correction is eleven filters: low shelf, eight bands, high shelf, and one more low shelf for keeping your own bass. */
-const HP_OWN = { n: 'Skullcandy Crusher ANC 2', k: 'o', own: true }, HP_KIND = { o: 'Over-ear', i: 'In-ear', b: 'Earbuds' };
+const HP_OWN = { n: 'Skullcandy Crusher ANC 2', k: 'o', own: true }, HP_KIND = { o: 'Over-ear', i: 'In-ear', b: 'Earbuds', s: 'Speakers' };
 function makeHp() {
   const pre = actx.createGain(), mk = (type, f, q) => { const b = actx.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; b.gain.value = 0; return b; };
   const fs = [mk('lowshelf', 105), ...Array.from({ length: 8 }, () => mk('peaking', 1000, 1)), mk('highshelf', 10000), mk('lowshelf', 150)];
@@ -4432,7 +4472,7 @@ function tuneHp(chain, v, now) {
 }
 function applyHp(now) { if (!actx) return; const h = hpNow(); tuneHp(hpM, hpTune(h, false), now); if (vg) tuneHp(vg.hp, hpTune(h, true), now); }
 function setHeadphones(on) {   // on, off, or a pair from the list
-  if (on && on.n) { if (on.own) store.hp = 'crusher-anc-2'; else { store.hpEq = { n: on.n, k: on.k, by: on.by, e: on.e }; store.hp = 'eq'; } store.hpWas = store.hp; }
+  if (on && on.n) { if (on.own) store.hp = 'crusher-anc-2'; else { store.hpEq = { n: on.n, k: on.k, by: on.by, e: on.e }; store.hp = 'eq'; } hpKeep(on); store.hpWas = store.hp; }
   else if (on) store.hp = store.hpWas || ''; else { if (store.hp) store.hpWas = store.hp; store.hp = ''; }
   save(); applyHp(); hpShow();
 }
@@ -4442,7 +4482,7 @@ const HP_KNOWN = /^(Sony|Apple|Bose|Beats|Sennheiser|Samsung|JBL|HyperX|SteelSer
 const hpKey = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9+]+/g, '');
 function hpLoad() {
   return hpDir.get || (hpDir.get = fetch('headphones.txt').then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => {
-    const l = t.split('\n'); hpDir.by = ((l.find(x => /^# Measured by: /.test(x)) || '').slice(15)).split(', '); hpDir.list = [HP_OWN, ...l.filter(x => x && x[0] !== '#').map(x => { const [n, d] = x.split('\t'); return { n, k: d[0], by: hpDir.by[d.charCodeAt(1) - 65] || '', e: d.slice(2) }; })]; for (const h of hpDir.list) { h.s = ''; h.w = new Set(); for (const w of h.n.split(/[^A-Za-z0-9+]+/)) { h.w.add(h.s.length); h.s += hpKey(w); } h.known = HP_KNOWN.test(h.n); } hpDir.err = false;
+    const l = t.split('\n'); hpDir.by = ((l.find(x => /^# Measured by: /.test(x)) || '').slice(15)).split(', '); hpDir.list = [HP_OWN, ...SPK_KINDS, ...l.filter(x => x && x[0] !== '#').map(x => { const [n, d] = x.split('\t'); return { n, k: d[0], by: hpDir.by[d.charCodeAt(1) - 65] || '', e: d.slice(2) }; })]; for (const h of hpDir.list) { h.s = ''; h.w = new Set(); for (const w of h.n.split(/[^A-Za-z0-9+]+/)) { h.w.add(h.s.length); h.s += hpKey(w); } h.known = HP_KNOWN.test(h.n); } hpDir.err = false;
   }).catch(() => { hpDir.err = true; hpDir.get = null; }).finally(hpShow));
 }
 function hpFind(q) {   // "xm5", "airpods pro", "qc45", "hd 600"…: every word has to be somewhere in the name; the plain model comes before its variations
@@ -4471,18 +4511,91 @@ function hpList() {
   $('hpHits').innerHTML = hpDir.err ? '<p class="note">The list of headphones couldn’t be loaded.</p>' : q && !hpDir.list ? '<p class="lk-note">Loading…</p>' : q && !hpShown.length ? '<p class="lk-note">No measurements of those. One from the same series is usually close.</p>' : (q ? '' : here.length ? '<p class="lk-note">Used on this computer:</p>' : '') + hpShown.map((h, i) => hpRow(h, i, !q && here[i].now ? 'Connected now' : '')).join('');
 }
 function hpShow() {
-  const h = hpPick(), on = !!hpNow(); $('vHp').checked = on; $('vHp').disabled = !h; $('vHp').nextElementSibling.textContent = h ? `Tune for ${h.n}` : 'Tune for your headphones'; $('vHp').nextElementSibling.nextElementSibling.textContent = !h ? 'Choose yours first: in the music player, open Sound and look under Headphones.' : h.own ? 'Calms their heavy bass and brings back the voice range they hide. Works for music too.' : 'Takes out the color they add to the sound. Works for music too.';
+  const h = hpPick(), on = !!hpNow(); $('vHp').checked = on; $('vHp').disabled = !h; $('vHp').nextElementSibling.textContent = h ? `Tune for ${h.n}` : 'Tune for your headphones or speakers'; $('vHp').nextElementSibling.nextElementSibling.textContent = !h ? 'Choose yours first: in the music player, open Sound and look under Headphones and speakers.' : h.own ? 'Calms their heavy bass and brings back the voice range they hide. Works for music too.' : 'Takes out the color they add to the sound. Works for music too.';
   const box = $('hpBox'); if (!$('sound').open) return; if (!GRAPH) { box.innerHTML = ''; return; }
-  if (!h || hpDir.find) { if (!$('hpQ')) box.innerHTML = `<p class="lk-note" style="margin-top:0">Every pair of headphones colors the sound. Pick yours and Loudbox takes that color out again, using measurements of 6,000 models.</p><div class="hpfind"><input id="hpQ" type="search" placeholder="Sony WH-1000XM5, AirPods Pro, HyperX Cloud II…" aria-label="Find your headphones" autocomplete="off" spellcheck="false">${h ? '<button type="button" class="pill" data-hpdo="back">Cancel</button>' : ''}</div><div id="hpHits" class="hphits"></div>`; hpList(); hpHere(); return; }
-  const v = hpTune(h, false); box.innerHTML = `<label class="switch" style="margin-top:0"><input id="hpChk" type="checkbox" ${on ? 'checked' : ''}><span>Tune for ${esc(h.n)}</span><small>${h.own ? 'Brings back the vocals and treble these headphones hide, and keeps your bass. In videos it also calms the bass so voices are clearer.' : `${HP_KIND[h.k]}, measured by ${esc(h.by)}. The line shows what Loudbox turns up and down.`}</small></label>${hpCurve(v)}${h.own ? '' : `<div class="srowlbl"><label for="hpAmt">Strength</label><output id="hpAmtOut" for="hpAmt">${store.hpAmt}%</output></div><input id="hpAmt" type="range" min="0" max="100" step="5" value="${store.hpAmt}"><label class="switch"><input id="hpBass" type="checkbox" ${store.hpBass ? 'checked' : ''}><span>Keep their bass</span><small>Corrects the rest, but never takes bass away.</small></label>`}<button type="button" class="linkbtn" data-hpdo="find" style="margin-top:12px">Choose other headphones</button>`; if (!h.own) setRange($('hpAmt'), store.hpAmt);
+  const mine = store.hpMine.length ? `<p class="lk-note" style="margin-top:0">Yours:</p><div class="presets" style="margin:8px 0 16px">${store.hpMine.map((m, i) => `<span class="hpmine"><button type="button" data-hpmine="${i}" aria-pressed="${!!on && m.n === h.n}">${esc(m.n)}</button><button type="button" data-hpdrop="${i}" aria-label="Forget ${esc(m.n)}">×</button></span>`).join('')}</div>` : '';
+  if (!h || hpDir.find) { if (!$('hpQ')) box.innerHTML = `${mine}<p class="lk-note" style="margin-top:0">Everything that plays sound colors it. Pick your headphones and Loudbox takes that color out again, using measurements of 6,000 models.</p><div class="hpfind"><input id="hpQ" type="search" placeholder="Sony WH-1000XM5, AirPods Pro, HyperX Cloud II…" aria-label="Find your headphones" autocomplete="off" spellcheck="false">${h ? '<button type="button" class="pill" data-hpdo="back">Cancel</button>' : ''}</div><div id="hpHits" class="hphits"></div><p class="lk-note" style="margin-top:16px">Speakers, a soundbar, a TV? Loudbox can listen to them with a microphone and tune them for your room. Or take a starting point:</p><div class="presets" style="margin-top:10px"><button type="button" class="spkgo" data-spk="go">Listen and tune</button>${SPK_KINDS.map((k, i) => `<button type="button" data-spk="${i}">${k.n}</button>`).join('')}</div>`; hpList(); hpHere(); return; }
+  const v = hpTune(h, false); box.innerHTML = `${mine}<label class="switch" style="margin-top:0"><input id="hpChk" type="checkbox" ${on ? 'checked' : ''}><span>Tune for ${esc(h.n)}</span><small>${h.own ? 'Brings back the vocals and treble these headphones hide, and keeps your bass. In videos it also calms the bass so voices are clearer.' : h.k === 's' ? (h.by === 'you' ? 'Measured where you sit. The line shows what Loudbox turns up and down.' : 'A starting point for most of them. Listen and tune gets closer to yours.') : `${HP_KIND[h.k]}, measured by ${esc(h.by)}. The line shows what Loudbox turns up and down.`}</small></label>${hpCurve(v)}${h.own ? '' : `<div class="srowlbl"><label for="hpAmt">Strength</label><output id="hpAmtOut" for="hpAmt">${store.hpAmt}%</output></div><input id="hpAmt" type="range" min="0" max="100" step="5" value="${store.hpAmt}"><label class="switch"><input id="hpBass" type="checkbox" ${store.hpBass ? 'checked' : ''}><span>Keep their bass</span><small>Corrects the rest, but never takes bass away.</small></label>`}<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px"><button type="button" class="linkbtn" data-hpdo="find">Choose something else</button>${h.k === 's' ? '<button type="button" class="linkbtn" data-spk="go">Listen and tune</button>' : ''}</div>`; if (!h.own) setRange($('hpAmt'), store.hpAmt);
 }
 function hpOpen() { hpDir.find = true; renderSound(); if (!$('sound').open) $('sound').showModal(); hpShow(); $('hpBox').scrollIntoView({ block: 'center' }); if ($('hpQ')) $('hpQ').focus(); }
 $('hpBox').addEventListener('input', e => {
-  if (e.target.id === 'hpQ') { hpLoad(); hpList(); } else if (e.target.id === 'hpAmt') { ensureAudio(); store.hpAmt = +e.target.value; setRange(e.target, store.hpAmt); $('hpAmtOut').textContent = store.hpAmt + '%'; save(); applyHp(); const c = document.createElement('div'); c.innerHTML = hpCurve(hpTune(hpPick(), false)); $('hpBox').querySelector('.hpcurve').replaceWith(c.firstChild); }
+  if (e.target.id === 'hpQ') { hpLoad(); hpList(); } else if (e.target.id === 'hpAmt') { ensureAudio(); store.hpAmt = +e.target.value; setRange(e.target, store.hpAmt); $('hpAmtOut').textContent = store.hpAmt + '%'; hpSet(); save(); applyHp(); const c = document.createElement('div'); c.innerHTML = hpCurve(hpTune(hpPick(), false)); $('hpBox').querySelector('.hpcurve').replaceWith(c.firstChild); }
 });
-$('hpBox').addEventListener('change', e => { if (e.target.id === 'hpChk') { ensureAudio(); setHeadphones(e.target.checked); $('hpChk').focus(); } else if (e.target.id === 'hpBass') { ensureAudio(); store.hpBass = e.target.checked; save(); applyHp(); hpShow(); $('hpBass').focus(); } });
-$('hpBox').addEventListener('click', e => { const b = e.target.closest('[data-hpi], [data-hpdo]'); if (!b) return; ensureAudio(); if (b.dataset.hpdo) { hpDir.find = b.dataset.hpdo === 'find'; $('hpBox').innerHTML = ''; hpShow(); if ($('hpQ')) $('hpQ').focus(); return; } const h = hpShown[+b.dataset.hpi]; if (h) { hpDir.find = false; setHeadphones(h); toast(`Tuned for ${h.n}.`); if ($('hpChk')) $('hpChk').focus(); } });
+$('hpBox').addEventListener('change', e => { if (e.target.id === 'hpChk') { ensureAudio(); setHeadphones(e.target.checked); $('hpChk').focus(); } else if (e.target.id === 'hpBass') { ensureAudio(); store.hpBass = e.target.checked; hpSet(); save(); applyHp(); hpShow(); $('hpBass').focus(); } });
+$('hpBox').addEventListener('click', e => { const m = e.target.closest('[data-hpmine], [data-hpdrop], [data-spk]'); if (m) { ensureAudio(); const d = m.dataset; if (d.hpdrop) return hpDrop(+d.hpdrop); if (d.spk === 'go') return spkOpen(); const h = d.spk ? SPK_KINDS[+d.spk] : store.hpMine[+d.hpmine]; if (d.hpmine && hpNow() && hpNow().n === h.n) { if (hpDir.find) { hpDir.find = false; hpShow(); } return; } hpDir.find = false; setHeadphones(h); toast(`Tuned for ${h.n}.`); return; } const b = e.target.closest('[data-hpi], [data-hpdo]'); if (!b) return; ensureAudio(); if (b.dataset.hpdo) { hpDir.find = b.dataset.hpdo === 'find'; $('hpBox').innerHTML = ''; hpShow(); if ($('hpQ')) $('hpQ').focus(); return; } const h = hpShown[+b.dataset.hpi]; if (h) { hpDir.find = false; setHeadphones(h); toast(`Tuned for ${h.n}.`); if ($('hpChk')) $('hpChk').focus(); } });
 $('hpBox').addEventListener('keydown', e => { const r = [...$('hpBox').querySelectorAll('.hprow')], i = r.indexOf(document.activeElement); if (e.key === 'Enter' && e.target.id === 'hpQ' && r[0]) { e.preventDefault(); r[0].click(); } else if (e.key === 'ArrowDown' && r.length && i < r.length - 1) { e.preventDefault(); r[i + 1].focus(); } else if (e.key === 'ArrowUp' && i >= 0) { e.preventDefault(); (r[i - 1] || $('hpQ')).focus(); } });
+
+/* ---------- speakers, soundbars and TVs ----------
+   Nobody has measured yours in your room, so Loudbox does it: it plays a sweep from low to high, listens with a microphone where you
+   sit, compares what comes back with what went out, and works out the same kind of correction headphones get. Then it plays the sweep
+   again through that correction, to see whether it really got better. Below what the speaker can play nothing is turned up: that
+   would only make it rattle. Without a microphone there are starting points for the usual kinds. */
+const spkEnc = (ls, hs, pk) => { const c = (v, n) => Math.max(0, Math.round(v)).toString(36).padStart(n, '0'); return c(ls * 10 + 300, 2) + c(hs * 10 + 300, 2) + Array.from({ length: 8 }, (x, i) => pk[i] || [1000, 0, 1]).map(([f, g, q]) => c(f, 3) + c(g * 10 + 300, 2) + c(q * 100, 2)).join(''); };
+const SPK_KINDS = [['TV speakers', spkEnc(-5, 3, [[180, 2.5, .9], [700, -1.5, .9], [2600, 2.5, 1], [5200, 1, 1.2]])], ['Soundbar', spkEnc(1, 1.5, [[160, -2.5, 1.1], [420, -1, 1], [1800, 1.5, .9], [3600, 1, 1.2]])], ['Small Bluetooth speaker', spkEnc(-4, 2, [[200, 1.5, .9], [900, -2, .9], [3000, 1.5, 1]])], ['PC speakers', spkEnc(0, 1, [[130, 1.5, .9], [350, -2, 1], [2500, 1, 1]])], ['Laptop speakers', spkEnc(-6, 1, [[220, 3, .8], [1000, -2.5, 1], [3500, -1.5, 1.4], [6500, 1.5, 1]])], ['Big party speaker', spkEnc(-2.5, 1, [[110, -2, 1], [300, -1.5, 1], [2200, 2, .9]])], ['Car', spkEnc(-3, 1, [[125, -2.5, 1.2], [400, 1, 1], [2500, -1.5, 1.2], [5000, 1, 1]])]].map(([n, e]) => ({ n, e, k: 's', by: 'start' }));
+if (!Array.isArray(store.hpMine)) store.hpMine = []; store.hpMine = store.hpMine.filter(h => h && typeof h.n === 'string' && (h.own ? h.n === HP_OWN.n : /^[0-9a-z]{60}$/.test(h.e))).slice(0, 12);
+// each of yours keeps its own strength and bass; store.hpAmt and store.hpBass are those of the one that's chosen
+const hpSet = () => { const p = hpPick(), m = p && store.hpMine.find(x => x.n === p.n); if (m) { m.amt = store.hpAmt; m.bass = !!store.hpBass; } };
+for (const m of store.hpMine) { if (!(m.amt >= 0 && m.amt <= 100)) { m.amt = 100; m.bass = !!store.hpBass; if (hpPick() && hpPick().n === m.n) m.amt = store.hpAmt; } }
+if (store.hp && hpNow() && !store.hpMine.some(m => m.n === hpNow().n)) store.hpMine.unshift(hpNow().own ? { n: HP_OWN.n, own: 1, amt: 100, bass: false } : { ...store.hpEq, amt: store.hpAmt, bass: !!store.hpBass });
+function hpKeep(h) {   // into your list, or, if it's there, with the settings you gave it
+  if (!h) return; let m = store.hpMine.find(x => x.n === h.n); if (!m) { m = h.own ? { n: h.n, own: 1 } : { n: h.n, k: h.k }; Object.assign(m, { amt: 100, bass: false }); store.hpMine = [m, ...store.hpMine].slice(0, 12); } if (!h.own) { m.by = h.by; m.e = h.e; } store.hpAmt = m.amt; store.hpBass = m.bass; save();
+}
+function hpDrop(i) {   // out of your list; taking out the one in use turns its tuning off
+  const m = store.hpMine[i]; if (!m) return; const was = [store.hp, store.hpWas, store.hpEq, store.hpAmt, store.hpBass], p = hpPick(), me = p && p.n === m.n; store.hpMine.splice(i, 1); if (me) { store.hp = store.hpWas = ''; store.hpEq = null; hpDir.find = false; } const show = () => { save(); applyHp(); $('hpBox').innerHTML = ''; hpShow(); }; show();
+  const b = document.createElement('p'); b.className = 'lk-note'; b.style.marginTop = '0'; b.innerHTML = `${esc(m.n)} was removed. <button type="button" class="linkbtn">Undo</button>`; b.querySelector('button').addEventListener('click', e => { e.stopPropagation(); ensureAudio(); store.hpMine.splice(i, 0, m); if (me) [store.hp, store.hpWas, store.hpEq, store.hpAmt, store.hpBass] = was; show(); }); $('hpBox').prepend(b); b.querySelector('button').focus();
+}
+const SPK_F = Array.from({ length: 53 }, (x, i) => 40 * 2 ** (i / 6)).filter(f => f < 15500), spkWish = f => -2.5 * Math.log10(f / 1000) + (f < 110 ? 1.5 * Math.min(1, Math.log2(110 / f)) : 0);   // what a good speaker sounds like in a room: a little more low than high
+function spkFft(x) {   // |X|² of a real signal, as long as the next power of two
+  let N = 1; while (N < x.length) N *= 2; const re = new Float64Array(N), im = new Float64Array(N); re.set(x); for (let i = 1, j = 0; i < N; i++) { let b = N >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { const t = re[i]; re[i] = re[j]; re[j] = t; } }
+  for (let l = 2; l <= N; l *= 2) { const a = -2 * Math.PI / l, h = l / 2, cw = Float64Array.from({ length: h }, (q, k) => Math.cos(a * k)), sw = Float64Array.from({ length: h }, (q, k) => Math.sin(a * k)); for (let i = 0; i < N; i += l) for (let k = 0; k < h; k++) { const p = i + k, q = p + h, r = re[q] * cw[k] - im[q] * sw[k], s = re[q] * sw[k] + im[q] * cw[k]; re[q] = re[p] - r; im[q] = im[p] - s; re[p] += r; im[p] += s; } }
+  const o = new Float64Array(N / 2); for (let i = 0; i < N / 2; i++) o[i] = re[i] * re[i] + im[i] * im[i]; return o;
+}
+function spkBands(x, sr, w = 1 / 3) { const P = spkFft(x), N = P.length * 2; return SPK_F.map(f => { const a = Math.max(1, Math.round(f * 2 ** (-w / 2) * N / sr)), b = Math.max(a + 1, Math.round(f * 2 ** (w / 2) * N / sr)); let s = 0; for (let i = a; i < b; i++) s += P[i]; return s; }); }   // power in a third of an octave
+function spkSweep(sr, secs = 6.5) { const n = Math.round(sr * secs), o = new Float32Array(n), k = Math.log(17000 / 35); for (let i = 0; i < n; i++) { const t = i / n; o[i] = Math.sin(2 * Math.PI * 35 * secs / k * (Math.exp(t * k) - 1)) * Math.min(1, t * 40, (1 - t) * 60) * .5; } return o; }
+function spkRead(rec, quiet, ref, sr) {   // what came back against what went out → { db, ok } per frequency, the middle at 0
+  const y = spkBands(rec, sr), n = spkBands(quiet, sr), x = spkBands(ref, sr), scale = rec.length / quiet.length, db = [], ok = []; SPK_F.forEach((f, i) => { const noise = n[i] * scale, s = Math.max(y[i] - noise, 1e-12); db.push(10 * Math.log10(s / x[i])); ok.push(y[i] > noise * 4); });
+  const mid = SPK_F.map((f, i) => f > 300 && f < 3200 && ok[i] ? db[i] : null).filter(v => v != null), m = mid.reduce((a, b) => a + b, 0) / (mid.length || 1); return { db: db.map(v => v - m), ok, good: mid.length };
+}
+function spkFit(r) {   // the correction that brings it closest to the wish, with what one can hear weighing most
+  const lo = SPK_F.find((f, i) => r.ok[i] && r.db[i] - spkWish(f) > -8 && f >= 45) || 120, err = SPK_F.map((f, i) => spkWish(f) - r.db[i]), m = err.filter((v, i) => SPK_F[i] > 300 && SPK_F[i] < 3200).reduce((a, b, i, l) => a + b / l.length, 0);
+  const W = SPK_F.map((f, i) => !r.ok[i] || f < lo * .95 || f > 12500 ? 0 : f > 7000 ? .35 : 1), want = err.map((v, i) => Math.max(-9, Math.min(5, v - m)) * (SPK_F[i] > 7000 ? .6 : 1)), P = [{ t: 1, f: 105, g: 0, q: 1 }, { t: -1, f: 10000, g: 0, q: 1 }];
+  const resp = p => SPK_F.map(f => hpDb(p.t, p.f, p.g, p.q, f)), R = P.map(resp), sum = SPK_F.map(() => 0), cost = s => s.reduce((a, v, i) => a + (SPK_F[i] < lo * .95 ? 1.2 * Math.max(0, v) ** 2 : W[i] * (want[i] - v) ** 2), 0) + P.reduce((a, p) => a + .02 * p.g * p.g, 0);
+  const refine = (n, st) => { for (let k = 0; k < n; k++, st *= .86) P.forEach((p, j) => { for (const [key, d] of p.t ? [['g', st * 2]] : [['g', st * 2], ['f', st], ['q', st]]) for (const s of [1, -1]) { const old = { ...p }, c0 = cost(sum), oldR = R[j]; if (key === 'g') p.g = Math.max(-9, Math.min(p.t === 1 && lo > 50 ? 0 : 5, p.g + s * d)); else if (key === 'f') p.f = Math.max(lo, Math.min(11000, p.f * 2 ** (s * d * .5))); else p.q = Math.max(.5, Math.min(5, p.q * 2 ** (s * d * .5))); R[j] = resp(p); const s2 = sum.map((v, i) => v - oldR[i] + R[j][i]); if (cost(s2) < c0 - 1e-6) s2.forEach((v, i) => { sum[i] = v; }); else { Object.assign(p, old); R[j] = oldR; } } }); };
+  refine(8, .8); for (let k = 0; k < 8; k++) { let b = -1, bv = .7; for (let i = 1; i < SPK_F.length - 1; i++) { const v = Math.abs((want[i] - sum[i]) * 2 + (want[i - 1] - sum[i - 1]) + (want[i + 1] - sum[i + 1])) / 4 * W[i]; if (v > bv) { bv = v; b = i; } } if (b < 0) break; P.push({ t: 0, f: SPK_F[b], g: (want[b] - sum[b]) * .8, q: 1.6 }); R.push(resp(P[P.length - 1])); R[R.length - 1].forEach((v, i) => { sum[i] += v; }); refine(7, .5); } refine(16, .4);
+  return { e: spkEnc(P[0].g, P[1].g, P.slice(2).sort((a, b) => a.f - b.f).map(p => [p.f, p.g, p.q])), lo, W };
+}
+const spkOff = (r, W) => { const e = SPK_F.map((f, i) => r.db[i] - spkWish(f)), w = W.reduce((a, b) => a + b, 0) || 1, m = e.reduce((a, v, i) => a + v * W[i], 0) / w; return { e: e.map(v => v - m), rms: Math.sqrt(e.reduce((a, v, i) => a + W[i] * (v - m) ** 2, 0) / w) }; };   // how far it is from the wish
+const spk = { run: 0, stream: null, node: null, mics: [], res: null, mod: false };
+async function spkListen(secs, play) {   // records the microphone for a while; play: what to start once it's listening
+  const chunks = []; spk.node.port.onmessage = e => { chunks.push(e.data); }; spk.node.port.postMessage(true); const t0 = actx.currentTime; if (play) play(); const run = spk.run; while (actx.currentTime - t0 < secs) { await new Promise(r => setTimeout(r, 60)); if (spk.run !== run) throw new Error(''); } spk.node.port.postMessage(false); const n = chunks.reduce((a, c) => a + c.length, 0), o = new Float32Array(n); let i = 0; for (const c of chunks) { o.set(c, i); i += c.length; } return o;
+}
+async function spkMic() {
+  if (spk.stream) spk.stream.getTracks().forEach(t => t.stop()); const id = $('spkMic').value; spk.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1, ...(id ? { deviceId: { exact: id } } : {}) } });
+  if (!spk.mod) { const code = `class M extends AudioWorkletProcessor { constructor() { super(); this.on = false; this.b = new Float32Array(4096); this.n = 0; this.port.onmessage = e => { this.on = e.data; this.n = 0; }; } process(i) { const a = i[0] && i[0][0]; if (this.on && a) { for (let k = 0; k < a.length; k++) { this.b[this.n++] = a[k]; if (this.n === 4096) { this.port.postMessage(this.b.slice()); this.n = 0; } } } return true; } } registerProcessor('loudbox-mic', M);`, u = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })); await actx.audioWorklet.addModule(u); URL.revokeObjectURL(u); spk.mod = true; }
+  const src = actx.createMediaStreamSource(spk.stream), hush = actx.createGain(); hush.gain.value = 0; spk.node = new AudioWorkletNode(actx, 'loudbox-mic', { numberOfInputs: 1, numberOfOutputs: 1 }); src.connect(spk.node); spk.node.connect(hush); hush.connect(actx.destination); spk.src = src;
+  const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId !== 'communications'); $('spkMic').innerHTML = list.map(d => `<option value="${esc(d.deviceId)}">${esc((d.label || 'Microphone').replace(/^Default - /, ''))}</option>`).join(''); const cur = spk.stream.getAudioTracks()[0].getSettings().deviceId; if (list.some(d => d.deviceId === (id || cur))) $('spkMic').value = id || cur; $('spkMicRow').hidden = list.length < 2;
+}
+function spkStop() { spk.run++; if (spk.stream) spk.stream.getTracks().forEach(t => t.stop()); spk.stream = null; try { if (spk.src) spk.src.disconnect(); if (spk.node) spk.node.disconnect(); if (spk.out) spk.out.disconnect(); } catch (e) { /* not connected */ } spk.src = spk.node = spk.out = null; }
+const spkSay = (t, bad) => { $('spkSay').textContent = t; $('spkSay').className = bad ? 'note' : 'lk-note'; };
+async function spkGo() {
+  ensureAudio(); if (!actx) return; spkStop(); const run = spk.run, was = !act().paused; if (was) toggle(); spk.res = null; spkShow('busy');
+  try {
+    spkSay('Loudbox asks to use your microphone…'); try { await spkMic(); } catch (e) { throw new Error(e.name === 'NotAllowedError' ? 'Loudbox wasn’t allowed to use the microphone. Windows can also block it: Settings › Privacy & security › Microphone.' : e.name === 'NotFoundError' ? 'No microphone was found. Plug one in, or pick a starting point instead.' : e.message); }
+    const sr = actx.sampleRate, ref = spkSweep(sr), buf = actx.createBuffer(1, ref.length, sr); buf.copyToChannel(ref, 0); const vol = store.muted ? 0 : Math.pow(store.vol / 100, 2), play = tune => { const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = buf; g.gain.value = Math.max(.05, vol); s.connect(g); spk.out = actx.createGain(); if (tune) { const c = makeHp(); tuneHp(c, tune, true); g.connect(c.input); c.output.connect(spk.out); } else g.connect(spk.out); spk.out.connect(actx.destination); if (window.spkTest) spkTest(spk.out); s.start(actx.currentTime + .15); };
+    const secs = ref.length / sr + .9; spkSay('Listening to the room. Quiet, please…'); await new Promise(r => setTimeout(r, 500)); const quiet = await spkListen(2.2); if (spk.run !== run) return;
+    const hear = async tune => { const r = await spkListen(secs, () => play(tune)); let top = 0; for (const v of r) top = Math.max(top, Math.abs(v)); if (top > .985) throw new Error('That was too loud for the microphone. Turn the volume down a little and try again.'); const o = spkRead(r, quiet, ref, sr); if (o.good < 14) throw new Error('The microphone could hardly hear it. Turn the volume up, move the microphone closer, or pick another microphone.'); return o; };
+    spkSay('Playing the sweep…'); const a = await hear(null); spkSay('Working out what to change…'); await new Promise(r => setTimeout(r, 60)); const fit = spkFit(a), h = { n: $('spkName').value.trim().slice(0, 40) || 'My speakers', k: 's', by: 'you', e: fit.e }, amt = store.hpAmt, bass = store.hpBass; store.hpAmt = 100; store.hpBass = false; const tune = hpTune(h, false); store.hpAmt = amt; store.hpBass = bass;
+    await new Promise(r => setTimeout(r, 350)); spkSay('Once more, with the correction…'); const b = await hear(tune); if (spk.run !== run) return; const A = spkOff(a, fit.W), B = spkOff(b, fit.W), better = Math.round((1 - B.rms / A.rms) * 100); spk.res = { h, A, B, better, lo: fit.lo, W: fit.W }; spkStop(); spkShow('done');
+    spkSay(A.rms < 1.6 && better < 12 ? 'These already sound even here. There’s nothing worth correcting.' : better < 12 ? 'The correction didn’t make a real difference. Some microphones filter what they hear; another one may work better.' : `${better}% closer to even. It plays down to about ${Math.round(fit.lo / 5) * 5} Hz, so Loudbox leaves what’s below that alone.`);
+  } catch (e) { if (spk.run === run) { spkStop(); spkShow('start'); spkSay(e.message || 'Stopped.', !!e.message); } } if (was && act().paused) toggle();
+}
+function spkPic(r) {   // before and after, against even
+  const W = 300, H = 96, X = f => Math.log(f / 45) / Math.log(13000 / 45) * W, line = o => SPK_F.map((f, i) => f >= 45 && f <= 13000 && r.W[i] ? `${X(f).toFixed(1)},${(H / 2 - Math.max(-13, Math.min(13, o.e[i])) / 13 * (H / 2 - 4)).toFixed(1)}` : '').filter(Boolean).join('L');
+  return `<svg class="hpcurve spkpic" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="z" d="M0 ${H / 2}H${W}"/><path class="b" d="M${line(r.A)}"/><path class="l" d="M${line(r.B)}"/></svg><div class="hpaxis"><span>Bass</span><span><i class="kb"></i>Before <i class="kl"></i>After</span><span>Treble</span></div>`;
+}
+function spkShow(s) { const r = spk.res; $('spkGo').hidden = s === 'busy'; $('spkGo').textContent = s === 'done' ? 'Measure again' : 'Start'; $('spkGo').classList.toggle('accent', s !== 'done' || !r || r.better < 12); $('spkKeep').hidden = s !== 'done' || !r || r.better < 12; $('spkBusy').hidden = s !== 'busy'; $('spkRes').innerHTML = s === 'done' && r ? spkPic(r) : ''; $('spkName').disabled = $('spkMic').disabled = s === 'busy'; }
+async function spkOpen() { spk.res = null; spkShow('start'); spkSay(''); $('spkDlg').showModal(); if (!$('spkName').value) { let n = ''; try { const r = await api('outputs'); n = (r.list.filter(d => d.now).map(d => d.name).find(x => !/realtek|high definition|nvidia|intel|voicemod|virtual|cable/i.test(x)) || ''); } catch (e) { /* no helper */ } $('spkName').value = n || 'My speakers'; } }
+$('spkGo').addEventListener('click', spkGo); $('spkKeep').addEventListener('click', () => { const h = spk.res.h; h.n = $('spkName').value.trim().slice(0, 40) || h.n; hpDir.find = false; $('spkDlg').close(); setHeadphones(h); toast(`Tuned for ${h.n}.`); }); $('spkMic').addEventListener('change', () => { if ($('spkGo').hidden) spkStop(); }); $('spkDlg').addEventListener('close', spkStop);
 
 /* crossfade */
 let xf = null, xfTimer = 0;
@@ -6578,8 +6691,10 @@ let pal = null, palKey = '', palAt = 0;
 const beat = { level: 0, bass: 0, mid: 0, high: 0, pulse: 0, hit: false, big: false, last: 0, bins: null, prev: null, flux: [], acc: 0, count: 0 };
 let beatAn = null;
 let wallRest = false;   // the desktop can't be seen: its scene rests
+const pool = { up: false, g: null, f: '', busy: false, seat: null, wait: false, play: false }, poolOn = () => !!(pool.g && pool.g.mode !== 'auto');   // the game behind the set (GAMES): g its table, f which one; play: it has the window to itself
 const aliveOn = () => document.documentElement.classList.contains('alive') && !document.hidden && !wallRest && !(typeof vOpen === 'function' && vOpen());
 function kickAlive() {
+  if (pool.up && !aliveOn()) poolHide();
   if (aliveRaf) return;
   if (!aliveOn()) { ag.setTransform(1, 0, 0, 1, 0, 0); ag.clearRect(0, 0, aliveCv.width, aliveCv.height); spillOff(); return; }
   aliveLast = 0; aliveIdle = performance.now(); aliveRaf = requestAnimationFrame(drawAlive);
@@ -7882,7 +7997,9 @@ void main(){
   vec2 tip = vec2(.42*asp, .085), p = vec2(uv.x*asp, uv.y) - tip;
   // the room: dark, with the lamp somewhere off to the left
   vec2 lp = vec2(uv.x*asp + .25, uv.y - 1.15); float beam = smoothstep(.5, .0, abs(lp.x*.75 + lp.y*.66 + .06 + .03*sin(T*.05)))*exp(-length(lp)*.55);
-  vec3 col = night*.5 + c3*(.035 + .11*beam);
+  // the lamp is gelled, and the gel changes slowly through the songs (amber, teal, rose...), the shadow side lit from the opposite color
+  float gh = T*.018 + .7*sin(T*.041) + .35*smoothstep(0., 1., drop); vec3 gel = mix(vec3(1.), max(hueShift(vec3(1., .5, .2), gh), 0.)*1.25, .72), gel2 = mix(vec3(1.), max(hueShift(vec3(1., .5, .2), gh + 2.7), 0.)*1.2, .6);
+  vec3 col = night*.5 + c3*gel*(.035 + .11*beam);
   float haze = fbm(vec2(uv.x*asp*1.3 - T*.014, uv.y*1.7 + T*.009) + 1.3*fbm(vec2(uv.x*asp*.8 + T*.006, uv.y*1.1 - T*.011)));
   col += mix(c3, c2, .4)*smoothstep(.32, .78, haze)*(.05 + .2*beam)*(.7 + .5*level);                    // old smoke hanging in the air, drifting through the lamplight
   // the smoke: three sheets from the one tip
@@ -7890,9 +8007,9 @@ void main(){
   float h = max(p.y, 0.), thin = exp(-h*.32)*smoothstep(0., .012, h), puff = 1. + 1.2*exp(-pow((h - 2.1*kickT)/.09, 2.))*exp(-kickT*5.5);   // a kick's puff climbing the plume
   float dens = a.x*thin*puff*(.75 + .55*level + .5*drop), edge = a.y*thin*puff;
   float side = smoothstep(.3, -.3, p.x/(.12 + .5*h));                                                   // the lamp side of the plume
-  vec3 lit = mix(mix(c3, c2, .6), c1, .25 + .75*side);
+  vec3 lit = mix(mix(c3, c2, .6)*gel2, c1*gel, .25 + .75*side);
   lit = mix(lit, vec3(1., .5, .2), .75*exp(-h*14.));                                                      // the tip glows up into the first of the smoke
-  col += lit*(1. - exp(-dens*1.35))*(.55 + .6*side) + mix(c1, vec3(1.), .5)*(1. - exp(-edge*1.8))*(.4 + .5*side);
+  col += lit*(1. - exp(-dens*1.35))*(.55 + .6*side) + mix(c1*gel, vec3(1.), .4)*(1. - exp(-edge*1.8))*(.4 + .5*side);
   // the stick, its ash, and the glowing tip
   float sx = uv.x*asp - (tip.x + (tip.y - uv.y)*.16), below = step(uv.y, tip.y), sw = .0028;
   float stick = smoothstep(sw + px, sw - px, abs(sx))*below;
@@ -7959,11 +8076,13 @@ void main(){
     q = qn;
   }
   dye *= 6.5*(.75 + .45*level + .5*k + .4*drop);
+  // the inks: three colors spread around the wheel from your main one, turning slowly through all of it as the songs play
+  float hd = T*.012 + .5*sin(T*.031); vec3 i1 = max(hueShift(c1, hd), 0.), i2 = max(hueShift(c1, hd + 2.09), 0.), i3 = max(hueShift(c1, hd + 4.19), 0.);
   float old = fbm(q*2.3 + 7.);                                                                       // ink from long ago, thinned to a tint, still turning with the water
-  col += mix(mix(c1, c2, smoothstep(.35, .65, noise(q*1.1))), c3, smoothstep(.45, .7, noise(q*.9 + 5.)))*.085*smoothstep(.38, .72, old)*(.7 + .5*level);
+  col += mix(mix(i1, i2, smoothstep(.35, .65, noise(q*1.1))), i3, smoothstep(.45, .7, noise(q*.9 + 5.)))*.085*smoothstep(.38, .72, old)*(.7 + .5*level);
   // ink is thick color: it soaks up the light where it is deep, and glows at its thin edges
   vec3 d3 = 1. - exp(-dye*1.5); float tot = dye.x + dye.y + dye.z;
-  vec3 inkc = c1*d3.x + c2*d3.y + c3*d3.z;
+  vec3 inkc = i1*d3.x + i2*d3.y + i3*d3.z;
   col = col*exp(-tot*.9) + inkc*(.5 + .5*exp(-tot*.55)) + mix(inkc, vec3(1.), .35)*.25*smoothstep(.5, 2.2, tot)*exp(-tot*.3);
   col += mix(c1, c3, .5)*.1*exp(-dep*9.)*(.7 + .3*sin(p.x*40. + T*1.3)*sin(p.x*17. - T*.8));          // the rippling surface, just above the top of the picture
   // specks drifting with the water
@@ -8313,16 +8432,28 @@ void main(){
   // and bursts a shower of sparks out of one of the coals, a drop makes the whole bed roar.
   embers: `
 #define ZERO int(min(R.x, 0.))
+#ifdef PHONE
+#define EM_STEPS 36
+#define EM_EPS .0018
+#define EM_TAPS 5
+#define EM_SHOWER 12
+#define EM_SHOWT 1.
+#else
+#define EM_STEPS 52
+#define EM_EPS .0018
+#define EM_TAPS 6
+#define EM_SHOWER 26
+#define EM_SHOWT 1.4
+#endif
 vec3 ramp(float t){
   t = clamp(t, 0., 1.7);
-  vec3 c = mix(vec3(.5, .14, 1.35), vec3(1.3, .06, .8), smoothstep(.06, .2, t));                // violet, magenta
+  vec3 c = mix(vec3(.32, .05, .03), vec3(.95, .07, .05), smoothstep(.06, .2, t));                // dying: a deep ember red (one warm fire, no violet)
   c = mix(c, vec3(1.4, .04, .22), smoothstep(.19, .33, t));                                     // crimson
   c = mix(c, vec3(1.45, .13, .02), smoothstep(.32, .46, t));                                    // red
   c = mix(c, vec3(1.7, .5, .03), smoothstep(.45, .62, t));                                      // orange
   c = mix(c, vec3(1.95, 1.2, .14), smoothstep(.6, .8, t));                                      // yellow
   c = mix(c, vec3(2.1, 1.95, 1.55), smoothstep(.79, .98, t));                                   // white
-  c = mix(c, vec3(.6, 1.6, 2.4), smoothstep(1.0, 1.22, t));                                     // blue-green, as in a gas flame
-  c = mix(c, vec3(.75, 1.05, 2.8), smoothstep(1.2, 1.5, t));                                    // blue
+  c = mix(c, vec3(2.3, 2.15, 1.85), smoothstep(1.0, 1.4, t));                                   // white-hot at its heart
   return c*smoothstep(0., .1, t)*(.5 + .5*smoothstep(.08, .7, t));                              // and dimmer as it cools
 }
 const float SC = 2.7, FAR = 5.8;
@@ -8330,7 +8461,7 @@ const vec3 N0 = normalize(vec3(1., .85, .45)), N1 = normalize(vec3(-.8, 1., .7))
 float stoke, gLump, gFloor; vec2 hitCell;
 float heatField(vec2 g){ return fbm(g*.21 + vec2(T*.034, -T*.023)); }
 // +1 = this patch of the bed burns blue, -1 = magenta, 0 = ordinary fire, as when driftwood or copper goes on a fire
-float tintAt(vec2 g){ float n = noise(g*.3 + vec2(T*.013, 7.3)); return smoothstep(.66, .76, n) - smoothstep(.34, .24, n); }
+float tintAt(vec2 g){ return 0.; }   // (the blue and magenta patches are gone: they fought the fire's own colors)
 // fire of a given heat, in an ordinary or a colored patch. A colored flame gets brighter with heat but never
 // whiter, so it stays a color; and the two are blended as colors, so a patch's edge never passes through green
 vec3 flame(float t, float a){
@@ -8394,7 +8525,7 @@ vec3 sparks(vec2 p, float sc, float spd, float seed, float r, float soft){
   float dd = dot(d, d), a;
   if (soft > .5) a = smoothstep(r, r*.6, sqrt(dd))*.15*(1. + .7*smoothstep(r*.5, r*.95, sqrt(dd)));        // out of focus, close to the lens: a soft disc, brighter at its rim
   else { float R2 = min(r*2.4, .12); R2 *= R2; float c = max(0., 1. - dd/(r*r)), g = max(0., 1. - dd/R2); a = c*c + .16*g*g*g; }   // a hot point and the glow round it, both ending well inside the cell
-  float hh = fract(h*71.3), ta = soft > .5 ? 0. : hh > .9 ? 1. : hh < .1 ? -1. : 0.;            // now and then a blue or a magenta one
+  float ta = 0.;                                                                               // every spark the fire's own color
   return flame(.42 + .62*br + .25*stoke, ta)*a*br*3.2;                                          // white-hot when it leaves the fire, red as it dies
 }
 void main(){
@@ -8415,17 +8546,20 @@ void main(){
   vec3 col = sky, far = sky;
   if (rd.y < -.001){
     float t = (ro.y - .39)/-rd.y, hit = 0.;
-    if (t < FAR) for (int i = ZERO; i < 72; i++){ float d = map(ro + rd*t); if (d < .0013*t){ hit = 1.; break; } t += d*.88; if (t > FAR) break; }
+    if (t < FAR) for (int i = ZERO; i < EM_STEPS; i++){ float d = map(ro + rd*t); if (d < EM_EPS*t){ hit = 1.; break; } t += d*.94; if (t > FAR) break; }   // a phone takes fewer steps (the far bed is in the smoke by then)
     if (hit > 0.){
       vec3 p = ro + rd*t, pc = p*SC; vec2 cell = hitCell; float isFloor = step(pc.y - rubble(pc.xz), .016), e = .0012 + .0007*t;   // the bed, or a lump lying on it: decided by height alone, so the line where they meet is clean
       vec3 n = vec3(0.); float o1 = 0., o2 = 0.;
-      for (int i = ZERO; i < 6; i++){                                                              // four taps for the slope, then two outward to see how shut-in the spot is
+      for (int i = ZERO; i < EM_TAPS; i++){                                                        // four taps for the slope, then two outward to see how shut-in the spot is (one on a phone)
         vec3 ev; float hd;
         if (i < 4){ ev = .5773*(2.*vec3(float(((i + 3) >> 1) & 1), float((i >> 1) & 1), float(i & 1)) - 1.); hd = e; }
         else { if (i == 4) n = normalize(n); ev = n; hd = i == 4 ? .07 : .22; }
         float m = map(p + ev*hd);
         if (i < 4) n += ev*m; else if (i == 4) o1 = clamp(m/hd, 0., 1.); else o2 = clamp(m/hd, 0., 1.);
       }
+#ifdef PHONE
+      o2 = o1;
+#endif
       float encl = 1. - o1, ao = .5*(o1 + o2), low = smoothstep(.6, .05, pc.y);                 // tucked into a gap? down near the bed?
       float encF = isFloor > .5 ? smoothstep(.45, .92, encl) : encl;                            // on the bed the ground itself is always near, so only a real gap beside a coal counts
       float h01 = smoothstep(.22, .78, heatField(pc.xz)), tf = tintAt(pc.xz);                   // how hot the fire under here is, and what color it burns
@@ -8472,14 +8606,18 @@ void main(){
   // sparks at every depth
   vec2 sq = uv*vec2(asp, 1.); float rise = smoothstep(1.15, .25, uv.y);
   const vec4 SPK[5] = vec4[5](vec4(30., .8, .05, .7), vec4(17., 1.1, .042, 1.), vec4(9.5, 1.5, .03, 1.2), vec4(5.5, 2., .026, 1.3), vec4(2.7, 2.9, .11, 1.));   // far pinpoints to soft near ones: size, speed, radius, strength
-  vec3 s = vec3(0.); for (int i = ZERO; i < 5; i++){ vec4 l = SPK[i]; s += sparks(sq, l.x, l.y, float(i + 1), l.z, i == 4 ? 1. : 0.)*l.w; }
+  vec3 s = vec3(0.); for (int i = ZERO; i < 5; i++){
+#ifdef PHONE
+    if (i == 0 || i == 2) continue;   // a phone skips the farthest pinpoints and one middle layer
+#endif
+    vec4 l = SPK[i]; s += sparks(sq, l.x, l.y, float(i + 1), l.z, i == 4 ? 1. : 0.)*l.w; }
   col += s*rise*(.75 + .5*level + .8*k);
   // the shower a kick throws up, out of one coal: thrown white-hot, cooling and fading fast as it arcs away
   {
     vec3 o = vec3(ro.x + (hash(vec2(kickN, 2.)) - .5)*1.3, .2, ro.z + .85 + .75*hash(vec2(kickN, 5.)));
     float bt = tintAt(o.xz*SC), fadeK = exp(-kickT*4.6)*smoothstep(0., .07, kickT);           // it fades in: thrown all at once from one point, the first frames were a glowing ball
     vec3 oc = o - ro; vec2 c2 = vec2(1.55*oc.x/oc.z, 1.55*(oc.y + .4*kickT)/oc.z + .8);                // only the part of the picture the shower can reach works it out
-    if (kickT < 1.4 && length(sp - c2) < 1.55*(.12 + 1.15*kickT)/oc.z) for (int i = ZERO; i < 26; i++){
+    if (kickT < EM_SHOWT && length(sp - c2) < 1.55*(.12 + 1.15*kickT)/oc.z) for (int i = ZERO; i < EM_SHOWER; i++){
       float fi = float(i), h1 = hash(vec2(fi, kickN)), h2 = hash(vec2(fi + 7., kickN)), h3 = hash(vec2(fi + 3., kickN*1.7)), life = .5 + .9*h3;
       if (kickT > life) continue;
       vec3 v0 = vec3((h1 - .5)*1.1, .25 + 1.1*h2*h2, (h3 - .5)*.9);
@@ -8529,9 +8667,9 @@ void main(){
   float up = clamp((uv.y - hz)/(1. - hz), 0., 1.);
   vec3 col = mix(deep*1.25, mix(c3, aqua, .45)*.8, pow(up, 1.4));
   // shafts of light fanning down from the sun, somewhere above the top of the picture
-  vec2 sun = vec2(-.25, 1.55); float an = atan(p.x - sun.x, sun.y - p.y);
+  vec2 sun = vec2(-.25, 1.55 + 1.6*smoothstep(1., .5, asp)); float an = atan(p.x - sun.x, sun.y - p.y);   // on a tall phone the sun sits higher, so the shafts don't bunch into stripes at the top
   float sh = noise(vec2(an*18. + T*.12, T*.05))*noise(vec2(an*41. - T*.17, 3.))*1.9 + .5*noise(vec2(an*7. - T*.06, 9.));
-  float shafts = pow(sh, 1.6)*smoothstep(-.15, .9, uv.y)*(.55 + .35*bass + .7*k);
+  float shafts = pow(sh, 1.6)*smoothstep(-.15, .9, uv.y)*smoothstep(1.02, .86, uv.y*.55 + .45)*(.55 + .35*bass + .7*k);
   col += mix(aqua, vec3(1.), .35)*shafts*.34;
   if (uv.y < hz){
     // ---- the seabed, in perspective
@@ -8543,7 +8681,7 @@ void main(){
     vec3 bed = sand*(aqua*.6 + deep*.55)*1.3;                                              // the sand as the water's own light shows it
     bed += sand*mix(aqua, vec3(1., 1., .92), .55)*(light3 - .9)*(.3 + .16*bass + .18*k);   // and the net of sunlight on it
     float fog = 1. - exp(-z*.24);
-    col = mix(bed, col, clamp(fog, 0., 1.));
+    col = mix(bed, col, clamp(max(fog, smoothstep(.07, 0., dy)), 0., 1.));   // the bed melts into the blue at the horizon, no line
     col += mix(aqua, vec3(1.), .35)*shafts*.12*(1. - fog);
   }
   // ---- specks adrift in the water, near ones bigger and blurred
@@ -9099,29 +9237,36 @@ void main(){
   col *= 1. - .35*pow(length(uv - .5)*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.016;
   O = vec4(col, 1.);
 }`,
-  // Event Horizon: a black hole seen almost edge-on. Its accretion disk is a flat whirl of glowing gas, the inner
-  // edge white-hot and the outer reaches deep orange; the far side of the disk is bent up over the top of the hole
-  // and under its foot by its gravity, so the hole wears a crown of light, with a razor-thin photon ring around
-  // its shadow. The gas on the side coming toward you burns brighter. The stars and the nebula behind it are
-  // dragged into an arc around it. Bass thickens the disk; every kick flares it; each sharp snare sends a ripple of
-  // heat out through it; hi-hats twinkle the stars; and a drop fires jets out of the poles. The disk's hottest
-  // light takes the first color, its glow the second, and the nebula the third.
+  // Event Horizon: a black hole seen almost edge-on, a little tipped. Its accretion disk is a whirl of glowing gas,
+  // white-hot at the inner edge and deep orange outside; the side coming toward you is brighter and bluer, the side
+  // going away dimmer and redder, and the gas reddens as it nears the hole. The far side of the disk is bent up over
+  // the top of the hole and under its foot, so the hole wears a crown of light, inside it a razor-thin photon ring
+  // and a fainter second one. Clumps of hot gas spiral in through the disk, trailing light. Off to one side a blue
+  // companion star is being torn apart: it is pulled into a teardrop toward the hole, and a stream of its gas
+  // arcs down into the rim of the disk. Behind it all a nebula with dark lanes of dust and stars of every size,
+  // bent round the hole into an Einstein ring. Bass thickens the disk; every kick flares it and lights a clump;
+  // each sharp snare sends a ripple of heat out through it; hi-hats twinkle the stars; a drop fires knotted jets
+  // out of the poles. The disk's hottest light takes the first color, its glow the second, the nebula the third.
   blackhole: `
-
-// the sky behind: a faint nebula and stars, seen along a bent direction d
 vec3 skyAt(vec2 d){
-  float n = fbm(d*2.2 + vec2(T*.004, 0.)), n2 = fbm(d*5. - 3.1);
-  vec3 c = c3*.16*smoothstep(.35, .9, n)*(.6 + .8*n2) + mix(c3, c2, .5)*.04*smoothstep(.5, .9, n2);
-  vec2 g = d*70., id = floor(g), f = fract(g) - .5 - (vec2(hash(id), hash(id + 3.1)) - .5)*.7;
-  c += vec3(1.)*pow(hash(id + 7.7), 12.)*smoothstep(.13, 0., length(f))*(.7 + .3*sin(T*2. + hash(id)*30.))*(1.4 + 1.5*hat);
+  float n = fbm(d*1.8 + vec2(T*.004, 0.)), n2 = fbm(d*4.3 - 3.1), dust = n > .3 ? fbm(d*3.1 + vec2(5.2, 1.3)) : 0.;
+  vec3 neb = mix(c3, mix(c3, c2, .55), smoothstep(.3, .8, n2))*.34*smoothstep(.3, .9, n)*(.5 + n2);
+  neb += mix(c3, vec3(.35, .6, 1.), .5)*.05*smoothstep(.55, .95, n2);
+  vec3 c = neb*(1. - .8*smoothstep(.46, .68, dust));                                              // dark lanes of dust across the glow
+  for (int i = 0; i < 3; i++){
+    float fi = float(i), sc = 36. + fi*34.;
+    vec2 g = d*sc + fi*17.3, id = floor(g), f = fract(g) - .5 - (vec2(hash(id), hash(id + 3.1)) - .5)*.7;
+    float h = hash(id + 7.7 + fi), m = pow(h, 9. + 5.*fi), tw = .75 + .25*sin(T*(1.5 + h*3.) + h*40.)*(1. + hat);
+    vec3 tint = mix(vec3(1., .8, .6), vec3(.72, .84, 1.), hash(id + 2.2));
+    c += tint*m*(smoothstep(.09 - .02*fi, 0., length(f))*1.7 + .025/(1. + dot(f, f)*700.))*tw;
+  }
   return c;
 }
-// the disk's own light at fraction rr of the way from its inner edge to its outer, at angle a around the hole
 float fbm3(vec2 p){ return .55*noise(p) + .3*noise(p*2.03 + 1.7) + .15*noise(p*4.1 + 9.2); }
+// the disk's own light at fraction rr of the way from its inner edge to its outer, at angle a around the hole
 vec3 diskAt(float rr, float a, float bright, float fw){
-  // inner gas orbits much faster than outer. Left to run, that would wind the pattern ever tighter until it was
-  // finer than a pixel; so two copies, each wound for no more than twelve seconds, take turns, one fading in as
-  // the other fades out
+  // inner gas orbits much faster than outer; two copies of the pattern, each wound for no more than twelve
+  // seconds, take turns, so it never winds finer than a pixel
   float sp = .55/pow(rr*2. + .45, 1.5), n = 0.;
   for (int j = 0; j < 2; j++){
     float fj = float(j), ph = fract(T/12. + .5*fj), aa = a - ph*12.*sp + fj*2.1 - T*.03;
@@ -9129,43 +9274,71 @@ vec3 diskAt(float rr, float a, float bright, float fw){
     n += fbm3(v*1.6 + vec2(rr*6. + fj*4.7, 0.))*(1. - abs(2.*ph - 1.));
   }
   vec2 v = vec2(cos(a - T*.12), sin(a - T*.12))*(1. + rr*3.);
-  float amp = clamp(1.3 - 50.*fw, 0., 1.);                                                          // the fine lanes fade out where they'd be finer than a pixel
-  float lanes = .75 + .25*amp*sin(rr*30. + n*5. + 2.*noise(v*2.5));                                   // soft lanes in the gas, not grooves
-  float hot = pow(1. - rr, 1.6)*smoothstep(0., .04, rr)*smoothstep(1., .82, rr);
-  float dop = 1. - .6*cos(a);                                                                       // the side coming toward you is brighter
-  vec3 c = mix(c2, c1, pow(1. - rr, 2.2))*(.4 + 1.*smoothstep(.2, .8, n))*lanes;
-  c = mix(c, vec3(1.), .25*smoothstep(1.2, 1.6, dop)*hot);
-  float rip = exp(-pow((rr - snareT*.9)*10., 2.))*exp(-snareT*2.2);                                // a snare's ripple of heat
-  return c*hot*dop*bright*(1. + 2.*rip);
+  float amp = clamp(1.3 - 50.*fw, 0., 1.), lanes = .72 + .28*amp*sin(rr*30. + n*5. + 2.*noise(v*2.5));
+  float hot = pow(1. - rr, 1.5)*smoothstep(0., .04, rr)*smoothstep(1., .8, rr);
+  // clumps of hot gas spiralling in, each trailing light behind it; a kick lights the newest
+  float clump = 0.;
+  for (int j = 0; j < 4; j++){
+    float fj = float(j), life = fract(T*.045 + fj*.25), cr = .95 - .9*life, ca = fj*1.7 + 6.2832*(life*2.5 + life*life*3.);
+    float da = mod(a - ca + 3.1416, 6.2832) - 3.1416, tail = da < 0. ? .9 : .22;
+    clump += exp(-pow((rr - cr)*14., 2.) - pow(da/tail, 2.)*(1. + rr*3.))*smoothstep(0., .1, life)*smoothstep(1., .8, life)*(.8 + 1.4*exp(-kickT*4.)*step(3., fj));
+  }
+  float dop = 1. - .62*cos(a);                                                                       // the side coming toward you is brighter
+  vec3 c = mix(c2, c1, pow(1. - rr, 2.2))*(.4 + smoothstep(.2, .8, n))*lanes + mix(c1, vec3(1.), .4)*clump*1.4;
+  c = mix(c, mix(c1, vec3(.86, .92, 1.), .55), smoothstep(1.15, 1.6, dop)*.55*hot);                 // and bluer
+  c *= mix(vec3(1., .5, .32), vec3(1.), smoothstep(.45, .95, dop));                                 // the far side reddens
+  c *= mix(vec3(1., .55, .4), vec3(1.), smoothstep(0., .22, rr));                                   // and so does the gas nearest the hole
+  float rip = exp(-pow((rr - snareT*.9)*10., 2.))*exp(-snareT*2.2);                                 // a snare's ripple of heat
+  return c*hot*dop*dop*.8*bright*(1. + 2.*rip);
 }
 void main(){
-  vec2 uv = gl_FragCoord.xy/R; float asp = R.x/R.y, k = exp(-kickT*3.), aa = 1.5/R.y;
-  vec2 p = (gl_FragCoord.xy - vec2(.44*R.x, .5*R.y))/R.y;
-  float rs = .1, r = length(p), ang = atan(p.y, p.x), ri = rs*2.1, ro = rs*5.6 + .01*bass;
-  float bright = 1.1 + .9*k + .5*level + .8*drop;
-  // ---- the sky, bent round the hole into an arc (an Einstein ring), and nothing at all inside its shadow
+  vec2 uv = gl_FragCoord.xy/R; float asp = R.x/R.y, k = exp(-kickT*3.), zoom = mix(1.6, 1., smoothstep(.6, 1.3, asp)), px = zoom/R.y, aa = 1.5*px;
+  vec2 cen = asp < 1. ? vec2(.5, .44) : vec2(.44, .5), p = rot2(-.1)*((gl_FragCoord.xy - cen*R)*px);
+  float rs = .1, r = length(p), ang = atan(p.y, p.x), ri = rs*2.1, ro = rs*5.6 + .012*bass;
+  float bright = 1.15 + .9*k + .5*level + .8*drop, out1 = smoothstep(rs, rs + aa*2., r);
+  // ---- the sky, bent round the hole into an Einstein ring, and nothing at all inside its shadow
   float th = rs*1.6;
   vec3 col = skyAt(p*(1. - th*th/max(r*r, 1e-4)) + vec2(T*.003, 0.));
-  col *= smoothstep(rs, rs + aa*2., r);
-  // ---- jets out of the poles on a drop
-  float jt = exp(-dropT*.8)*step(dropT, 6.);
-  col += mix(c3, vec3(1.), .5)*jt*exp(-abs(p.x)*R.y/(4. + abs(p.y)*300.))*exp(-abs(p.y)*1.2)*smoothstep(rs*.8, rs*1.3, abs(p.y))*.9;
-  // ---- the far half of the disk, behind the hole and bent up over it (and, fainter, under it)
-  vec2 q = vec2(p.x, p.y/.2); float qr = length(q), rr = (qr - ri)/(ro - ri), hr = (r - rs*1.04)/(rs*.75);
-  float frr = fwidth(rr), fhr = fwidth(hr);                                                        // (worked out here, where every pixel takes the same path)
-  if (p.y > 0. && rr > 0. && rr < 1.) col += diskAt(rr, atan(q.y, q.x), bright, frr)*smoothstep(rs, rs + aa*2., r);
-  if (hr > 0. && hr < 1.){                                                                         // the bent image of the far side
-    float wrap = mix(.3, 1., smoothstep(-.6, .8, sin(ang)));
-    col += diskAt(hr, -ang, bright, fhr)*wrap*smoothstep(0., .1, hr)*.9;
+  // ---- the companion star, pulled into a teardrop toward the hole, and the stream of its gas falling into the disk
+  vec2 S = asp < 1. ? vec2(-.19, .5) : vec2(-.74, .3), h = -normalize(S); float sr = .03;
+  {
+    vec2 sq = p - S; float u = dot(sq, h), v = dot(sq, vec2(-h.y, h.x));                         // drawn out into a point on the side facing the hole
+    float sd = length(vec2(u/(sr*(1. + .9*smoothstep(-.3*sr, sr, u))), v/(sr*(1. - .35*smoothstep(0., sr*1.5, u))))), body = smoothstep(1., .86, sd);
+    vec3 star = mix(vec3(.62, .76, 1.), mix(c3, vec3(1.), .7), .25)*(1.2 - .7*sd*sd)*(.94 + .12*noise(sq*260. + T*.5));
+    col = mix(col, star, body) + mix(vec3(.55, .7, 1.), c3, .3)*.04/(1. + pow(max(sd - 1., 0.)*2.5, 2.))*(1. - body);
+    vec2 A0 = S + h*sr*1.45, B0 = vec2(sign(S.x)*ro*.42, .2*ro*.7), C0 = mix(A0, B0, .5) + vec2(sign(S.x)*.07, .03);
+    float sm = 9., su = 0.; vec2 lo = min(min(A0, B0), C0) - .03, hi = max(max(A0, B0), C0) + .03;
+    if (all(greaterThan(p, lo)) && all(lessThan(p, hi))) for (int i = 0; i < 16; i++){                                                                 // the curve as sixteen short pieces
+      float t0 = float(i)/16., t1 = t0 + 1./16.;
+      vec2 a0 = mix(mix(A0, C0, t0), mix(C0, B0, t0), t0), a1 = mix(mix(A0, C0, t1), mix(C0, B0, t1), t1), ab = a1 - a0;
+      float u = clamp(dot(p - a0, ab)/dot(ab, ab), 0., 1.), d = length(p - a0 - ab*u);
+      if (d < sm){ sm = d; su = t0 + u/16.; }
+    }
+    float w = mix(.011, .004, su)*(1. + .6*bass)*smoothstep(0., .06, su), flow = .55 + .45*noise(vec2(su*22. - T*1.6, 3.)) + .3*noise(vec2(su*61. - T*2.7, 8.));
+    col += mix(mix(vec3(.7, .82, 1.), c3, .25), mix(c1, c2, .4), smoothstep(.3, 1., su))*exp(-pow(sm/w, 2.))*flow*(.55 + .35*su)*(.8 + .5*k)*smoothstep(1., .9, su);
+    vec2 hs = (p - B0)*vec2(1., 3.); col += mix(c1, vec3(1.), .4)*.3*exp(-dot(hs, hs)/.00018)*(.8 + .5*k);   // where it strikes the disk
   }
-  float dr = r - rs*1.03, toward = .5 - .5*cos(ang);                                              // the photon ring: razor thin, brighter on the side coming toward you
-  col += mix(c1, vec3(1.), .55)*(exp(-pow(dr*R.y*.5, 2.))*(.35 + .75*toward) + .18*exp(-pow(dr*R.y*.12, 2.)))*(.8 + .6*k);
+  col *= out1;
+  // ---- jets out of the poles: faint always, roaring on a drop, knots of plasma racing out along a slow twist
+  float jd = exp(-dropT*.8)*step(dropT, 6.), jt = .05 + .95*jd, ay = abs(p.y);
+  float jx = p.x - .012*ay*sin(ay*22. - T*3.), jw = .003 + .045*ay, knots = .55 + .45*pow(.5 + .5*sin(ay*38. - dropT*26.), 3.);
+  col += mix(c3, vec3(.85, .9, 1.), .45)*jt*exp(-abs(jx)/jw)*knots*exp(-ay*mix(6., 1.3, jd))*smoothstep(rs*.8, rs*1.5, ay)*.9;
+  // ---- the far half of the disk, behind the hole and bent up over it (and, fainter, under it)
+  vec2 q = vec2(p.x, p.y/.2); float qr = length(q), rr = (qr - ri)/(ro - ri), hr = (r - rs*1.04)/(rs*.8);
+  float frr = fwidth(rr), fhr = fwidth(hr);
+  if (p.y > 0. && rr > 0. && rr < 1.) col += diskAt(rr, atan(q.y, q.x), bright, frr)*out1;
+  if (hr > 0. && hr < 1.){
+    float wrap = mix(.3, 1., smoothstep(-.6, .8, sin(ang)));
+    col += diskAt(hr, -ang, bright, fhr)*wrap*smoothstep(0., .1, hr)*.95;
+  }
+  float dr = r - rs*1.03, toward = .5 - .5*cos(ang);                                               // the photon rings: razor thin, brighter on the side coming toward you
+  col += mix(c1, vec3(1.), .55)*(exp(-pow(dr/px*.5, 2.))*(.35 + .8*toward) + .18*exp(-pow(dr/px*.12, 2.)) + .22*exp(-pow((r - rs*1.1)/px*.7, 2.))*toward)*(.8 + .6*k);
   // ---- the near half of the disk, in front of everything
   if (p.y <= 0. && rr > 0. && rr < 1.){
     vec3 d = diskAt(rr, atan(q.y, q.x), bright, frr);
-    col = col*(1. - .5*smoothstep(0., .12, rr)*smoothstep(1., .8, rr)) + d;
+    col = col*(1. - .55*smoothstep(0., .12, rr)*smoothstep(1., .8, rr)) + d;
   }
-  col += mix(c2, c1, .5)*.06/(1. + r*r*40.)*(1. + k);                                              // a soft glow round it all
+  col += mix(c2, c1, .5)*.05/(1. + r*r*40.)*(1. + k);                                              // the haze of gas round it all
   col = col/(1. + .25*col);
   col = mix(col, vec3(1.) - (vec3(1.) - col)*.55, light*.6);
   col *= 1. - .3*pow(length(uv - .5)*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.015;
@@ -9630,7 +9803,7 @@ function glProgram(name) {
   let w = glS.wait[name];
   if (!w) {
     const mk = (type, src) => { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); return sh; };
-    w = glS.wait[name] = { v: mk(gl.VERTEX_SHADER, GL_VERT), f: mk(gl.FRAGMENT_SHADER, GL_HEAD + (name !== 'still' && paintedOn(name.split('#')[0]) ? SHADERS[name].replace(/\}\s*$/, ` if (born < 1.){ vec2 su = gl_FragCoord.xy/R, sq = V.xy + (vec2(su.x, 1. - su.y) - .5)*V.zw; O.rgb = mix(texture(img, vec2(sq.x, 1. - sq.y)).rgb*.82*(1. - .28*pow(length(su - .5)*1.3, 2.4)), O.rgb, smoothstep(0., 1., born)); } }`) : SHADERS[name])), pr: gl.createProgram() };
+    w = glS.wait[name] = { v: mk(gl.VERTEX_SHADER, GL_VERT), f: mk(gl.FRAGMENT_SHADER, (typeof window.sceneScale === 'number' ? GL_HEAD.replace('precision highp float;', 'precision highp float;\n#define PHONE') : GL_HEAD) + (name !== 'still' && paintedOn(name.split('#')[0]) ? SHADERS[name].replace(/\}\s*$/, ` if (born < 1.){ vec2 su = gl_FragCoord.xy/R, sq = V.xy + (vec2(su.x, 1. - su.y) - .5)*V.zw; O.rgb = mix(texture(img, vec2(sq.x, 1. - sq.y)).rgb*.82*(1. - .28*pow(length(su - .5)*1.3, 2.4)), O.rgb, smoothstep(0., 1., born)); } }`) : SHADERS[name])), pr: gl.createProgram() };
     gl.attachShader(w.pr, w.v); gl.attachShader(w.pr, w.f); gl.bindAttribLocation(w.pr, 0, 'p'); gl.linkProgram(w.pr);
   }
   if (glS.par && name !== 'still' && !gl.getProgramParameter(w.pr, glS.par.COMPLETION_STATUS_KHR)) return null;   // still being built: ask again next frame
@@ -11382,12 +11555,56 @@ for (const k of FLUID.slice(1)) FX[k] = { gl: k, fps: 24, init(W, H) { return FX
 // no pattern (Classic, as Loudbox started): nothing moves behind the songs, just the set's colors and its soft glow
 FX.none = { init() { return {}; }, draw() {} };
 FX.photo = { gl: 'photo', init() { return {}; }, draw() {} };
-// Radioactive ooze: Liquid Metal's pool, but the liquid glows from within, hot green in the swells, with veins of
-// brighter light crawling through it that flare on the kick and flicker on the hi-hats
-SHADERS.ooze = SHADERS.metal.replace('  col = col/(1. + .22*col);', `  float vein = pow(1. - abs(sin(h0*6. + T*.4 + 2.*sin(p.x*1.3 - T*.2))), 10.), hot = smoothstep(-.6, .9, h0);
-  float lum = dot(col, vec3(.3, .55, .15));
-  col = vec3(.05, .09, .06)*lum + vec3(.5, .85, .6)*pow(lum, 4.)*.5*fres + c1*.6*pow(hot, 4.)*(.25 + .5*k + .8*drop) + mix(c1, vec3(1.), .35)*vein*(.12 + .7*k + .4*hat)*hot*hot;
-  col = col/(1. + .22*col);`);
+// Meltdown: a wall of toxic sludge sliding slowly down behind the songs. Its crust is dark and lumpy, and where it
+// runs thin the glow shows through; seams of light crawl where two lobes fold together. Drips stretch down from the
+// top edge, swell at the tip and let go. Bubbles swell up through the ooze, catch the light and burst, and the kicks
+// burst the ripest ones at once; a drop sends a surge of glow down the whole wall.
+SHADERS.ooze = `
+float kp, dp;
+float ooze(vec2 p){
+  vec2 q = vec2(p.x, p.y + T*.16); q.x += .25*sin(q.y*1.3 - T*.3);
+  float h = fbm(q*vec2(1.3, .75)) + .45*fbm(q*vec2(2.7, 1.5) + vec2(4.1, -T*.04));
+  return h*(1. + .12*kp + .4*dp*drop);
+}
+void main(){
+  vec2 uv = gl_FragCoord.xy/R; float asp = R.x/R.y, k = exp(-kickT*3.);
+  kp = kickT*11.*exp(1. - kickT*11.); dp = dropT*2.*exp(1. - dropT*2.);
+  vec2 s = vec2(uv.x*asp, uv.y), p = vec2((uv.x - .5)*asp, uv.y)*3.;
+  const vec2 e2 = vec2(.025, 0.);
+  float h0 = ooze(p), hx = ooze(p + e2.xy) - h0, hy = ooze(p + e2.yx) - h0;
+  vec3 n = normalize(vec3(-vec2(hx, hy)/e2.x*.9, 1.)), L = normalize(vec3(-.5, .7, .8));
+  float dif = max(dot(n, L), 0.), spec = pow(max(reflect(-L, n).z, 0.), 48.);
+  float thin = smoothstep(1., .38, h0), pulse = .55 + .35*level + .9*k + 1.3*drop*dp;
+  vec3 crust = mix(night*.8 + c2*.05, mix(c1, c2, .6)*.2, smoothstep(.45, 1.3, h0));
+  vec3 col = crust*(.35 + .75*dif) + vec3(.75, 1., .8)*spec*.12;
+  col += c1*pow(thin, 2.5)*.5*pulse;
+  float seam = pow(1. - abs(fract(h0*3.2 - T*.05) - .5)*2., 14.);
+  col += mix(c1, vec3(1.), .3)*seam*thin*(.22 + .6*k + .5*hat);
+  // drips from the top edge: each column stretches, swells at the tip and lets go
+  float cw = 1./6., dx = s.x/cw, ci = floor(dx), fx = (fract(dx) - .5)*cw, hr = hash(vec2(ci, 7.));
+  float ph = fract(T*(.035 + .05*hr) + hr), len = (.1 + .42*hr*hr)*smoothstep(0., .85, ph), tip = 1. - len;
+  float wid = cw*.15*(.6 + .4*hr)*(1. - .45*smoothstep(1., tip, uv.y)), fade = smoothstep(1., .9, ph)*step(.3, hash(vec2(ci, 11.)));
+  float drip = max(smoothstep(wid, wid*.55, abs(fx))*step(tip, uv.y), smoothstep(wid*1.5, wid*1.2, length(vec2(fx, uv.y - tip))))*fade;
+  vec3 dc = mix(c1, vec3(1.), .15)*(.42 + .3*pulse) + crust*.2 + vec3(.9, 1., .9)*pow(smoothstep(wid*.9, 0., abs(fx + wid*.35)), 3.)*.25;
+  col = mix(col, dc, drip*.9);
+  // bubbles, riding down with the ooze
+  vec2 bp = vec2(s.x, s.y + T*.16/3.)*4.5, bc = floor(bp), bf = fract(bp) - .5; float bh = hash(bc + 3.1);
+  if (bh > .5) {
+    float life = fract(T*(.1 + .1*bh) + bh*7.), r = .36*smoothstep(0., .85, life)*(.6 + .4*hash(bc + 9.));
+    vec2 o = (vec2(hash(bc + 1.), hash(bc + 2.)) - .5)*.2, bq = bf - o; float d = length(bq);
+    float pop = max(smoothstep(.86, 1., life), step(.82, bh)*step(.4, life)*exp(-kickT*4.)*step(kickT, .6));
+    float body = smoothstep(r, r - .035, d)*(1. - pop), z = sqrt(max(r*r - d*d, 0.))/max(r, .001);
+    vec3 bn = normalize(vec3(bq/max(r, .001), z));
+    vec3 bcol = c1*(.3 + .55*(1. - z))*pulse + vec3(.85, 1., .85)*pow(max(reflect(-L, bn).z, 0.), 40.)*.8 + crust*.2;
+    col = mix(col, bcol, body);
+    col += mix(c1, vec3(1.), .4)*pop*(1. - pop*.7)*smoothstep(.035, 0., abs(d - r*(1. + pop)))*1.4;
+  }
+  col = col/(1. + .2*col);
+  col = calm(col, .17, .3 + .22*k + .25*drop);
+  col = mix(col, vec3(1.) - (vec3(1.) - col)*.55, light*.6);
+  col *= 1. - .3*pow(length(uv - .5)*1.3, 2.); col += (hash(gl_FragCoord.xy + T) - .5)*.012;
+  O = vec4(col, 1.);
+}`;
 // The rainy window keeps its own shader (the glass, the drops and their trails, the rain), looking out on a
 // painted street instead of a drawn one: out of focus through the mist, a little sharper in the drops, its neon
 // pulsing on the kick
@@ -11421,8 +11638,14 @@ void main(){
   float hz = exp(-dot(w*vec2(5., 3.), w*vec2(5., 3.)))*(.5 + E) + exp(-length((q0 - vec2(.685, .62))*A)*9.);
   vec2 q = q0 + hz*.0032*(vec2(noise(q0*vec2(120., 70.) + vec2(0., T*5.)), noise(q0*vec2(90., 60.) + vec2(7., T*4.))) - .5);
   q = sway(q);
+  // what a hand did (see isleStep): the canoe rocked about its keel and pushed along (X[2]), rings in the water (X[3] to X[6])
+  vec2 bw = (q - vec2(.705, .885))*A; float bm = smoothstep(1.2, .8, length(vec2(.989*bw.x - .146*bw.y, .146*bw.x + .989*bw.y)/vec2(.235, .085)));
+  if (bm > 0.){ vec2 pv = (q - vec2(.691, .924) - X[2].xy)*A; float bc = cos(X[2].z), bs = sin(X[2].z); q = mix(q, vec2(.691, .924) + vec2(bc*pv.x + bs*pv.y, bc*pv.y - bs*pv.x)/A, bm); }
   // the sea: swell that shrinks toward the horizon, and foam that keeps running up the beach
   float shore = q.y < .83 ? mix(.375, .50, smoothstep(.66, .83, q.y)) : mix(.50, .60, smoothstep(.83, .9, q.y));
+  float rl = 0.; vec2 rd = vec2(0.);
+  for (int i = 0; i < 4; i++){ vec4 r = X[3 + i]; if (r.w <= 0.) continue; vec2 d = (q - r.xy)*A*vec2(1., 2.8); float L = length(d), u = L - .01 - r.z*.075, e = exp(-u*u*900.)*r.w*exp(-r.z*.85)*smoothstep(0., .12, r.z), c = sin(u*230.); rd += d/max(L, 1e-4)*e*c; rl += e*c; }
+  float wm = smoothstep(.657, .668, q.y)*smoothstep(shore - .045, shore + .01, q.x); q += vec2(rd.x/A.x, rd.y/2.8)*.0055*wm; rl *= wm;
   vec3 raw = pic(q); float dep = max(q.y - .657, 0.);
   float sea = smoothstep(.657, .668, q.y)*smoothstep(shore, shore + .05, q.x)*smoothstep(.93, .90, q.x + .25*max(q.y - .78, 0.))*(1. - smoothstep(.765, .815, q.y)*smoothstep(.54, .60, q.x)*smoothstep(.88, .82, q.x));
   if (sea > 0.){
@@ -11439,7 +11662,7 @@ void main(){
     vec2 v = (stm > smk ? vec2(.030, -.040) : vec2(.012, -.055)) + .030*(vec2(noise(q*vec2(14., 11.) + T*.09), noise(q*vec2(12., 15.) - T*.08)) - .5);
     float g1 = fract(T*.11), g2 = fract(g1 + .5); v *= dr*(1. + .5*k);
     raw = mix(raw, mix(pic(q - v*(g1 - .5)), pic(q - v*(g2 - .5)), abs(1. - 2.*g1)), smoothstep(0., .3, dr)); }
-  vec3 col = raw;
+  vec3 col = raw*(1. + .38*rl);
   // ---- the lava. Where the paint is red-hot on the mountain, it is worked out afresh: streams pouring downhill,
   // quick in the middle, rafts of black crust riding on them and splitting, and a surge down the rivers on each kick
   float land = smoothstep(.215, .235, q.y)*smoothstep(.668, .655, q.y)*smoothstep(.43, .45, q.x)*smoothstep(.735, .715, q.x);
@@ -12494,6 +12717,7 @@ const PAINTED = {
   meadow:  { pic: 'scenes/meadow.jpg', P0: [.56, .5, .56, 2], P2: [.8, 1, .2, 0],
     sway: [[.44, .06, .9, .63, .705, .66, -.0006, .55], [-.1, .66, 1.1, 1.1, .5, 1, .0025, .5, 'grass']], flies: { top: .5, n: 70 } },
 };
+FX.pool = FX.hockey = FX.bowling = FX.darts = FX.hoops = FX.kick = FX.golf = FX.pingpong = FX.whack = FX.skee = FX.gallery = { init() { return {}; }, draw(s, W, H, dt, a, now) { poolFrame(dt, a, now); } };   // games of their own, see games/ and "the games" below
 for (const k in PAINTED) FX[k] = { gl: PAINTED[k].gl || 'painted', init(W, H) { return paintedInit(k, W, H); }, step(st, W, H, dt, a, now) { paintedStep(st, dt, a, now); }, draw() {}, over(st, W, H, dt, a, now) { paintedOver(st, W, H, dt, a, now); } };
 // what the shader is showing (worked out here so the layer above lines up with it), and the swaying parts
 const SPACE_VIEWS = [1, 2, 3, 4, 5].map(n => `scenes/space-${n}.jpg`), bridgeAt = { view: 0 };   // where the bridge has jumped to: 0 is the ringed planet it starts at
@@ -13298,15 +13522,36 @@ function paintedSlots(s, C, g, toS, a, now, dt, un, W, H) {
 // Volcano Isle's hand-drawn part: only what flies. Each spark is thrown with a speed, pulled down, slowed by the air and
 // cools as it goes (white-yellow, orange, red, out); it is drawn as the streak it would leave in a photograph, never as a
 // disc. Those that come down on the mountain splash and roll a little, still glowing. The rest is in SHADERS.volcano.
+// What a hand does to the island (TOYS.volcano), in the picture's terms: pressed on the mountain it builds up (charge)
+// until let go (go: how hard); the water takes rings where it's touched, and the canoe is pushed about by them and rocks
+// its way back to where it lay. SHADERS.volcano does the moving, from X[2] to X[6].
+const isle = { charge: 0, go: 0, rip: [], at: 0, wk: 0, boat: { x: 0, y: 0, vx: 0, vy: 0, a: 0, w: 0 } }, ISLE_HULL = [.705, .885];
+function isleRing(x, y, s) { isle.rip.push({ x, y, t: 0, s: Math.min(1, s) }); if (isle.rip.length > 4) isle.rip.shift(); }
+const isleNudge = (p, s) => { const dx = ISLE_HULL[0] - p[0], dy = ISLE_HULL[1] - p[1], L = Math.hypot(dx, dy) || 1; islePush(p[0], p[1], dx / L * s, dy / L * s, .12, false); };
+function islePush(x, y, vx, vy, dt, ring = true) {
+  const now = performance.now(), sp = Math.hypot(vx, vy); if (ring && now - isle.at > 110) { isle.at = now; isleRing(x, y, .3 + sp * 1.4); }
+  const B = isle.boat, dx = (x - ISLE_HULL[0] - B.x) * 1.778, dy = y - ISLE_HULL[1] - B.y, f = Math.max(0, 1 - Math.hypot(dx, dy * 1.8) / .22); if (!f) return;
+  B.vx += vx * f * .35 * dt; B.vy += vy * f * .17 * dt; B.w += (dx * vy - dy * vx * 1.778) * f * 9 * dt;
+}
+function isleStep(x, sec, now, a) {
+  const B = isle.boat, n = now / 1000, rest = .005 * Math.sin(n * 1.13) + .003 * Math.sin(n * 1.87 + 1);
+  B.w += ((rest - B.a) * 14 - B.w * 2.6) * sec + (a.onKick ? (Math.random() - .5) * .025 * (a.kickStr || .6) : 0); B.a = Math.max(-.06, Math.min(.06, B.a + B.w * sec));
+  B.vx += (-B.x * 4.8 - B.vx * 2) * sec; B.vy += (-B.y * 4.8 - B.vy * 2) * sec; B.x = Math.max(-.018, Math.min(.018, B.x + B.vx * sec)); B.y = Math.max(-.008, Math.min(.008, B.y + B.vy * sec));
+  const sp = Math.hypot(B.vx, B.vy) + Math.abs(B.w) * .04; if (sp > .005 && now - isle.wk > 200) { isle.wk = now; const [wx, wy] = B.vx > 0 ? [.6, .885] : [.785, .83]; isleRing(wx + B.x, wy + B.y, sp * 16); }
+  isle.rip = isle.rip.filter(r => (r.t += sec) < 3.6);
+  x.set([B.x, B.y, B.a, 0], 8); for (let i = 0; i < 4; i++) { const r = isle.rip[i]; x.set(r ? [r.x, r.y, r.t, r.s] : [0, 0, 0, 0], 12 + i * 4); }
+}
 const SPARK_HEAT = ['190,50,14', '205,58,14', '222,66,14', '235,62,12', '255,104,24', '255,152,52', '255,200,104', '255,236,178'];
 function paintedVolcano(s, C, g, toS, a, now, dt, un, W, H) {
   const sec = Math.min(.05, dt / 1000), AS = 1.792, k = a.kick || 0, b = a.bass || 0, lv = a.level || 0, x = paintedLive.x, R = Math.random;
   if (!s.vc) s.vc = { p: [], roll: [], bolts: [], drift: [], at: -1e9, flare: -1e9, shake: 0, jet: 0, next: 0 };
-  const o = s.vc, age = (now - o.at) / 1000, E = age > 14 ? 0 : sstep(0, .35, age) * (1 - sstep(6.5, 14, age)), [cx, cy] = C.crater;
+  const o = s.vc, age = (now - o.at) / 1000, len = o.len || 1, E = age > 14 * len ? 0 : sstep(0, .35, age) * (1 - sstep(6.5 * len, 14 * len, age)) * (o.pow || 1), [cx, cy] = C.crater;
   const toss = (n, v, spread) => { for (let i = 0; i < n && o.p.length < 1500; i++) { const an = (R() + R() - 1) * spread, sp = v * (.22 + .98 * Math.pow(R(), 1.5)); o.p.push({ x: (R() - .5) * .022, y: 0, vx: Math.sin(an) * sp + .01, vy: Math.cos(an) * sp, w: R() * .16, t: .74 + R() * .3, c: .26 + R() * .5, m: Math.pow(R(), 3), g: R() }); } };
   if (a.onKick) { toss(22 + 46 * (a.kickStr || k), .22 + .1 * b, .5); o.shake = Math.max(o.shake, .16); }
   if (a.onSnare) o.flare = now;
-  if (a.onDrop) { o.at = now; o.shake = 1; toss(300, .52, .75); }
+  if (a.onDrop) { o.at = now; o.len = o.pow = 1; o.shake = 1; toss(300, .52, .75); }
+  if (isle.charge > 0) { const c = isle.charge; o.shake = Math.max(o.shake, .05 + .5 * c * c); if (R() < sec * (8 + 70 * c)) toss(1 + 6 * c | 0, .12 + .16 * c, .45); if (R() < sec * 5 * c) o.flare = now; }
+  if (isle.go) { const p = isle.go; isle.go = 0; o.at = now; o.len = .4 + .6 * p; o.pow = .5 + .5 * p; o.shake = Math.max(o.shake, .5 + .5 * p); toss(90 + 260 * p | 0, .34 + .2 * p, .7); }
   if (E > .02) { o.jet += sec * E * (420 + 420 * Math.max(0, Math.sin(now / 310) + .4 * Math.sin(now / 97))); const n = o.jet | 0; o.jet -= n; toss(n, .36 + .16 * E, .40); o.shake = Math.max(o.shake, .22 * E); }
   else if (R() < .25 + .4 * lv) toss(1, .13, .6);
   o.shake *= Math.exp(-sec * 3.2);
@@ -13317,7 +13562,7 @@ function paintedVolcano(s, C, g, toS, a, now, dt, un, W, H) {
     o.bx = bx; o.by = by; o.bAt = now; walk(bx, by, (R() - .5) * 1.6, 9 + R() * 9 | 0, 1);
   }
   const ba = now - (o.bAt || -1e9), strike = ba < 420 ? Math.exp(-(ba % 130) / 45) * (1 - ba / 420) : 0;
-  x.set([age > 600 ? 600 : age, E, Math.exp(-(now - o.flare) / 260), o.shake, o.bx || 0, o.by || 0, strike, 0]);
+  x.set([age > 600 ? 600 : age, E, Math.exp(-(now - o.flare) / 260), o.shake, o.bx || 0, o.by || 0, strike, 0]); isleStep(x, sec, now, a);
   // where the mountain is under a spark, from its outline
   const ground = u => Math.min(-.002, Math.max(-.35, .058 - .815 * Math.abs(u)));
   const px = (u, v) => toS(cx + u / AS, cy - v), sc = Math.abs(toS(0, 1)[1] - toS(0, 0)[1]), wind = .035 + .02 * Math.sin(now / 2300);
@@ -13629,7 +13874,7 @@ function drawAlive(now) {
   if (playing) aliveIdle = now;
   // paused, it keeps drifting gently for a while (at half the frame rate), then rests until music plays
   if (!playing && now - aliveIdle > 90e3) return;
-  if (!playing && aliveLast && now - aliveLast < 32) { aliveRaf = requestAnimationFrame(drawAlive); return; }
+  if (poolOn()) aliveIdle = now; else if ((!playing || window.sceneLight) && aliveLast && now - aliveLast < 32) { aliveRaf = requestAnimationFrame(drawAlive); return; }   // (sceneLight: the phone app while a list scrolls)
   const dt = aliveLast ? Math.max(0, Math.min(50, now - aliveLast)) : 16; aliveLast = Math.max(aliveLast, now); aliveT += dt;
   const a = beatState(now, dt, playing);
   artTick(a, now); toyBeat(a);
@@ -13642,6 +13887,10 @@ function drawAlive(now) {
   if (art.cm) {
     if (!aliveQuiet) { aliveQuiet = true; glCv.classList.remove('on'); mdCv.classList.remove('on'); aliveCv.classList.remove('thru'); ag.setTransform(1, 0, 0, 1, 0, 0); ag.clearRect(0, 0, aliveCv.width, aliveCv.height); aliveKind = ''; spillOff(); }
     aliveRaf = requestAnimationFrame(drawAlive); return;
+  }
+  if (pool.play && GAMES[look.pattern] && GAMES[look.pattern].over) {   // a game in front of the set's own scene, which waits until you are done
+    if (!aliveQuiet) { aliveQuiet = true; glCv.classList.remove('on'); mdCv.classList.remove('on'); ag.setTransform(1, 0, 0, 1, 0, 0); ag.clearRect(0, 0, aliveCv.width, aliveCv.height); aliveKind = ''; spillOff(); }
+    poolFrame(dt, a); if (window.clipReady) clipFrame(now, true); aliveRaf = requestAnimationFrame(drawAlive); return;
   }
   aliveQuiet = false;
   const dpr = Math.min(1.5, window.devicePixelRatio || 1), W = glassBox ? glassBox.w : innerWidth, H = glassBox ? glassBox.h : innerHeight;
@@ -13665,6 +13914,7 @@ function drawAlive(now) {
   }
   let glass = false;
   if (thru) { glScr.lines = H / fx.screen; glass = drawShader(fx.gl, a, now, dt, W, H); glCv.classList.toggle('on', glass); }
+  if (pool.up && !(GAMES[kind] && !GAMES[kind].over && GAMES[kind].file === pool.f)) poolHide();
   aliveCv.classList.toggle('thru', glass);   // the drawing itself steps out of sight: the glass is showing it
   spillTick(dt, a, now); if (window.clipReady) clipFrame(now, kind !== 'none'); if (partyLive && party.look) { party.look = false; partyView(); }
   aliveRaf = requestAnimationFrame(drawAlive);
@@ -13700,7 +13950,7 @@ function spillOff() {
   spillNow = null;
 }
 function spillTick(dt, a, now) {
-  const kind = look.spill === false ? '' : SPILL[look.pattern] || '';
+  const kind = look.spill === false || !$('spill') ? '' : SPILL[look.pattern] || '';   // (the phone's scene page has no list to spill onto)
   if (!kind) return spillOff();
   if (!spillNow || spillNow.kind !== kind) {
     spillOff(); spillNow = { kind, st: {} };
@@ -14795,6 +15045,28 @@ const SETS = {
     colors: { night: '#081008', deep: '#050A05', raise: '#101A10', raise2: '#162216', line: '#26382A', text: '#EEF8E0', muted: '#C4D8B0', dim: '#829672' }, silkMode: 'custom', silkA: '#D2FF78', silkB: '#50DCFF', silkC: '#FFB040' } },
   west: { name: 'Wild West', group: 'Worlds', look: { frame: 'west', theme: 'sunset', accentMode: 'fixed', accent: '#FFB050', font: 'segoe', headFont: 'typewriter', tabStyle: 'scroll', pattern: 'west', bg: 'plain',
     colors: { night: '#140C08', deep: '#0C0705', raise: '#20140E', raise2: '#2A1A12', line: '#4A2E1E', text: '#FFF0DC', muted: '#E6C8A0', dim: '#A08668' }, silkMode: 'custom', silkA: '#FFB050', silkB: '#FF6A3A', silkC: '#FFE0A0' } },
+  pool: { name: 'Pool Hall', group: 'Games', look: { frame: 'casino', theme: 'midnight', accentMode: 'fixed', accent: '#EBBE6A', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'pool', bg: 'plain',
+    colors: { night: '#120805', deep: '#0A0403', raise: '#1F100B', raise2: '#2A1710', line: '#47291B', text: '#F7EFE0', muted: '#D6BF9F', dim: '#9A7F62' }, silkMode: 'custom', silkA: '#EBBE6A', silkB: '#0E8A58', silkC: '#B3201B' } },
+  bowling: { name: 'Starlite Lanes', group: 'Games', look: { frame: 'tv70', theme: 'midnight', accentMode: 'fixed', accent: '#F2B23E', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'bowling', bg: 'plain',
+    colors: { night: '#1C0E07', deep: '#100703', raise: '#2A160B', raise2: '#361E10', line: '#55321B', text: '#FFF4E2', muted: '#E0C095', dim: '#A5855C' }, silkMode: 'custom', silkA: '#F2B23E', silkB: '#2FB3A6', silkC: '#E8603C' } },
+  darts: { name: 'The Bull’s Eye', group: 'Games', look: { frame: 'west', theme: 'midnight', accentMode: 'fixed', accent: '#E5A23A', font: 'segoe', headFont: 'serif', tabStyle: 'scroll', pattern: 'darts', bg: 'plain',
+    colors: { night: '#160D07', deep: '#0C0704', raise: '#22150C', raise2: '#2D1D11', line: '#4B321D', text: '#FBF1DF', muted: '#D8BF97', dim: '#9C8260' }, silkMode: 'custom', silkA: '#E5A23A', silkB: '#1F8A4C', silkC: '#C22B20' } },
+  hoops: { name: 'Buzzer Beater', group: 'Games', look: { frame: 'alley', theme: 'midnight', accentMode: 'fixed', accent: '#FF8A2A', font: 'bahnschrift', headFont: 'impact', tabStyle: 'neon', pattern: 'hoops', bg: 'plain',
+    colors: { night: '#0A0C18', deep: '#06070F', raise: '#141830', raise2: '#1B2040', line: '#2E3560', text: '#F2F4FF', muted: '#B4BCE0', dim: '#747CA6' }, silkMode: 'custom', silkA: '#FF8A2A', silkB: '#3C8CFF', silkC: '#FF3C6A' } },
+  whack: { name: 'Gopher Gulch', group: 'Games', look: { frame: 'lodge', theme: 'midnight', accentMode: 'fixed', accent: '#F2A93B', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'whack', bg: 'plain',
+    colors: { night: '#0E0C06', deep: '#080703', raise: '#1A160C', raise2: '#231E11', line: '#3E3520', text: '#FBF3E0', muted: '#D9C9A0', dim: '#9A8A62' }, silkMode: 'custom', silkA: '#F2A93B', silkB: '#6FB03A', silkC: '#C8502A' } },
+  skee: { name: 'Boardwalk', group: 'Games', look: { frame: 'tv70', theme: 'midnight', accentMode: 'fixed', accent: '#F2B54A', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'skee', bg: 'plain',
+    colors: { night: '#180D08', deep: '#0E0704', raise: '#24140C', raise2: '#2F1B10', line: '#4E2F1C', text: '#FFF1E0', muted: '#D7BC9A', dim: '#9C805F' }, silkMode: 'custom', silkA: '#F2B54A', silkB: '#2E9E5A', silkC: '#D03A2A' } },
+  gallery: { name: 'Midway', group: 'Games', look: { frame: 'casino', theme: 'midnight', accentMode: 'fixed', accent: '#E8B04A', font: 'segoe', headFont: 'serif', tabStyle: 'scroll', pattern: 'gallery', bg: 'plain',
+    colors: { night: '#120709', deep: '#0A0405', raise: '#1E0D10', raise2: '#281317', line: '#462228', text: '#FFF3E4', muted: '#D9BFA6', dim: '#9A7E6A' }, silkMode: 'custom', silkA: '#E8B04A', silkB: '#C2242A', silkC: '#2A4C9A' } },
+  pingpong: { name: 'Night Owls', group: 'Games', look: { frame: 'lodge', theme: 'midnight', accentMode: 'fixed', accent: '#FF6A3D', font: 'bahnschrift', headFont: 'script', tabStyle: 'pill', pattern: 'pingpong', bg: 'plain',
+    colors: { night: '#120A08', deep: '#0A0504', raise: '#1E120E', raise2: '#281813', line: '#4A2C22', text: '#FFF1EA', muted: '#D9B9AA', dim: '#9A7A6C' }, silkMode: 'custom', silkA: '#FF6A3D', silkB: '#3C7DD0', silkC: '#C8402A' } },
+  golf: { name: 'Lantern Green', group: 'Games', look: { frame: 'lodge', theme: 'midnight', accentMode: 'fixed', accent: '#E9B95A', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'golf', bg: 'plain',
+    colors: { night: '#0A0D08', deep: '#050704', raise: '#141A10', raise2: '#1B2316', line: '#33402A', text: '#F6F2E4', muted: '#C9C6A6', dim: '#8C8A6C' }, silkMode: 'custom', silkA: '#E9B95A', silkB: '#3E8A3A', silkC: '#F2D9A0' } },
+  kick: { name: 'Under the Lights', group: 'Games', look: { frame: 'tv70', theme: 'midnight', accentMode: 'fixed', accent: '#F2B51C', font: 'bahnschrift', headFont: 'impact', tabStyle: 'neon', pattern: 'kick', bg: 'plain',
+    colors: { night: '#080A12', deep: '#04050A', raise: '#10142A', raise2: '#161B36', line: '#2A3260', text: '#F4F6FF', muted: '#B8BED8', dim: '#767E9E' }, silkMode: 'custom', silkA: '#F2B51C', silkB: '#2A3C8A', silkC: '#3E8A3A' } },
+  hockey: { name: 'Hockey Night', group: 'Games', look: { frame: 'alley', theme: 'midnight', accentMode: 'fixed', accent: '#3CC4FF', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'hockey', bg: 'plain',
+    colors: { night: '#090A18', deep: '#05060F', raise: '#121428', raise2: '#191C36', line: '#2A2F58', text: '#F1F4FF', muted: '#AEB7DA', dim: '#7079A2' }, silkMode: 'custom', silkA: '#3CC4FF', silkB: '#FF4F9A', silkC: '#8A6BFF' } },
   casino: { name: 'Casino', group: 'Worlds', look: { frame: 'casino', theme: 'midnight', accentMode: 'fixed', accent: '#E2B562', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'casino', bg: 'plain',
     colors: { night: '#0A0706', deep: '#050303', raise: '#15100D', raise2: '#1E1713', line: '#3A2C20', text: '#F6EBD8', muted: '#CDB898', dim: '#8C7A62' }, silkMode: 'custom', silkA: '#E2B562', silkB: '#8E1B18', silkC: '#F6E2B0' } },  volcano: { name: 'Volcano Isle', group: 'Worlds', look: { frame: 'volcano', theme: 'ember', accentMode: 'fixed', accent: '#FF8A3A', font: 'bahnschrift', headFont: 'heavy', tabStyle: 'scroll', pattern: 'volcano', bg: 'plain',
     colors: { night: '#0E0810', deep: '#08050A', raise: '#1A1018', raise2: '#22141E', line: '#3E2430', text: '#FFEEE4', muted: '#E2BEB0', dim: '#9E7E76' }, silkMode: 'custom', silkA: '#FF8A3A', silkB: '#B84AFF', silkC: '#FFD080' } },
@@ -14927,7 +15199,7 @@ function lookTabHTML() {
   if (lookTab === 'theme') lookTab = 'sets';   // the Colors tab is gone: a set brings its colors, and the scene's five are on the Sets tab
   if (lookTab === 'sets') {
     return `<p class="lk-note" style="margin-top:14px">A set changes the colors, fonts, background pattern and how playlist names look, all at once. Your layout and text size stay.${look.bg === 'image' ? ' Your own background picture stays too.' : ''}</p>
-      ${(() => { const G = {}; for (const [id, s] of Object.entries(SETS)) { const g = s.group || 'Sets'; (G[g] || (G[g] = [])).push([id, s]); } return ['Essential', 'Worlds', 'Nature', 'Space', 'Electric', 'Fluid'].filter(g => G[g]).map(g => `<h4 class="set-group">${g}</h4><div class="sets" role="radiogroup" aria-label="${g} sets">${G[g].map(([id, s]) => setCardHTML(id, s)).join('')}</div>`).join(''); })()}
+      ${(() => { const G = {}; for (const [id, s] of Object.entries(SETS)) { const g = s.group || 'Sets'; (G[g] || (G[g] = [])).push([id, s]); } return ['Essential', 'Games', 'Worlds', 'Nature', 'Space', 'Electric', 'Fluid'].filter(g => G[g]).map(g => `<h4 class="set-group">${g}</h4><div class="sets" role="radiogroup" aria-label="${g} sets">${G[g].map(([id, s]) => setCardHTML(id, s)).join('')}</div>`).join(''); })()}
       ${lkSeg('fx', 'Effects', [['moving', 'Moving'], ['still', 'Still'], ['plain', 'Plain']])}
       <p class="lk-note">Moving: the background comes alive and dances to the music. Still: the same look without motion. Plain: just the player, in the set's colors.</p>
       ${lkSeg('fxDetail', 'Effect detail', [['low', 'Light'], ['mid', 'Normal'], ['high', 'Sharp']])}
@@ -15175,19 +15447,21 @@ $('lookBody').addEventListener('change', e => {
     if (el.dataset.k === 'headFont' && el.value === 'user' && !look.userFont) $('lkFontFile').click();
   }
 });
+function pickSet(id) {
+  lookSet(() => {
+    const keepPic = look.bg === 'image' && look.bgImage;
+    look.setArt = artStash();   // the pictures or comic on the set you're leaving stay with it
+    Object.assign(look, { frame: 'none' }, JSON.parse(JSON.stringify(SETS[id].look)), { set: id });
+    artTake(id);
+    if (keepPic) look.bg = 'image';
+  }, true);
+}
 $('lookBody').addEventListener('click', e => {
   const t = e.target;
   const sc = t.closest('[data-set]');
   if (sc) {
     const id = sc.dataset.set, s = SETS[id];
-    lookSet(() => {
-      const keepPic = look.bg === 'image' && look.bgImage;
-      look.setArt = artStash();   // the pictures or comic on the set you're leaving stay with it
-      Object.assign(look, { frame: 'none' }, JSON.parse(JSON.stringify(s.look)), { set: id });
-      artTake(id);
-      if (keepPic) look.bg = 'image';
-    }, true);
-    lkSay(`${s.name}.`);
+    pickSet(id); lkSay(`${s.name}.`);
     const again = $('lookBody').querySelector(`[data-set="${id}"]`); if (again) again.focus();
     return;
   }
@@ -15522,7 +15796,7 @@ function setWinFull(on) {
 function setStage(on) {
   const root = document.documentElement;
   if (on === onStage()) return;
-  closeCtx();
+  closeCtx(); if (on && poolOn()) pool.g.stop();
   root.classList.toggle('stage', on);
   applyLook();   // the bar and narrow layouts step aside while it's on
   if (on) { document.querySelector('.now').scrollTop = 0; if (!document.fullscreenElement) root.requestFullscreen().catch(() => {}); stageWake(); }
@@ -15583,10 +15857,12 @@ function ckActions() {
   for (const id in THEMES) a(`Theme: ${THEMES[id].name}`, 'i-palette', () => setTheme(id), 'theme color look dark light');
   a('Sound settings', 'i-sliders', () => { renderSound(); $('sound').showModal(); }, 'sound equalizer eq crossfade bass volume level silence');
   if (HELPER) for (const [n, m] of PART_SETS) if (n !== partsName()) a(n === 'Everything' ? 'Bring back every part of the song' : n === 'Karaoke' ? 'Karaoke: vocals off' : `Hear ${n.toLowerCase()}`, 'i-lyrics', () => setMix(m, true), 'karaoke vocals voice singing instrumental stems parts split drums bass acapella remove');
+  if (GRAPH && HELPER) a('Listen and tune: speakers, soundbar, TV', 'i-sliders', () => { ensureAudio(); spkOpen(); }, 'speaker soundbar tv television room microphone measure calibrate tuning correction eq loud bluetooth car');
   if (GRAPH) { a('Tune for your headphones', 'i-sliders', hpOpen, 'headphones earphones earbuds headset tuning correction eq profile sony bose airpods beats sennheiser skullcandy crusher jbl autoeq sound'); if (hpPick()) a(`Headphone tuning ${hpNow() ? 'off' : 'on'}`, 'i-sliders', () => { ensureAudio(); setHeadphones(!hpNow()); toast(hpNow() ? `Tuned for ${hpNow().n}.` : 'Headphone tuning off.'); }, 'headphones earphones sound'); }
   if (wallCan()) a(store.wall ? 'Take the scene off the desktop' : 'Put the scene on the desktop', 'i-spark', () => wallSet(!store.wall), 'wallpaper background desktop live animated screen');
   if (clipCan()) { a(`Save the last ${store.clipSecs} seconds as a clip`, 'i-clip', clipSave, 'clip record video capture share discord replay g'); a('Clips…', 'i-clip', () => { $('clipDlg').showModal(); clipShow(); }, 'clip settings length video discord record'); }
   if (HELPER) a('Look for a new version of Loudbox', 'i-refresh', () => verLook('now').then(v => { if (v && v.latest) verOpen(); else toast((v && v.error) || 'Couldn’t look for a new version.'); }), 'update version upgrade new release whats new changelog');
+  for (const k in GAMES) if (GAMES[k].hay) a(GAMES[k].play, 'i-boom', () => poolGo(k), GAMES[k].hay + ' game play friends');
   if (HELPER) { a('Play on your phone', 'i-phone', openPhone, 'phone mobile iphone android wifi pair qr code'); a(party.on ? 'End the party' : 'Start a party: friends vote from their phones', 'i-phone', () => { if (party.on) partySwitch(false); else { openPhone(); partySwitch(true); } }, 'party friends guests vote phones jukebox qr code join'); }
   a('Mono on or off', 'i-sliders', () => { ensureAudio(); store.mono = !store.mono; outStages.forEach(o => applyOut(o)); save(); toast(store.mono ? 'Mono: both ears hear everything.' : 'Stereo.'); }, 'mono stereo balance one ear');
   a('Pitch back to normal', 'i-sliders', () => { store.pitch = 0; applyPitch(); save(); toast('Pitch: normal.'); }, 'pitch key transpose semitone');
@@ -16193,6 +16469,8 @@ function pileScene(key, o, a, now, dt, W, H, cap, secs) {
 // ---- the tools
 const toyHold = (b, x, y, f, h, sw) => { const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy) || 1; b.vx += (dx / d * f - dy / d * f * (sw || 0)) * h; b.vy += (dy / d * f + dx / d * f * (sw || 0)) * h; };
 const toyRing = (g, x, y, r, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); };
+// the Mad Lab's two coils on the screen: where the painting has them, but kept inside the screen (a phone shows only the middle of the painting)
+function labCoils() { const W = innerWidth, H = innerHeight, k = ([x, y]) => [Math.max(64, Math.min(W - 64, x)), Math.max(120, Math.min(H * .62, y))]; return [k(toyPt(.3713, .4815)), k(toyPt(.6819, .4658))]; }
 const TOYS = {
   blackhole: { thru: 'fall', name: 'Black hole', say: 'Hold to open a black hole. Let go, and what it took goes round it.',
     init: () => ({ r: 0, eaten: [], x: 0, y: 0, d: Array.from({ length: 150 }, () => ({ a: TR() * TAU, q: 1.5 + TR() * TR() * 3.2, v: TR() })) }),
@@ -16260,11 +16538,12 @@ const TOYS = {
     draw(g, S, now) { if (!smash.on) return; const m = toy.m; for (const b of toyBodies()) { if (b.slot == null || b.stuck) continue; const e = Math.max(3.2, Math.min(8, b.hh * .34)), c = Math.cos(b.a), s = Math.sin(b.a), ph = (now / 1000 + b.slot * 9) % 4.2, lid = ph < .16 ? Math.abs(ph - .08) / .08 : 1, off = b.card ? b.hw * .62 : 0; for (const k of [-1, 1]) { const lx = off + k * e * 1.35, X = b.x + lx * c, Y = b.y + lx * s, an = Math.atan2(m.y - Y, m.x - X); g.save(); g.translate(X, Y); g.rotate(b.a); g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(0, 0, e * .5, 0, 0, e * 2.4); gr.addColorStop(0, 'rgba(90,255,180,.35)'); gr.addColorStop(1, 'rgba(90,255,180,0)'); g.fillStyle = gr; g.fillRect(-e * 2.4, -e * 2.4, e * 4.8, e * 4.8); g.globalCompositeOperation = 'source-over'; g.scale(1, Math.max(.08, lid)); g.fillStyle = '#EFFFF6'; g.beginPath(); g.ellipse(0, 0, e, e * 1.15, 0, 0, TAU); g.fill(); g.fillStyle = '#04120B'; g.beginPath(); g.arc(Math.cos(an - b.a) * e * .42, Math.sin(an - b.a) * e * .42, e * .5, 0, TAU); g.fill(); g.restore(); } } },
     cursor(g, x, y, S, now) { const t = now / 1000; toyPuffAt(x, y, 1, { k: 'ghost', v: 22, r: toy.m.down ? 26 : 14, life: .6, up: 60 }); g.save(); g.translate(x, y); g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(0, -2, 1, 0, 0, 17); gr.addColorStop(0, 'rgba(235,255,246,.95)'); gr.addColorStop(.6, 'rgba(120,255,200,.5)'); gr.addColorStop(1, 'rgba(60,220,150,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(-14, 16 + 3 * Math.sin(t * 6)); g.bezierCurveTo(-18, -24, 18, -24, 14, 16 + 3 * Math.cos(t * 6)); g.quadraticCurveTo(7, 8, 0, 16); g.quadraticCurveTo(-7, 8, -14, 16); g.fill(); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#06150F'; for (const k of [-1, 1]) { g.beginPath(); g.ellipse(k * 5, -4, 2.5, 3.8, 0, 0, TAU); g.fill(); } g.beginPath(); g.ellipse(0, 5, 2.4, toy.m.down ? 5 : 2.4, 0, 0, TAU); g.fill(); g.restore(); } },
   lab: { thru: 'fall', name: 'Lightning', say: 'Hold to charge things up. Let go and the coils take them.',
-    init: () => ({ v: 0 }), down() { toyWake(); }, up() { if (!smash.on) return; const P = [toyPt(.3713, .4815), toyPt(.6819, .4658)]; for (const b of toyBodies()) if (b.q) { b.q = 0; b.coil = Math.hypot(b.x - P[0][0], b.y - P[0][1]) < Math.hypot(b.x - P[1][0], b.y - P[1][1]) ? 1 : 2; b.ca = TR() * TAU; b.cr = 30 + Math.pow(TR(), .7) * 78; } },
-    force(b, h) { const m = toy.m; if (m.down && b.q) { toyHold(b, m.x, m.y, Math.min(6500, 900 + 9e5 / Math.max(90, Math.hypot(m.x - b.x, m.y - b.y))), h, .25); b.vx *= 1 - 1.6 * h; b.vy *= 1 - 1.6 * h; b.vx += (TR() - .5) * 420 * h * 60 * .2; b.vy += (TR() - .5) * 420 * h * 60 * .2; } else if (b.coil) { const [X, Y] = b.coil === 1 ? toyPt(.3713, .4815) : toyPt(.6819, .4658), j = 1 + .05 * Math.sin(performance.now() / 90 + b.ca * 9), tx = X + Math.cos(b.ca) * (b.cr + b.hw * .55) * j, ty = Y + Math.sin(b.ca) * (b.cr * .8 + b.hh) * j; b.vx += ((tx - b.x) * 60 - b.vx * 9) * h; b.vy += ((ty - b.y) * 60 - b.vy * 9) * h; b.w += (-Math.sin(b.a - .42 * Math.sin(b.ca * 3)) * 26 - b.w * 6) * h; } else b.vy += SMASH_G * h; },
-    step(S, dt, now) { S.v += ((toy.m.down ? 1 : 0) - S.v) * Math.min(1, dt * 12); if (!toy.m.down || !smash.on) return; S.r = toy.m.down ? Math.min(760, (S.r || 70) + dt * 170) : 0; for (const b of toyBodies()) if (!b.q && !b.coil && toyDist(b, toy.m.x, toy.m.y) < S.r && TR() < dt * 5) { toyLoose(b, toy.m.x); b.q = 1; b.zap = now; } toy.shake = Math.max(toy.shake, 1.2); if (TR() < .5) toySparks(toy.m.x, toy.m.y, 5, { v: 600, c: '206,196,255', life: .35 }); },
-    beat() { if (smash.on) for (const b of toyBodies()) if (b.coil) { b.vx += (TR() - .5) * 900; b.vy += (TR() - .5) * 900; } },
-    draw(g, S, now) { if (smash.on) for (const b of toyBodies()) if (b.coil && TR() < .05) { const [X, Y] = b.coil === 1 ? toyPt(.3713, .4815) : toyPt(.6819, .4658); toyFork(g, toyJag(X, Y, b.x + (TR() - .5) * b.hw, b.y, 14), .9, .9); } if (S.v < .05) return; const m = toy.m; for (const [x, y] of [[.3713, .4815], [.6819, .4658]]) { const [X, Y] = toyPt(x, y); toyFork(g, toyJag(X, Y, m.x, m.y, 54), 1.9, S.v * (.6 + .4 * TR())); if (TR() < .6) toyFork(g, toyJag(X, Y, m.x, m.y, 90), 1, S.v * .6); } if (smash.on) for (const b of toyBodies()) if (b.q && (now - b.zap < 260 || TR() < .10)) toyFork(g, toyJag(m.x, m.y, b.x + (TR() - .5) * b.hw, b.y + (TR() - .5) * b.hh, 26), 1, .85); },
+    init: () => ({ v: 0, last: 0 }), down(S) { toyWake(); S.last = performance.now(); }, up(S) { S.last = performance.now(); if (!smash.on) return; const P = labCoils(); for (const b of toyBodies()) if (b.q) { b.q = 0; b.coil = Math.hypot(b.x - P[0][0], b.y - P[0][1]) < Math.hypot(b.x - P[1][0], b.y - P[1][1]) ? 1 : 2; b.ca = TR() * TAU; b.cr = 30 + Math.pow(TR(), .7) * 78; } },
+    force(b, h) { const m = toy.m; if (m.down && b.q) { toyHold(b, m.x, m.y, Math.min(6500, 900 + 9e5 / Math.max(90, Math.hypot(m.x - b.x, m.y - b.y))), h, .25); b.vx *= 1 - 1.6 * h; b.vy *= 1 - 1.6 * h; b.vx += (TR() - .5) * 420 * h * 60 * .2; b.vy += (TR() - .5) * 420 * h * 60 * .2; } else if (b.coil) { const [X, Y] = labCoils()[b.coil - 1], j = 1 + .05 * Math.sin(performance.now() / 90 + b.ca * 9), tx = Math.max(b.hw * .45, Math.min(innerWidth - b.hw * .45, X + Math.cos(b.ca) * (b.cr + b.hw * .55) * j)), ty = Y + Math.sin(b.ca) * (b.cr * .8 + b.hh) * j; b.vx += ((tx - b.x) * 60 - b.vx * 9) * h; b.vy += ((ty - b.y) * 60 - b.vy * 9) * h; b.w += (-Math.sin(b.a - .42 * Math.sin(b.ca * 3)) * 26 - b.w * 6) * h; } else b.vy += SMASH_G * h; },
+    step(S, dt, now) { S.v += ((toy.m.down ? 1 : 0) - S.v) * Math.min(1, dt * 12); if (!toy.m.down || !smash.on) return; S.last = now; S.r = toy.m.down ? Math.min(300, (S.r || 70) + dt * 150) : 0; for (const b of toyBodies()) if (!b.q && toyDist(b, toy.m.x, toy.m.y) < S.r && TR() < dt * 5) { toyLoose(b, toy.m.x); b.coil = 0; b.q = 1; b.zap = now; } toy.shake = Math.max(toy.shake, 1.2); if (TR() < .5) toySparks(toy.m.x, toy.m.y, 5, { v: 600, c: '206,196,255', life: .35 }); },
+    beat() { if (smash.on) for (const b of toyBodies()) if (b.coil) { b.vx += (TR() - .5) * 360; b.vy += (TR() - .5) * 360; } },
+    always(S, dt, now) { if (!S.last || toy.m.down) { S.last = now; return; } if (smash.on && smash.loose && now - S.last > 9000) { S.last = now; smashReset(); if (!toy.armed) setTimeout(() => { if (!toy.armed && smash.toy && smash.on && !smash.loose) smashSet(false); }, 900); } },
+    draw(g, S, now) { if (smash.on) for (const b of toyBodies()) if (b.coil && TR() < .05) { const [X, Y] = labCoils()[b.coil - 1]; toyFork(g, toyJag(X, Y, b.x + (TR() - .5) * b.hw, b.y, 14), .9, .9); } if (S.v < .05) return; const m = toy.m; for (const [X, Y] of labCoils()) { toyFork(g, toyJag(X, Y, m.x, m.y, 54), 1.9, S.v * (.6 + .4 * TR())); if (TR() < .6) toyFork(g, toyJag(X, Y, m.x, m.y, 90), 1, S.v * .6); } if (smash.on) for (const b of toyBodies()) if (b.q && (now - b.zap < 260 || TR() < .10)) toyFork(g, toyJag(m.x, m.y, b.x + (TR() - .5) * b.hw, b.y + (TR() - .5) * b.hh, 26), 1, .85); },
     cursor(g, x, y) { for (let i = 0; i < 3; i++) { const a = TR() * TAU, l = 12 + TR() * 16; toyBolt(g, toyJag(x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, 9), .8, .9); } g.fillStyle = '#F4F0FF'; g.beginPath(); g.arc(x, y, 3.4, 0, TAU); g.fill(); } },
   tomb: { name: 'Sandfall', say: 'Hold to bury the player in sand. Let go, and sweep to dig it out.', pile: SAND, rate: 34,
     init: () => ({ p: pileMake(toyNow().pile) }), down() {},
@@ -16326,7 +16605,57 @@ TOYS.anime = Object.assign({}, TOYS.dojo, { name: 'Finishing move', say: 'Hold t
   cursor(g, x, y, S, now) { const ch = S.ch || 0, l = 74 + 76 * ch, ux = Math.cos(S.an), uy = Math.sin(S.an), k = Math.floor(now / 82), r = n => { const v = Math.sin(n * 12.9898 + k * 4.137) * 43758.5453; return v - Math.floor(v); };
     if (ch) { const L = innerWidth + innerHeight; g.globalAlpha = .12 + .38 * ch; animeSliver(g, x - ux * L, y - uy * L, x + ux * L, y + uy * L, 1 + 1.6 * ch, [[1, '#4DD6FF'], [.5, '#FFFFFF']]); g.globalAlpha = 1; }
     animeSliver(g, x - ux * l, y - uy * l, x + ux * l, y + uy * l, 4.5 + 4 * ch, ANIME_LIGHT); if (ch > .02 || r(1) < .35) animeBolt(g, x - ux * l * 1.05, y - uy * l * 1.05, x + ux * l * 1.05, y + uy * l * 1.05, ch > .3 ? 4 + Math.floor(r(2) * 7.99) : Math.floor(r(3) * 3.99), (r(4) < .5 ? -1 : 1) * (1 + .7 * ch)); } });
-TOYS.volcano = Object.assign({}, TOYS.firefight, { name: 'Lava bombs', say: 'Click, and the volcano throws one there.', lob: true, from: () => toyPt(.5455, .252) });
+// Volcano Isle: the mountain, the sea and the canoe answer the hand (see isle). The lava bombs are drawn as the painting's
+// own sparks are, as streaks cooling from white to red; what they hit is knocked down and smoulders, and lands on the floor
+// to be knocked about again
+function toyPic(X, Y) { const v = glS.pv, r = aliveCv.getBoundingClientRect(); return v ? [((X - r.left) / r.width - .5) * v.sx + v.cx, ((Y - r.top) / r.height - .5) * v.sy + v.cy] : [(X - r.left) / r.width, (Y - r.top) / r.height]; }
+const isleMount = ([x, y]) => y > .19 && y < .64 && Math.abs(x - .5455) < .035 + (y - .23) * .45;
+const isleSea = ([x, y]) => y > .672 && y < 1 && x < .995 && x > (y < .83 ? .385 + .125 * Math.min(1, (y - .66) / .17) : .51 + .1 * Math.min(1, (y - .83) / .07));
+const toyOver = (x, y) => smash.on && toyBodies().some(b => toyDist(b, x, y) < 2);
+function isleSpray(x, y, n, s) { for (let i = 0; i < n && toy.p.length < 1000; i++) { const a = -Math.PI / 2 + (TR() - .5) * 1.5, v = (180 + TR() * 420) * s; toy.p.push({ k: 'spark', x: x + (TR() - .5) * 14, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: .8 + TR() * 1.5, t: 0, life: .55 + TR() * .4, up: 1500, drag: .6, c: TR() < .5 ? '214,236,255' : '160,200,236' }); } }
+function isleFly(x, y) {
+  const [sx, sy] = toyPt(.5455, .252), d = Math.hypot(x - sx, y - sy), life = .5 + d / 2600, lift = 90 + d * .35, tr = [[sx, sy], [sx, sy]];
+  toy.fx.push({ t: 0, life, draw(g, u) { const X = sx + (x - sx) * u, Y = sy + (y - sy) * u - lift * 4 * u * (1 - u); tr.push([X, Y]); if (tr.length > 3) tr.shift();
+    if (TR() < .6) toyPuffAt(X, Y, 1, { k: 'smoke', v: 10, r: 11, gr: 30, life: 1.2, up: -22 }); if (TR() < .7) toySparks(X, Y, 1, { v: 110, c: 'heat', life: .4, up: 600 });
+    g.globalCompositeOperation = 'lighter'; g.lineCap = g.lineJoin = 'round'; for (const [w, c, al] of [[8, '235,62,12', .14], [3.8, '255,152,52', .6], [1.7, '255,236,178', 1]]) { g.strokeStyle = `rgba(${c},${al})`; g.lineWidth = w; g.beginPath(); tr.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke(); } },
+    end() { isleLand(x, y); } });
+}
+function isleLand(x, y) {
+  const p = toyPic(x, y);
+  if (isleSea(p) && !toyOver(x, y)) { isleRing(p[0], p[1], 1); isleNudge(p, 2); isleSpray(x, y, 26, 1); toySparks(x, y, 10, { v: 260, c: 'heat', life: .35, up: 900 }); toyPuffAt(x, y, 4, { k: 'smoke', v: 40, r: 12, gr: 30, life: 1.4, up: -50 }); return; }
+  toyPuffAt(x, y, 7, { k: 'smoke', v: 140, r: 20, gr: 34, life: 1.5, up: -70, w: 10 }); toyPuffAt(x, y, 9, { k: 'fire', v: 190, r: 13, gr: 26, life: .42, up: -120, drag: 3.4 }); toySparks(x, y, 26, { v: 560, c: 'heat', life: .9, up: 1100, lift: 260 });
+  toy.shake = Math.max(toy.shake, 3.5);
+  if (toyWake()) { for (const b of toyBodies()) if (toyDist(b, x, y) < 8) b.heat = 1; toyBlast(x, y, 56, 1200, { vy: -420, spin: 12 }); }
+}
+TOYS.volcano = { thru: true, name: 'The island', say: 'Hold the volcano, then let go. Drag through the water. Click anywhere else for lava.',
+  init: () => ({ c: 0, mode: '', q: [], t0: 0, next: 0 }),
+  down(S) { const { x, y } = toy.m, p = toyPic(x, y); toyWake(); Object.assign(S, { t0: performance.now(), x0: x, y0: y, lx: x, ly: y, c: 0, next: 0, shots: 0, moved: false, mode: isleMount(p) ? 'mount' : isleSea(p) && !toyOver(x, y) ? 'sea' : '' }); },
+  step(S, dt, now) {
+    const m = toy.m, held = (now - S.t0) / 1000, v = glS.pv, r = aliveCv.getBoundingClientRect(), kx = (v ? v.sx : 1) / r.width, ky = (v ? v.sy : 1) / r.height, vx = (m.x - S.lx) / Math.max(dt, .008), vy = (m.y - S.ly) / Math.max(dt, .008); S.lx = m.x; S.ly = m.y;
+    if (!m.down) return; if (Math.hypot(m.x - S.x0, m.y - S.y0) > 14) S.moved = true;
+    if (S.mode === 'mount') { S.c = Math.min(1, Math.max(0, held - .2) / 2.6); isle.charge = S.c; toy.shake = Math.max(toy.shake, .6 + S.c * 4); return; }
+    const p = toyPic(m.x, m.y); if ((!S.mode || S.mode === 'fire' && S.shots < 2) && S.moved && isleSea(p)) S.mode = 'sea';
+    if (S.mode === 'sea') { if (isleSea(p) && (vx || vy)) islePush(p[0], p[1], vx * kx, vy * ky, dt); return; }
+    if (held > .3 || S.moved) { if (!S.mode) { S.mode = 'fire'; S.next = S.moved ? .2 : 0; } S.next -= dt; if (S.next <= 0) { S.next = .24; S.shots++; S.q.push({ at: now, x: m.x, y: m.y }); } }
+  },
+  up(S) {
+    const now = performance.now(), held = (now - S.t0) / 1000, { x, y } = toy.m;
+    if (S.mode === 'mount') { isle.charge = 0; if (S.c > .06) { const c = S.c; isle.go = Math.max(.2, c); toy.shake = 5 + 9 * c; for (let i = 0, n = 2 + Math.round(9 * c); i < n; i++) S.q.push({ at: now + 160 + i * (90 + TR() * 120), x: innerWidth * (.04 + TR() * .92), y: innerHeight * (.2 + TR() * .75) }); } else S.q.push({ at: now, x, y }); }
+    else if (S.mode === 'sea') { if (!S.moved && held < .4) { const p = toyPic(x, y); isleRing(p[0], p[1], .8); isleNudge(p, 1.4); isleSpray(x, y, 14, .7); } }
+    else if (S.mode !== 'fire') S.q.push({ at: now, x, y });
+    S.mode = ''; S.c = 0;
+  },
+  always(S, dt, now) {
+    if (S.q.length) { const due = S.q.filter(b => now >= b.at); S.q = S.q.filter(b => now < b.at); for (const b of due) isleFly(b.x, b.y); } S.busy = S.q.length > 0;
+    if (!smash.on) return; for (const b of toyBodies()) { if (!b.heat) continue; b.heat = Math.max(0, b.heat - dt / 4.5); const k = b.heat, el = toyEl(b); if (el) el.style.filter = k ? `sepia(${(.8 * k).toFixed(2)}) saturate(${(1 + 2.5 * k).toFixed(2)}) hue-rotate(-14deg) brightness(${(1 + .5 * k).toFixed(2)})` : ''; if (TR() < k * .45) toyPuffAt(b.x + (TR() - .5) * b.hw, b.y - b.hh * .4, 1, { k: k > .55 ? 'fire' : 'smoke', v: 20, r: 7 + Math.min(14, b.hh * .25), life: .6, up: -60 }); }
+  },
+  clear(S) { S.q = []; isle.charge = 0; for (const b of smash.b) if (b.heat) { b.heat = 0; const el = toyEl(b); if (el) el.style.filter = ''; } },
+  cursor(g, x, y, S, now) {
+    const p = toyPic(x, y), mode = S.mode || (isleMount(p) ? 'mount' : isleSea(p) ? 'sea' : ''); g.lineCap = 'round';
+    if (mode === 'mount') { const c = S.mode ? S.c : 0, j = c * 2.2; g.save(); g.translate(x + (TR() - .5) * j, y + (TR() - .5) * j); g.strokeStyle = 'rgba(30,18,14,.55)'; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 22, 0, TAU); g.stroke(); g.strokeStyle = `rgba(${toyHeat(1 - c)},.95)`; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 22, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(.02, c)); g.stroke(); g.fillStyle = `rgba(${toyHeat(1 - c)},1)`; g.beginPath(); g.moveTo(-7, 5); g.lineTo(0, -7); g.lineTo(7, 5); g.closePath(); g.fill(); g.restore(); return; }
+    if (mode === 'sea') { const t = now / 700 % 1; g.save(); g.translate(x, y); g.scale(1, .36); for (const [q, al] of [[t, 1 - t], [(t + .5) % 1, 1 - (t + .5) % 1]]) toyRing(g, 0, 0, 8 + 22 * q, `rgba(214,236,255,${(.8 * al).toFixed(2)})`, 2.4); g.restore(); g.fillStyle = 'rgba(230,244,255,.95)'; g.fillRect(x - 1.5, y - 1.5, 3, 3); return; }
+    const a = .7 + .3 * Math.sin(now / 110); g.strokeStyle = `rgba(255,120,40,${a.toFixed(2)})`; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < 4; i++) { const an = i * Math.PI / 2 + now / 900; g.moveTo(x + Math.cos(an) * 9, y + Math.sin(an) * 9); g.lineTo(x + Math.cos(an) * 17, y + Math.sin(an) * 17); } g.stroke(); g.fillStyle = '#FFD9A0'; g.beginPath(); g.arc(x, y, 2.4, 0, TAU); g.fill();
+  } };
 TOYS.northern = Object.assign({}, TOYS.tomb, { thru: 'fall', name: 'Deep freeze', say: 'Hold to freeze things solid. Click something frozen to shatter it.', pile: SNOW, rate: 5,
   down(S) { if (!toyWake()) return; const { x, y } = toy.m; S.hit = false; for (const b of toyBodies()) if (b.ice >= 1 && toyDist(b, x, y) < 3) { S.hit = true; toyShatter(b, x, y); } },
   step(S, dt, now) { const m = toy.m; if (!m.down || S.hit) return; pilePour(S.p, m.x, 5, innerWidth, 300, .004); for (let i = 0; i < 4; i++) toy.p.length < 900 && toy.p.push({ k: 'petal', x: m.x + (TR() - .5) * 40, y: m.y + (TR() - .5) * 40, vx: Math.cos(i * 1.6 + now / 200) * (260 + TR() * 300), vy: Math.sin(i * 1.6 + now / 200) * (200 + TR() * 240), r: 1 + TR() * 2, t: 0, life: .6 + TR() * .5, up: 40, drag: 2, rot: 0, sp: 4, c: '#F2FAFF' });
@@ -16380,25 +16709,198 @@ Object.assign(TOYS, {
     up(S) { S.held = 0; }, clear(S) { S.list = []; },
     beat(a) { for (const el of toyPick((this.st || toy.st).list || [], 26)) el.animate([{ transform: el._at(1) }, { transform: el._at(1.28) }, { transform: el._at(1) }], { duration: 220, easing: 'ease-out' }); },
     cursor(g, x, y, S, now) { g.save(); g.translate(x, y); g.fillStyle = '#8B45FF'; g.strokeStyle = 'rgba(10,4,24,.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(5, -13); g.lineTo(-2, -13); g.roundRect(-8, -43, 52, 30, 8); g.fill(); g.stroke(); g.fillStyle = '#fff'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(6 + i * 12, -28 + (toy.m.down ? 3 * Math.sin(now / 70 + i) : 1.5 * Math.sin(now / 260 + i)), 3.2, 0, TAU); g.fill(); } g.restore(); } },
-  casino: { thru: true, name: 'One pull', say: 'Click to pull the lever. Whatever comes up happens to the player.',
-    sym: ['💣', '🪙', '🌀', '🐸', '🧲'], init: () => ({ t: -1, mode: '', till: 0 }),
-    down(S) { if (S.t >= 0) return; toyWake(); S.t = 0; S.x = Math.max(130, Math.min(innerWidth - 130, toy.m.x)); S.y = Math.max(90, Math.min(innerHeight - 90, toy.m.y)); let r; do r = TR() * 5 | 0; while (r === S.r); S.r = r; },
-    hit(S) { const { x, y } = S, now = performance.now(), all = smash.on ? toyBodies() : []; S.mode = this.sym[S.r]; S.open = S.r === 0; for (const b of all) b.hung = false; S.till = now + [0, 2600, 3600, 0, 3400][S.r]; toy.shake = 8; if (S.r === 0) { toyBoom(x, y, 1.6); toyBlast(x, y, 620, 3000, { vy: -700, spin: 30 }); toyMark(toyScorch(x, y, 110, 3000)); } else if (S.r === 3) { for (const b of toyPick(all.filter(b => !b.frog), 16)) { toyPuffAt(b.x, b.y, 5, { k: 'magic', v: 130, r: 18, life: .5 }); toyFrog(b, x); } } else if (S.r !== 1) for (const b of all) toyLoose(b, b.x); },
-    step(S, dt) { if (S.t >= 0) { S.t += dt; if (S.t > 1.5 && !S.done) { S.done = true; this.hit(S); } if (S.t > 2.3) { S.t = -1; S.done = false; } } },
-    always(S, dt) { const now = performance.now(), on = now < S.till; if (S.mode === '🪙' && on) { for (let i = 0; i < 9 && toy.p.length < 950; i++) toy.p.push({ k: 'coin', x: TR() * innerWidth, y: -20 - TR() * 80, vx: (TR() - .5) * 60, vy: 420 + TR() * 400, r: 8 + TR() * 6, t: 0, life: 5 + TR() * 2, up: 1900, drag: .05, rot: (TR() - .5) * .8, sp: 5 + TR() * 12 }); } },
-    force(b, h, S) { const on = performance.now() < S.till; if (b.frog) return toyHop(b, h); if (S.mode === '🧲') { b.vy -= SMASH_G * .9 * h; } else if (on && S.mode === '🌀') { const cx = innerWidth / 2, cy = innerHeight / 2, dx = b.x - cx, dy = b.y - cy, d = Math.hypot(dx, dy) || 1, v = 900; b.vx += (-dy / d * v - b.vx) * 2.4 * h - dx * 3.2 * h; b.vy += (dx / d * v - b.vy) * 2.4 * h - dy * 3.2 * h; } else { if (S.mode === '🌀') S.open = true; b.vy += SMASH_G * (S.open ? .5 : 1) * h; } },
-    beat(a) { TOYS.wizard.beat(a); },
-    draw(g, S) { if (S.t < 0) return; const out = S.t > 1.6 ? Math.max(0, 1 - (S.t - 1.6) / .5) : Math.min(1, S.t * 9); g.save(); g.globalAlpha = out; g.translate(S.x, S.y); g.scale(.9 + .1 * out, .9 + .1 * out); const fr = g.createLinearGradient(0, -52, 0, 52); fr.addColorStop(0, '#FFE9A8'); fr.addColorStop(.3, '#C98E2A'); fr.addColorStop(.6, '#FFDC86'); fr.addColorStop(1, '#7A4C10'); g.fillStyle = fr; g.beginPath(); g.roundRect(-122, -52, 244, 104, 16); g.fill(); g.fillStyle = '#6E0D16'; g.beginPath(); g.roundRect(-114, -44, 228, 88, 11); g.fill(); g.font = '46px "Segoe UI Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      for (let i = 0; i < 3; i++) { const x = -74 + i * 74, end = .6 + i * .32, k = Math.max(0, end - S.t), pos = S.r + k * k * 26 + (S.t > end ? Math.sin((S.t - end) * 34) * .06 * Math.max(0, 1 - (S.t - end) * 5) : 0); g.save(); g.beginPath(); g.roundRect(x - 33, -37, 66, 74, 6); g.clip(); g.fillStyle = '#FBF6E8'; g.fillRect(x - 33, -37, 66, 74); for (let j = -1; j < 2; j++) { const q = Math.floor(pos) + j, f = pos - Math.floor(pos); g.fillText(this.sym[((q % 5) + 5) % 5], x, (j - f) * 66 + 3); } const sh = g.createLinearGradient(0, -37, 0, 37); sh.addColorStop(0, 'rgba(0,0,0,.62)'); sh.addColorStop(.3, 'rgba(0,0,0,0)'); sh.addColorStop(.7, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.62)'); g.fillStyle = sh; g.fillRect(x - 33, -37, 66, 74); g.restore(); } g.restore(); g.globalAlpha = 1; },
-    cursor(g, x, y, S) { const p = S.t >= 0 ? Math.sin(Math.min(1, S.t * 2.2) * Math.PI) : 0; g.save(); g.translate(x, y); g.lineCap = 'round'; for (const [w, c] of [[7, '#2A2C30'], [4, '#C9D0D8']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(0, 8 + 22 * p); g.lineTo(0, 46); g.stroke(); } const r = g.createRadialGradient(-4, -4 + 22 * p, 1, 0, 22 * p, 12); r.addColorStop(0, '#FFC2B8'); r.addColorStop(.35, '#E2231F'); r.addColorStop(1, '#6A0808'); g.fillStyle = r; g.beginPath(); g.arc(0, 22 * p, 11, 0, TAU); g.fill(); g.fillStyle = '#C08A2E'; g.beginPath(); g.roundRect(-10, 42, 20, 10, 3); g.fill(); g.restore(); } },
+  casino: { thru: true, name: 'High roller', say: 'Click to roll the dice. Drag to deal cards. Hold to stack chips, and let go to knock them over.',
+    init: () => ({ chips: [], cards: [], dice: [], rolls: [], deck: [], stack: null, mode: '', out: 0, hand: TR() * 5 | 0 }),
+    down(S) { const { x, y } = toy.m; toyWake(); if (!S.chips) Object.assign(S, TOYS.casino.init()); Object.assign(S, { t0: performance.now(), x0: x, y0: y, lx: x, ly: y, vx: 0, vy: 0, mode: '', deal: 0, pour: 0 }); },
+    step(S, dt, now) { casinoHand(S, dt, now); },
+    up(S) { casinoLetGo(S); },
+    always(S, dt, now) { casinoMove(S, dt, now); },
+    beat(a) { const S = toy.st; if (!S || !S.chips) return; for (const c of S.chips) if (!c.z && !c.vz && !c.rake && TR() < .35) { c.vz = 50 + 90 * (a.kickStr || .5) * TR(); c.hop = true; } },
+    clear(S) { Object.assign(S, { chips: [], cards: [], dice: [], rolls: [], stack: null, mode: '' }); },
+    draw(g, S, now) { casinoDraw(g, S, now); },
+    cursor(g, x, y, S) { casinoCursor(g, x, y, S); } },
 });
+// ---- Casino: dice, cards and chips, drawn as the real things. They have weight and throw shadows, blur when they're
+// quick and click as they land. A tap throws the dice: seven or eleven pays out, two, three or twelve and the house
+// rakes in what's on the table. A drag deals cards off the hand, turning them over as they go; holding stacks chips
+// under the finger, the stack can be slid about, and letting go knocks it over
+const CHIPS = [['#A4161F', '#5A0A10', '#F1E6CF'], ['#17683D', '#0A3A21', '#F1E6CF'], ['#1C1D22', '#07070A', '#E3CB8E'], ['#1E4B94', '#0D2551', '#F1E6CF'], ['#5B2B83', '#2D1446', '#E3CB8E']];
+const casinoArt = {}, casinoU = () => Math.max(1.05, Math.min(1.4, Math.min(innerWidth, innerHeight) / 640));
+const casinoTint = (h, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, parseInt(h.substr(i, 2), 16) * k | 0)).toString(16).padStart(2, '0')).join('');
+function casinoCv(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; }
+function casinoShadow() { return casinoArt.sh || (casinoArt.sh = casinoCv(64, 64, g => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(.55, 'rgba(0,0,0,.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); })); }
+function casinoCardShadow() { return casinoArt.csh || (casinoArt.csh = casinoCv(130, 170, g => { g.filter = 'blur(6px)'; g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.roundRect(15, 15, 100, 140, 9); g.fill(); })); }
+// a chip's face, seen straight on: the inserts round the edge, a dotted ring, the inlay in the middle
+function chipFace(i) {
+  return casinoArt['c' + i] || (casinoArt['c' + i] = casinoCv(96, 96, g => { const [b, d, e] = CHIPS[i]; g.translate(48, 48);
+    g.fillStyle = d; g.beginPath(); g.arc(0, 0, 46, 0, TAU); g.fill(); let gr = g.createRadialGradient(-16, -18, 4, 0, 0, 46); gr.addColorStop(0, casinoTint(b, 1.3)); gr.addColorStop(1, b); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 44.5, 0, TAU); g.fill();
+    g.fillStyle = e; for (let k = 0; k < 6; k++) { const a = k * TAU / 6; g.beginPath(); g.arc(0, 0, 44.5, a - .21, a + .21); g.arc(0, 0, 34, a + .19, a - .19, true); g.closePath(); g.fill(); }
+    g.strokeStyle = e; g.globalAlpha = .75; g.lineWidth = 1.7; g.setLineDash([2.6, 3.2]); g.beginPath(); g.arc(0, 0, 29.5, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    gr = g.createRadialGradient(-6, -8, 2, 0, 0, 24); gr.addColorStop(0, casinoTint(b, 1.45)); gr.addColorStop(1, casinoTint(b, 1.05)); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 24, 0, TAU); g.fill(); g.strokeStyle = e; g.lineWidth = 1.4; g.stroke(); g.lineWidth = .8; g.beginPath(); g.arc(0, 0, 20.5, 0, TAU); g.stroke();
+    g.fillStyle = e; g.globalAlpha = .9; for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -15); g.lineTo(3.2, -8); g.lineTo(0, -4); g.lineTo(-3.2, -8); g.closePath(); g.fill(); } g.globalAlpha = 1;
+    gr = g.createLinearGradient(-40, -40, 30, 30); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(.45, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.18)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 46, 0, TAU); g.fill(); }));
+}
+// a chip at x, y: its face tipped back to t (1 seen from above, .5 lying on the table), turned by psi, th the depth of its edge
+function chipDraw(g, x, y, r, i, t, psi, th, al) {
+  const [, d, e] = CHIPS[i]; g.globalAlpha = al;
+  if (th > .3) { g.fillStyle = d; g.beginPath(); g.ellipse(x, y + th, r, r * t, 0, 0, Math.PI); g.lineTo(x - r, y); g.ellipse(x, y, r, r * t, 0, Math.PI, 0, true); g.closePath(); g.fill();
+    g.fillStyle = e; for (let k = 0; k < 6; k++) { const a = psi + k * TAU / 6, s = Math.sin(a); if (s < .12) continue; const w = r * .42 * s; g.fillRect(x + Math.cos(a) * r - w / 2, y + s * r * t, w, th); }
+    g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = .8; g.beginPath(); g.ellipse(x, y + th, r, r * t, 0, 0, Math.PI); g.stroke(); }
+  const D = r * 96 / 45; g.save(); g.translate(x, y); g.scale(1, Math.max(.04, t)); g.rotate(psi); g.drawImage(chipFace(i), -D / 2, -D / 2, D, D); g.restore(); g.globalAlpha = 1;
+}
+// the suits, drawn at size s (a hundredth part each)
+function suitPath(g, x, y, s, k, flip) {
+  g.save(); g.translate(x, y); if (flip) g.rotate(Math.PI); g.scale(s / 100, s / 100); g.beginPath();
+  if (k === 0) { g.moveTo(0, 44); g.bezierCurveTo(-28, 20, -50, 4, -50, -16); g.bezierCurveTo(-50, -40, -20, -50, 0, -26); g.bezierCurveTo(20, -50, 50, -40, 50, -16); g.bezierCurveTo(50, 4, 28, 20, 0, 44); }
+  else if (k === 1) { g.moveTo(0, -50); g.quadraticCurveTo(13, -17, 37, 0); g.quadraticCurveTo(13, 17, 0, 50); g.quadraticCurveTo(-13, 17, -37, 0); g.quadraticCurveTo(-13, -17, 0, -50); }
+  else if (k === 2) { g.moveTo(0, -48); g.bezierCurveTo(-28, -20, -50, -6, -50, 12); g.bezierCurveTo(-50, 34, -22, 40, -6, 24); g.quadraticCurveTo(-7, 40, -20, 50); g.lineTo(20, 50); g.quadraticCurveTo(7, 40, 6, 24); g.bezierCurveTo(22, 40, 50, 34, 50, 12); g.bezierCurveTo(50, -6, 28, -20, 0, -48); }
+  else { for (const [cx, cy, r] of [[0, -24, 22], [-24, 10, 22], [24, 10, 22], [0, 4, 12]]) { g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, TAU); } g.moveTo(-6, 14); g.quadraticCurveTo(-7, 40, -20, 50); g.lineTo(20, 50); g.quadraticCurveTo(7, 40, 6, 14); g.closePath(); }
+  g.fill(); g.restore();
+}
+function cardBack() {
+  return casinoArt.back || (casinoArt.back = casinoCv(100, 140, g => { g.beginPath(); g.roundRect(1, 1, 98, 138, 7); g.fillStyle = '#F4EFE3'; g.fill(); g.strokeStyle = 'rgba(40,30,20,.4)'; g.lineWidth = 1; g.stroke();
+    g.beginPath(); g.roundRect(7, 7, 86, 126, 4); g.fillStyle = '#8C1A25'; g.fill(); g.save(); g.clip(); g.strokeStyle = 'rgba(226,190,120,.5)'; g.lineWidth = .9; g.beginPath(); for (let k = -140; k < 240; k += 9) { g.moveTo(k, 0); g.lineTo(k + 140, 140); g.moveTo(k + 140, 0); g.lineTo(k, 140); } g.stroke();
+    g.strokeStyle = 'rgba(244,239,227,.85)'; g.lineWidth = 1.4; g.beginPath(); g.roundRect(11, 11, 78, 118, 3); g.stroke(); g.fillStyle = '#7A1520'; g.beginPath(); g.ellipse(50, 70, 17, 25, 0, 0, TAU); g.fill(); g.strokeStyle = '#E2BE78'; g.lineWidth = 1.6; g.stroke(); g.fillStyle = '#E2BE78'; suitPath(g, 50, 70, 22, 1);
+    const gr = g.createLinearGradient(0, 0, 100, 140); gr.addColorStop(0, 'rgba(255,255,255,.14)'); gr.addColorStop(.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.12)'); g.fillStyle = gr; g.fillRect(0, 0, 100, 140); g.restore(); }));
+}
+const CARD_PIPS = (() => { const L = 31, M = 50, R = 69, T = 32, B = 108, C = 70, four = [[L, T], [R, T], [L, B], [R, B]], six = [...four, [L, C], [R, C]], eight = [...four, [L, 57], [R, 57], [L, 83], [R, 83]];
+  return [null, [[M, T], [M, B]], [[M, T], [M, C], [M, B]], four, [...four, [M, C]], six, [...six, [M, 51]], [...six, [M, 51], [M, 89]], [...eight, [M, C]], [...eight, [M, 45], [M, 95]]]; })();
+function cardFace(r, s) {
+  return casinoArt['f' + r + s] || (casinoArt['f' + r + s] = casinoCv(100, 140, g => { const lab = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'][r], col = s < 2 ? '#B0141E' : '#17171B';
+    g.beginPath(); g.roundRect(1, 1, 98, 138, 7); const gr = g.createLinearGradient(0, 0, 0, 140); gr.addColorStop(0, '#FDFBF5'); gr.addColorStop(1, '#EDE5D3'); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(40,30,20,.4)'; g.lineWidth = 1; g.stroke();
+    const corner = () => { g.fillStyle = col; g.font = `700 ${lab.length > 1 ? 16 : 19}px Georgia, "Times New Roman", serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(lab, 13, 23); suitPath(g, 13, 34, 11, s); };
+    corner(); g.save(); g.translate(100, 140); g.rotate(Math.PI); corner(); g.restore(); g.fillStyle = col;
+    if (!r) suitPath(g, 50, 70, 46, s);
+    else if (r > 9) { g.strokeStyle = col; g.lineWidth = 1; g.strokeRect(24, 22, 52, 96); g.strokeStyle = '#C9A45E'; g.lineWidth = 1.3; g.strokeRect(27.5, 25.5, 45, 89); g.font = '700 42px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lab, 50, 72); suitPath(g, 50, 39, 12, s); suitPath(g, 50, 104, 12, s, true); }
+    else for (const [x, y] of CARD_PIPS[r]) suitPath(g, x, y, 17, s, y > 70); }));
+}
+// a card lying at x, y (z above the table), turned by a, flipped by f round its long side: the face shows while cos f > 0
+function cardDraw(g, c, u, al) {
+  const w = 44 * u, h = w * 1.4, fl = Math.cos(c.f), sx = Math.max(.05, Math.abs(fl)), img = fl > 0 ? cardFace(c.r, c.s) : cardBack(), sh = casinoCardShadow();
+  for (const [dx, dy, k] of Math.hypot(c.vx, c.vy) > 500 ? [[c.vx * .022, c.vy * .022, .22], [c.vx * .011, c.vy * .011, .4], [0, 0, 1]] : [[0, 0, 1]]) {
+    const X = c.x - dx, Y = c.y - c.z - dy; if (k === 1) { g.save(); g.globalAlpha = al * .7; g.translate(c.x + 2 + c.z * .25, c.y + 3 + c.z * .4); g.rotate(c.a); g.scale(sx, 1); g.drawImage(sh, -w * .65, -h * .607, w * 1.3, h * 1.214); g.restore(); }
+    g.save(); g.globalAlpha = al * k; g.translate(X, Y); g.rotate(c.a); g.scale(sx * (1 + .04 * Math.sin(c.f)), 1); g.drawImage(img, -w / 2, -h / 2, w, h); g.restore(); }
+  g.globalAlpha = 1;
+}
+const DIE_PIPS = [null, [[0, 0]], [[-.5, -.5], [.5, .5]], [[-.5, -.5], [0, 0], [.5, .5]], [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]], [[-.5, -.5], [.5, -.5], [0, 0], [-.5, .5], [.5, .5]], [[-.5, -.5], [-.5, 0], [-.5, .5], [.5, -.5], [.5, 0], [.5, .5]]];
+function dieFaces(d) { const t = 1 + TR() * 6 | 0, rest = [1, 2, 3, 4, 5, 6].filter(v => v !== t && v !== 7 - t), a = rest[0], b = rest.find(v => v !== a && v !== 7 - a), ring = [a, b, 7 - a, 7 - b], o = TR() * 4 | 0; d.top = t; d.sides = ring.map((_, k) => ring[(k + o) % 4]); }
+// a die seen from above at a slant: its top and the sides that face you, each with its pips, the light from the upper left
+function dieDraw(g, d, u, al) {
+  const s = 25 * u, hg = s * .64, k = .8, c = Math.cos(d.a), sn = Math.sin(d.a), sh = casinoShadow(), fast = Math.hypot(d.vx, d.vy) > 600;
+  g.save(); g.globalAlpha = al * Math.max(.25, 1 - d.z / 260); g.drawImage(sh, d.x - s * .95 + 3 + d.z * .3, d.y - s * .5 + 4 + d.z * .5, s * 1.9, s * 1.15); g.restore();
+  for (const [dx, dy, q] of fast ? [[d.vx * .02, d.vy * .02, .2], [d.vx * .01, d.vy * .01, .38], [0, 0, 1]] : [[0, 0, 1]]) {
+    const X = d.x - dx, Y = d.y - d.z - dy, at = (i, j, up) => [X + (i * c - j * sn) * s / 2, Y - up + (i * sn + j * c) * s / 2 * k], P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => at(i, j, 0)); g.globalAlpha = al * q; g.lineJoin = 'round';
+    for (let e = 0; e < 4; e++) { const A = P[e], B = P[(e + 1) % 4], mx = (A[0] + B[0]) / 2 - X, my = (A[1] + B[1]) / 2 - Y; if (my <= .5) continue; const L = Math.hypot(mx, my) || 1, lt = .74 + .16 * (-mx / L), sd = [A, B, [B[0], B[1] - hg], [A[0], A[1] - hg]];
+      g.fillStyle = `rgb(${236 * lt | 0},${228 * lt | 0},${210 * lt | 0})`; g.strokeStyle = g.fillStyle; g.lineWidth = s * .07; g.beginPath(); sd.forEach(([x, y], n) => n ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.stroke();
+      if (q === 1) { const v = d.sides[e], fw = Math.hypot(B[0] - A[0], B[1] - A[1]) / s; if (fw > .25) for (const [pi, pj] of DIE_PIPS[v]) { const m = .5 + pi * .62, X0 = A[0] + (B[0] - A[0]) * m, Y0 = A[1] + (B[1] - A[1]) * m - hg * (.5 - pj * .62); g.fillStyle = v === 1 ? '#A3121C' : '#1E1C22'; g.beginPath(); g.ellipse(X0, Y0, s * (v === 1 ? .11 : .075) * fw, s * (v === 1 ? .1 : .068), 0, 0, TAU); g.fill(); } } }
+    const Tp = P.map(([x, y]) => [x, y - hg]), gr = g.createLinearGradient(X - s / 2, Y - hg - s / 2, X + s / 2, Y - hg + s / 2); gr.addColorStop(0, '#FFFCF4'); gr.addColorStop(1, '#E4DCCB'); g.fillStyle = gr; g.strokeStyle = '#EFE8DA'; g.lineWidth = s * .08; g.beginPath(); Tp.forEach(([x, y], n) => n ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.stroke();
+    if (q === 1) for (const [pi, pj] of DIE_PIPS[d.top]) { const [x, y] = at(pi * 1.05, pj * 1.05, hg), big = d.top === 1; g.fillStyle = big ? '#A3121C' : '#1E1C22'; g.beginPath(); g.ellipse(x, y, s * (big ? .13 : .085), s * (big ? .13 : .085) * k, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(x + s * .02, y + s * .025, s * .03, s * .02, 0, 0, TAU); g.fill(); } }
+  g.globalAlpha = 1;
+}
+// soft clicks: a burst of noise through a narrow filter, quiet, and not at all if the games' sounds are off
+let casinoSfx = null;
+function casinoSound(kind, v = 1) {
+  let lv = 'soft'; try { lv = localStorage.getItem('loudbox-game-sounds') || 'soft'; } catch (e) { /* no storage here */ }
+  if (lv === 'off' || v < .05) return;
+  try {
+    if (!casinoSfx) { const AC = (typeof UW !== 'undefined' ? UW : window).AudioContext, ac = new AC(), lp = ac.createBiquadFilter(), out = ac.createGain(), n = ac.createBuffer(1, ac.sampleRate * .3 | 0, ac.sampleRate), dd = n.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1; lp.type = 'lowpass'; lp.frequency.value = 5200; lp.connect(out); out.connect(ac.destination); casinoSfx = { ac, lp, out, n, last: 0 }; }
+    const o = casinoSfx, ac = o.ac, t = ac.currentTime; if (ac.state === 'suspended') ac.resume(); if (t - o.last < .028) return; o.last = t; o.out.gain.value = lv === 'full' ? .55 : .24;
+    const sr = ac.createBufferSource(), bp = ac.createBiquadFilter(), gn = ac.createGain(), [f, q, len, at] = kind === 'chip' ? [3000 + TR() * 1600, 6, .05, .002] : kind === 'die' ? [1300 + TR() * 700, 4, .07, .002] : [2400, .8, .14, .035];
+    sr.buffer = o.n; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(Math.min(1, v), t + at); gn.gain.exponentialRampToValueAtTime(.001, t + len); sr.connect(bp); bp.connect(gn); gn.connect(o.lp); sr.start(t, TR() * .15, len + .03);
+  } catch (e) { /* no sound here */ }
+}
+function casinoChip(S, x, y, z, vx, vy, vz, col, o = {}) { S.chips.push(Object.assign({ x, y, z, vx, vy, vz, col, f: TR() * 6, fw: (TR() - .5) * 22, psi: TR() * TAU, pw: (TR() - .5) * 8, at: performance.now() }, o)); if (S.chips.length > 160) { const c = S.chips.find(q => !q.gone); if (c) c.gone = performance.now(); } }
+function casinoCard(S, x, y, vx, vy) {
+  if (!S.deck.length) { for (let r = 0; r < 13; r++) for (let s = 0; s < 4; s++) S.deck.push([r, s]); for (let i = S.deck.length - 1; i > 0; i--) { const j = TR() * (i + 1) | 0; [S.deck[i], S.deck[j]] = [S.deck[j], S.deck[i]]; } }
+  const [r, s] = S.deck.pop(), up = TR() < .78, turns = TR() < .35 ? 2 : 0; const sp = Math.hypot(vx, vy), cut = Math.min(1, 1500 / (sp || 1)) * .6; S.cards.push({ x, y, z: 22, vx: vx * cut + (TR() - .5) * 90, vy: vy * cut + (TR() - .5) * 90, vz: 140, a: Math.atan2(vy, vx) + Math.PI / 2 + (TR() - .5) * .6, w: (TR() - .5) * 16, f: Math.PI, tf: Math.PI * (up ? (turns ? 2 + turns : 2) : 1 + turns), r, s, hit: new Set(), at: performance.now() });
+  casinoSound('card', .5); if (S.cards.length > 34) { const c = S.cards.find(q => !q.gone); if (c) c.gone = performance.now(); }
+}
+function casinoHand(S, dt, now) {
+  const m = toy.m, held = (now - S.t0) / 1000, ivx = (m.x - S.lx) / Math.max(dt, .008), ivy = (m.y - S.ly) / Math.max(dt, .008); S.lx = m.x; S.ly = m.y; S.vx = S.vx * .55 + ivx * .45; S.vy = S.vy * .55 + ivy * .45;
+  if (!m.down) return; const far = Math.hypot(m.x - S.x0, m.y - S.y0);
+  if (S.mode === 'stack' && S.stack.n.length < 4 && held < .7 && far > 30) { S.mode = 'deal'; S.stack = null; }
+  if (!S.mode && far > 16) S.mode = 'deal'; if (!S.mode && held > .28) { S.mode = 'stack'; S.stack = { x: m.x, y: m.y, n: [], drop: [], lean: 0, lv: 0, col: TR() * 5 | 0 }; }
+  if (S.mode === 'deal') { S.deal -= dt; if (S.deal <= 0 && Math.hypot(S.vx, S.vy) > 240) { S.deal = .09; casinoCard(S, m.x, m.y, S.vx, S.vy); } }
+  if (S.mode === 'stack') { const k = S.stack, u = casinoU(); k.x += (m.x - k.x) * Math.min(1, dt * 14); k.y += (m.y - k.y) * Math.min(1, dt * 14); k.lv += (-S.vx * .00011 - k.lean * 30 - k.lv * 7) * dt * 9; k.lean = Math.max(-.12, Math.min(.12, k.lean + k.lv * dt));
+    S.pour -= dt; if (S.pour <= 0 && k.n.length + k.drop.length < 26) { S.pour = .075; k.drop.push({ z: 46 * u, vz: -60, col: TR() < .82 ? k.col : TR() * 5 | 0, psi: TR() * TAU }); } }
+}
+function casinoLetGo(S) {
+  const now = performance.now(), { x, y } = toy.m, u = casinoU();
+  if (S.mode === 'stack' && S.stack) { const k = S.stack, n = k.n.length, sp = Math.hypot(S.vx, S.vy), an = sp > 120 ? Math.atan2(S.vy, S.vx) : TR() * TAU, th = 3.3 * u;
+    k.n.forEach((c, i) => { const v = 70 + i * 24 + TR() * 50, a = an + (TR() - .5) * (.9 - i * .02); casinoChip(S, k.x + Math.sin(k.lean) * i * th * 4, k.y, i * th, Math.cos(a) * v + S.vx * .25, Math.sin(a) * v * .8 + S.vy * .25, 30 + TR() * 120, c.col, { psi: c.psi }); });
+    if (n > 4 && toyWake()) toyBlast(k.x, k.y, 24 + n * 3, 380 + n * 45, { vy: -180, spin: 9 }); S.stack = null; }
+  else if (!S.mode) casinoRoll(S, x, y);
+  S.mode = '';
+}
+function casinoRoll(S, x, y) {
+  const H = innerHeight, roll = { dice: [], at: performance.now() };
+  for (let i = 0; i < 2; i++) { const x0 = x + (i ? 40 : -40) + (TR() - .5) * 90, y0 = H + 30, T = .42 + TR() * .08, tx = x + (i ? 18 : -18) + (TR() - .5) * 30, ty = y + (TR() - .5) * 30, lx = x0 + (tx - x0) * .78, ly = y0 + (ty - y0) * .78, d = { x: x0, y: y0, z: 0, vx: (lx - x0) / T, vy: (ly - y0) / T, vz: 1200 * T, a: TR() * TAU, w: (TR() - .5) * 26, roll: 0, rest: false, knock: false };
+    dieFaces(d); roll.dice.push(d); S.dice.push(d); }
+  S.rolls.push(roll); while (S.dice.length > 6) S.dice.shift();
+}
+function casinoMove(S, dt, now) {
+  if (!S.chips) return; const W = innerWidth, H = innerHeight, u = casinoU(), r = 15 * u, th = 3.3 * u; S.out = toy.armed ? 0 : Math.min(1, S.out + dt / 1.2); if (S.out >= 1) { S.chips = []; S.cards = []; S.dice = []; S.rolls = []; S.stack = null; }
+  // the stack: chips coming down on it, and the stack swaying back upright
+  const k = S.stack; if (k) { if (S.mode !== 'stack') k.lv += (-k.lean * 30 - k.lv * 7) * dt * 9, k.lean += k.lv * dt; k.drop = k.drop.filter(c => { c.vz -= 2400 * dt; c.z += c.vz * dt; if (c.z > 0) return true; k.n.push(c); casinoSound('chip', .35 + Math.min(.5, -c.vz / 900)); k.lv += (TR() - .5) * .25; return false; }); if (k.n.length > 22) { const c = k.n.pop(), a = TR() * TAU; casinoChip(S, k.x, k.y, k.n.length * th, Math.cos(a) * 160, Math.sin(a) * 120, 80, c.col); } }
+  // chips: thrown, they tumble, bounce and skid; lying down they stay put
+  for (const c of S.chips) {
+    if (c.rake) { c.vy -= 1800 * dt; c.x += c.vx * dt; c.y += c.vy * dt; continue; }
+    if (c.z > 0 || c.vz) { c.vz -= 2200 * dt; c.z += c.vz * dt; c.f += c.fw * dt; c.psi += c.pw * dt; if (c.z <= 0) { c.z = 0; if (c.vz < -110 && !c.hop) { c.vz = -c.vz * .32; c.vx *= .7; c.vy *= .7; c.fw *= .5; casinoSound('chip', Math.min(.7, c.vz / 500)); } else { c.vz = 0; c.hop = false; } } }
+    else { const f = Math.exp(-4.2 * dt); c.vx *= f; c.vy *= f; c.pw *= f; c.psi += c.pw * dt; c.f = Math.round(c.f / Math.PI) * Math.PI + (c.f - Math.round(c.f / Math.PI) * Math.PI) * Math.exp(-14 * dt); }
+    c.x += c.vx * dt; c.y += c.vy * dt; if (c.x < r) { c.x = r; c.vx = Math.abs(c.vx) * .4; } if (c.x > W - r) { c.x = W - r; c.vx = -Math.abs(c.vx) * .4; } if (c.y < r) { c.y = r; c.vy = Math.abs(c.vy) * .4; } if (c.y > H - r * .6) { c.y = H - r * .6; c.vy = -Math.abs(c.vy) * .4; }
+  }
+  S.chips = S.chips.filter(c => !(c.gone && now - c.gone > 700) && c.y > -60);
+  // cards: they sail off the hand, turn over and slide to a stop; quick enough, they knock what they hit off the wall
+  for (const c of S.cards) {
+    if (c.rake) { c.vy -= 1800 * dt; c.x += c.vx * dt; c.y += c.vy * dt; continue; }
+    c.vz -= 1500 * dt; c.z = Math.max(0, c.z + c.vz * dt); if (!c.z) c.vz = 0; const f = Math.exp(-(c.z ? .6 : 3.4) * dt); c.vx *= f; c.vy *= f; c.w *= Math.exp(-2.6 * dt); c.a += c.w * dt; c.f += (c.tf - c.f) * Math.min(1, dt * 5.5);
+    c.x += c.vx * dt; c.y += c.vy * dt; const m = 22 * u; if (c.x < m || c.x > W - m) { c.x = Math.max(m, Math.min(W - m, c.x)); c.vx *= -.35; } if (c.y < m || c.y > H - m) { c.y = Math.max(m, Math.min(H - m, c.y)); c.vy *= -.35; }
+    if (smash.on && Math.hypot(c.vx, c.vy) > 420) for (const b of toyBodies()) if (b.stuck && !c.hit.has(b) && toyDist(b, c.x, c.y) < 4) { c.hit.add(b); toyBlast(c.x, c.y, 14, 380, { vx: c.vx * .22, vy: c.vy * .22, spin: 8 }); }
+    if (!c.gone && now - c.at > 11000) c.gone = now;
+  }
+  S.cards = S.cards.filter(c => !(c.gone && now - c.gone > 900) && c.y > -80);
+  // dice: they bounce and tumble; on the table they roll over as they go, and settle
+  const s = 25 * u; for (const d of S.dice) { if (d.rest) continue;
+    d.vz -= 2400 * dt; d.z += d.vz * dt; d.a += d.w * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+    if (d.z <= 0) { d.z = 0; if (d.vz < -140) { const hit = -d.vz; d.vz = hit * .36; d.vx *= .58; d.vy *= .58; d.w = d.w * .6 + (TR() - .5) * 10; dieFaces(d); casinoSound('die', Math.min(.8, hit / 900)); if (!d.knock && smash.on) { d.knock = true; toyBlast(d.x, d.y - s * .3, 34, 720, { vy: -260, spin: 8 }); } } else { d.vz = 0; const f = Math.exp(-3.8 * dt); d.vx *= f; d.vy *= f; d.w *= Math.exp(-4 * dt); d.roll += Math.hypot(d.vx, d.vy) * dt; if (d.roll > s * .9) { d.roll = 0; dieFaces(d); casinoSound('die', .18); } if (Math.hypot(d.vx, d.vy) < 16) { d.rest = true; d.at = now; } } }
+    if (d.x < s) { d.x = s; d.vx = Math.abs(d.vx) * .5; } if (d.x > W - s) { d.x = W - s; d.vx = -Math.abs(d.vx) * .5; } if (d.y < s * 1.2 && d.vy < 0 && d.z < 40) { d.vy = Math.abs(d.vy) * .5; } if (d.y > H - 4 && d.vy > 0 && d.z === 0) { d.y = H - 4; d.vy = -Math.abs(d.vy) * .5; } }
+  for (const R of S.rolls) if (!R.done && R.dice.every(d => d.rest)) { R.done = true; casinoCall(S, R, now); }
+  S.rolls = S.rolls.filter(R => !R.done || now - R.at < 20000); S.dice = S.dice.filter(d => !d.rest || now - d.at < 6500 || S.dice.length < 3);
+  S.busy = !!(S.chips.length || S.cards.length || S.dice.length || S.stack);
+}
+// what the dice say: seven or eleven pays out of the dice; two, three or twelve and the house rakes in the table
+function casinoCall(S, R, now) {
+  const sum = R.dice[0].top + R.dice[1].top, x = (R.dice[0].x + R.dice[1].x) / 2, y = (R.dice[0].y + R.dice[1].y) / 2;
+  if (sum === 7 || sum === 11) { const col = TR() * 5 | 0; for (let i = 0; i < 16; i++) { const a = TR() * TAU, v = 40 + TR() * 200; casinoChip(S, x, y, 10, Math.cos(a) * v, Math.sin(a) * v * .8, 420 + TR() * 520, TR() < .7 ? col : TR() * 5 | 0); } }
+  else if (sum === 2 || sum === 3 || sum === 12) { for (const c of [...S.chips, ...S.cards]) { c.rake = true; c.vx = (x - c.x) * .4; c.vy = -260 - TR() * 240; } if (toyWake()) toyBlast(x, y, 150, 1500, { vy: -520, spin: 16 }); toy.shake = Math.max(toy.shake, 5); }
+}
+function casinoDraw(g, S, now) {
+  if (!S.chips) return; const u = casinoU(), r = 15 * u, th = 3.3 * u, al = 1 - S.out, sh = casinoShadow(), fade = o => o.gone ? Math.max(0, 1 - (now - o.gone) / 800) : 1;
+  const low = S.chips.filter(c => !c.z && !c.vz && !c.rake).sort((p, q) => p.y - q.y), high = S.chips.filter(c => c.z || c.vz || c.rake);
+  for (const c of low) { g.globalAlpha = al * fade(c) * .8; g.drawImage(sh, c.x - r * 1.15 + 2, c.y - r * .55 + th + 2, r * 2.3, r * 1.15); chipDraw(g, c.x, c.y, r, c.col, .52, c.psi, th, al * fade(c)); }
+  for (const c of S.cards) cardDraw(g, c, u, al * fade(c));
+  const k = S.stack; if (k) { const all = [...k.n, ...k.drop.map(c => Object.assign({}, c, { fall: true }))]; g.globalAlpha = al * .85; g.drawImage(sh, k.x - r * 1.3 + 3, k.y - r * .6 + th + 3, r * 2.6 + k.n.length * th * .3, r * 1.3); g.globalAlpha = 1;
+    k.n.forEach((c, i) => chipDraw(g, k.x + Math.sin(k.lean) * i * th * 4, k.y - i * th, r, c.col, .52, c.psi, th, al)); for (const c of k.drop) chipDraw(g, k.x + Math.sin(k.lean) * k.n.length * th * 4, k.y - k.n.length * th - c.z, r, c.col, .52, c.psi, th, al); }
+  for (const c of high) { const t = .52 * Math.abs(Math.cos(c.f)), e = th + r * .55 * Math.abs(Math.sin(c.f)), a = al * fade(c), sp = Math.hypot(c.vx, c.vy - c.vz);
+    g.globalAlpha = a * Math.max(.2, .7 - c.z / 400); g.drawImage(sh, c.x - r * 1.1 + 2 + c.z * .3, c.y - r * .5 + th + 2 + c.z * .5, r * 2.2, r * 1.1);
+    if (sp > 500) for (const q of [.35, .18]) chipDraw(g, c.x - c.vx * .02 * (q === .35 ? .5 : 1), c.y - c.z + (c.vz - c.vy) * .02 * (q === .35 ? .5 : 1), r, c.col, Math.max(.05, t), c.psi, e, a * q);
+    chipDraw(g, c.x, c.y - c.z, r, c.col, Math.max(.05, t), c.psi, e, a); }
+  for (const d of [...S.dice].sort((p, q) => p.y - q.y)) dieDraw(g, d, u, al * (d.rest && now - d.at > 5700 && S.dice.length > 2 ? Math.max(0, 1 - (now - d.at - 5700) / 800) : 1));
+  g.globalAlpha = 1;
+}
+function casinoCursor(g, x, y, S) {
+  if (S.mode === 'stack') return; const u = casinoU();
+  if (S.mode === 'deal') { cardDraw(g, { x, y, z: 14, vx: 0, vy: 0, a: Math.atan2(S.vy, S.vx) + Math.PI / 2, f: Math.PI, r: 0, s: 0 }, u, 1); return; }
+  const r = 15 * u; g.globalAlpha = .7; g.drawImage(casinoShadow(), x - r * 1.1 + 6, y - r * .5 + 10, r * 2.2, r * 1.1); g.globalAlpha = 1; chipDraw(g, x, y, r, S.hand || 0, .6, .4, 3.3 * u, 1);
+}
 function toyArm(on) {
+  if (GAMES[look.pattern] && !GAMES[look.pattern].over) { if (on !== !!toy.armed || on) poolPlay(); return; }
   const T = toyNow(); on = !!on && !!T && !document.documentElement.classList.contains('stage'); if (on === toy.armed) return; toy.armed = on; document.documentElement.classList.toggle('toy-armed', on); $('toyBtn').setAttribute('aria-pressed', on);
   if (on) { if (toy.kind !== look.pattern) { toy.kind = look.pattern; toy.st = T.init(); } toast(`${T.name}: ${T.say} X to stop.`); toyPuff(); requestAnimationFrame(() => { if (toy.armed) toyWake(); }); } else if (toy.m.down) { toy.m.down = false; if (T && T.up) T.up(toy.st); }
   if (!on && smash.toy && smash.on && !smash.loose && !smash.gone) smashSet(false);
   toyRun();
 }
-function toySync() { const T = toyNow(), b = $('toyBtn'); b.hidden = !T; if (T) { b.title = `${T.name} (X)`; b.setAttribute('aria-label', T.name); } if (toy.kind && toy.kind !== look.pattern) { toyArm(false); toy.kind = ''; toy.fx = []; toy.p = []; toy.marks = []; toy.st = {}; toyWipe(); } }
+function toySync() { const T = toyNow(), b = $('toyBtn'), M = GAMES[look.pattern], pl = M && !M.over; if (M) $('gamePlay').textContent = M.play; b.hidden = !T && !pl; if (pl) { b.title = M.play + ' (X)'; b.setAttribute('aria-label', M.play); } if (T) { b.title = `${T.name} (X)`; b.setAttribute('aria-label', T.name); } if (toy.kind && toy.kind !== look.pattern) { toyArm(false); toy.kind = ''; toy.fx = []; toy.p = []; toy.marks = []; toy.st = {}; toyWipe(); } }
 const toyWipe = () => { const c = $('toyCv'); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.style.display = 'none'; };
 function toyRun() { if (!toy.raf) { toy.at = performance.now(); toy.raf = requestAnimationFrame(toyTick); } }
 function toyTick(now) {
@@ -16427,8 +16929,8 @@ addEventListener('pointerdown', smashDown, true); addEventListener('pointermove'
 addEventListener('resize', () => { if (smash.on) { clearTimeout(smash.rz); smash.rz = setTimeout(() => smash.on && smashCollect(), 250); } });
 // the list was drawn again (another playlist, a search): songs already on the floor stay there, the rest hang in their new places
 new MutationObserver(() => { if (!smash.on) return; clearTimeout(smash.rl); smash.rl = setTimeout(() => { if (!smash.on) return; if (!smash.loose) return smashCollect(); const lr = listEl.getBoundingClientRect(); smash.b = smash.b.filter(b => !(b.row && b.stuck)); const down = new Set(smash.b.filter(b => b.card).map(b => b.row.dataset.i)); for (const row of listEl.querySelectorAll('.row:not(.sm-hide)')) { if (down.has(row.dataset.i)) { row.classList.add('sm-hide'); continue; } const r = row.getBoundingClientRect(); if (r.top > lr.bottom - 14) break; if (r.bottom < lr.top + 8) continue; smash.b.push(smashBody(r.left + r.width / 2, r.top + r.height / 2, r.width, r.height - 3, { row, left: r.left })); } }, 80); }).observe(listEl, { childList: true });
-listEl.addEventListener('scroll', () => { if (smash.on && smash.loose) { const dy = listEl.scrollTop - smash.scroll; smash.scroll = listEl.scrollTop; for (const b of smash.b) if (b.row && b.stuck) b.y -= dy; } }, { passive: true });
-$('smashReset').addEventListener('click', () => { $('lookDlg').close(); smashReset(); });
+if (listEl) listEl.addEventListener('scroll', () => { if (smash.on && smash.loose) { const dy = listEl.scrollTop - smash.scroll; smash.scroll = listEl.scrollTop; for (const b of smash.b) if (b.row && b.stuck) b.y -= dy; } }, { passive: true });
+if ($('smashReset')) $('smashReset').addEventListener('click', () => { $('lookDlg').close(); smashReset(); });
 setTimeout(smashCheck, 0);
 // the wall behind it all: the work lamp swings a little on the kicks; the cracks and the dust of every blow
 function paintedSmash(s, C, g, toS, a, now, dt, un, W, H) {
@@ -16731,7 +17233,7 @@ function clipCard() {   // the song's name in the corner, and the picture behind
 function clipDraw(now, scene) {
   clipCard(); const g = clip.g, W = clip.w, H = clip.h, over = c => { if (!c.width || !c.height) return; const k = Math.max(W / c.width, H / c.height), w = c.width * k, h = c.height * k; g.drawImage(c, (W - w) / 2, (H - h) / 2, w, h); };
   g.globalAlpha = 1; g.drawImage(clip.back, 0, 0); const el = act(), u = el.duration ? el.currentTime / el.duration : 0;
-  if (scene) { for (const c of [mdCv, glCv]) if (c.classList.contains('on')) over(c); if (!aliveCv.classList.contains('thru')) over(aliveCv); } else {
+  if (scene) { for (const c of [mdCv, glCv]) if (c.classList.contains('on')) over(c); if (!aliveCv.classList.contains('thru')) over(aliveCv); if (pool.up) over(pool.g.el.firstChild); } else {
     const s = H * .50, x = W * .5 - s / 2, y = H * .15; clipCover(g, clip.pic, x, y, s, 18); if (freq && analyser) { analyser.getByteFrequencyData(freq); const N = 56, bw = W * .62 / N, hz = actx.sampleRate / analyser.fftSize; g.fillStyle = clip.accent; for (let k = 0; k < N; k++) { const a = Math.floor(40 * 300 ** (k / N) / hz), b = Math.max(a + 1, Math.ceil(40 * 300 ** ((k + 1) / N) / hz)); let v = 0; for (let i = a; i < b && i < freq.length; i++) v = Math.max(v, freq[i]); const l = 4 + Math.pow(Math.max(0, v / 255 - .25) / .75, 1.5) * H * .10; g.beginPath(); g.roundRect(W * .19 + k * bw, H * .755 - l / 2, bw * .56, l, bw * .28); g.fill(); } } }
   const tc = $('toyCv'); if (scene && tc.style.display === 'block' && tc.width) { const [ax, ay, aw, ah] = clipArea(), q = tc.width / innerWidth, k = Math.max(W / aw, H / ah); g.save(); g.drawImage(tc, ax * q, ay * q, aw * q, ah * q, (W - aw * k) / 2, (H - ah * k) / 2, aw * k, ah * k); g.restore(); }
   if (clip.card) g.drawImage(clip.card, 0, H - 190); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, H - 5, W, 5); g.fillStyle = clip.accent; g.fillRect(0, H - 5, W * u, 5);
@@ -16900,6 +17402,35 @@ $('phoneDlg').addEventListener('change', e => { const k = { ptSongs: 'partySongs
 $('phDone').addEventListener('click', () => $('phoneDlg').close());
 $('phoneDlg').addEventListener('close', () => { clearInterval(phoneTimer); api('phone', { pairing: false }).catch(() => {}); });
 
+/* ================= the games =================
+   The sets you can play (GAMES): the files in games/ draw the table and know the rules. Here a game gets its place in the window, the
+   music, and, at a party, the other player: their phone shows the same table and sends its shots. */
+function poolLoad() {
+  const M = GAMES[look.pattern]; if (!M || pool.busy || pool.g && pool.f === M.file) return; pool.fail = ''; if (pool.g) { if (poolOn()) pool.g.stop(); pool.g.destroy(); pool.g = null; } pool.busy = true;
+  const load = (f, next) => { if (pool[f + 'In']) return next(); const s = document.createElement('script'); s.src = `games/${f}.js`; s.onload = () => { pool[f + 'In'] = true; next(); }; s.onerror = () => { s.remove(); pool.busy = false; pool.fail = M.file; toast('The game couldn’t be loaded. Run the Loudbox installer again.'); }; document.head.append(s); };
+  const make = () => load(M.file, () => {
+    pool.busy = false; if (!GAMES[look.pattern] || GAMES[look.pattern].file !== M.file) return; pool.f = M.file;
+    pool.g = M.make({ root: $('gameLayer'), base: 'games/', scenes: 'scenes/', sharp: window.sceneScale ? () => 1.6 * sceneScale : 2, audio: () => { ensureAudio(); return actx; }, friends: HELPER && M.party ? { label: 'A friend, on their phone', run: poolInvite } : null, onMode: poolMode, send: m => { if (pool.seat) api('phone', { partyPool: { to: pool.seat, m: { ...m, g: M.file } } }).catch(() => {}); } });
+    if (!pool.g) { pool.fail = M.file; toast('This computer’s graphics can’t draw the game.'); } else if (pool.then) { pool.then = false; poolPlay(); }
+  }); if (M.parlor) load('parlor', make); else make();
+}
+function poolFrame(dt, a) {   // called for every picture while the set is on
+  const M = GAMES[look.pattern]; if (!pool.g || pool.f !== M.file) { if (pool.fail !== M.file) poolLoad(); return; }
+  if (!pool.up) { pool.up = true; $('gameLayer').classList.add('on'); if (M.file === 'pool') { document.documentElement.style.setProperty('--casino-plate', '"EIGHT BALL"'); casinoRot.nm = ''; } }
+  const bar = document.querySelector('.now').getBoundingClientRect(), play = poolOn(); pool.g.insets({ b: WALL ? 0 : bar.top > innerHeight * .5 ? innerHeight - bar.top : 0, r: !WALL && bar.top <= innerHeight * .5 && bar.left > innerWidth * .4 ? innerWidth - bar.left : 0, t: WALL || play ? 0 : $('tools').getBoundingClientRect().bottom * .55 });
+  pool.g.frame(dt / 1000, a, pal && pal.acc ? pal.acc.map(v => v / 255) : null);
+}
+function poolHide() { pool.up = false; $('gameLayer').classList.remove('on'); if (poolOn() || pool.play) pool.g.stop(); }
+function poolPlay() { const M = GAMES[look.pattern]; if (!M) return; if (!aliveOn()) return toast('Set Effects to Moving in Customize to play.'); if (onStage()) setStage(false); if (!pool.g || pool.f !== M.file) { pool.then = true; return poolLoad(); } if (poolOn() || pool.play) return pool.g.stop(); if (toy.armed) toyArm(false); setShowcase(false); poolMode('menu'); pool.g.menu(); }
+function poolGo(k) { if (look.pattern !== k) pickSet(GAMES[k].set); setTimeout(poolPlay, 120); }
+function poolMode(m) { pool.play = m !== 'auto'; document.documentElement.classList.toggle('gaming', pool.play); if (m === 'auto') { if (pool.seat || pool.wait) { pool.seat = null; pool.wait = false; partyPush(true); partyCard(); } } else { aliveIdle = performance.now(); kickAlive(); } }
+function poolInvite() { pool.wait = true; pool.g.hush(`Waiting for a friend. They scan the code and tap ${GAMES[look.pattern].play}.`); if (!party.on) partySwitch(true); else partyPush(true); partyCard(); }
+function poolHear(m) {
+  if (m.k === 'join') { if (!pool.wait || pool.seat || !pool.g) return; pool.seat = m.id; pool.wait = false; partyCard(); partyPush(true); pool.g.start('friend', m.name); } else if (m.id === pool.seat && pool.g) { if (m.k === 'end') { toast(`${m.name} left the table.`); pool.seat = null; pool.g.stop(true); partyPush(true); } else pool.g.hear(m); }
+}
+function poolGone() { const g = party.guests.find(x => x.id === pool.seat); clearTimeout(pool.gone); pool.gone = setTimeout(() => { if (pool.seat && !party.guests.some(x => x.id === pool.seat && x.here)) { toast(`${g ? g.name : 'Your friend'} left the table.`); pool.seat = null; if (poolOn()) pool.g.stop(true); } }, 12000); }
+$('gamePlay').addEventListener('click', poolPlay);
+
 /* ================= the party =================
    Friends vote from their phones. The songs they picked wait in party.songs, most votes first, and play after your own "Play next"
    songs and before the list goes on. They can also use the scene's tool: a gesture on the phone is played back here at the same
@@ -16910,27 +17441,29 @@ function partyTake() { const n = partyList()[0]; if (!n) return null; party.song
 const partyNeed = () => { const n = party.guests.filter(g => g.here).length; return n < 2 ? 1 : Math.max(2, Math.ceil(n / 2)); };
 function partySwitch(on) { if (on) { party.songs = []; party.skips.clear(); party.sent = ''; } phoneDo({ party: on }).then(() => { if (on) { partyPush(true); toast('The party is on. Friends scan the code on your screen.'); } }); }
 function partySeen(info) {   // what the helper says about it; also after the window was opened again in the middle of one
-  const was = party.on; party.on = !!info; party.info = info; if (info) party.guests = info.guests; if (was !== party.on) { if (!party.on) { party.songs = []; party.shots = []; party.aims.clear(); partyAims(); } renderUpNext(); if (party.on) partyPush(true); } partyCard();
+  const was = party.on; party.on = !!info; party.info = info; clearTimeout(party.ask); if (info && !info.url) party.ask = setTimeout(() => phoneDo({}), 900); if (info) party.guests = info.guests; if (was !== party.on) { if (!party.on) { party.songs = []; party.shots = []; party.aims.clear(); partyAims(); } renderUpNext(); if (party.on) partyPush(true); } partyCard();
 }
 function partyCard() {
-  const c = $('partyCard'), p = party.info, show = party.on && store.partyCode !== false && !!p && !!p.url; c.hidden = !show; if (!show) return;
+  document.documentElement.classList.toggle('party-on', party.on && store.partyCode !== false); $('partyCard').classList.toggle('need', pool.wait);
+  const c = $('partyCard'), p = party.info, show = party.on && (store.partyCode !== false || pool.wait) && !!p && !!p.url; c.hidden = !show; if (!show) return;
   keepHTML(c, `${qrSvg(p.qr, 'QR code to join the party')}<div><b>Join the party</b><span>${esc(p.url.replace(/^http:\/\//, ''))}</span><span class="code">${p.code.slice(0, 3)} ${p.code.slice(3)}</span><span>${plural(party.guests.filter(g => g.here).length, 'friend', 'friends')} here</span></div>`);
 }
 function partyPush(force) {   // what the phones show: the song, the votes, the tool, the colors of the set
   if (!party.on) return; const t = current, el = act(), T = toyNow(), st = getComputedStyle(document.documentElement), v = n => st.getPropertyValue(n).trim(), need = partyNeed();
   for (const id of party.skips) if (!party.guests.some(g => g.id === id)) party.skips.delete(id);
   const m = { now: t ? { k: t.key, t: t.title, a: t.now || t.artist, c: t.cover ? 1 : 0, by: party.nowBy || '', dur: Math.round(el.duration || t.dur || 0), paused: !!el.paused } : null, list: partyList().slice(0, 40).map(({ s, i }) => ({ k: s.key, t: tracks[i].title, a: tracks[i].artist, c: tracks[i].cover ? 1 : 0, n: s.votes.size, by: s.by, byId: s.byId, ids: [...s.votes] })),
-    skip: store.partySongs !== false && t ? { n: party.skips.size, need, ids: [...party.skips] } : null, songs: store.partySongs !== false, tool: store.partyTools !== false && T ? { name: T.name, say: T.say.replace(/\bclick\b/gi, x => x[0] === 'C' ? 'Tap' : 'tap') } : null, throwing: store.partyTools !== false, look: { night: v('--night'), deep: v('--deep'), raise: v('--raise'), text: v('--text'), muted: v('--muted'), accent: v('--accent'), on: v('--on-accent') }, asp: +(innerWidth / innerHeight).toFixed(3) };
+    skip: store.partySongs !== false && t ? { n: party.skips.size, need, ids: [...party.skips] } : null, songs: store.partySongs !== false, pool: GAMES[look.pattern] && GAMES[look.pattern].party && pool.up ? { wait: pool.wait, who: pool.seat, game: pool.f, play: GAMES[look.pattern].play } : null, tool: store.partyTools !== false && T ? { name: T.name, say: T.say.replace(/\bclick\b/gi, x => x[0] === 'C' ? 'Tap' : 'tap') } : null, throwing: store.partyTools !== false, look: { night: v('--night'), deep: v('--deep'), raise: v('--raise'), text: v('--text'), muted: v('--muted'), accent: v('--accent'), on: v('--on-accent') }, asp: +(innerWidth / innerHeight).toFixed(3) };
   const s = JSON.stringify(m), now = Date.now(); if (!force && s === party.sent && now - party.sentAt < 8000) return; party.sent = s; party.sentAt = now; m.now && (m.now.at = +(el.currentTime || 0).toFixed(1)); api('phone', { partyState: m }).catch(() => {});
 }
 function partyView() {   // a small picture of the scene for the phones to aim at, about once a second; there is nothing of your screen in it but the scene
   if (!party.on || store.partyTools === false || !party.guests.some(g => g.here) || !aliveOn()) return; const c = party.view || (party.view = document.createElement('canvas')), g = c.getContext('2d'), w = 320, h = Math.max(120, Math.min(400, Math.round(320 * innerHeight / innerWidth))); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-  g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--night'); g.fillRect(0, 0, w, h); const [ax, ay, aw, ah] = clipArea(), at = [ax / innerWidth * w, ay / innerHeight * h, aw / innerWidth * w, ah / innerHeight * h]; for (const x of [mdCv, glCv]) if (x.classList.contains('on')) g.drawImage(x, ...at); if (!aliveCv.classList.contains('thru')) g.drawImage(aliveCv, ...at); const tc = $('toyCv'); if (tc.style.display === 'block' && tc.width) g.drawImage(tc, 0, 0, w, h);
+  g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--night'); g.fillRect(0, 0, w, h); const [ax, ay, aw, ah] = clipArea(), at = [ax / innerWidth * w, ay / innerHeight * h, aw / innerWidth * w, ah / innerHeight * h]; for (const x of [mdCv, glCv]) if (x.classList.contains('on')) g.drawImage(x, ...at); if (!aliveCv.classList.contains('thru')) g.drawImage(aliveCv, ...at); if (pool.up) g.drawImage(pool.g.el.firstChild, 0, 0, w, h); const tc = $('toyCv'); if (tc.style.display === 'block' && tc.width) g.drawImage(tc, 0, 0, w, h);
   api('phone', { partyView: c.toDataURL('image/jpeg', .55) }).catch(() => {});
 }
 function partySays(m) {
+  if (m.do === 'crowd' && pool.seat && !m.guests.some(g => g.id === pool.seat && g.here)) poolGone();
   if (m.do === 'crowd') { const had = new Set(party.guests.map(g => g.id)); for (const g of m.guests) if (!had.has(g.id) && had.size + m.guests.length) partyTag(g, innerWidth / 2, innerHeight * .4, `${g.name} joined`); party.guests = m.guests; partyCard(); partyPush(); return; }
-  if (!party.on) return; const who = { id: m.id, name: m.name, color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#fff' };
+  if (!party.on) return; if (m.do === 'pool') return poolHear(m); const who = { id: m.id, name: m.name, color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#fff' };
   if (m.do === 'vote' && store.partySongs !== false) {
     let s = party.songs.find(x => x.key === m.k); if (m.on) { if (!s) { if (!tracks.some(t => t.key === m.k && !t.guest) || party.songs.filter(x => x.byId === m.id && x.votes.size).length >= 5) return; s = { key: m.k, votes: new Set(), by: m.name, byId: m.id, at: Date.now() }; party.songs.push(s); } s.votes.add(m.id); } else if (s) { s.votes.delete(m.id); if (!s.votes.size) party.songs = party.songs.filter(x => x !== s); } renderUpNext(); partyPush();
   } else if (m.do === 'skip' && store.partySongs !== false) { if (m.on) party.skips.add(m.id); else party.skips.delete(m.id); if (current && party.skips.size >= partyNeed()) { party.skips.clear(); toast('Your friends skipped this song.'); next(false); } partyPush(); }

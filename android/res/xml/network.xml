@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Your PC is reached by its number on your own network, where there is no https. The app's pages never go online. -->
+<network-security-config><base-config cleartextTrafficPermitted="true" /></network-security-config>

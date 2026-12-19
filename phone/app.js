@@ -40,6 +40,7 @@ function showPairing(text) {
   el.pause(); closeAll();
   $('app').hidden = $('bar').hidden = true; $('pairing').hidden = false;
   if (text) $('pairText').textContent = text;
+  if (/Android/.test(navigator.userAgent)) fetch('/Loudbox.apk', { method: 'HEAD' }).then(r => { $('getApp').hidden = !r.ok; }, () => {});
 }
 async function pair(body) {
   $('pairErr').textContent = '';

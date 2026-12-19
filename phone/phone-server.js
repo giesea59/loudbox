@@ -33,6 +33,28 @@ const PARTY_PAGES = {
   "/party": ["phone/party.html", "text/html; charset=utf-8"],
   "/party.js": ["phone/party.js", "text/javascript; charset=utf-8"],
   "/party.css": ["phone/party.css", "text/css; charset=utf-8"],
+  "/pool.js": ["games/pool.js", "text/javascript; charset=utf-8"],
+  "/pool-table.jpg": ["games/pool-table.jpg", "image/jpeg"],
+  "/pool-glow.jpg": ["games/pool-glow.jpg", "image/jpeg"],
+  "/parlor.js": ["games/parlor.js", "text/javascript; charset=utf-8"],
+  "/bowling.js": ["games/bowling.js", "text/javascript; charset=utf-8"],
+  "/bowling-base.jpg": ["games/bowling-base.jpg", "image/jpeg"],
+  "/bowling-glow.jpg": ["games/bowling-glow.jpg", "image/jpeg"],
+  "/bowling-mask.jpg": ["games/bowling-mask.jpg", "image/jpeg"],
+  "/bowling-near.jpg": ["games/bowling-near.jpg", "image/jpeg"],
+  "/darts.js": ["games/darts.js", "text/javascript; charset=utf-8"],
+  "/darts-base.jpg": ["games/darts-base.jpg", "image/jpeg"],
+  "/darts-glow.jpg": ["games/darts-glow.jpg", "image/jpeg"],
+  "/darts-mask.jpg": ["games/darts-mask.jpg", "image/jpeg"],
+  "/hoops.js": ["games/hoops.js", "text/javascript; charset=utf-8"],
+  "/hoops-base.jpg": ["games/hoops-base.jpg", "image/jpeg"],
+  "/hoops-glow.jpg": ["games/hoops-glow.jpg", "image/jpeg"],
+  "/hoops-mask.jpg": ["games/hoops-mask.jpg", "image/jpeg"],
+  "/skee.js": ["games/skee.js", "text/javascript; charset=utf-8"],
+  "/skee-base.jpg": ["games/skee-base.jpg", "image/jpeg"],
+  "/skee-glow.jpg": ["games/skee-glow.jpg", "image/jpeg"],
+  "/skee-mask.jpg": ["games/skee-mask.jpg", "image/jpeg"],
+  "/skee-near.jpg": ["games/skee-near.jpg", "image/jpeg"],
 };
 const SAFE = {
   "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "x-frame-options": "DENY",
@@ -82,6 +104,8 @@ const cookie = (token) => `${COOKIE}=${token}; Path=/; Max-Age=34560000; HttpOnl
 function nameOf(ua) {
   if (/iPhone/.test(ua)) return "iPhone";
   if (/iPad/.test(ua)) return "iPad";
+  const app = /^LoudboxApp \(([\w .-]{1,40})\)/.exec(ua);
+  if (app) return `Loudbox app (${app[1].trim()})`;
   const m = /Android [\d.]+; ([^;)]+)/.exec(ua);
   if (m) return m[1].trim().length > 2 ? `Android (${m[1].trim().slice(0, 30)})` : "Android phone";
   return /Macintosh/.test(ua) ? "Mac or iPad" : /Windows/.test(ua) ? "Windows PC" : "Phone";
@@ -128,18 +152,36 @@ function loadSongs() {
 function likes() {
   try { return Object.entries(JSON.parse(JSON.parse(Deno.readTextFileSync(inPlayer("state.json")))["musicPlayer.v1"]).likes || {}).filter((x) => x[1]).map((x) => x[0]); } catch { return []; }
 }
+// The app copies songs to keep them, so it also hears how big each file is and how loud the song was recorded
+let sizes = new Map(), sizesOf = "";
+function sizeOf(key, t) {
+  if (sizesOf !== libStamp) { sizes = new Map(); sizesOf = libStamp; }
+  if (!sizes.has(key)) { const path = songPath(t); let n = 0; try { if (path) n = Deno.statSync(path).size; } catch { /* moved away */ } sizes.set(key, n); }
+  return sizes.get(key);
+}
+// the playlist links "Update library" keeps downloaded (playlists.txt), so that the app can keep them up to date without the PC; with the
+// videos the PC has already downloaded from each (its .archive.txt), which the phone has as copies and so doesn't download again
+function had(folder) {
+  if (!/^[^\\/:*?"<>|\0]+$/.test(folder) || /^\.+$/.test(folder.trim())) return [];
+  try { return Deno.readTextFileSync(MUSIC_DIR + SEP + folder + SEP + ".archive.txt").split(/\r?\n/).map((l) => /^(\w+) ([\w-]{6,64})$/.exec(l.trim())).filter(Boolean).map((m) => m[1] + " " + m[2]).slice(0, 20000); } catch { return []; }
+}
+function links() {
+  try { return Deno.readTextFileSync(inPlayer("playlists.txt")).split(/\r?\n/).map((l) => /^\s*([^#|][^|]*?)\s*\|\s*(https?:\/\/\S+)\s*$/.exec(l)).filter(Boolean).slice(0, 200).map((m) => ({ name: m[1], url: m[2], have: had(m[1]) })); } catch { return []; }
+}
 function library(req) {
   loadSongs();
-  const tag = `"${libStamp}-${stamp(inPlayer("state.json"))}-${shared}"`;
+  const app = new URL(req.url).searchParams.get("app") === "1";
+  const tag = `"${app ? "app-" + stamp(inPlayer("playlists.txt")) + "-" : ""}${libStamp}-${stamp(inPlayer("state.json"))}-${shared}"`;
   const token = tokenOf(req), headers = { etag: tag, "cache-control": "private, no-cache", "set-cookie": cookie(token) };   // each visit renews the pairing
   if ((req.headers.get("if-none-match") || "").replace(/^W\//, "") === tag) return new Response(null, { status: 304, headers: { ...SAFE, ...headers } });
   const tracks = [];
   for (const [key, t] of songs) {
     const n = names.get(key) || [];
     tracks.push({ k: key, t: n[0] || t.t || "Untitled", a: n[1] || t.a || "Unknown artist", al: n[2] || (t.al !== t.p && t.al) || "", p: t.p || "Music",
-      n: t.n ?? null, d: t.d || 0, c: t.c ? 1 : 0, col: /^#[0-9a-f]{6}$/i.test(t.col) ? t.col : "", at: t.added || 0, x: extOf(t.f) });
+      n: t.n ?? null, d: t.d || 0, c: t.c ? 1 : 0, col: /^#[0-9a-f]{6}$/i.test(t.col) ? t.col : "", at: t.added || 0, x: extOf(t.f),
+      ...(app ? { s: sizeOf(key, t), lu: typeof t.lu === "number" ? t.lu : undefined } : {}) });
   }
-  return json({ tracks, likes: likes(), lists }, 200, headers);
+  return json({ tracks, likes: likes(), lists, ...(app ? { links: links() } : {}) }, 200, headers);
 }
 // Where a song or cover is on disk: only from the library, and only an audio file in the Music folder
 // (outside the Player folder) or a picture in Player\covers.
@@ -201,7 +243,7 @@ function partySet(m) {
 const say = (w, m) => { try { if (w.readyState === 1) w.send(JSON.stringify(m)); } catch { /* gone */ } };
 function stateFor(g) {   // the same for everyone, except what they voted for themselves
   const s = party.state; if (!s) return { t: "state", wait: true };
-  return { t: "state", ...s, list: (s.list || []).map(({ ids, byId, ...x }) => ({ ...x, mine: (ids || []).includes(g.id), own: byId === g.id })), skip: s.skip ? { n: s.skip.n, need: s.skip.need, mine: (s.skip.ids || []).includes(g.id) } : null, here: people().filter((p) => p.here).length };
+  return { t: "state", ...s, list: (s.list || []).map(({ ids, byId, ...x }) => ({ ...x, mine: (ids || []).includes(g.id), own: byId === g.id })), pool: s.pool ? { wait: !!s.pool.wait, mine: s.pool.who === g.id, busy: !!s.pool.who, game: s.pool.game, play: s.pool.play } : null, skip: s.skip ? { n: s.skip.n, need: s.skip.need, mine: (s.skip.ids || []).includes(g.id) } : null, here: people().filter((p) => p.here).length };
 }
 function shout(m) { if (party) for (const g of party.guests.values()) for (const w of g.socks) say(w, m || stateFor(g)); }
 async function join(req) {
@@ -226,7 +268,10 @@ function guestSays(g, w, m) {
     const pts = (Array.isArray(m.pts) ? m.pts : []).slice(0, 60).map((p) => Array.isArray(p) ? [unit(p[0]), unit(p[1]), last = Math.max(last, Math.min(1800, Math.round(Number(p[2]) || 0)))] : null).filter(Boolean); if (pts.length) act({ do: "fire", pts });
   } else if (m.t === "vote") { if (!soon("vote", 220) && songs.has(String(m.k))) act({ do: "vote", k: String(m.k), on: !!m.on }); }
   else if (m.t === "skip") { if (!soon("skip", 500)) act({ do: "skip", on: !!m.on }); }
-  else if (m.t === "name") { const n = guestName(m.name); if (n && !soon("name", 1500)) { g.name = n; say(w, { t: "me", id: g.id, name: g.name, color: g.color }); crowd(); } }
+  else if (m.t === "pool" && m.m && typeof m.m === "object") {   // the other player of a game: pool, bowling or darts
+    const k = String(m.m.k); if (!/^(join|shot|aim|end)$/.test(k) || (k === "aim" && soon("pool", 60)) || (k !== "aim" && soon("pool-" + k, 250))) return; const n = (v, lo, hi) => Math.max(lo, Math.min(hi, Number(v) || 0)), s = m.m.s || {}, c = m.m.st?.b?.[0];
+    act(k === "aim" ? { do: "pool", k, a: n(m.m.a, -9, 9), p: n(m.m.p, 0, 1), x: n(m.m.x, -1, 1), y: n(m.m.y, -1, 1) } : k === "shot" ? { do: "pool", k, s: { a: n(s.a, -9, 9), p: n(s.p, 0, 1), sx: n(s.sx, -1, 1), sy: n(s.sy, -1, 1) }, st: Array.isArray(c) ? { b: [[n(c[0], -1, 1), n(c[1], -1, 1)]] } : null } : { do: "pool", k });
+  } else if (m.t === "name") { const n = guestName(m.name); if (n && !soon("name", 1500)) { g.name = n; say(w, { t: "me", id: g.id, name: g.name, color: g.color }); crowd(); } }
   else if (m.t === "find") {
     if (soon("find", 90)) return; loadSongs(); const plain = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, ""), words = plain(String(m.q || "").slice(0, 60)).split(/\s+/).filter(Boolean), out = [];
     for (const [k, t] of songs) { const n = names.get(k) || [], title = n[0] || t.t || "Untitled", artist = n[1] || t.a || ""; const hay = plain(`${title} ${artist}`); if (words.every((x) => hay.includes(x))) out.push({ k, t: title, a: artist, c: t.c ? 1 : 0, s: words.length ? hay.indexOf(words[0]) : Math.random() }); if (words.length && out.length > 400) break; }
@@ -257,11 +302,24 @@ async function handler(req, info) {
 
   const url = new URL(req.url), path = url.pathname;
   if (path === "/pair" && req.method === "POST") return await pair(req);
+  if (path === "/who") {   // the app asks this before it shows its key: only the PC that paired it knows the key's hash
+    const d = url.searchParams.get("d") || "", n = url.searchParams.get("n") || "", hash = /^[0-9a-f]{12}$/.test(d) && /^[0-9a-f]{32}$/.test(n) ? [...devices.keys()].find((h) => h.startsWith(d)) : "";
+    return hash ? new Response(await sha(n + hash), { headers: { ...SAFE, "content-type": "text/plain", "cache-control": "no-store" } }) : json({ error: "not found" }, 404);
+  }
   if (path === "/party/join" && req.method === "POST") return await join(req);
   if (path === "/party/ws") return party ? await partySocket(req) : json({ error: "no party" }, 404);
   if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "not allowed" }, 405);
   const page = (Object.hasOwn(PAGES, path) && PAGES[path]) || (Object.hasOwn(PARTY_PAGES, path) && PARTY_PAGES[path]);
   if ((path === "/" || path === "/party") && from !== "127.0.0.1" && Date.now() - (arrived.get(from) || 0) > 5000) { arrived.set(from, Date.now()); tell({ type: "arrived", ip: from, name: nameOf(req.headers.get("user-agent") || "") }); }
+  if (path === "/app") return new Response(null, { status: 302, headers: { ...SAFE, location: "/Loudbox.apk" } });
+  if (path === "/app.json") {   // which version that is, for the app to find its own updates
+    try { return new Response(Deno.readTextFileSync(inPlayer(`phone${SEP}Loudbox.json`)), { headers: { ...SAFE, "content-type": "application/json", "cache-control": "no-store" } }); } catch { return new Response("{}", { status: 404, headers: SAFE }); }
+  }
+  if (path === "/Loudbox.apk") {   // the Android app, if it's here: the same file for everyone, nothing personal in it
+    const r = await sendFile(req, inPlayer(`phone${SEP}Loudbox.apk`), "application/vnd.android.package-archive", null, 0);
+    if (r.ok) r.headers.set("content-disposition", 'attachment; filename="Loudbox.apk"');
+    return r;
+  }
   if (page) {
     try { return new Response(await Deno.readFile(inPlayer(page[0].replaceAll("/", SEP))), { headers: { ...SAFE, "content-type": page[1], "cache-control": "no-cache" } }); }
     catch { return json({ error: "not found" }, 404); }
@@ -303,6 +361,7 @@ for await (const chunk of Deno.stdin.readable.pipeThrough(new TextDecoderStream(
     else if (m.type === "party") partySet(m);
     else if (m.type === "partyState") { if (party) { party.state = m.state; shout(); } }
     else if (m.type === "partyView") { if (party) { party.view = String(m.jpg || ""); shout({ t: "view", jpg: party.view }); } }
+    else if (m.type === "partyPool") { if (party) for (const g of party.guests.values()) if (g.id === m.to) for (const w of g.socks) say(w, { t: "pool", m: m.m }); }
     else if (m.type === "kick") { if (party) for (const [h, g] of party.guests) if (g.id === m.id) { for (const w of g.socks) { say(w, { t: "bye", why: "You were taken off the party." }); try { w.close(); } catch { /* closed */ } } party.guests.delete(h); crowd(); } }
     else if (m.type === "shared") { names = new Map(m.names.map(([k, ...rest]) => [k, rest])); lists = m.lists; shared++; }
   }
