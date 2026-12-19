@@ -43,6 +43,8 @@ const COURSE = (() => {
   return { H, hgt };
 })();
 const HOLES = COURSE.H, hz = COURSE.hgt;
+const CHL = [{ roll: 1.22, slope: .65, swing: .8, line: 1 }, { roll: 1, slope: 1, swing: 1 }, { roll: .82, slope: 1.3, swing: 1.3 }, { roll: .7, slope: 1.55, swing: 1.6 }];   /* the challenge: easy, normal, hard, pro. roll: how much the grass holds the ball back */
+let GK = CHL[1];   /* the challenge the green plays at now: set by the game at the start and at each new hole */
 const CR = .054, BR = .0214, ROLL = .50, LIN = .12, SAND = 4.2, MAXV = 2.8, MAXS = 6, PAR = HOLES.reduce((a, h) => a + h.par, 0);
 const LV = { easy: { read: .9, ang: .085, pow: .21 }, normal: { read: .6, ang: .058, pow: .14 }, hard: { read: .32, ang: .034, pow: .085 }, auto: { read: .4, ang: .04, pow: .10 } };
 const gauss = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.2832 * R());
@@ -74,12 +76,12 @@ const wallNear = (k, x, y) => { const L = LANE[k], i = Math.floor((x - L.bx) / C
 const wet = (k, x, y) => { const h = HOLES[k], L = LANE[k]; if (!h.water) return false; for (let i = 0; i < h.water.length; i++) if (inBox(x, y, L.wb[i]) && inPoly(x, y, h.water[i])) return !inPoly(x, y, h.plank); return false; };
 const sandy = (k, x, y) => { const h = HOLES[k], L = LANE[k]; if (!h.sand) return false; for (let i = 0; i < h.sand.length; i++) if (inBox(x, y, L.sb[i]) && inPoly(x, y, h.sand[i])) return true; return false; };
 /** the lantern on hole 1 at time T: where it hangs, how high, how fast it moves sideways */
-function lantern(sw, T) { const w = 6.2832 / sw.per, th = sw.amp * Math.sin(w * T), dth = sw.amp * w * Math.cos(w * T); return { th, x: sw.x + sw.L * Math.sin(th), z: sw.z - sw.L * Math.cos(th), vx: sw.L * Math.cos(th) * dth }; }
+function lantern(sw, T) { const w = 6.2832 / sw.per * GK.swing, th = sw.amp * Math.sin(w * T), dth = sw.amp * w * Math.cos(w * T); return { th, x: sw.x + sw.L * Math.sin(th), z: sw.z - sw.L * Math.cos(th), vx: sw.L * Math.cos(th) * dth }; }
 /** one small step of a rolling ball on hole k at time T. sk: how the slopes are read (1 = as they are). Returns '' or what happened */
 function step(b, h, sk, ev, k, T) {
-  const hl = HOLES[k], [, gx, gy] = surf(k, b.x, b.y), g = GR * 5 / 7 * sk, sand = sandy(k, b.x, b.y), rl = ROLL * (sand ? SAND : 1); let ax = -gx * g, ay = -gy * g; const sp = Math.hypot(b.vx, b.vy);
-  if (sp > 1e-5) { const f = rl + LIN * sp * (sand ? 2 : 1); ax -= f * b.vx / sp; ay -= f * b.vy / sp; }
-  if (sp < .035 && Math.hypot(gx, gy) * GR * 5 / 7 < rl * .96 && b.over === false) { b.vx = b.vy = 0; return 'stop'; }
+  const hl = HOLES[k], [, gx, gy] = surf(k, b.x, b.y), g = GR * 5 / 7 * sk * GK.slope, sand = sandy(k, b.x, b.y), rl = ROLL * GK.roll * (sand ? SAND : 1); let ax = -gx * g, ay = -gy * g; const sp = Math.hypot(b.vx, b.vy);
+  if (sp > 1e-5) { const f = rl + LIN * GK.roll * sp * (sand ? 2 : 1); ax -= f * b.vx / sp; ay -= f * b.vy / sp; }
+  if (sp < .035 && Math.hypot(gx, gy) * GR * 5 / 7 * GK.slope < rl * .96 && b.over === false) { b.vx = b.vy = 0; return 'stop'; }
   b.vx += ax * h; b.vy += ay * h; b.x += b.vx * h; b.y += b.vy * h; if (sand && ev && sp > .3) ev('sand', sp);
   const cell = wallNear(k, b.x, b.y), S = LANE[k].S;
   if (cell) for (const s of cell) { const [d, qx, qy] = segD(b.x, b.y, S, s); if (d >= BR || d < 1e-7) continue; const nx = qx / d, ny = qy / d; b.x += nx * (BR - d); b.y += ny * (BR - d); const vr = b.vx * nx + b.vy * ny; if (vr < 0) { b.vx -= 1.55 * vr * nx; b.vy -= 1.55 * vr * ny; b.vx *= .92; b.vy *= .92; if (ev) ev(hl.block && s >= hl.out.length * 4 ? 'hedge' : 'wall', -vr); } }
@@ -119,7 +121,7 @@ function create(o) {
   let S = null; const keep = o.keep || { get: k => { try { return localStorage.getItem('loudbox-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('loudbox-' + k, v); } catch (e) { /* a private window */ } } };
   const total = i => S.cards[i].reduce((a, v) => a + (v || 0), 0), played = i => S.cards[i].filter(v => v).length, toPar = i => { const n = played(i); if (!n) return 'E'; const d = total(i) - S.cards[i].reduce((a, v, k) => a + (v ? HOLES[k].par : 0), 0); return d ? (d > 0 ? '+' : '') + d : 'E'; };
   const won = () => { const a = total(0), b = total(1); return a === b ? 'A tie' : U.who[a < b ? 0 : 1].you ? 'You won' : `${U.who[a < b ? 0 : 1].name} won`; };
-  const U = table(o, { id: 'golf', motion: 'Tilt the phone to aim, then swing it like a putter: a short swing for a short putt.', swing: s => swing(s), name: 'Golf', cpu: 'Against the computer, nine holes, fewest strokes wins:', solo: 'By yourself, nine holes in as few strokes as you can', two: 'Two players, taking turns here', friend: false,
+  const U = table(o, { id: 'golf', challenge: 'harder makes the greens quicker, the slopes steeper and the lantern swing faster. Easy slows the greens, flattens them and shows where a putt will roll.', onChallenge: () => { if (!U.on() || S.phase === 'over') chSet(); }, motion: 'Tilt the phone to aim, then swing it like a putter: a short swing for a short putt.', swing: s => swing(s), name: 'Golf', cpu: 'Against the computer, nine holes, fewest strokes wins:', solo: 'By yourself, nine holes in as few strokes as you can', two: 'Two players, taking turns here', friend: false,
     colors: { pt1: '#F3EFE4', pt2: '#B7C2AE', pbg: '8,15,11', pac: '#E9B95A', pon: '#1A1405' }, start, stop, over: () => S && S.phase === 'over', back: () => bar(), key,
     note: why => { if (why !== 'again' || !S) return ''; if (U.who.length < 2) { const t = total(0); return `<p>${t} strokes, ${toPar(0) === 'E' ? 'level par' : toPar(0) + ' on par ' + PAR}${t <= S.best && t ? ', your best yet' : S.best ? `. Your best is ${S.best}` : ''}.</p>`; } return `<p>${won()}, ${Math.min(total(0), total(1))} to ${Math.max(total(0), total(1))}.</p>`; } }); if (!U) return null;
   const st = document.createElement('style'); st.textContent = '.golf .pl small{font-variant-numeric:tabular-nums}.golf .ht{bottom:auto;top:calc(var(--it,0px) + 72px);max-width:calc(100% - 40px)}'
@@ -142,17 +144,20 @@ function create(o) {
   const lanGlass = G.mesh(lathe([[.041, -sw0.L - .043, [1, .82, .55, .2]], [.045, -rod - .065, [1, .82, .55, .2]], [.038, -rod - .040, [1, .82, .55, .2]], [0, -rod - .040]], 16));
   let time = 0, flash = 0, drag = null, kb = null, rumble = 0, view = null, splash = [];
   const ball0 = k => ({ x: HOLES[k].tee[0], y: HOLES[k].tee[1], vx: 0, vy: 0, q: [0, 0, 0, 1], ph: 'rest', t: 0, over: false, in: 1 });
-  const fresh = () => ({ hole: 0, turn: 0, cards: [Array(9).fill(0), Array(9).fill(0)], n: 0, done: [false, false], b: ball0(0), from: null, phase: 'aim', t: 0, best: +keep.get('golf-best') || 0, think: null, gen: null, plan: null, aim: null, wait: 0 });
+  const fresh = () => ({ hole: 0, turn: 0, cards: [Array(9).fill(0), Array(9).fill(0)], n: 0, done: [false, false], b: ball0(0), from: null, phase: 'aim', t: 0, best: bestGet(), think: null, gen: null, plan: null, aim: null, wait: 0 });
+  const bestK = () => 'golf-best-' + U.challenge, chTag = (s = '', i = 0) => { const c = i || U.challenge === 'normal' ? '' : U.challenge[0].toUpperCase() + U.challenge.slice(1); return s && c ? s + ' · ' + c : s || c; };
+  function bestGet() { const v = keep.get(bestK()); return +(v !== null ? v : U.challenge === 'normal' ? keep.get('golf-best') : 0) || 0; }   /* the old single best counts as Normal's */
+  function chSet() { GK = U.on() && CHL[U.ch()] || CHL[1]; }   /* a change in the menu waits for the next hole, so both players play each hole alike */
   S = fresh();
   const me = () => U.who[S.turn] || {}, mine = () => U.on() && S.phase === 'aim' && S.b.ph === 'rest' && !me().cpu && !U.open();
   const toCup = () => { const c = target(S.hole, S.b.x, S.b.y).p; return Math.atan2(c[1] - S.b.y, c[0] - S.b.x); };
   function bar() {
     if (!U.on()) return; const p = HOLES[S.hole].par;
-    U.bar(U.who.map((w, i) => ({ name: w.name, big: total(i) + (i === S.turn && S.phase !== 'over' ? S.n : 0), small: S.phase === 'over' ? toPar(i) : i === S.turn ? `Hole ${S.hole + 1} · par ${p}${S.n ? ` · ${S.n} so far` : ''}` : toPar(i), on: U.who.length > 1 && i === S.turn && S.phase !== 'over' })));
+    U.bar(U.who.map((w, i) => ({ name: w.name, big: total(i) + (i === S.turn && S.phase !== 'over' ? S.n : 0), small: S.phase === 'over' ? chTag(toPar(i), i) : i === S.turn ? `Hole ${S.hole + 1} · par ${p}${S.n ? ` · ${S.n} so far` : ''}${chTag() ? ' · ' + chTag() : ''}` : toPar(i), on: U.who.length > 1 && i === S.turn && S.phase !== 'over' })));
     U.hint(giOn || S.phase !== 'aim' || me().cpu || S.hole > 0 || S.n ? '' : U.touch ? 'Pull back from the ball and let go to putt: the further, the harder. The drifting specks show which way the green falls.' : 'Drag back from the ball and let go to putt: the further, the harder. Arrow keys and Space work too. The drifting specks show the slope.');
   }
-  function start() { S = fresh(); drag = kb = null; view = null; intro(0); bar(); if (U.mode === 'two') setTimeout(() => U.on() && U.say(U.who[0].name, 1000), 2400); }
-  function stop() { S = fresh(); drag = kb = null; gi.classList.remove('on'); giOn = false; clearTimeout(giT); }
+  function start() { chSet(); S = fresh(); drag = kb = null; view = null; intro(0); bar(); if (U.mode === 'two') setTimeout(() => U.on() && U.say(U.who[0].name, 1000), 2400); }
+  function stop() { GK = CHL[1]; S = fresh(); drag = kb = null; gi.classList.remove('on'); giOn = false; clearTimeout(giT); }
   /** a putt: a = which way, v = how fast (meters a second) */
   function putt(a, v) { if (S.phase !== 'aim' || S.b.ph !== 'rest') return; const b = S.b; S.from = [b.x, b.y]; b.vx = Math.cos(a) * clamp(v, .05, MAXV); b.vy = Math.sin(a) * clamp(v, .05, MAXV); b.ph = 'roll'; b.over = false; b.in = 0; b.t = 0; b.T0 = time; S.phase = 'roll'; S.t = 0; if (U.on()) S.n++; drag = kb = null; U.hint(''); gi.classList.remove('on'); bar(); snd.wake(); snd.tone(.22, 1750, .045, { type: 'triangle', to: 1300 }); snd.noise(.12, 4200, .025); }
   let sandT = 0;
@@ -175,8 +180,8 @@ function create(o) {
     const i = S.turn; if (!U.on()) { S.hole = (S.hole + 1) % 9; S.b = ball0(S.hole); S.phase = 'aim'; S.think = S.gen = null; return; }
     S.cards[i][S.hole] = S.n; S.done[i] = true; S.n = 0; const two = U.who.length > 1;
     if (two && !S.done[1 - i]) { S.turn = 1 - i; S.b = ball0(S.hole); S.phase = 'aim'; S.think = S.gen = null; bar(); U.say(me().you ? 'Your turn' : me().name, 1100); return; }
-    if (S.hole === 8) { S.phase = 'over'; if (!two && (!S.best || total(0) < S.best)) { S.best = total(0); keep.set('golf-best', S.best); } bar(); if (two) U.say(won(), 2600, true); else U.say(`${total(0)} strokes`, 2000, true); setTimeout(() => { if (U.on() && S.phase === 'over') U.menu('again'); }, two ? 1800 : 900); return; }
-    S.hole++; S.done = [false, false]; S.turn = 0; S.b = ball0(S.hole); S.phase = 'aim'; S.think = S.gen = null; bar(); intro(S.hole); if (two) setTimeout(() => U.on() && S.phase === 'aim' && U.say(me().you ? 'Your turn' : me().name, 1000), 2400);
+    if (S.hole === 8) { S.phase = 'over'; if (!two && (!S.best || total(0) < S.best)) { S.best = total(0); keep.set(bestK(), S.best); } bar(); if (two) U.say(won(), 2600, true); else U.say(`${total(0)} strokes`, 2000, true); setTimeout(() => { if (U.on() && S.phase === 'over') U.menu('again'); }, two ? 1800 : 900); return; }
+    S.hole++; chSet(); S.done = [false, false]; S.turn = 0; S.b = ball0(S.hole); S.phase = 'aim'; S.think = S.gen = null; bar(); intro(S.hole); if (two) setTimeout(() => U.on() && S.phase === 'aim' && U.say(me().you ? 'Your turn' : me().name, 1000), 2400);
   }
   function rested() {   // the ball has stopped short of the cup
     const b = S.b; b.ph = 'rest'; b.vx = b.vy = 0; S.think = S.gen = null;
@@ -218,7 +223,11 @@ function create(o) {
   }
   const zb = b => b.ph === 'drop' ? hz(...HOLES[S.hole].cup, S.hole) + BR - .07 * ease(clamp(b.t / .25, 0, 1)) : b.ph === 'splash' ? hgt(S.hole, b.x, b.y) - .03 + BR - .05 * ease(clamp(b.t / .4, 0, 1)) : hgt(S.hole, b.x, b.y) + BR - (b.over === true ? (b.fz || 0) : 0);
   /** the aim: the speed a pull, keys or a plan stand for, as dots along the line as far as it would roll on the flat */
-  const flatRun = v => { let d = 0, s = v; while (s > .02) { const h = .02; d += s * h; s -= (ROLL + LIN * s) * h; } return d; };
+  const flatRun = v => { let d = 0, s = v; while (s > .02) { const h = .02; d += s * h; s -= (ROLL + LIN * s) * GK.roll * h; } return d; };
+  /** on Easy, the way your putt will really go: the roll worked out ahead over the slopes, as far as the cup */
+  function easyRun(A) { const b = { x: S.b.x, y: S.b.y, vx: Math.cos(A.a) * A.v, vy: Math.sin(A.a) * A.v, over: false }, pts = [], h = 1 / 120; let d = 0, px = b.x, py = b.y;
+    for (let i = 0; i < 1200; i++) { const e = step(b, h, 1, null, S.hole, time + i * h); d += Math.hypot(b.x - px, b.y - py); px = b.x; py = b.y; if (d >= .05) { d = 0; pts.push([b.x, b.y]); } if (e) { if (e === 'cup') pts.push([...HOLES[S.hole].cup]); break; } }
+    return pts; }
   function aimNow() { if (drag && drag.a != null) return drag; if (kb) return kb; if (S.aim) return S.aim; if (mine() && U.motion.on) return { a: toCup() - clamp(U.motion.tilt[0] / 24, -1, 1) * .45, v: null }; return null; }
   function draw(m) {
     if (!U.layout()) return; look(m); const k = m.kick || 0, g = .22 + .35 * k + .22 * (m.bass || 0) + .7 * flash, b = S.b, hk = S.hole, hl = HOLES[hk];
@@ -234,7 +243,9 @@ function create(o) {
       }
     }
     const A = (S.phase === 'aim' && b.ph === 'rest') ? aimNow() : null;
-    if (A && A.a != null) { const L = A.v == null ? .5 : Math.min(flatRun(A.v), 5), n = Math.max(2, Math.floor(L / .05)), ca = Math.cos(A.a), sa = Math.sin(A.a);
+    if (A && A.a != null && A.v != null && GK.line && mine()) { const pts = easyRun(A), n = pts.length;
+      pts.forEach(([x, y], i) => { const q = G.at(x, y, hgt(hk, x, y) + .002), r = Math.max(2.6, .020 * RM.s / q[3] * (1 - .45 * i / n)); G.spot(q[0], q[1], r, r * .75, [1, .9, .7], .95 * (1 - .6 * i / n), 'glow'); }); }
+    else if (A && A.a != null) { const L = A.v == null ? .5 : Math.min(flatRun(A.v), 5), n = Math.max(2, Math.floor(L / .05)), ca = Math.cos(A.a), sa = Math.sin(A.a);
       for (let i = 1; i <= n; i++) { const d = i * .05, x = b.x + ca * d, y = b.y + sa * d; if (!inPoly(x, y, hl.out)) break; const q = G.at(x, y, hgt(hk, x, y) + .002), r = Math.max(2.6, .020 * RM.s / q[3] * (1 - .45 * i / n)); G.spot(q[0], q[1], r, r * .75, [1, .9, .7], (me().cpu || !U.on() ? .4 : .95) * (1 - .6 * i / n), 'glow'); } }
     for (const s of splash) { const zw = hgt(hk, s.x, s.y) - .03; for (let j = 0; j < 3; j++) { const t = s.t - j * .22; if (t <= 0) continue; const r = .02 + t * .09; G.flat(s.x, s.y, zw, r, r, [.75, .85, .95], .5 * (1 - t / 1.4) * (1 - j * .25), 'ring', 1); } }
     if (show && b.ph === 'rest' || b.ph === 'roll') G.flat(b.x + .006, b.y + .01, hgt(hk, b.x, b.y) + .0008, BR * 1.25, BR * 1.05, [0, 0, 0], .5);

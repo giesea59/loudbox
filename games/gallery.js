@@ -8,6 +8,8 @@ const Gallery = (() => {
 const { clamp, mix, ease, V, pose, qMul, qAxis, lathe, crate, join, table, room } = Parlor, R = Math.random;
 const ROWS = [[2.05, 1.80, .27, 5], [1.90, 1.46, -.35, 6], [1.75, 1.12, .44, 5]], YW = 2.22, TOP = .073, END = .86, LOOP = 2.1, ROUND = 40, COOL = .28, LOAD = 6, CORK = 6;
 const CAM = { eye: [0, -.6, 1.48], at: [0, 1.9, 1.40], up: [0, 0, 1], tx: .85, ty: .85 }, PIV = [.07, .30, 1.07];
+/* the challenge, for everyone at the booth: how fast the rails run (sp), how big the targets are (sz), how much wind there is on a cork (wind); cpu scales the computer next door */
+const CHL = [{ sp: .8, sz: 1.12, wind: 0, cpu: 1.1 }, { sp: 1, sz: 1, wind: 0, cpu: 1 }, { sp: 1.25, sz: .88, wind: 0, cpu: .88 }, { sp: 1.45, sz: .78, wind: .16, cpu: .78 }], CHN = ['Easy', 'Normal', 'Hard', 'Pro'];
 const LV = { easy: .40, normal: .58, hard: .76 }, PTS = { duck: 10, bull: 20, star: 50 }, HB = { duck: [0, .085, .078, .07], bull: [0, .12, .056, .056], star: [0, .11, .046, .046] };
 /** a flat shape cut from tin, standing in x-z, th thick toward +y: one convex outline */
 function slab(P, th, c, y0 = 0) { const a = [], n = [], col = [], ix = [], q = (x, y, z, nx, ny, nz) => { a.push(x, y, z); n.push(nx, ny, nz); col.push(...c); }; const N = P.length;
@@ -21,7 +23,7 @@ const move = (m, o) => { for (let i = 0; i < m.a.length; i += 3) for (let k = 0;
 function create(o) {
   let S = null; const keep = o.keep || { get: k => { try { return localStorage.getItem('loudbox-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('loudbox-' + k, v); } catch (e) { /* a private window */ } } };
   const won = t => t[0] === t[1] ? 'A draw' : U.who[t[0] > t[1] ? 0 : 1].you ? 'You won' : `${U.who[t[0] > t[1] ? 0 : 1].name} won`;
-  const U = table(o, { id: 'gallery', looksTitle: "Booth colors", looks: [["Midway","#1A2842","#6E0A12"],["Sunset","#4A1E3A","#C8901E"],["Forest","#0E2E1E","#8A1A1A"],["Sky","#2A5A8A","#E8E0D0"],["Plum","#2A1440","#C8A040"],["Ink","#101014","#8A0E14"],["Teal","#0E3A40","#E07A2A"]], motion: "Tilt the phone to aim the gun, tap anywhere to shoot.", swing: s => swing(s), name: 'Tin ducks', cpu: 'Against the computer at the next booth:', solo: 'By yourself, for your best score', two: 'Two players, taking turns here', colors: { pt1: '#FFF3E4', pt2: '#D9BFA6', pbg: '26,10,12', pac: '#E8B04A', pon: '#22100A' }, start, stop, over: () => S && S.phase === 'over', back: () => bar(), key,
+  const U = table(o, { id: 'gallery', challenge: 'Easy has bigger targets on slower rails; Hard runs them faster and smaller; Pro faster and smaller still, with wind on the corks.', onChallenge: () => bar(), looksTitle: "Booth colors", looks: [["Midway","#1A2842","#6E0A12"],["Sunset","#4A1E3A","#C8901E"],["Forest","#0E2E1E","#8A1A1A"],["Sky","#2A5A8A","#E8E0D0"],["Plum","#2A1440","#C8A040"],["Ink","#101014","#8A0E14"],["Teal","#0E3A40","#E07A2A"]], motion: "Tilt the phone to aim the gun, tap anywhere to shoot.", swing: s => swing(s), name: 'Tin ducks', cpu: 'Against the computer at the next booth:', solo: 'By yourself, for your best score', two: 'Two players, taking turns here', colors: { pt1: '#FFF3E4', pt2: '#D9BFA6', pbg: '26,10,12', pac: '#E8B04A', pon: '#22100A' }, start, stop, over: () => S && S.phase === 'over', back: () => bar(), key,
     note: why => { if (why !== 'again' || !S) return ''; const t = S.score, sh = S.shots[0], ac = sh ? Math.round(S.hits[0] / sh * 100) : 0; return U.who.length < 2 ? `<p>${t[0]} points, ${S.hits[0]} of ${sh} corks on target (${ac}%)${t[0] >= S.best && t[0] ? ', your best yet' : `. Your best is ${S.best}`}.</p>` : `<p>${won(t)}, ${Math.max(...t)} to ${Math.min(...t)}.</p>`; } }); if (!U) return null;
   const st = document.createElement('style'); st.textContent = '.gallery .pl small{font-variant-numeric:tabular-nums}.gallery.up .ht{bottom:auto;top:calc(var(--it,0px) + 72px);max-width:calc(100% - 40px)}'; U.root.append(st);
   const { G, snd } = U, RM = room(G, CAM), B = o.base || 'games/', base = G.texture(B + 'gallery-base.jpg'), glow = G.texture(B + 'gallery-glow.jpg'), mask = G.texture(B + 'gallery-mask.jpg');
@@ -38,25 +40,27 @@ function create(o) {
   const CK = [.70, .52, .32, .8], corkM = G.mesh(turnX(lathe([[0, 0, CK], [.0075, 0, CK], [.009, .018, CK], [0, .018]], 12), -Math.PI / 2));
   let time = 0, flash = 0, fx = [], hop = [0, 0, 0], aim = [0, 1.9, 1.5], aimTo = aim.slice(), kick = 0, cool = 0, quiet = 0, I4 = pose([0, 0, 0], [0, 0, 0, 1]);
   const row = r => { const n = ROWS[r][3], L = []; for (let i = 0; i < n; i++) L.push({ u: i / n * LOOP, kind: r === 1 && i % 3 === 1 ? 'bull' : 'duck', c: (i + r) % 3, down: 0, hit: false, t: 0 }); return { t: L, off: 0 }; };
-  const fresh = () => ({ turn: 0, score: [0, 0], hits: [0, 0], shots: [0, 0], streak: [0, 0], phase: 'free', t: 0, left: ROUND, load: LOAD, reload: 0, rows: [0, 1, 2].map(row), best: +keep.get('gallery-best') || 0, cpuT: 1 }); S = fresh();
+  const fresh = () => ({ turn: 0, score: [0, 0], hits: [0, 0], shots: [0, 0], streak: [0, 0], phase: 'free', t: 0, left: ROUND, load: LOAD, reload: 0, rows: [0, 1, 2].map(row), best: best(on() ? U.challenge : 'normal'), cl: CHL[on() ? U.ch() : 1], ck: on() ? U.challenge : 'normal', cpuT: 1 }), on = () => U && U.on();
+  const best = k => +keep.get('gallery-best-' + k) || (k === 'normal' ? +keep.get('gallery-best') || 0 : 0); S = fresh();
+  const wind = () => S.phase === 'play' && S.cl.wind ? S.cl.wind * (Math.sin(S.t * .31 + 1) * .7 + Math.sin(S.t * .83) * .3) : 0, gust = () => { const w = wind(); return Math.abs(w) < .025 ? '' : '  ·  wind ' + (w < 0 ? '←' : '→').repeat(Math.abs(w) > .09 ? 2 : 1); };   /* the wind drifts slowly, and the bar shows which way */
   const me = () => U.who[S.turn] || {}, mine = () => U.on() && S.phase === 'play' && !me().cpu && !U.open(), along = () => U.mode === 'cpu', times = i => 1 + Math.min(2, Math.floor(S.streak[i] / 5));
-  const clock = () => '0:' + String(Math.ceil(S.left)).padStart(2, '0'), pace = () => S.phase === 'play' ? mix(1, 1.85, clamp(1 - S.left / ROUND, 0, 1)) : .8;
+  const clock = () => '0:' + String(Math.ceil(S.left)).padStart(2, '0'), pace = () => S.phase === 'play' ? mix(1, 1.85, clamp(1 - S.left / ROUND, 0, 1)) * S.cl.sp : .8;
   /** where a target is: its x on the rail, and how far it is folded down at the ends of the rail (0 up, 1 flat) */
   const place = (r, g) => { const u = ((g.u + S.rows[r].off) % LOOP + LOOP) % LOOP, x = u - LOOP / 2, e = clamp((Math.abs(x) - END) / .07, 0, 1); return { x, fold: Math.max(e, g.down) }; };
   function bar() {
-    if (!U.on()) return; U.bar(U.who.map((w, i) => ({ name: w.name, big: S.score[i], small: S.phase === 'over' ? `${S.hits[i]} of ${S.shots[i]} corks` : along() || i === S.turn ? `${clock()}  ·  ${i === S.turn && !me().cpu ? (S.reload > 0 ? 'reloading' : '●'.repeat(S.load) + '○'.repeat(LOAD - S.load)) : ''}${times(i) > 1 ? `  ·  ${times(i)}×` : ''}` : i < S.turn ? 'Done' : 'Next', on: U.who.length > 1 && !along() && i === S.turn && S.phase !== 'over' })));
+    if (!U.on()) return; U.bar(U.who.map((w, i) => ({ name: w.name, big: S.score[i], small: S.phase === 'over' ? `${S.hits[i]} of ${S.shots[i]} corks` : along() || i === S.turn ? `${clock()}${U.who.length < 2 && S.ck !== 'normal' ? '  ·  ' + CHN[CHL.indexOf(S.cl)] : ''}  ·  ${i === S.turn && !me().cpu ? (S.reload > 0 ? 'reloading' : '●'.repeat(S.load) + '○'.repeat(LOAD - S.load)) : ''}${times(i) > 1 ? `  ·  ${times(i)}×` : ''}${i === S.turn ? gust() : ''}` : i < S.turn ? 'Done' : 'Next', on: U.who.length > 1 && !along() && i === S.turn && S.phase !== 'over' })));
     U.hint(S.phase !== 'play' || S.shots[S.turn] > 2 ? '' : U.touch ? 'Tap where a target will be: the cork takes a moment to get there. Six corks, then a reload.' : 'Click where a target will be: the cork takes a moment to get there. Six corks, then a reload.');
   }
   function start() { S = fresh(); S.phase = 'ready'; fx = []; bar(); U.say(U.mode === 'two' ? U.who[0].name : 'Ready', 900); }
   function stop() { S = fresh(); }
   /** what a ray from the eye through the screen point meets first: a standing target, or the back wall */
   function seek(dir) { const E = CAM.eye; for (let r = 2; r >= 0; r--) { const ry = ROWS[r][0] - .03, t = (ry - E[1]) / dir[1]; if (t <= 0) continue; const px = E[0] + dir[0] * t, pz = E[2] + dir[2] * t, k = U.touch ? 1.0 : .92;
-      for (const g of S.rows[r].t) { const p = place(r, g); if (p.fold > .3 || g.hit) continue; const H = HB[g.kind], lx = px - p.x - H[0], lz = pz - (ROWS[r][1] - TOP + hop[r] * .02) - H[1]; if ((lx / (H[2] * k)) ** 2 + (lz / (H[3] * k)) ** 2 < 1) return { r, g, p: [px, ry, pz] }; } }
+      for (const g of S.rows[r].t) { const p = place(r, g); if (p.fold > .3 || g.hit) continue; const H = HB[g.kind], z = S.cl.sz, lx = px - p.x - H[0], lz = pz - (ROWS[r][1] - TOP + hop[r] * .02) - H[1] * z; if ((lx / (H[2] * k * z)) ** 2 + (lz / (H[3] * k * z)) ** 2 < 1) return { r, g, p: [px, ry, pz] }; } }
     const t = (YW - .01 - E[1]) / dir[1]; return { p: [E[0] + dir[0] * t, YW - .01, E[2] + dir[2] * t] }; }
   const dirTo = p => V.norm(V.sub(p, CAM.eye)), muzzle = () => { const d = V.norm(V.sub(aim, PIV)); return [PIV[0] + d[0] * .32, PIV[1] + d[1] * .32, PIV[2] + d[2] * .32]; };
   function shoot(dir, from) {   // pop: the cork flies along the line of sight, from the muzzle
     if (cool > 0 && !from || !from && U.on() && S.load <= 0) return; cool = COOL; const h = seek(dir); aimTo = h.p.slice(); aim = h.p.slice(); kick = 1; const m = muzzle(); snd.wake(); snd.noise(.32, 2200, .05, { type: 'highpass' }); snd.tone(.14, 420, .05, { to: 160, type: 'triangle' });
-    fx.push({ cork: true, a: m, b: h.p, t: 0, life: V.len(V.sub(h.p, m)) / CORK, dir, from }); for (let k = 0; k < 4; k++) fx.push({ puff: true, p: m.slice(), v: [(R() - .5) * .12, .15 + R() * .1, (R() - .5) * .1 + .05], t: 0, life: .3 + R() * .2 });
+    const w = wind() * .38 / 2.4, wd = w ? V.norm([dir[0] + w, dir[1], dir[2]]) : dir, hb = w ? seek(wd).p : h.p; fx.push({ cork: true, a: m, b: hb, t: 0, life: V.len(V.sub(hb, m)) / CORK, dir: wd, from }); for (let k = 0; k < 4; k++) fx.push({ puff: true, p: m.slice(), v: [(R() - .5) * .12, .15 + R() * .1, (R() - .5) * .1 + .05], t: 0, life: .3 + R() * .2 });
     const play = U.on() && S.phase === 'play' && !from; if (play) { S.shots[S.turn]++; if (--S.load <= 0) { S.reload = 1.3; U.say('Reloading', 900); } bar(); }
   }
   function land(f) {   // the cork arrives
@@ -69,9 +73,9 @@ function create(o) {
   }
   function cpu(dt) {   // the computer at the next booth, or the one showing how it is done
     S.cpuT -= dt; if (S.cpuT > 0) return; const auto = !U.on(), lv = auto ? .6 : LV[U.level] || .58; S.cpuT = (auto ? 1.1 + R() * 1.1 : .55 + R() * .5) / (auto ? 1 : .7 + lv * .5);
-    if (U.on() && along() && S.phase === 'play') { const r = R(); if (r < lv) { S.streak[1]++; S.score[1] += (R() < .2 ? 20 : 10) * times(1); S.hits[1]++; } else S.streak[1] = 0; S.shots[1]++; return; }
+    if (U.on() && along() && S.phase === 'play') { const r = R(); if (r < lv * S.cl.cpu) { S.streak[1]++; S.score[1] += (R() < .2 ? 20 : 10) * times(1); S.hits[1]++; } else S.streak[1] = 0; S.shots[1]++; return; }
     const pick = []; S.rows.forEach((w, r) => w.t.forEach(g => { const p = place(r, g); if (!g.hit && p.fold === 0 && Math.abs(p.x) < .7) pick.push([r, g, p]); })); if (!pick.length) return; const [r, g, p] = pick[R() * pick.length | 0], H = HB[g.kind], miss = R() > lv ? .12 : 0;
-    const v = ROWS[r][2] * pace(), lead = v * (2.4 / CORK + .28), T = [p.x + lead + (R() - .5) * miss * 2, ROWS[r][0] - .03, ROWS[r][1] - TOP + H[1] + (R() - .5) * miss]; aimTo = T; S.pend = { d: dirTo(T), t: .28 };
+    const v = ROWS[r][2] * pace(), lead = v * (2.4 / CORK + .28), T = [p.x + lead + (R() - .5) * miss * 2, ROWS[r][0] - .03, ROWS[r][1] - TOP + H[1] * S.cl.sz + (R() - .5) * miss]; aimTo = T; S.pend = { d: dirTo(T), t: .28 };
   }
   function tick(dt, m) {
     time += dt; flash = Math.max(0, flash - dt * 2.2); kick = Math.max(0, kick - dt * 6); cool -= dt; if (S.reload > 0 && (S.reload -= dt) <= 0) { S.load = LOAD; snd.tone(.10, 1900, .04, { type: 'square' }); snd.noise(.12, 1500, .05); bar(); } for (let r = 0; r < 3; r++) hop[r] *= Math.exp(-dt * 9);
@@ -90,7 +94,7 @@ function create(o) {
   function after() {
     const two = U.who.length > 1 && !along(); S.rows = [0, 1, 2].map(row);
     if (two && S.turn === 0) { S.turn = 1; S.phase = 'ready'; S.t = 0; S.left = ROUND; bar(); U.say(me().name, 1100); return; }
-    S.phase = 'over'; if (U.who.length < 2 && S.score[0] > S.best) { S.best = S.score[0]; keep.set('gallery-best', S.best); } bar(); if (U.who.length > 1) U.say(won(S.score), 2600, true); setTimeout(() => { if (U.on() && S.phase === 'over') U.menu('again'); }, U.who.length > 1 ? 1600 : 400);
+    S.phase = 'over'; if (U.who.length < 2 && S.score[0] > S.best) { S.best = S.score[0]; keep.set('gallery-best-' + S.ck, S.best); } bar(); if (U.who.length > 1) U.say(won(S.score), 2600, true); setTimeout(() => { if (U.on() && S.phase === 'over') U.menu('again'); }, U.who.length > 1 ? 1600 : 400);
   }
   // ---- the picture
   const pA = RM.pic(0, .45, 1.04), pB = RM.pic(0, 2.05, 2.47), pC = RM.pic(0, 1.9, 1.45);
@@ -109,7 +113,7 @@ function create(o) {
     for (const f of fx) if (f.mark) { const q = G.at(...f.p), u = f.t / f.life, r = Math.max(1, RM.s * .007 / q[3]); G.spot(q[0], q[1], r, r, [.02, .015, .01], .6 * (1 - u * u), 'disc', 0); }
     S.rows.forEach((w, r) => w.t.forEach(g => { const p = place(r, g); if (p.fold >= 1) return; const q = G.at(p.x, ROWS[r][0] - .02, ROWS[r][1] - TOP + .001); G.spot(q[0], q[1] - 2, RM.s * .05 / q[3], RM.s * .008 / q[3], [0, 0, 0], .35 * (1 - p.fold), 'disc', 0); })); G.flush(); G.solid();
     S.rows.forEach((w, r) => w.t.forEach(g => { const p = place(r, g); if (p.fold >= 1) return; const z = ROWS[r][1] - TOP + hop[r] * .022 * (1 - p.fold), a = -ease(p.fold) * 1.5, wob = g.fell ? Math.sin(g.t * 40) * Math.exp(-g.t * 9) * .25 : 0;
-      const M = pose([p.x, ROWS[r][0] - .03, z], qMul(qAxis(1, 0, 0, a + wob), qAxis(0, 0, 1, ROWS[r][2] < 0 && g.kind === 'duck' ? Math.PI : 0))); G.draw(g.kind === 'duck' ? DUCKS[g.c] : g.kind === 'bull' ? bullM : starM, M, { shine: g.kind === 'star' ? 1.6 : .8, emis: g.kind === 'star' ? [.25 + .2 * k, .17, .02] : null }); }));
+      const M = pose([p.x, ROWS[r][0] - .03, z], qMul(qAxis(1, 0, 0, a + wob), qAxis(0, 0, 1, ROWS[r][2] < 0 && g.kind === 'duck' ? Math.PI : 0)), S.cl.sz); G.draw(g.kind === 'duck' ? DUCKS[g.c] : g.kind === 'bull' ? bullM : starM, M, { shine: g.kind === 'star' ? 1.6 : .8, emis: g.kind === 'star' ? [.25 + .2 * k, .17, .02] : null }); }));
     for (const f of fx) if (f.cork && f.t < f.life) { const u = clamp(f.t / f.life, 0, 1), d = V.norm(V.sub(f.b, f.a)); G.draw(corkM, pose([0, 1, 2].map(i => mix(f.a[i], f.b[i], u)), qMul(qAxis(0, 0, 1, -Math.atan2(d[0], d[1])), qAxis(1, 0, 0, Math.asin(d[2]))), 1.4), { shine: .2 }); }
     for (const f of fx) if (f.fall) G.draw(corkM, pose(f.p, qAxis(.3, .5, .8, f.q), 1.4), { shine: .2 });
     const d = V.norm(V.sub(aim, PIV)), yaw = -Math.atan2(d[0], d[1]), pit = Math.asin(clamp(d[2], -1, 1)) + kick * .06, back = kick * .025, at = [PIV[0] - d[0] * back, PIV[1] - d[1] * back, PIV[2] - d[2] * back];

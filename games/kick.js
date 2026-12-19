@@ -13,6 +13,7 @@ const SEGS = [[[-POST, 0, BAR], [-POST, 0, BAR + UP], .055, 'left'], [[POST, 0, 
   [[0, 0, BAR], [0, .45, BAR - .12], .095, 'neck'], [[0, .45, BAR - .12], [0, 1.9, BAR - .6], .095, 'neck'], [[0, 1.9, BAR - .6], [0, 1.9, 0], .42, 'pad']];
 const ROUNDS = [25, 32, 38, 44, 50], LONG = 55, MPH = .44704;
 const LV = { easy: { aim: .055, pow: .13, hook: .6, think: 1.4 }, normal: { aim: .034, pow: .085, hook: .35, think: 1.1 }, hard: { aim: .019, pow: .05, hook: .2, think: .9 }, auto: { aim: .022, pow: .06, hook: .3, think: 2.2 } };
+const CHL = [{ wind: 0, min: 0, gust: 0, D: -5 }, { wind: 17, min: 0, gust: 0, D: 0 }, { wind: 23, min: 4, gust: .3, D: 0 }, { wind: 28, min: 8, gust: .5, D: 5 }];   /* the challenge: easy, normal, hard, pro. wind: the strongest in mph; gust: how much it rises and falls while the ball is up; D: yards added to every kick */
 const gauss = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.2832 * R());
 const speedOf = p => 13 + 20 * p;
 /* ---- the ball in the air: gravity, the air holding it back (it moves through air that is itself moving: the wind), and the hook,
@@ -55,7 +56,7 @@ function solve(p, wind, k = 0) {
 function create(o) {
   let S = null; const keep = o.keep || { get: k => { try { return localStorage.getItem('loudbox-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('loudbox-' + k, v); } catch (e) { /* a private window */ } } };
   const U = table(o, { id: 'kick', name: 'Field goal', menu: d => teams(d), press: (k, b) => press(k, b), cpu: 'Kick for kick against the computer, five rounds:', solo: 'By yourself: back five yards for every make', two: 'Two players, passing the phone', friend: false,
-    motion: 'Hold the phone out in front of you and swing it up through the ball to kick: harder goes farther. Lean it left or right before the swing to aim; twist through the swing to hook it.', swing: s => swing(s),
+    motion: 'Hold the phone out in front of you and swing it up through the ball to kick: harder goes farther. Lean it left or right before the swing to aim; twist through the swing to hook it.', swing: s => swing(s), challenge: 'harder brings stronger wind that gusts while the ball is in the air, and Pro kicks from five yards farther back. Easy is calm and five yards closer.',
     colors: { pt1: '#F4F1E8', pt2: '#AEB6C8', pbg: '6,10,24', pac: '#F2B51C', pon: '#171000' }, start, stop, over: () => S && S.phase === 'over', back: () => bar(), key,
     note: why => { if (why !== 'again' || !S) return ''; if (solo()) return `<p>You made ${S.made}${S.long ? `, the longest from ${S.long} yards` : ''}. ${S.made >= S.best && S.made ? 'Your best yet.' : `Your best is ${S.best}.`}</p>`; const t = S.score, n = U.who.map(w => w.name); return `<p>${t[0] === t[1] ? 'Even' : `${t[0] > t[1] ? n[0] : n[1]} won`}, ${Math.max(...t)} to ${Math.min(...t)}.</p>`; } }); if (!U) return null;
   const st = document.createElement('style'); st.textContent = '.kick .pl small{font-variant-numeric:tabular-nums}.kick .kw[hidden]{display:none}.kick .kw{position:absolute;right:12px;top:calc(var(--it,0px) + 76px);display:flex;align-items:center;gap:7px;padding:5px 11px 5px 8px;border-radius:16px;background:rgba(6,10,24,.62);font-weight:600;font-size:14px;pointer-events:none;font-variant-numeric:tabular-nums}.kick .kw b{display:inline-block;width:18px;text-align:center;color:#F2B51C;font-size:17px;line-height:1}.kick .kp{position:absolute;left:50%;bottom:calc(var(--ib,0px) + 96px);width:160px;height:8px;margin-left:-80px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden;pointer-events:none}.kick .kp i{display:block;height:100%;width:0;background:linear-gradient(90deg,#F2B51C 0 83%,#FF5A2A 83%)}';
@@ -63,10 +64,13 @@ function create(o) {
   const { G, snd } = U, RM = room(G, CAM), B = o.base || 'games/', base = G.texture(B + 'kick-base.jpg'), glow = G.texture(B + 'kick-glow.jpg'), near = G.texture(B + 'kick-near.jpg'), mask = G.texture(B + 'kick-mask.jpg');
   st.textContent += ".kick .tm{margin-top:4px}.kick .tm p{margin:8px 0 6px;font-weight:600}.kick .tm .sw{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:min(240px,32vh);overflow:auto;padding:2px}.kick .tm .sw button{min-height:40px;font-size:13.5px;display:flex;align-items:center;gap:8px;padding:0 10px;text-align:left;border-radius:20px}.kick .tm i{width:20px;height:20px;border-radius:50%;flex:none;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%);box-shadow:0 0 0 1px rgba(255,255,255,.35)}.kick .tm .sw button.on{box-shadow:inset 0 0 0 2px var(--pac)}.kick .tm label{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}.kick .tm input[type=color]{width:40px;height:32px;border:0;padding:0;background:none}.kick .tm .lt{width:11em;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-weight:700;text-transform:uppercase;padding:0 10px}.kick .tm .fp{justify-content:center;min-height:40px;border-radius:20px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);font-weight:600;cursor:pointer;margin-top:10px;position:relative;text-align:center}.kick .tm .fp input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}";
   let time = 0, flash = 0, keys = { l: 0, r: 0, hl: 0, hr: 0 }, charge = null, track = [], trail = [], view = null;
-  const fresh = () => ({ phase: 'ready', t: 0, D: 20, hx: 0, wind: [0, 0], mph: 0, turn: 0, round: 0, sudden: false, score: [0, 0], made: 0, miss: 0, kicks: 0, long: 0, best: +keep.get('kick-best') || 0, ball: null, res: null, by: 0, aimK: 0, hookK: 0, think: 0 });
+  const fresh = () => ({ phase: 'ready', t: 0, D: 20, hx: 0, wind: [0, 0], mph: 0, turn: 0, round: 0, sudden: false, score: [0, 0], made: 0, miss: 0, kicks: 0, long: 0, best: bestGet(), ball: null, res: null, by: 0, aimK: 0, hookK: 0, think: 0 });
   const solo = () => U.mode === 'solo', duel = () => U.mode === 'cpu' || U.mode === 'two', you = () => U.on() && !U.open() && (solo() || U.mode === 'two' || U.mode === 'cpu' && S.turn === 0);
+  const CK = () => U.on() && CHL[U.ch()] || CHL[1], bestK = () => 'kick-best-' + U.challenge, chTag = (s = '', i = 0) => { const c = i || U.challenge === 'normal' ? '' : U.challenge[0].toUpperCase() + U.challenge.slice(1); return s && c ? s + ' · ' + c : s || c; };
+  function bestGet() { const v = keep.get(bestK()); return +(v !== null ? v : U.challenge === 'normal' ? keep.get('kick-best') : 0) || 0; }   /* the old single best counts as Normal's */
+  const gusty = () => { const g = CK().gust, w = S.wind; if (!g) return w; const f = 1 + g * Math.sin(S.ball.t * 2.6 + S.gph) * Math.sin(S.ball.t * 1.1 + S.gph * 2); return [w[0] * f, w[1] * f]; };   /* the wind rising and falling under the ball in flight */
   S = fresh();
-  function winds() { const m = Math.round(R() * R() * 17), a = R() * 6.2832; S.mph = m; S.wind = [Math.sin(a) * m * MPH, Math.cos(a) * m * MPH]; }
+  function winds() { const c = CK(), m = Math.round(c.min + R() * R() * (c.wind - c.min)), a = R() * 6.2832; S.gph = R() * 6.2832; S.mph = m; S.wind = [Math.sin(a) * m * MPH, Math.cos(a) * m * MPH]; }
   function place() {   // the ball on the block, D yards from the uprights, on a hash or in the middle
     const P = [-HASH, 0, HASH]; if (!(duel() && S.turn === 1)) { S.hx = solo() ? (S.kicks < 2 ? 0 : P[Math.floor(R() * 3)]) : U.on() ? P[Math.floor(R() * 3)] : (R() - .5) * 2 * HASH; if (!(duel() && S.turn === 1)) winds(); }
     S.ball = { p: [S.hx, -S.D * YD, .2], v: [0, 0, 0], hook: 0, spin: 0, ang: 0, t: 0, out: false }; S.res = null; S.phase = 'ready'; S.t = 0; S.aimK = 0; S.hookK = 0; trail = []; charge = null; kp.hidden = true;
@@ -75,13 +79,13 @@ function create(o) {
   function wind() { const a = Math.atan2(S.wind[0], S.wind[1]) * 180 / Math.PI; kw.querySelector('b').style.transform = `rotate(${a.toFixed(0)}deg)`; kw.querySelector('b').style.opacity = S.mph ? 1 : .3; kw.querySelector('span').textContent = S.mph ? `${S.mph} mph` : 'Calm'; }
   function bar() {
     if (!U.on()) return;
-    if (solo()) U.bar([{ name: 'You', big: S.made, small: S.phase === 'over' ? `Longest ${S.long || '–'} yd` : `From ${S.D} yd · ${'●'.repeat(S.miss)}${'○'.repeat(3 - S.miss)}` }]);
-    else U.bar(U.who.map((w, i) => ({ name: w.name, big: S.score[i], small: S.phase === 'over' ? '' : i === S.turn ? `Kicking from ${S.D}` : '', on: i === S.turn && S.phase !== 'over' })));
+    if (solo()) U.bar([{ name: 'You', big: S.made, small: chTag(S.phase === 'over' ? `Longest ${S.long || '–'} yd` : `From ${S.D} yd · ${'●'.repeat(S.miss)}${'○'.repeat(3 - S.miss)}`) }]);
+    else U.bar(U.who.map((w, i) => ({ name: w.name, big: S.score[i], small: chTag(S.phase === 'over' ? '' : i === S.turn ? `Kicking from ${S.D}` : '', i), on: i === S.turn && S.phase !== 'over' })));
     U.hint(S.phase !== 'ready' || !you() || S.kicks > 1 ? '' : U.touch ? 'Flick up from the ball to kick: faster goes farther. Curve the flick to hook it.' : 'Drag up through the ball and let go: faster goes farther, a curve hooks it. Or aim with the arrows and hold Space.');
   }
   function start(mode) {
-    S = fresh(); S.turn = 0; S.D = solo() ? 20 : ROUNDS[0]; place();
-    U.say(solo() ? 'From 20 yards' : mode === 'two' ? `${U.who[0].name}, from ${S.D}` : `Your kick, from ${S.D}`, 1300);
+    S = fresh(); S.turn = 0; S.D = (solo() ? 20 : ROUNDS[0]) + CK().D; place();
+    U.say(solo() ? `From ${S.D} yards` : mode === 'two' ? `${U.who[0].name}, from ${S.D}` : `Your kick, from ${S.D}`, 1300);
   }
   function stop() { S = fresh(); S.D = 25 + Math.round(R() * 6) * 5; place(); }
   // ---- a kick: strength p (1 is a full swing, more is overswung and wilder), aim a in radians from straight at the middle, hook k
@@ -110,17 +114,17 @@ function create(o) {
   function next() {   // after the call: the score, then the next kick or the end
     const good = S.res && S.res.good; S.kicks++;
     if (!U.on()) { S.D = 25 + Math.round(R() * 6) * 5; return place(); }
-    if (solo()) { if (good) { S.made++; S.long = Math.max(S.long, S.D); S.D = Math.min(LONG, S.D + 5); } else S.miss++; if (S.miss >= 3) return over(); place(); if (good) U.say(`From ${S.D}`, 900); return; }
+    if (solo()) { if (good) { S.made++; S.long = Math.max(S.long, S.D); S.D = Math.min(LONG + CK().D, S.D + 5); } else S.miss++; if (S.miss >= 3) return over(); place(); if (good) U.say(`From ${S.D}`, 900); return; }
     if (good) S.score[S.turn]++;
     const r = S.round, left = t => S.sudden ? (S.turn === 0 && t === 1 ? 1 : 0) : Math.max(0, ROUNDS.length - r - 1) + (S.turn === 0 && t === 1 ? 1 : 0), [a, b] = S.score;
     if (!S.sudden && (a + left(0) < b || b + left(1) < a)) return over();
     if (S.turn === 0) { S.turn = 1; place(); U.say(U.mode === 'two' ? `${U.who[1].name}, from ${S.D}` : `The computer, from ${S.D}`, 1100); return; }
     S.turn = 0; S.round++; if (S.sudden && a !== b) return over();
-    if (S.round >= ROUNDS.length) { if (a !== b) return over(); S.sudden = true; S.D = Math.min(LONG, (S.D || 50) + 3); U.say(`Tied: sudden death from ${S.D}`, 1500); place(); return; }
-    S.D = ROUNDS[S.round]; place(); U.say(U.mode === 'two' ? `${U.who[0].name}, from ${S.D}` : `Your kick, from ${S.D}`, 1100);
+    if (S.round >= ROUNDS.length) { if (a !== b) return over(); S.sudden = true; S.D = Math.min(LONG + CK().D, (S.D || 50) + 3); U.say(`Tied: sudden death from ${S.D}`, 1500); place(); return; }
+    S.D = ROUNDS[S.round] + CK().D; place(); U.say(U.mode === 'two' ? `${U.who[0].name}, from ${S.D}` : `Your kick, from ${S.D}`, 1100);
   }
   function over() {
-    S.phase = 'over'; if (solo() && S.made > S.best) { S.best = S.made; keep.set('kick-best', S.best); }
+    S.phase = 'over'; if (solo() && S.made > S.best) { S.best = S.made; keep.set(bestK(), S.best); }
     if (duel()) { const [a, b] = S.score; U.say(a === b ? 'Even' : U.mode === 'two' ? `${U.who[a > b ? 0 : 1].name} wins` : a > b ? 'You win' : 'The computer wins', 2200, true); }
     else U.say(`${S.made} made`, 1800, true);
     bar(); setTimeout(() => { if (U.on() && S.phase === 'over') U.menu('again'); }, 1700);
@@ -136,7 +140,7 @@ function create(o) {
     } else if (S.phase === 'fly') {
       const n = Math.max(2, Math.ceil(dt * 360)), h = dt / n;
       for (let i = 0; i < n && !b.out; i++) {
-        const e = step(b, h, S.wind); if (e) judge(e);
+        const e = step(b, h, gusty()); if (e) judge(e);
         if (b.p[1] > 7 && b.p[2] < 1.6 + Math.max(0, b.p[1] - 7.3) / .85 * .42 + .4) { b.out = true; b.v = [0, 0, 0]; }   // into the crowd behind the goal: somebody keeps it
         if (Math.abs(b.p[0]) > FW + 6) { b.out = true; b.v = [0, 0, 0]; }
       }
