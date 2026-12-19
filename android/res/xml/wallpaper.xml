@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wallpaper xmlns:android="http://schemas.android.com/apk/res/android" android:thumbnail="@drawable/wallthumb" android:description="@string/wall" android:settingsActivity="app.loudbox.MainActivity" />

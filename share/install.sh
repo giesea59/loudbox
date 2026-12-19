@@ -44,6 +44,7 @@ say "Copying the player..."
 for f in index.html server.js scan-library.js icon.png headphones.txt; do cp -f "$src/$f" "$player/"; done
 [ -d "$src/vendor" ] && cp -Rf "$src/vendor" "$player/"
 [ -d "$src/scenes" ] && cp -Rf "$src/scenes" "$player/"
+[ -d "$src/games" ] && cp -Rf "$src/games" "$player/"
 [ -d "$src/phone" ] && cp -Rf "$src/phone" "$player/"
 [ -f "$player/playlists.txt" ] || : > "$player/playlists.txt"
 [ -f "$player/library.js" ] || printf 'window.LIBRARY = {"tracks":[]};\n' > "$player/library.js"

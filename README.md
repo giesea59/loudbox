@@ -45,6 +45,8 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
   limiter so it never crackles. Clearer voices and an "even out" option for movies.
 - **Headphone tuning (new in 1.8):** pick yours from 6,000 measured models and Loudbox takes out the color they add to the sound,
   or let it find the pair you've connected. The Skullcandy Crusher ANC 2 has a tuning of its own.
+- **Listen and tune (new in 2.0):** for TVs, soundbars and speakers. They play a sound, your microphone hears how the room changes it,
+  and Loudbox evens it out. There are starting points too, if you have no microphone.
 - **Karaoke and parts of a song (new in 1.8):** press `V` and the vocals are gone, or hear just the drums. Loudbox splits songs into
   vocals, drums, bass and the rest on your own graphics card (a one-time 144 MB download, then about half a minute a song), and the scenes follow
   each part: in Eclipse Duel, she fights to the singing and he swings to the beat.
@@ -54,6 +56,17 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
 - **Phones and parties (new in 1.8):** play your library in your phone's browser, or start a party: friends scan a code, vote for
   the next song, and use the scene's tool on your screen from their phones. Over your own network only, off until you switch it on.
   If the Wi-Fi keeps devices apart (guest, hotel, school), the PC can make its own.
+- **Games behind your music (new in 2.0):** pool, air hockey, bowling and darts are sets of their own, with a real table, lane or board
+  behind your songs, and so are four fair games (hoop shot, alley roll, whack a gopher and the tin-duck gallery) and three sports (ping pong, a nine-hole putting green and field goal kicking). Neon Arcade turns into a rhythm game you play to your song's own beat, with a runner on the side. Let them play
+  themselves, play the computer, or play a friend who joined your party from their phone (pool, bowling, darts, hoops and
+  alley roll). Paint the hoop shot in your team's colors, with your city's letters or a picture of your own on the medallion, and pick the colors of the other rooms too (the pool cloth, the lanes, the barn, the booths). On a phone, bowling, darts, hoops, alley roll, the tin ducks, ping pong, golf, field goals and Star Deck
+  can be played with motion: tilt to aim, swing the phone to throw. In Starship, shoot the asteroids that come at you; Star Deck
+  is a full game, with raiders that shoot back, power rocks and a giant rock every third sector.
+- **Android app (new in 2.0, early):** copies the playlists you pick from your PC to your phone, so they play anywhere, with the
+  lock screen, the scenes, the games and the tuning. Over your own network. Once the music is on the phone the PC isn't needed:
+  the app keeps your playlist links up to date by itself (the ones your PC has, and any you paste in), and your set can be the
+  phone's live wallpaper, on the home screen and the lock screen. It finds its own updates, on your PC first and then on GitHub, and puts them in place once you allow it.
+  For 64-bit phones (most phones from 2017 on).
 - **Videos:** plays the videos in your Videos folder and any other folders you choose (Downloads,
   say), remembers where you stopped, and can convert formats the player can't play.
 - **Mixes, Smart shuffle and Wrapped:** listening stats, made-for-you mixes, and a yearly recap.
@@ -93,6 +106,8 @@ Please only download music and videos you have the right to download.
 | `index.html` | The whole player: one page of HTML, CSS and JavaScript. |
 | `server.js` | A small helper run by [deno](https://deno.com). It serves the player and your Music and Videos folders to this PC only (`127.0.0.1:43117`), and runs downloads, conversions and library updates. It closes itself a minute after the player closes. |
 | `phone/` | The phone version and the party. While one of them is on, `phone-server.js` runs as its own program on port 43118 and is the only part that listens on your network: it can read the Music folder and nothing else, and only answers phones you paired and friends who have the party's code. The connection isn't encrypted (plain `http`), so use it on Wi-Fi you trust. |
+| `games/` | The games: pool (`pool.js`), and air hockey, bowling, darts, hoops, alley roll, whack a gopher, tin ducks, ping pong, golf, field goals (`parlor.js` and a file each), and the asteroids (`asteroids.js`). The same files on the PC, the party page and the app. |
+| `android/` | The Android app: the player (`src/`), its pages (`www/`) and `build.js`, which builds it with Google's command line tools. It takes the scenes and the sound sums from `index.html`, and has taller versions of the paintings for upright screens (`tall/`, made with `dev/tall.js`). `dev/links-lib.js` takes Python and yt-dlp for the playlist links out of youtubedl-android's library into `lib/` (not in the repo). |
 | `headphones.txt` | The corrections for 6,000 headphones, made from [AutoEq](https://github.com/jaakkopasanen/AutoEq)'s results. |
 | `build-library.ps1` | Reads your songs' tags, fetches cover art, measures loudness and writes `library.js`. |
 | `scan-library.js` | The same library scan in JavaScript, used on macOS and Linux. |
@@ -125,6 +140,9 @@ Clone this repo into a folder named `Player` inside your Music folder, then run
   [version for the browser](https://huggingface.co/monteslu/htdemucs-web-onnx), run by [ONNX Runtime](https://onnxruntime.ai) (MIT). Both
   are downloaded from Hugging Face and jsDelivr when you first ask for it.
 - Online lyrics come from [LRCLIB](https://lrclib.net), a free community lyrics database.
+- The Android app runs yt-dlp (Unlicense) with the Python 3.12 (PSF license) and [QuickJS](https://bellard.org/quickjs/) (MIT) builds
+  from [youtubedl-android](https://github.com/yausername/youtubedl-android) 0.18.1 (GPL-3.0), unchanged; it fetches newer yt-dlp versions
+  from yt-dlp's own releases and checks them against the checksums published there.
 
 ## License
 

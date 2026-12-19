@@ -18,5 +18,11 @@
 !/vendor/
 !/scenes/
 !/phone/
+!/games/
+!/android/
+/android/build/
+/phone/*.apk
+/phone/Loudbox.json
 !/headphones.txt
 !/.gitattributes
+/android/lib/
