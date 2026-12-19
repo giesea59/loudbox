@@ -10,6 +10,7 @@ const CAM = { eye: [0, -1.3, 2.25], at: [0, 1.5, .5], up: [0, 0, 1], tx: 1.0, ty
 const PY = [-.22, L + .22], BALLS = 30, SHOW = 2.0;   // where each player stands; the ball is drawn a little larger than it is, to be seen
 const LV = { easy: { run: 2.2, react: .22, err: .12, pow: [.12, .45], miss: .3, reach: .22, smash: .1, chop: .14, side: .06, spin: .6 }, normal: { run: 2.9, react: .15, err: .07, pow: [.28, .72], miss: .18, reach: .25, smash: .5, chop: .2, side: .16, spin: .85 },
   hard: { run: 3.8, react: .08, err: .035, pow: [.45, .95], miss: .1, reach: .29, smash: .85, chop: .24, side: .26, spin: 1.1 }, auto: { run: 3.2, react: .12, err: .06, pow: [.3, .8], miss: .16, reach: .3, smash: .55, chop: .22, side: .2, spin: .9 } };   // smash: how often a high ball gets put away; chop, side: how often a stroke is one
+const CHL = [{ pace: .86, spin: .72, reach: 1.2 }, { pace: 1, spin: 1, reach: 1 }, { pace: 1.12, spin: 1.25, reach: 1 }, { pace: 1.2, spin: 1.45, reach: .78 }];   /* the challenge, for both players: easy, normal, hard, pro */
 const gauss = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.2832 * R());
 /* ---- the ball in the air: gravity, the air holding it back, and spin bending it (w in radians a second) */
 function fly(b, h) {
@@ -67,7 +68,7 @@ const css = c => `rgb(${c.map(x => Math.round(x * 255)).join(',')})`;
 function create(o) {
   let S = null; const keep = o.keep || { get: k => { try { return localStorage.getItem('loudbox-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('loudbox-' + k, v); } catch (e) { /* a private window */ } } };
   let me = null; const U = table(o, { id: 'pingpong', name: 'Ping pong', cpu: 'Against the computer, to eleven:', solo: 'By yourself, against the ball machine', friend: false, side: true,
-    motion: 'Lean the phone to move your paddle and swing it through the ball: a plain swing is topspin, a hard one on a high ball smashes, tip the screen back to chop, roll your wrist for sidespin.', swing: s => swing(s),
+    motion: 'Lean the phone to move your paddle and swing it through the ball: a plain swing is topspin, a hard one on a high ball smashes, tip the screen back to chop, roll your wrist for sidespin.', swing: s => swing(s), challenge: 'harder sends every ball faster and with heavier spin, and on Pro the ball has to meet the paddle squarely. Easy slows it all down and forgives a stretch.',
     get extra() { return `<p class="shots">${me && me.touch === false ? 'Flick up for topspin (Space), down to chop (Down), with a curve for sidespin (Z, X), hard on a high ball to smash (Up). Keep still to block.' : 'Swipe up for topspin, down to chop, in a curve for sidespin, hard on a high ball to smash. Keep still to block.'}</p>`; },
     colors: { pt1: '#FFF1E8', pt2: '#C9B7B0', pbg: '24,10,9', pac: '#FF6A3D', pon: '#200600' }, start, stop, over: () => S && S.phase === 'over', back: () => bar(), key,
     note: why => { if (why !== 'again' || !S) return ''; if (solo()) return `<p>You returned ${S.score[0]} of ${BALLS}${S.score[0] >= S.best && S.score[0] ? ', your best yet' : `. Your best is ${S.best}`}.</p>`; const t = S.score; return `<p>${t[0] > t[1] ? 'You won' : 'The computer won'}, ${Math.max(...t)} to ${Math.min(...t)}.</p>`; } }); if (!U) return null; me = U;
@@ -98,13 +99,15 @@ function create(o) {
     else { snd.tone(g, 940 + 90 * pw, .032, { to: 700 }); snd.noise(.03 + .06 * pw, 2600 + 900 * pw, .025, { q: 1 }); if (kind === 'side' || kind === 'drive') snd.noise(.025 + .03 * pw, 5200, .05, { q: .8 }); }
   }
   const pad = s => ({ x: 0, z: TOP + .2, y: PY[s], tx: 0, tz: TOP + .2, sw: 0, wait: 0, aim: null, roll: 0 });
-  const fresh = () => ({ phase: 'serve', t: 0, server: 0, first: 0, score: [0, 0], fed: 0, ball: { p: [0, PY[0] + .1, TOP + .2], v: [0, 0, 0], w: [0, 0, 0] }, by: 0, expect: '', serve: false, rally: 0, P: [pad(0), pad(1)], best: +keep.get('pingpong-best') || 0, why: '' });
+  const fresh = () => ({ phase: 'serve', t: 0, server: 0, first: 0, score: [0, 0], fed: 0, ball: { p: [0, PY[0] + .1, TOP + .2], v: [0, 0, 0], w: [0, 0, 0] }, by: 0, expect: '', serve: false, rally: 0, P: [pad(0), pad(1)], best: bestGet(), why: '' });
+  const CK = () => U.on() && CHL[U.ch()] || CHL[1],   /* the rally that plays by itself between games stays at Normal */ bestK = () => 'pingpong-best-' + U.challenge, chTag = (s = '', i = 0) => { const c = i || U.challenge === 'normal' ? '' : U.challenge[0].toUpperCase() + U.challenge.slice(1); return s && c ? s + ' · ' + c : s || c; };
+  function bestGet() { const v = keep.get(bestK()); return +(v !== null ? v : U.challenge === 'normal' ? keep.get('pingpong-best') : 0) || 0; }   /* the old single best counts as Normal's */
   S = fresh();
   const solo = () => U.mode === 'solo', human = s => s === 0 && U.on() && !U.open(), you = () => human(0);
   function bar() {
     if (!U.on()) return;
-    if (solo()) U.bar([{ name: 'You', big: S.score[0], small: S.phase === 'over' ? `of ${BALLS}` : `Ball ${Math.min(S.fed, BALLS)} of ${BALLS}` }]);
-    else U.bar(U.who.map((w, i) => ({ name: w.name, big: S.score[i], small: S.phase === 'over' ? '' : S.server === i ? 'Serving' : '', on: S.server === i && S.phase !== 'over' })));
+    if (solo()) U.bar([{ name: 'You', big: S.score[0], small: chTag(S.phase === 'over' ? `of ${BALLS}` : `Ball ${Math.min(S.fed, BALLS)} of ${BALLS}`) }]);
+    else U.bar(U.who.map((w, i) => ({ name: w.name, big: S.score[i], small: chTag(S.phase === 'over' ? '' : S.server === i ? 'Serving' : '', i), on: S.server === i && S.phase !== 'over' })));
     const serving = S.phase === 'serve' && S.server === 0 && !solo();
     U.hint(S.phase === 'over' || S.rally > 2 && !serving ? '' : serving ? (U.touch ? 'Swipe up to serve. Sideways aims it.' : 'Flick the mouse up to serve, or press Space.') : U.touch ? 'Move your finger to put the paddle in the ball’s way. Swipe up through it to hit harder, sideways to aim.' : 'The paddle follows the mouse. Flick up through the ball to hit harder; Space or the arrows work too.');
   }
@@ -135,7 +138,7 @@ function create(o) {
   }
   // ---- a stroke: the ball leaves the paddle for a point on the other side
   function hit(s, sh) {
-    sh.kind = sh.kind || 'drive'; S.shot = sh; const b = S.ball, p = b.p, ty = s ? L - sh.tu : sh.tu; let hs = sh.hs, w = spinFor(p, sh.tx, ty, sh.top, sh.sw || 0), r = null;
+    sh.kind = sh.kind || 'drive'; S.shot = sh; const b = S.ball, p = b.p, ty = s ? L - sh.tu : sh.tu; const ck = CK(); let hs = sh.hs * ck.pace, w = spinFor(p, sh.tx, ty, sh.top * ck.spin, (sh.sw || 0) * ck.spin), r = null;
     for (let k = 0; k < 6; k++) { r = solve(p, w, hs, sh.tu, sh.tx, s, 1); if (!(r.r.net || r.r.out) || sh.raw || hs < 3.6) break; hs *= .86; w = w.map(x => x * .9); }   // too flat to clear the net: a slower, rounder stroke
     b.v = r.v.slice(); b.w = w; S.by = s; S.expect = sh.serve ? 'own' : 'opp'; S.netted = false; S.rally++; S.phase = 'rally'; S.t = 0;
     const P = S.P[s]; P.sw = 1; P.kind = sh.kind; P.dir = Math.sign(sh.sw || 0); P.x = mix(P.x, p[0], .7); P.z = p[2]; const pw = clamp((hs - 3) / 10, .1, 1); tock(sh.kind, pw); seam(w); trail = []; tag(s, sh.kind, p);
@@ -156,7 +159,7 @@ function create(o) {
   function feed() {   // the ball machine: a ball over to your side, faster and with more spin as it goes
     const k = S.fed / BALLS, b = S.ball; S.fed++; b.p = [(R() - .5) * .5, L + .28, TOP + .32]; b.v = [0, 0, 0]; const kind = R() < .15 + .5 * k ? (R() < .55 ? 'chop' : 'side') : 'drive', tx = (R() - .5) * 1.1 * (.5 + k), tu = mix(1.75, 2.55, R()), hs = (kind === 'chop' ? mix(3.8, 6, k) : mix(4.2, 9.5, k)) + R(),
       w = spinFor(b.p, tx, L - tu, kind === 'chop' ? -mix(70, 150, k) : mix(40, 160, k * R()), kind === 'side' ? (R() < .5 ? -1 : 1) * mix(70, 140, k) : 0);
-    const r = solve(b.p, w, hs, tu, tx, 1); b.v = r.v.slice(); b.w = w; seam(w); trail = []; S.by = 1; S.expect = 'opp'; S.netted = false; S.phase = 'rally'; S.rally = 0; S.t = 0; snd.wake(); snd.noise(.06, 700, .05, { type: 'lowpass' }); snd.tone(.05, 140, .06, { to: 90 }); S.shot = { kind }; bar();
+    const ck = CK(), r = solve(b.p, w.map(x => x * ck.spin), hs * ck.pace, tu, tx, 1); b.v = r.v.slice(); b.w = w.map(x => x * ck.spin); seam(b.w); trail = []; S.by = 1; S.expect = 'opp'; S.netted = false; S.phase = 'rally'; S.rally = 0; S.t = 0; snd.wake(); snd.noise(.06, 700, .05, { type: 'lowpass' }); snd.tone(.05, 140, .06, { to: 90 }); S.shot = { kind }; bar();
   }
   // ---- the players: where a returned ball will be when it is time to meet it
   function meet(s) {   // after the bounce on s's side: past the top of the bounce, or on the way past the end
@@ -175,7 +178,7 @@ function create(o) {
   function aiHit(s) {
     const b = S.ball, lv = U.on() && s === 1 ? LV[U.level] || LV.normal : LV.auto, P = S.P[s], O = S.P[1 - s], sp = Math.hypot(...b.v), spin = Math.hypot(...b.w);
     const hard = clamp((sp - 5) / 9 + spin / 450 + Math.abs(b.p[0] - P.x) / (lv.reach * 2), 0, 1);
-    const far = Math.abs(b.p[0] - P.x) / lv.reach; if (far > 1.6) return false; const lunge = far > 1;
+    const far = Math.abs(b.p[0] - P.x) / (lv.reach * CK().reach); if (far > 1.6) return false; const lunge = far > 1;
     let p = mix(lv.pow[0], lv.pow[1], R()) + (U.on() ? 0 : .35 * kick); const high = b.p[2] > TOP + .3 && sp < 8, inTop = topOf(b);
     let kind = high && !lunge && R() < lv.smash ? 'smash' : R() < lv.chop + (inTop < -60 ? .2 : 0) ? 'chop' : !lunge && R() < lv.side ? 'side' : lunge || p < .22 ? 'block' : 'drive';
     let tx = clamp(-O.x * .35 + gauss() * .3, -W2 + .16, W2 - .16) + gauss() * lv.err * (1 + hard) * 1.3, tu = mix(NY + .45, L - .3, R()) + gauss() * lv.err * (1 + hard), top = 25 + 115 * p, raw = false;
@@ -191,7 +194,7 @@ function create(o) {
   }
   // ---- you: the paddle goes where your finger is; a swipe through the ball hits it, a still paddle blocks it back
   function yours(a, b) {   // a: the stroke you armed, or null for a block; b: the ball
-    const P = S.P[0], reach = U.touch ? .3 : .26, off = (b.p[0] - P.x) / reach; if (Math.abs(off) > 1) return false;
+    const P = S.P[0], reach = (U.touch ? .3 : .26) * CK().reach, off = (b.p[0] - P.x) / reach; if (Math.abs(off) > 1) return false;
     const inTop = topOf(b), high = b.p[2] > TOP + .27; let kind = a ? a.kind || 'drive' : 'block', p = a ? a.p : .18, tx = a ? a.aim : b.p[0] * .45 + gauss() * .12, top, sw = 0, hs, tu, raw = false;
     if (kind === 'drive' && p >= .8 && high) kind = 'smash';
     tx += off * .32; p *= 1 - .3 * off * off;
@@ -227,7 +230,7 @@ function create(o) {
         const late = b.v[2] < 0 && b.p[2] < TOP + .45 || (s ? b.p[1] > L + .12 : b.p[1] < -.12);
         if (s === 0 && you()) {
           const ready = b.p[1] < .95 && b.v[1] < 0 && b.p[2] > TOP; if (!ready) continue;
-          if (arm && performance.now() - arm.at < 260 && Math.abs(b.p[0] - P.x) < (U.touch ? .3 : .26)) { const a = arm; arm = null; if (yours(a, b)) continue; }
+          if (arm && performance.now() - arm.at < 260 && Math.abs(b.p[0] - P.x) < (U.touch ? .3 : .26) * CK().reach) { const a = arm; arm = null; if (yours(a, b)) continue; }
           if (late && !yours(null, b)) S.expect = 'gone';   // out of reach: it goes past you
         } else if (late) { if (!aiHit(s)) { S.expect = 'gone';  } }
       }
@@ -240,7 +243,7 @@ function create(o) {
     for (const T of tags) if (T.t > 0 && (T.t -= dt) <= 0) T.e.classList.remove('on');
   }
   function place() { for (const s of [0, 1]) { const P = S.P[s]; P.aim = null; if (!human(s)) P.x = mix(P.x, (R() - .5) * .3, .5); } }
-  function over() { S.phase = 'over'; if (solo() && S.score[0] > S.best) { S.best = S.score[0]; keep.set('pingpong-best', S.best); } bar(); setTimeout(() => { if (U.on() && S.phase === 'over') U.menu('again'); }, 600); }
+  function over() { S.phase = 'over'; if (solo() && S.score[0] > S.best) { S.best = S.score[0]; keep.set(bestK(), S.best); } bar(); setTimeout(() => { if (U.on() && S.phase === 'over') U.menu('again'); }, 600); }
   // ---- the picture
   const pA = RM.pic(0, -.42, TOP - .12), pB = RM.pic(0, L + .45, TOP + .62), pE = RM.pic(W2, 0, TOP);
   function look(m) {

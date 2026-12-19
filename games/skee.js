@@ -11,12 +11,16 @@ const WALLS = [.07, .15, .23, .31], CUPS = [[-.30, .40], [.30, .40]], HOLES = [[
 const SEGS = [[-.38, -.30, -.06, -.425], [-.06, -.425, .06, -.425], [.06, -.425, .38, -.30]];
 const CAM = { eye: [0, -.85, 2.05], at: [0, 2.8, 1.15], up: [0, 0, 1], tx: .9, ty: .9 }, NEAR = [.43252, .3639, .13496, .15369], QB = qAxis(1, 0, 0, TH);
 const LV = { easy: .055, normal: .032, hard: .018, auto: .03 }, gauss = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.2832 * R());
+/* the challenge, for everyone on the lanes: how wide a hole catches (r), how slow a ball must be to drop (spd), how lively the rings are (e), and how hard the lane leans (lean) */
+const KS = [{ r: 1.15, spd: 2.6, e: 1.35, lean: 0 }, { r: 1, spd: 2.2, e: 1.42, lean: 0 }, { r: .88, spd: 1.9, e: 1.5, lean: .4 }, { r: .78, spd: 1.7, e: 1.55, lean: .75 }], CHN = ['Easy', 'Normal', 'Hard', 'Pro'];
+let K = KS[1];
+const leanOf = (i, n) => { if (!K.lean) return 0; const s = Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453, f = (s - Math.floor(s)) * 2 - 1; return K.lean * Math.sign(f || 1) * (.55 + .45 * Math.abs(f)); };   /* the same lean on both phones, ball by ball */
 const zl = y => LZ + LS * y, onB = (u, v, w) => [u, O[1] + v * CT - w * STH, O[2] + v * STH + w * CT];
 const humpZ = t => zl(LEND) - .012 + .075 * (1 - Math.cos(clamp(t, 0, 1) * Math.PI / 2)) + .012;
 /** one small step of a ball: returns what happened ('', 'launch', 'land', 'back', or a hole) */
 function move(b, h, ev) {
   if (b.ph === 'lane') {
-    b.vy -= (GR * LS * .71 + .10 * Math.sign(b.vy)) * h; b.x += b.vx * h; b.y += b.vy * h; if (Math.abs(b.x) > .30 - BR) { b.x = Math.sign(b.x) * (.30 - BR); b.vx *= -.45; ev('wall', Math.abs(b.vx)); }
+    b.vy -= (GR * LS * .71 + .10 * Math.sign(b.vy)) * h; if (b.lean) b.vx += b.lean * h; b.x += b.vx * h; b.y += b.vy * h; if (Math.abs(b.x) > .30 - BR) { b.x = Math.sign(b.x) * (.30 - BR); b.vx *= -.45; ev('wall', Math.abs(b.vx)); }
     if (b.y > LEND) { const t = (b.y - LEND) / HUMP; b.vy -= GR * .9 * HUP / HUMP * h; if (t >= 1) { const s = Math.max(0, b.vy); if (s < .45) { b.vy = -.2; b.y = LEND + HUMP - .001; } else { b.ph = 'fly'; b.p = [b.x, LEND + HUMP, humpZ(1) + BR]; b.v = [b.vx, s * .72, s * .70]; return 'launch'; } } }
     if (b.y < Y0 - .02 && b.vy < 0) { b.vy = 0; b.vx = 0; return 'back'; } return '';
   }
@@ -27,23 +31,23 @@ function move(b, h, ev) {
   }
   if (b.ph === 'board') {
     b.vv -= GR * STH * .71 * h; const f = Math.exp(-h * .5); b.vu *= f; b.vv *= f; b.pu = b.u; b.pv = b.v2; b.u += b.vu * h; b.v2 += b.vv * h;
-    const ring = (cu, cv, r) => { const du = b.u - cu, dv = b.v2 - cv, d = Math.hypot(du, dv) || 1e-6, g = BR + .006; if (Math.abs(d - r) >= g) return; const was = Math.hypot(b.pu - cu, b.pv - cv), side = (Math.abs(was - r) > .001 ? was : d) > r ? 1 : -1, nu = du / d, nv = dv / d; b.u = cu + nu * (r + side * g); b.v2 = cv + nv * (r + side * g); const vr = b.vu * nu + b.vv * nv; if (vr * side < 0) { b.vu -= 1.42 * vr * nu; b.vv -= 1.42 * vr * nv; ev('ring', Math.abs(vr)); } };
+    const ring = (cu, cv, r) => { const du = b.u - cu, dv = b.v2 - cv, d = Math.hypot(du, dv) || 1e-6, g = BR + .006; if (Math.abs(d - r) >= g) return; const was = Math.hypot(b.pu - cu, b.pv - cv), side = (Math.abs(was - r) > .001 ? was : d) > r ? 1 : -1, nu = du / d, nv = dv / d; b.u = cu + nu * (r + side * g); b.v2 = cv + nv * (r + side * g); const vr = b.vu * nu + b.vv * nv; if (vr * side < 0) { b.vu -= K.e * vr * nu; b.vv -= K.e * vr * nv; ev('ring', Math.abs(vr)); } };
     for (const r of WALLS) ring(0, 0, r); for (const [cu, cv] of CUPS) ring(cu, cv, .06);
     if (Math.abs(b.u) > UW - BR) { b.u = Math.sign(b.u) * (UW - BR); b.vu *= -.4; ev('wood', Math.abs(b.vu)); } if (b.v2 > VT - BR) { b.v2 = VT - BR; if (b.vv > 0) b.vv *= -.4; }
     for (const [a0, a1, c0, c1] of SEGS) { const ex = c0 - a0, ey = c1 - a1, l2 = ex * ex + ey * ey, t = clamp(((b.u - a0) * ex + (b.v2 - a1) * ey) / l2, 0, 1), qx = b.u - a0 - ex * t, qy = b.v2 - a1 - ey * t, d = Math.hypot(qx, qy) || 1e-6; if (d < BR + .008) { const nu = qx / d, nv = qy / d; b.u += nu * (BR + .008 - d); b.v2 += nv * (BR + .008 - d); const vr = b.vu * nu + b.vv * nv; if (vr < 0) { b.vu -= 1.35 * vr * nu; b.vv -= 1.35 * vr * nv; ev('ring', -vr); } } }
-    for (const [cu, cv, r, pts] of HOLES) { const du = cu - b.u, dv = cv - b.v2, d = Math.hypot(du, dv); if (d < r) { b.vu += du * 60 * h; b.vv += dv * 60 * h; if (d < r - BR * .45 && Math.hypot(b.vu, b.vv) < 2.2) { b.ph = 'drop'; b.hole = [cu, cv]; b.pts = pts; b.t = 0; return 'drop'; } } }
+    for (const [cu, cv, r, pts] of HOLES) { const du = cu - b.u, dv = cv - b.v2, d = Math.hypot(du, dv), rr = r * K.r; if (d < rr) { b.vu += du * 60 * h; b.vv += dv * 60 * h; if (d < rr - BR * .45 && Math.hypot(b.vu, b.vv) < K.spd) { b.ph = 'drop'; b.hole = [cu, cv]; b.pts = pts; b.t = 0; return 'drop'; } } }
     return '';
   }
   return '';
 }
 /** where a ball rolled at speed v0 from x0 with sideways speed vx lands on the board, and when: for aiming */
-function trial(x0, vx, v0) { const b = { ph: 'lane', x: x0, y: Y0, vx, vy: v0 }; let t = 0; for (let i = 0; i < 3000; i++) { const e = move(b, 1 / 400, () => {}); t += 1 / 400; if (e === 'land') return { u: b.u, v: b.v2, t }; if (e === 'back' || i === 2999) return null; } return null; }
-function solve(x0, ut, vt) { let lo = 2.2, hi = 11, best = null; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2, r = trial(x0, 0, m); if (!r || r.v < vt) lo = m; else hi = m; best = m; } const r = trial(x0, 0, best) || { t: 1.2 }; return { v0: best, vx: clamp((ut - x0) / r.t, -.7, .7) }; }
+function trial(x0, vx, v0, lean) { const b = { ph: 'lane', x: x0, y: Y0, vx, vy: v0, lean }; let t = 0; for (let i = 0; i < 3000; i++) { const e = move(b, 1 / 400, () => {}); t += 1 / 400; if (e === 'land') return { u: b.u, v: b.v2, t }; if (e === 'back' || i === 2999) return null; } return null; }
+function solve(x0, ut, vt, lean) { let lo = 2.2, hi = 11, best = null; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2, r = trial(x0, 0, m, lean); if (!r || r.v < vt) lo = m; else hi = m; best = m; } const r = trial(x0, 0, best, lean) || { t: 1.2, u: x0 }; return { v0: best, vx: clamp((ut - (lean ? r.u : x0)) / r.t, -.7, .7) }; }
 
 function create(o) {
   let S = null; const keep = o.keep || { get: k => { try { return localStorage.getItem('loudbox-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('loudbox-' + k, v); } catch (e) { /* a private window */ } } };
   const won = t => t[0] === t[1] ? 'A draw' : U.who[t[0] > t[1] ? 0 : 1].you ? 'You won' : `${U.who[t[0] > t[1] ? 0 : 1].name} won`;
-  const U = table(o, { id: 'skee', looksTitle: "Board color", looks: [["Boardwalk","#0E1B3A","#0E1B3A"],["Plum","#3A1430","#3A1430"],["Sea glass","#0E4A4A","#0E4A4A"],["Pier black","#141414","#141414"],["Lagoon","#0F3A5A","#0F3A5A"],["Forest","#123A24","#123A24"],["Crimson","#5A0E14","#5A0E14"],["Slate","#3A4250","#3A4250"]], motion: "Tilt the phone to move the ball, then swing it forward to roll. A soft swing finds the low rings, a hard one the top cups.", swing: s => swing(s), name: 'Alley roll', cpu: 'Against the computer, nine balls each:', solo: 'By yourself, nine balls for your best score', two: 'Two players, taking turns here', friend: true, colors: { pt1: '#FFF1E0', pt2: '#D7BC9A', pbg: '24,13,8', pac: '#F2B54A', pon: '#241302' }, start, stop, over: () => S && S.phase === 'over', back: () => bar(), key,
+  const U = table(o, { id: 'skee', challenge: 'Easy holes catch more balls; Hard holes are tighter and the lane leans; Pro tighter still, with livelier rings and a stronger lean.', onChallenge: () => bar(), looksTitle: "Board color", looks: [["Boardwalk","#0E1B3A","#0E1B3A"],["Plum","#3A1430","#3A1430"],["Sea glass","#0E4A4A","#0E4A4A"],["Pier black","#141414","#141414"],["Lagoon","#0F3A5A","#0F3A5A"],["Forest","#123A24","#123A24"],["Crimson","#5A0E14","#5A0E14"],["Slate","#3A4250","#3A4250"]], motion: "Tilt the phone to move the ball, then swing it forward to roll. A soft swing finds the low rings, a hard one the top cups.", swing: s => swing(s), name: 'Alley roll', cpu: 'Against the computer, nine balls each:', solo: 'By yourself, nine balls for your best score', two: 'Two players, taking turns here', friend: true, colors: { pt1: '#FFF1E0', pt2: '#D7BC9A', pbg: '24,13,8', pac: '#F2B54A', pon: '#241302' }, start, stop, over: () => S && S.phase === 'over', back: () => bar(), key,
     note: why => { if (why !== 'again' || !S) return ''; const t = S.score; return U.who.length < 2 ? `<p>${t[0]} points${t[0] >= S.best && t[0] ? ', your best yet' : `. Your best is ${S.best}`}.</p>` : `<p>${won(t)}, ${Math.max(...t)} to ${Math.min(...t)}.</p>`; } }); if (!U) return null;
   const st = document.createElement('style'); st.textContent = '.skee .pl small{font-variant-numeric:tabular-nums}.skee .ht{bottom:auto;top:calc(var(--it,0px) + 72px);max-width:calc(100% - 40px)}'; U.root.append(st);
   const { G, snd } = U, RM = room(G, CAM), B = o.base || 'games/', base = G.texture(B + 'skee-base.jpg'), glow = G.texture(B + 'skee-glow.jpg'), mask = G.texture(B + 'skee-mask.jpg'), near = G.texture(B + 'skee-near.jpg');
@@ -53,18 +57,19 @@ function create(o) {
   const boardM = G.mesh((() => { const a = [], n = [], c = [], ix = [], N = 64, du = .80 / N, dv = 1.0 / N; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const u = -.40 + (i + .5) * du, v = -.44 + (j + .5) * dv; if (HOLES.some(([hu, hv, r]) => Math.hypot(u - hu, v - hv) < r)) continue; const b = a.length / 3; for (const [p, q] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { a.push(-.40 + (i + p) * du, -.44 + (j + q) * dv, 0); n.push(0, 0, 1); c.push(0, 0, 0, 1); } ix.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); } return { a, n, c, i: ix }; })());
   let time = 0, zoom = 0, flash = 0, drag = null, waits = null, rumble = 0;
   const ball0 = x => ({ ph: 'wait', x: x || 0, y: Y0, vx: 0, vy: 0, q: [0, 0, 0, 1], t: 0, in: 1 });
-  const fresh = () => ({ turn: 0, score: [0, 0], n: [0, 0], log: [[], []], b: ball0(0), phase: 'aim', t: 0, best: +keep.get('skee-best') || 0, think: null }); S = fresh();
+  const fresh = () => ({ turn: 0, score: [0, 0], n: [0, 0], log: [[], []], b: ball0(0), phase: 'aim', t: 0, best: best(on() ? U.challenge : 'normal'), ck: on() ? U.challenge : 'normal', think: null }), on = () => U && U.on();
+  const best = k => +keep.get('skee-best-' + k) || (k === 'normal' ? +keep.get('skee-best') || 0 : 0), rules = () => { K = KS[Math.max(0, ['easy', 'normal', 'hard', 'pro'].indexOf(S.ck))]; }; S = fresh();
   const me = () => U.who[S.turn] || {}, mine = () => U.on() && S.phase === 'aim' && S.b.ph === 'wait' && !me().cpu && !me().far && !U.open();
   function bar() {
-    if (!U.on()) return; U.bar(U.who.map((w, i) => ({ name: w.name, big: S.score[i], small: S.log[i].slice(-3).join('  ') || (S.n[i] < BALLS ? `${BALLS - S.n[i]} balls` : ''), on: U.who.length > 1 && i === S.turn && S.phase !== 'over' })));
+    if (!U.on()) return; U.bar(U.who.map((w, i) => ({ name: w.name, big: S.score[i], small: (S.log[i].slice(-3).join('  ') || (S.n[i] < BALLS ? `${BALLS - S.n[i]} balls` : '')) + (i === 0 && S.ck !== 'normal' ? ' · ' + CHN[KS.indexOf(K)] : ''), on: U.who.length > 1 && i === S.turn && S.phase !== 'over' })));
     U.hint(S.phase !== 'aim' || S.n[S.turn] > 1 ? '' : me().far ? `${me().name} is rolling.` : me().cpu ? '' : U.touch ? 'Slide to place the ball, then flick it up the lane. A soft flick finds the low rings, a hard one the top cups.' : 'Drag the ball sideways to place it, then flick it up the lane. Soft for the low rings, hard for the top cups.');
   }
   const state = () => ({ who: U.who.map(w => w.name), turn: S.turn, score: S.score.slice(), n: S.n.slice(), log: S.log.map(l => l.slice(-9)), over: S.phase === 'over' });
-  function load(m) { S.turn = m.turn ? 1 : 0; S.score = m.score.map(v => clamp(v | 0, 0, 900)); S.n = m.n.map(v => clamp(v | 0, 0, BALLS)); S.log = (m.log || [[], []]).map(l => l.map(v => v | 0)); S.phase = m.over ? 'over' : 'aim'; S.b = ball0(0); bar(); if (m.over) U.say(won(S.score), 3000, true); }
-  function start() { S = fresh(); drag = null; waits = null; bar(); if (U.net && o.send) o.send({ k: 'state', st: state() }); if (U.mode === 'two' && !U.net) U.say(U.who[0].name, 1200); }
-  function stop() { S = fresh(); drag = null; waits = null; }
+  function load(m) { S.turn = m.turn ? 1 : 0; S.score = m.score.map(v => clamp(v | 0, 0, 900)); S.n = m.n.map(v => clamp(v | 0, 0, BALLS)); S.log = (m.log || [[], []]).map(l => l.map(v => v | 0)); S.phase = m.over ? 'over' : 'aim'; S.ck = U.challenge; rules(); S.b = ball0(0); bar(); if (m.over) U.say(won(S.score), 3000, true); }
+  function start() { S = fresh(); rules(); drag = null; waits = null; bar(); if (U.net && o.send) o.send({ k: 'state', st: state() }); if (U.mode === 'two' && !U.net) U.say(U.who[0].name, 1200); }
+  function stop() { S = fresh(); rules(); drag = null; waits = null; }
   /** a roll: x0 = where from, vx = sideways, v0 = how hard */
-  function roll(s, from) { if (S.phase !== 'aim' || S.b.ph !== 'wait') return; if (!from && U.net && o.send) o.send({ k: 'shot', s }); const b = S.b; b.x = clamp(s.x0, -.30 + BR, .30 - BR); b.vx = clamp(s.vx, -.7, .7); b.vy = clamp(s.v0, 1, 11); b.ph = 'lane'; b.in = 0; S.phase = 'roll'; S.t = 0; drag = null; U.hint(''); snd.wake(); snd.noise(.25, 180, .25, { type: 'lowpass', to: 70 }); }
+  function roll(s, from) { if (S.phase !== 'aim' || S.b.ph !== 'wait') return; if (!from && U.net && o.send) o.send({ k: 'shot', s }); const b = S.b; b.x = clamp(s.x0, -.30 + BR, .30 - BR); b.vx = clamp(s.vx, -.7, .7); b.vy = clamp(s.v0, 1, 11); b.lean = U.on() ? leanOf(S.turn, S.n[S.turn]) : 0; b.ph = 'lane'; b.in = 0; S.phase = 'roll'; S.t = 0; drag = null; U.hint(''); snd.wake(); snd.noise(.25, 180, .25, { type: 'lowpass', to: 70 }); }
   function ev(k, s) { const g = clamp(s / 3, 0, 1); if (g < .03) return; if (k === 'ring') { snd.tone(.16 * g + .02, 1150 + R() * 300, .10, { type: 'triangle', to: 900 }); snd.noise(.05 * g, 3200, .03); } else { snd.noise(.22 * g + .02, 300, .08, { type: 'lowpass', to: 110 }); } }
   function scored(pts) {
     const i = S.turn, auto = !U.on(); S.phase = 'show'; S.t = 0; flash = pts >= 50 ? 1 : .4; const k = pts >= 100 ? 5 : pts >= 50 ? 4 : pts >= 30 ? 2 : 1; for (let j = 0; j < k; j++) snd.tone(.10, 523 * Math.pow(2, [0, 4, 7, 12, 16][j] / 12), .25, { at: .08 + j * .07, type: 'triangle' }); snd.noise(.3, 260, .12, { type: 'lowpass', to: 90 });
@@ -74,12 +79,12 @@ function create(o) {
     S.b = ball0(S.b.x); const two = U.who.length > 1, i = S.turn; if (!U.on()) { if (S.n[0]++ >= BALLS - 1) { S.n[0] = 0; S.score[0] = 0; } S.phase = 'aim'; S.think = null; return; }
     if (waits) { const w = waits; waits = null; const sw = S.turn !== (w.turn ? 1 : 0); load(w); if (sw && !w.over) U.say(me().you ? 'Your turn' : me().name, 1100); return; }
     const done = two ? S.n[0] >= BALLS && S.n[1] >= BALLS : S.n[0] >= BALLS;
-    if (done) { S.phase = 'over'; if (!two && S.score[0] > S.best) { S.best = S.score[0]; keep.set('skee-best', S.best); } bar(); if (U.net && !U.guest && o.send) o.send({ k: 'state', st: state() }); if (two) U.say(won(S.score), 2600, true); setTimeout(() => { if (U.on() && S.phase === 'over' && !U.guest) U.menu('again'); }, two ? 1600 : 500); return; }
+    if (done) { S.phase = 'over'; if (!two && S.score[0] > S.best) { S.best = S.score[0]; keep.set('skee-best-' + S.ck, S.best); } bar(); if (U.net && !U.guest && o.send) o.send({ k: 'state', st: state() }); if (two) U.say(won(S.score), 2600, true); setTimeout(() => { if (U.on() && S.phase === 'over' && !U.guest) U.menu('again'); }, two ? 1600 : 500); return; }
     const sw = two && S.n[i] % 3 === 0 && S.n[i] > 0 && S.n[1 - i] < BALLS; if (sw) S.turn = 1 - i; S.phase = 'aim'; S.think = null; if (U.net && !U.guest && o.send) o.send({ k: 'state', st: state() }); bar(); if (sw) U.say(me().you ? 'Your turn' : me().name, 1100);
   }
   function cpu(m, dt) {   // the computer picks a ring, then rolls a little off it
     const auto = !U.on(), e = auto ? LV.auto : LV[U.level]; if (S.think == null) { S.think = auto ? 1.4 + R() * 1.2 : .9 + R() * .7; const r = R(), pick = auto || U.level !== 'hard' ? (r < .25 ? HOLES[5 + (R() * 2 | 0)] : r < .7 ? HOLES[0] : HOLES[1]) : (r < .45 ? HOLES[5 + (R() * 2 | 0)] : HOLES[0]); S.aim = [pick[0] + gauss() * e, pick[1] + .05 + gauss() * e * 1.2]; S.x0 = clamp(S.aim[0] * .4 + gauss() * .05, -.25, .25); }
-    S.think -= dt; const b = S.b; b.x = mix(b.x, S.x0, 1 - Math.exp(-dt * 4)); if (S.think > 0 || S.think > -.7 && !m.onKick) return; S.think = null; const s = solve(b.x, S.aim[0], S.aim[1]); roll({ x0: b.x, vx: s.vx, v0: s.v0 });
+    S.think -= dt; const b = S.b; b.x = mix(b.x, S.x0, 1 - Math.exp(-dt * 4)); if (S.think > 0 || S.think > -.7 && !m.onKick) return; S.think = null; const ln = U.on() ? leanOf(S.turn, S.n[S.turn]) : 0, s = solve(b.x, S.aim[0], S.aim[1], ln ? ln * (1 + gauss() * e * 4) : 0); roll({ x0: b.x, vx: s.vx, v0: s.v0 });
   }
   function tick(dt, m) {
     time += dt; flash = Math.max(0, flash - dt * 1.5); if (U.open() && U.on() && S.phase === 'aim') return; S.t += dt; const b = S.b; b.in = Math.max(0, b.in - dt * 2.2);
@@ -111,6 +116,8 @@ function create(o) {
     G.draw(boardM, pose(O, QB), { al: 0, deep: true }); for (const r of ringsM) G.draw(r, pose(O, QB), { al: 0, deep: true }); for (const [u, v] of CUPS) G.draw(cupM, pose(onB(u, v, 0), QB), { al: 0, deep: true });
     if (show) G.draw(ballM, pose(P2, b.q, BR), { shine: 1.2 });
     if (mine() && !drag && b.in <= 0) { const q = G.at(P2[0], P2[1], zl(P2[1]) + .002), r = BR * RM.s / q[3] * (1.6 + .12 * Math.sin(time * 3)); G.spot(q[0], q[1], r, r * .6, [1, .82, .5], .55, 'ring'); }
+    const ln = U.on() && (S.phase === 'aim' || S.phase === 'roll' && b.ph === 'lane') ? leanOf(S.turn, S.n[S.turn]) : 0;
+    if (ln) { const n = Math.abs(ln) > .5 ? 3 : 2, d = Math.sign(ln), c = [1, .82, .5]; for (let j = 0; j < n; j++) { const x = (j - (n - 1) / 2) * .085 * d, y = .8, a = G.at(x - .03 * d, y + .05, zl(y + .05) + .002), m0 = G.at(x + .03 * d, y, zl(y) + .002), e2 = G.at(x - .03 * d, y - .05, zl(y - .05) + .002), wp = Math.max(1.5, RM.s * .009 / m0[3]); G.line(a[0], a[1], m0[0], m0[1], wp, wp, c, .85, 'line', 0); G.line(m0[0], m0[1], e2[0], e2[1], wp, wp, c, .85, 'line', 0); } }   /* chevrons on the lane: which way it leans, and how hard */
     const i = U.on() ? S.turn : 0, lit = .85 + .15 * k; digits(String(Math.min(999, S.score[i])).padStart(3, ' '), -.146, lit); digits(String(U.on() ? Math.max(0, BALLS - S.n[i]) : Math.max(0, BALLS - S.n[0])), .132, lit); G.flush();
   }
   // ---- your hand: slide to place, flick toward a ring
@@ -132,7 +139,7 @@ function create(o) {
   function mo(dt) { const M = U.motion; if (!M.on || !mine() || drag) return; const b = S.b, n = clamp(M.tilt[0] / 18 * .27, -.27, .27), x = b.x; b.x = mix(x, n, 1 - Math.exp(-dt * 8)); b.q = qTurn(b.q, [0, (b.x - x) / BR, 0], 1); b.in = 0; }
   function swing(s) { if (!mine() || drag) return; const p = s.power, v0 = p < .75 ? 2.7 + 2.8 * p : 4.8 + 17 * (p - .75); roll({ x0: S.b.x, vx: clamp(s.side * .45, -.7, .7), v0: v0 * (1 + gauss() * .01) }); }
   return U.api({ T: { get S() { return S; }, roll, solve, trial, power: k => power(k) }, state, frame(dt, m) { if (!G.size()) return; if (!G.VP) look(m); mo(dt); tick(dt, m); draw(m); }, ready: () => base.ok && glow.ok,
-    join(st, i) { S = fresh(); U.seat(st, i); load(st); }, hear(m) { if (m.k === 'shot' && m.s && me().far) roll(m.s, true); else if (m.k === 'state' && U.guest && m.st) { if (S.phase === 'aim' || S.phase === 'over' || !m.st.n[0] && !m.st.n[1]) { waits = null; U.seat(m.st, 1); load(m.st); } else waits = m.st; } } });
+    join(st, i) { U.seat(st, i); S = fresh(); load(st); }, hear(m) { if (m.k === 'shot' && m.s && me().far) roll(m.s, true); else if (m.k === 'state' && U.guest && m.st) { if (S.phase === 'aim' || S.phase === 'over' || !m.st.n[0] && !m.st.n[1]) { waits = null; U.seat(m.st, 1); load(m.st); } else waits = m.st; } } });
 }
 return { create, move, trial, solve };
 })();

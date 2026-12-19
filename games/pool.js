@@ -4,7 +4,9 @@
    Lengths are meters on a table with a 2 x 1 m playfield, seen from above; x runs along it. The table and its room are a picture
    (pool-table.jpg, 4.8 x 3 m around the middle; pool-glow.jpg is the light under the table alone); balls, cue and shadows are live. */
 const Pool = (() => {
-const R = .03, G = 9.81, DT = 1 / 600, MU_S = .2, MU_R = .011, E_BALL = .95, E_RAIL = .76, HEAD = -.5, FOOT = .5;
+const R = .03, G = 9.81, DT = 1 / 600, MU_S = .2, MU_R = .011, E_BALL = .95, HEAD = -.5, FOOT = .5;
+let E_RAIL = .76;   /* the cushions: livelier (.83) on the Pro challenge */
+const CH = ['easy', 'normal', 'hard', 'pro'], CH_RAIL = { easy: .76, normal: .76, hard: .76, pro: .83 };
 const POCKETS = [[-1.02, -.52, .062], [0, -.55, .052], [1.02, -.52, .062], [-1.02, .52, .062], [0, .55, .052], [1.02, .52, .062]];
 const MOUTH = [[-.985, -.485], [0, -.512], [.985, -.485], [-.985, .485], [0, .512], [.985, .485]];
 // the cushions: noses, and the slanted ends that lead into the pockets
@@ -24,6 +26,14 @@ function rack(rnd = Math.random) {
   rest.splice(4, 0, 8); if (kind(rest[10]) === kind(rest[14])) { const k = rest.findIndex((n, i) => i < 10 && i !== 4 && kind(n) !== kind(rest[14])); [rest[10], rest[k]] = [rest[k], rest[10]]; }   // the eight in the middle, one of each kind at the back corners
   const B = [ball(0, HEAD - .04, 0)], g = R * 2 + .0004; let k = 0;
   for (let r = 0; r < 5; r++) for (let i = 0; i <= r; i++) B.push(ball(rest[k++], FOOT + r * g * .8661, (i - r / 2) * g + (rnd() - .5) * .0003));
+  for (const b of B) turn(b.m, rnd() - .5, rnd() - .5, rnd() - .5, 8);
+  return B.sort((a, b) => a.n - b.n);
+}
+function rack9(rnd = Math.random) {
+  const rest = [2, 3, 4, 5, 6, 7, 8]; for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  const order = [1, rest[0], rest[1], rest[2], 9, rest[3], rest[4], rest[5], rest[6]], rows = [1, 2, 3, 2, 1], B = [ball(0, HEAD - .04, 0)], g = R * 2 + .0004; let k = 0;
+  rows.forEach((cnt, r) => { for (let i = 0; i < cnt; i++) B.push(ball(order[k++], FOOT + r * g * .8661, (i - (cnt - 1) / 2) * g + (rnd() - .5) * .0004)); });
+  for (let n = 10; n < 16; n++) { const b = ball(n, 0, 0); b.on = false; b.sink = 9; B.push(b); }
   for (const b of B) turn(b.m, rnd() - .5, rnd() - .5, rnd() - .5, 8);
   return B.sort((a, b) => a.n - b.n);
 }
@@ -75,11 +85,13 @@ function turn(m, wx, wy, wz, dt) {   // rolls a ball's surface along
 }
 
 /* ---------- eight-ball ---------- */
-const newGame = first => ({ turn: first || 0, groups: [null, null], phase: 'break', hand: true, winner: -1, say: '' });
+const newGame = (first, nine) => ({ turn: first || 0, groups: [null, null], phase: 'break', hand: true, winner: -1, say: '', nine: !!nine });
 const left = (B, g) => B.filter(b => b.on && b.n && kind(b.n) === g).length;
-const legal = (B, g, who) => { const k = g.groups[who]; return B.filter(b => b.on && b.n && (k ? (left(B, k) ? kind(b.n) === k : b.n === 8) : b.n !== 8)); };
+const lowest = B => { let lo = null; for (const b of B) if (b.on && b.n && (!lo || b.n < lo.n)) lo = b; return lo; };
+const legal = (B, g, who) => { if (g.nine) { const lo = lowest(B); return lo ? [lo] : []; } const k = g.groups[who]; return B.filter(b => b.on && b.n && (k ? (left(B, k) ? kind(b.n) === k : b.n === 8) : b.n !== 8)); };
 const other = k => k === 'solid' ? 'stripe' : 'solid';
 function judge(B, g, log) {   // after the balls have come to rest: what the shot meant. log: { first, pots, rail, could }
+  if (g.nine) return judge9(B, g, log);
   const me = g.turn, o = { ...g, groups: g.groups.slice(), say: '', hand: false, phase: 'aim', foul: false, claimed: false, respot: false }, pots = log.pots.filter(n => n), scratch = log.pots.includes(0); let foul = '';
   if (scratch) foul = 'The white ball went in'; else if (!log.first) foul = 'No ball was hit'; else if (g.phase !== 'break' && !log.could.includes(log.first)) foul = 'Wrong ball first'; else if (!pots.length && !log.rail && g.phase !== 'break') foul = 'Nothing reached a cushion';
   if (pots.includes(8) && g.phase === 'break') { o.respot = true; pots.splice(pots.indexOf(8), 1); }
@@ -87,6 +99,15 @@ function judge(B, g, log) {   // after the balls have come to rest: what the sho
   if (!g.groups[me] && pots.length && !foul && g.phase !== 'break') { const k = kind(pots[0]); o.groups[me] = k; o.groups[1 - me] = other(k); o.say = k === 'solid' ? 'solids' : 'stripes'; o.claimed = true; }
   const mine = pots.some(n => !o.groups[me] || kind(n) === o.groups[me]);
   if (foul) { o.turn = 1 - me; o.hand = true; o.say = foul; o.foul = true; } else if (!mine) o.turn = 1 - me;
+  return o;
+}
+
+/* ---------- nine-ball: hit the lowest ball first; whoever pots the nine in a fair shot wins ---------- */
+function judge9(B, g, log) {
+  const me = g.turn, o = { ...g, say: '', hand: false, phase: 'aim', foul: false, claimed: false, respot: false }, pots = log.pots.filter(n => n), scratch = log.pots.includes(0); let foul = '';
+  if (scratch) foul = 'The white ball went in'; else if (!log.first) foul = 'No ball was hit'; else if (!log.could.includes(log.first)) foul = `The ${log.could[0]} had to be hit first`; else if (!pots.length && !log.rail && g.phase !== 'break') foul = 'Nothing reached a cushion';
+  if (pots.includes(9)) { if (!foul) { o.phase = 'over'; o.winner = me; o.say = 'The nine is down'; return o; } o.respot = 9; }
+  if (foul) { o.turn = 1 - me; o.hand = true; o.say = foul; o.foul = true; } else if (!pots.length) o.turn = 1 - me;
   return o;
 }
 
@@ -111,8 +132,8 @@ function tryShot(B, g, who, s) {
   const then = (shots(C, r, r.turn, C[0].x, C[0].y)[0] || { q: 0 }).q; return r.turn !== who ? -60 - then * 60 : 200 + then * 140 + log.pots.length * 4;
 }
 const LEVELS = { easy: { wobble: .036, look: 2 }, normal: { wobble: .0105, look: 4 }, hard: { wobble: .0012, look: 7 } }, gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.283 * Math.random());
-function* think(B, g, who, level) {   // yields between tries, so the picture never stops for it
-  const L = LEVELS[level] || LEVELS.normal; let place = null, best = null;
+function* think(B, g, who, level, ch) {   // yields between tries, so the picture never stops for it; on the Pro challenge it plays its best
+  const L0 = LEVELS[level] || LEVELS.normal, L = ch === 'pro' ? { wobble: L0.wobble * .55, look: L0.look + 2 } : L0; let place = null, best = null;
   if (g.phase === 'break') return { a: Math.atan2(-B[0].y, FOOT - B[0].x) + gauss() * .004, p: .93 + Math.random() * .07, sx: 0, sy: .1, place };
   if (g.hand) {
     for (const b of legal(B, g, who)) { for (const [px, py] of MOUTH) { const to = Math.atan2(py - b.y, px - b.x); for (const back of [.22, .4]) for (const off of [0, .25, -.25]) { const x = b.x - Math.cos(to + off) * (back + 2 * R), y = b.y - Math.sin(to + off) * (back + 2 * R); if (!canPlace(B, x, y)) continue; const s = shots(B, g, who, x, y)[0]; if (s && (!best || s.q > best.q)) best = { q: s.q, x, y }; } } yield; }
@@ -184,7 +205,7 @@ function sounds(get) {
 
 const CSS = `.pool{position:absolute;inset:0;font:15px/1.3 system-ui,"Segoe UI",Roboto,sans-serif;color:#F7EFE0;-webkit-user-select:none;user-select:none;overflow:hidden}
 .pool *{box-sizing:border-box}.pool [hidden]{display:none!important}.pool canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}.pool button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
-.pool .pb{position:absolute;left:50%;translate:-50% 0;top:calc(var(--pt,0px) + 8px);display:flex;align-items:stretch;gap:8px;width:min(620px,calc(100% - 20px));pointer-events:none}
+.pool .pb{position:absolute;left:50%;translate:-50% 0;top:calc(var(--pt,0px) + 8px);display:flex;align-items:stretch;gap:8px;width:min(620px,calc(100% - 20px));pointer-events:none}.pool:not(.up) .pb{width:min(620px,calc(100% - 2 * (var(--pr,0px) + 182px)))}
 .pool .pl{flex:1 1 0;min-width:0;padding:7px 12px 8px;border-radius:12px;background:rgba(14,7,5,.78);display:grid;gap:5px;box-shadow:inset 0 0 0 1px rgba(255,220,160,.13);transition:box-shadow .25s}.pool .pl:last-child{text-align:right;justify-items:end}.pool .pl[data-on]{box-shadow:inset 0 0 0 2px #EBBE6A}
 .pool .pl b{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.pool .bl{display:flex;gap:3px;height:13px}.pool .bl small{font-size:12px;line-height:13px;color:#CDB79C}.pool .bl i{width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.75),transparent 34%),var(--c)}.pool .bl i.s{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.75),transparent 34%),linear-gradient(#EFE6D2 24%,var(--c) 24% 76%,#EFE6D2 76%)}.pool .bl i.x{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
 .pool .say{position:absolute;left:50%;top:var(--sy,40%);translate:-50% -50%;padding:11px 22px;border-radius:30px;background:rgba(14,7,5,.88);font-size:19px;font-weight:650;text-align:center;width:max-content;max-width:calc(100% - 32px);pointer-events:none;opacity:0;transition:opacity .25s}.pool .say.on{opacity:1}
@@ -192,7 +213,7 @@ const CSS = `.pool{position:absolute;inset:0;font:15px/1.3 system-ui,"Segoe UI",
 .pool .pw::before{content:"Pull";position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:13px;font-weight:600;color:#CDB79C}.pool.up .pw{left:calc(var(--pl,0px) + 98px);right:calc(var(--pr,0px) + 78px);top:auto;bottom:calc(var(--pb,0px) + 14px);translate:none;width:auto;height:46px}.pool.up .pw::before{content:"Pull to shoot";left:52px;bottom:14px}.pool.up .pw i{background:linear-gradient(90deg,#7BD38A,#F0C64F 45%,#E2462E);clip-path:inset(0 calc(100% - 23px - var(--p,0)*(100% - 46px)) 0 0)}.pool.up .pw u{top:5px;right:auto;width:52px;left:calc(5px + (100% - 62px)*var(--p,0))}.pool.up .pw u::after{inset:9px 20px;border-block:0;border-inline:2px solid rgba(60,30,10,.45)}.pool .sp{position:absolute;right:calc(var(--pr,0px) + 10px);bottom:calc(var(--pb,0px) + 10px);width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff,#EEE4CE 45%,#A99B80);box-shadow:0 3px 12px rgba(0,0,0,.55);touch-action:none;transition:width .16s,height .16s}.pool .sp.big{width:168px;height:168px}.pool .sp i{position:absolute;left:calc(50% + var(--x,0)*36%);top:calc(50% - var(--y,0)*36%);translate:-50% -50%;width:17%;height:17%;border-radius:50%;background:#B3201B}
 .pool .pa{position:absolute;right:calc(var(--pr,0px) + 10px);top:calc(var(--pt,0px) + 8px);display:flex;gap:8px}.pool .pa button,.pool .mn button{min-height:44px;padding:0 17px;border-radius:22px;background:rgba(14,7,5,.8);box-shadow:inset 0 0 0 1px rgba(255,220,160,.2);font-weight:600}.pool.up .pa{top:auto;right:auto;left:calc(var(--pl,0px) + 10px);bottom:calc(var(--pb,0px) + 14px)}
 .pool.up .pa [data-do=menu]:not([hidden])+button{display:none}.pool .mn{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,3,2,.5);padding:14px}.pool .mn>div{width:min(390px,100%);max-height:100%;overflow:auto;padding:22px;border-radius:20px;background:#1B0D09;box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,220,160,.16);display:grid;gap:10px}.pool .mn h2{margin:0 0 4px;font:700 25px/1.1 inherit;font-family:inherit;color:inherit}.pool .mn p{margin:0;color:#CDB79C}
-.mn .lk p{margin:12px 0 6px;font-weight:600}.mn .lk .sw{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:min(200px,28vh);overflow:auto;padding:2px}.mn .lk .sw button{min-height:40px;font-size:13.5px;display:flex;align-items:center;gap:8px;padding:0 10px;text-align:left;border-radius:20px;width:100%}.mn .lk i{width:20px;height:20px;border-radius:50%;flex:none;background:var(--a);box-shadow:0 0 0 1px rgba(255,255,255,.35)}.mn .lk .sw button.on{box-shadow:inset 0 0 0 2px #E5A23A}.mn .lk label{display:flex;align-items:center;gap:8px;margin:8px 0 4px;font-size:14px}.mn .lk input{width:40px;height:32px;border:0;padding:0;background:none}.pool .mn button{width:100%;min-height:50px;border-radius:25px;background:#34190F;font-size:16px}.pool .mn button.go{background:#EBBE6A;color:#1B0D09;box-shadow:none}.pool .lv{display:flex;gap:6px}.pool .lv button{flex:1;padding:0 6px}.pool button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.mn .lk p{margin:12px 0 6px;font-weight:600}.mn .lk .sw{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:min(200px,28vh);overflow:auto;padding:2px}.mn .lk .sw button{min-height:40px;font-size:13.5px;display:flex;align-items:center;gap:8px;padding:0 10px;text-align:left;border-radius:20px;width:100%}.mn .lk i{width:20px;height:20px;border-radius:50%;flex:none;background:var(--a);box-shadow:0 0 0 1px rgba(255,255,255,.35)}.mn .lk .sw button.on{box-shadow:inset 0 0 0 2px #E5A23A}.mn .lk label{display:flex;align-items:center;gap:8px;margin:8px 0 4px;font-size:14px}.mn .lk input{width:40px;height:32px;border:0;padding:0;background:none}.pool .mn button{width:100%;min-height:50px;border-radius:25px;background:#34190F;font-size:16px}.pool .mn button.go{background:#EBBE6A;color:#1B0D09;box-shadow:none}.pool .lv{display:flex;gap:6px}.pool .lv.ch button.on,.pool .lv.gm button.on{background:#CDB79C;color:#1B0D09;font-weight:700;box-shadow:none}.pool .lv.gm{margin-bottom:2px}.pool .bl small.ch{margin-left:auto;padding-left:6px;color:#EBBE6A;font-weight:650}.pool .lv button{flex:1;padding:0 6px}.pool button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .pool .ht{position:absolute;left:50%;translate:-50% 0;bottom:calc(var(--pb,0px) + 18px);width:max-content;max-width:calc(100% - 150px);padding:8px 15px;border-radius:18px;background:rgba(14,7,5,.72);color:#E6D6BD;font-size:14px;text-align:center;pointer-events:none}.pool.up .ht{bottom:calc(var(--pb,0px) + 70px);max-width:calc(100% - 130px)}`;
 const clean2 = s => String(s).replace(/[<>&]/g, ''), clean = s => String(s == null ? '' : s).replace(/[<>&"]/g, '').slice(0, 24);
 
@@ -205,7 +226,10 @@ function create(o) {
   root.innerHTML = `<canvas></canvas><div class="pb" hidden><div class="pl"><b></b><div class="bl"></div></div><div class="pl"><b></b><div class="bl"></div></div></div><div class="pw" role="slider" aria-label="Power" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i></i><u></u></div><button type="button" class="sp" aria-label="Where the cue hits the ball" hidden><i></i></button><div class="ht" hidden></div><div class="pa" hidden><button type="button" data-do="menu">Game</button><button type="button" data-do="stop">Done</button></div><div class="say" role="status"></div><div class="mn" hidden><div></div></div>`; o.root.append(root);
   const cv = $('canvas'), P = painter(cv, o.base || 'games/', o.pics), snd = sounds(o.audio); if (!P) { root.remove(); return null; } if (o.noStop) $('[data-do=stop]').hidden = true;
   const AUTO = () => [{ name: 'Computer', cpu: 'hard' }, { name: 'Computer', cpu: 'normal' }];
-  const T = { B: rack(), g: newGame(), mode: 'auto', who: AUTO(), aim: 0, pow: 0, sx: 0, sy: 0, roll: false, log: null, brain: null, plan: null, wait: 0, cue: 0, hit: 0, acc: 0, time: 0, view: null, touch: matchMedia('(pointer: coarse)').matches, drag: null, sound: true, seen: 0, pend: null, shown: 0, net: false, guest: false, shot: null, at0: null };
+  const T = { B: rack(), g: newGame(), mode: 'auto', who: AUTO(), aim: 0, pow: 0, sx: 0, sy: 0, roll: false, log: null, brain: null, plan: null, wait: 0, cue: 0, hit: 0, acc: 0, time: 0, view: null, touch: matchMedia('(pointer: coarse)').matches, drag: null, sound: true, seen: 0, pend: null, shown: 0, net: false, guest: false, shot: null, at0: null, ch: 'normal', game: 'eight' };
+  try { const c = localStorage.getItem('loudbox-pool-challenge'); if (CH.includes(c)) T.ch = c; if (localStorage.getItem('loudbox-pool-game') === 'nine') T.game = 'nine'; } catch (e) { /* a private window */ }
+  const rules = () => { E_RAIL = CH_RAIL[T.mode === 'auto' ? 'normal' : T.ch] || .76; };   /* the cushions follow the challenge; between games it plays at Normal */
+  const chName = () => T.ch[0].toUpperCase() + T.ch.slice(1);
   const cue = () => T.B[0], mine = () => T.mode !== 'auto' && !T.roll && T.g.phase !== 'over' && !T.plan && !T.brain && !T.hit && !T.who[T.g.turn].cpu && !T.who[T.g.turn].far && $('.mn').hidden;
   let sayT = 0; const say = (t, ms = 1900) => { const e = $('.say'); e.textContent = t; e.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => e.classList.remove('on'), ms); };
   // ---- where the table is on the screen
@@ -222,14 +246,14 @@ function create(o) {
   function hud() {
     const on = T.mode !== 'auto', me = mine(), g = T.g, h = $('.ht'); $('.pb').hidden = !on || T.mode === 'free'; $('.pa').hidden = !on; $('[data-do=menu]').hidden = T.guest; $('.sp').hidden = !me; $('.pw').hidden = !me || !T.touch; h.hidden = !me || T.seen > 2;
     if (me) h.textContent = g.hand ? (g.phase === 'break' ? 'Drag the white ball along the line, then aim and shoot' : 'Put the white ball where you want it') : T.touch ? `Drag to aim. Pull the slider ${T.view && T.view.up ? 'right' : 'down'} and let go.` : 'Point, hold the button, pull back and let go.';
-    root.querySelectorAll('.pl').forEach((e, i) => { const k = g.groups[i]; e.toggleAttribute('data-on', g.phase !== 'over' && g.turn === i); e.firstChild.textContent = T.who[i].name; const L = k ? T.B.filter(b => b.n && kind(b.n) === k) : []; e.lastChild.innerHTML = (k || g.phase === 'over' ? '' : '<small>Open table</small>') + L.map(dot).join('') + (k && L.every(b => !b.on) ? '<i style="--c:#111"></i>' : ''); });
+    root.querySelectorAll('.pl').forEach((e, i) => { const k = g.groups[i]; e.toggleAttribute('data-on', g.phase !== 'over' && g.turn === i); e.firstChild.textContent = T.who[i].name; const L = k ? T.B.filter(b => b.n && kind(b.n) === k) : [], tag = i === 0 && T.ch !== 'normal' ? `<small class="ch">${chName()}</small>` : ''; if (g.nine) { const lo = lowest(T.B); e.lastChild.innerHTML = (g.phase === 'over' || !lo ? '' : `<small>Next ball: ${lo.n}</small>${dot(lo)}`) + tag; return; } e.lastChild.innerHTML = (k || g.phase === 'over' ? '' : '<small>Open table</small>') + L.map(dot).join('') + (k && L.every(b => !b.on) ? '<i style="--c:#111"></i>' : '') + tag; });
   }
   function nextUp() {   // somebody's turn begins
     const g = T.g, w = T.who[g.turn]; T.pow = T.sx = T.sy = T.acc = 0; spinShow(); T.brain = T.plan = null;
     if (!cue().on) { Object.assign(cue(), ball(0, HEAD, 0)); for (let i = 0; i < 60 && !canPlace(T.B, cue().x, cue().y); i++) { cue().x = HEAD - Math.random() * .4; cue().y = (Math.random() - .5) * .7; } }
-    if (w.cpu) { T.wait = T.mode === 'auto' ? .9 : .5; T.brain = think(T.B, g, g.turn, w.cpu); } else if (T.mode !== 'auto') { const s = shots(T.B, g, g.turn, cue().x, cue().y)[0]; T.aim = g.phase === 'break' ? Math.atan2(-cue().y, FOOT - cue().x) : s ? Math.atan2(s.b.y - cue().y, s.b.x - cue().x) : T.aim; } hud();
+    if (w.cpu) { T.wait = T.mode === 'auto' ? .9 : .5; T.brain = think(T.B, g, g.turn, w.cpu, T.mode === 'auto' ? 'normal' : T.ch); } else if (T.mode !== 'auto') { const s = shots(T.B, g, g.turn, cue().x, cue().y)[0]; T.aim = g.phase === 'break' ? Math.atan2(-cue().y, FOOT - cue().x) : s ? Math.atan2(s.b.y - cue().y, s.b.x - cue().x) : T.aim; } hud();
   }
-  const state = () => ({ b: T.B.map(b => b.on ? [+b.x.toFixed(5), +b.y.toFixed(5)] : 0), g: T.g, who: T.who.map(w => w.name) });
+  const state = () => ({ b: T.B.map(b => b.on ? [+b.x.toFixed(5), +b.y.toFixed(5)] : 0), g: T.g, who: T.who.map(w => w.name), ch: T.ch });   /* a friend plays at the host's challenge */
   function shoot(s, from) {   // a = direction, p = how hard, sx/sy = where the cue hits the ball
     if (s.place) { cue().x = s.place.x; cue().y = s.place.y; } if (!from && o.send && T.net) o.send({ k: 'shot', s: { a: s.a, p: s.p, sx: s.sx, sy: s.sy }, st: state() });
     T.aim = s.a; T.pow = s.p; T.hit = .0001; T.plan = T.brain = null; T.shot = s; T.at0 = [cue().x, cue().y]; if (!from && mine) T.seen++; hud();
@@ -239,32 +263,32 @@ function create(o) {
     T.roll = false; const was = T.g;
     if (T.mode === 'free') { T.g = { ...was, phase: 'aim', hand: !cue().on }; if (!T.B.some(b => b.n && b.on)) { T.B = rack(); T.g = newGame(); } return nextUp(); }
     if (T.guest) { if (T.pend) { const p = T.pend; T.pend = null; load(p); } return hud(); }   // the PC says what the shot meant
-    const g = T.g = judge(T.B, was, T.log); if (g.respot) { const e = T.B[8]; Object.assign(e, ball(8, FOOT, 0)); while (T.B.some(b => b !== e && b.on && Math.hypot(b.x - e.x, b.y - e.y) < 2 * R)) e.x += R * .5; }
+    const g = T.g = judge(T.B, was, T.log); if (g.respot) { const rn = g.respot === true ? 8 : g.respot, e = T.B[rn]; Object.assign(e, ball(rn, FOOT, 0)); while (T.B.some(b => b !== e && b.on && Math.hypot(b.x - e.x, b.y - e.y) < 2 * R)) e.x += R * .5; }
     if (g.phase === 'over') { T.wait = 3.5; hud(); if (T.mode !== 'auto') { const w = T.who[g.winner]; say(w.you ? `You win! ${g.say}.` : `${w.name} wins. ${g.say}.`, 3200); setTimeout(() => { if (T.g === g && T.mode !== 'auto') menu('again'); }, 3000); } }
     else { nextUp(); news(was); }
     if (T.net && o.send) o.send({ k: 'state', st: state(), was: was.turn });
   }
   function news(was) { if (T.mode === 'auto') return; const g = T.g, w = T.who[g.turn], p = T.who[was.turn]; if (g.foul) say(`${g.say}. ${w.you ? 'You place' : w.name + ' places'} the white ball.`, 2600); else if (g.claimed) say(`${p.you ? 'You have' : p.name + ' has'} the ${g.say}`, 2200); else if (g.turn !== was.turn) say(w.you ? 'Your turn' : `${w.name}’s turn`, 1200); }
   function load(st, was) {
-    st.b.forEach((p, i) => { const b = T.B[i]; if (p) Object.assign(b, { on: true, sink: 0, x: p[0], y: p[1], vx: 0, vy: 0, wx: 0, wy: 0, wz: 0 }); else if (b.on) { b.on = false; b.sink = 9; } }); T.g = st.g; T.roll = false; T.hit = 0; $('.mn').hidden = true;
+    st.b.forEach((p, i) => { const b = T.B[i]; if (p) Object.assign(b, { on: true, sink: 0, x: p[0], y: p[1], vx: 0, vy: 0, wx: 0, wy: 0, wz: 0 }); else if (b.on) { b.on = false; b.sink = 9; } }); T.g = st.g; if (CH.includes(st.ch)) T.ch = st.ch; rules(); T.roll = false; T.hit = 0; $('.mn').hidden = true;
     if (st.g.phase === 'over') { hud(); say(T.who[st.g.winner].you ? 'You win!' : `${T.who[st.g.winner].name} wins.`, 6000); } else { nextUp(); if (was != null) news({ turn: was }); }
   }
   // ---- choosing a game
   function start(mode, who) {
     snd.wake(); const you = { name: clean(o.you) || 'You', you: true }; T.net = mode === 'friend'; T.guest = false; T.mode = T.net ? 'two' : mode; T.level = mode === 'cpu' ? who || 'normal' : T.level; T.friend = T.net ? who : null;
-    T.who = mode === 'cpu' ? [you, { name: 'Computer', cpu: T.level }] : T.net ? [you, { name: clean(who) || 'Friend', far: true }] : [{ name: 'Player 1' }, { name: 'Player 2' }]; T.B = rack(); T.g = newGame(); T.roll = false; T.hit = 0; T.log = null; $('.mn').hidden = true; if (o.onMode) o.onMode(T.mode); nextUp(); if (T.net && o.send) o.send({ k: 'state', st: state() });
+    T.who = mode === 'cpu' ? [you, { name: 'Computer', cpu: T.level }] : T.net ? [you, { name: clean(who) || 'Friend', far: true }] : [{ name: 'Player 1' }, { name: 'Player 2' }]; const nine = T.game === 'nine' && mode !== 'free'; T.B = nine ? rack9() : rack(); T.g = newGame(0, nine); rules(); T.roll = false; T.hit = 0; T.log = null; $('.mn').hidden = true; if (o.onMode) o.onMode(T.mode); nextUp(); if (T.net && o.send) o.send({ k: 'state', st: state() });
   }
   function stop(quiet) {
     if (T.net && o.send && !quiet) o.send({ k: 'end' }); T.net = T.guest = false; T.mode = 'auto'; T.who = AUTO(); $('.mn').hidden = true; $('.say').classList.remove('on'); T.drag = null;
-    if (T.g.phase === 'over' || !T.B.some(b => b.n && b.on)) { T.B = rack(); T.g = newGame(); } if (o.onMode) o.onMode('auto'); if (!T.roll && !T.hit) nextUp(); hud();
+    if (T.g.phase === 'over' || !T.B.some(b => b.n && b.on)) { T.B = rack(); T.g = newGame(); } rules(); if (o.onMode) o.onMode('auto'); if (!T.roll && !T.hit) nextUp(); hud();
   }
   function menu(why) {
-    const run = T.mode !== 'auto' && why !== 'again', f = o.friends, d = $('.mn>div'), b = (k, t, c) => `<button type="button" data-do="${k}"${c ? ` class="${c}"` : ''}>${t}</button>`, lv = T.level || 'normal'; $('.mn').hidden = false;
-    d.innerHTML = `<h2>${why === 'again' ? 'Another one?' : 'Pool'}</h2>${why === 'again' && T.net ? b('rematch', `Play ${clean(T.friend)} again`, 'go') : ''}<p>Eight-ball against the computer:</p><div class="lv">${['easy', 'normal', 'hard'].map(k => `<button type="button" data-cpu="${k}"${k === lv ? ' class="go"' : ''}>${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>${f ? b('friend', f.label) : ''}${b('two', 'Two players, taking turns here')}${b('free', 'Just practice')}<div class="lk"><p>Cloth</p><div class="sw">${CLOTH.list.map(([n, h]) => `<button type="button" data-do="cloth:${h}"${h === (CLOTH.h || CLOTH.list[0][1]) ? ' class="on"' : ''} style="--a:${h}"><i></i>${n}</button>`).join('')}</div><label>Your own: <input type="color" value="${CLOTH.h || CLOTH.list[0][1]}" aria-label="Cloth color"></label></div>${b('sound', T.sound ? 'Turn the ball sounds off' : 'Turn the ball sounds on')}${run ? b('back', 'Back to the game') : ''}${o.noStop ? '' : b('stop', 'Back to the music')}`; hud(); d.querySelector('button.go').focus({ preventScroll: true }); const ci = d.querySelector('.lk input'); if (ci) ci.addEventListener('input', () => { CLOTH.set(ci.value); d.querySelectorAll('.lk .on').forEach(e => e.classList.remove('on')); });
+    T.why = why; const run = T.mode !== 'auto' && why !== 'again', f = o.friends, d = $('.mn>div'), b = (k, t, c) => `<button type="button" data-do="${k}"${c ? ` class="${c}"` : ''}>${t}</button>`, lv = T.level || 'normal'; $('.mn').hidden = false;
+    d.innerHTML = `<h2>${why === 'again' ? 'Another one?' : 'Pool'}</h2>${why === 'again' && T.net ? b('rematch', `Play ${clean(T.friend)} again`, 'go') : ''}<div class="lv gm">${[['eight', 'Eight-ball'], ['nine', 'Nine-ball']].map(([k, t]) => `<button type="button" data-do="game:${k}"${k === T.game ? ' class="on"' : ''}>${t}</button>`).join('')}</div><p>Challenge, for everyone playing: Easy shows where both balls go; Hard shortens the aiming line and hides the object ball's path; Pro leaves only a short cue line, livelier cushions and the computer at its best.</p><div class="lv ch">${CH.map(k => `<button type="button" data-do="ch:${k}"${k === T.ch ? ' class="on"' : ''}>${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div><p>${T.game === 'nine' ? 'Nine' : 'Eight'}-ball against the computer:</p><div class="lv">${['easy', 'normal', 'hard'].map(k => `<button type="button" data-cpu="${k}"${k === lv ? ' class="go"' : ''}>${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>${f ? b('friend', f.label) : ''}${b('two', 'Two players, taking turns here')}${b('free', 'Just practice')}<div class="lk"><p>Cloth</p><div class="sw">${CLOTH.list.map(([n, h]) => `<button type="button" data-do="cloth:${h}"${h === (CLOTH.h || CLOTH.list[0][1]) ? ' class="on"' : ''} style="--a:${h}"><i></i>${n}</button>`).join('')}</div><label>Your own: <input type="color" value="${CLOTH.h || CLOTH.list[0][1]}" aria-label="Cloth color"></label></div>${b('sound', T.sound ? 'Turn the ball sounds off' : 'Turn the ball sounds on')}${run ? b('back', 'Back to the game') : ''}${o.noStop ? '' : b('stop', 'Back to the music')}`; hud(); d.querySelector('button.go').focus({ preventScroll: true }); const ci = d.querySelector('.lk input'); if (ci) ci.addEventListener('input', () => { CLOTH.set(ci.value); d.querySelectorAll('.lk .on').forEach(e => e.classList.remove('on')); });
   }
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-do],[data-cpu]'); if (!b) return; e.stopPropagation(); if (b.dataset.cpu) return start('cpu', b.dataset.cpu); const k = b.dataset.do;
-    if (k.startsWith('cloth:')) { CLOTH.set(k.slice(6)); b.parentNode.querySelectorAll('.on').forEach(e => e.classList.remove('on')); b.classList.add('on'); return; } if (k === 'menu') menu(); else if (k === 'stop') stop(); else if (k === 'back') { $('.mn').hidden = true; hud(); } else if (k === 'sound') { T.sound = !T.sound; b.textContent = T.sound ? 'Turn the ball sounds off' : 'Turn the ball sounds on'; } else if (k === 'friend') o.friends.run(); else if (k === 'rematch') start('friend', T.friend); else start(k);
+    if (k.startsWith('ch:') || k.startsWith('game:')) { const ch = k.startsWith('ch:'); if (ch) T.ch = k.slice(3); else T.game = k.slice(5); try { localStorage.setItem(ch ? 'loudbox-pool-challenge' : 'loudbox-pool-game', ch ? T.ch : T.game); } catch (e) { /* a private window */ } if (ch) { b.parentNode.querySelectorAll('.on').forEach(e => e.classList.remove('on')); b.classList.add('on'); if (T.mode !== 'auto') rules(); hud(); if (T.net && o.send && !T.guest) o.send({ k: 'state', st: state() }); return; } return menu(T.why); } if (k.startsWith('cloth:')) { CLOTH.set(k.slice(6)); b.parentNode.querySelectorAll('.on').forEach(e => e.classList.remove('on')); b.classList.add('on'); return; } if (k === 'menu') menu(); else if (k === 'stop') stop(); else if (k === 'back') { $('.mn').hidden = true; hud(); } else if (k === 'sound') { T.sound = !T.sound; b.textContent = T.sound ? 'Turn the ball sounds off' : 'Turn the ball sounds on'; } else if (k === 'friend') o.friends.run(); else if (k === 'rematch') start('friend', T.friend); else start(k);
   });
   // ---- aiming
   let sentAt = 0; const send = () => { const n = performance.now(); if (T.net && o.send && n - sentAt > 120) { sentAt = n; o.send({ k: 'aim', a: +T.aim.toFixed(4), p: +T.pow.toFixed(2), x: +cue().x.toFixed(4), y: +cue().y.toFixed(4) }); } };
@@ -324,9 +348,12 @@ function create(o) {
     const up = T.B.filter(b => b.on || (b.sink > 0 && b.sink < 1)), c = cue(), white = [1, .97, .88], lw = Math.max(.0016, .9 / v.s), line = (x0, y0, x1, y1, al, fade) => { const l = Math.hypot(x1 - x0, y1 - y0); if (l < .002) return; col(white); f('al', al); f('dark', fade ? 1 : 0); quad(5, (x0 + x1) / 2, (y0 + y1) / 2, l / 2, lw, Math.atan2(y1 - y0, x1 - x0)); }, ring = (x, y, r, al, wd) => { col(white); f('al', al); f('num', wd); quad(6, x, y, r / .9, r / .9); };
     const still = !T.roll && T.g.phase !== 'over' && c.on, me = mine(), ca = Math.cos(T.aim), sa = Math.sin(T.aim);
     if (still && me) {
-      const h = look(T.aim); line(c.x + ca * R, c.y + sa * R, h.x, h.y, .62); ring(h.x, h.y, R, .75, Math.min(.07, lw / R * .8));
-      if (h.b) { const ex = h.b.x - h.x, ey = h.b.y - h.y, l = Math.hypot(ex, ey), nx = ex / l, ny = ey / l, cut = ca * nx + sa * ny, edge = Math.min(nx ? ((nx > 0 ? 1 : -1) - h.b.x) / nx : 9, ny ? ((ny > 0 ? .5 : -.5) - h.b.y) / ny : 9), q0 = Math.max(R, Math.min(edge, R + .06 + .26 * cut)), qx = ca - nx * cut, qy = sa - ny * cut, q = Math.hypot(qx, qy); line(h.b.x + nx * R, h.b.y + ny * R, h.b.x + nx * q0, h.b.y + ny * q0, .85, true); if (q > .05) line(h.x + qx / q * R, h.y + qy / q * R, h.x + qx / q * (R + .16 * q), h.y + qy / q * (R + .16 * q), .4, true); }
-      else line(h.x, h.y, h.x + ca * (h.nx ? -1 : 1) * .16, h.y + sa * (h.ny ? -1 : 1) * .16, .35, true);
+      const h = look(T.aim), ch = T.ch, easy = ch === 'easy', far = Math.hypot(h.x - c.x, h.y - c.y), cap = ch === 'pro' ? .2 : ch === 'hard' ? .45 : 9;
+      if (ch === 'pro' || far > cap) line(c.x + ca * R, c.y + sa * R, c.x + ca * Math.min(far, cap), c.y + sa * Math.min(far, cap), .62, true);   /* Hard and Pro: a shorter line */
+      else { line(c.x + ca * R, c.y + sa * R, h.x, h.y, .62); ring(h.x, h.y, R, .75, Math.min(.07, lw / R * .8)); }
+      if (ch !== 'hard' && ch !== 'pro')
+      if (h.b) { const ex = h.b.x - h.x, ey = h.b.y - h.y, l = Math.hypot(ex, ey), nx = ex / l, ny = ey / l, cut = ca * nx + sa * ny, edge = Math.min(nx ? ((nx > 0 ? 1 : -1) - h.b.x) / nx : 9, ny ? ((ny > 0 ? .5 : -.5) - h.b.y) / ny : 9), q0 = easy ? Math.max(R, edge) : Math.max(R, Math.min(edge, R + .06 + .26 * cut)), qx = ca - nx * cut, qy = sa - ny * cut, q = Math.hypot(qx, qy), ql = easy ? .34 : .16; line(h.b.x + nx * R, h.b.y + ny * R, h.b.x + nx * q0, h.b.y + ny * q0, .85, !easy); if (q > .05) line(h.x + qx / q * R, h.y + qy / q * R, h.x + qx / q * (R + ql * q), h.y + qy / q * (R + ql * q), .4, true); }   /* Easy: the object ball's whole path to the cushion, and more of the white's */
+      else line(h.x, h.y, h.x + ca * (h.nx ? -1 : 1) * (easy ? .4 : .16), h.y + sa * (h.ny ? -1 : 1) * (easy ? .4 : .16), .35, true);
       if (T.g.hand) ring(c.x, c.y, R * (1.5 + .12 * Math.sin(T.time * 5)), .55, .05);
     }
     f('dark', 0); for (const b of up) { f('al', b.on ? 1 : Math.max(0, 1 - b.sink * 3)); gl.uniform2f(u.at, b.x, b.y); quad(1, b.x, b.y, R * 3.2, R * 3.2); }
@@ -347,6 +374,6 @@ function create(o) {
     destroy() { removeEventListener('keydown', onKey, true); root.remove(); },
   };
 }
-return { create, _: { rack, step, strike, judge, newGame, think, legal, shots, R, left } };
+return { create, _: { rack, rack9, step, strike, judge, newGame, think, legal, shots, R, left, rail: v => { if (v != null) E_RAIL = v; return E_RAIL; } } };
 })();
 if (typeof module !== 'undefined') module.exports = Pool;

@@ -16,7 +16,8 @@ const WHITE = [255, 255, 255], RED = [255, 84, 84], WHO = [[255, 255, 255], [255
 const LV = {
   easy: { lead: 1.75, win: [.07, .12, .17], gap: .3, dgap: .5, jumps: false, miss: .05, cpu: .2 },
   normal: { lead: 1.4, win: [.05, .095, .145], gap: .14, dgap: .36, jumps: true, miss: .08, cpu: .1 },
-  hard: { lead: 1.08, win: [.038, .075, .12], gap: 0, dgap: .27, jumps: true, miss: .11, cpu: .04 } };
+  hard: { lead: 1.08, win: [.038, .075, .12], gap: 0, dgap: .27, jumps: true, miss: .11, cpu: .04 },
+  pro: { lead: .9, win: [.03, .06, .1], gap: 0, dgap: .21, jumps: true, miss: .14, cpu: .04 } };   /* the challenge picks the chart, the windows and the life lost; cpu is the computer's own skill (its misses), from the race buttons */
 const JUDGE = ['PERFECT', 'GREAT', 'GOOD'], PTS = [300, 200, 100], HZ = [523.25, 587.33, 659.25, 783.99];
 // the lanes of a song with no beat map: one phrase of eight beats after another
 const PATS = [[0, 1, 2, 3, 0, 1, 2, 3], [0, 2, 1, 3, 0, 2, 1, 3], [3, 2, 1, 0, 3, 2, 1, 0], [1, 2, 1, 2, 0, 3, 0, 3], [0, 3, 1, 2, 0, 3, 1, 2], [2, 1, 0, 1, 2, 3, 2, 1], [0, 0, 3, 3, 1, 1, 2, 2], [1, 3, 2, 0, 1, 3, 2, 0]];
@@ -50,11 +51,11 @@ function chartOf(m, lv, game) {
 
 function create(o) {
   const def = {
-    id: 'arcade', name: 'Neon Arcade', solo: 'Play', cpu: 'Or race the computer:', two: 'Two players, side by side',
+    id: 'arcade', name: 'Neon Arcade', challenge: 'harder brings more notes, closer together and faster down the screen, with tighter timing, and a miss costs more. Easy spaces them out and forgives more.', solo: 'Play', cpu: 'Or race the computer:', two: 'Two players, side by side',
     colors: { pac: '#FF5FD2', pon: '#1A0420', pbg: '16,8,34', pt2: '#C7B9E8' },
-    note: () => `<p>Play along with the song that’s on: every note is one of its kicks.</p><div class="lv">${[['lanes', 'Lanes'], ['dash', 'Dash']].map(([k, t]) => `<button type="button" data-do="g:${k}"${S.game === k ? ' class="go"' : ''}>${t}</button>`).join('')}</div><p>${S.game === 'lanes' ? 'Tap the lanes as the notes reach the line.' : 'Jump the walls, slide under the bars.'}</p><div class="lv">${['easy', 'normal', 'hard'].map(k => `<button type="button" data-do="lv:${k}"${U.level === k ? ' class="on"' : ''}>${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`,
+    note: () => `<p>Play along with the song that’s on: every note is one of its kicks.</p><div class="lv">${[['lanes', 'Lanes'], ['dash', 'Dash']].map(([k, t]) => `<button type="button" data-do="g:${k}"${S.game === k ? ' class="go"' : ''}>${t}</button>`).join('')}</div><p>${S.game === 'lanes' ? 'Tap the lanes as the notes reach the line.' : 'Jump the walls, slide under the bars.'}</p>`,
     start: mode => begin(mode), stop: () => end(), back: () => { S.hintAt = performance.now(); },
-    press: k => { if (k.startsWith('g:')) { S.game = k.slice(2); keep.set('loudbox-arcade-game', S.game); setGame(); U.menu(); } else if (k.startsWith('lv:')) { U.level = k.slice(3); keep.set('loudbox-arcade-level', U.level); U.menu(); } },
+    press: k => { if (k.startsWith('g:')) { S.game = k.slice(2); keep.set('loudbox-arcade-game', S.game); setGame(); U.menu(); } },
     key: e => key(e),
   };
   const U = table(o, def);
@@ -62,6 +63,9 @@ function create(o) {
   const S = { game: keep.get('loudbox-arcade-game') === 'dash' ? 'dash' : 'lanes', mode: 'auto', W: 0, H: 0, k: 0, src: '', map: null, ch: null, ptr: 0, t: 0, ft: 0,
     live: { K: [], A: 0, P: .5, ok: false, last: -9, next: 0 }, gems: [], obs: [], P: [], sparks: [], card: null, over: 0, stage: 0, banner: { t: '', at: -1e9 }, judged: 0, hintAt: 0, drawn: false, barTxt: '', scroll: 0, ph: 0 };
   U.level = ['easy', 'normal', 'hard'].includes(keep.get('loudbox-arcade-level')) ? keep.get('loudbox-arcade-level') : 'normal';
+  if (keep.get('loudbox-arcade-challenge') === null && LV[U.level]) { U.challenge = U.level; keep.set('loudbox-arcade-challenge', U.challenge); }   /* the level picked before there was a challenge row carries over */
+  S.lv = 'normal';   /* the challenge this run plays at: taken from the menu when a run starts, Normal while it plays by itself */
+  const cap = k => k[0].toUpperCase() + k.slice(1);
   // parlor reads cpu and two from def each time it shows the menu: only Lanes has them
   const setGame = () => Object.assign(def, S.game === 'lanes' ? { cpu: 'Or race the computer:', two: 'Two players, side by side' } : { cpu: '', two: '' });
   setGame();
@@ -72,14 +76,14 @@ function create(o) {
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   // ---- where the song is, and what is coming
-  const L = () => LV[U.level] || LV.normal, lead = () => L().lead * (S.game === 'dash' ? 1.05 : 1);
+  const L = () => LV[S.lv] || LV.normal, lead = () => L().lead * (S.game === 'dash' ? 1.05 : 1);
   function clearNotes() { S.gems = []; S.obs = []; }
   function aheadFrom(t) { const ch = S.ch; S.ptr = ch ? lastAt(ch.T, t + lead() * .92) + 1 : 0; const v = S.live; if (v.ok) v.next = Math.floor((t + lead() * .92 - v.A) / v.P) + 1; }
   function song(m, now) {
     const map = m.map && m.map.notes && m.map.notes.length && m.t != null && m.synced !== false ? m.map : null;
     if (map) {
       if (S.src !== 'map' || map !== S.map) {   // a new song; or the same one again after a pause, which carries on
-        if (map !== S.map) { if (S.map && S.judged > 8 && !S.done && on()) results(now, false); S.map = map; S.ch = chartOf(map, U.level, S.game); S.done = false; fresh(now); }
+        if (map !== S.map) { if (S.map && S.judged > 8 && !S.done && on()) results(now, false); S.map = map; S.ch = chartOf(map, S.lv, S.game); S.done = false; fresh(now); }
         S.src = 'map'; S.t = +m.t; clearNotes(); aheadFrom(S.t);
       }
       const t = +m.t; if (t < S.t - .06 || t - S.t > .6) { clearNotes(); aheadFrom(t); }
@@ -105,7 +109,7 @@ function create(o) {
   }
   function liveNote(k) {   // beat k of a song with no beat map: its lanes, or nothing
     const v = S.live, Lv = L(), gap = S.game === 'dash' ? Lv.dgap : Lv.gap, step = Math.max(1, Math.ceil((gap - .02) / v.P)); if (k % step) return 0;
-    const l = PATS[(Math.floor(k / 8) * 5 + (k >> 5) * 3) % 8][k % 8]; if (k % 64 === 63) return (U.level === 'easy' ? 9 : 15) | 16;
+    const l = PATS[(Math.floor(k / 8) * 5 + (k >> 5) * 3) % 8][k % 8]; if (k % 64 === 63) return (S.lv === 'easy' ? 9 : 15) | 16;
     return (1 << l) | (Lv.jumps && k % 8 === 7 ? 1 << (3 - l) : 0);
   }
   function feed() {
@@ -126,8 +130,8 @@ function create(o) {
     if (!S.P.length) return; for (const P of S.P) { P.score = P.shown = P.combo = P.max = 0; P.n = [0, 0, 0, 0]; }
     S.judged = 0; S.stage++; S.done = false; if (on()) S.banner = { t: S.stage > 1 ? 'STAGE ' + S.stage : 'GO!', at: now };
   }
-  const best = () => S.src === 'map' && S.ch ? +keep.get(`loudbox-arcade-${S.game}-${U.level}-${S.ch.sig}`) || 0 : +keep.get(`loudbox-arcade-${S.game}-${U.level}-live`) || 0;
-  function saveBest() { const P = S.P[0]; if (!P || P.kind !== 'you' || !P.score) return false; const k = `loudbox-arcade-${S.game}-${U.level}-${S.src === 'map' && S.ch ? S.ch.sig : 'live'}`; if (P.score > (+keep.get(k) || 0)) { keep.set(k, String(Math.round(P.score))); return true; } return false; }
+  const best = () => S.src === 'map' && S.ch ? +keep.get(`loudbox-arcade-${S.game}-${S.lv}-${S.ch.sig}`) || 0 : +keep.get(`loudbox-arcade-${S.game}-${S.lv}-live`) || 0;
+  function saveBest() { const P = S.P[0]; if (!P || P.kind !== 'you' || !P.score) return false; const k = `loudbox-arcade-${S.game}-${S.lv}-${S.src === 'map' && S.ch ? S.ch.sig : 'live'}`; if (P.score > (+keep.get(k) || 0)) { keep.set(k, String(Math.round(P.score))); return true; } return false; }
   function hit(P, pi, qq, x, now) {
     P.combo++; P.max = Math.max(P.max, P.combo); P.n[qq]++; S.judged++;
     const fev = now < P.fever; P.score += Math.round(PTS[qq] * (1 + Math.min(P.combo, 100) / 100) * (fev ? 2 : 1)); P.life = Math.min(1, P.life + .015);
@@ -148,7 +152,7 @@ function create(o) {
         const done = S.game === 'lanes' ? x.done[pi] : x.done; if (done) continue;
         if (P.kind === 'auto' || P.kind === 'cpu') {
           if (x.t > t) continue; const r = roll(x, pi);
-          if (P.kind === 'cpu' && r < L().cpu) { mark(x, pi, 2); miss(P, now); }
+          if (P.kind === 'cpu' && r < (LV[U.level] || LV.normal).cpu) { mark(x, pi, 2); miss(P, now); }
           else { mark(x, pi, 1); hit(P, pi, P.kind === 'auto' ? 0 : r < .55 ? 0 : r < .85 ? 1 : 2, x, now); if (x.l != null) { P.flash[x.l] = now; sparks(pi, x.l, now); } if (S.game === 'dash') act(x.kind === 'bar' ? 'slide' : x.kind === 'gate' ? '' : 'jump', x.t); }
         } else if (x.t < t - win[2]) { mark(x, pi, 2); if (P.out || paused) continue; if (S.game === 'dash' && x.kind === 'gate') { hit(P, pi, 0, x, now); continue; } miss(P, now); if (S.game === 'dash') { S.crash = now; U.snd.noise(.03, 380, .22); } }
         else if (S.game === 'dash' && x.kind === 'gate' && x.t <= t) { mark(x, pi, 1); if (!P.out) hit(P, pi, 0, x, now); }
@@ -193,9 +197,9 @@ function create(o) {
   function begin(mode) {
     const now = performance.now(); S.mode = mode; S.P = mode === 'cpu' ? [player('you'), player('cpu')] : mode === 'two' ? [player('two'), player('two')] : [player('you')];
     if (S.game === 'dash') S.P.length = 1;
-    if (S.map) S.ch = chartOf(S.map, U.level, S.game); clearNotes(); aheadFrom(S.t); S.stage = 0; S.card = null; S.over = 0; fresh(now); S.hintAt = now; S.sparks = [];
+    S.lv = LV[U.challenge] ? U.challenge : 'normal'; if (S.map) S.ch = chartOf(S.map, S.lv, S.game); clearNotes(); aheadFrom(S.t); S.stage = 0; S.card = null; S.over = 0; fresh(now); S.hintAt = now; S.sparks = [];
   }
-  function end() { S.stopped = true; S.P = []; S.card = null; S.over = 0; clearNotes(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); S.drawn = false; S.barTxt = ''; }
+  function end() { S.lv = 'normal'; S.stopped = true; S.P = []; S.card = null; S.over = 0; clearNotes(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); S.drawn = false; S.barTxt = ''; }
   function results(now, over) {
     const rows = S.P.map(P => { const tot = P.n[0] + P.n[1] + P.n[2] + P.n[3], acc = tot ? (P.n[0] + P.n[1] * .8 + P.n[2] * .5) / tot : 0; return { P, acc, grade: acc >= .95 ? 'S' : acc >= .85 ? 'A' : acc >= .7 ? 'B' : acc >= .5 ? 'C' : 'D' }; });
     S.card = { at: now, over, rows, newBest: !over && saveBest(), win: S.P.length > 1 ? (S.P[0].score === S.P[1].score ? -1 : S.P[0].score > S.P[1].score ? 0 : 1) : -1 };
@@ -217,7 +221,7 @@ function create(o) {
     const want = on() && !U.open() && now - S.hintAt < 6500 && !S.over; if (want !== !!S.hintOn) { S.hintOn = want; U.hint(want ? (S.game === 'dash' ? (U.touch ? 'Tap anywhere to jump a wall, swipe down to slide under a bar, as each one crosses the marks.' : 'Space or Up to jump, Down to slide, as each wall or bar crosses the marks.') : U.touch ? 'Tap the lanes as the notes reach the line.' : U.mode === 'two' ? 'Player 1: A S D F. Player 2: J K L ; or the arrows.' : 'D F J K or the arrows, as the notes reach the line.') : ''); }
   }
   function bar() {
-    if (!on()) return; const rows = S.P.map((P, i) => ({ name: P.kind === 'cpu' ? 'Computer' : P.kind === 'two' ? 'Player ' + (i + 1) : 'You', big: String(Math.round(P.shown)), small: P.out ? 'Out' : P.combo > 1 ? `Combo ${P.combo}` : i === 0 && best() ? `Best ${best()}` : U.level[0].toUpperCase() + U.level.slice(1), on: S.P.length > 1 && P.score > S.P[1 - i].score }));
+    if (!on()) return; const rows = S.P.map((P, i) => ({ name: P.kind === 'cpu' ? 'Computer' : P.kind === 'two' ? 'Player ' + (i + 1) : 'You', big: String(Math.round(P.shown)), small: P.out ? 'Out' : P.combo > 1 ? `Combo ${P.combo}` : P.kind === 'cpu' ? cap(U.level) : i === 0 && best() ? `Best ${best()}${S.lv === 'normal' ? '' : ' · ' + cap(S.lv)}` : cap(S.lv), on: S.P.length > 1 && P.score > S.P[1 - i].score }));
     const txt = JSON.stringify(rows); if (txt !== S.barTxt) { S.barTxt = txt; U.bar(rows); }
   }
 

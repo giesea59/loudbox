@@ -8,6 +8,8 @@ const { clamp, mix, ease, V, pose, qMul, qAxis, lathe, globe, crate, join, table
 const ZB = .90, HX = [-.28, 0, .28], HY = [.27, .55, .83], HR = .095, Y1 = 1.08, ROUND = 45, DEEP = .27;
 const CAM = { eye: [0, -.45, 1.75], at: [0, .62, .96], up: [0, 0, 1], tx: 1.0, ty: 1.0 }, HOLES = []; for (const y of HY) for (const x of HX) HOLES.push([x, y]);
 const LV = { easy: .45, normal: .62, hard: .80 };
+/* the challenge, for everyone at the booth: how long a gopher stays up (dur), how many wear hard hats (hat), how often they come (gap, two), how many peek and duck first (peek); cpu scales the computer next door */
+const CHL = [{ dur: 1.3, hat: .08, gap: .9, two: .2, peek: 0, cpu: 1.1 }, { dur: 1, hat: .14, gap: .75, two: .35, peek: 0, cpu: 1 }, { dur: .8, hat: .22, gap: .62, two: .5, peek: .14, cpu: .88 }, { dur: .66, hat: .28, gap: .52, two: .6, peek: .28, cpu: .78 }], CHN = ['Easy', 'Normal', 'Hard', 'Pro'], PK = .55;
 /** a ball of the painter's, stretched and moved: s the three radii, o the middle */
 const blob = (sub, c, s, o) => { const g = globe(sub, c); for (let i = 0; i < g.a.length; i += 3) for (let k = 0; k < 3; k++) { g.a[i + k] = g.a[i + k] * s[k] + o[k]; g.n[i + k] /= s[k]; } for (let i = 0; i < g.n.length; i += 3) { const l = Math.hypot(g.n[i], g.n[i + 1], g.n[i + 2]) || 1; g.n[i] /= l; g.n[i + 1] /= l; g.n[i + 2] /= l; } return g; };
 const turnX = (m, a) => { const c = Math.cos(a), s = Math.sin(a); for (const k of ['a', 'n']) for (let i = 0; i < m[k].length; i += 3) { const y = m[k][i + 1], z = m[k][i + 2]; m[k][i + 1] = y * c - z * s; m[k][i + 2] = y * s + z * c; } return m; };
@@ -17,7 +19,7 @@ const move = (m, o) => { for (let i = 0; i < m.a.length; i += 3) for (let k = 0;
 function create(o) {
   let S = null; const keep = o.keep || { get: k => { try { return localStorage.getItem('loudbox-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('loudbox-' + k, v); } catch (e) { /* a private window */ } } };
   const won = t => t[0] === t[1] ? 'A draw' : U.who[t[0] > t[1] ? 0 : 1].you ? 'You won' : `${U.who[t[0] > t[1] ? 0 : 1].name} won`;
-  const U = table(o, { id: 'whack', looksTitle: "Barn colors", looks: [["Gopher Gulch","#8E2A1C","#2F6B2A","#FFB547"],["Blue barn","#24466E","#C9A14A","#FFD27A"],["Sunflower","#C8901E","#3C6B2E","#FFE07A"],["Pine","#24452E","#8E5A2A","#FFC06A"],["Plum","#5B2A5E","#4E8A3A","#FF9BD0"],["Whitewash","#C9C2B0","#2F6B2A","#FFD08A"],["Barn black","#1C1A18","#B8402A","#FF8A4A"]], name: 'Whack a gopher', cpu: 'Against the computer at the next booth:', solo: 'By yourself, for your best score', two: 'Two players, taking turns here', colors: { pt1: '#FFF4E6', pt2: '#DCC0A4', pbg: '30,12,8', pac: '#F2A93B', pon: '#241002' }, start, stop, over: () => S && S.phase === 'over', back: () => bar(), key,
+  const U = table(o, { id: 'whack', challenge: 'Easy gophers stay up longer; Hard ones are quicker, with more hard hats and some that peek and duck before they come up; Pro, quicker still.', onChallenge: () => bar(), looksTitle: "Barn colors", looks: [["Gopher Gulch","#8E2A1C","#2F6B2A","#FFB547"],["Blue barn","#24466E","#C9A14A","#FFD27A"],["Sunflower","#C8901E","#3C6B2E","#FFE07A"],["Pine","#24452E","#8E5A2A","#FFC06A"],["Plum","#5B2A5E","#4E8A3A","#FF9BD0"],["Whitewash","#C9C2B0","#2F6B2A","#FFD08A"],["Barn black","#1C1A18","#B8402A","#FF8A4A"]], name: 'Whack a gopher', cpu: 'Against the computer at the next booth:', solo: 'By yourself, for your best score', two: 'Two players, taking turns here', colors: { pt1: '#FFF4E6', pt2: '#DCC0A4', pbg: '30,12,8', pac: '#F2A93B', pon: '#241002' }, start, stop, over: () => S && S.phase === 'over', back: () => bar(), key,
     note: why => { if (why !== 'again' || !S) return ''; const t = S.score; return U.who.length < 2 ? `<p>${t[0]} points, ${S.hits[0]} gophers${t[0] >= S.best && t[0] ? ', your best yet' : `. Your best is ${S.best}`}.</p>` : `<p>${won(t)}, ${Math.max(...t)} to ${Math.min(...t)}.</p>`; } }); if (!U) return null;
   const st = document.createElement('style'); st.textContent = '.whack .pl small{font-variant-numeric:tabular-nums}.whack.up .ht{bottom:auto;top:calc(var(--it,0px) + 72px);max-width:calc(100% - 40px)}'; U.root.append(st);
   const { G, snd } = U, RM = room(G, CAM), B = o.base || 'games/', base = G.texture(B + 'whack-base.jpg'), glow = G.texture(B + 'whack-glow.jpg'), mask = G.texture(B + 'whack-mask.jpg');
@@ -34,11 +36,12 @@ function create(o) {
     for (const [hx, hy] of HOLES) { const b = a.length / 3; for (let k = 0; k <= K; k++) { const t = k / K * 6.2832; q(hx + Math.cos(t) * HR, hy + Math.sin(t) * HR, ZB + .012); q(hx + Math.cos(t) * HR, hy + Math.sin(t) * HR, ZB - .32); if (k < K) ix.push(b + 2 * k, b + 2 * k + 1, b + 2 * k + 2, b + 2 * k + 2, b + 2 * k + 1, b + 2 * k + 3); } } return G.mesh({ a, n, c, i: ix }); })(), I4 = pose([0, 0, 0], [0, 0, 0, 1]);
   let time = 0, flash = 0, fx = [], quiet = 0, mal = { p: [.42, .30, ZB + .32], to: null, t: 0, hole: -1, a: .7 };
   const hole = () => ({ st: 'down', t: 0, h: 0, kind: 'n', dur: 1 });
-  const fresh = () => ({ turn: 0, score: [0, 0], hits: [0, 0], streak: [0, 0], phase: 'free', t: 0, left: ROUND, holes: HOLES.map(hole), best: +keep.get('whack-best') || 0, demo: 0 }); S = fresh();
+  const fresh = () => ({ turn: 0, score: [0, 0], hits: [0, 0], streak: [0, 0], phase: 'free', t: 0, left: ROUND, holes: HOLES.map(hole), best: best(on() ? U.challenge : 'normal'), cl: CHL[on() ? U.ch() : 1], ck: on() ? U.challenge : 'normal', demo: 0 }), on = () => U && U.on();
+  const best = k => +keep.get('whack-best-' + k) || (k === 'normal' ? +keep.get('whack-best') || 0 : 0); S = fresh();
   const me = () => U.who[S.turn] || {}, mine = () => U.on() && S.phase === 'play' && !me().cpu && !U.open(), along = () => U.mode === 'cpu', times = i => 1 + Math.min(2, Math.floor(S.streak[i] / 5));
   const clock = () => '0:' + String(Math.ceil(S.left)).padStart(2, '0');
   function bar() {
-    if (!U.on()) return; U.bar(U.who.map((w, i) => ({ name: w.name, big: S.score[i], small: S.phase === 'over' ? `${S.hits[i]} gophers` : along() || i === S.turn ? (times(i) > 1 ? `${clock()}  ·  ${times(i)}× streak` : clock()) : i < S.turn ? 'Done' : 'Next', on: U.who.length > 1 && !along() && i === S.turn && S.phase !== 'over' })));
+    if (!U.on()) return; U.bar(U.who.map((w, i) => ({ name: w.name, big: S.score[i], small: S.phase === 'over' ? `${S.hits[i]} gophers` : along() || i === S.turn ? (times(i) > 1 ? `${clock()}  ·  ${times(i)}× streak` : clock() + (i === 0 && S.ck !== 'normal' ? ' · ' + CHN[CHL.indexOf(S.cl)] : '')) : i < S.turn ? 'Done' : 'Next', on: U.who.length > 1 && !along() && i === S.turn && S.phase !== 'over' })));
     U.hint(S.phase !== 'play' || S.hits[S.turn] > 2 ? '' : U.touch ? 'Tap the gophers as they come up. Leave the ones in hard hats.' : 'Click the gophers as they come up, or use 7 8 9 / 4 5 6 / 1 2 3. Leave the ones in hard hats.');
   }
   function start() { S = fresh(); S.phase = 'ready'; fx = []; bar(); U.say(U.mode === 'two' ? U.who[0].name : 'Ready', 900); }
@@ -46,12 +49,12 @@ function create(o) {
   // ---- up they come, on the beat
   function pop() {
     const free = S.holes.map((h, i) => h.st === 'down' && h.t > .25 ? i : -1).filter(i => i >= 0); if (!free.length) return; const i = free[R() * free.length | 0], h = S.holes[i], k = S.phase === 'play' ? clamp(1 - S.left / ROUND, 0, 1) : .3, r = R();
-    h.st = 'up'; h.t = 0; h.kind = r < .07 ? 'gold' : r < .21 && (S.phase !== 'play' || S.left < ROUND - 5) ? 'hat' : 'n'; h.dur = mix(1.05, .62, k) * (h.kind === 'gold' ? .72 : 1); h.hit = false; snd.tone(.05, 620, .07, { to: 940, type: 'triangle' }); if (h.kind === 'gold') snd.tone(.04, 1660, .12, { type: 'sine' });
-    if (U.on() && along() && S.phase === 'play' && h.kind !== 'hat') { const p = LV[U.level] || LV.normal; if (R() < p * (h.kind === 'gold' ? .7 : 1)) { S.streak[1]++; S.score[1] += (h.kind === 'gold' ? 30 : 10) * times(1); S.hits[1]++; } else S.streak[1] = 0; }
-    h.cpu = !U.on() || me().cpu ? .22 + R() * .35 + (U.on() ? 0 : .1) : null;
+    h.st = 'up'; h.t = 0; const L = S.cl; h.kind = r < .07 ? 'gold' : r < .07 + L.hat && (S.phase !== 'play' || S.left < ROUND - 5) ? 'hat' : 'n'; h.dur = mix(1.05, .62, k) * (h.kind === 'gold' ? .72 : 1) * L.dur; h.peek = S.phase === 'play' && R() < L.peek; h.hit = false; snd.tone(.05, 620, .07, { to: 940, type: 'triangle' }); if (h.kind === 'gold') snd.tone(.04, 1660, .12, { type: 'sine' });
+    if (U.on() && along() && S.phase === 'play' && h.kind !== 'hat') { const p = (LV[U.level] || LV.normal) * L.cpu; if (R() < p * (h.kind === 'gold' ? .7 : 1)) { S.streak[1]++; S.score[1] += (h.kind === 'gold' ? 30 : 10) * times(1); S.hits[1]++; } else S.streak[1] = 0; }
+    h.cpu = !U.on() || me().cpu ? .22 + R() * .35 + (U.on() ? 0 : .1) + (h.peek ? PK : 0) : null;
   }
   function whack(i, from) {   // the mallet comes down on hole i
-    const [x, y] = HOLES[i], h = S.holes[i], up = h.st === 'up' && h.h > .35; mal.to = [x, y - .01, ZB + (up ? .155 + DEEP * (h.h - 1) + .088 : .099)]; mal.t = 0; mal.hole = i; mal.from = mal.p.slice(); snd.wake();
+    const [x, y] = HOLES[i], h = S.holes[i], up = h.st === 'up' && h.h > .35 && !(h.peek && h.t < PK);   /* a gopher that only peeks is not up yet */ mal.to = [x, y - .01, ZB + (up ? .155 + DEEP * (h.h - 1) + .088 : .099)]; mal.t = 0; mal.hole = i; mal.from = mal.p.slice(); snd.wake();
     if (!up) { snd.noise(.22, 220, .10, { type: 'lowpass', to: 80 }); snd.tone(.12, 160, .07, { to: 90 }); if (U.on() && S.phase === 'play') { S.streak[S.turn] = 0; bar(); } for (let k = 0; k < 6; k++) fx.push({ dust: true, p: [x + (R() - .5) * .08, y - .02 + (R() - .5) * .06, ZB + .01], v: [(R() - .5) * .3, (R() - .5) * .2, .3 + R() * .3], t: 0, life: .35 + R() * .2 }); return; }
     h.st = 'hit'; h.t = 0; h.hit = true; flash = h.kind === 'gold' ? 1 : .5; const play = U.on() && S.phase === 'play' && !from;
     if (h.kind === 'hat') { snd.tone(.22, 1480, .30, { type: 'triangle', to: 1400 }); snd.tone(.10, 2210, .25); snd.noise(.10, 3500, .06); if (play) { S.streak[S.turn] = 0; U.say('Not the hard hats!', 900); } }
@@ -65,9 +68,9 @@ function create(o) {
     if (S.phase === 'ready' && S.t > 1.1) { S.phase = 'play'; S.t = 0; S.left = ROUND; U.say('Go!', 700, true); bar(); }
     else if (S.phase === 'play') { const was = S.left; S.left = Math.max(0, S.left - dt); if (Math.ceil(was) !== Math.ceil(S.left)) bar(); if (S.left <= 0) { S.phase = 'done'; S.t = 0; snd.tone(.18, 175, .8, { type: 'sawtooth' }); snd.tone(.12, 233, .8, { type: 'sawtooth' }); U.say('Time!', 1100, true); } }
     else if (S.phase === 'done' && S.t > 1.8) after();
-    if (live && (m.onKick && quiet > .22 || quiet > (S.phase === 'free' ? 1.4 : .75))) { quiet = 0; pop(); if (S.phase === 'play' && S.left < ROUND * .6 && R() < .35) pop(); if (S.phase === 'free' && R() < .5) quiet = -.6; }
+    if (live && (m.onKick && quiet > .22 * S.cl.gap / .75 || quiet > (S.phase === 'free' ? 1.4 : S.cl.gap))) { quiet = 0; pop(); if (S.phase === 'play' && S.left < ROUND * (S.cl.peek ? .9 : .6) && R() < S.cl.two) pop(); if (S.phase === 'free' && R() < .5) quiet = -.6; }
     for (let i = 0; i < S.holes.length; i++) { const h = S.holes[i]; h.t += dt;
-      if (h.st === 'up') { h.h = h.t < .1 ? ease(h.t / .1) : h.t < .1 + h.dur ? 1 : 1 - ease(clamp((h.t - .1 - h.dur) / .14, 0, 1)); if (h.cpu != null && h.t > h.cpu) { h.cpu = null; if (h.kind !== 'hat' && R() < (U.on() ? LV[U.level] || .6 : .55)) whack(i, true); } if (h.t > .24 + h.dur) { h.st = 'down'; h.t = 0; h.h = 0; if (U.on() && S.phase === 'play' && h.kind !== 'hat' && !me().cpu) { S.streak[S.turn] = 0; bar(); } } }
+      if (h.st === 'up') { const o0 = h.peek ? PK : 0, tt = h.t - o0; h.h = tt < 0 ? (h.t < .1 ? .42 * ease(h.t / .1) : h.t < .3 ? .42 : .42 * (1 - ease(clamp((h.t - .3) / .12, 0, 1)))) : tt < .1 ? ease(tt / .1) : tt < .1 + h.dur ? 1 : 1 - ease(clamp((tt - .1 - h.dur) / .14, 0, 1)); if (h.cpu != null && h.t > h.cpu) { h.cpu = null; if (h.kind !== 'hat' && R() < (U.on() ? LV[U.level] || .6 : .55)) whack(i, true); } if (h.t > .24 + h.dur + o0) { h.st = 'down'; h.t = 0; h.h = 0; if (U.on() && S.phase === 'play' && h.kind !== 'hat' && !me().cpu) { S.streak[S.turn] = 0; bar(); } } }
       else if (h.st === 'hit') { h.h = h.t < .3 ? 1 - ease(h.t / .3) * .2 : .8 - ease(clamp((h.t - .3) / .2, 0, 1)) * .8; if (h.t > .5) { h.st = 'down'; h.t = 0; h.h = 0; } } else h.h = 0; }
     if (mal.to) { mal.t += dt; const u = clamp(mal.t / .06, 0, 1); for (let k = 0; k < 3; k++) mal.p[k] = mix(mal.from[k], mal.to[k], u * u); mal.a = mix(.75, .12, u * u); if (mal.t > .16) { mal.rest = [mal.to[0], mal.to[1] - .06, ZB + .30]; mal.to = null; mal.t = 0; } }
     else if (mal.rest) { const f = 1 - Math.exp(-dt * 9); for (let k = 0; k < 3; k++) mal.p[k] = mix(mal.p[k], mal.rest[k], f); mal.a = mix(mal.a, .75, f); }
@@ -75,7 +78,7 @@ function create(o) {
   function after() {
     const two = U.who.length > 1 && !along(); S.holes = HOLES.map(hole);
     if (two && S.turn === 0) { S.turn = 1; S.phase = 'ready'; S.t = 0; S.left = ROUND; bar(); U.say(me().name, 1100); return; }
-    S.phase = 'over'; if (U.who.length < 2 && S.score[0] > S.best) { S.best = S.score[0]; keep.set('whack-best', S.best); } bar(); if (U.who.length > 1) U.say(won(S.score), 2600, true); setTimeout(() => { if (U.on() && S.phase === 'over') U.menu('again'); }, U.who.length > 1 ? 1600 : 400);
+    S.phase = 'over'; if (U.who.length < 2 && S.score[0] > S.best) { S.best = S.score[0]; keep.set('whack-best-' + S.ck, S.best); } bar(); if (U.who.length > 1) U.say(won(S.score), 2600, true); setTimeout(() => { if (U.on() && S.phase === 'over') U.menu('again'); }, U.who.length > 1 ? 1600 : 400);
   }
   // ---- the picture
   const pA = RM.pic(0, .02, ZB - .04), pB = RM.pic(0, Y1, 1.50), pC = RM.pic(0, .55, ZB);

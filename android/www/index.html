@@ -25,6 +25,7 @@
   <symbol id="i-sound" viewBox="0 0 24 24"><path class="ln" d="M6 4.5v6M6 14.5v5M12 4.5v9M12 17.5v2M18 4.5v3M18 11.5v8"/><circle class="ln" cx="6" cy="12.5" r="2"/><circle class="ln" cx="12" cy="15.5" r="2"/><circle class="ln" cx="18" cy="9.5" r="2"/></symbol>
   <symbol id="i-set" viewBox="0 0 24 24"><rect class="ln" x="4" y="4.5" width="16" height="15" rx="3"/><path class="ln" d="m4.5 16 4.6-4.6 3.6 3.6 2.6-2.6 4.2 4.2"/><circle cx="15.2" cy="8.8" r="1.5"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path class="ln" d="M9 17.2V6.4l10-2v10.8"/><circle class="ln" cx="6.6" cy="17.2" r="2.4"/><circle class="ln" cx="16.6" cy="15.2" r="2.4"/></symbol>
+  <symbol id="i-game" viewBox="0 0 24 24"><path class="ln" d="M7.6 7.5h8.8a4.6 4.6 0 0 1 4.4 5.9l-.9 3.1a2.3 2.3 0 0 1-3.9.9l-1.6-1.9H9.6L8 17.4a2.3 2.3 0 0 1-3.9-.9l-.9-3.1a4.6 4.6 0 0 1 4.4-5.9z"/><path class="ln" d="M8.2 10.3v3.4M6.5 12h3.4"/><circle cx="15.4" cy="11" r="1.05"/><circle cx="17.4" cy="13" r="1.05"/></symbol>
   <symbol id="i-pc" viewBox="0 0 24 24"><rect class="ln" x="3.5" y="5" width="17" height="11" rx="2"/><path class="ln" d="M9 19.5h6M12 16v3.5"/></symbol>
 </svg>
 
@@ -44,7 +45,7 @@
 
 <div id="bar" hidden><button id="barOpen" aria-label="Now playing"><span class="art"></span><span class="what"><b></b><small></small></span></button><span class="ks"><button id="barPlay" class="cb play" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button><button id="barNext" class="cb" aria-label="Next song"><svg class="i"><use href="#i-next"/></svg></button></span><i id="barLine"></i></div>
 
-<nav id="nav" aria-label="Main"><button id="toMusic" data-go=""><svg><use href="#i-note"/></svg>Music</button><button id="toLook" data-go="look"><svg><use href="#i-set"/></svg>Look</button><button id="toSound" data-go="sound"><svg><use href="#i-sound"/></svg>Sound</button><button id="toPc" data-go="pc"><svg><use href="#i-pc"/></svg>My PC<em id="copyDot" hidden></em><em id="updDot" hidden></em></button></nav>
+<nav id="nav" aria-label="Main"><button id="toMusic" data-go=""><svg><use href="#i-note"/></svg>Music</button><button id="toGames" data-go="games"><svg><use href="#i-game"/></svg>Games</button><button id="toLook" data-go="look"><svg><use href="#i-set"/></svg>Look</button><button id="toSound" data-go="sound"><svg><use href="#i-sound"/></svg>Sound</button><button id="toPc" data-go="pc"><svg><use href="#i-pc"/></svg>My PC<em id="copyDot" hidden></em><em id="updDot" hidden></em></button></nav>
 
 <section id="now" role="dialog" aria-label="Now playing" hidden>
   <div id="touch"></div>
@@ -61,6 +62,7 @@
 
 <section id="look" class="page" hidden><header class="line"><button class="ib" data-back aria-label="Back"><svg><use href="#i-back"/></svg></button><h1>Look</h1></header><div id="lookTabs" class="seg"><button data-tab="sets">Sets</button><button data-tab="own">Customize</button></div><div class="body"><div id="wallBox" class="card" hidden><span><b>Your wallpaper</b><small id="wallSay"></small></span><button id="wallGo" class="pill accent"></button></div><div id="setList"></div><div id="own" hidden></div></div></section>
 <section id="queue" class="page" hidden><header class="line"><button class="ib" data-back aria-label="Back"><svg><use href="#i-back"/></svg></button><h1>Up next</h1></header><div class="body"><ul id="upnext"></ul></div></section>
+<section id="games" class="page" hidden><header class="line"><button class="ib" data-back aria-label="Back"><svg><use href="#i-back"/></svg></button><h1>Games</h1></header><div class="body"><p class="lead">Play over your music, against the computer, a friend on this phone, or a friend at your party. Each game's menu sets the challenge for everyone playing.</p><div id="gameList"></div></div></section>
 <section id="sound" class="page" hidden><header class="line"><button class="ib" data-back aria-label="Back"><svg><use href="#i-back"/></svg></button><h1>Sound</h1></header><div class="body">
   <p id="soundNo" class="card" hidden>This phone doesn’t offer the sound processor Loudbox uses, so these don’t do anything here.</p>
   <h2>Headphones and speakers</h2><div id="tuneBox"></div>
