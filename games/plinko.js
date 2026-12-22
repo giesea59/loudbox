@@ -10,7 +10,8 @@
    loudbox-2/games3d/plinko.py. The chips move in the board's own plane (x, z). */
 const Plinko = (() => {
 const { clamp, mix, ease, pose, qMul, qAxis, lathe, globe, crate, join, table, room, V } = Parlor, R = Math.random, H = Math.PI / 2;
-const XW = .36, SP = .08, ROWS = 12, Z0 = 1.46, DZ = .068, ZF = .42, ZD = .60, ZR = 1.56, PR = .0095, CR = .026, YC = -.03, DR = .0045, WZ = .335, CHIPS = 5, STEP = 1 / 600;
+const XW = .36, SP = .08, ROWS = 12, Z0 = 1.46, DZ = .068, ZF = .42, ZD = .60, ZR = 1.56, PR = .0095, CR = .026, YC = -.03, DR = .0045, WZ = .335, STEP = 1 / 600;
+let CHIPS = 5;
 const PEGS = []; for (let r = 0; r < ROWS; r++) for (let k = 0; k < (r % 2 ? 8 : 9); k++) PEGS.push([r % 2 ? -XW + SP + SP * k : -XW + SP / 2 + SP * k, Z0 - r * DZ, r]);
 const DIVS = []; for (let k = 1; k < 9; k++) DIVS.push(-XW + SP * k); const SX = j => -XW + SP / 2 + SP * j;
 const CAM = { eye: [0, -2.2, 1.12], at: [0, 0, 1.12], up: [0, 0, 1], tx: 1, ty: 1 }, NEAR = [.39091, .28864, .21818, .42727];
@@ -46,7 +47,7 @@ const HOW = { goal: 'Pick a place on the rail and let your chip go. It bounces d
 function create(o) {
   let S = null, wantRace = false; const keep = o.keep || { get: k => { try { return localStorage.getItem('loudbox-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('loudbox-' + k, v); } catch (e) { /* a private window */ } } };
   const won = t => t[0] === t[1] ? 'A draw' : U.who[t[0] > t[1] ? 0 : 1].you ? 'You won' : `${U.who[t[0] > t[1] ? 0 : 1].name} won`;
-  const U = table(o, { id: 'plinko', name: 'Peg drop', modes: MODES, how: HOW, practice: 'Practice, no limit', pad: { 12: 'w', 13: 's', 14: 'a', 15: 'd' }, pad2: { 0: 'ArrowDown', 1: 'ArrowDown', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' }, up: e => { const k = e.key.toLowerCase(); held.delete(k); if (S && S.upk === k) { S.upk = ''; S.up = false; } }, challenge: 'Easy pegs are gentle and the chip goes about where you aim it; Hard ones are livelier, and the slot values slide along on the beat; Pro also has two slots that take points away.', onChallenge: () => { if (S && S.phase !== 'play') S.cl = CHL[U.ch()]; bar(); },
+  const U = table(o, { id: 'plinko', short: q => { CHIPS = q ? 3 : 5; }, name: 'Peg drop', modes: MODES, how: HOW, practice: 'Practice, no limit', pad: { 12: 'w', 13: 's', 14: 'a', 15: 'd' }, pad2: { 0: 'ArrowDown', 1: 'ArrowDown', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' }, up: e => { const k = e.key.toLowerCase(); held.delete(k); if (S && S.upk === k) { S.upk = ''; S.up = false; } }, challenge: 'Easy pegs are gentle and the chip goes about where you aim it; Hard ones are livelier, and the slot values slide along on the beat; Pro also has two slots that take points away.', onChallenge: () => { if (S && S.phase !== 'play') S.cl = CHL[U.ch()]; bar(); },
     looksTitle: 'Board colors', looks: [['Studio', '#13235A', '#9E1B26', '#FFC45A'], ['Midnight', '#0C0F1E', '#C9A14A', '#FFE29A'], ['Cherry', '#5A0E1C', '#E8DCC4', '#FF8FA8'], ['Sea glass', '#0E4A4A', '#D9B45A', '#9AF5E8'], ['Plum', '#3A1438', '#E2A23A', '#FFB0E8'], ['Mint', '#1E5A44', '#F1E6CF', '#FFE07A'], ['Tangerine', '#A8441A', '#1E2340', '#FFD08A'], ['Ivory', '#D8CFB8', '#7A1E24', '#FFC45A']],
     motion: 'Tilt the phone to slide your chip along the rail, and to nudge it a little as it falls. Flick the phone forward to let it go.', swing: s => swing(s),
     cpu: 'Against the computer:', solo: 'By yourself, for your best', two: 'Two players here', friend: true,

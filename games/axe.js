@@ -10,7 +10,8 @@
 const Axe = (() => {
 const { clamp, mix, ease, V, pose, qMul, qAxis, qRot, lathe, crate, join, table, room } = Parlor, R = Math.random;
 const CAM = { eye: [0, -5.6, 1.7], at: [0, 0, 1.38], up: [0, 0, 1], tx: .40, ty: .32 };
-const BZ = 1.52, RG = [.05, .11, .17, .23, .29], KILL = [[-.30, .31], [.30, .31]], KR = .03, BW = .92, BH = 1.04, EDGE = .04, THROWS = 10, DMIN = 2.6, DMAX = 5.0, D0 = 3.66;
+const BZ = 1.52, RG = [.05, .11, .17, .23, .29], KILL = [[-.30, .31], [.30, .31]], KR = .03, BW = .92, BH = 1.04, EDGE = .04, DMIN = 2.6, DMAX = 5.0, D0 = 3.66;
+let THROWS = 10;
 const NEARX = [.30865, .22187, .3827, .47417], NUX = .3827 / 1.7, NUZ = .47417 / 1.7;   /* where the board's close picture goes, and how much of it a meter is */
 const MODES = [['classic', 'Rings', 'Ten throws, five rings, a kill shot at the end'], ['fruit', 'Fruit stand', 'Split what’s nailed up. Small ones pay more'], ['pop', 'Balloons', 'They drift up on the beat. Blade or handle, a pop is a pop'], ['ttt', 'Tic-tac-toe', 'Stick a square to claim it, or steal one of theirs']];
 const HOW = { goal: 'Land the axe blade first. It sticks after exactly one whole turn, so what matters is how far it carries for that turn, not how hard you throw.',
@@ -56,7 +57,7 @@ function create(o) {
   let S = null, HL = 'hall', pend = null; const keep = o.keep || { get: k => { try { return localStorage.getItem('loudbox-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('loudbox-' + k, v); } catch (e) { /* a private window */ } } };
   const HI = id => Math.max(0, HALLS.findIndex(h => h.id === id)), cap = s => s[0].toUpperCase() + s.slice(1);
   const won = t => S.line ? `${U.who[S.grid[S.line[0]]].you ? 'You' : U.who[S.grid[S.line[0]]].name} got three in a row` : t[0] === t[1] ? (S.kills[0] !== S.kills[1] ? `${U.who[S.kills[0] > S.kills[1] ? 0 : 1].you ? 'You' : U.who[S.kills[0] > S.kills[1] ? 0 : 1].name} won on kill shots` : 'A draw') : U.who[t[0] > t[1] ? 0 : 1].you ? 'You won' : `${U.who[t[0] > t[1] ? 0 : 1].name} won`;
-  const U = table(o, { id: 'axe', name: 'Axe throwing', modes: MODES, how: HOW, practice: 'Practice, no limit', lesson: () => lesson(), challenge: 'Easy sticks if the turn is roughly right, on a bigger board; Hard wants it close and moves your feet between throws; Pro wants it exact, and the board sways to the beat.',
+  const U = table(o, { id: 'axe', short: q => { THROWS = q ? 5 : 10; }, name: 'Axe throwing', modes: MODES, how: HOW, practice: 'Practice, no limit', lesson: () => lesson(), challenge: 'Easy sticks if the turn is roughly right, on a bigger board; Hard wants it close and moves your feet between throws; Pro wants it exact, and the board sways to the beat.',
     onChallenge: () => { if (S && (S.phase === 'free' || !U.on())) S.cl = CHL[U.ch()]; bar(); },
     get extra() { return U && U.guest ? '' : `<p>Lane: ${HALLS[HI(HL)].name}</p><div class="lv hl">${HALLS.map(h => `<button type="button" data-do="hall:${h.id}"${h.id === HL ? ' class="on"' : ''}>${h.name}</button>`).join('')}</div>`; },
     press(k) { const m = /^hall:(\w+)$/.exec(k); if (!m || !HALLS.some(h => h.id === m[1])) return; hall(m[1], true); U.menu(S && S.phase === 'over' ? 'again' : ''); },

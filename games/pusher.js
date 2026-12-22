@@ -16,7 +16,8 @@ const Pusher = (() => {
 const { clamp, mix, ease, pose, qMul, qAxis, lathe, globe, crate, join, table, room } = Parlor, R = Math.random, TAU = Math.PI * 2;
 const CAM = { eye: [0, -.52, 1.92], at: [0, .18, 1.12], up: [0, 0, 1], tx: 1, ty: 1 }, NEAR = [.31006, .3151, .37987, .29336];
 const XW = .26, ZF = 1.0, YW = .42, ZD = 1.05, YR = .36, ZR = 1.40, ZG = 1.25, GW = .028, GY0 = .012, GY1 = .212, YE = 0, YB = .30, GLY = -.045, ZT = 1.5;
-const TZ = .80, TY0 = -.22, TY1 = -.08, CR = .0175, CT = .0045, RI = .031, RO = .036, STEP = 1 / 90, GZ = 9.8, TURN = 5, ROUNDS = 6, XL = XW - CR - .004;
+const TZ = .80, TY0 = -.22, TY1 = -.08, CR = .0175, CT = .0045, RI = .031, RO = .036, STEP = 1 / 90, GZ = 9.8, TURN = 5, XL = XW - CR - .004;
+let ROUNDS = 6;
 /* the challenge, for everyone at the machine: how far forward the shelf reaches (yf: less, and the coins sit deeper), how far back from the
    front the side slots are open (gut), how soon a coin tips off the edge (edge, in coin radii past it), the pot you start with, what a
    drop costs, how fast the bonus ring slides (ring) */
@@ -170,7 +171,7 @@ function create(o) {
   const lesson = () => { const near = c => { if (c.w == null) c.w = S.won[0] + S.prz[0]; return S.won[0] + S.prz[0] - c.w; }, dr = c => { if (c.d == null) c.d = S.drops || 0; return (S.drops || 0) - c.d; }; return [
     { say: { pc: 'Move the mouse, or hold ← or →, to slide the dropper.', touch: 'Slide a finger along the top to move the dropper.' }, done: c => { if (c.x == null) c.x = S.dx; return Math.abs(S.dx - c.x) > .08; } }, { say: { pc: 'Click or press Space to drop a coin.', touch: 'Let go to drop a coin.' }, done: c => dr(c) >= 1 },
     { say: 'Coins land behind the pile and get shoved forward. Drop where the pile hangs over the edge, and win five.', done: c => near(c) >= 5 }, { say: 'The gold ring slides back and forth. A coin through it starts a bonus. Let go a little before it is under you.', done: () => M.featT > 0 }]; };
-  const U = table(o, { id: 'pusher', name: 'Coin pusher', modes: MODES, onMod: () => { if (S && !U.on()) fill((R() * 1e9) | 0); }, practice: 'Practice, all the coins you want', lesson,
+  const U = table(o, { id: 'pusher', short: q => { ROUNDS = q ? 3 : 6; }, name: 'Coin pusher', modes: MODES, onMod: () => { if (S && !U.on()) fill((R() * 1e9) | 0); }, practice: 'Practice, all the coins you want', lesson,
     get how() { const h = HOW[md()] || HOW.classic; return { goal: h.goal, keys: [['← →', 'Slide the dropper'], ['Space', 'Drop a coin']], mouse: [['Move', 'The dropper follows'], ['Click', 'Drop a coin']], touch: [['Slide along the top', 'Moves the dropper', 'drag'], ['Let go', 'Drops a coin', 'tap']], tips: ['Drop just as the shelf pulls back, so the coin lands flat behind the others.', 'A coin through the sliding gold ring starts a bonus: a shower, side guards, a prize or a longer push.', 'Every third coin you win goes back in your pot.'] }; }, challenge: 'Easy pushes right up to the edge, lets coins tip off it readily and barely opens the side slots; Hard sits the coins deeper and opens the slots further back; Pro also costs two coins a drop.',
     onChallenge: () => { if (S && (S.phase === 'free' || !U.on())) { S.cl = CHL[U.ch()]; M.L = S.cl; } bar(); },
     get extra() { return U && U.guest ? '' : `<p>Machine: ${THEMES[THI(TH)].name}, in ${THEMES[THI(TH)].room}.</p><div class="lv th">${THEMES.map(t => `<button type="button" data-do="th:${t.id}"${t.id === TH ? ' class="on"' : ''}>${t.short}</button>`).join('')}</div>`; },

@@ -9,7 +9,8 @@
 const Cornhole = (() => {
 const { clamp, mix, ease, V, pose, qMul, qTurn, qAxis, qRot, lathe, globe, crate, join, table, room } = Parlor, R = Math.random, GR = 9.81, H = 1 / 240;
 const BW = .305, BL = .61, HF = .10, HB = .31, TH = Math.asin((HB - HF) / (2 * BL)), CT = Math.cos(TH), STH = Math.sin(TH), O = [0, 0, (HF + HB) / 2], DV = [0, CT, STH], NB = [0, -STH, CT];
-const HV = .38, HR = .0762, BAG = .075, PAIR = .132, FRONT = O[1] - BL * CT, BACK = O[1] + BL * CT, Z0 = .95, BAGS = 4, WIN = 21;
+const HV = .38, HR = .0762, BAG = .075, PAIR = .132, FRONT = O[1] - BL * CT, BACK = O[1] + BL * CT, Z0 = .95, BAGS = 4;
+let WIN = 21;
 const CAM = { eye: [0, -9, 3], at: [0, 0, .9], up: [0, 0, 1], tx: .34, ty: .34 }, NEAR = [0.3079, 0.23809, 0.38421, 0.50366], QB = qAxis(1, 0, 0, TH);
 /* the challenge, for everyone throwing: how far (D, to the front of the board), how the board grips a bag (mu, kap: how much of its
    speed a bag keeps as it lands), how wide the hole takes a bag, and the wind (a breeze that holds for a round, or gusts) */
@@ -92,7 +93,7 @@ function solve(x0, ut, st, spin, seed, inn, n) {   // the aim and length that br
 function create(o) {
   let S = null; const keep = o.keep || { get: k => { try { return localStorage.getItem('loudbox-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('loudbox-' + k, v); } catch (e) { /* a private window */ } } };
   const won = t => t[0] === t[1] ? 'A draw' : U.who[t[0] > t[1] ? 0 : 1].you ? 'You won' : `${U.who[t[0] > t[1] ? 0 : 1].name} won`;
-  const U = table(o, { id: 'cornhole', name: 'Cornhole', modes: MODES, how: HOW, practice: 'Practice, no limit', challenge: 'Easy is a sticky board, a forgiving hole and an 18-foot toss; Hard is slicker, farther and breezy; Pro is slick, gusty and the full 27 feet.', onChallenge: () => bar(),
+  const U = table(o, { id: 'cornhole', short: q => { WIN = q ? 7 : 21; }, name: 'Cornhole', modes: MODES, how: HOW, practice: 'Practice, no limit', challenge: 'Easy is a sticky board, a forgiving hole and an 18-foot toss; Hard is slicker, farther and breezy; Pro is slick, gusty and the full 27 feet.', onChallenge: () => bar(),
     looksTitle: 'Board paint', looks: [['Natural pine', '#C9A06A', '#2B2622'], ['Charcoal', '#2A2B30', '#D8B35E'], ['Sage', '#7D8F6B', '#F0E5CB'], ['Sand', '#D9C49C', '#2F4F40'], ['Plum', '#4B2C42', '#E9C87C'], ['Slate', '#4C5664', '#F1E7D3'], ['Mint', '#9DC6B1', '#3C302A'], ['Cream', '#E8DFC8', '#A9412F']],
     motion: 'Lean the phone to step left or right, then swing it up underhand to toss: harder goes farther. Twist as you swing to spin the bag.', swing: s => swing(s),
     cpu: 'Against the computer, first to 21:', solo: 'By yourself: 21 points in as few bags as you can', two: 'Two players, taking turns here', friend: true,

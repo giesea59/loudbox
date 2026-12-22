@@ -11,7 +11,8 @@
 const Foosball = (() => {
 const { clamp, mix, pose, qMul, qAxis, qTurn, lathe, globe, crate, join, table, room } = Parlor, R = Math.random, rr = (a, b) => a + R() * (b - a);
 const CAM = { eye: [0, -.62, 2.2], at: [0, 0, 0], tx: .46, ty: .34 };
-const L = .60, W = .34, RT = .06, RZ = .072, TOP = .125, GM = .125, GH = .065, BR = .017, HL = .067, FX = .010, FY = .013, WIN = 5, BALLS = 10;
+const L = .60, W = .34, RT = .06, RZ = .072, TOP = .125, GM = .125, GH = .065, BR = .017, HL = .067, FX = .010, FY = .013, BALLS = 10;
+let WIN = 5;
 const RX = [-.5, -.357, -.214, -.071, .071, .214, .357, .5], SIDE = [0, 0, 1, 0, 1, 0, 1, 1], KIND = ['g', 'd', 'a', 'm', 'm', 'a', 'd', 'g'];
 const ROD = [[0, 1, 3, 5], [7, 6, 4, 2]], ROLE = ['Goalie', 'Defense', 'Midfield', 'Attack'], LET = ['G', 'D', 'M', 'A'];
 const MEN = { g: [-.2, 0, .2], d: [-.12, .12], m: [-.24, -.12, 0, .12, .24], a: [-.19, 0, .19] }, TRAV = { g: .12, d: .20, m: .08, a: .13 };
@@ -78,7 +79,7 @@ function create(o) {
   TH = (v => THEMES.some(t => t.id === v) ? v : 'bar')(keep.get('foosball-table')); TM = clamp(+keep.get('foosball-teams') || 0, 0, MATCH.length - 1);
   const tof = t => MATCH[TM][U && U.guest ? 1 - t : t], city = i => TEAMS[tof(i)][0], won = t => t[0] === t[1] ? 'All square' : U.who[t[0] > t[1] ? 0 : 1].you ? 'You won' : `${U.who[t[0] > t[1] ? 0 : 1].cpu ? 'The computer' : U.who[t[0] > t[1] ? 0 : 1].name} won`;
   const odd = () => !!U && U.on() && !!U.run && U.run !== 'match', md = () => odd() ? U.run : '';
-  const U = table(o, { id: 'foosball', name: 'Foosball', side: true, friend: true, start, stop, over: () => S && S.phase === 'over', back: () => bar(), key, up: e => release(e.key.toLowerCase()), modes: MODES, how: HOW, lesson: () => lesson(), practice: 'Practice, no limit',
+  const U = table(o, { id: 'foosball', short: q => { WIN = q ? 3 : 5; }, name: 'Foosball', side: true, friend: true, start, stop, over: () => S && S.phase === 'over', back: () => bar(), key, up: e => release(e.key.toLowerCase()), modes: MODES, how: HOW, lesson: () => lesson(), practice: 'Practice, no limit',
     challenge: 'Easy slows the ball and widens the goals; Hard speeds it up and sharpens the computer; Pro is fastest, with narrow goals, and the computer passes between its rods.',
     onChallenge: () => { if (S && !U.on()) S.cl = CHL[U.ch()]; bar(); }, onMod: () => U.menu(S && S.phase === 'over' ? 'again' : ''),
     get cpu() { return !U || U.mod === 'match' ? 'Against the computer, first to five:' : 'Against the computer:'; }, get solo() { return !U || U.mod === 'match' ? 'Shooting practice, ten balls at a moving goalie' : 'By yourself, until you’ve lost five'; }, get two() { return matchMedia('(pointer: coarse)').matches ? 'Two players on this phone, lying flat' : 'Two players here, one keyboard'; },

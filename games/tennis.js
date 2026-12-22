@@ -21,7 +21,7 @@ const CHL = [{ pace: .84, auto: 1, win: .55, reach: 1.35, err: .5, plant: .8 }, 
 const CHN = ['Easy', 'Normal', 'Hard', 'Pro'];
 /* the computer: how fast it runs, how long it takes to read a ball, how far its shots stray, how often it misses, how well it picks a shot */
 const LV = { easy: { run: 5.2, react: .32, err: 1.3, miss: .16, wit: .2 }, normal: { run: 6.2, react: .22, err: .8, miss: .09, wit: .5 }, hard: { run: 7.0, react: .14, err: .5, miss: .05, wit: .8 }, spar: { run: 8.6, react: .06, err: .4, miss: 0, wit: .15 }, auto: { run: 6.6, react: .2, err: .6, miss: .07, wit: .6 } };
-const MODES = [['set', 'A short set', 'Serves and all, first to four games'], ['bomb', 'Hot potato', 'A bomb, ticking on the beat. No lines. Don’t be the one who has it', 'here'], ['beach', 'Beach ball', 'Huge and slow. It must never touch your side', 'here'], ['shrink', 'Shrinking court', 'Win a point and their half gets smaller', 'here'], ['twin', 'Double trouble', 'Two balls, both at once', 'here'], ['dark', 'Lights out', 'The lights only come on with the kick', 'here']];
+let SHORT = false; const MODES = [['set', 'A short set', 'Serves and all, first to four games'], ['bomb', 'Hot potato', 'A bomb, ticking on the beat. No lines. Don’t be the one who has it', 'here'], ['beach', 'Beach ball', 'Huge and slow. It must never touch your side', 'here'], ['shrink', 'Shrinking court', 'Win a point and their half gets smaller', 'here'], ['twin', 'Double trouble', 'Two balls, both at once', 'here'], ['dark', 'Lights out', 'The lights only come on with the kick', 'here']];
 const GOAL = { bomb: 5, beach: 7, shrink: 6, twin: 9, dark: 7 };
 const HOW = { goal: 'Hit the ball back over the net before it bounces twice. A ring closes on the ball as it comes to you: hit as the two rings meet.',
   keys: [['← → ↑ ↓', 'Move. Held as you hit, they aim: left, right, long, short'], ['A D W S', 'The same, for your left hand'], ['Space', 'Drive. When you serve: once to toss the ball, once to hit it'], ['X J', 'Topspin: dips in, then kicks up'], ['Z K', 'Slice: slower, stays low'], ['C L', 'Lob, high over someone at the net'], ['V I', 'Drop shot, just over the net'], ['Q', 'In practice: serves or rallies']],
@@ -123,7 +123,7 @@ function create(o) {
   let S = null, surf = 'hard'; const keep = o.keep || { get: k => { try { return localStorage.getItem('loudbox-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('loudbox-' + k, v); } catch (e) { /* a private window */ } } };
   surf = SURF[keep.get('tennis-surf')] ? keep.get('tennis-surf') : 'hard';
   const surfMenu = () => `<p>Court</p><div class="lv sf">${Object.keys(SURF).map(k => `<button type="button" data-do="surf:${k}"${k === surf ? ' class="on"' : ''}>${SURF[k].name}</button>`).join('')}</div>`;
-  const U = table(o, { id: 'tennis', name: 'Tennis', cpu: 'Against the computer:', solo: 'By yourself, until you’ve missed three', practice: 'Practice, no limit', get two() { return matchMedia('(pointer: coarse)').matches ? 'Two players on this phone' : 'Two players here, side by side'; }, friend: true, side: true, modes: MODES, how: HOW, lesson: () => lesson(),
+  const U = table(o, { id: 'tennis', short: q => { SHORT = q; }, name: 'Tennis', cpu: 'Against the computer:', solo: 'By yourself, until you’ve missed three', practice: 'Practice, no limit', get two() { return matchMedia('(pointer: coarse)').matches ? 'Two players on this phone' : 'Two players here, side by side'; }, friend: true, side: true, modes: MODES, how: HOW, lesson: () => lesson(),
     get pad() { return U && two() ? { 12: 'w', 13: 's', 14: 'a', 15: 'd', 0: 'f', 1: 'g', 2: 'v', 3: 'r', 4: 't', 5: 't', 6: 'v', 7: 'g' } : { 1: 'x', 2: 'z', 3: 'c', 4: 'v', 5: 'v', 6: 'z', 7: 'x' }; }, pad2: { 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight', 0: 'k', 1: 'l', 2: ',', 3: 'i', 4: 'o', 5: 'o', 6: ',', 7: 'l' },
     challenge: 'Easy slows the ball, runs you to it and gives your swing a wide window; Hard is faster with less help; Pro leaves the running to you, with tight timing and a smarter computer.',
     looksTitle: 'Your colors', looks: LOOKS, get extra() { return U && U.guest ? '' : surfMenu(); }, press: (k, b) => press(k, b),
@@ -182,7 +182,7 @@ function create(o) {
     if (odd()) U.bar(solo() ? [{ name: U.modeName(), big: U.free ? S.streak : S.count, small: chTag(U.free ? `Longest ${S.top}` : `Best ${Math.max(S.best, S.count)} · ${lives()}`) }] : [0, 1].map(i => ({ name: who(i).name, big: S.score[i], small: chTag(S.phase === 'over' ? '' : `First to ${GOAL[md()]}`, i), on: S.phase === 'over' && S.score[i] > S.score[1 - i] })));
     else if (solo() && S.drill === 'serve') U.bar([{ name: 'Serves in', big: S.cnt.srv, small: chTag(`${S.cnt.tries} hit`) }]);
     else if (solo()) U.bar([{ name: 'Rally', big: S.streak, small: chTag(U.free ? `Longest ${S.top} · ${S.cnt.ret} of ${S.cnt.balls} back` : `Best ${Math.max(S.best, S.top)} · ${lives()}`) }]);
-    else U.bar([0, 1].map(i => { const s = U.guest ? 1 - i : i; return { name: U.who[i].name, big: S.games[s], small: chTag(S.phase === 'over' ? '' : (S.tb ? 'Tiebreak ' : '') + call(S.pts[s], S.pts[1 - s]) + (S.server === s ? ' · serving' : ''), i), on: S.server === s && S.phase !== 'over' }; }));
+    else U.bar([0, 1].map(i => { const s = U.guest ? 1 - i : i; return { name: U.who[i].name, big: SHORT && S.phase !== 'over' ? S.pts[s] : S.games[s], small: chTag(S.phase === 'over' ? '' : (S.tb ? 'Tiebreak ' : '') + call(S.pts[s], S.pts[1 - s]) + (S.server === s ? ' · serving' : ''), i), on: S.server === s && S.phase !== 'over' }; }));
     hint();
   }
   function hint() {
@@ -203,7 +203,7 @@ function create(o) {
   function start() {
     S = fresh(); S.marks = []; arm = [null, null]; trail = []; booms = []; T(surf); if (odd()) return oddStart();
     if (solo()) { S.phase = 'dead'; S.t = .2; bar(); return; }
-    S.server = S.first = U.net ? 0 : R() < .5 ? 0 : 1; placeServe(); bar(); send({ k: 'state', st: state() });
+    S.server = S.first = U.net ? 0 : R() < .5 ? 0 : 1; if (SHORT) S.tb = true; placeServe(); bar(); send({ k: 'state', st: state() });
     U.say(S.server === 0 ? (U.who.length > 1 && two() ? who(0).name + ' serves' : 'Your serve') : who(1).name + ' serves', 1300);
   }
   function stop() { const b = S.ball; S = fresh(); booms = []; S.ball = b; S.server = R() < .5 ? 0 : 1; placeServe(); arm = [null, null]; }
@@ -215,7 +215,7 @@ function create(o) {
     if (solo()) { if (w === 0) return; if (!U.free) S.lives--; S.streak = 0; if (why) U.say(why, 1000); snd.tone(.04, 330, .16, { to: 280 }); bar(); return; }
     const mine = w === 0 && !two() || two(); flash = 1; cheer(mine ? .7 : .35); if (why) U.say(why, 1100);
     S.pts[w]++; const [a, b] = S.pts, l = 1 - w; let game = false;
-    if (S.tb) { if (S.pts[w] >= 7 && S.pts[w] - S.pts[l] >= 2) game = true; else if ((a + b) % 2 === 1) S.server = 1 - S.server; }
+    if (S.tb) { if (S.pts[w] >= (SHORT ? 5 : 7) && S.pts[w] - S.pts[l] >= 2) game = true; else if ((a + b) % 2 === 1) S.server = 1 - S.server; }
     else if (S.pts[w] >= 4 && S.pts[w] - S.pts[l] >= 2) game = true;
     if (game) {
       S.games[w]++; const g = S.games, tbWas = S.tb; S.pts = [0, 0]; S.faults = 0;

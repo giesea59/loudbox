@@ -62,6 +62,10 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
   alley roll). Paint the hoop shot in your team's colors, with your city's letters or a picture of your own on the medallion, and pick the colors of the other rooms too (the pool cloth, the lanes, the barn, the booths). On a phone, bowling, darts, hoops, alley roll, the tin ducks, ping pong, golf, field goals and Star Deck
   can be played with motion: tilt to aim, swing the phone to throw. In Starship, shoot the asteroids that come at you; Star Deck
   is a full game, with raiders that shoot back, power rocks and a giant rock every third sector.
+- **Game night (new in 2.1):** five short games and one scoreboard, for two of you or you against the computer. The later games are worth more.
+  On the PC and in the Android app.
+- **Wake up with music (new in 2.1):** at the time you set, a song and its scene fade in slowly. On the PC, Loudbox has to stay open (press
+  Good night for a dark clock that keeps the PC awake); the Android app rings with the phone locked. Under Sleep.
 - **Android app (new in 2.0, early):** copies the playlists you pick from your PC to your phone, so they play anywhere, with the
   lock screen, the scenes, the games and the tuning. Over your own network. Once the music is on the phone the PC isn't needed:
   the app keeps your playlist links up to date by itself (the ones your PC has, and any you paste in), and your set can be the
@@ -69,6 +73,9 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
   For 64-bit phones (most phones from 2017 on).
 - **Videos:** plays the videos in your Videos folder and any other folders you choose (Downloads,
   say), remembers where you stopped, and can convert formats the player can't play.
+- **Skip recap, intro and credits (new in 2.1):** a button in the corner of an episode, or by itself if you like. Loudbox finds them by comparing
+  the sound of a show’s episodes, on your PC. The first time takes about ten seconds an episode.
+- **What did they say? (new in 2.1):** press `W` in a video. It goes back ten seconds with the subtitles on, and they go away again by themselves.
 - **Watch lists:** in the Videos tab. Crossovers between Chicago Fire, Chicago Med, Chicago P.D. and Law & Order: SVU, played in
   the right order across shows, and every Marvel film and series in release or story order, ticked off as you watch.
 - **Mixes, Smart shuffle and Wrapped:** listening stats, made-for-you mixes, and a yearly recap.
@@ -113,6 +120,7 @@ Please only download music and videos you have the right to download.
 | `headphones.txt` | The corrections for 6,000 headphones, made from [AutoEq](https://github.com/jaakkopasanen/AutoEq)'s results. |
 | `build-library.ps1` | Reads your songs' tags, fetches cover art, measures loudness and writes `library.js`. |
 | `scan-library.js` | The same library scan in JavaScript, used on macOS and Linux. |
+| `skip-intro.js` | Finds the recap, the title sequence and the credits of an episode by comparing its sound with other episodes of the show. |
 | `volume-keys.ps1` | Watches the Windows volume for a quick double press of a volume button. |
 | `app-identity.ps1` | Gives the player its own taskbar button when it runs in an Edge window (the fallback). |
 | `share/Loudbox.cs` | `Loudbox.exe`: the player's own window, using WebView2 (built into Windows), and the scene behind the desktop icons. The installer compiles it with the C# compiler that comes with Windows. |
