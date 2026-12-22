@@ -1483,6 +1483,8 @@ html.smashed .head, html.smashed .now, html.smashed .shelf, html.smashed .bar, h
 html.smash .head { position: relative; z-index: 5; } html.smash .now { z-index: 6; } html.sm-drag, html.sm-drag * { cursor: grabbing !important; } html.smash :is(#lookBtn, #toyBtn) { position: relative; z-index: 70; }
 #gameLayer { position: fixed; inset: 0; z-index: -1; pointer-events: none; display: none; } #gameLayer.on { display: block; }
 html.gaming #gameLayer { z-index: 3; pointer-events: auto; } html.gaming .now { z-index: 4; } html.gaming :is(.head, .list) { opacity: 0; pointer-events: none; visibility: hidden; } html.gaming #case { z-index: 3; }
+#gxLayer { position: fixed; inset: 0; z-index: 3; display: none; background: #000; } html.gx #gxLayer { display: block; } html.gx #gameLayer { display: none; }
+#gxDlg { width: min(980px, calc(100vw - 48px)); } #gxList h3 { margin: 22px 0 10px; } .gxgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 14px; } .gxgrid button { display: flex; flex-direction: column; gap: 3px; text-align: left; border-radius: calc(12px * var(--rad, 1)); } .gxgrid i { aspect-ratio: 4 / 5; border-radius: 12px; background: var(--raise) center / cover; margin-bottom: 5px; outline: 1px solid var(--line); outline-offset: -1px; } .gxgrid button:hover i, .gxgrid button:focus-visible i { outline: 3px solid var(--accent); outline-offset: -3px; } .gxgrid small { color: var(--muted); line-height: 1.3; }
 #gamePlay { position: fixed; z-index: 5; right: calc(var(--ms, 0px) + 24px); bottom: calc(var(--chin, 0px) + var(--stat, 0px) + 20px); min-height: 46px; padding: 0 22px; border-radius: 23px; background: var(--accent); color: var(--on-accent); font-weight: 700; box-shadow: 0 6px 22px rgba(0, 0, 0, .5); }
 html:not(.playable) #gamePlay, html:not(.alive) #gamePlay, html.gaming #gamePlay, html.showcase #gamePlay, html.stage #gamePlay { display: none; } html.playable.party-on #gamePlay { right: auto; left: calc(var(--ms, 0px) + 24px); }
 html.gaming #partyCard:not(.need) { display: none; }
@@ -2879,6 +2881,7 @@ applyLook();
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.6l2 2.2h8.4A1.5 1.5 0 0 1 21 9.7v7.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-boom" viewBox="0 0 24 24"><path d="M12 2.8l1.9 4.6 4.3-2.5-1.3 4.8 4.9.5-4 2.9 3 3.9-4.9-.6.2 4.9-3.5-3.5-2.9 4-1.2-4.8-4.6 1.8 2-4.5-4.7-1.6 4.5-2-2.4-4.3 4.7 1.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pad" viewBox="0 0 24 24"><path d="M8 7h8a5 5 0 0 1 5 5.2c0 2.9-1 5.3-2.7 5.3-1.5 0-2.100-2-3.300-2H9c-1.200 0-1.800 2-3.300 2C4 17.500 3 15.100 3 12.200A5 5 0 0 1 8 7zM8 9.700v4M6 11.700h4M15.200 13h.01M17.300 10.800h.01" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-clip" viewBox="0 0 24 24"><rect x="3" y="6" width="12.5" height="12" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 10.6l5.3-3v8.8l-5.3-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9.2" cy="12" r="2.1"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.8 17.8h2.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -2900,7 +2903,7 @@ applyLook();
 </svg>
 
 <canvas id="aliveMD" aria-hidden="true"></canvas><canvas id="aliveGL" aria-hidden="true"></canvas><canvas id="alive" aria-hidden="true"></canvas><canvas id="spill" aria-hidden="true"></canvas><canvas id="toyCv" aria-hidden="true"></canvas><div id="artLayer" hidden aria-hidden="true"></div><div id="glass" aria-hidden="true"></div><div id="case" aria-hidden="true"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><i class="c5"></i><i class="c6"></i></div>
-<div id="gameLayer"></div><button id="gamePlay" type="button"></button><div id="partyLayer" aria-hidden="true"></div><div id="partyCard" hidden></div>
+<div id="gameLayer"></div><div id="gxLayer"></div><button id="gamePlay" type="button"></button><div id="partyLayer" aria-hidden="true"></div><div id="partyCard" hidden></div>
 <div id="showStrip" aria-hidden="true"><div class="sc-art"></div><div class="sc-text"><div class="sc-t"></div><div class="sc-a"></div><div class="sc-bar"><i></i></div></div></div>
 <header class="head">
   <div class="shelf">
@@ -2914,6 +2917,7 @@ applyLook();
     <button id="addBtn" class="pill" hidden><svg class="i"><use href="#i-plus"/></svg>Add music</button>
     <button id="lookBtn" class="iconbtn" title="Customize: colors, layout, text (C)" aria-label="Customize"><svg class="i"><use href="#i-palette"/></svg></button>
     <button id="toyBtn" class="iconbtn" aria-pressed="false" title="Play with this scene (X)" aria-label="Play with this scene" hidden><svg class="i"><use href="#i-boom"/></svg></button>
+    <button id="gxBtn" class="iconbtn" title="Games" aria-label="Games"><svg class="i"><use href="#i-pad"/></svg></button>
     <button id="clipBtn" class="iconbtn" aria-pressed="false" title="Clips: save what just happened (G)" aria-label="Clips" hidden><svg class="i"><use href="#i-clip"/></svg></button>
     <button id="phoneBtn" class="iconbtn" title="Phones: your music on yours, and parties with friends" aria-label="Phones and party" hidden><svg class="i"><use href="#i-phone"/></svg></button>
     <button id="keysBtn" class="iconbtn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">?</button>
@@ -3205,6 +3209,11 @@ applyLook();
   <div id="spkBusy" class="pbar spkbar" hidden><i></i></div>
   <p id="spkSay" class="lk-note" role="status"></p>
   <form method="dialog" class="dlgbtns"><span class="spacer"></span><button class="pill">Close</button><button type="button" id="spkGo" class="pill accent">Start</button><button type="button" id="spkKeep" class="pill accent" hidden>Use it</button></form>
+</dialog>
+<dialog id="gxDlg" aria-labelledby="gxTitle">
+  <h2 id="gxTitle">Games</h2>
+  <div id="gxList"></div>
+  <form method="dialog" class="dlgbtns"><span class="spacer"></span><button class="pill">Close</button></form>
 </dialog>
 <dialog id="clipDlg" aria-labelledby="clipTitle">
   <h2 id="clipTitle">Clips</h2>
@@ -13870,6 +13879,7 @@ function drawAlive(now) {
   if (gap > 2 && gap < 40) aliveFrame += (gap - aliveFrame) * .05;
   if (++aliveSkip < Math.max(1, Math.round(15 / aliveFrame))) { aliveRaf = requestAnimationFrame(drawAlive); return; }
   aliveSkip = 0;
+  if (gx.on) { aliveRaf = requestAnimationFrame(drawAlive); return; }   // a game from the Games window is in front: the set waits
   const playing = fxPlaying();
   if (playing) aliveIdle = now;
   // paused, it keeps drifting gently for a while (at half the frame rate), then rests until music plays
@@ -15863,6 +15873,7 @@ function ckActions() {
   if (clipCan()) { a(`Save the last ${store.clipSecs} seconds as a clip`, 'i-clip', clipSave, 'clip record video capture share discord replay g'); a('Clips…', 'i-clip', () => { $('clipDlg').showModal(); clipShow(); }, 'clip settings length video discord record'); }
   if (HELPER) a('Look for a new version of Loudbox', 'i-refresh', () => verLook('now').then(v => { if (v && v.latest) verOpen(); else toast((v && v.error) || 'Couldn’t look for a new version.'); }), 'update version upgrade new release whats new changelog');
   for (const k in GAMES) if (GAMES[k].hay) a(GAMES[k].play, 'i-boom', () => poolGo(k), GAMES[k].hay + ' game play friends');
+  a('Games', 'i-pad', gxShow, 'games play arcade all'); for (const [, list] of PLAY) for (const [k, n, hook] of list) if (!GAMES[k] && GX[k]) a(`Play ${n}`, 'i-pad', () => gxOpen(k), hook + ' game play');
   if (HELPER) { a('Play on your phone', 'i-phone', openPhone, 'phone mobile iphone android wifi pair qr code'); a(party.on ? 'End the party' : 'Start a party: friends vote from their phones', 'i-phone', () => { if (party.on) partySwitch(false); else { openPhone(); partySwitch(true); } }, 'party friends guests vote phones jukebox qr code join'); }
   a('Mono on or off', 'i-sliders', () => { ensureAudio(); store.mono = !store.mono; outStages.forEach(o => applyOut(o)); save(); toast(store.mono ? 'Mono: both ears hear everything.' : 'Stereo.'); }, 'mono stereo balance one ear');
   a('Pitch back to normal', 'i-sliders', () => { store.pitch = 0; applyPitch(); save(); toast('Pitch: normal.'); }, 'pitch key transpose semitone');
@@ -16894,6 +16905,7 @@ function casinoCursor(g, x, y, S) {
   const r = 15 * u; g.globalAlpha = .7; g.drawImage(casinoShadow(), x - r * 1.1 + 6, y - r * .5 + 10, r * 2.2, r * 1.1); g.globalAlpha = 1; chipDraw(g, x, y, r, S.hand || 0, .6, .4, 3.3 * u, 1);
 }
 function toyArm(on) {
+  if (gx.on) return;
   if (GAMES[look.pattern] && !GAMES[look.pattern].over) { if (on !== !!toy.armed || on) poolPlay(); return; }
   const T = toyNow(); on = !!on && !!T && !document.documentElement.classList.contains('stage'); if (on === toy.armed) return; toy.armed = on; document.documentElement.classList.toggle('toy-armed', on); $('toyBtn').setAttribute('aria-pressed', on);
   if (on) { if (toy.kind !== look.pattern) { toy.kind = look.pattern; toy.st = T.init(); } toast(`${T.name}: ${T.say} X to stop.`); toyPuff(); requestAnimationFrame(() => { if (toy.armed) toyWake(); }); } else if (toy.m.down) { toy.m.down = false; if (T && T.up) T.up(toy.st); }
@@ -17430,6 +17442,32 @@ function poolHear(m) {
 }
 function poolGone() { const g = party.guests.find(x => x.id === pool.seat); clearTimeout(pool.gone); pool.gone = setTimeout(() => { if (pool.seat && !party.guests.some(x => x.id === pool.seat && x.here)) { toast(`${g ? g.name : 'Your friend'} left the table.`); pool.seat = null; if (poolOn()) pool.g.stop(true); } }, 12000); }
 $('gamePlay').addEventListener('click', poolPlay);
+
+/* ================= every game =================
+   The Games window: all of them, whichever set is on. The game takes the whole window in a layer of its own (gx) while the set waits
+   behind it, and gives it back when you go back to the music. */
+const PLAY = [
+  ['Bar and arcade', [['pool', 'Pool', 'Eight-ball on a lit table'], ['hockey', 'Air hockey', 'First to seven'], ['foosball', 'Foosball', 'Four rods a side, first to five'], ['axe', 'Axe throwing', 'One full turn, blade first, call the kill shot'], ['pusher', 'Coin pusher', 'Drop coins on the beat, shove the pile over'], ['boxing', 'Boxing gym', 'Speed bag, heavy bag and the punch machine'], ['darts', 'Darts', 'Three darts a turn'], ['bowling', 'Bowling', 'Ten frames'], ['shuffle', 'Shuffleboard', 'Slide to the end, hang one over for 4'], ['arcade', 'Neon Arcade', 'Rhythm lanes and a runner, to your song'], ['claw', 'Claw machine', 'Steer, drop, and hope it holds'], ['pinball', 'Pinball', 'Three machines: Backbeat, Event Horizon, Corsair Cove']]],
+  ['Fair', [['hoops', 'Hoop shot', 'Beat the clock'], ['skee', 'Alley roll', 'Up the lane, into the rings'], ['whack', 'Whack a gopher', 'Leave the hard hats alone'], ['gallery', 'Tin ducks', 'A cork gun and a moving row'], ['plinko', 'Peg Drop', 'Nine slots, five chips, or race a friend'], ['striker', 'High striker', 'Ring the bell on the beat'], ['cornhole', 'Cornhole', 'Bags under the string lights, first to 21'], ['horseshoes', 'Horseshoes', 'Ringers at the fair, or a ring toss'], ['dunk', 'Dunk tank', 'Hit the target, give them a bath']]],
+  ['Race', [['hill', 'Bass Hills', 'Drive, flip and race over a road made from your song']]],
+  ['Sports', [['pingpong', 'Ping pong', 'Spin, smash and chop to eleven'], ['tennis', 'Tennis', 'A night set under the lights, three surfaces'], ['range', 'Driving range', 'Long drive, targets and the pin, under the lights'], ['golf', 'Putting', 'Nine holes in a night garden'], ['discgolf', 'Disc golf', 'Six holes in the woods, drive to basket'], ['kick', 'Field goal', 'Wind, distance, your colors'], ['archery', 'Archery', 'Three ends at dusk, wind on the flags'], ['curling', 'Curling', 'Throw, curl and sweep to the button'], ['penalty', 'Penalty shootout', 'Five kicks each, then sudden death'], ['shootout', 'Hockey shootout', 'Deke the goalie, ring the post, light the lamp'], ['derby', 'Home run derby', 'Pitches on the beat, seven outs a round']]],
+  ['Space', [['stardeck', 'Star Deck', 'Rocks, raiders and power-ups']]],
+];
+const GX = { pool: [['pool'], o => Pool.create(o)], hockey: [['hockey'], o => Hockey.create(o)], bowling: [['bowling'], o => Bowling.create(o)], darts: [['darts'], o => Darts.create(o)], hoops: [['hoops'], o => Hoops.create(o)], arcade: [['arcade'], o => Arcade.create(o)], kick: [['kick'], o => Kick.create(o)], golf: [['golf'], o => Golf.create(o)], pingpong: [['pingpong'], o => Pingpong.create(o)], whack: [['whack'], o => Whack.create(o)], skee: [['skee'], o => Skee.create(o)], gallery: [['gallery'], o => Gallery.create(o)], boxing: [['boxing'], o => Boxing.create(o)], discgolf: [['discgolf'], o => Discgolf.create(o)], range: [['range'], o => Range.create(o)], dunk: [['dunk'], o => Dunk.create(o)], pusher: [['pusher'], o => Pusher.create(o)], axe: [['axe'], o => Axe.create(o)], tennis: [['tennis'], o => Tennis.create(o)], shootout: [['shootout'], o => Shootout.create(o)], horseshoes: [['horseshoes'], o => Horseshoes.create(o)], foosball: [['foosball'], o => Foosball.create(o)], pinball: [['pinball'], o => Pinball.create(o)], derby: [['derby'], o => Derby.create(o)], claw: [['claw'], o => Claw.create(o)], shuffle: [['shuffle'], o => Shuffle.create(o)], penalty: [['penalty'], o => Penalty.create(o)], cornhole: [['cornhole'], o => Cornhole.create(o)], curling: [['curling'], o => Curling.create(o)], archery: [['archery'], o => Archery.create(o)], striker: [['striker'], o => Striker.create(o)], plinko: [['plinko'], o => Plinko.create(o)], hill: [['hill-kit','hill-road','hill-cars','hill-art','hill-garage','hill'], o => Hill.create(o)], stardeck: [['asteroids'], o => Asteroids.create(o)] };
+const gx = { g: null, k: '', raf: 0, on: false, busy: false, last: 0 };
+function gxShow() { const L = $('gxList'); if (!L.children.length) for (const [name, list] of PLAY) { const d = document.createElement('div'), t = document.createElement('h3'); t.textContent = name; d.className = 'gxgrid'; for (const [k, n, hook] of list) if (GX[k]) { const b = document.createElement('button'); b.type = 'button'; b.dataset.gx = k; b.innerHTML = `<i style="background-image:url(games/thumbs/${k}.webp)"></i><b>${esc(n)}</b><small>${esc(hook)}</small>`; d.append(b); } L.append(t, d); } $('gxDlg').showModal(); }
+$('gxBtn').addEventListener('click', gxShow);
+$('gxList').addEventListener('click', e => { const b = e.target.closest('[data-gx]'); if (b) { $('gxDlg').close(); gxOpen(b.dataset.gx); } });
+async function gxOpen(k) {
+  if (gx.busy || !GX[k]) return; if (gx.on) gx.g.stop(); if (poolOn()) pool.g.stop(); if (onStage()) setStage(false); if (toy.armed) toyArm(false); setShowcase(false); gx.busy = true;
+  const [files, make] = GX[k];
+  try { for (const f of ['parlor', ...files]) if (!pool[f + 'In']) { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `games/${f}.js`; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); pool[f + 'In'] = true; } } catch (e) { gx.busy = false; return toast('The game couldn\u2019t be loaded. Run the Loudbox installer again.'); }
+  gx.busy = false; if (gx.g && gx.k !== k) { gx.g.destroy(); gx.g = null; } gx.k = k; if (!gx.g) gx.g = make({ root: $('gxLayer'), base: 'games/', scenes: 'scenes/', sharp: 2, audio: () => { ensureAudio(); return actx; }, onMode: m => { if (m === 'auto') gxClose(); } });
+  if (!gx.g) return toast('This computer\u2019s graphics can\u2019t draw the game.'); gx.on = true; pool.play = true; document.documentElement.classList.add('gaming', 'gx'); gx.last = performance.now(); gxFit(); gx.g.menu(); cancelAnimationFrame(gx.raf); gx.raf = requestAnimationFrame(gxFrame);
+}
+function gxFit() { const b = document.querySelector('.now').getBoundingClientRect(), low = b.top > innerHeight * .5, s = $('gxLayer').style, k = [0, !low && b.left > innerWidth * .4 ? innerWidth - b.left : 0, low ? innerHeight - b.top : 0, !low && b.right < innerWidth * .6 ? b.right : 0].map(v => Math.max(0, Math.round(v)) + 'px').join(' '); if (gx.fit !== k) { gx.fit = k; s.inset = k; } gx.g.insets({ t: 0, r: 0, b: 0, l: 0 }); }   // the layer is as big as what the player's own panel leaves free
+function gxFrame(now) { if (!gx.on) return; gx.raf = requestAnimationFrame(gxFrame); const dt = Math.max(0, Math.min(50, now - gx.last)); gx.last = now; if (!pal || now - palAt > 400) { palAt = now; readPalette(); } gxFit(); gx.g.frame(dt / 1000, beatState(now, dt, fxPlaying()), pal && pal.acc ? pal.acc.map(v => v / 255) : null); }
+function gxClose() { if (!gx.on) return; gx.on = false; pool.play = false; cancelAnimationFrame(gx.raf); document.documentElement.classList.remove('gaming', 'gx'); aliveIdle = performance.now(); kickAlive(); }
 
 /* ================= the party =================
    Friends vote from their phones. The songs they picked wait in party.songs, most votes first, and play after your own "Play next"

@@ -183,7 +183,7 @@ function create(o) {
   function draw(m, dt) {
     if (!U.layout()) return; look(dt); const k = m.kick || 0, i = tgi(), close = cf > 1.6, g = .35 + .4 * k + .2 * (m.bass || 0) + .6 * flash;
     G.begin(); G.plate(base, RM.A, RM.B, { maskTex: mask, team: U.looks(), glowTex: glow, glow: g, lamp: .02 * k, nearTex: nears[i], near: close && nears[i].ok && NEARX[i][2] < 1 ? 1 : 0, X: NEARX[i] });
-    const tgt = TG[i]; G.lights = [[tgt.x - 2, tgt.y - 7, 4.2, 1, [70, 60, 46]], [0, .4, 1, -1, [.22, .25, .38]], [-4, tgt.y - 3, 3.3, 1, [6 + 6 * k, 3.6 + 3.6 * k, 1.6 + 1.6 * k]], [4, tgt.y - 3, 3.3, 1, [6 + 6 * k, 3.6 + 3.6 * k, 1.6 + 1.6 * k]], [0, -.5, 2.6, 1, [1.6, 1.2, .8]]]; G.sky = [.14, .16, .28]; G.gnd = [.03, .05, .02];
+    const tgt = TG[i]; G.lights = [[tgt.x - 2, tgt.y - 7, 4.2, 1, [70, 60, 46]], [-.85, -.45, .26, -1, [1.3, .85, .5]], [0, .4, 1, -1, [.26, .29, .40]], [-4, tgt.y - 3, 3.3, 1, [6 + 6 * k, 3.6 + 3.6 * k, 1.6 + 1.6 * k]], [4, tgt.y - 3, 3.3, 1, [6 + 6 * k, 3.6 + 3.6 * k, 1.6 + 1.6 * k]], [0, -.5, 2.6, 1, [1.6, 1.2, .8]]]; G.sky = [.18, .20, .30]; G.gnd = [.05, .08, .03];
     G.solid();
     for (let j = 0; j < 3; j++) flag(j);
     { const bx = railX(S.rt); G.draw(boardM, pose([bx, TG[3].y, ZC], [0, 0, 0, 1]), { shine: .4 }); }

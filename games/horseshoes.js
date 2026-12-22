@@ -142,14 +142,17 @@ function create(o) {
     for (let i = 0; i <= 8; i++) { const k = i / 8; L.push([mix(P1[0], P0[0], k), mix(-P1[1], -P0[1], k)]); }
     for (let i = 1; i <= 28; i++) { const t = -PHI + 2 * PHI * i / 28; L.push([-RA * Math.cos(t), RA * Math.sin(t)]); }
     for (let i = 1; i <= 8; i++) { const k = i / 8; L.push([mix(P0[0], P1[0], k), mix(P0[1], P1[1], k)]); }
+    for (let r = 0; r < 3; r++) for (let i = 1, p = L[0]; i < L.length - 1; i++) { const q = L[i]; L[i] = [(p[0] + 2 * q[0] + L[i + 1][0]) / 4, (p[1] + 2 * q[1] + L[i + 1][1]) / 4]; p = q; }
     const tan = i => { const p = L[Math.max(0, i - 1)], q = L[Math.min(L.length - 1, i + 1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; };
-    const face = (f, nor) => { for (let i = 0; i < L.length; i++) { const t = tan(i), m = [-t[1], t[0]], [u, v] = f(L[i], m), N = nor(m); const b = a.length / 3; a.push(...u, ...v); n.push(...N, ...N); const w = .92 + .08 * hash(i, 3); cc.push(c[0] * w, c[1] * w, c[2] * w, c[3], c[0] * w, c[1] * w, c[2] * w, c[3]); if (i) ix.push(b - 2, b, b - 1, b - 1, b, b + 1); } };
-    face((p, m) => [[p[0] + m[0] * hw, p[1] + m[1] * hw, hh], [p[0] - m[0] * hw, p[1] - m[1] * hw, hh]], () => [0, 0, 1]);
+    const face = (f, nor, dim = 1) => { for (let i = 0; i < L.length; i++) { const t = tan(i), m = [-t[1], t[0]], [u, v] = f(L[i], m), N = nor(m); const b = a.length / 3; a.push(...u, ...v); n.push(...N, ...N); const w = (.86 + .14 * hash(i, 3)) * dim; cc.push(c[0] * w, c[1] * w, c[2] * w, c[3], c[0] * w, c[1] * w, c[2] * w, c[3]); if (i) ix.push(b - 2, b, b - 1, b - 1, b, b + 1); } };
+    // the top: both edges beveled, and the groove the nails sit in
+    const B = hw * .42, bz = hh - .0034, at = (p, m, o, z) => [p[0] + m[0] * o, p[1] + m[1] * o, z], band = (o0, z0, o1, z1, s, dim) => face((p, m) => [at(p, m, o0, z0), at(p, m, o1, z1)], m => { const l = Math.hypot(s, 1); return [m[0] * s / l, m[1] * s / l, 1 / l]; }, dim);
+    band(hw, bz, hw - B, hh, 1.15); band(hw - B, hh, hw * .22, hh, 0); band(hw * .22, hh, 0, hh - .0022, -1.6, .42); band(0, hh - .0022, -hw * .22, hh, 1.6, .42); band(-hw * .22, hh, -hw + B, hh, 0); band(-hw + B, hh, -hw, bz, -1.15);
     face((p, m) => [[p[0] - m[0] * hw, p[1] - m[1] * hw, -hh], [p[0] + m[0] * hw, p[1] + m[1] * hw, -hh]], () => [0, 0, -1]);
-    face((p, m) => [[p[0] + m[0] * hw, p[1] + m[1] * hw, -hh], [p[0] + m[0] * hw, p[1] + m[1] * hw, hh]], m => [m[0], m[1], 0]);
-    face((p, m) => [[p[0] - m[0] * hw, p[1] - m[1] * hw, hh], [p[0] - m[0] * hw, p[1] - m[1] * hw, -hh]], m => [-m[0], -m[1], 0]);
-    const d = c.map((v, i) => i < 3 ? v * .7 : v), calk = (x, y) => crate(.007, .009, .004, d, [x, y, -hh - .003]);
-    return join({ a, n, c: cc, i: ix }, calk(-RA, 0), calk(P1[0] - .006, P1[1]), calk(P1[0] - .006, -P1[1]), crate(.0016, hw, hh, c, [P1[0], P1[1], 0]), crate(.0016, hw, hh, c, [P1[0], -P1[1], 0]));
+    face((p, m) => [[p[0] + m[0] * hw, p[1] + m[1] * hw, -hh], [p[0] + m[0] * hw, p[1] + m[1] * hw, bz]], m => [m[0], m[1], 0]);
+    face((p, m) => [[p[0] - m[0] * hw, p[1] - m[1] * hw, bz], [p[0] - m[0] * hw, p[1] - m[1] * hw, -hh]], m => [-m[0], -m[1], 0]);
+    const d = c.map((v, i) => i < 3 ? v * .7 : v), hole = c.map((v, i) => i < 3 ? v * .12 : .9), nails = [9, 12, 15, 18, 26, 29, 32, 35].map(i => crate(.0021, .0021, .0004, hole, [L[i][0], L[i][1], hh - .0006])), calk = (x, y) => crate(.007, .009, .004, d, [x, y, -hh - .003]);
+    return join({ a, n, c: cc, i: ix }, ...nails, calk(-RA, 0), calk(P1[0] - .006, P1[1]), calk(P1[0] - .006, -P1[1]), crate(.0016, hw, hh, c, [P1[0], P1[1], 0]), crate(.0016, hw, hh, c, [P1[0], -P1[1], 0]));
   }
   /* a toss ring: a hoop of plastic, round in section */
   function ringMesh(c, rr) { const P = []; for (let i = 0; i <= 16; i++) { const t = i / 16 * Math.PI * 2; P.push([rr + TR * Math.cos(t), TR * Math.sin(t), c]); } return lathe(P, 40); }
@@ -287,7 +290,7 @@ function create(o) {
     if (!U.layout()) return; const sh = shoes(); if (sh !== (RM === RP)) { RM = sh ? RP : RB; CAM = sh ? PCAM : BCAM; cy = null; } meshes(); look(m, dt);
     const k = m.kick || 0, g = .32 + .5 * k + .22 * (m.bass || 0) + flash * .9; G.begin();
     if (sh) { G.plate(base, RM.A, RM.B, { glowTex: glow, glow: g, lamp: .03 * k, nearTex: near, near: 1, X: NEAR });
-      G.lights = [[0, 2.4, 2.7, .5, [1.6 * (1 + .25 * k), 1.05 * (1 + .2 * k), .55]], [-2.4, -1, 2.7, .5, [1.0, .66, .32]], [0, -6.5, 3.2, 1, [1.1, 1.0, .9]], [.3, .9, .25, -1, [.45, .25, .12]], [-.4, -.3, .8, -1, [.07, .09, .15]]]; G.sky = [.04, .04, .07]; G.gnd = [.05, .04, .03]; }
+      G.lights = [[0, 2.4, 2.7, .5, [1.6 * (1 + .25 * k), 1.05 * (1 + .2 * k), .55]], [-2.4, -1, 2.7, .5, [1.0, .66, .32]], [0, -6.5, 3.2, 1, [1.1, 1.0, .9]], [-.88, -.35, .33, -1, [2.1, 1.4, .82]], [-.4, -.3, .8, -1, [.16, .20, .30]]]; G.sky = [.17, .19, .27]; G.gnd = [.07, .09, .03]; }
     else { G.plate(bbase, RM.A, RM.B, { glowTex: bglow, glow: .18 + .3 * k + .12 * (m.bass || 0) + flash * .3, lamp: .02 * k });
       G.lights = [[0, .1, 2.2, .5, [1.9 * (1 + .2 * k), 1.5 * (1 + .15 * k), 1.0]], [0, -1.4, 2.4, .5, [1.3, 1.0, .7]], [-1.5, -2, 2, .3, [.35, .4, .55]], [.9, -.3, 1.5, .4, [1.0, .66, .34]], [-.9, -.3, 1.5, .4, [1.0, .66, .34]]]; G.sky = [.05, .04, .04]; G.gnd = [.06, .03, .02]; }
     for (const b of S.items) {   // shadows on the clay, the lane, the shelves

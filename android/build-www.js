@@ -62,7 +62,7 @@ fs.writeFileSync(OUT + 'tune.js', `'use strict';\n/* Headphone and speaker tunin
 
 // ---------- files
 for (const f of fs.readdirSync(W)) if (f !== 'scene.js' && f !== 'mock.js') fs.copyFileSync(W + f, OUT + f); fs.writeFileSync(OUT + 'mock.js', process.argv.includes('mock') ? fs.readFileSync(W + 'mock.js') : '');
-for (const f of fs.readdirSync(P + 'scenes')) if (!/^(pinball-table|arcade-pier)/.test(f) || process.argv.includes('all')) fs.copyFileSync(P + 'scenes/' + f, OUT + 'scenes/' + f); for (const f of fs.readdirSync(P + 'games')) fs.copyFileSync(P + 'games/' + f, OUT + 'games/' + f); for (const f of ['headphones.txt', 'icon.png']) fs.copyFileSync(P + f, OUT + f);
+for (const f of fs.readdirSync(P + 'scenes')) if (!/^(pinball-table|arcade-pier)/.test(f) || process.argv.includes('all')) fs.copyFileSync(P + 'scenes/' + f, OUT + 'scenes/' + f); for (const f of fs.readdirSync(P + 'games')) if (f !== 'thumbs') fs.copyFileSync(P + 'games/' + f, OUT + 'games/' + f); for (const f of ['headphones.txt', 'icon.png']) fs.copyFileSync(P + f, OUT + f);
 for (const f of fs.readdirSync(path.join(__dirname, 'plates'))) if (/webp$/.test(f)) fs.copyFileSync(path.join(__dirname, 'plates', f), OUT + 'plates/' + f);
 for (const n of ['embers-bed', 'embers-wide']) fs.copyFileSync(path.join(__dirname, 'phone-scenes', n + '.jpg'), OUT + 'scenes/' + n + '.jpg');
 for (const n of haveTall) fs.copyFileSync(path.join(__dirname, 'tall', n + '.jpg'), OUT + 'scenes/tall/' + n + '.jpg');

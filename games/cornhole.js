@@ -188,7 +188,7 @@ function create(o) {
   }
   function draw(m, dt) {
     if (!U.layout()) return; look(m, dt); const k = m.kick || 0, g = .32 + .5 * k + .22 * (m.bass || 0) + flash * .9; G.begin(); G.plate(base, RM.A, RM.B, { maskTex: mask, team: U.looks(), glowTex: glow, glow: g, lamp: .03 * k, nearTex: near, near: 1, X: NEAR });
-    G.lights = [[0, .6, 2.45, .5, [1.7 * (1 + .25 * k), 1.15 * (1 + .2 * k), .6]], [0, 3.9, 2.35, .5, [1.4, .9, .45]], [0, -6.5, 3.2, 1, [1.5, 1.3, 1.1]], [-.45, .55, .7, -1, [.08, .10, .16]], [-3.6, -.6, .4, .3, [1.0, .38, .1]]]; G.sky = [.03, .035, .06]; G.gnd = [.025, .035, .018];
+    G.lights = [[0, .6, 2.45, .5, [1.7 * (1 + .25 * k), 1.15 * (1 + .2 * k), .6]], [0, 3.9, 2.35, .5, [1.4, .9, .45]], [0, -6.5, 3.2, 1, [1.5, 1.3, 1.1]], [-.75, -.59, .29, -1, [1.7, 1.1, .62]], [-.45, .55, .7, -1, [.14, .17, .25]], [-3.6, -.6, .4, .3, [1.0, .38, .1]]]; G.sky = [.13, .15, .21]; G.gnd = [.06, .08, .03];
     for (const b of S.bags) {   // shadows: on the board under a bag in the air or on it, on the grass otherwise
       if (b.ph === 'fly') { const c = toB(b.p); if (Math.abs(c[0]) < BW && Math.abs(c[1]) < BL && c[2] > 0) { const q = G.at(...onB(c[0], c[1], 0)), r = BAG * RM.s * 1.2 / q[3], a = clamp(.55 - c[2] * .25, .1, .55); G.spot(q[0], q[1], r, r * .55, [0, 0, 0], a, 'shade', 0); } else if (b.p[2] < 4) { const a = clamp(.5 - b.p[2] * .15, .08, .5); G.flat(b.p[0], b.p[1], .004, BAG * 1.4, BAG * 1.4, [0, 0, 0], a); } }
       else if (b.ph === 'board') { const q = G.at(...onB(b.u, b.s - .01, 0)), r = BAG * RM.s * 1.25 / q[3]; G.spot(q[0], q[1], r, r * .62, [0, 0, 0], .5, 'shade', 0); }
