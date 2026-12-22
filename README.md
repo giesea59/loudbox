@@ -69,6 +69,8 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
   For 64-bit phones (most phones from 2017 on).
 - **Videos:** plays the videos in your Videos folder and any other folders you choose (Downloads,
   say), remembers where you stopped, and can convert formats the player can't play.
+- **Watch lists:** in the Videos tab. Crossovers between Chicago Fire, Chicago Med, Chicago P.D. and Law & Order: SVU, played in
+  the right order across shows, and every Marvel film and series in release or story order, ticked off as you watch.
 - **Mixes, Smart shuffle and Wrapped:** listening stats, made-for-you mixes, and a yearly recap.
 - **Controls:** media keys and headphone buttons, double-press a volume button to skip songs,
   a sleep timer, a mini player, full screen, and keyboard shortcuts (press `?` in the player).
@@ -106,7 +108,7 @@ Please only download music and videos you have the right to download.
 | `index.html` | The whole player: one page of HTML, CSS and JavaScript. |
 | `server.js` | A small helper run by [deno](https://deno.com). It serves the player and your Music and Videos folders to this PC only (`127.0.0.1:43117`), and runs downloads, conversions and library updates. It closes itself a minute after the player closes. |
 | `phone/` | The phone version and the party. While one of them is on, `phone-server.js` runs as its own program on port 43118 and is the only part that listens on your network: it can read the Music folder and nothing else, and only answers phones you paired and friends who have the party's code. The connection isn't encrypted (plain `http`), so use it on Wi-Fi you trust. |
-| `games/` | The games: pool (`pool.js`), and air hockey, bowling, darts, hoops, alley roll, whack a gopher, tin ducks, ping pong, golf, field goals (`parlor.js` and a file each), and the asteroids (`asteroids.js`). The same files on the PC, the party page and the app. |
+| `games/` | The 34 games, a file each, with what they share: menus, how-to cards and controls (`parlor.js`), the athletes (`people.js`, `people.bin`, `ice.bin`) and the made-up league (`teams.js`, `teams.webp`). The same files on the PC, the party page and the app. |
 | `android/` | The Android app: the player (`src/`), its pages (`www/`) and `build.js`, which builds it with Google's command line tools. It takes the scenes and the sound sums from `index.html`, and has taller versions of the paintings for upright screens (`tall/`, made with `dev/tall.js`). `dev/links-lib.js` takes Python and yt-dlp for the playlist links out of youtubedl-android's library into `lib/` (not in the repo). |
 | `headphones.txt` | The corrections for 6,000 headphones, made from [AutoEq](https://github.com/jaakkopasanen/AutoEq)'s results. |
 | `build-library.ps1` | Reads your songs' tags, fetches cover art, measures loudness and writes `library.js`. |

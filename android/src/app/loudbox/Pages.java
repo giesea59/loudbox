@@ -20,7 +20,7 @@ import java.util.Map;
 class Pages extends WebViewClient {
   static final String HOME = "https://appassets.androidplatform.net/";   // an address Google keeps free for exactly this
   private static final Map<String, String> TYPES = new HashMap<>();
-  static { for (String[] x : new String[][] { { "html", "text/html" }, { "js", "text/javascript" }, { "css", "text/css" }, { "jpg", "image/jpeg" }, { "png", "image/png" }, { "webp", "image/webp" }, { "txt", "text/plain" }, { "json", "application/json" } }) TYPES.put(x[0], x[1]); }
+  static { for (String[] x : new String[][] { { "html", "text/html" }, { "js", "text/javascript" }, { "css", "text/css" }, { "jpg", "image/jpeg" }, { "png", "image/png" }, { "webp", "image/webp" }, { "txt", "text/plain" }, { "json", "application/json" }, { "bin", "application/octet-stream" } }) TYPES.put(x[0], x[1]); }
   private final Context app; private final Library lib;
   Pages(Context c, Library l) { app = c.getApplicationContext(); lib = l; }
   static File mine(Context c) { return new File(c.getFilesDir(), "mine.jpg"); }

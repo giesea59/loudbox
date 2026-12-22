@@ -205,6 +205,15 @@ body.playing .eq i { animation: eq .9s ease-in-out infinite alternate; }
 .vprog i { display: block; height: 100%; background: var(--accent); }
 .vbadge { position: absolute; left: 6px; top: 6px; background: var(--text); color: var(--night); font-size: 12px; font-weight: 600; padding: 2px 7px; border-radius: calc(4px * var(--r)); }
 .vbadge.done { background: rgba(10, 8, 24, .84); color: var(--text); font-weight: 400; }
+.vpart { position: absolute; left: 6px; bottom: 8px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: calc(4px * var(--r)); }
+.vahead { position: absolute; right: 24px; bottom: 116px; z-index: 4; width: min(450px, calc(100vw - 48px)); padding: 16px 18px; background: var(--deep); border: 1px solid var(--line); border-radius: calc(14px * var(--r)); display: flex; flex-direction: column; gap: 3px; box-shadow: 0 20px 50px -20px #000; }
+.vahead[hidden] { display: none; } .vahead small, .vahead span { color: var(--muted); font-size: 13.5px; } .vahead b { font-size: 19px; line-height: 1.25; } .vahead .dlgbtns { margin-top: 12px; flex-wrap: wrap; }
+#wlDlg { width: min(720px, calc(100vw - 48px)); max-height: calc(100vh - 40px); overflow: hidden; } #wlDlg[open] { display: flex; flex-direction: column; } #wlDlg > * { flex: none; } #wlHint { margin: 12px 0; } .wlpick { display: flex; flex-wrap: wrap; gap: 8px; } .wlbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; } #wlPick + .wlbar { margin-top: 12px; } #wlSum { margin: 0; } #wlOrder[hidden] { display: none; } dialog .wlpick .chip:not([aria-pressed="true"]) { background: var(--night); }
+#wlList { margin: 8px -6px 14px 0; flex: 0 1 620px; min-height: 0; overflow-y: auto; padding-right: 6px; } .wlev { padding: 4px 10px 10px; border-radius: calc(12px * var(--r)); } .wlev.here { background: var(--night); }
+.wlev h3 { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 4px; color: var(--text); } .wlev h3 small { color: var(--muted); font-weight: 400; font-size: 13px; } .wlev.done .wt { opacity: .6; }
+.wlp { display: flex; align-items: center; gap: 12px; min-height: 50px; } .wlp label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; cursor: pointer; } .wlp input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); }
+.wlp .wn { flex: none; width: 1ch; color: var(--muted); font-variant-numeric: tabular-nums; } .wlp .wt { min-width: 0; display: flex; flex-direction: column; } .wlp .wt b { font-weight: 600; } .wlp .wt i { font-style: normal; font-weight: 400; color: var(--muted); margin-left: 4px; font-variant-numeric: tabular-nums; } .wlp .wt small { color: var(--muted); font-size: 13px; }
+.wlp .pill { flex: none; padding: 6px 12px; } .wlp .wno { flex: none; color: var(--muted); font-size: 13px; }
 .vcard .cn { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
 
 .vplayer { position: fixed; inset: 0; z-index: 25; background: #0B0916; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
@@ -2707,9 +2716,9 @@ const GAMES = {
   darts: { file: 'darts', set: 'darts', play: 'Play darts', parlor: true, party: true, make: o => Darts.create(o), hay: 'darts 301 bullseye pub' },
   pingpong: { file: 'pingpong', set: 'pingpong', play: 'Play ping pong', parlor: true, make: o => Pingpong.create(o), hay: 'ping pong table tennis paddle club night owls' },
   golf: { file: 'golf', set: 'golf', play: 'Putt a round', parlor: true, make: o => Golf.create(o), hay: 'golf putting green mini golf putt nine holes lantern' },
-  kick: { file: 'kick', set: 'kick', play: 'Kick a field goal', parlor: true, make: o => Kick.create(o), hay: 'football field goal kick kicker uprights stadium sports' },
+  kick: { file: 'kick', set: 'kick', play: 'Kick a field goal', parlor: true, teams: true, make: o => Kick.create(o), hay: 'football field goal kick kicker uprights stadium sports' },
   grid: { file: 'arcade', set: 'arcade', play: 'Play the arcade', parlor: true, over: true, make: o => Arcade.create(o), hay: 'neon arcade rhythm lanes dash runner pixel' },
-  hoops: { file: 'hoops', set: 'hoops', play: 'Shoot hoops', parlor: true, party: true, make: o => Hoops.create(o), hay: 'basketball hoops hoop shot arcade fair' },
+  hoops: { file: 'hoops', set: 'hoops', play: 'Shoot hoops', parlor: true, teams: true, party: true, make: o => Hoops.create(o), hay: 'basketball hoops hoop shot arcade fair' },
   whack: { file: 'whack', set: 'whack', play: 'Whack gophers', parlor: true, make: o => Whack.create(o), hay: 'whack a mole gopher mallet arcade fair' },
   skee: { file: 'skee', set: 'skee', play: 'Roll some balls', parlor: true, party: true, make: o => Skee.create(o), hay: 'skee ball alley roll rings boardwalk arcade' },
   gallery: { file: 'gallery', set: 'gallery', play: 'Shoot tin ducks', parlor: true, make: o => Gallery.create(o), hay: 'shooting gallery tin ducks cork gun fair midway' },
@@ -2912,6 +2921,7 @@ applyLook();
     <span class="spacer"></span>
     <button id="newVer" class="pill accent" type="button" hidden></button>
     <button id="updateBtn" class="pill" hidden title="Download new songs from your synced playlists and rescan your Music folder"><svg class="i"><use href="#i-refresh"/></svg>Update library</button>
+    <button id="wlBtn" class="pill" hidden title="Crossover episodes and everything Marvel, in order, with what you’ve watched"><svg class="i"><use href="#i-list"/></svg>Watch lists</button>
     <button id="vfBtn" class="pill" hidden title="Choose which folders the Videos tab shows"><svg class="i"><use href="#i-folder"/></svg>Folders</button>
     <button id="openBtn" class="pill" title="Open files, folders, web addresses, internet radio, podcasts and playlist files"><svg class="i"><use href="#i-folder"/></svg>Open</button>
     <button id="addBtn" class="pill" hidden><svg class="i"><use href="#i-plus"/></svg>Add music</button>
@@ -3012,7 +3022,7 @@ applyLook();
 <div id="vplayer" class="vplayer" role="dialog" aria-modal="true" aria-labelledby="vTitle" hidden>
   <div class="vbar">
     <button id="vClose" class="vbtn" title="Back to your videos (Esc)" aria-label="Close video"><svg class="i"><use href="#i-back"/></svg></button>
-    <div class="vmeta"><b id="vTitle"></b><span id="vSub"></span><button id="vLiveConv" class="vlive" type="button" hidden>Save a full-quality copy instead</button></div>
+    <div class="vmeta"><b id="vTitle"></b><span id="vSub"></span><button id="vLiveConv" class="vlive" type="button" hidden>Save a full-quality copy instead</button><button id="vPartBtn" class="vlive" type="button" hidden></button></div>
     <span id="vChip" class="vchip" hidden></span>
     <button id="vSoundBtn" class="vbtn" title="Sound and picture: volume boost, clearer voices, sharpening (S)" aria-label="Sound and picture settings" aria-expanded="false" aria-controls="vSound"><svg class="i"><use href="#i-sliders"/></svg></button>
     <button id="vPrev" class="vbtn" title="Previous video (P)" aria-label="Previous video"><svg class="i"><use href="#i-prev"/></svg></button>
@@ -3038,6 +3048,7 @@ applyLook();
     </div>
   </div>
   <div id="vMenu" class="vmenu" role="menu" hidden></div>
+  <div id="vAhead" class="vahead" role="group" aria-label="Up next" hidden></div>
   <div id="vOsd" class="vosd" role="status" aria-live="polite"></div>
   <div id="vSound" class="vsound" role="group" aria-labelledby="vSoundTitle" hidden>
     <h3 id="vSoundTitle">Sound</h3>
@@ -3057,6 +3068,16 @@ applyLook();
     <div id="vSubStyle" class="vview"></div>
   </div>
 </div>
+
+<dialog id="wlDlg" aria-labelledby="wlTitle">
+  <h2 id="wlTitle">Watch lists</h2>
+  <div class="wlbar"><div id="wlTabs" class="wlpick" role="tablist" aria-label="Lists"></div><div id="wlOrder" class="seg" role="radiogroup" aria-label="Order" hidden><button type="button" role="radio" data-word="release">Release order</button><button type="button" role="radio" data-word="story">Story order</button></div></div>
+  <p id="wlHint" class="hint"></p>
+  <div id="wlPick" class="wlpick"></div>
+  <div class="wlbar"><p id="wlSum" class="lk-note" aria-live="polite"></p><div id="wlOpt" class="wlpick"></div></div>
+  <div id="wlList"></div>
+  <div class="dlgbtns"><span class="spacer"></span><button id="wlDone" class="pill accent" type="button">Done</button></div>
+</dialog>
 
 <dialog id="vfDlg" aria-labelledby="vfTitle">
   <h2 id="vfTitle">Video folders</h2>
@@ -4875,7 +4896,7 @@ let shown = [];   // song indexes in the order they're listed (what "play" conti
 const SORTS = {
   songs: [['order', 'Playlist order'], ['title', 'Title'], ['artist', 'Artist'], ['plays', 'Most played'], ['added', 'Recently added']],
   grid: [['count', 'Most songs'], ['name', 'A to Z'], ['plays', 'Most played']],
-  videos: [['folder', 'By folder'], ['added', 'Newest first'], ['title', 'Title']],
+  videos: [['folder', 'By folder'], ['show', 'By show'], ['added', 'Newest first'], ['title', 'Title']],
 };
 
 function artHTML(t, cls) {
@@ -4898,7 +4919,7 @@ function renderHeader() {
   const vids = ui.view === 'videos';
   document.querySelector('.views [data-view="videos"]').hidden = !HELPER;
   $('addBtn').hidden = !HELPER;
-  $('vfBtn').hidden = !HELPER || !vids;
+  $('vfBtn').hidden = $('wlBtn').hidden = !HELPER || !vids;
   $('updateBtn').hidden = !HELPER || vids;
   $('addBtn').lastChild.textContent = vids ? 'Add videos' : 'Add music';
   const tabs = $('tabs');
@@ -5424,7 +5445,8 @@ const dayText = (d, withTime) => d.toLocaleString(undefined, Object.assign({ mon
 const REC_NAME = /^(\d{4})-(\d\d)-(\d\d)[ _](\d\d)[-.](\d\d)[-.](\d\d)$/;
 // Screen recorders name files by date and time ("2026-10-09 13-23-58"); show that as a date.
 function videoTitle(v) {
-  const m = REC_NAME.exec(v.title);
+  const m = REC_NAME.exec(v.title), p = !m && !/\s/.test(v.title) && epOf(v);
+  if (p) return `${p.name} ${epNo(p)}${p.e2 > p.e ? '–' + pad2(p.e2) : ''}`;   // "Chicago.Fire.S03E07.720p.HDTV"
   return m ? `Recording, ${dayText(new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]), true)}` : v.title;
 }
 const sizeText = b => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`;
@@ -5440,10 +5462,637 @@ function loadVideos(force) {
   }).finally(() => { videosLoading = null; if (ui.view === 'videos' && !vOpen()) renderView(); });
   return videosLoading;
 }
+/* ================= watch lists: crossovers between shows, and everything Marvel ================= */
+// Which show each episode belongs to is read from the file's name (or its folder's). The lists were checked
+// against each network's episode numbering. A part is "<show><season>x<episode> <title>". Marvel rows are
+// "date|groups|film" or "date|groups|show|season|episodes" (0: not known), in the order they came out. A show's
+// number is the year it began: several share a name, so a file has to say which one it is.
+// The story order is "when it's set|line|line…"; a line is a film, a season, or the part of a season between two
+// films ("vshields1e1-7"). For the MCU it's Marvel's own order from Disney+; "+" marks shows Marvel leaves out of it,
+// placed by the dates of their episodes.
+const SHOWS = {
+  fire: ['Chicago Fire', 'chicagofire'], med: ['Chicago Med', 'chicagomed'], pd: ['Chicago P.D.', 'chicagopd'], justice: ['Chicago Justice', 'chicagojustice'],
+  svu: ['Law & Order: SVU', 'lawordersvu', 'laworderspecialvictimsunit', 'laworderspecialvictimunit', 'svu', 'specialvictimsunit'],
+  lo: ['Law & Order', 'laworder'], oc: ['Law & Order: Organized Crime', 'laworderorganizedcrime', 'laworderoc', 'organizedcrime'],
+  tbj: ['Law & Order: Trial by Jury', 'lawordertrialbyjury', 'trialbyjury'],
+  vasmhh: ['The Amazing Spider-Man', 1977], vhulkhh: ['The Incredible Hulk', 1977], vblade: ['Blade: The Series', 2006],
+  vshield: ['Agents of S.H.I.E.L.D.', 'Agents of SHIELD', 'Marvel Agents of SHIELD', 2013], vcarter: ['Agent Carter', 2015], vdd: ['Daredevil', 2015], vjj: ['Jessica Jones', 2015],
+  vcage: ['Luke Cage', 2016], vlegion: ['Legion', 2017], vfist: ['Iron Fist', 2017], vdefenders: ['The Defenders', 2017], vinhumans: ['Inhumans', 2017], vgifted: ['The Gifted', 2017],
+  vpunisher: ['The Punisher', 2017], vrunaways: ['Runaways', 2017], vcloak: ['Cloak & Dagger', 2018], vhelstrom: ['Helstrom', 2020], vwanda: ['WandaVision', 2021],
+  vfalcon: ['The Falcon and the Winter Soldier', 'Falcon and Winter Soldier', 2021], vloki: ['Loki', 2021], vhawkeye: ['Hawkeye', 2021], vmoon: ['Moon Knight', 2022], vmsm: ['Ms. Marvel', 2022],
+  vshehulk: ['She-Hulk: Attorney at Law', 'She-Hulk', 2022], vinvasion: ['Secret Invasion', 2023], vecho: ['Echo', 2024], vagatha: ['Agatha All Along', 'Agatha', 2024], vironheart: ['Ironheart', 2025],
+  vwonder: ['Wonder Man', 2026], vnoir: ['Spider-Noir', 2026], vvision: ['VisionQuest', 2026], vddba: ['Daredevil: Born Again', 2025], vmsh: ['The Marvel Super Heroes', 1966],
+  vffgh: ['Fantastic Four', 1967], vsmgh: ['Spider-Man', 1967], vffhi: ['The New Fantastic Four', 1978], vthing: ['Fred and Barney Meet the Thing', 1979], vswhj: ['Spider-Woman', 1979],
+  vsmib: ['Spider-Man', 1981], vfriends: ['Spider-Man and His Amazing Friends', 1981], vhulkic: ['The Incredible Hulk', 1982], vxmjc: ['X-Men: The Animated Series', 'X-Men', 1992],
+  vimje: ['Iron Man', 1994], vffje: ['Fantastic Four', 1994], vsmje: ['Spider-Man: The Animated Series', 'Spider-Man', 1994], vhulkjg: ['The Incredible Hulk', 1996], vsurfer: ['Silver Surfer', 1998],
+  vsmu: ['Spider-Man Unlimited', 1999], vunited: ['The Avengers: United They Stand', 1999], vxme: ['X-Men: Evolution', 2000],
+  vsmad: ['Spider-Man: The New Animated Series', 'Spider-Man', 'MTV Spider-Man', 2003], vffag: ['Fantastic Four: World’s Greatest Heroes', 2006], vspec: ['The Spectacular Spider-Man', 2008],
+  vwatx: ['Wolverine and the X-Men', 2009], vimaa: ['Iron Man: Armored Adventures', 2009], vsquad: ['The Super Hero Squad Show', 2009],
+  vemh: ['The Avengers: Earth’s Mightiest Heroes', 'Avengers Earths Mightiest Heroes', 2010], vusm: ['Ultimate Spider-Man', 2012], vaa: ['Avengers Assemble', 'Avengers', 2013],
+  vsmash: ['Hulk and the Agents of S.M.A.S.H.', 'Hulk and the Agents of SMASH', 2013], vdisk: ['Marvel Disk Wars: The Avengers', 2014], vgotg: ['Guardians of the Galaxy', 2015],
+  vfuture: ['Marvel Future Avengers', 2017], vsmbh: ['Spider-Man', 2017], vbhga: ['Big Hero 6: The Series', 2017], vmodok: ['M.O.D.O.K.', 2021], vwhatif: ['What If...?', 2021],
+  vmonkey: ['Hit-Monkey', 2021], vmoongirl: ['Moon Girl and Devil Dinosaur', 'Moon Girl', 2023], veyes: ['Eyes of Wakanda', 2025], vspidey: ['Spidey and His Amazing Friends', 2021],
+  vxmjh: ['X-Men ’97', 2024], vyfnsm: ['Your Friendly Neighborhood Spider-Man', 'Your Friendly Neighbourhood Spider-Man', 2025], vimaf: ['Iron Man and His Awesome Friends', 2025],
+  vzombies: ['Marvel Zombies', 2025], vjsm: ['Spider-Man (Japan)', 1978], vaim: ['Marvel Anime: Iron Man', 2010], vawo: ['Marvel Anime: Wolverine', 2011], vaxm: ['Marvel Anime: X-Men', 2011],
+  vabl: ['Marvel Anime: Blade', 2011], vgroot: ['I Am Groot', 2022],
+};
+const WLISTS = [{ id: 'chi', name: 'Crossovers', shows: ['fire', 'med', 'pd', 'svu'],
+  note: 'Stories that start in one show and finish in another, in the order to watch them.', rows: [
+    '2000-02-18|svu1x15 Entitled|lo10x14 Entitled',
+    '2005-05-03|svu6x20 Night|tbj1x11 Day',
+    '2005-09-27|svu7x2 Design|lo16x2 Flaw',
+    '2014-02-26|svu15x15 Comic Perversion|pd1x6 Conventions',
+    '2014-04-29|fire2x20 A Dark Day|pd1x12 8:30 PM',
+    '2014-11-11|fire3x7 Nobody Touches Anything|svu16x7 Chicago Crossover|pd2x7 They’ll Have to Go Through Me',
+    '2015-02-03|fire3x13 Three Bells|pd2x13 A Little Devil Complex',
+    '2015-04-28|fire3x21 We Called Her Jellybean|pd2x20 The Number of Rats|svu16x20 Daydream Believer',
+    '2016-01-05|fire4x10 The Beating Heart|med1x5 Malignant|pd3x10 Now I’m God',
+    '2016-02-10|svu17x14 Nationwide Manhunt|pd3x14 The Song of Gregory William Yates',
+    '2017-01-03|fire5x9 Some Make It, Some Don’t|pd4x9 Don’t Bury This Case',
+    '2017-03-01|fire5x15 Deathtrap|pd4x16 Emotional Proximity|justice1x1 Fake',
+    '2018-03-07|pd5x16 Profiles|fire6x13 Hiding Not Seeking',
+    '2018-10-03|fire7x2 Going to War|med4x2 When to Let Go|pd6x2 Endings',
+    '2019-02-20|fire7x15 What I Saw|pd6x15 Good Men',
+    '2019-10-16|fire8x4 Infection|med5x4 Infection|pd7x4 Infection',
+    '2020-02-26|fire8x15 Off the Grid|pd7x15 Burden of Truth',
+    '2021-04-01|svu22x9 Return of the Prodigal Son|oc1x1 What Happens in Puglia',
+    '2021-05-13|svu22x13 Trick-Rolled at the Moulin’|oc1x5 An Inferior Product',
+    '2021-12-09|svu23x9 People vs Richard Wheatley|oc2x9 The Christmas Episode',
+    '2022-05-05|svu23x20 Did You Believe in Miracles?|oc2x20 Lost One',
+    '2022-09-22|oc3x1 Gimme Shelter|svu24x1 Gimme Shelter|lo22x1 Gimme Shelter',
+    '2023-05-11|svu24x21 Bad Things|oc3x21 Shadowërk|svu24x22 All Pain Is One Malady|oc3x22 With Many Names',
+    '2025-01-29|fire13x11 In the Trenches|med10x11 In the Trenches|pd12x11 In the Trenches',
+    '2025-04-17|lo24x19 Play With Fire|svu26x19 Play With Fire',
+    '2026-01-08|lo25x9 Snowflakes|svu27x9 Purity',
+    '2026-03-04|fire14x13 Reckoning|med11x13 Reckoning|pd13x13 Reckoning',
+    '2027-01-13|med12x10 |fire15x10 |pd14x10 ',
+  ] }, { id: 'marvel', name: 'Marvel', groups: { m: 'MCU', t: 'ABC and Hulu', x: 'X-Men', s: 'Spider-Man', a: 'Animated', o: 'Everything else' }, first: 'm',
+  note: 'Every Marvel film and series, in the order they came out.', rows: [
+    '1944-02-05|o|Captain America (serial)',
+    '1966-09-05|a|vmsh|1|65',
+    '1967-09-09|as|vsmgh|1|20',
+    '1967-09-09|a|vffgh|1|20',
+    '1968-09-14|as|vsmgh|2|19',
+    '1970-03-22|as|vsmgh|3|13',
+    '1977-09-14|s|vasmhh|1|6',
+    '1977-11-04|o|vhulkhh|1|12',
+    '1978-05-17|s|vjsm|1|41',
+    '1978-09-05|s|vasmhh|2|8',
+    '1978-09-06|o|Dr. Strange',
+    '1978-09-09|a|vffhi|1|13',
+    '1978-09-22|o|vhulkhh|2|22',
+    '1979-01-19|o|Captain America',
+    '1979-09-08|a|vthing|1|13',
+    '1979-09-21|o|vhulkhh|3|23',
+    '1979-09-22|as|vswhj|1|16',
+    '1979-11-23|o|Captain America II: Death Too Soon',
+    '1980-08-19|a|Dracula: Sovereign of the Damned',
+    '1980-11-07|o|vhulkhh|4|18',
+    '1981-07-27|a|The Monster of Frankenstein',
+    '1981-09-12|as|vfriends|1|13',
+    '1981-09-12|as|vsmib|1|26',
+    '1981-10-02|o|vhulkhh|5|7',
+    '1982-09-18|as|vfriends|2|3',
+    '1982-09-18|a|vhulkic|1|13',
+    '1983-09-17|as|vfriends|3|8',
+    '1986-08-01|o|Howard the Duck',
+    '1988-05-22|o|The Incredible Hulk Returns',
+    '1989-05-07|o|The Trial of the Incredible Hulk',
+    '1989-10-05|o|The Punisher',
+    '1990-02-18|o|The Death of the Incredible Hulk',
+    '1990-12-14|o|Captain America',
+    '1992-10-31|ax|vxmjc|1|13',
+    '1993-10-23|ax|vxmjc|2|13',
+    '1994-07-29|ax|vxmjc|3|19',
+    '1994-09-24|a|vffje|1|13',
+    '1994-09-24|a|vimje|1|13',
+    '1994-11-19|as|vsmje|1|13',
+    '1995-09-09|as|vsmje|2|14',
+    '1995-09-09|ax|vxmjc|4|17',
+    '1995-09-23|a|vffje|2|13',
+    '1995-09-23|a|vimje|2|13',
+    '1996-02-20|x|Generation X',
+    '1996-04-27|as|vsmje|3|14',
+    '1996-09-07|ax|vxmjc|5|14',
+    '1996-09-08|a|vhulkjg|1|13',
+    '1997-02-01|as|vsmje|4|11',
+    '1997-09-12|as|vsmje|5|13',
+    '1997-09-21|a|vhulkjg|2|8',
+    '1998-02-07|a|vsurfer|1|13',
+    '1998-05-26|o|Nick Fury: Agent of S.H.I.E.L.D.',
+    '1998-08-21|o|Blade',
+    '1999-10-02|as|vsmu|1|13',
+    '1999-10-30|a|vunited|1|13',
+    '2000-07-14|x|X-Men',
+    '2000-11-04|ax|vxme|1|13',
+    '2001-09-29|ax|vxme|2|17',
+    '2002-03-22|o|Blade II',
+    '2002-05-03|s|Spider-Man',
+    '2002-09-14|ax|vxme|3|13',
+    '2003-02-14|o|Daredevil',
+    '2003-05-02|x|X2',
+    '2003-06-20|o|Hulk',
+    '2003-07-11|as|vsmad|1|13',
+    '2003-08-30|ax|vxme|4|9',
+    '2004-04-16|o|The Punisher',
+    '2004-06-30|s|Spider-Man 2',
+    '2004-12-08|o|Blade: Trinity',
+    '2005-01-14|o|Elektra',
+    '2005-04-30|o|Man-Thing',
+    '2005-07-08|o|Fantastic Four',
+    '2006-02-21|a|Ultimate Avengers',
+    '2006-05-26|x|X-Men: The Last Stand',
+    '2006-06-28|o|vblade|1|12',
+    '2006-08-08|a|Ultimate Avengers 2: Rise of the Panther',
+    '2006-09-02|a|vffag|1|26',
+    '2007-01-23|a|The Invincible Iron Man',
+    '2007-02-16|o|Ghost Rider',
+    '2007-05-04|s|Spider-Man 3',
+    '2007-06-15|o|Fantastic Four: Rise of the Silver Surfer',
+    '2007-08-14|a|Doctor Strange: The Sorcerer Supreme',
+    '2008-03-08|as|vspec|1|13',
+    '2008-05-02|m|Iron Man',
+    '2008-06-13|m|The Incredible Hulk',
+    '2008-09-02|a|Next Avengers: Heroes of Tomorrow',
+    '2008-09-08|ax|vwatx|1|26',
+    '2008-12-05|o|Punisher: War Zone',
+    '2009-01-27|a|Hulk Vs',
+    '2009-04-24|a|vimaa|1|26',
+    '2009-05-01|x|X-Men Origins: Wolverine',
+    '2009-06-22|as|vspec|2|13',
+    '2009-09-14|a|vsquad|1|26',
+    '2010-02-02|a|Planet Hulk',
+    '2010-05-07|m|Iron Man 2',
+    '2010-09-22|a|vemh|1|26',
+    '2010-10-01|a|vaim|1|12',
+    '2010-10-23|a|vsquad|2|26',
+    '2011-01-07|ax|vawo|1|12',
+    '2011-04-01|ax|vaxm|1|12',
+    '2011-05-06|m|Thor',
+    '2011-05-17|a|Thor: Tales of Asgard',
+    '2011-06-03|x|X-Men: First Class',
+    '2011-07-01|a|vabl|1|12',
+    '2011-07-13|a|vimaa|2|26',
+    '2011-07-22|m|Captain America: The First Avenger',
+    '2011-09-13|mz|The Consultant',
+    '2011-10-25|mz|A Funny Thing Happened on the Way to Thor’s Hammer',
+    '2012-02-17|o|Ghost Rider: Spirit of Vengeance',
+    '2012-04-01|as|vusm|1|26',
+    '2012-04-01|a|vemh|2|26',
+    '2012-05-04|m|The Avengers',
+    '2012-07-03|s|The Amazing Spider-Man',
+    '2012-09-25|mz|Item 47',
+    '2013-01-21|as|vusm|2|26',
+    '2013-04-16|a|Iron Man: Rise of Technovore',
+    '2013-05-03|m|Iron Man 3',
+    '2013-05-26|a|vaa|1|26',
+    '2013-07-26|x|The Wolverine',
+    '2013-08-11|a|vsmash|1|25',
+    '2013-08-16|a|Phineas and Ferb: Mission Marvel',
+    '2013-09-03|mz|Agent Carter',
+    '2013-09-24|t|vshield|1|22',
+    '2013-11-08|m|Thor: The Dark World',
+    '2013-12-03|a|Iron Man & Hulk: Heroes United',
+    '2014-02-04|mz|All Hail the King',
+    '2014-03-25|a|Avengers Confidential: Black Widow & Punisher',
+    '2014-04-02|a|vdisk|1|51',
+    '2014-04-04|m|Captain America: The Winter Soldier',
+    '2014-05-02|s|The Amazing Spider-Man 2',
+    '2014-05-23|x|X-Men: Days of Future Past',
+    '2014-07-06|as|vusm|3|26',
+    '2014-07-29|a|Iron Man & Captain America: Heroes United',
+    '2014-08-01|m|Guardians of the Galaxy',
+    '2014-09-23|t|vshield|2|22',
+    '2014-09-28|a|vaa|2|26',
+    '2014-10-12|a|vsmash|2|26',
+    '2014-11-07|a|Big Hero 6',
+    '2015-01-06|t|vcarter|1|8',
+    '2015-04-10|m|vdd|1|13',
+    '2015-05-01|m|Avengers: Age of Ultron',
+    '2015-07-17|m|Ant-Man',
+    '2015-08-07|o|Fantastic Four',
+    '2015-09-05|a|vgotg|1|26',
+    '2015-09-29|t|vshield|3|22',
+    '2015-11-20|m|vjj|1|13',
+    '2015-12-15|a|Marvel Super Hero Adventures: Frost Fight!',
+    '2016-01-19|t|vcarter|2|10',
+    '2016-02-12|x|Deadpool',
+    '2016-02-21|as|vusm|4|26',
+    '2016-03-13|a|vaa|3|26',
+    '2016-03-18|m|vdd|2|13',
+    '2016-05-06|m|Captain America: Civil War',
+    '2016-05-27|x|X-Men: Apocalypse',
+    '2016-09-20|t|vshield|4|22',
+    '2016-09-30|m|vcage|1|13',
+    '2016-10-21|a|Hulk: Where Monsters Dwell',
+    '2016-11-04|m|Doctor Strange',
+    '2017-02-08|x|vlegion|1|8',
+    '2017-03-03|x|Logan',
+    '2017-03-11|a|vgotg|2|25',
+    '2017-03-17|m|vfist|1|13',
+    '2017-05-05|m|Guardians of the Galaxy Vol. 2',
+    '2017-06-17|a|vaa|4|25',
+    '2017-07-07|ms|Spider-Man: Homecoming',
+    '2017-07-22|a|vfuture|1|26',
+    '2017-08-18|m|vdefenders|1|8',
+    '2017-08-19|as|vsmbh|1|25',
+    '2017-09-29|t|vinhumans|1|8',
+    '2017-10-02|x|vgifted|1|13',
+    '2017-11-03|m|Thor: Ragnarok',
+    '2017-11-17|m|vpunisher|1|13',
+    '2017-11-20|a|vbhga|1|23',
+    '2017-11-21|t|vrunaways|1|10',
+    '2017-12-01|t|vshield|5|22',
+    '2018-02-16|m|Black Panther',
+    '2018-03-08|m|vjj|2|13',
+    '2018-03-18|a|vgotg|3|26',
+    '2018-04-03|x|vlegion|2|11',
+    '2018-04-27|m|Avengers: Infinity War',
+    '2018-05-18|x|Deadpool 2',
+    '2018-06-07|t|vcloak|1|10',
+    '2018-06-18|as|vsmbh|2|26',
+    '2018-06-22|m|vcage|2|13',
+    '2018-07-06|m|Ant-Man and the Wasp',
+    '2018-07-30|a|vfuture|2|13',
+    '2018-09-07|m|vfist|2|10',
+    '2018-09-23|a|vaa|5|23',
+    '2018-09-25|x|vgifted|2|16',
+    '2018-09-30|a|Marvel Rising: Secret Warriors',
+    '2018-10-05|s|Venom',
+    '2018-10-19|m|vdd|3|13',
+    '2018-12-14|sa|Spider-Man: Into the Spider-Verse',
+    '2018-12-21|t|vrunaways|2|13',
+    '2019-01-18|m|vpunisher|2|13',
+    '2019-03-08|m|Captain Marvel',
+    '2019-04-04|t|vcloak|2|10',
+    '2019-04-26|m|Avengers: Endgame',
+    '2019-05-06|a|vbhga|2|25',
+    '2019-05-10|t|vshield|6|13',
+    '2019-06-07|x|Dark Phoenix',
+    '2019-06-14|m|vjj|3|13',
+    '2019-06-24|x|vlegion|3|8',
+    '2019-07-02|ms|Spider-Man: Far From Home',
+    '2019-12-13|t|vrunaways|3|10',
+    '2020-04-19|as|vsmbh|3|6',
+    '2020-05-27|t|vshield|7|13',
+    '2020-08-28|x|The New Mutants',
+    '2020-09-21|a|vbhga|3|19',
+    '2020-10-16|t|vhelstrom|1|10',
+    '2021-01-15|m|vwanda|1|9',
+    '2021-03-19|m|vfalcon|1|6',
+    '2021-05-21|a|vmodok|1|10',
+    '2021-06-09|m|vloki|1|6',
+    '2021-07-09|m|Black Widow',
+    '2021-08-06|as|vspidey|1|0',
+    '2021-08-11|am|vwhatif|1|9',
+    '2021-09-03|m|Shang-Chi and the Legend of the Ten Rings',
+    '2021-10-01|s|Venom: Let There Be Carnage',
+    '2021-11-05|m|Eternals',
+    '2021-11-17|a|vmonkey|1|10',
+    '2021-11-24|m|vhawkeye|1|6',
+    '2021-12-17|ms|Spider-Man: No Way Home',
+    '2022-03-30|m|vmoon|1|6',
+    '2022-04-01|s|Morbius',
+    '2022-05-06|m|Doctor Strange in the Multiverse of Madness',
+    '2022-06-08|m|vmsm|1|6',
+    '2022-07-08|m|Thor: Love and Thunder',
+    '2022-08-10|am|vgroot|1|5',
+    '2022-08-18|m|vshehulk|1|9',
+    '2022-08-19|as|vspidey|2|0',
+    '2022-10-07|m|Werewolf by Night',
+    '2022-11-11|m|Black Panther: Wakanda Forever',
+    '2022-11-25|m|The Guardians of the Galaxy Holiday Special',
+    '2023-02-10|a|vmoongirl|1|16',
+    '2023-02-17|m|Ant-Man and the Wasp: Quantumania',
+    '2023-05-05|m|Guardians of the Galaxy Vol. 3',
+    '2023-06-02|sa|Spider-Man: Across the Spider-Verse',
+    '2023-06-21|m|vinvasion|1|6',
+    '2023-09-06|am|vgroot|2|5',
+    '2023-10-05|m|vloki|2|6',
+    '2023-11-10|m|The Marvels',
+    '2023-12-22|am|vwhatif|2|9',
+    '2024-01-08|as|vspidey|3|0',
+    '2024-01-09|m|vecho|1|5',
+    '2024-02-02|a|vmoongirl|2|24',
+    '2024-02-14|s|Madame Web',
+    '2024-03-20|ax|vxmjh|1|10',
+    '2024-07-15|a|vmonkey|2|10',
+    '2024-07-26|mx|Deadpool & Wolverine',
+    '2024-09-18|m|vagatha|1|9',
+    '2024-10-25|s|Venom: The Last Dance',
+    '2024-12-13|s|Kraven the Hunter',
+    '2024-12-22|am|vwhatif|3|8',
+    '2025-01-29|as|vyfnsm|1|10',
+    '2025-02-14|m|Captain America: Brave New World',
+    '2025-03-04|m|vddba|1|9',
+    '2025-05-02|m|Thunderbolts*',
+    '2025-06-16|as|vspidey|4|0',
+    '2025-06-24|m|vironheart|1|6',
+    '2025-07-25|m|The Fantastic Four: First Steps',
+    '2025-08-01|am|veyes|1|4',
+    '2025-08-11|a|vimaf|1|0',
+    '2025-09-24|am|vzombies|1|4',
+    '2026-01-27|m|vwonder|1|8',
+    '2026-03-24|m|vddba|2|8',
+    '2026-05-12|m|The Punisher: One Last Kill',
+    '2026-05-25|s|vnoir|1|8',
+    '2026-07-01|ax|vxmjh|2|9',
+    '2026-07-13|as|vspidey|5|0',
+    '2026-07-31|ms|Spider-Man: Brand New Day',
+    '2026-10-13|m|vvision|1|8',
+    '2026-12-18|m|Avengers: Doomsday',
+    '2027-01-13|as|vyfnsm|2|0',
+    '2027-06-18|sa|Spider-Man: Beyond the Spider-Verse',
+    '2027-12-17|m|Avengers: Secret Wars',
+  ], stories: { m: 'MCU', t: 'MCU with ABC and Hulu shows', x: 'X-Men', s: 'Spider-Man' }, notes: {
+    m: 'Marvel’s own order, from Disney+. First time through? Release order spoils less.',
+    t: 'Marvel’s own order, with the ABC and Hulu shows placed by when they’re set.',
+    x: 'By when each story is set. After Days of Future Past, history starts over.', s: 'Each Spider-Man has a story of his own.' }, story: {
+    m: [
+      '1260 BC to 1896|veyess1',
+      '1943 to 1945|f2011captainamericathefirstavenger',
+      '1946|f2013agentcarter|+vcarters1',
+      '1947|+vcarters2',
+      '1995|f2019captainmarvel',
+      '2008|f2008ironman',
+      '2010|f2010ironman2|f2008incrediblehulk|f2011afunnythinghappenedonthewaytothorshammer|f2011thor|f2011consultant',
+      '2012|f2012avengers|f2012item47',
+      '2013|+vshields1e1-7|f2013thorthedarkworld|+vshields1e8-11|f2013ironman3',
+      '2014|f2014allhailtheking|+vshields1e12-16|f2014captainamericathewintersoldier|+vshields1e17-22|f2014guardiansofthegalaxy|f2017guardiansofthegalaxyvol2|vgroots1|vgroots2',
+      '2015|vdds1|vjjs1|+vshields2e1-19|f2015avengersageofultron|+vshields2e20-22|f2015antman|vdds2|vcages1',
+      '2016|vfists1|vdefenderss1|+vshields3e1-19|f2016captainamericacivilwar|+vshields3e20-22|f2021blackwidow|f2018blackpanther|+vinhumanss1|f2017spidermanhomecoming|vpunishers1',
+      '2016 to 2017|f2016doctorstrange',
+      '2017|+vcloaks1|+vshields4|vjjs2|vcages2|vfists2|+vrunawayss1|vdds3|+vcloaks2|+vrunawayss2|f2017thorragnarok',
+      '2018|vpunishers2|vjjs3|+vrunawayss3|f2018antmanthewasp|+vshields5|f2018avengersinfinitywar',
+      '2019|+vshields6|+vshields7',
+      '2020|+vhelstroms1',
+      '2018 to 2023|f2019avengersendgame',
+      'Outside of time|vlokis1|vwhatifs1',
+      '2023, in another universe|vzombiess1',
+      '2023|vwandas1',
+      '2024|f2021shangchithelegendofthetenrings|vfalcons1|f2019spidermanfarfromhome|f2021eternals|f2021spidermannowayhome|f2022doctorstrangeinthemultiverseofmadness|vhawkeyes1',
+      '2025|vmoons1|f2022blackpantherwakandaforever|vechos1|vshehulks1|vmsms1|f2022thorlovethunder|vironhearts1|f2022werewolfbynight|f2022guardiansofthegalaxyholidayspecial',
+      '2026|f2023antmanthewaspquantumania|f2023guardiansofthegalaxyvol3|vinvasions1|f2023marvels',
+      'Outside of time|vlokis2|vwhatifs2',
+      '2024, in another universe|f2024deadpoolwolverine',
+      '2026|vagathas1',
+      'Outside of time|vwhatifs3',
+      '2026 to 2027|vddbas1',
+      '2027|f2025captainamericabravenewworld|f2025thunderbolts',
+      '1964, in another universe|f2025fantasticfourfirststeps',
+      '2025 to 2027|vwonders1',
+      '2027|vddbas2|f2026punisheronelastkill',
+      '2028|f2026spidermanbrandnewday|vvisions1|f2026avengersdoomsday',
+      'After Doomsday|f2027avengerssecretwars',
+    ],
+    x: [
+      '1962|f2011xmenfirstclass',
+      '1979|f2009xmenoriginswolverine',
+      '2000 to 2006|f2000xmen|f2003x2|f2006xmenthelaststand',
+      '2013|f2013wolverine',
+      '2023 and 1973|f2014xmendaysoffuturepast',
+      '1983, after Days of Future Past changed history|f2016xmenapocalypse',
+      '1992|f2019darkphoenix',
+      '2016 to 2018|f2016deadpool|f2018deadpool2',
+      '2020|f2020newmutants',
+      '2029|f2017logan',
+      'After Logan|f2024deadpoolwolverine',
+      'The cartoon, which X-Men ’97 carries on|vxmjcs1|vxmjcs2|vxmjcs3|vxmjcs4|vxmjcs5|vxmjhs1|vxmjhs2',
+    ],
+    s: [
+      'Tobey Maguire|f2002spiderman|f2004spiderman2|f2007spiderman3',
+      'Andrew Garfield|f2012amazingspiderman|f2014amazingspiderman2',
+      'Tom Holland|f2016captainamericacivilwar|f2017spidermanhomecoming|f2018avengersinfinitywar|f2019avengersendgame|f2019spidermanfarfromhome|f2021spidermannowayhome|f2026spidermanbrandnewday',
+      'Miles Morales|f2018spidermanintothespiderverse|f2023spidermanacrossthespiderverse|f2027spidermanbeyondthespiderverse',
+      'Venom and the other villains|f2024madameweb|f2018venom|f2021venomlettherebecarnage|f2022morbius|f2024venomthelastdance|f2024kraventhehunter',
+    ],
+  } }];
+const WL_AT = {};   // "svu16x7" -> where it is in the lists
+const FILM_BY = {}, FILMS = {}, SEASONS = {};
+const flat = n => n.toLowerCase().replace(/&/g, ' ').replace(/^\s*(\[[^\]]*\]\s*)+/, '').replace(/[._]/g, ' ').replace(/\band\b|^\s*the\b/g, ' ');
+const nameYear = n => { const m = /[\s(\[-]((?:19|20)\d\d)[)\]\s-]*$/.exec(n); return m ? +m[1] : 0; };
+const showKey = n => { const k = flat(n).replace(/[\s(\[-]+(19|20)\d\d[)\]\s-]*$/, '').replace(/[^\p{L}\p{N}]/gu, ''); return k.replace(/^marvels?(?=.{4})(?!(anime|future|disk|zombies|super|rising))/, ''); };
+const SHOW_BY = {}; for (const k in SHOWS) for (const a of SHOWS[k]) if (typeof a === 'string') { const l = SHOW_BY[showKey(a)] ||= []; if (!l.includes(k)) l.push(k); }
+const showYear = k => { const y = SHOWS[k][SHOWS[k].length - 1]; return typeof y === 'number' ? y : 0; };
+function showOf(n, year) {   // the show a name means; one that several share needs its year
+  const l = SHOW_BY[showKey(n)] || [], y = nameYear(n.replace(/[._]/g, ' ')) || year, fit = y ? l.filter(k => !showYear(k) || Math.abs(showYear(k) - y) <= 1) : l;
+  return fit.length === 1 ? fit[0] : null;
+}
+for (const L of WLISTS) L.events = L.rows.map((r, i) => {
+  const [date, ...ps] = r.split('|');
+  if (L.groups) {
+    const [g, name, s, n] = ps, y = +date.slice(0, 4);
+    if (s) { const key = `${name}s${s}`; SEASONS[key] = { key, show: name, s: +s, n: +n }; return { date, g, parts: [SEASONS[key]] }; }
+    const key = `f${y}${showKey(name)}`; FILMS[key] = { key, film: name, y, short: g.includes('z') }; (FILM_BY[showKey(name)] ||= []).push(key);
+    return { date, g, parts: [FILMS[key]] };
+  }
+  return { date, parts: ps.map((p, n) => { const s = p.indexOf(' '), key = p.slice(0, s), m = /^([a-z]+)(\d+)x(\d+)$/.exec(key); WL_AT[key] = [L, i, n]; return { key, show: m[1], s: +m[2], e: +m[3], title: p.slice(s + 1) }; }) };
+});
+for (const L of WLISTS) for (const g in L.story || {}) L.story[g] = L.story[g].flatMap(r => {
+  const [at, ...keys] = r.split('|');
+  return keys.map(x => {
+    const key = x.replace('+', ''), m = /^(.+s\d+)e(\d+)-(\d+)$/.exec(key), ev = L.events.find(e => e.parts[0].key === (m ? m[1] : key));
+    if (m) SEASONS[key] = { ...ev.parts[0], key, from: +m[2], n: m[3] - m[2] + 1 };
+    return { ...ev, at, own: x[0] === '+', parts: [m ? SEASONS[key] : ev.parts[0]] };
+  });
+});
+for (const [a, k] of [['X-Men 2', 'f2003x2'], ['X2 X-Men United', 'f2003x2'], ['X-Men Dark Phoenix', 'f2019darkphoenix'], ['Avengers Assemble', 'f2012avengers'], ['Guardians of the Galaxy 2', 'f2017guardiansofthegalaxyvol2'], ['Guardians of the Galaxy Volume 2', 'f2017guardiansofthegalaxyvol2'], ['Guardians of the Galaxy 3', 'f2023guardiansofthegalaxyvol3'], ['Guardians of the Galaxy Volume 3', 'f2023guardiansofthegalaxyvol3'], ['Thunderbolts The New Avengers', 'f2025thunderbolts'], ['The New Avengers', 'f2025thunderbolts'], ['Captain America The Winter Soldier', 'f2014captainamericathewintersoldier'], ['Hulk Versus', 'f2009hulkvs'], ['Fantastic Four 2 Rise of the Silver Surfer', 'f2007fantasticfourriseofthesilversurfer'], ['Fantastic 4 Rise of the Silver Surfer', 'f2007fantasticfourriseofthesilversurfer'], ['Avengers Age of Ultron', 'f2015avengersageofultron']]) if (FILMS[k] && !(FILM_BY[showKey(a)] ||= []).includes(k)) FILM_BY[showKey(a)].push(k);
+// "Iron.Man.2008.1080p.mkv", "Thor (2011).mp4", "Logan (2017)/movie.mkv" → which film; without a year only if one film has that name
+const FILM_JUNK = /[\s([]+(2160p|1080p|720p|576p|480p|4k|uhd|blu-?ray|b[rd]rip|web-?(dl|rip)?|hdtv|hdrip|dvd(rip)?|x26[45]|h ?26[45]|hevc|av1|remux|extended|unrated|imax|remastered|theatrical|directors? cut)\b.*$/i;
+function filmOf(v) {
+  if (v._film !== undefined) return v._film;
+  if (epOf(v)) return v._film = null;
+  for (const raw of [v.file.replace(/\.[^.]+$/, ''), String(v.folder || '').split('/').pop()]) {
+    const f = raw.replace(/[._]/g, ' ').trim(), m = /^(.+?)[\s([-]+((?:19|20)\d\d)(?!\d)/.exec(f), y = m ? +m[2] : 0;
+    let l = FILM_BY[showKey(m ? m[1] : f.replace(FILM_JUNK, ''))] || [];
+    if (y) l = l.filter(k => Math.abs(FILMS[k].y - y) <= 1);
+    l = l.filter(k => !v.dur || FILMS[k].short === v.dur < 2400);   // a clip with a film's name isn't the film
+    if (l.length === 1) return v._film = l[0];
+  }
+  return v._film = null;
+}
+const pad2 = n => String(n).padStart(2, '0'), epNo = p => p.e ? `S${pad2(p.s)}E${pad2(p.e)}` : p.from ? `Season ${p.s}, episodes ${p.from} to ${p.from + p.n - 1}` : p.s ? `Season ${p.s}` : '', showName = k => SHOWS[k][0];
+const partName = p => p.film || showName(p.show), epName = p => `${partName(p)} ${epNo(p)}${p.title ? `, “${p.title}”` : ''}`.trim();
+// "Chicago.P.D.S02E07.720p.mkv", "SVU - 16x07", "Chicago Fire/Season 3/07 - Nobody Touches Anything.mkv" → { show, name, s, e, e2 }
+function epOf(v) {
+  if (v._ep !== undefined) return v._ep;
+  const f = v.file.replace(/\.[^.]+$/, '').replace(/_/g, ' '), dirs = String(v.folder || '').split('/').filter(Boolean).reverse();
+  let m = /(?:^|[^a-z0-9])s(\d{1,2})[ ._-]*e(\d{1,3})(?:[ ._-]*e(\d{1,3}))?(?!\d)/i.exec(f) || /(?:^|[^a-z0-9])(\d{1,2})x(\d{2,3})(?!\d)/i.exec(f) || /season[ ._-]*(\d{1,2})[ ._,-]*ep(?:isode)?[ ._-]*(\d{1,3})(?!\d)/i.exec(f);
+  let s, e, e2, name = '';
+  if (m) { s = +m[1]; e = +m[2]; e2 = m[3] ? +m[3] : e; name = f.slice(0, m.index); }
+  else {
+    const d = dirs.map(x => /(?:^|[^a-z])(?:season|series|s)[ ._-]*(\d{1,2})$/i.exec(x)).find(Boolean); m = d && /^(?:episode|ep|e)?[ ._-]*(\d{1,3})(?!\d)/i.exec(f);
+    if (!m) return v._ep = null;
+    s = +d[1]; e = e2 = +m[1];
+  }
+  if (e2 < e || e2 > e + 3) e2 = e;
+  const names = [name, ...dirs.map(x => x.replace(/[ ._-]*(?:season|series|s)[ ._-]*\d{1,2}$/i, ''))].map(x => x.replace(/^\d{2,4} - /, '').replace(/[._]/g, ' ').replace(/[\s\-–([]+$/, '').trim()).filter(x => showKey(x));
+  const show = names.map((x, i) => showOf(x, i ? 0 : names.map(nameYear).find(Boolean))).find(Boolean) || null;
+  return v._ep = show || names.length ? { show, name: show ? showName(show) : names[0], s, e, e2 } : null;
+}
+const epKeys = v => { const p = epOf(v), out = []; if (p && p.show) for (let e = p.e; e <= p.e2; e++) out.push(`${p.show}${p.s}x${e}`); return out; };
+const wlOf = v => { for (const k of v ? epKeys(v) : []) if (WL_AT[k]) return WL_AT[k]; return null; };
+let wlFiles = {}, wlFor = null, wlN = 0;
+function wlFile(key) {   // the video you have for a part: the sharpest one that plays without converting
+  if (wlFor !== videos || wlN !== (videos || []).length) {
+    wlFiles = {}; wlFor = videos; wlN = (videos || []).length;
+    (videos || []).forEach((v, k) => { for (const x of epKeys(v).concat(filmOf(v) || [])) (wlFiles[x] ||= []).push(k); });
+    for (const x in wlFiles) wlFiles[x].sort((a, b) => !!videos[a].needs - !!videos[b].needs || (videos[b].h || 0) - (videos[a].h || 0));
+  }
+  return wlFiles[key] ? wlFiles[key][0] : null;
+}
+if (!vstore.seen || typeof vstore.seen !== 'object') vstore.seen = {};
+const wlEps = q => Array.from({ length: q.n }, (_, e) => `${q.show}${q.s}x${e + (q.from || 1)}`);
+// Ticks are kept only where they say something the videos you've played don't. A season's tick stands for all its
+// episodes, so a season, its parts and its episodes always agree. Credits are long: 90% of the way is watched.
+const wlPlayed = key => wlFile(key) != null && wlFiles[key].some(k => vProgress(videos[k]) >= .9);
+function wlSeen(key) {
+  const q = SEASONS[key], own = vstore.seen[key]; if (q) return q.n ? wlEps(q).every(wlSeen) : !!own;
+  const m = own == null && /^([a-z]+\d+)x\d+$/.exec(key);
+  return own != null ? !!own : !!(m && vstore.seen[m[1].replace(/\d+$/, 's$&')]) || wlPlayed(key);
+}
+function wlTick(key, on) {
+  const q = SEASONS[key], seen = vstore.seen, one = k => { delete seen[k]; if (wlSeen(k) !== on) seen[k] = on ? 1 : 0; };
+  if (!q || !q.n) one(key); else if (q.from) wlEps(q).forEach(one);
+  else { const eps = wlEps(q); for (const k of [key, ...eps]) delete seen[k]; if (!on) eps.forEach(one); else if (!eps.every(wlSeen)) seen[key] = 1; }
+  saveV();
+}
+// what Play starts for a line: the film, the episode, or a season's first episode you haven't watched
+function wlGet(key) {
+  const q = SEASONS[key]; if (!q) return { k: wlFile(key), have: wlFile(key) != null ? 1 : 0, seen: 0, list: null };
+  const got = wlEps(q).map(x => [x, wlFile(x)]).filter(x => x[1] != null), next = got.find(x => !wlSeen(x[0])) || got[0];
+  return { k: next ? next[1] : null, have: got.length, seen: wlEps(q).filter(wlSeen).length, list: [...new Set(got.map(x => x[1]))] };
+}
+const wlDay = d => new Date(d + 'T12:00:00'), wlSoon = ev => wlDay(ev.date) - Date.now() > 43200000;
+const wlDate = d => wlDay(d).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+const wlBadge = v => { const x = wlOf(v); return x ? `<span class="vpart" title="A crossover: ${esc(x[0].events[x[1]].parts.map(p => `${showName(p.show)} ${epNo(p)}`).join(', then '))}">Part ${x[2] + 1} of ${x[0].events[x[1]].parts.length}</span>` : ''; };
+
+// ---- the window ----
+let wlTab = 0; const wlSels = WLISTS.map(L => ({ show: L.first || '', left: false, films: false })), wlSelNow = () => wlSels[wlTab];
+if (WLISTS.findIndex(L => L.id === vstore.wl) > 0) wlTab = WLISTS.findIndex(L => L.id === vstore.wl);
+const wlStory = () => !!WLISTS[wlTab].story && vstore.wlOrder === 'story';
+function wlShown() {   // the lines of the list in front, in the order it's shown
+  const L = WLISTS[wlTab], sel = wlSelNow(), g = sel.show;
+  if (!wlStory()) return L.events.filter(e => (!g || (L.groups ? e.g.includes(g) : e.parts.some(p => p.show === g))) && (!sel.films || e.parts[0].film && !e.parts[0].short));
+  return L.story[g === 't' || !L.story[g] ? 'm' : g].filter(e => (g === 't' || !e.own) && (!sel.films || e.parts[0].film && !e.parts[0].short));
+}
+const wlAt = e => e.at || e.date.slice(0, 4);
+function wlRow(e, p, num) {
+  const soon = wlSoon(e), g = wlGet(p.key), q = SEASONS[p.key], got = q && q.n && !wlSeen(p.key) && g.seen;
+  const out = (soon ? 'out ' : e.at ? 'came out ' : '') + wlDate(e.date), cap = s => s[0].toUpperCase() + s.slice(1);
+  const small = p.film ? cap((p.short ? 'short film, ' : '') + out) : q ? cap([q.n ? plural(q.n, 'episode', 'episodes') : '', q.from ? '' : soon ? 'starts ' + wlDate(e.date) : out, got ? `${g.seen} watched` : '', g.have && g.have < q.n ? `you have ${g.have}` : ''].filter(Boolean).join(', ')) : p.title || 'Title not announced';
+  return `<div class="wlp"><label><input type="checkbox" data-wkey="${p.key}"${wlSeen(p.key) ? ' checked' : ''}${soon ? ' disabled' : ''} aria-label="Watched ${esc(epName(p))}">${num ? `<span class="wn">${num}</span>` : ''}<span class="wt"><b>${esc(partName(p))} <i>${epNo(p)}</i></b><small>${esc(small)}</small></span></label>`
+    + (g.k != null ? `<button type="button" class="pill" data-wplay="${p.key}" aria-label="Play ${esc(epName(p))}"><svg class="i"><use href="#i-play"/></svg>Play</button>` : soon ? '<span class="wno">Not out yet</span>' : num ? '<span class="wno">Not in your videos</span>' : '') + '</div>';
+}
+function wlRender() {
+  const L = WLISTS[wlTab], sel = wlSelNow(), story = wlStory(), show = story && !L.stories[sel.show] ? 'm' : sel.show, ev = wlShown(), full = e => e.parts.every(p => wlSeen(p.key));
+  const todo = ev.filter(e => !wlSoon(e)), n = todo.filter(full).length, list = sel.left ? ev.filter(e => !full(e)) : ev, chips = story ? Object.entries(L.stories) : [['', 'All'], ...(L.groups ? Object.entries(L.groups) : L.shows.map(k => [k, showName(k)]))];
+  $('wlTabs').innerHTML = WLISTS.map((x, i) => `<button type="button" role="tab" class="chip" data-wtab="${i}" aria-selected="${i === wlTab}" aria-pressed="${i === wlTab}">${esc(x.name)}</button>`).join('');
+  $('wlOrder').hidden = !L.story; for (const b of $('wlOrder').children) { const on = (b.dataset.word === 'story') === story; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
+  $('wlHint').textContent = (story ? L.notes[show] : L.note) + ' What you finish here is ticked for you; tick the rest yourself.';
+  $('wlPick').innerHTML = chips.map(([k, name]) => `<button type="button" class="chip" data-wshow="${k}" aria-pressed="${k === show}">${esc(name)}</button>`).join('');
+  $('wlOpt').innerHTML = (L.groups ? `<button type="button" class="chip" data-wopt="films" aria-pressed="${sel.films}">Films only</button>` : '') + `<button type="button" class="chip" data-wopt="left" aria-pressed="${sel.left}">Hide watched</button>`;
+  $('wlSum').textContent = `${n} of ${todo.length} ${L.groups ? 'watched' : 'finished'}`;
+  let html = '';
+  if (L.groups) {
+    const last = todo.map(full).lastIndexOf(true), next = last >= 0 && todo.slice(last + 1).concat(todo).find(e => !full(e));   // after the latest one you've watched
+    if (next) html += `<section class="wlev here"><h3>Next for you${story ? `<small>${esc(next.at)}</small>` : ''}</h3>${wlRow(next, next.parts[0])}</section>`;
+    list.forEach((e, i) => { const at = wlAt(e); if (!i || at !== wlAt(list[i - 1])) html += `${i ? '</section>' : ''}<section class="wlev"><h3>${esc(at)}</h3>`; html += wlRow(e, e.parts[0]); });
+    if (list.length) html += '</section>';
+  } else html = list.map(e => {
+    const have = e.parts.filter(p => wlFile(p.key) != null).length, done = e.parts.filter(p => wlSeen(p.key)).length;
+    return `<section class="wlev${done === e.parts.length ? ' done' : ''}" data-wev="${L.events.indexOf(e)}"><h3>${esc(wlDate(e.date))}<small>${e.parts.length} parts${done ? `, ${done} watched` : ''}${have && have < e.parts.length ? `, you have ${have}` : ''}</small></h3>` + e.parts.map((p, k) => wlRow(e, p, k + 1)).join('') + '</section>';
+  }).join('');
+  $('wlList').innerHTML = html || `<p class="hint">${sel.left ? 'All watched.' : 'Nothing here.'}</p>`;
+}
+// Play goes on down the list: from this line, through what you have and haven't watched, in the order it's shown
+function wlThrough(key, first) {
+  const L = WLISTS[wlTab], ks = [], at = {};
+  for (const e of wlShown()) { const p = e.parts[0], q = SEASONS[p.key]; for (const x of q ? wlEps(q) : [p.key]) { const k = wlFile(x); if (k != null && !ks.includes(k) && (k === first || p.key === key || !wlSeen(x))) { ks.push(k); at[k] = wlAt(e); } } }
+  return Object.assign(ks, { wl: `Next in ${wlStory() ? 'story' : 'release'} order`, at });
+}
+function wlOpen(key) {
+  if (vOpen()) vid.pause();
+  if (key) { wlTab = 0; wlSels[0] = { show: '', left: false, films: false }; }
+  const show = () => { if (!$('wlDlg').open) return; const top = $('wlList').scrollTop; wlRender(); $('wlList').scrollTop = top; };
+  wlRender(); if (!$('wlDlg').open) $('wlDlg').showModal();
+  if (key) { const el = $('wlList').querySelector(`[data-wev="${WL_AT[key][1]}"]`); if (el) { el.classList.add('here'); el.scrollIntoView({ block: 'center' }); } } else $('wlList').scrollTop = 0;
+  if (!videos) loadVideos().then(show);
+}
+$('wlBtn').addEventListener('click', () => wlOpen());
+$('wlDone').addEventListener('click', () => $('wlDlg').close());
+$('wlDlg').addEventListener('close', () => { if (ui.view === 'videos' && !vOpen()) renderView(); });
+$('wlDlg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const again = sel => { wlRender(); const x = $('wlDlg').querySelector(sel); if (x) x.focus(); };
+  if (b.dataset.wtab != null) { wlTab = +b.dataset.wtab; vstore.wl = WLISTS[wlTab].id; saveV(); again(`[data-wtab="${wlTab}"]`); $('wlList').scrollTop = 0; }
+  else if (b.dataset.wshow != null) { wlSelNow().show = b.dataset.wshow; again(`[data-wshow="${b.dataset.wshow}"]`); $('wlList').scrollTop = 0; }
+  else if (b.dataset.wopt) { const o = b.dataset.wopt; wlSelNow()[o] = !wlSelNow()[o]; again(`[data-wopt="${o}"]`); $('wlList').scrollTop = 0; }
+  else if (b.dataset.word) { vstore.wlOrder = b.dataset.word; saveV(); again(`[data-word="${b.dataset.word}"]`); $('wlList').scrollTop = 0; }
+  else if (b.dataset.wplay) { const key = b.dataset.wplay, g = wlGet(key), x = wlTab ? null : WL_AT[key], list = x ? x[0].events[x[1]].parts.map(p => wlFile(p.key)).filter(q => q != null) : wlThrough(key, g.k); $('wlDlg').close(); if (g.k != null) openVideo(g.k, list); }
+});
+$('wlOrder').addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const o = [...e.currentTarget.children].find(b => b !== document.activeElement); o.focus(); o.click(); } });
+$('wlDlg').addEventListener('change', e => {
+  const key = e.target.dataset.wkey; if (!key) return;
+  wlTick(key, e.target.checked); const top = $('wlList').scrollTop; wlRender(); $('wlList').scrollTop = top;
+  const x = $('wlList').querySelector(`[data-wkey="${key}"]`); if (x) x.focus({ preventScroll: true });
+});
+
+// ---- in the video player ----
+// What comes after this video: the story's next part, even from another show, and when the story is over, back to where you were.
+function vAhead() {
+  const v = vNow(); if (!v) return null;
+  const x = wlOf(v), list = vctx.list, idx = list.indexOf(vctx.k);
+  if (x) {
+    const ev = x[0].events[x[1]], last = Math.max(...epKeys(v).map(k => WL_AT[k] && WL_AT[k][1] === x[1] ? WL_AT[k][2] : 0)), p = ev.parts[last + 1];
+    if (p) return { part: p, n: last + 2, of: ev.parts.length, ev, k: wlFile(p.key), home: vctx.home || { list, idx } };
+  }
+  const h = vctx.home || { list, idx }, k = h.idx < 0 ? null : h.list[h.idx + 1];
+  if (k == null) return null;
+  const n = videos[k], p = epOf(v), q = epOf(n), on = !vctx.home && h.list.wl && !(p && q && p.show === q.show && p.s === q.s) ? h.list.wl : '';
+  return { k, back: !!vctx.home, on, at: on ? h.list.at[k] : '', list: h.list };
+}
+const wlNamed = v => { const f = filmOf(v), p = epOf(v); return f ? FILMS[f].film : p && p.show ? `${p.name} ${epNo(p)}` : videoTitle(v); };
+function vPassed() {   // Next during the credits: that one's watched
+  const v = vNow(); if (!v) return; saveVideoPos();
+  if (vProgress(v) >= .75) for (const x of epKeys(v).concat(filmOf(v) || [])) if ((x[0] === 'v' || FILMS[x] || WL_AT[x]) && !wlSeen(x)) wlTick(x, true);
+}
+let vNextT = 0;
+function vNextHide() { clearInterval(vNextT); vNextT = 0; $('vAhead').hidden = true; }
+const vGo = a => { vNextHide(); if (a.part) openVideo(a.k, a.home.list, a.home); else openVideo(a.k, a.list); };
+function vAheadShow(a) {
+  const soon = a.part && wlSoon(a.ev), have = a.k != null, v = have ? videos[a.k] : null, el = $('vAhead');
+  const after = a.part && a.home.idx >= 0 ? a.home.list[a.home.idx + 1] : null;
+  el.innerHTML = `<small>${a.part ? `The story continues: part ${a.n} of ${a.of}` : a.on || 'Back to where you were'}</small><b>${esc(a.part ? `${showName(a.part.show)} ${epNo(a.part)}` : a.on ? wlNamed(v) : videoTitle(v))}</b>${a.part && a.part.title || a.at ? `<span>${esc(a.at || a.part.title)}</span>` : ''}`
+    + (have ? '' : `<span>${soon ? `Airs ${esc(wlDate(a.ev.date))}.` : 'It isn’t in your videos.'}</span>`)
+    + `<div class="dlgbtns">${have ? '<button type="button" class="pill accent" data-va="go">Play now</button>' : ''}${after != null && after !== a.k ? `<button type="button" class="pill" data-va="after">${have ? 'Skip it' : 'Next video'}</button>` : ''}${a.part ? '<button type="button" class="pill" data-va="list">All parts</button>' : ''}<button type="button" class="pill" data-va="no">${have ? 'Stay here' : 'Close'}</button></div>`;
+  el.hidden = false; vWake();
+  el.onclick = e => {
+    const b = e.target.closest('[data-va]'); if (!b) return; const w = b.dataset.va;
+    if (w === 'go') vGo(a); else if (w === 'after') { vNextHide(); openVideo(after, a.home.list); } else if (w === 'list') { vNextHide(); wlOpen(a.part.key); } else { vNextHide(); vid.focus({ preventScroll: true }); }
+  };
+  (el.querySelector('[data-va="go"]') || el.querySelector('button')).focus({ preventScroll: true });
+  if (!have) return;
+  let left = 10; const go = el.querySelector('[data-va="go"]'), say = () => { go.textContent = `Play now (${left})`; };
+  say(); clearInterval(vNextT); vNextT = setInterval(() => { if (!vOpen() || el.hidden) return vNextHide(); if (--left <= 0) vGo(a); else say(); }, 1000);
+}
+function vAheadEnd() {   // true: this end is handled here
+  const a = vAhead(); if (!a || (!a.part && !a.back && !a.on)) return false;
+  if (a.part && a.k == null && wlSeen(a.part.key)) return false;   // seen somewhere else already
+  vAheadShow(a); return true;
+}
+function vPartNote(v) {   // under the title: which part this is, and what comes before it
+  const x = wlOf(v), b = $('vPartBtn'); b.hidden = !x; if (!x) return;
+  const ps = x[0].events[x[1]].parts, miss = ps.slice(0, x[2]).find(p => !wlSeen(p.key));
+  b.textContent = `Part ${x[2] + 1} of ${ps.length} in a crossover${miss ? `. Watch ${showName(miss.show)} ${epNo(miss)} first` : ''}`; b.dataset.key = ps[x[2]].key;
+}
+$('vPartBtn').addEventListener('click', e => wlOpen(e.target.dataset.key));
+
 function vcardHTML(v, k) {
   const p = vProgress(v), done = p >= .95;
   return `<button class="vcard" data-vid="${k}"><span class="vthumb">${v.thumb ? `<img src="${esc(v.thumb)}" alt="" loading="lazy" decoding="async">` : ''}`
     + (v.needs ? '<span class="vbadge done">Converts as it plays</span>' : done ? '<span class="vbadge done">Watched</span>' : '')
+    + wlBadge(v)
     + (v.dur ? `<span class="vdur">${fmt(v.dur)}</span>` : '')
     + (p > .02 && !done ? `<span class="vprog" aria-hidden="true"><i style="width:${(p * 100).toFixed(1)}%"></i></span>` : '')
     + `</span><span class="cn">${esc(videoTitle(v))}</span><span class="cm">${esc(videoNote(v, store.vsort !== 'folder' || !!query))}</span></button>`;
@@ -5466,13 +6115,19 @@ function renderVideos() {
   if (!ks.length) { listEl.innerHTML = `<div class="empty"><h2>Nothing here</h2><p>No videos match “${esc(query)}”.</p><button class="pill" data-clear>Clear search</button></div>`; return; }
   const newest = (a, b) => videos[b].added - videos[a].added;
   const byTitle = (a, b) => collator.compare(videoTitle(videos[a]), videoTitle(videos[b]));
+  const byEpisode = (a, b) => { const p = epOf(videos[a]), q = epOf(videos[b]); return p.s - q.s || p.e - q.e; };
   let html = '';
   if (!query) {
     const going = ks.filter(k => { const p = vProgress(videos[k]); return p > .02 && p < .95; })
       .sort((a, b) => (vstore.pos[videos[b].id][2] || 0) - (vstore.pos[videos[a].id][2] || 0)).slice(0, 8);
     if (going.length) html += vsection('Keep watching', '', going);
   }
-  if (store.vsort === 'folder' && !query) {
+  if (store.vsort === 'show' && !query) {
+    const by = new Map(), rest = [];
+    for (const k of ks) { const p = epOf(videos[k]); if (!p) { rest.push(k); continue; } const id = p.show || showKey(p.name); if (!by.has(id)) by.set(id, { name: p.name, list: [] }); by.get(id).list.push(k); }
+    for (const g of [...by.values()].sort((a, b) => collator.compare(a.name, b.name))) html += vsection(g.name, plural(g.list.length, 'episode', 'episodes'), g.list.sort(byEpisode));
+    if (rest.length) html += vsection(html ? 'Other videos' : '', plural(rest.length, 'video', 'videos'), rest.sort(newest));
+  } else if (store.vsort === 'folder' && !query) {
     const groups = new Map();
     for (const k of ks) { const f = videos[k].folder; if (!groups.has(f)) groups.set(f, []); groups.get(f).push(k); }
     const names = [...groups.keys()].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : collator.compare(a, b)));
@@ -5481,7 +6136,8 @@ function renderVideos() {
       const list = groups.get(f);
       // downloaded playlists are numbered "001 - …": keep their order; everything else newest first
       const numbered = list.filter(k => /^\d{2,4} - /.test(videos[k].file)).length > list.length / 2;
-      list.sort(numbered ? (a, b) => collator.compare(videos[a].file, videos[b].file) : newest);
+      const eps = list.every(k => epOf(videos[k]));   // a folder of episodes: in order
+      list.sort(eps ? (a, b) => collator.compare(epOf(videos[a]).name, epOf(videos[b]).name) || byEpisode(a, b) : numbered ? (a, b) => collator.compare(videos[a].file, videos[b].file) : newest);
       html += vsection(titled ? folderName(f) : '', plural(list.length, 'video', 'videos'), list);
     }
   } else {
@@ -5491,12 +6147,12 @@ function renderVideos() {
   listEl.innerHTML = html;
 }
 
-function openVideo(k, list) {
+function openVideo(k, list, home) {
   const v = videos && videos[k];
   if (!v) return;
   if (current && !act().paused) { endXfade(); act().pause(); }   // the music stops while a video plays
   saveVideoPos();
-  vctx = { k, list };
+  vNextHide(); vctx = { k, list, home };
   vid.innerHTML = '';
   if (ab.el === vid) abClear(true);
   vMenuClose();
@@ -5513,7 +6169,8 @@ function openVideo(k, list) {
   $('vSub').textContent = [videoNote(v, true), v.h ? `${v.h}p` : '', at ? `continuing from ${fmt(at)}` : '', live ? 'converted as it plays' : ''].filter(Boolean).join(', ');
   liveNote(v);
   const idx = list.indexOf(k);
-  $('vPrev').disabled = idx <= 0; $('vNext').disabled = idx < 0 || idx >= list.length - 1;
+  const ahead = vAhead(); vPartNote(v);
+  $('vPrev').disabled = home ? false : idx <= 0; $('vNext').disabled = !ahead || ahead.k == null && idx >= list.length - 1;
   document.title = `${videoTitle(v)} – Videos`;
   if (!vOpen()) { $('vplayer').hidden = false; vctx.returnFocus = document.activeElement; }
   vid.focus({ preventScroll: true });
@@ -5687,12 +6344,15 @@ function saveVideoPos(force) {
 }
 function vStep(dir) {
   if (!vctx) return;
+  if (dir > 0) vPassed();
+  if (dir > 0) { const a = vAhead(); if (a && a.k != null && (a.part || a.back)) { vGo(a); return; } }
+  if (vctx.home) { openVideo(vctx.home.list[vctx.home.idx], vctx.home.list); return; }   // back to the episode the story started from
   const idx = vctx.list.indexOf(vctx.k), k = vctx.list[idx + dir];
   if (k != null) openVideo(k, vctx.list);
 }
 function closeVideo() {
   if (!vOpen()) return;
-  saveVideoPos();
+  saveVideoPos(); vNextHide();
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
   if (ab.el === vid) abClear(true);
@@ -5887,8 +6547,8 @@ vid.addEventListener('play', () => { if (!vg && ensureVideoAudio()) applyVideoSo
 
 vid.addEventListener('timeupdate', () => { if (Date.now() - vSaved > 5000) { vSaved = Date.now(); saveVideoPos(); } });
 vid.addEventListener('pause', () => { saveVideoPos(); syncVolKeys(); });
-vid.addEventListener('play', () => syncVolKeys());
-vid.addEventListener('ended', () => { saveVideoPos(true); const idx = vctx ? vctx.list.indexOf(vctx.k) : -1; if (vctx && idx >= 0 && idx < vctx.list.length - 1) vStep(1); });
+vid.addEventListener('play', () => { syncVolKeys(); vNextHide(); });
+vid.addEventListener('ended', () => { saveVideoPos(true); if (vctx && vAheadEnd()) return; const idx = vctx ? vctx.list.indexOf(vctx.k) : -1; if (vctx && idx >= 0 && idx < vctx.list.length - 1) vStep(1); });
 vid.addEventListener('volumechange', () => { vstore.vol = vid.volume; vstore.muted = vid.muted; saveV(); });
 vid.addEventListener('play', () => { if (current && !act().paused) { endXfade(); act().pause(); } });
 vid.addEventListener('error', () => { if (vOpen() && vid.getAttribute('src') && !live) toast('This video wouldn’t play. It may have been moved, or its format isn’t supported.'); });
@@ -5900,7 +6560,8 @@ function videoKey(e) {
   vWake();
   switch (e.key) {
     case 'Escape':
-      if (vMenuFor) { e.preventDefault(); const b = vMenuFor; vMenuClose(); b.focus(); }
+      if (!$('vAhead').hidden) { e.preventDefault(); vNextHide(); vid.focus({ preventScroll: true }); }
+      else if (vMenuFor) { e.preventDefault(); const b = vMenuFor; vMenuClose(); b.focus(); }
       else if (!$('vSound').hidden) { e.preventDefault(); toggleVSound(false); $('vSoundBtn').focus(); }
       else if (!document.fullscreenElement) { e.preventDefault(); closeVideo(); }
       break;
@@ -6796,7 +7457,10 @@ function buildBeatMap(ch, SR) {
   kicks.forEach((t, j) => {
     if (kstr[j] < .5 || t - lastDrop < 6 || t < 1) return;
     const before = mean(bassLv, t - 3, t - .25), after = mean(bassLv, t + .05, t + 2);
-    if (after > .45 && after > 2.2 * before + .1) { drops.push(t); lastDrop = t; }
+    if (after <= .45 || after <= 2.2 * before + .1) return;
+    let at = t, top = 0;   // of the kicks in the next moment, the one the bass comes back on
+    for (let q = j; q < kicks.length && kicks[q] < t + 1.7; q++) { const k = kicks[q], v = mean(low, k + .02, k + .4) - mean(low, k - .5, k - .05); if (kstr[q] >= .5 && v > top * 1.2) { top = v; at = k; } }
+    drops.push(at); lastDrop = at;
   });
   // the Arcade chart. First the beat: the tempo from how the song's onsets repeat, then beats laid on the strongest
   // onsets that keep that tempo (dynamic programming, after Ellis 2007), so the beat follows the music and can't
@@ -11356,76 +12020,127 @@ const FX = {
       ag.fillStyle = css([0, 0, 0], .14); for (let y = 0; y < H; y += 4) ag.fillRect(0, y, W, 1);
     },
   },
-  // Terminal, as a live text console in color: the whole background is a grid of characters. A log line types
-  // in for every kick (green), snare (cyan) and drop (pink); a scope trace wobbles with the sound; a spectrum
-  // of # bars climbs from green through yellow to red; a monitor box shows bass, mid and high meters, the
-  // song's time and a history line; big kicks glitch rows sideways, and a drop prints DROP in block letters.
-  // With a graphics card, the finished drawing is then shown on the glass of an old terminal tube (the 'crt' shader).
+  // Terminal, a live text console: the whole background is a grid of characters, and everything on it is the song.
+  // The bars are the real spectrum and the trace the real wave, both held back by as long as the sound takes to
+  // reach you; a solid made of characters turns one step a beat, its surface pushed out by the notes; kicks send
+  // out rings and snares diamonds; a drop shatters the solid into the next one (and is counted down to). With the
+  // controls hidden there's room for two panels: the song's own hits, line by line like an old tracker, with what's
+  // coming still below, and a monitor. Where there's no sound to look at (the desktop, the phone) the bars follow
+  // the song's chart instead. With a graphics card, the drawing is then shown on the glass of an old terminal tube
+  // (the 'crt' shader).
   scan: {
-    gl: 'crt', screen: 2, fps: 15,
+    gl: 'crt', screen: 2, get fps() { return WALL ? 24 : 30; },
     init(W, H) {
-      ag.font = '15px Consolas, "Cascadia Mono", monospace'; const cw = ag.measureText('M').width || 8.2, ch = 18;
-      return { cw, ch, cols: Math.ceil(W / cw), rows: Math.ceil(H / ch), bars: new Float32Array(32), log: [{ t: '> loudbox --listen', at: 0, c: 'ac' }], hist: [], hits: 0, dropAt: -1e9, glitchAt: -1e9 };
+      const D = aliveCv.width / W || 1, big = Math.max(1, W / 8.25 / (W < H ? 78 : 240)), q = D * big, gw = Math.max(5, Math.round(8.25 * q)), gh = Math.max(10, Math.round(18 * q)),   /* bigger characters on a phone and on a huge screen */
+        cols = Math.floor(aliveCv.width / gw), rows = Math.floor(aliveCv.height / gh);
+      const n = cols * rows, N = Math.max(8, Math.min(52, Math.floor((cols - 6) / 3))), full = cols > 126 && W > H, mr = Math.round(rows * (W > H ? .43 : .38)), s = { D, q, gw, gh, cw: gw / D, ch: gh / D, cols, rows, N, mr, full,
+        C: new Uint8Array(n), K: new Uint8Array(n), Z: new Float32Array(n), d1: new Float32Array(n), d2: new Float32Array(n), far: 0, ox: (W - cols * gw / D) / 2, oy: (H - rows * gh / D) / 2,
+        v: new Float32Array(N), pk: new Float32Array(N), pv: new Float32Array(N), wave: new Float32Array(cols), ear: [], ref: .6, top: .2, rings: [], bits: [], hist: [], rot: rnd(0, 6), ph: 0, kind: (Math.random() * 5) | 0, born: -1e9, dropAt: -1e9, glitchAt: -1e9, hats: 0, map: null, phase: 0, next: 0, ink: '' };
+      for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++, i++) { const x = (c - cols / 2) * s.cw, y = (r - mr) * s.ch; s.d1[i] = Math.hypot(x, y); s.d2[i] = Math.abs(x) * .72 + Math.abs(y); }
+      s.far = Math.hypot(W / 2, H * .6); s.R = Math.min(W * .3, (rows * .27) * s.ch); return s;
+    },
+    // every character in every ink, drawn once; the bright inks glow
+    sheet(s) {
+      const p = s.pad = Math.round(5 * s.q), w = s.gw + p * 2, h = s.gh + p * 2, A = pal.acc, up = c => mixC(c, [255, 255, 255], .65);
+      const INK = [[A, pal.light ? .45 : .3], [A, .56], [A, .88], [up(A), 1, 1], [[90, 220, 255], .92], [[90, 220, 255], .45], [[255, 220, 100], .95], [[255, 96, 96], 1], [[255, 110, 210], 1, 1], [mixC(A, [255, 255, 255], .3), .92]];
+      s.atlas = mkCanvas(w * 95, h * INK.length, x => { x.font = `${15 * s.q}px Consolas, "Cascadia Mono", monospace`; x.textAlign = 'center'; x.textBaseline = 'top'; INK.forEach(([c, a, glow], k) => { x.fillStyle = css(c, a); x.shadowColor = css(c, 1); x.shadowBlur = glow ? 7 * s.q : 0; for (let g = 1; g < 95; g++) x.fillText(String.fromCharCode(32 + g), g * w + w / 2, k * h + p + 2 * s.q); }); });
+    },
+    // the solids, as points: place, the way the surface faces, which note pushes it (0 to 1), and what it's made of
+    solid(k) {
+      const T = this.solids || (this.solids = []); if (T[k]) return T[k]; const P = [], add = (x, y, z, a, b, c, u, m) => P.push(x, y, z, a, b, c, u, m), C = Math.cos, S = Math.sin, TAU = 6.28319, fold = t => Math.abs(((t / TAU) % 1) * 2 - 1);
+      const box = (cx, cy, cz, hx, hy, hz, d, sh = 0, m = 0) => { for (const [ax, sg] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]) { const h = [hx, hy, hz], p = (ax + 1) % 3, q = (ax + 2) % 3, np = Math.max(2, Math.ceil(h[p] * d)), nq = Math.max(2, Math.ceil(h[q] * d)); for (let i = 0; i <= np; i++) for (let j = 0; j <= nq; j++) { const v = [0, 0, 0], n = [0, 0, 0]; v[ax] = h[ax] * sg; v[p] = h[p] * (i / np * 2 - 1); v[q] = h[q] * (j / nq * 2 - 1); n[ax] = sg; const edge = Math.min(1 - Math.abs(i / np * 2 - 1), 1 - Math.abs(j / nq * 2 - 1)) < .07; add(cx + v[0], cy + v[1] + v[0] * sh, cz + v[2], ...n, .5 + .5 * v[0] / hx, m || (edge ? 1 : 0)); } } };
+      const ball = (cx, cy, cz, rx, ry, rz, d, m = 0) => { for (let i = 0; i <= d; i++) for (let j = 0; j < d * 2; j++) { const a = i / d * 3.14159, b = j / d * 3.14159, n = [S(a) * C(b), C(a), S(a) * S(b)], q = [n[0] / rx, n[1] / ry, n[2] / rz], l = Math.hypot(...q); add(cx + n[0] * rx, cy + n[1] * ry, cz + n[2] * rz, q[0] / l, q[1] / l, q[2] / l, fold(b), m); } };
+      if (k === 0) for (let i = 0; i < 210; i++) for (let j = 0; j < 80; j++) { const a = i / 210 * TAU, b = j / 80 * TAU, r = .92 + .4 * C(b); add(r * C(a), r * S(a), .4 * S(b), C(b) * C(a), C(b) * S(a), S(b), fold(a), 0); }   // a ring
+      else if (k === 1) for (const z of [-.03, .03]) for (let i = 0; i < 46; i++) for (let j = 0; j < 260; j++) { const r = .07 + i / 45 * 1.2, a = j / 260 * TAU; r < .44 ? add(r * C(a), r * S(a), z, 0, 0, z * 33, 0, j % 87 < 26 ? 1 : 3) : add(r * C(a), r * S(a), z, -S(a), C(a), 0, 0, i % 9 === 0 ? 4 : 2); }   // a record: its grooves shine across the light, not toward it
+      else if (k === 2) { ball(-.62, -.78, 0, .4, .29, .3, 46); ball(.62, -.58, 0, .4, .29, .3, 46); box(-.28, .02, 0, .065, .8, .08, 62); box(.96, .22, 0, .065, .8, .08, 62); box(.34, .86, 0, .685, .15, .1, 62, .161); }   // two notes
+      else if (k === 3) { const g = 110, h = .74; for (const [ax, sg] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]) for (let i = 0; i <= g; i++) for (let j = 0; j <= g; j++) { const v = [0, 0, 0], n = [0, 0, 0], a = i / g * 3, b = j / g * 3, line = Math.min(Math.abs(a - Math.round(a)), Math.abs(b - Math.round(b))) < .055; v[ax] = h * sg; n[ax] = sg; v[(ax + 1) % 3] = h * (i / g * 2 - 1); v[(ax + 2) % 3] = h * (j / g * 2 - 1); add(...v, ...n, (Math.min(2, a | 0) + 3 * Math.min(2, b | 0) + .5) / 9, line ? 6 : 5); } }   // a cube of tiles, each one a note
+      else for (let i = 0; i <= 150; i++) for (let j = 0; j < 300; j++) { const y = i / 150 * 3.14159, b = j / 300 * TAU, n = [S(y) * C(b), C(y), S(y) * S(b)]; add(...n, ...n, fold(b), (i / 15 + 1 | 0) + (j / 25 | 0) & 1 ? 7 : 0); }   // a ball of blocks, every other one pushed out
+      return T[k] = new Float32Array(P);
+    },
+    // what's sounding: heard now, shown once it has reached your ears
+    listen(s, a, now) {
+      const { N, cols } = s, on = analyser && !act().paused;
+      if (on) {
+        if (!this.an) { this.an = actx.createAnalyser(); this.an.fftSize = 2048; this.an.smoothingTimeConstant = 0; analyser.connect(this.an); this.f = new Uint8Array(1024); this.w = new Float32Array(2048); }
+        this.an.getByteFrequencyData(this.f); this.an.getFloatTimeDomainData(this.w); const F = this.f, w = this.w, hz = actx.sampleRate / 2048, e = s.ear.length > 70 ? s.ear.shift() : { v: new Float32Array(N), w: new Float32Array(cols) }; e.at = now; let hi = 0, pk = 0;
+        for (let k = 0; k < N; k++) { const f0 = 40 * Math.pow(350, k / N) / hz, f1 = 40 * Math.pow(350, (k + 1) / N) / hz; let v = 0; if (f1 - f0 < 1.5) { const m = (f0 + f1) / 2, i = m | 0; v = F[i] + (F[i + 1] - F[i]) * (m - i); } else for (let i = Math.ceil(f0); i <= f1; i++) v = Math.max(v, F[i]); v = v / 255 * (1 + .3 * k / N); hi = Math.max(hi, v); e.v[k] = v; }
+        s.ref = Math.max(.45, hi > s.ref ? s.ref + (hi - s.ref) * .3 : s.ref - .0004); for (let k = 0; k < N; k++) e.v[k] = Math.pow(clip01((e.v[k] - .34) / (s.ref - .34)), 1.8);
+        let z = 1; while (z < 1000 && !(w[z - 1] < 0 && w[z] >= 0)) z++; const st = 1040 / cols; for (let c = 0; c < cols; c++) { const v = w[(z + c * st) | 0] || 0; e.w[c] = v; pk = Math.max(pk, Math.abs(v)); } s.top = Math.max(.04, pk, s.top * .995); s.ear.push(e);
+      }
+      const lat = on ? Math.max(0, (actx.baseLatency || 0) + (actx.outputLatency || 0) + syncOff()) * 1000 : 0; let e = null; if (on) for (let i = s.ear.length - 1; i >= 0; i--) if (s.ear[i].at <= now - lat || !i) { e = s.ear[i]; break; }
+      if (e) { s.v.set(e.v); for (let c = 0; c < cols; c++) s.wave[c] = e.w[c] / s.top; return; }
+      const hit = s.next * 7.7 + s.hats * 3.1, lum = (u, m, w) => Math.exp(-(((u - m) / w) ** 2)); for (let k = 0; k < N; k++) { const u = k / N, h = Math.sin(k * 12.9898 + Math.floor(hit) * 78.233) * 43758.5; s.v[k] = clip01((a.bass * lum(u, .1, .16) + a.mid * lum(u, .42, .22) + a.high * .9 * lum(u, .82, .2)) * (.6 + .5 * (h - Math.floor(h)))); }
+      for (let c = 0; c < cols; c++) { const x = c / cols * 6.283; s.wave[c] = a.level * (.2 + .8 * a.bass) * .6 * Math.sin(x * 2 + s.ph) + .3 * a.mid * Math.sin(x * 7 - s.ph * 2) + .16 * a.high * Math.sin(x * 23 + s.ph * 5); }
     },
     step(s, W, H, dt, a, now) {
-      const f = dt / 16, say = (t, c) => { s.log.push({ t, at: now, c }); if (s.log.length > 9) s.log.shift(); };
-      for (let k = 0; k < 32; k++) { const v = (k < 8 ? a.bass : k < 22 ? a.mid : a.high) * (.55 + .45 * Math.sin(k * 1.7 + now / 130)); s.bars[k] += (v - s.bars[k]) * Math.min(1, (v > s.bars[k] ? .6 : .15) * f); }
-      if (a.onDrop) { s.dropAt = now; s.hits++; say('> *** DROP ***  bass online', 'mg'); }
-      else if (a.onKick) { s.hits++; say(`> kick  ${a.kickStr.toFixed(2)}  ${'|'.repeat(1 + Math.round(a.kickStr * 14))}`, 'ac'); if (a.kickStr > .8) s.glitchAt = now; }
-      else if (a.onSnare && a.snareStr > .7) say(`> snare ${a.snareStr.toFixed(2)}  ${'.'.repeat(1 + Math.round(a.snareStr * 10))}`, 'cy');
+      const m = a.map, f = dt / 1000; this.listen(s, a, now); for (let k = 0; k < s.N; k++) { const v = s.v[k]; s.pv[k] = v > s.pv[k] ? v : s.pv[k] + (v - s.pv[k]) * (1 - Math.exp(-f * 11)); if (s.pv[k] >= s.pk[k]) s.pk[k] = s.pv[k]; else s.pk[k] = Math.max(s.pv[k], s.pk[k] - f * .42); }
+      // which beat of the bar comes first: the one the kicks and drops land on, not the snares
+      if (m && m !== s.map && m.beats) { s.map = m; const q = [0, 0, 0, 0], near = (A, S, t) => { const i = lastAt(A, t + .06); return i >= 0 && t - A[i] < .06 ? S ? S[i] : 1 : 0; }; m.beats.forEach((t, i) => { q[i % 4] += near(m.kicks, m.kstr, t) - .8 * near(m.snares, m.sstr, t) + 12 * near(m.drops, null, t); }); s.phase = q.indexOf(Math.max(...q)); }
+      const sync = a.synced && m && m.beats && m.beats.length > 8, i = sync ? lastAt(m.beats, a.t) : -1, B = sync && i >= 0 ? m.beats : null; s.per = B ? (B[Math.min(B.length - 1, i + 1)] - B[Math.min(B.length - 2, i)]) || .5 : .5; s.beat = B ? i : -1; s.frac = B ? clip01((a.t - B[i]) / s.per) : 0;
+      // one push a beat, slowing before the next
+      const to = B ? i + 1 - Math.pow(1 - s.frac, 2.6) : s.ph + f * (.35 + 1.4 * a.kick + a.level), d = to - s.ph; s.ph = to; s.rot += (d > 0 && d < 1.2 ? d : f) * .52; s.on = a.level > .06;
+      if (a.onKick) { s.rings.push({ at: now, k: .45 + .55 * a.kickStr, q: 0 }); s.next++; if (a.kickStr > .8 && B && (i - s.phase) % 4 === 0) s.glitchAt = now; } if (a.onSnare && a.snareStr > .35) s.rings.push({ at: now, k: .3 + .5 * a.snareStr, q: 1 }); if (a.onHat) s.hats++;
+      s.rings = s.rings.filter(r => now - r.at < s.per * 2600).slice(-9);
+      const turn = (n, burst) => { if (burst && s.cells) s.bits = s.cells.map(q => ({ x: q[0], y: q[1], g: q[2], k: q[3], vx: (q[0] - s.cols / 2) * rnd(1.2, 3.4) + rnd(-6, 6), vy: (q[1] - s.mr) * rnd(1, 3) - rnd(0, 9), at: now })); s.kind = n; s.born = now; };
+      if (a.onDrop) { s.dropAt = now; turn((s.kind + 1) % 5, true); } else if (B && s.block !== undefined && s.block !== (i - s.phase) >> 6 && now - s.born > 9000) turn((s.kind + 1) % 5, false); if (B) s.block = (i - s.phase) >> 6;
     },
     draw(s, W, H, dt, a, now) {
-      const { cw, ch, cols, rows } = s, INK = { dim: [pal.acc, pal.light ? .45 : .3], ac: [pal.acc, .85], cy: [[90, 220, 255], .9], yl: [[255, 220, 100], .95], rd: [[255, 96, 96], 1], mg: [[255, 110, 210], 1], hot: [mixC(pal.acc, [255, 255, 255], .65), 1] };
-      const L = {}; for (const k in INK) L[k] = new Array(rows).fill(null);
-      // each cell holds one character in one color: writing in a color clears the others there
-      const put = (c, r, col, str) => {
-        r = Math.round(r); if (r < 0 || r >= rows) return;
-        for (let i = 0; i < str.length; i++) {
-          const x = col + i; if (x < 0 || x >= cols || str[i] === ' ') continue;
-          for (const k in L) if (L[k][r] && k !== c) L[k][r][x] = ' ';
-          (L[c][r] || (L[c][r] = new Array(cols).fill(' ')))[x] = str[i];
+      if (s.ink !== palKey) { s.ink = palKey; this.sheet(s); }
+      const { cols, rows, C, K, Z, N, mr } = s, m = a.map, DIM = 0, MID = 1, AC = 2, HOT = 3, CY = 4, CYD = 5, YL = 6, RD = 7, MG = 8, HI = 9, bare = WALL || document.documentElement.classList.contains('showcase');
+      const put = (k, r, c, str) => { r = Math.round(r); c = Math.round(c); if (r < 0 || r >= rows) return; for (let i = 0; i < str.length; i++) { const x = c + i, g = str.charCodeAt(i) - 32; if (x < 0 || x >= cols || g < 1 || g > 94) continue; C[r * cols + x] = g; K[r * cols + x] = k; } }, wipe = (r, c, w, h) => { for (let y = Math.max(0, r); y < Math.min(rows, r + h); y++) for (let x = Math.max(0, c); x < Math.min(cols, c + w); x++) C[y * cols + x] = 0; };
+      C.fill(0); const code = str => Array.from(str, q => q.charCodeAt(0) - 32), RAMP = code(' .:-=+*#');
+      // the rings, over a faint lattice that sparks with the hats
+      const L = s.rings.map(r => { const age = (now - r.at) / 1000 / s.per; return { r: s.far * .56 * age, w: (26 + 46 * age) * s.q / s.D, k: r.k * Math.pow(1 - Math.min(1, age / 2.4), 1.3), D: r.q ? s.d2 : s.d1, q: r.q }; }), hat = a.hat > .25 ? s.hats * 131 : -1;
+      for (let r = 1, i; r < rows - 1; r++) for (let c = 1; c < cols - 1; c++) {
+        i = r * cols + c; let e = 0, q = 0; for (const g of L) { const d = Math.abs(g.D[i] - g.r); if (d < g.w) { const v = g.k * (1 - d / g.w); if (v > e) { e = v; q = g.q; } } }
+        const dot = r % 2 && c % 4 === 2; if (e > .1 && (dot || (r + c) % 2 || e > .55)) { C[i] = RAMP[Math.min(7, 1 + (e * 7.5 | 0))]; K[i] = q ? e > .5 ? CY : CYD : e > .62 ? AC : e > .3 ? MID : DIM; } else if (dot) { const sp = hat >= 0 && (Math.imul(i + hat, 2654435761) >>> 0) % 13 === 0; C[i] = sp ? 10 : 14; K[i] = sp ? AC : DIM; }
+      }
+      const bar = '+' + '-'.repeat(Math.max(0, cols - 2)) + '+'; put(DIM, 0, 0, bar); put(DIM, rows - 1, 0, bar); for (let r = 1; r < rows - 1; r++) { put(DIM, r, 0, '|'); put(DIM, r, cols - 1, '|'); }
+      // the sound's own wave, behind the solid
+      { const amp = rows * .15 * clip01(a.level * 2.2), ink = a.kick > .55 ? HOT : CY; let y0 = mr + .5 - s.wave[1] * amp; for (let c = 2; c < cols - 2; c++) { const y = mr + .5 - s.wave[c] * amp, r = Math.floor(y), p = Math.floor(y0), fr = y - r; if (Math.abs(r - p) > 1) for (let k = Math.min(r, p) + 1; k < Math.max(r, p); k++) put(ink, k, c, '|'); put(ink, r, c, r < p ? '/' : r > p ? '\\' : fr < .34 ? '\'' : fr < .67 ? '-' : '_'); y0 = y; } }
+      // the solid
+      { const P = this.solid(s.kind), age = (now - s.born) / 1000 / s.per, pop = age < 1 ? 1 - Math.pow(1 - age, 3) * Math.cos(age * 7) : 1, R = s.R * pop * (s.kind === 4 ? .84 : 1) * (.86 + .15 * a.kick + .05 * a.level), rec = s.kind === 1, spin = s.rot * (rec ? 1.5 : 1), yaw = rec ? Math.sin(s.rot * .32) * .85 : spin, tilt = rec ? -.5 + .2 * Math.sin(s.rot * .21) : s.kind === 2 ? .12 * Math.sin(s.rot * .5) : .55 + .5 * Math.sin(s.rot * .37), roll = rec ? -spin : s.kind === 0 ? s.rot * .45 : 0, puff = s.kind === 4 ? .5 : s.kind === 0 ? .26 : .06;
+        const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(tilt), sx = Math.sin(tilt), cz = Math.cos(roll), sz = Math.sin(roll), G = code('.,-~:;=!*#$@'), X0 = cols / 2, qx = R / s.cw, qy = R / s.ch, UNDER = [DIM, DIM, MID, HOT, CY, CYD, YL, RD, MG, AC];   /* a step darker under your songs */ Z.fill(0);
+        for (let p = 0; p < P.length; p += 8) {
+          const mt = P[p + 7], o = mt < 1.5 ? s.pv[Math.min(N - 1, P[p + 6] * N * .8 | 0)] * puff : 0, x0 = P[p] + P[p + 3] * o, y0 = P[p + 1] + P[p + 4] * o, z0 = P[p + 2] + P[p + 5] * o;
+          const x1 = x0 * cz - y0 * sz, y1 = x0 * sz + y0 * cz, x2 = x1 * cy + z0 * sy, z2 = z0 * cy - x1 * sy, y3 = y1 * cx - z2 * sx, z3 = y1 * sx + z2 * cx, w = 3.6 / (3.6 - z3), c = Math.round(X0 + x2 * w * qx), r = Math.round(mr - y3 * w * qy); if (c < 1 || c >= cols - 1 || r < 1 || r >= rows - 1) continue; const i = r * cols + c; if (w <= Z[i]) continue; Z[i] = w;
+          const a0 = P[p + 3], b0 = P[p + 4], c0 = P[p + 5], a1 = a0 * cz - b0 * sz, b1 = a0 * sz + b0 * cz, a2 = a1 * cy + c0 * sy, c2 = c0 * cy - a1 * sy, b3 = b1 * cx - c2 * sx, c3 = b1 * sx + c2 * cx;
+          let l = mt === 2 || mt === 4 ? .1 + .9 * Math.pow(1 - (a2 * -.35 + b3 * .62 + c3 * .70) ** 2, 9) * (mt === 4 ? .35 : 1) : Math.max(0, a2 * -.42 + b3 * .55 + c3 * .72) * .92 + .08; if (mt === 5) l = (.06 + .95 * s.pv[Math.min(N - 1, P[p + 6] * N * .8 | 0)]) * (.45 + .55 * l); else if (mt === 6) l = .62 + .2 * l;
+          C[i] = mt === 6 ? 11 : G[Math.min(11, l * 12 | 0)]; K[i] = rec && mt === 1 ? MG : rec && mt === 3 ? YL : mt === 6 ? HI : l > .93 && mt !== 5 ? HI : l > .55 ? AC : l > .16 ? MID : DIM; if (!bare) K[i] = UNDER[K[i]];
         }
-      };
-      // faint rain of dots far behind
-      for (let c = 2; c < cols - 2; c += 3) put('dim', (now / 110 + c * 7.3) % rows, c, c % 2 ? '.' : ':');
-      const bar = '+' + '-'.repeat(Math.max(0, cols - 2)) + '+';
-      put('dim', 0, 0, bar); put('dim', rows - 1, 0, bar); for (let r = 1; r < rows - 1; r++) { put('dim', r, 0, '|'); put('dim', r, cols - 1, '|'); }
-      put('ac', 0, 3, '[ loudbox.sys ]');
-      s.log.forEach((l, i) => put(now - l.at < 350 ? 'hot' : l.c, 2 + i, 3, l.t));
-      if (((now / 500) | 0) % 2) put('hot', 2 + s.log.length, 3, '_');
-      const mid = Math.round(rows * .52), amp = rows * .1 * (.3 + a.level * 1.6);
-      for (let c = 2; c < cols - 2; c++) put(a.kick > .5 ? 'hot' : 'cy', mid + Math.sin(c * .22 + now / 260) * amp * Math.sin(c * .031 + now / 900) + (a.kick > .2 ? Math.sin(c * 1.3) * a.kick * 2 : 0), c, a.kick > .5 ? '*' : '~');
-      const bw = Math.max(2, Math.floor((cols - 6) / 32)), base = rows - 3, top = rows * .3;
-      for (let k = 0; k < 32; k++) { const bh = Math.round(s.bars[k] * top); for (let y = 0; y <= bh; y++) put(y === bh ? 'hot' : y > top * .62 ? 'rd' : y > top * .34 ? 'yl' : 'ac', base - y, 3 + k * bw, (y === bh ? '=' : '#').repeat(bw - 1)); }
-      put('dim', rows - 2, 3, 'bass'); put('dim', rows - 2, 3 + bw * 14, 'mid'); put('dim', rows - 2, 3 + bw * 27, 'high');
-      // the monitor box
-      if (cols > 74) {
-        const c0 = cols - 31, r0 = 2, meter = v => '[' + '#'.repeat(Math.round(clip01(v) * 16)).padEnd(16, '.') + ']';
-        s.hist.push(' ._-=^'[Math.min(5, Math.round(a.level * 5))] || ' '); if (s.hist.length > 25) s.hist.shift();
-        const tm = `${Math.floor(Math.max(0, a.t) / 60)}:${String(Math.floor(Math.max(0, a.t) % 60)).padStart(2, '0')}`;
-        put('dim', r0, c0, '+- monitor ' + '-'.repeat(17) + '+'); put('dim', r0 + 7, c0, '+' + '-'.repeat(27) + '+');
-        for (let r = 1; r < 7; r++) { put('dim', r0 + r, c0, '|'); put('dim', r0 + r, c0 + 28, '|'); }
-        put('mg', r0 + 1, c0 + 2, 'BASS ' + meter(a.bass)); put('yl', r0 + 2, c0 + 2, 'MID  ' + meter(a.mid)); put('cy', r0 + 3, c0 + 2, 'HIGH ' + meter(a.high));
-        put('ac', r0 + 4, c0 + 2, `time ${tm}    hits ${String(s.hits).padStart(4, '0')}`);
-        put('dim', r0 + 5, c0 + 2, 'lvl'); put(a.kick > .5 ? 'hot' : 'ac', r0 + 5, c0 + 6, s.hist.join('').replace(/ /g, '.'));
-        put(a.drop > .3 ? 'mg' : 'dim', r0 + 6, c0 + 2, a.drop > .3 ? 'status: DROP' : a.level > .15 ? 'status: playing' : 'status: quiet');
-      }
-      const d = now - s.dropAt;
-      if (d < 1300) {
-        const F = { D: ['#### ', '#   #', '#   #', '#   #', '#### '], R: ['#### ', '#   #', '#### ', '#  # ', '#   #'], O: [' ### ', '#   #', '#   #', '#   #', ' ### '], P: ['#### ', '#   #', '#### ', '#    ', '#    '] };
-        const r0 = Math.round(rows * .26), c0 = Math.round(cols / 2 - 26);
-        for (let y = 0; y < 10; y++) { let line = ''; for (const ch2 of 'DROP') line += F[ch2][y >> 1].replace(/./g, m => m + m) + '   '; put(((d / 160) | 0) % 2 ? 'mg' : 'hot', r0 + y, c0 + (d < 300 ? Math.round(rnd(-2, 2)) : 0), line); }
-      }
-      ag.font = '15px Consolas, "Cascadia Mono", monospace'; ag.textBaseline = 'top'; ag.textAlign = 'left';
-      const gl = now - s.glitchAt < 90;
-      for (let r = 0; r < rows; r++) {
-        const off = gl && (r * 7 + (now | 0)) % 5 === 0 ? Math.round(rnd(-3, 3)) * cw : 0;
-        for (const k in L) {
-          if (!L[k][r]) continue;
-          if (k === 'hot' || k === 'mg') { ag.shadowColor = css(INK[k][0], 1); ag.shadowBlur = 8; }
-          ag.fillStyle = css(INK[k][0], INK[k][1]); ag.fillText(L[k][r].join(''), off, r * ch + 2); ag.shadowBlur = 0;
+        if (now - s.dropAt > 50 || !s.cells) { s.cells = []; for (let i = 0; i < Z.length; i += 2) if (Z[i]) s.cells.push([i % cols, i / cols | 0, C[i], K[i]]); } }
+      // what a drop broke
+      if (s.bits.length) { const t = (now - s.bits[0].at) / 1000; if (t > 1.5) s.bits = []; else for (const b of s.bits) { const x = Math.round(b.x + b.vx * t * (1 - t * .25)), y = Math.round(b.y + b.vy * t + 9 * t * t); if (x < 1 || x >= cols - 1 || y < 1 || y >= rows - 1) continue; const i = y * cols + x; C[i] = b.g; K[i] = t < .22 ? HOT : t < .8 ? b.k : DIM; } }
+      // the spectrum, lowest notes at the left
+      const cw = Math.max(3, Math.floor((cols - 6) / N)), x0 = Math.floor((cols - cw * N) / 2), base = rows - 4, top = Math.round(rows * .25), PART = ' .-=';
+      for (let k = 0; k < N; k++) { const h = s.pv[k] * top, n = Math.floor(h), c = x0 + k * cw; for (let y = 0; y < n; y++) put(y > top * .7 ? RD : y > top * .42 ? YL : AC, base - y, c, '#'.repeat(cw - 1)); const q = PART[(h - n) * 4 | 0]; if (q !== ' ') put(n > top * .7 ? RD : n > top * .42 ? YL : AC, base - n, c, q.repeat(cw - 1)); if (s.pk[k] > .02) put(HOT, base - Math.max(0, Math.round(s.pk[k] * top)), c, '-'.repeat(cw - 1)); }
+      for (const [hz, t] of [[60, '60'], [250, '250'], [1000, '1k'], [4000, '4k'], [12000, '12k']]) put(MID, rows - 3, x0 + Math.log(hz / 40) / Math.log(350) * N * cw - 1, t);
+      // the panels
+      if (bare) {
+        const name = current && current.title ? current.title.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[‘’]/g, "'") : ''; put(AC, 0, 3, '[ loudbox.sys ]'); if (/^[ -~]+$/.test(name)) put(HI, 0, 20, `[ ${name.slice(0, cols - 40)} ]`);
+        if (s.full && s.beat >= 0) {
+          // the tracker: sixteen lines a bar, this moment in the middle
+          const w = 34, h = Math.min(21, 2 * Math.floor((base - top - 7) / 2) + 1), r0 = 3, c0 = 4, mid = h >> 1, b0 = s.beat * 4 + Math.min(3, s.frac * 4 | 0), M = m.beats, tOf = q => { const i = q >> 2; return i < 0 || i + 1 >= M.length ? null : M[i] + (M[i + 1] - M[i]) * (q & 3) / 4; }, hx = v => Math.round(clip01(v) * 127).toString(16).toUpperCase().padStart(2, '0'), at = (A, S, t, g) => { const i = lastAt(A, t + g); return i >= 0 && A[i] >= t - g ? S[i] : 0; };
+          wipe(r0, c0, w, h + 4); put(MID, r0, c0, `+- pattern ${String(Math.max(0, (b0 - s.phase * 4) >> 6)).padStart(2, '0')} ${'-'.repeat(w - 15)}+`); put(MID, r0 + 1, c0, '| ##   kick    snare   hat     |'.padEnd(w - 1) + '|'); put(MID, r0 + h + 2, c0, '+' + '-'.repeat(w - 2) + '+');
+          for (let j = 0; j < h; j++) { const q = b0 + j - mid, t = tOf(q), r = r0 + 2 + j, cur = j === mid; put(MID, r, c0, '|'); put(MID, r, c0 + w - 1, '|'); if (t == null) continue; const g = s.per / 8, k = at(m.kicks, m.kstr, t, g), n = at(m.snares, m.sstr, t, g), z = at(m.hats, m.hstr, t, g), ln = ((q - s.phase * 4) % 64 + 64) % 64, off = j > mid; put(cur ? HOT : ln % 4 ? DIM : MID, r, c0 + 2, (cur ? '>' : ' ') + ln.toString(16).toUpperCase().padStart(2, '0')); put(k ? cur ? HOT : off ? MID : AC : DIM, r, c0 + 7, k ? `C-1 ${hx(k)}` : '--- ..'); put(n ? cur ? HOT : off ? CYD : CY : DIM, r, c0 + 15, n ? `D-2 ${hx(n)}` : '--- ..'); put(z ? cur ? HOT : off ? DIM : YL : DIM, r, c0 + 23, z ? `F#4 ${hx(z)}` : '--- ..'); if (cur) put(HOT, r, c0 + 31, '<'); }
         }
+        if (s.full) {
+          const c0 = cols - 36, r0 = 3, avg = (p, q) => { let v = 0; const i0 = p * N | 0, i1 = q * N | 0; for (let i = i0; i < i1; i++) v = Math.max(v, s.pv[i]); return v; }, meter = v => '[' + '#'.repeat(Math.round(clip01(v) * 20)).padEnd(20, '.') + ']', tm = Math.max(0, a.t || act().currentTime || 0), clock = `${tm / 60 | 0}:${String(tm % 60 | 0).padStart(2, '0')}`, q = s.beat >= 0 ? ((s.beat - s.phase) % 4 + 4) % 4 : -1;
+          if (!s.histAt || now - s.histAt > 90) { s.histAt = now; s.hist.push(code('._-=+*#')[Math.min(6, a.level * 7 | 0)]); if (s.hist.length > 27) s.hist.shift(); }
+          wipe(r0, c0, 32, 10); put(MID, r0, c0, '+- monitor ' + '-'.repeat(20) + '+'); put(MID, r0 + 9, c0, '+' + '-'.repeat(30) + '+'); for (let r = 1; r < 9; r++) { put(MID, r0 + r, c0, '|'); put(MID, r0 + r, c0 + 31, '|'); }
+          put(MG, r0 + 1, c0 + 2, 'BASS ' + meter(avg(0, .25))); put(YL, r0 + 2, c0 + 2, 'MID  ' + meter(avg(.25, .65))); put(CY, r0 + 3, c0 + 2, 'HIGH ' + meter(avg(.65, 1)));
+          put(AC, r0 + 5, c0 + 2, `time ${clock}`); if (m) put(AC, r0 + 5, c0 + 20, `${m.bpm} bpm`); put(MID, r0 + 6, c0 + 2, 'beat'); if (q >= 0) for (let k = 0; k < 4; k++) put(k === q ? s.frac < .35 ? HOT : AC : DIM, r0 + 6, c0 + 7 + k * 4, k === q ? '[#]' : '[ ]'); else put(AC, r0 + 6, c0 + 7, a.level > .06 ? 'listening' : 'waiting');
+          s.hist.forEach((g, i) => { C[(r0 + 7) * cols + c0 + 2 + i] = g; K[(r0 + 7) * cols + c0 + 2 + i] = i > s.hist.length - 3 ? HOT : AC; }); let nd = ''; if (m && s.beat >= 0) { const di = lastAt(m.drops, a.t) + 1; if (di < m.drops.length) nd = `drop in ${Math.ceil((m.drops[di] - a.t) / s.per - .1)} beats`; } put(a.drop > .3 ? MG : MID, r0 + 8, c0 + 2, a.drop > .3 ? '*** DROP ***' : nd || (a.level > .06 ? 'playing' : 'quiet') + (now / 500 & 1 ? '_' : ''));
+        }
+        if (lyr.lines.length && current && lyr.key === current.key) { const T = a.t - lyrDelay(), i = lastAt(lyr.times, T + .05), l = lyr.lines[i]; if (l && l.text) { const str = l.text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"'); if (/^[ -~]+$/.test(str)) { const len = Math.min(3, Math.max(.6, (lyr.times[i + 1] || T + 3) - lyr.times[i])), n = Math.ceil(str.length * clip01((T - lyr.times[i]) / (len * .75))), c = Math.round((cols - str.length) / 2), r = base - top - 2; wipe(r, c - 3, str.length + 6, 1); put(HOT, r, c - 2, '> ' + str.slice(0, n) + '_'); } } }
       }
+      // big letters: the count to a drop, then the drop
+      const F = { D: '#### #   ##   ##   ##### ', R: '#### #   ###### #  # #   #', O: ' ### #   ##   ##   # ### ', P: '#### #   ##### #    #    ', 1: '  #   ##    #    #   ### ', 2: ' ### #   #  ##  #   #####', 3: '####     # ###     ##### ' }, big = (str, k) => { const r0 = mr - 5, w = str.length * 13 - 3, c0 = Math.round((cols - w) / 2); wipe(r0 - 1, c0 - 3, w + 6, 12); for (let y = 0; y < 10; y++) for (let g = 0; g < str.length; g++) put(k, r0 + y, c0 + g * 13, F[str[g]].slice((y >> 1) * 5, (y >> 1) * 5 + 5).replace(/./g, v => v + v)); }, d = now - s.dropAt;
+      if (d < 1300 && cols > 58) big('DROP', (d / 160 | 0) % 2 ? MG : HOT); else if (m && s.beat >= 0) { const di = lastAt(m.drops, a.t) + 1; if (di < m.drops.length && m.drops[di] - a.t < s.per * 3.4) { const n = lastAt(m.beats, m.drops[di] + s.per * .3) - s.beat; if (n > 0 && n < 4) big(String(n), s.frac < .3 ? HOT : MG); } }
+      // onto the canvas; a hard downbeat knocks some lines sideways
+      const p = s.pad, w = s.gw + p * 2, h = s.gh + p * 2, gl = now - s.glitchAt < 90; ag.setTransform(1, 0, 0, 1, 0, 0); const ox = Math.round(s.ox * s.D) - p, oy = Math.round(s.oy * s.D) - p;
+      for (let r = 0, i = 0; r < rows; r++) { const off = gl && (r * 7 + (now | 0)) % 5 === 0 ? Math.round(rnd(-3, 3)) * s.gw : 0; for (let c = 0; c < cols; c++, i++) if (C[i]) ag.drawImage(s.atlas, C[i] * w, K[i] * h, w, h, ox + off + c * s.gw, oy + r * s.gh, w, h); }
+      ag.setTransform(s.D, 0, 0, s.D, 0, 0);
     },
   },
   // Starship: the flight through space is the 'warp' shader; this is its plain drawn stand-in, stars streaking
@@ -15879,6 +16594,7 @@ function ckActions() {
   a('Pitch back to normal', 'i-sliders', () => { store.pitch = 0; applyPitch(); save(); toast('Pitch: normal.'); }, 'pitch key transpose semitone');
   for (const n in EQ_PRESETS) a(`Equalizer: ${n}`, 'i-sliders', () => { store.eq = EQ_PRESETS[n].slice(); save(); if (actx) applyEq(); toast(`Equalizer: ${n}`); }, 'eq equalizer sound preset');
   for (const v of VIEWS) if (v !== 'videos' || HELPER) a(`Go to ${VIEW_NAMES[v]}`, 'i-list', () => setView(v), 'go view page open tab');
+  if (HELPER) { a('Watch lists: crossovers and Marvel', 'i-list', () => wlOpen(), 'crossover episodes order tracker chicago fire med pd law order svu shows mcu films movies story timeline chronological release'); }
   a('Open files, radio, podcasts…', 'i-folder', () => openOpen(), 'open file folder radio station stream podcast m3u pls playlist import export url web');
   if (HELPER) { a('Add music', 'i-plus', openAdd, 'add download youtube link new song playlist'); a('Update library', 'i-refresh', startUpdate, 'update rescan sync download refresh'); }
   a('Keyboard shortcuts', 'i-search', () => $('keys').showModal(), 'keys help hotkeys shortcuts');
@@ -17011,6 +17727,7 @@ document.addEventListener('keydown', e => {
   }
   if (e.ctrlKey || e.altKey || e.metaKey) return;
   if (!$('ctx').hidden) return;   // the right-click menu handles its own keys
+  if (pool.play) return;   // a game is up: the keys are the game's
   const tag = e.target.tagName;
   if ((tag === 'INPUT' && e.target.type !== 'range') || tag === 'SELECT' || tag === 'TEXTAREA' || document.querySelector('dialog[open]')) return;
   if (vOpen()) { videoKey(e); return; }
@@ -17424,7 +18141,7 @@ function poolLoad() {
     pool.busy = false; if (!GAMES[look.pattern] || GAMES[look.pattern].file !== M.file) return; pool.f = M.file;
     pool.g = M.make({ root: $('gameLayer'), base: 'games/', scenes: 'scenes/', sharp: window.sceneScale ? () => 1.6 * sceneScale : 2, audio: () => { ensureAudio(); return actx; }, friends: HELPER && M.party ? { label: 'A friend, on their phone', run: poolInvite } : null, onMode: poolMode, send: poolSend(M.file) });
     if (!pool.g) { pool.fail = M.file; toast('This computer’s graphics can’t draw the game.'); } else if (pool.then) { pool.then = false; poolPlay(); }
-  }); if (M.parlor) load('parlor', make); else make();
+  }); if (M.parlor) load('parlor', M.teams ? () => load('teams', make) : make); else make();
 }
 function poolFrame(dt, a) {   // called for every picture while the set is on
   const M = GAMES[look.pattern]; if (!pool.g || pool.f !== M.file) { if (pool.fail !== M.file) poolLoad(); return; }
@@ -17436,7 +18153,7 @@ const poolSend = f => m => { if (pool.seat) api('phone', { partyPool: { to: pool
 function poolHide() { pool.up = false; $('gameLayer').classList.remove('on'); if (poolOn() || pool.play) pool.g.stop(); }
 function poolPlay() { const M = GAMES[look.pattern]; if (!M) return; if (!aliveOn()) return toast('Set Effects to Moving in Customize to play.'); if (onStage()) setStage(false); if (!pool.g || pool.f !== M.file) { pool.then = true; return poolLoad(); } if (poolOn() || pool.play) return pool.g.stop(); if (toy.armed) toyArm(false); setShowcase(false); poolMode('menu'); pool.g.menu(); }
 function poolGo(k) { if (look.pattern !== k) pickSet(GAMES[k].set); setTimeout(poolPlay, 120); }
-function poolMode(m) { if (gx.on) return; pool.play = m !== 'auto'; document.documentElement.classList.toggle('gaming', pool.play); if (m === 'auto') { if (pool.seat || pool.wait) { pool.seat = null; pool.wait = false; partyPush(true); partyCard(); } } else { aliveIdle = performance.now(); kickAlive(); } }
+function poolMode(m) { if (gx.on) return; if (m !== 'auto' && !pool.play && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); pool.play = m !== 'auto'; document.documentElement.classList.toggle('gaming', pool.play); if (m === 'auto') { if (pool.seat || pool.wait) { pool.seat = null; pool.wait = false; partyPush(true); partyCard(); } } else { aliveIdle = performance.now(); kickAlive(); } }
 const front = () => gx.on ? gx.g : pool.g;   // the game that has the window: one from the Games window, or the set's own. A friend is always asked to this one, and plays in it
 function poolInvite() { pool.wait = true; front().hush(`Waiting for a friend. They scan the code and tap ${gx.on ? GXF[gx.k] : GAMES[look.pattern].play}.`); if (!party.on) partySwitch(true); else partyPush(true); partyCard(); }
 function poolHear(m) {
@@ -17449,13 +18166,13 @@ $('gamePlay').addEventListener('click', poolPlay);
    The Games window: all of them, whichever set is on. The game takes the whole window in a layer of its own (gx) while the set waits
    behind it, and gives it back when you go back to the music. */
 const PLAY = [
-  ['Bar and arcade', [['pool', 'Pool', 'Eight-ball on a lit table'], ['hockey', 'Air hockey', 'First to seven'], ['foosball', 'Foosball', 'Four rods a side, first to five'], ['axe', 'Axe throwing', 'One full turn, blade first, call the kill shot'], ['pusher', 'Coin pusher', 'Drop coins on the beat, shove the pile over'], ['boxing', 'Boxing gym', 'Speed bag, heavy bag and the punch machine'], ['darts', 'Darts', 'Three darts a turn'], ['bowling', 'Bowling', 'Ten frames'], ['shuffle', 'Shuffleboard', 'Slide to the end, hang one over for 4'], ['arcade', 'Neon Arcade', 'Rhythm lanes and a runner, to your song'], ['claw', 'Claw machine', 'Steer, drop, and hope it holds'], ['pinball', 'Pinball', 'Three machines: Backbeat, Event Horizon, Corsair Cove']]],
+  ['Bar and arcade', [['pool', 'Pool', 'Eight-ball on a lit table'], ['hockey', 'Air hockey', 'First to seven'], ['foosball', 'Foosball', 'Four rods a side, first to five'], ['axe', 'Axe throwing', 'One full turn, blade first, call the kill shot'], ['pusher', 'Coin pusher', 'Drop coins on the beat, shove the pile over'], ['boxing', 'Boxing gym', 'Three fighters, the bags and the punch machine'], ['darts', 'Darts', 'Three darts a turn'], ['bowling', 'Bowling', 'Ten frames'], ['shuffle', 'Shuffleboard', 'Slide to the end, hang one over for 4'], ['arcade', 'Neon Arcade', 'Rhythm lanes and a runner, to your song'], ['claw', 'Claw machine', 'Steer, drop, and hope it holds'], ['pinball', 'Pinball', 'Three machines: Backbeat, Event Horizon, Corsair Cove']]],
   ['Fair', [['hoops', 'Hoop shot', 'Beat the clock'], ['skee', 'Alley roll', 'Up the lane, into the rings'], ['whack', 'Whack a gopher', 'Leave the hard hats alone'], ['gallery', 'Tin ducks', 'A cork gun and a moving row'], ['plinko', 'Peg Drop', 'Nine slots, five chips, or race a friend'], ['striker', 'High striker', 'Ring the bell on the beat'], ['cornhole', 'Cornhole', 'Bags under the string lights, first to 21'], ['horseshoes', 'Horseshoes', 'Ringers at the fair, or a ring toss'], ['dunk', 'Dunk tank', 'Hit the target, give them a bath']]],
   ['Race', [['hill', 'Bass Hills', 'Drive, flip and race over a road made from your song']]],
   ['Sports', [['pingpong', 'Ping pong', 'Spin, smash and chop to eleven'], ['tennis', 'Tennis', 'A night set under the lights, three surfaces'], ['range', 'Driving range', 'Long drive, targets and the pin, under the lights'], ['golf', 'Putting', 'Nine holes in a night garden'], ['discgolf', 'Disc golf', 'Six holes in the woods, drive to basket'], ['kick', 'Field goal', 'Wind, distance, your colors'], ['archery', 'Archery', 'Three ends at dusk, wind on the flags'], ['curling', 'Curling', 'Throw, curl and sweep to the button'], ['penalty', 'Penalty shootout', 'Five kicks each, then sudden death'], ['shootout', 'Hockey shootout', 'Deke the goalie, ring the post, light the lamp'], ['derby', 'Home run derby', 'Pitches on the beat, seven outs a round']]],
   ['Space', [['stardeck', 'Star Deck', 'Rocks, raiders and power-ups']]],
 ];
-const GX = { pool: [['pool'], o => Pool.create(o)], hockey: [['hockey'], o => Hockey.create(o)], bowling: [['bowling'], o => Bowling.create(o)], darts: [['darts'], o => Darts.create(o)], hoops: [['hoops'], o => Hoops.create(o)], arcade: [['arcade'], o => Arcade.create(o)], kick: [['kick'], o => Kick.create(o)], golf: [['golf'], o => Golf.create(o)], pingpong: [['pingpong'], o => Pingpong.create(o)], whack: [['whack'], o => Whack.create(o)], skee: [['skee'], o => Skee.create(o)], gallery: [['gallery'], o => Gallery.create(o)], boxing: [['boxing'], o => Boxing.create(o)], discgolf: [['discgolf'], o => Discgolf.create(o)], range: [['range'], o => Range.create(o)], dunk: [['dunk'], o => Dunk.create(o)], pusher: [['pusher'], o => Pusher.create(o)], axe: [['axe'], o => Axe.create(o)], tennis: [['tennis'], o => Tennis.create(o)], shootout: [['shootout'], o => Shootout.create(o)], horseshoes: [['horseshoes'], o => Horseshoes.create(o)], foosball: [['foosball'], o => Foosball.create(o)], pinball: [['pinball'], o => Pinball.create(o)], derby: [['derby'], o => Derby.create(o)], claw: [['claw'], o => Claw.create(o)], shuffle: [['shuffle'], o => Shuffle.create(o)], penalty: [['penalty'], o => Penalty.create(o)], cornhole: [['cornhole'], o => Cornhole.create(o)], curling: [['curling'], o => Curling.create(o)], archery: [['archery'], o => Archery.create(o)], striker: [['striker'], o => Striker.create(o)], plinko: [['plinko'], o => Plinko.create(o)], hill: [['hill-kit','hill-road','hill-cars','hill-art','hill-garage','hill'], o => Hill.create(o)], stardeck: [['asteroids'], o => Asteroids.create(o)] };
+const GX = { pool: [['pool'], o => Pool.create(o)], hockey: [['hockey'], o => Hockey.create(o)], bowling: [['bowling'], o => Bowling.create(o)], darts: [['darts'], o => Darts.create(o)], hoops: [['teams', 'hoops'], o => Hoops.create(o)], arcade: [['arcade'], o => Arcade.create(o)], kick: [['teams', 'kick'], o => Kick.create(o)], golf: [['golf'], o => Golf.create(o)], pingpong: [['pingpong'], o => Pingpong.create(o)], whack: [['whack'], o => Whack.create(o)], skee: [['skee'], o => Skee.create(o)], gallery: [['gallery'], o => Gallery.create(o)], boxing: [['people', 'sparring', 'boxing'], o => Boxing.create(o)], discgolf: [['discgolf'], o => Discgolf.create(o)], range: [['people', 'range'], o => Range.create(o)], dunk: [['dunk'], o => Dunk.create(o)], pusher: [['metal', 'pusher'], o => Pusher.create(o)], axe: [['axe'], o => Axe.create(o)], tennis: [['people', 'tennis'], o => Tennis.create(o)], shootout: [['people', 'teams', 'shootout'], o => Shootout.create(o)], horseshoes: [['horseshoes'], o => Horseshoes.create(o)], foosball: [['foosball'], o => Foosball.create(o)], pinball: [['pinball'], o => Pinball.create(o)], derby: [['people', 'teams', 'derby'], o => Derby.create(o)], claw: [['claw'], o => Claw.create(o)], shuffle: [['shuffle'], o => Shuffle.create(o)], penalty: [['people', 'teams', 'penalty'], o => Penalty.create(o)], cornhole: [['cornhole'], o => Cornhole.create(o)], curling: [['curling'], o => Curling.create(o)], archery: [['archery'], o => Archery.create(o)], striker: [['striker'], o => Striker.create(o)], plinko: [['plinko'], o => Plinko.create(o)], hill: [['hill-kit','hill-road','hill-cars','hill-art','hill-garage','hill'], o => Hill.create(o)], stardeck: [['asteroids'], o => Asteroids.create(o)] };
 /* the ones a friend at a party can join from their phone, and what the button there says (phone/party.js and phone/phone-server.js know the same ones) */
 const GXF = { pool: 'Play pool', bowling: 'Go bowling', darts: 'Play darts', hoops: 'Shoot hoops', skee: 'Roll some balls', boxing: 'Box in the gym', discgolf: 'Play disc golf', range: 'Hit some balls', dunk: 'Dunk the sitter', pusher: 'Play the coin pusher', axe: 'Throw axes', tennis: 'Play tennis', shootout: 'Take a hockey shootout', horseshoes: 'Pitch horseshoes', foosball: 'Play foosball', pinball: 'Play pinball', derby: 'Hit home runs', claw: 'Play the claw', shuffle: 'Slide pucks', penalty: 'Take penalties', cornhole: 'Toss bags', curling: 'Play curling', archery: 'Shoot arrows', striker: 'Ring the bell', plinko: 'Drop chips', hill: 'Play Bass Hills' };
 const gx = { g: null, k: '', raf: 0, on: false, busy: false, last: 0 };
@@ -17467,7 +18184,7 @@ async function gxOpen(k) {
   const [files, make] = GX[k];
   try { for (const f of ['parlor', ...files]) if (!pool[f + 'In']) { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `games/${f}.js`; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); pool[f + 'In'] = true; } } catch (e) { gx.busy = false; return toast('The game couldn\u2019t be loaded. Run the Loudbox installer again.'); }
   gx.busy = false; if (gx.g && gx.k !== k) { gx.g.destroy(); gx.g = null; } gx.k = k; if (!gx.g) gx.g = make({ root: $('gxLayer'), base: 'games/', scenes: 'scenes/', sharp: 2, audio: () => { ensureAudio(); return actx; }, friends: HELPER && GXF[k] ? { label: 'A friend, on their phone', run: poolInvite } : null, send: poolSend(k), onMode: gxMode });
-  if (!gx.g) return toast('This computer\u2019s graphics can\u2019t draw the game.'); gx.on = true; pool.play = true; document.documentElement.classList.add('gaming', 'gx'); gx.last = performance.now(); gxFit(); gx.g.menu(); cancelAnimationFrame(gx.raf); gx.raf = requestAnimationFrame(gxFrame);
+  if (!gx.g) return toast('This computer\u2019s graphics can\u2019t draw the game.'); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); gx.on = true; pool.play = true; document.documentElement.classList.add('gaming', 'gx'); gx.last = performance.now(); gxFit(); gx.g.menu(); cancelAnimationFrame(gx.raf); gx.raf = requestAnimationFrame(gxFrame);
 }
 function gxFit() { const b = document.querySelector('.now').getBoundingClientRect(), low = b.top > innerHeight * .5, s = $('gxLayer').style, k = [0, !low && b.left > innerWidth * .4 ? innerWidth - b.left : 0, low ? innerHeight - b.top : 0, !low && b.right < innerWidth * .6 ? b.right : 0].map(v => Math.max(0, Math.round(v)) + 'px').join(' '); if (gx.fit !== k) { gx.fit = k; s.inset = k; } gx.g.insets({ t: 0, r: 0, b: 0, l: 0 }); }   // the layer is as big as what the player's own panel leaves free
 function gxFrame(now) { if (!gx.on) return; gx.raf = requestAnimationFrame(gxFrame); const dt = Math.max(0, Math.min(50, now - gx.last)); gx.last = now; if (!pal || now - palAt > 400) { palAt = now; readPalette(); } gxFit(); gx.g.frame(dt / 1000, beatState(now, dt, fxPlaying()), pal && pal.acc ? pal.acc.map(v => v / 255) : null); }
