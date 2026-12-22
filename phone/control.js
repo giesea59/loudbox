@@ -145,7 +145,7 @@ export function phoneControl({ playerDir, musicDir, sep, port, log, sendWindows 
       }
       if (party && body.partyState) tell({ type: "partyState", state: body.partyState });
       if (party && typeof body.partyView === "string" && body.partyView.length < 60_000) tell({ type: "partyView", jpg: body.partyView });
-      if (party && body.partyPool && JSON.stringify(body.partyPool).length < 6000) tell({ type: "partyPool", to: String(body.partyPool.to), m: body.partyPool.m });
+      if (party && body.partyPool && JSON.stringify(body.partyPool).length < 12_000) tell({ type: "partyPool", to: String(body.partyPool.to), m: body.partyPool.m });
       if (party && body.kick) tell({ type: "kick", id: String(body.kick) });
       if (typeof body.on === "boolean" && body.on !== saved.on) {
         saved.on = body.on; save(); log(`phone: turned ${body.on ? "on" : "off"}`);

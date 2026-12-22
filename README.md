@@ -58,8 +58,8 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
   If the Wi-Fi keeps devices apart (guest, hotel, school), the PC can make its own.
 - **Games behind your music (new in 2.0):** pool, air hockey, bowling and darts are sets of their own, with a real table, lane or board
   behind your songs, and so are four fair games (hoop shot, alley roll, whack a gopher and the tin-duck gallery) and three sports (ping pong, a nine-hole putting green and field goal kicking). Neon Arcade turns into a rhythm game you play to your song's own beat, with a runner on the side. Let them play
-  themselves, play the computer, or play a friend who joined your party from their phone (pool, bowling, darts, hoops and
-  alley roll). Paint the hoop shot in your team's colors, with your city's letters or a picture of your own on the medallion, and pick the colors of the other rooms too (the pool cloth, the lanes, the barn, the booths). On a phone, bowling, darts, hoops, alley roll, the tin ducks, ping pong, golf, field goals and Star Deck
+  themselves, play the computer, or play a friend who joined your party from their phone. In the Games window that goes for
+  26 of the 34 games: all but air hockey, ping pong, golf, field goals, whack a gopher, tin ducks, Neon Arcade and Star Deck. Paint the hoop shot in your team's colors, with your city's letters or a picture of your own on the medallion, and pick the colors of the other rooms too (the pool cloth, the lanes, the barn, the booths). On a phone, bowling, darts, hoops, alley roll, the tin ducks, ping pong, golf, field goals and Star Deck
   can be played with motion: tilt to aim, swing the phone to throw. In Starship, shoot the asteroids that come at you; Star Deck
   is a full game, with raiders that shoot back, power rocks and a giant rock every third sector.
 - **Android app (new in 2.0, early):** copies the playlists you pick from your PC to your phone, so they play anywhere, with the

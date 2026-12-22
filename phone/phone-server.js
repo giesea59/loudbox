@@ -33,29 +33,33 @@ const PARTY_PAGES = {
   "/party": ["phone/party.html", "text/html; charset=utf-8"],
   "/party.js": ["phone/party.js", "text/javascript; charset=utf-8"],
   "/party.css": ["phone/party.css", "text/css; charset=utf-8"],
-  "/pool.js": ["games/pool.js", "text/javascript; charset=utf-8"],
-  "/pool-table.jpg": ["games/pool-table.jpg", "image/jpeg"],
-  "/pool-glow.jpg": ["games/pool-glow.jpg", "image/jpeg"],
   "/parlor.js": ["games/parlor.js", "text/javascript; charset=utf-8"],
-  "/bowling.js": ["games/bowling.js", "text/javascript; charset=utf-8"],
-  "/bowling-base.jpg": ["games/bowling-base.jpg", "image/jpeg"],
-  "/bowling-glow.jpg": ["games/bowling-glow.jpg", "image/jpeg"],
-  "/bowling-mask.jpg": ["games/bowling-mask.jpg", "image/jpeg"],
-  "/bowling-near.jpg": ["games/bowling-near.jpg", "image/jpeg"],
-  "/darts.js": ["games/darts.js", "text/javascript; charset=utf-8"],
-  "/darts-base.jpg": ["games/darts-base.jpg", "image/jpeg"],
-  "/darts-glow.jpg": ["games/darts-glow.jpg", "image/jpeg"],
-  "/darts-mask.jpg": ["games/darts-mask.jpg", "image/jpeg"],
-  "/hoops.js": ["games/hoops.js", "text/javascript; charset=utf-8"],
-  "/hoops-base.jpg": ["games/hoops-base.jpg", "image/jpeg"],
-  "/hoops-glow.jpg": ["games/hoops-glow.jpg", "image/jpeg"],
-  "/hoops-mask.jpg": ["games/hoops-mask.jpg", "image/jpeg"],
-  "/skee.js": ["games/skee.js", "text/javascript; charset=utf-8"],
-  "/skee-base.jpg": ["games/skee-base.jpg", "image/jpeg"],
-  "/skee-glow.jpg": ["games/skee-glow.jpg", "image/jpeg"],
-  "/skee-mask.jpg": ["games/skee-mask.jpg", "image/jpeg"],
-  "/skee-near.jpg": ["games/skee-near.jpg", "image/jpeg"],
 };
+// The games a friend can play on their phone (the same ones as in party.js), and the pictures of each. Every program and picture is
+// listed here by its whole name and gets one address of its own above; nothing is looked up from what a guest asks for.
+const PARTY_GAMES = {
+  pool: "table glow", bowling: "base glow mask near", darts: "base glow mask", hoops: "base glow mask", skee: "base glow mask near",
+  archery: "base glow mask near0 near1 near2 near3",
+  axe: "base glow mask near nearbig neon-base neon-glow neon-mask neon-near neon-nearbig",
+  boxing: "heavy-base heavy-glow machine-base machine-glow speed-base speed-glow",
+  claw: "base glow mask near refl diner-base diner-glow diner-mask diner-near diner-refl sea-base sea-glow sea-mask sea-near sea-refl space-base space-glow space-mask space-near space-refl spooky-base spooky-glow spooky-mask spooky-near spooky-refl",
+  cornhole: "base glow mask near", curling: "base glow mask near",
+  derby: "bat-base bat-glow bat-mask field-base field-glow field-mask",
+  discgolf: "1-base 1-glow 1-near 2-base 2-glow 2-near 3-base 3-glow 3-near 4-base 4-glow 4-near 5-base 5-glow 5-near 6-base 6-glow 6-near",
+  dunk: "base glow mask",
+  foosball: "bar-base bar-glow bar-lit0 bar-lit1 cafe-base cafe-glow cafe-lit0 cafe-lit1 neon-base neon-glow neon-lit0 neon-lit1",
+  hill: "", horseshoes: "base glow near booth-base booth-glow", penalty: "base glow mask",
+  pinball: "base glow lit mask near cove-base cove-glow cove-lit cove-mask cove-near horizon-base horizon-glow horizon-lit horizon-mask horizon-near",
+  plinko: "base glow mask near", pusher: "base glow mask near refl pier-base pier-glow pier-mask pier-near pier-refl",
+  range: "field-base field-glow field-mask tee-base tee-glow tee-mask", shootout: "base glow goal mask near",
+  shuffle: "base glow mask near beach-base beach-glow beach-mask beach-near club-base club-glow club-mask club-near library-base library-glow library-mask library-near lodge-base lodge-glow lodge-mask lodge-near",
+  striker: "base glow lit mask", tennis: "clay-base clay-glow grass-base grass-glow hard-base hard-glow",
+};
+const PARTY_PARTS = { hill: ["hill-kit", "hill-road", "hill-cars", "hill-art", "hill-garage"], pinball: ["pinball-horizon", "pinball-cove"] };   // games of more than one file
+for (const [id, pics] of Object.entries(PARTY_GAMES)) {
+  for (const f of [id, ...(PARTY_PARTS[id] || [])]) PARTY_PAGES[`/${f}.js`] = [`games/${f}.js`, "text/javascript; charset=utf-8"];
+  for (const n of pics.split(" ").filter(Boolean)) PARTY_PAGES[`/${id}-${n}.jpg`] = [`games/${id}-${n}.jpg`, "image/jpeg"];
+}
 const SAFE = {
   "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "x-frame-options": "DENY",
   "cross-origin-resource-policy": "same-origin",
@@ -260,6 +264,47 @@ async function join(req) {
   crowd(); return json({ ok: true }, 200, { "set-cookie": `${GUEST}=${token}; Path=/; HttpOnly; SameSite=Strict` });
 }
 const unit = (v) => Math.max(0, Math.min(1, Number(v) || 0));
+// What a friend's phone may say in each game. A message is made anew from these: only the fields named here, numbers held to a range,
+// words from a list. So whatever a stranger's phone sends, the player window only ever gets something the game could have sent.
+const num = (lo, hi) => (v) => Math.max(lo, Math.min(hi, Number(v) || 0)), whole = (lo, hi) => (v) => Math.trunc(num(lo, hi)(v)), flag = (v) => !!v;
+const word = (...list) => (v) => list.includes(v) ? v : list[0], maybe = (f) => (v) => v == null ? null : f(v);
+const many = (max, f) => (v) => (Array.isArray(v) ? v : []).slice(0, max).map((x) => f(x)), row = (...f) => (v) => f.map((g, i) => g(Array.isArray(v) ? v[i] : 0));
+const box = (shape) => (v) => Object.fromEntries(Object.entries(shape).map(([k, f]) => [k, f(v && typeof v === "object" ? v[k] : undefined)]));
+const three = (lo, hi) => row(num(lo, hi), num(lo, hi), num(lo, hi)), turn = whole(0, 9999), seed = whole(0, 2147483647), side = num(-1, 1);
+const light = (v) => typeof v === "string" && /^[a-zA-Z]{1,12}\d?$/.test(v) ? v : "";   // the name of a lamp on the pinball table
+const GUEST_SAYS = {
+  pool: { aim: box({ a: num(-9, 9), p: num(0, 1), x: side, y: side }), shot: box({ s: box({ a: num(-9, 9), p: num(0, 1), sx: side, sy: side }), st: maybe(box({ b: many(1, row(side, side)) })) }) },
+  bowling: { shot: box({ s: box({ a: num(-9, 9), p: num(0, 1), sx: side, sy: side }) }) },
+  darts: { shot: box({ s: box({ a: num(-9, 9), p: num(0, 1), sx: side, sy: side }) }) },
+  hoops: { shot: box({ s: box({ i: whole(0, 9), x: side, y: num(0, 4) }) }), score: box({ n: whole(0, 999), m: whole(0, 999), i: whole(0, 1) }), hspot: box({ sp: whole(0, 4), sw: flag }), hres: box({ ok: flag }) },
+  skee: { shot: box({ s: box({ x0: side, vx: side, v0: num(0, 12) }) }) },
+  archery: { hit: box({ r: box({ i: whole(0, 3), u: num(-4, 4), v: num(-4, 4), t: num(.2, 2), pts: whole(0, 10), x: flag, off: flag, beat: flag }) }) },
+  axe: { hit: box({ r: box({ x: num(-1.4, 1.4), z: num(-1.1, 1.2), n: num(.3, 3), d: num(0, 10), L: num(1, 8), stick: whole(0, 2), pts: whole(0, 7), kill: flag, call: flag, off: flag, ring: whole(0, 5), T: num(.15, 1) }) }) },
+  boxing: { hit: box({ h: whole(0, 1), p: word("speed", "jab", "cross", "lh", "rh", "up"), q: whole(0, 2) }), done: box({ pts: whole(0, 20000) }), punch: box({ pts: whole(0, 999), beat: flag }) },
+  claw: { claw: box({ x: side, y: side }), drop: box({ d: box({ x: side, y: side, vx: num(-3, 3), vy: num(-3, 3), ox: side, oy: side, ovx: num(-9, 9), ovy: num(-9, 9), seed, gold: flag }) }),
+    rest: box({ heap: many(60, row(whole(0, 99), num(0, .2), num(-2, 2), num(-2, 2), num(0, 3), side, side, side, side, flag)), won: many(10, whole(0, 99)) }) },
+  cornhole: { shot: box({ s: box({ x0: side, aim: num(-1.6, 1.6), L: num(0, 30), spin: num(-20, 20) }) }) },
+  curling: { throw: box({ r: box({ v: num(3, 8), xt: num(-2.6, 2.6), s: side }) }), sw: box({ v: num(0, 1.3) }), rest: box({ st: many(16, row(num(-3, 3), num(-1, 27), whole(0, 1), whole(0, 1))) }) },
+  derby: { pitch: box({ p: box({ k: whole(0, 3), s: num(15, 50), T: row(num(-.8, .8), num(.1, 1.6)), br: row(num(-.6, .6), num(-.6, .8)), tf: num(.3, 1.3), bonus: flag, lead: num(.6, 4) }), n: turn }),
+    res: box({ out: box({ h: maybe(box({ v: num(0, 70), la: num(-40, 85), phi: num(-120, 120) })), miss: flag, e: side, d: num(-.6, .6) }), n: turn }) },
+  discgolf: { throw: box({ p: box({ a: num(-9, 9), v: num(1, 30), bank: num(-.8, .8), d: whole(0, 2), w: row(num(-12, 12), num(-12, 12)), seed }) }) },
+  dunk: { throw: box({ s: box({ v: three(-60, 60), g: num(3, 20) }) }), res: box({ r: box({ hit: flag, bull: flag, pts: whole(0, 200), dbl: flag }) }) },
+  foosball: { in: box({ s: row(side, side, side, side) }), kick: box({ r: whole(0, 3), w: num(0, 75), lift: flag }) },
+  hill: { car: box({ x: num(-999, 1e6), y: num(-9999, 9999), a: num(-999, 999), f: num(0, 1), d: whole(0, 1e6), fin: num(0, 9999), out: flag, cr: flag, v: word("rattler", "hornet", "ox", "hightop", "frost", "crab") }) },
+  horseshoes: { shot: box({ s: box({ x0: side, aim: num(-1.6, 1.6), L: num(0, 40), turn: num(-4, 4), flip: flag }) }) },
+  penalty: { shot: box({ s: box({ x: num(-6, 6), z: num(.11, 4), v: num(8, 34), c: num(-8, 8), w: num(-6, 6) }), n: turn }), dive: box({ d: box({ x: num(-4, 4), z: num(0, 2.6), rel: maybe(num(-3, 2)) }), n: turn }) },
+  pinball: { pos: box({ b: many(5, three(-1, 2)), c: maybe(row(side, num(-1, 2))), f: row(whole(0, 1), whole(0, 1)), t: many(12, flag), s: num(0, 1e9), d: flag, l: many(16, light) }), ball: box({ i: whole(0, 1), score: num(0, 1e9), ball: whole(0, 9) }) },
+  plinko: { drop: box({ i: whole(0, 1), x: side, seed }), got: box({ i: whole(0, 1), pts: whole(-100, 300), x: whole(1, 3) }) },
+  pusher: { aim: box({ x: side }), drop: box({ x: side }), rest: box({ cab: box({ b: many(220, row(whole(0, 99), side, side, num(0, 3), num(-999, 999))), ph: num(0, 1), t: num(0, 1e6), w: num(0, 20), d: num(0, 20) }), tot: row(whole(0, 99999), whole(0, 99999), whole(0, 99999)) }) },
+  range: { shot: box({ shot: box({ v: num(0, 90), la: num(-10, 70), d: num(-30, 30), tilt: num(-1.5, 1.5), spin: num(0, 12000), c: whole(0, 2) }), q: word("pure", "thin", "fat", "top", "chunk"), e: num(0, 1), drop: flag, n: turn }), res: box({ v: num(0, 9999), p: row(num(-70, 70), num(-10, 400)), n: turn }) },
+  shootout: { sk: box({ x: num(-6, 6), y: num(-30, 2), w: num(0, 1), n: turn }), shot: box({ s: box({ x: num(-4, 4), z: num(0, 3), v: num(5, 40), kind: word("wrist", "slap"), p0: three(-30, 8) }), n: turn }), gk: box({ x: num(-1.6, 1.6), bf: whole(0, 1), n: turn }),
+    poke: box({ to: row(num(-8, 8), num(-30, 2)), n: turn }), poked: box({ n: turn }), res: box({ r: word("s", "g", "p", "o", "w", "k", "t"), held: flag, n: turn }) },
+  shuffle: { throw: box({ r: box({ v: num(.3, 6), xt: num(-.5, .5) }) }), rest: box({ st: many(16, row(side, num(-.3, 9), whole(0, 1))) }) },
+  striker: { hit: box({ r: box({ x: side, tx: side, k: num(0, 1.12), pts: whole(0, 135), bell: flag, beat: flag }) }) },
+  tennis: { pos: box({ x: num(-9, 9), y: num(-7, 30) }), hit: box({ p: three(-30, 40), v: three(-80, 80), w: three(-600, 600), kind: word("drive", "top", "slice", "lob", "drop", "smash", "volley", "serve"), serve: flag, n: turn }),
+    pt: box({ w: whole(0, 1), n: turn, why: word("", "Net", "Out", "Short", "Ace!", "Double fault") }), fault: box({ n: turn, why: word("Fault", "Net") }) },
+};
+const SAY_MOST = 12_000;   // the longest thing a guest's phone has to say: where every coin and prize of a machine lies
 function guestSays(g, w, m) {
   const now = Date.now(), soon = (k, ms) => { if (now - (g.at[k] || 0) < ms) return true; g.at[k] = now; return false; }, act = (x) => tell({ type: "guest", id: g.id, name: g.name, color: g.color, ...x });
   if (m.t === "aim") { if (!soon("aim", 70)) act({ do: "aim", x: unit(m.x), y: unit(m.y), on: !!m.on }); }
@@ -268,9 +313,12 @@ function guestSays(g, w, m) {
     const pts = (Array.isArray(m.pts) ? m.pts : []).slice(0, 60).map((p) => Array.isArray(p) ? [unit(p[0]), unit(p[1]), last = Math.max(last, Math.min(1800, Math.round(Number(p[2]) || 0)))] : null).filter(Boolean); if (pts.length) act({ do: "fire", pts });
   } else if (m.t === "vote") { if (!soon("vote", 220) && songs.has(String(m.k))) act({ do: "vote", k: String(m.k), on: !!m.on }); }
   else if (m.t === "skip") { if (!soon("skip", 500)) act({ do: "skip", on: !!m.on }); }
-  else if (m.t === "pool" && m.m && typeof m.m === "object") {   // the other player of a game: pool, bowling or darts
-    const k = String(m.m.k); if (!/^(join|shot|aim|end)$/.test(k) || (k === "aim" && soon("pool", 60)) || (k !== "aim" && soon("pool-" + k, 250))) return; const n = (v, lo, hi) => Math.max(lo, Math.min(hi, Number(v) || 0)), s = m.m.s || {}, c = m.m.st?.b?.[0];
-    act(k === "aim" ? { do: "pool", k, a: n(m.m.a, -9, 9), p: n(m.m.p, 0, 1), x: n(m.m.x, -1, 1), y: n(m.m.y, -1, 1) } : k === "shot" ? { do: "pool", k, s: { a: n(s.a, -9, 9), p: n(s.p, 0, 1), sx: n(s.sx, -1, 1), sy: n(s.sy, -1, 1) }, st: Array.isArray(c) ? { b: [[n(c[0], -1, 1), n(c[1], -1, 1)]] } : null } : { do: "pool", k });
+  else if (m.t === "pool" && m.m && typeof m.m === "object") {   // the other player of a game
+    const k = String(m.m.k); if (k === "join" || k === "end") { if (!soon("pool-" + k, 250)) act({ do: "pool", k }); return; }
+    // everything else only from the one friend who's playing, only what that game knows (GUEST_SAYS), and not faster than anyone plays
+    const p = party.state?.pool, says = p && p.who === g.id && Object.hasOwn(GUEST_SAYS, p.game) ? GUEST_SAYS[p.game] : null; if (!says || !Object.hasOwn(says, k)) return;
+    g.left = Math.min(120, (g.left ?? 120) + (now - (g.at.play || now)) * .05); g.at.play = now; if (g.left < 1) return; g.left--;
+    act({ do: "pool", k, ...says[k](m.m) });
   } else if (m.t === "name") { const n = guestName(m.name); if (n && !soon("name", 1500)) { g.name = n; say(w, { t: "me", id: g.id, name: g.name, color: g.color }); crowd(); } }
   else if (m.t === "find") {
     if (soon("find", 90)) return; loadSongs(); const plain = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, ""), words = plain(String(m.q || "").slice(0, 60)).split(/\s+/).filter(Boolean), out = [];
@@ -283,7 +331,7 @@ async function partySocket(req) {
   if (req.headers.get("origin") !== `http://${req.headers.get("host")}` || g.socks.size > 3) return json({ error: "forbidden" }, 403);
   const { socket: w, response } = Deno.upgradeWebSocket(req, { idleTimeout: 40 });
   w.onopen = () => { g.socks.add(w); say(w, { t: "me", id: g.id, name: g.name, color: g.color }); say(w, stateFor(g)); if (party?.view) say(w, { t: "view", jpg: party.view }); crowd(); shout(); };
-  w.onmessage = (e) => { if (typeof e.data !== "string" || e.data.length > 6000 || !party || ![...party.guests.values()].includes(g)) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === "object") guestSays(g, w, m); };
+  w.onmessage = (e) => { if (typeof e.data !== "string" || e.data.length > SAY_MOST || !party || ![...party.guests.values()].includes(g)) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === "object") guestSays(g, w, m); };
   w.onclose = w.onerror = () => { if (!g.socks.delete(w)) return; tell({ type: "guest", id: g.id, name: g.name, color: g.color, do: "aim", on: false, x: 0, y: 0 }); if (party) { crowd(); shout(); } };
   return response;
 }
