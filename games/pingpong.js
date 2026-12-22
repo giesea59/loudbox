@@ -19,7 +19,7 @@ const LV = { easy: { run: 2.2, react: .22, err: .12, pow: [.12, .45], miss: .3, 
 /* the challenge, for both players: easy, normal, hard, pro. For keys and the mouse also the swing's window (win, seconds), how fast the
    paddle goes to the ball (glide), how far a shot strays (err), and whether it blocks by itself when you don't press (block) */
 const CHL = [{ pace: .86, spin: .72, reach: 1.2, win: .30, glide: 6, err: .6, block: true }, { pace: 1, spin: 1, reach: 1, win: .22, glide: 4.6, err: 1 }, { pace: 1.12, spin: 1.25, reach: 1, win: .165, glide: 3.6, err: 1.2 }, { pace: 1.2, spin: 1.45, reach: .78, win: .125, glide: 3.0, err: 1.4 }], CHN = ['Easy', 'Normal', 'Hard', 'Pro'];
-const MODES = [['eleven', 'To eleven', 'The real thing, by two clear'], ['cups', 'Cup smash', 'Six cups on each side. Knock theirs over first', 'here'], ['net', 'Rising net', 'Every hit makes the net taller', 'here'], ['more', 'Popcorn', 'Every fourth hit drops in another ball', 'here'], ['color', 'Color code', 'The ball’s color says which shot to play', 'here'], ['stop', 'Stop motion', 'The ball only moves on the beat', 'here']];
+let TO = 11; const MODES = [['eleven', 'To eleven', 'The real thing, by two clear'], ['cups', 'Cup smash', 'Six cups on each side. Knock theirs over first', 'here'], ['net', 'Rising net', 'Every hit makes the net taller', 'here'], ['more', 'Popcorn', 'Every fourth hit drops in another ball', 'here'], ['color', 'Color code', 'The ball’s color says which shot to play', 'here'], ['stop', 'Stop motion', 'The ball only moves on the beat', 'here']];
 const GOAL = { cups: 6, net: 7, more: 11, color: 7, stop: 7 };
 const HOW = { goal: 'Send the ball back so it bounces on their half and they can’t reach it. A ring closes on the ball as it comes to you: hit as the two rings meet.',
   keys: [['← → ↑ ↓', 'Aim, held as you hit: left, right, long, short. The paddle goes to the ball by itself'], ['A D W S', 'The same, for your left hand'], ['Space', 'Drive, and serve. A high ball gets smashed'], ['X J', 'Loop: heavy topspin, dips in and kicks on'], ['Z K', 'Chop: backspin, low and slow'], ['C L', 'Curve: sidespin, bends the way you aim'], ['V I', 'Drop shot, just over the net'], ['Q', 'In practice: serves or rallies']],
@@ -104,7 +104,7 @@ function paddle() {
 }
 function create(o) {
   let S = null; const keep = o.keep || { get: k => { try { return localStorage.getItem('loudbox-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('loudbox-' + k, v); } catch (e) { /* a private window */ } } };
-  const U = table(o, { id: 'pingpong', name: 'Ping pong', cpu: 'Against the computer:', solo: 'By yourself', practice: 'Practice, no limit', get two() { return matchMedia('(pointer: coarse)').matches ? 'Two players on this phone' : 'Two players here, side by side'; }, friend: false, side: true, modes: MODES, how: HOW, lesson: () => lesson(),
+  const U = table(o, { id: 'pingpong', short: q => { TO = q ? 5 : 11; }, name: 'Ping pong', cpu: 'Against the computer:', solo: 'By yourself', practice: 'Practice, no limit', get two() { return matchMedia('(pointer: coarse)').matches ? 'Two players on this phone' : 'Two players here, side by side'; }, friend: false, side: true, modes: MODES, how: HOW, lesson: () => lesson(),
     get pad() { return U && two() ? { 12: 'w', 13: 's', 14: 'a', 15: 'd', 0: 'f', 1: 'g', 2: 'v', 3: 'r', 4: 't', 5: 't', 6: 'v', 7: 'g' } : { 1: 'x', 2: 'z', 3: 'c', 4: 'v', 5: 'v', 6: 'z', 7: 'x' }; }, pad2: { 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight', 0: 'k', 1: 'l', 2: ',', 3: 'i', 4: 'o', 5: 'o', 6: ',', 7: 'l' },
     motion: 'Lean the phone to move your paddle and swing it through the ball: a plain swing is a drive, a hard one on a high ball smashes, tip the screen back to chop, roll your wrist for sidespin.', swing: s => swing(s), challenge: 'harder sends every ball faster and with heavier spin, and gives your swing a smaller window. Easy slows it all down and blocks for you when you forget to hit.',
     colors: { pt1: '#FFF1E8', pt2: '#C9B7B0', pbg: '24,10,9', pac: '#FF6A3D', pon: '#200600' }, start, stop, over: () => S && S.phase === 'over', back: () => bar(), key,
@@ -177,9 +177,9 @@ function create(o) {
     }
     if (!live) { S.server = 1 - S.server; return; }
     S.score[w]++; flash = w === 0 || two() ? 1 : .4; if (why) U.say(why, 1000); if (w === 0 || two()) { snd.tone(.045, 660, .1); snd.tone(.035, 990, .14, { at: .08 }); } else snd.tone(.035, 330, .16, { to: 280 });
-    const [a, b] = S.score, t = a + b; S.server = (S.first + (a >= 10 && b >= 10 ? t : Math.floor(t / 2))) % 2;
-    if (Math.max(a, b) >= 11 && Math.abs(a - b) >= 2) { S.phase = 'over'; U.say(`${who(w).you ? 'You win' : who(w).cpu ? 'The computer wins' : who(w).name + ' wins'}`, 2400, true); setTimeout(() => { if (U.on() && S.phase === 'over') U.menu('again'); }, 1800); }
-    else if (a >= 10 && b >= 10 && a === b) U.say('Deuce', 900); bar();
+    const [a, b] = S.score, t = a + b; S.server = (S.first + (a >= TO - 1 && b >= TO - 1 ? t : Math.floor(t / 2))) % 2;
+    if (Math.max(a, b) >= TO && Math.abs(a - b) >= 2) { S.phase = 'over'; U.say(`${who(w).you ? 'You win' : who(w).cpu ? 'The computer wins' : who(w).name + ' wins'}`, 2400, true); setTimeout(() => { if (U.on() && S.phase === 'over') U.menu('again'); }, 1800); }
+    else if (a >= TO - 1 && b >= TO - 1 && a === b) U.say('Deuce', 900); bar();
   }
   function event(e) {
     const b = S.ball, p = b.p, sp = Math.hypot(...b.v), g = clamp(sp / 9, .15, 1);

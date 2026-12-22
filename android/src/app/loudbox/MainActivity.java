@@ -68,7 +68,8 @@ public final class MainActivity extends Activity {
     try { if (Build.VERSION.SDK_INT >= 33) registerReceiver(dark, new IntentFilter(Intent.ACTION_SCREEN_OFF), Context.RECEIVER_NOT_EXPORTED); else registerReceiver(dark, new IntentFilter(Intent.ACTION_SCREEN_OFF)); } catch (Exception e) { CrashLog.note("screen off", e); }
     player = Player.get(this); sync = Sync.get(this); links = Links.get(this); links.listener = () -> tell("links", links.state()); updates = Updates.get(this); updates.listener = () -> tell("update", updates.state());
     if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false); if (Build.VERSION.SDK_INT < 35) { getWindow().setStatusBarColor(Color.TRANSPARENT); getWindow().setNavigationBarColor(Color.TRANSPARENT); } if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
-    web = new WebView(this); web.setBackgroundColor(0xFF1C1833); web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+    front(); Wake.listener = () -> main.post(() -> { front(); tell("wake", Wake.state(this)); });
+    web = new WebView(this); web.setBackgroundColor(Wake.ringing ? 0xFF000000 : 0xFF1C1833); web.setOverScrollMode(View.OVER_SCROLL_NEVER);
     WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setTextZoom(100); s.setUserAgentString(s.getUserAgentString() + " LoudboxApp/" + CrashLog.version(this));
     web.setWebViewClient(new Shown());
     web.setWebChromeClient(new WebChromeClient() { @Override public boolean onConsoleMessage(ConsoleMessage m) { if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR || m.messageLevel() == ConsoleMessage.MessageLevel.WARNING) CrashLog.note("page " + String.valueOf(m.sourceId()).replace(HOME, "") + ":" + m.lineNumber() + " " + m.message(), null); return true; }
@@ -85,6 +86,9 @@ public final class MainActivity extends Activity {
     web.loadUrl(HOME + "index.html");
   }
   private long libAt; private boolean backs;
+  // over the lock screen: Now Playing if you want it there, and the morning while it rings (that one also turns the screen on)
+  private void front() { boolean w = Wake.ringing; setShowWhenLocked(overLock || w); setTurnScreenOn(w); if (w) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else if (morning) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); morning = w; }
+  private boolean morning; @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); front(); if (web != null) tell("wake", Wake.state(this)); }
 
   // ---------- the PC ----------
   private void pair(final String where, final String code) { new Thread(() -> { String r = sync.pair(where, code); tell("paired", obj("error", r)); if (r.isEmpty()) { tell("sync", sync.state()); pcLibrary(); } }).start(); }
@@ -102,9 +106,9 @@ public final class MainActivity extends Activity {
   private void insets() { float d = getResources().getDisplayMetrics().density; JSONObject o = new JSONObject(); try { o.put("t", edges[0] / d); o.put("r", edges[1] / d); o.put("b", edges[2] / d); o.put("l", edges[3] / d); } catch (Exception e) { return; } tell("insets", o); }
   private void back() { if (web == null || !loaded) { moveTaskToBack(true); return; } web.evaluateJavascript("onBack()", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
   @Override public void onBackPressed() { back(); }
-  @Override protected void onStart() { super.onStart(); if (web != null) { web.onResume(); if (loaded) { tell("state", player.state()); tell("sync", sync.state()); wall(); updates.here(); updates.back(); } } }
+  @Override protected void onStart() { super.onStart(); if (web != null) { web.onResume(); if (loaded) { tell("state", player.state()); tell("wake", Wake.state(this)); tell("sync", sync.state()); wall(); updates.here(); updates.back(); } } }
   @Override protected void onStop() { super.onStop(); if (web != null) web.onPause(); if (updates != null) updates.away(); }
-  @Override protected void onDestroy() { super.onDestroy(); try { unregisterReceiver(dark); } catch (Exception e) { /* never registered */ } if (player != null) { player.listener = null; player.sound.changed = null; } if (sync != null) sync.listener = null; if (links != null) links.listener = null; if (updates != null) updates.listener = null; if (web != null) { WebView w = web; web = null; w.destroy(); } }
+  @Override protected void onDestroy() { super.onDestroy(); try { unregisterReceiver(dark); } catch (Exception e) { /* never registered */ } Wake.listener = null; if (player != null) { player.listener = null; player.sound.changed = null; } if (sync != null) sync.listener = null; if (links != null) links.listener = null; if (updates != null) updates.listener = null; if (web != null) { WebView w = web; web = null; w.destroy(); } }
   @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) { if (code != 2) return; boolean ok = r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED; phoneMusic(ok); if (!ok) tell("toast", obj("text", "Without permission, Loudbox can’t see the music on this phone.")); }
   private void phoneMusic(boolean on) { player.lib.usePhone = on; player.lib.prefs().edit().putBoolean("phoneMusic", on).apply(); new Thread(() -> { player.lib.load(); main.post(() -> { player.libraryChanged(); tell("lib", player.lib.describe()); }); }).start(); }
 
@@ -125,7 +129,7 @@ public final class MainActivity extends Activity {
   private static List<String> strings(JSONArray a) { List<String> l = new ArrayList<>(); if (a != null) for (int i = 0; i < a.length(); i++) l.add(a.optString(i)); return l; }
   private void act(JSONObject m) {
     switch (m.optString("do")) {
-      case "hello": loaded = true; wall(); insets(); tell("about", about()); tell("out", player.sound.state()); tell("lib", player.lib.describe()); tell("state", player.state()); tell("sync", sync.state()); tell("update", updates.state()); tell("links", links.state()); wall(); main.postDelayed(() -> updates.look(false), 4000); break;
+      case "hello": loaded = true; wall(); insets(); tell("about", about()); tell("out", player.sound.state()); tell("lib", player.lib.describe()); tell("state", player.state()); tell("sync", sync.state()); tell("update", updates.state()); tell("links", links.state()); tell("wake", Wake.state(this)); wall(); main.postDelayed(() -> updates.look(false), 4000); break;
       case "update": updates.press(this); break;
       case "look": updates.look(true); break;
       case "updself": updates.self(m.optBoolean("on")); break;
@@ -139,6 +143,8 @@ public final class MainActivity extends Activity {
       case "fade": player.setFade(m.optInt("s")); break;
       case "even": player.setEven(m.optBoolean("on")); break;
       case "sleep": player.setSleep(m.optInt("min")); break;
+      case "wake": if (m.optBoolean("on")) ask(); Wake.set(this, m); break;
+      case "wakeup": switch (m.optString("how")) { case "up": Wake.up(this); break; case "more": Wake.more(this); break; case "stop": Wake.stop(this); break; case "test": ask(); Wake.test(this); break; default: break; } break;
       case "add": player.add(m.optString("k"), m.optBoolean("first")); break;
       case "remove": player.remove(m.optInt("i"), m.optBoolean("queued")); break;
       case "jump": player.jump(m.optInt("i"), m.optBoolean("queued")); break;
@@ -146,7 +152,7 @@ public final class MainActivity extends Activity {
       case "tune": player.sound.use(m.optString("id")); break;
       case "keep": player.lib.prefs().edit().putString("window", m.optString("text")).apply(); Wall.kept(); break;
       case "wallpaper": if (!Wall.choose(this)) tell("toast", obj("text", "This phone doesn’t offer moving wallpapers.")); break;
-      case "overlock": overLock = m.optBoolean("on"); setShowWhenLocked(overLock); if (Build.VERSION.SDK_INT >= 27) setTurnScreenOn(false); break;
+      case "overlock": overLock = m.optBoolean("on"); front(); break;
       case "log": CrashLog.note("page: " + m.optString("text"), null); break;
       case "pickpic": try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), 3); } catch (Exception e) { tell("toast", obj("text", "This phone has no app to choose a picture with.")); } break;
       case "awake": if (m.optBoolean("on")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); break;

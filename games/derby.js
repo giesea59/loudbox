@@ -12,7 +12,8 @@
 const Derby = (() => {
 const { clamp, mix, ease, V, pose, qMul, qAxis, qRot, qTurn, globe, lathe, crate, join, table, room } = Parlor, R = Math.random;
 const CAMA = { eye: [0, -8.2, 4.2], at: [0, 18.44, .9], up: [0, 0, 1], tx: .62, ty: .56 }, CAMB = { eye: [0, -30, 23], at: [0, 50, 0], up: [0, 0, 1], tx: 1.0, ty: .66 };
-const RUB = 18.44, MH = .25, DL = 99, DC = 122, WH = 3.0, RB = .0366, GR = 9.81, KD = .0052, SW = .14, OUTS = 7, ROUNDS = 2, FT = 3.281;
+const RUB = 18.44, MH = .25, DL = 99, DC = 122, WH = 3.0, RB = .0366, GR = 9.81, KD = .0052, SW = .14, OUTS = 7, FT = 3.281;
+let ROUNDS = 2;
 const wallD = phi => { const a = Math.min(1, Math.abs(phi) / 45); return DL + (DC - DL) * Math.pow(1 - a, .8) * (1 - .12 * a * (1 - a)); };
 const ZONE = { x: .25, z0: .48, z1: 1.06 }, REL = [-.42, 17.05, 1.82], D0 = .035;
 const CHN = ['Easy', 'Normal', 'Hard', 'Pro'];
@@ -180,7 +181,7 @@ const WORDS = { hr: 'Home run!', foul: 'Foul ball', gr: 'Grounder', fly: 'Fly ou
 function create(o) {
   let S = null; const keep = o.keep || { get: k => { try { return localStorage.getItem('loudbox-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('loudbox-' + k, v); } catch (e) { /* a private window */ } } };
   const won = (i, hr) => `${U.who[i].you ? 'You win' : U.who[i].name + ' wins'}, ${hr[i]} to ${hr[1 - i]}`;
-  const U = table(o, { id: 'derby', name: 'Home run derby', modes: MODES, how: HOW, practice: 'Practice, no limit', lesson: () => lesson(), challenge: 'Easy throws straight with a big sweet spot; Hard mixes in curveballs and changeups, still on the beat; Pro throws everything, harder, with a smaller sweet spot and a ball that carries less',
+  const U = table(o, { id: 'derby', short: q => { LEFT.classic[0] = q ? 4 : 7; ROUNDS = q ? 1 : 2; }, name: 'Home run derby', modes: MODES, how: HOW, practice: 'Practice, no limit', lesson: () => lesson(), challenge: 'Easy throws straight with a big sweet spot; Hard mixes in curveballs and changeups, still on the beat; Pro throws everything, harder, with a smaller sweet spot and a ball that carries less',
     onChallenge: () => { if (S && (S.phase === 'free' || !U.on())) { S.cl = CHL[U.ch()]; S.ck = U.challenge; } bar(); }, looks: TEAMS, look0: String(LG('Goats')), league: true, menu: d => teamMenu(d),
     motion: 'Hold the phone like a bat and swing it as the pitch gets there. Tip the top of the phone back to lift the ball, forward to hit it on a line.', swing: m => mswing(m),
     cpu: 'A derby against the computer, two rounds each:', solo: 'By yourself, two rounds for your best', two: 'Two players here, taking rounds', friend: true,

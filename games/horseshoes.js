@@ -9,7 +9,8 @@
    x right, y away, z up; meters. The stake stands at the origin. */
 const Horseshoes = (() => {
 const { clamp, mix, ease, V, pose, qMul, qAxis, qRot, lathe, globe, crate, join, table, room } = Parlor, R = Math.random, GR = 9.81, H = 1 / 240;
-const SH = .37, LEAN = .06, SR = .0127, PX = .46, PY = .92, BY = 1.32, RA = .062, BH = .0125, ST = .006, WIN = 21, SHOES = 2, NEAR6 = .152;
+const SH = .37, LEAN = .06, SR = .0127, PX = .46, PY = .92, BY = 1.32, RA = .062, BH = .0125, ST = .006, SHOES = 2, NEAR6 = .152;
+let WIN = 21;
 const PCAM = { eye: [0, -6.2, 1.9], at: [0, .2, .25], up: [0, 0, 1], tx: .52, ty: .36 }, BCAM = { eye: [0, -1.3, 2.0], at: [0, .42, .9], up: [0, 0, 1], tx: .64, ty: .72 };
 let NEAR = [0.29191, 0.30253, 0.41617, 0.34924];
 /* the challenge, for everyone throwing. Shoes: how far (D to the stake), how the clay takes a shoe (dig: how much of its speed a shoe
@@ -130,7 +131,7 @@ const R0 = 1.35, RE0 = RE;
 function create(o) {
   let S = null; const keep = o.keep || { get: k => { try { return localStorage.getItem('loudbox-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('loudbox-' + k, v); } catch (e) { /* a private window */ } } };
   const won = t => S && S.win >= 0 ? `${U.who[S.win].you ? 'You' : U.who[S.win].name} got three in a row` : t[0] === t[1] ? 'A draw' : U.who[t[0] > t[1] ? 0 : 1].you ? 'You won' : `${U.who[t[0] > t[1] ? 0 : 1].name} won`;
-  const U = table(o, { id: 'horseshoes', name: 'Horseshoes', modes: MODES, how: HOW, practice: 'Practice, no limit', challenge: 'Easy pitches from 20 feet into soft clay, and the ring toss has big rings close up; Hard is 35 feet, a livelier stake and a breeze; Pro is the full 40 feet, gusts, and rings that bounce off everything.', onChallenge: () => bar(),
+  const U = table(o, { id: 'horseshoes', short: q => { WIN = q ? 7 : 21; }, name: 'Horseshoes', modes: MODES, how: HOW, practice: 'Practice, no limit', challenge: 'Easy pitches from 20 feet into soft clay, and the ring toss has big rings close up; Hard is 35 feet, a livelier stake and a breeze; Pro is the full 40 feet, gusts, and rings that bounce off everything.', onChallenge: () => bar(),
     looksTitle: 'Shoe paint', looks: [['Steel and brass', '#9AA1A8', '#C08E3A'], ['Forge black and gold', '#2B2A2C', '#D9A93A'], ['Barn red and navy', '#8E2A22', '#22355E'], ['Ribbon blue and gold', '#2C5FA8', '#D9A93A'], ['Green and white', '#2F6B3A', '#E8E2D2'], ['Copper and steel', '#A5603A', '#8C949C'], ['Orange and black', '#D06A1E', '#26221F'], ['Pink and teal', '#C9577E', '#2C8C87'], ['Chrome and red', '#C8CCD1', '#A82E2A']],
     motion: 'Lean the phone to step left or right, then swing it up underhand to pitch: harder goes farther. Twist as you swing to turn the shoe.', swing: s => swing(s),
     cpu: 'Against the computer:', solo: 'By yourself: ten shoes, or ten rings, for your best', two: 'Two players, taking turns here', friend: true,

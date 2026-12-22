@@ -13,7 +13,8 @@
 const Range = (() => {
 const { clamp, mix, ease, V, pose, qMul, qAxis, qRot, globe, lathe, crate, join, table, room, mul, lens } = Parlor, lookAt = Parlor.view, R = Math.random;
 const CAMA = { eye: [.5, -5.6, 3.4], at: [0, 40, -6.6], up: [0, 0, 1], tx: .62, ty: .56 }, CAMB = { eye: [0, -40, 58], at: [0, 150, -2.4], up: [0, 0, 1], tx: .8, ty: .62 };
-const GZ = -2.4, YD = .9144, FT = 3.281, RB = .0214, GR = 9.81, KD = .01872, CD = .235, HS = 1 / 240, FAST = 1.7, BALLS = 6, TEE = .045;
+const GZ = -2.4, YD = .9144, FT = 3.281, RB = .0214, GR = 9.81, KD = .01872, CD = .235, HS = 1 / 240, FAST = 1.7, TEE = .045;
+let BALLS = 6;
 const gz = y => y < 3 ? 0 : y < 8.5 ? GZ * (y - 3) / 5.5 : GZ;
 /* the greens: yards out, x, half width across (half length .8 of it), points for landing on it, its flag */
 const GREENS = [[100, -9, 10, 10, [.75, .06, .05]], [150, 8, 12, 20, [.92, .92, .88]], [200, -6, 14, 30, [.08, .2, .75]], [250, 5, 16, 50, [.95, .72, .08]]].map(([yd, x, r, pts, c]) => ({ yd, x, y: yd * YD, rx: r, ry: r * .8, pts, c }));
@@ -137,7 +138,7 @@ const WORDS = { pure: 'Pure', thin: 'Thin', fat: 'Heavy', top: 'Topped', chunk: 
 function create(o) {
   let S = null; const keep = o.keep || { get: k => { try { return localStorage.getItem('loudbox-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('loudbox-' + k, v); } catch (e) { /* a private window */ } } };
   try { const g = keep.get('range-game'); if (MN[g] && !localStorage.getItem('loudbox-range-mode')) localStorage.setItem('loudbox-range-mode', g); } catch (e) { /* a private window */ }   /* the game picked before there were modes */
-  const U = table(o, { id: 'range', name: 'Driving range', modes: MODES, how: HOW, practice: 'Practice, no limit', lesson: () => lesson(), up: e => { keys[KEYS[e.key.toLowerCase()]] = 0; }, challenge: 'Easy hits it straighter with no wind and a long pause for a pure strike; Hard brings wind and the narrow yellow grid; Pro gusts, wants the pause just right and has firm greens that throw the ball on',
+  const U = table(o, { id: 'range', short: q => { BALLS = q ? 3 : 6; }, name: 'Driving range', modes: MODES, how: HOW, practice: 'Practice, no limit', lesson: () => lesson(), up: e => { keys[KEYS[e.key.toLowerCase()]] = 0; }, challenge: 'Easy hits it straighter with no wind and a long pause for a pure strike; Hard brings wind and the narrow yellow grid; Pro gusts, wants the pause just right and has firm greens that throw the ball on',
     onChallenge: () => { if (S && (!U.on() || S.phase === 'over')) S = fresh(); bar(); }, looksTitle: 'The range\'s colors', looks: LOOKS,
     motion: 'Hold the phone like a club and swing it: the harder the swing, the further; twist it as you swing to hook or slice.', swing: m => mswing(m),
     cpu: 'Against the computer, six balls each:', solo: 'By yourself: six balls, beat your best', two: 'Two players on this phone, a ball each in turn', friend: true,

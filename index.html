@@ -207,6 +207,11 @@ body.playing .eq i { animation: eq .9s ease-in-out infinite alternate; }
 .vbadge.done { background: rgba(10, 8, 24, .84); color: var(--text); font-weight: 400; }
 .vpart { position: absolute; left: 6px; bottom: 8px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: calc(4px * var(--r)); }
 .vahead { position: absolute; right: 24px; bottom: 116px; z-index: 4; width: min(450px, calc(100vw - 48px)); padding: 16px 18px; background: var(--deep); border: 1px solid var(--line); border-radius: calc(14px * var(--r)); display: flex; flex-direction: column; gap: 3px; box-shadow: 0 20px 50px -20px #000; }
+.vskip { position: absolute; right: 24px; bottom: 100px; z-index: 3; display: flex; gap: 8px; align-items: center; transition: opacity .25s, transform .25s; }
+.vskip[hidden] { display: none; } .vskip.dim { opacity: 0; transform: translateY(6px); pointer-events: none; } .vskip:focus-within { opacity: 1; transform: none; pointer-events: auto; }
+.vskip button { height: 44px; padding: 0 20px; border-radius: calc(10px * var(--r)); font-weight: 600; font-size: 16px; background: rgba(11, 9, 22, .86); color: #fff; border: 1px solid rgba(255, 255, 255, .4); display: flex; align-items: center; gap: 10px; }
+.vskip button:hover, .vskip button:focus-visible { background: #fff; color: #0B0916; } .vskip button small { font-size: 12.5px; font-weight: 400; opacity: .75; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vskip .al { padding: 0 14px; font-size: 14px; font-weight: 400; border-color: rgba(255, 255, 255, .2); } .vskip svg { width: 18px; height: 18px; }
 .vahead[hidden] { display: none; } .vahead small, .vahead span { color: var(--muted); font-size: 13.5px; } .vahead b { font-size: 19px; line-height: 1.25; } .vahead .dlgbtns { margin-top: 12px; flex-wrap: wrap; }
 #wlDlg { width: min(720px, calc(100vw - 48px)); max-height: calc(100vh - 40px); overflow: hidden; } #wlDlg[open] { display: flex; flex-direction: column; } #wlDlg > * { flex: none; } #wlHint { margin: 12px 0; } .wlpick { display: flex; flex-wrap: wrap; gap: 8px; } .wlbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; } #wlPick + .wlbar { margin-top: 12px; } #wlSum { margin: 0; } #wlOrder[hidden] { display: none; } dialog .wlpick .chip:not([aria-pressed="true"]) { background: var(--night); }
 #wlList { margin: 8px -6px 14px 0; flex: 0 1 620px; min-height: 0; overflow-y: auto; padding-right: 6px; } .wlev { padding: 4px 10px 10px; border-radius: calc(12px * var(--r)); } .wlev.here { background: var(--night); }
@@ -249,6 +254,7 @@ body.playing .eq i { animation: eq .9s ease-in-out infinite alternate; }
 .vmarks { position: absolute; left: 8px; right: 8px; top: 50%; height: 12px; transform: translateY(-50%); pointer-events: none; }
 .vmarks i { position: absolute; top: 0; bottom: 0; }
 .vmarks .ch { width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .55); top: 2px; bottom: 2px; }
+.vmarks .sk { background: rgba(255, 255, 255, .2); border-radius: 3px; top: 1px; bottom: 1px; }
 .vmarks .bm { width: 8px; height: 8px; margin-left: -4px; top: -6px; bottom: auto; border-radius: 50%; background: #FFD25A; box-shadow: 0 0 0 1.5px #0B0916; }
 .vmarks .ab { background: color-mix(in srgb, var(--accent) 35%, transparent); border-left: 2px solid var(--accent); border-right: 2px solid var(--accent); top: -2px; bottom: -2px; border-radius: 3px; }
 .vhover { position: absolute; bottom: 26px; transform: translateX(-50%); padding: 4px 9px; border-radius: calc(8px * var(--r)); background: rgba(11, 9, 22, .92); color: #fff; font-size: 12.5px; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
@@ -269,6 +275,7 @@ body.playing .eq i { animation: eq .9s ease-in-out infinite alternate; }
 .vmenu .vmi > button:first-child { flex: 1; min-width: 0; display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: calc(8px * var(--r)); text-align: left; color: var(--text); font-size: 14px; }
 .vmenu .vmi > button:first-child:hover, .vmenu .vmi > button:first-child:focus-visible { background: rgba(255, 255, 255, .08); }
 .vmenu .vmi > button[aria-checked="true"] { color: var(--accent); font-weight: 600; }
+.vmenu .vmi > button[role="menuitemcheckbox"] { color: var(--text); font-weight: 400; align-items: center; } .vmenu .vmi > button[role="menuitemcheckbox"] i { flex: none; width: 34px; height: 20px; border-radius: 10px; background: rgba(255, 255, 255, .22); position: relative; transition: background .15s; } .vmenu .vmi > button[role="menuitemcheckbox"] i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; } .vmenu .vmi > button[aria-checked="true"] i { background: var(--accent) !important; } .vmenu .vmi > button[aria-checked="true"] i::after { transform: translateX(14px); } .vmenu .vmi > button[role="menuitemcheckbox"] span { white-space: normal; } .vmenu .vmi > button[role="menuitemcheckbox"] span small { display: block; }
 .vmenu .vmi span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vmenu .vmi small { color: var(--muted); font-variant-numeric: tabular-nums; }
 .vmenu .vdel { width: 28px; height: 28px; border-radius: 50%; color: var(--muted); display: grid; place-items: center; }
@@ -543,6 +550,14 @@ html:not(.npbar) #partyCard { bottom: 22px; right: calc(var(--panel-w, 0px) + 36
 .msel { height: 32px; border-radius: calc(8px * var(--r)); background: var(--raise); border: 0; padding: 0 10px; color: var(--muted); max-width: 250px; }
 .msel:hover { color: var(--text); }
 .mnote { color: var(--muted); font-size: 13.5px; }
+.naprow { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px 14px; align-items: center; margin-top: 12px; } .naprow > label, .naprow > .flabel { margin: 0; color: var(--muted); font-size: 14px; } .naprow .field { width: 100%; } .naprow .naptime { display: flex; gap: 10px; } .naprow input[type=time] { flex: 1 1 130px; min-width: 0; font-size: 19px; font-variant-numeric: tabular-nums; } .naprow .naptime select { flex: 1 1 130px; min-width: 0; }
+.napoff { opacity: .5; }
+/* the dark screen for the night, and what it turns into in the morning: a black sheet over the scene that slowly lifts */
+#dawnDlg { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: #F6F1E8; overflow: hidden; outline: none; } #dawnDlg::backdrop { background: none; } #dawnDlg:not(.up) { cursor: none; } #dawnDlg:not(.up).seen { cursor: auto; }
+#dawnDlg .sheet { position: absolute; inset: 0; background: #000; } #dawnDlg .mid { position: absolute; left: 50%; top: 50%; translate: calc(-50% + var(--dx, 0px)) calc(-50% + var(--dy, 0px)); display: grid; justify-items: center; gap: 10px; text-align: center; width: min(92vw, 900px); }
+#dawnDlg time { font: 300 clamp(76px, 17vw, 230px)/.95 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: #57443A; } #dawnDlg time small { font-size: .26em; letter-spacing: 0; margin-left: .18em; font-weight: 400; } #dawnDlg p { margin: 0; font-size: 17px; color: #4A3B33; } #dawnDlg p b { font-weight: 600; }
+#dawnDlg .bt { display: flex; gap: 10px; margin-top: 26px; flex-wrap: wrap; justify-content: center; } #dawnDlg .bt button { min-height: 52px; padding: 0 26px; border-radius: 26px; font: 600 17px/1 "Segoe UI", system-ui, sans-serif; background: #17120F; color: #7A6557; } #dawnDlg:not(.up) .bt { opacity: 0; transition: opacity .3s; } #dawnDlg:not(.up).seen .bt { opacity: 1; }
+#dawnDlg.up .mid { top: auto; bottom: max(5vh, 132px); translate: -50% 0; background: rgba(12, 11, 16, .8); width: auto; min-width: min(420px, 88vw); max-width: 92vw; padding: 24px 34px 26px; border-radius: 24px; gap: 6px; } #dawnDlg.up time { font-size: clamp(54px, 8vw, 92px); color: #FFFDF8; } #dawnDlg.up p { color: #D9D3C8; } #dawnDlg.up .bt { margin-top: 16px; } #dawnDlg.up .bt button { background: rgba(255, 255, 255, .14); color: #FFFDF8; } #dawnDlg.up .bt button:first-child { background: #FFFDF8; color: #15131A; } #dawnDlg .bt button:focus-visible { outline: 3px solid #E9B45C; outline-offset: 3px; }
 .linkbtn { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; font-size: 13.5px; }
 
 /* ---------- narrow windows (860px or less, counting the size setting; set by applyLook) ---------- */
@@ -1494,6 +1509,7 @@ html.smash .head { position: relative; z-index: 5; } html.smash .now { z-index: 
 html.gaming #gameLayer { z-index: 3; pointer-events: auto; } html.gaming .now { z-index: 4; } html.gaming :is(.head, .list) { opacity: 0; pointer-events: none; visibility: hidden; } html.gaming #case { z-index: 3; }
 #gxLayer { position: fixed; inset: 0; z-index: 3; display: none; background: #000; } html.gx #gxLayer { display: block; } html.gx #gameLayer { display: none; }
 #gxDlg { width: min(980px, calc(100vw - 48px)); } #gxList h3 { margin: 22px 0 10px; } .gxgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 14px; } .gxgrid button { display: flex; flex-direction: column; gap: 3px; text-align: left; border-radius: calc(12px * var(--rad, 1)); } .gxgrid i { aspect-ratio: 4 / 5; border-radius: 12px; background: var(--raise) center / cover; margin-bottom: 5px; outline: 1px solid var(--line); outline-offset: -1px; } .gxgrid button:hover i, .gxgrid button:focus-visible i { outline: 3px solid var(--accent); outline-offset: -3px; } .gxgrid small { color: var(--muted); line-height: 1.3; }
+.gxnight { display: flex; align-items: center; width: 100%; margin: 6px 0 2px; padding: 14px 18px 14px 22px; gap: 0; text-align: left; border-radius: calc(16px * var(--rad, 1)); background: var(--raise); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; } .gxnight span { flex: 1; min-width: 0; padding-right: 18px; } .gxnight b { display: block; font-size: 21px; line-height: 1.2; margin-bottom: 3px; } .gxnight small { color: var(--muted); font-size: 14px; line-height: 1.35; } .gxnight i { width: 74px; aspect-ratio: 4 / 5; border-radius: 10px; background: center / cover; margin-left: -22px; box-shadow: 0 0 0 3px var(--raise); flex: none; transition: translate .25s; } .gxnight:hover i, .gxnight:focus-visible i { translate: 0 -4px; } .gxnight:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 3px var(--accent); } @media (max-width: 720px) { .gxnight i:nth-of-type(n + 4) { display: none; } }
 #gamePlay { position: fixed; z-index: 5; right: calc(var(--ms, 0px) + 24px); bottom: calc(var(--chin, 0px) + var(--stat, 0px) + 20px); min-height: 46px; padding: 0 22px; border-radius: 23px; background: var(--accent); color: var(--on-accent); font-weight: 700; box-shadow: 0 6px 22px rgba(0, 0, 0, .5); }
 html:not(.playable) #gamePlay, html:not(.alive) #gamePlay, html.gaming #gamePlay, html.showcase #gamePlay, html.stage #gamePlay { display: none; } html.playable.party-on #gamePlay { right: auto; left: calc(var(--ms, 0px) + 24px); }
 html.gaming #partyCard:not(.need) { display: none; }
@@ -2903,6 +2919,7 @@ applyLook();
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3"/></symbol>
+  <symbol id="i-what" viewBox="0 0 24 24"><path d="M4 11.5a8 7.2 0 1 1 3.4 5.9L3.8 18.6l1-3.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.7 9.4a2.4 2.4 0 1 1 3.4 2.2c-.8.4-1.1.8-1.1 1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="15.4" r="1.05" fill="currentColor"/></symbol>
   <symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 10.2a2.4 2.4 0 1 0 0 3.6M17 10.2a2.4 2.4 0 1 0 0 3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
   <symbol id="i-chap" viewBox="0 0 24 24"><path d="M4 6.5h10M4 12h10M4 17.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17 5h3.5v14l-1.75-1.6L17 19z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3.2L9 6h6l1.8 2.5H20v10H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
@@ -2991,7 +3008,7 @@ applyLook();
       <input id="vol" type="range" min="0" max="100" value="80" aria-label="Volume"><span class="knob" data-legend="Volume" title="Volume: drag up or down, or roll the wheel" aria-hidden="true"></span>
     </div>
     <button id="soundBtn" data-legend="Sound" class="xb" title="Sound: volume boost, crossfade, equalizer (E)" aria-label="Sound settings"><svg class="i"><use href="#i-sliders"/></svg><span id="boostChip" class="boostbadge" aria-hidden="true" hidden></span></button>
-    <button id="sleepBtn" data-legend="Sleep" class="xb" aria-pressed="false" title="Sleep timer: stops the music later"><svg class="i"><use href="#i-moon"/></svg><span id="sleepLabel">Sleep</span></button>
+    <button id="sleepBtn" data-legend="Sleep" class="xb" aria-pressed="false" title="Sleep timer and wake-up"><svg class="i"><use href="#i-moon"/></svg><span id="sleepLabel">Sleep</span></button>
     <button id="miniBtn" data-legend="Mini" class="xb" aria-pressed="false" title="Mini player: a small window that stays on top" aria-label="Mini player"><svg class="i"><use href="#i-mini"/></svg></button>
     <button id="lyrBtn2" data-legend="Lyrics" class="xb lyrx" aria-pressed="false" title="Lyrics to sing along (Y)" aria-label="Lyrics"><svg class="i"><use href="#i-lyrics"/></svg></button>
     <button id="stageBtn" data-legend="Full" class="xb" aria-pressed="false" title="Full screen (F)" aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
@@ -3041,6 +3058,7 @@ applyLook();
       <span class="vgrow"></span>
       <button id="vSpeedBtn" class="vpill" title="Speed: [ slower, ] faster, \ normal" aria-haspopup="menu" aria-expanded="false">1×</button>
       <button id="vAbBtn" class="vpill" title="A-B loop (B): press at the start, again at the end, and again to stop" aria-pressed="false">A-B</button>
+      <button id="vWhatBtn" class="vbtn" title="What did they say? Back 10 seconds, with subtitles just for that part (W)" aria-label="What did they say? Back 10 seconds with subtitles"><svg class="i"><use href="#i-what"/></svg></button>
       <button id="vCcBtn" class="vbtn" title="Subtitles, sound tracks and timing (V)" aria-label="Subtitles, sound tracks and timing" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#i-cc"/></svg></button>
       <button id="vChapBtn" class="vbtn" title="Chapters and bookmarks (Shift+B adds a bookmark)" aria-label="Chapters and bookmarks" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#i-chap"/></svg></button>
       <button id="vSnapBtn" class="vbtn" title="Save this frame as a picture (Shift+S)" aria-label="Save this frame as a picture"><svg class="i"><use href="#i-camera"/></svg></button>
@@ -3048,6 +3066,7 @@ applyLook();
     </div>
   </div>
   <div id="vMenu" class="vmenu" role="menu" hidden></div>
+  <div id="vSkip" class="vskip dim" hidden></div>
   <div id="vAhead" class="vahead" role="group" aria-label="Up next" hidden></div>
   <div id="vOsd" class="vosd" role="status" aria-live="polite"></div>
   <div id="vSound" class="vsound" role="group" aria-labelledby="vSoundTitle" hidden>
@@ -3137,6 +3156,8 @@ applyLook();
     <dt><kbd>Shift</kbd> <kbd>B</kbd></dt><dd>In a video: bookmark this moment; <kbd>Shift</kbd> <kbd>N</kbd> <kbd>P</kbd> jump to the next or previous chapter or bookmark</dd>
     <dt><kbd>Shift</kbd> <kbd>S</kbd></dt><dd>In a video: save the frame as a picture, in Videos › Snapshots</dd>
     <dt><kbd>A</kbd> <kbd>C</kbd> <kbd>Z</kbd> <kbd>R</kbd></dt><dd>In a video: aspect ratio, crop, zoom, rotate</dd>
+    <dt><kbd>W</kbd></dt><dd>In a video: what did they say? Back 10 seconds, with subtitles just for that part</dd>
+    <dt><kbd>Enter</kbd></dt><dd>In an episode: skip the recap or the intro, or go to the next one at the credits</dd>
     <dt><kbd>V</kbd> <kbd>T</kbd></dt><dd>In a video: next subtitles, next sound track (drop a subtitle file on the video to add it)</dd>
     <dt><kbd>G</kbd> <kbd>H</kbd></dt><dd>In a video: subtitles earlier or later (0.1 s)</dd>
     <dt><kbd>J</kbd> <kbd>L</kbd></dt><dd>In a video: sound earlier or later (0.05 s), when it's out of step with the picture</dd>
@@ -3233,9 +3254,26 @@ applyLook();
 </dialog>
 <dialog id="gxDlg" aria-labelledby="gxTitle">
   <h2 id="gxTitle">Games</h2>
+  <button type="button" id="gxNight" class="gxnight"><span><b>Game night</b><small>Five short games and one scoreboard. Two of you here, or you against the computer.</small></span><i style="background-image:url(games/thumbs/axe.webp)"></i><i style="background-image:url(games/thumbs/hoops.webp)"></i><i style="background-image:url(games/thumbs/pinball.webp)"></i><i style="background-image:url(games/thumbs/tennis.webp)"></i><i style="background-image:url(games/thumbs/claw.webp)"></i></button>
   <div id="gxList"></div>
   <form method="dialog" class="dlgbtns"><span class="spacer"></span><button class="pill">Close</button></form>
 </dialog>
+<dialog id="napDlg" aria-labelledby="napTitle">
+  <h2 id="napTitle">Sleep and wake-up</h2>
+  <h3 id="napStopLbl" style="margin-top:0">Stop the music</h3>
+  <div id="napStop" class="seg" role="radiogroup" aria-labelledby="napStopLbl"></div>
+  <label class="switch" style="margin-top:22px"><input id="napOn" type="checkbox"><span>Wake up with music</span><small id="napWhen"></small></label>
+  <div id="napBody">
+    <div class="naprow"><label for="napAt">Time</label><span class="naptime"><input id="napAt" class="field" type="time" required><select id="napDays" class="field" aria-label="Which days"><option value="once">Once</option><option value="daily">Every day</option><option value="week">Monday to Friday</option><option value="weekend">Saturday and Sunday</option></select></span>
+    <label for="napMusic">Music</label><select id="napMusic" class="field"></select>
+    <label for="napScene">Scene</label><select id="napScene" class="field"></select>
+    <span class="flabel" id="napMinsLbl">Fades in over</span><div id="napMins" class="seg" role="radiogroup" aria-labelledby="napMinsLbl"></div>
+    <label for="napVol">Ends up at</label><span style="display:flex;gap:12px;align-items:center"><input id="napVol" type="range" min="10" max="100" step="5" style="flex:1"><output id="napVolOut" for="napVol" style="min-width:44px;text-align:right"></output></span></div>
+    <p class="lk-note" id="napNote" style="margin-top:14px"></p>
+  </div>
+  <form method="dialog" class="dlgbtns"><button type="button" id="napTry" class="pill">Try it now</button><span class="spacer"></span><button class="pill">Close</button><button type="button" id="napNight" class="pill accent">Good night</button></form>
+</dialog>
+<dialog id="dawnDlg" tabindex="-1" aria-label="Clock"><div class="sheet"></div><div class="mid"><time id="dawnTime"></time><p id="dawnTxt" role="status"></p><div class="bt" id="dawnBt"></div></div></dialog>
 <dialog id="clipDlg" aria-labelledby="clipTitle">
   <h2 id="clipTitle">Clips</h2>
   <p class="lk-note">Something good just happened? Press <kbd>G</kbd> and the scene and the music are saved as a video.</p>
@@ -3523,6 +3561,7 @@ const defaults = {
   partySongs: true, partyTools: true, partyCode: true,   // at a party: friends pick songs, use the tool, see the code on the screen
   updLook: true, seenVer: '',   // ask GitHub for a newer version once a day; the version this window last ran
   wall: false,   // the scene is the desktop background too
+  wakeUp: { on: false, at: '07:00', days: 'once', music: 'last', scene: '', mins: 10, vol: 60, due: 0 },   // wake up with music: when, what, which scene, how slowly, how loud
   clips: false, clipSecs: 30, clipSmall: true, clipCopy: true,   // keep the last seconds ready for a clip; how long; under 10 MB; on the clipboard when it's done
   mix: [100, 100, 100, 100], partsFollow: true,   // how loud the vocals, drums, bass and the rest are; split songs so scenes can follow each part
   smart: true, night: 'off', trim: true, hp: '', boost: 100, volKeys: true,   // volKeys: double-press a volume button to skip   // boost: % on top of full volume (100–300) 
@@ -6038,6 +6077,91 @@ $('wlDlg').addEventListener('change', e => {
   const x = $('wlList').querySelector(`[data-wkey="${key}"]`); if (x) x.focus({ preventScroll: true });
 });
 
+// ---- recaps, title sequences and credits ----
+// The helper finds them by comparing an episode's sound with the show's other episodes (skip-intro.js); a file's own chapters come first.
+const vSpots = {}; let vSkipKind = '', vSkipShown = '', vSkipT = 0, vSkipBusy = '', vSkipDid = {}, vSkipLast = 0;
+const vEpisode = v => { const p = epOf(v); return p && (p.show || p.name) ? { key: p.show || showKey(p.name), s: p.s, e: p.e, e2: p.e2 } : null; };
+function vSkipChapters(v) {
+  const c = v.chap || [], out = {}; if (!c.length || !(vEpisode(v) || filmOf(v))) return null;
+  c.forEach(([t, name], i) => { const to = c[i + 1] ? c[i + 1][0] : v.dur || t, n = String(name).trim(), k = /^(recap|previously\b.*)$/i.test(n) ? 'recap' : /^(intro|introduction|opening( credits| titles?)?|(main |opening )?title( sequence| card)?|titles|op)$/i.test(n) ? 'intro' : /^((end|closing|ending) )?credits$|^(ending|outro|ed)$/i.test(n) ? 'credits' : ''; if (k && !out[k] && to - t > 4 && (k !== 'credits' || t > (v.dur || 0) * .5)) out[k] = [k === 'recap' ? 0 : t, to]; });
+  return Object.keys(out).length ? out : null;
+}
+function vSkipAsk(v) {   // the episodes to compare with: the four before, and the four nearest (one file each, the smallest)
+  const me = vEpisode(v); if (!me) return null; const eps = new Map(), no = p => p.s * 1000 + p.e, mine = no(me);
+  for (const x of videos) { if (x.opened || x === v) continue; const p = vEpisode(x); if (!p || p.key !== me.key || no(p) >= mine && no(p) <= me.s * 1000 + me.e2) continue; const was = eps.get(no(p)); if (!was || (x.size || 0) < (was.size || 0)) eps.set(no(p), x); }
+  const all = [...eps.keys()], before = all.filter(n => n < mine).sort((a, b) => b - a).slice(0, 4), others = all.sort((a, b) => (Math.floor(a / 1000) !== me.s) - (Math.floor(b / 1000) !== me.s) || Math.abs(a - mine) - Math.abs(b - mine)).slice(0, 4);
+  return others.length ? { id: v.id, before: before.map(n => eps.get(n).id), others: others.map(n => eps.get(n).id) } : null;
+}
+async function vSkipFind(v, later) {
+  if (vSpots[v.id] || vstore.skipOff || v.opened || !videos) return;
+  const own = vSkipChapters(v); if (own) { vSpots[v.id] = own; if (vNow() === v) vMarks(); return; }
+  const q = HELPER && vSkipAsk(v); if (!q) return; if (!later) vSkipBusy = v.id;
+  try { const r = await api('vskip', Object.assign(q, { later: !!later })); if (r.ok && !vstore.skipOff) { vSpots[v.id] = { recap: r.recap, intro: r.intro, credits: r.credits }; if (vNow() === v) vMarks(); } } catch (e) { /* the player works without them */ }
+  if (vSkipBusy === v.id) vSkipBusy = '';
+}
+function vSkipOpen(v) {
+  vSkipHide(); vSkipDid = {}; vSkipLast = -1; if (!v) return; const mine = () => vNow() === v && vOpen();
+  setTimeout(async () => { if (!mine()) return; await vSkipFind(v); if (!mine()) return; const n = vctx.list[vctx.list.indexOf(vctx.k) + 1]; if (n != null) setTimeout(() => { if (mine()) vSkipFind(videos[n], true); }, 4000); }, 300);
+}
+const vSwitch = (attrs, label, on, note) => `<div class="vmi"><button type="button" role="menuitemcheckbox" ${attrs} aria-checked="${!!on}"><span>${esc(label)}${note ? `<small>${esc(note)}</small>` : ''}</span><i></i></button></div>`;
+const vSkipSwitch = k => vSwitch(`data-vsauto="${k}"`, k === 'credits' ? 'Go on to the next one at the credits' : `Skip ${k}s by itself`, (vstore.skipAuto || {})[k]);
+function vSkipHide() { vSkipKind = vSkipShown = ''; const el = $('vSkip'); el.hidden = true; el.classList.add('dim'); }
+function vSkipTick() {
+  const v = vNow(), sk = v && vSpots[v.id], el = $('vSkip'), t = vid.currentTime, d = vid.duration || 0, was = vSkipLast, open = !$('vAhead').hidden; vSkipLast = t;
+  let kind = ''; if (sk && d && !open && !vid.ended) for (const k of ['recap', 'intro', 'credits']) if (sk[k] && t >= sk[k][0] && t < sk[k][1] - (k === 'credits' ? 1 : 2)) kind = k;
+  let a = null, scene = false; if (kind === 'credits') { scene = d - sk.credits[1] > 60; if (!scene) { a = vAhead(); if (!a || a.k == null) kind = ''; } }   // a long scene after the credits: skip to that
+  if (!kind) { if (vSkipKind) { if (el.contains(document.activeElement)) vid.focus({ preventScroll: true }); vSkipHide(); } return; }
+  const by = (vstore.skipAuto || {})[kind], run = !vid.paused && !vid.seeking && (was < 0 || t - was >= 0 && t - was < 2.5);
+  if (by && run && !vSkipDid[kind]) { vSkipDid[kind] = 1; if (a) { vAheadShow(a); return; } vSkipGo(true); return; }
+  if (kind !== vSkipKind) {
+    vSkipKind = kind; vSkipDid[kind] = vSkipDid[kind] || by; vSkipT = Date.now(); const name = a ? (a.part ? `${showName(a.part.show)} ${epNo(a.part)}` : wlNamed(videos[a.k])) : '';
+    el.innerHTML = `<button type="button" data-sk="go" title="Enter"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg>${a ? `<span>${a.part ? 'Next part' : 'Next episode'}</span><small>${esc(name)}</small>` : `Skip ${scene ? 'credits' : kind}`}</button>${by || scene ? '' : `<button type="button" class="al" data-sk="always" title="${a ? 'Go on by itself at the credits, after 10 seconds' : `Skip every ${kind} by itself`}">Always</button>`}`;
+    el.hidden = false;
+  }
+  el.classList.toggle('dim', Date.now() - vSkipT > 9000 && !$('vplayer').classList.contains('awake'));
+}
+function vSkipGo(self) {
+  const v = vNow(), sk = v && vSpots[v.id], k = vSkipKind || Object.keys(vSkipDid).pop(); if (!sk || !sk[k]) return;
+  if (k === 'credits' && (vid.duration || 0) - sk.credits[1] <= 60) { const a = vAhead(); vPassed(); if (a && a.k != null) vGo(a); return; }
+  vid.currentTime = Math.min((vid.duration || 1e9) - .2, sk[k][1]); vSkipHide(); vOsdText(`${self ? 'Skipped' : 'Past'} the ${k}`);
+}
+$('vSkip').addEventListener('click', e => {
+  const b = e.target.closest('[data-sk]'); if (!b) return; const k = vSkipKind;
+  if (b.dataset.sk === 'always') { (vstore.skipAuto ||= {})[k] = true; saveV(); vSkipDid[k] = 1; if (k === 'credits') { const a = vAhead(); vSkipHide(); if (a && a.k != null) vAheadShow(a); return; } vSkipGo(); vOsdText(`${k[0].toUpperCase() + k.slice(1)}s skip by themselves now. The chapters menu turns it off.`); }
+  else vSkipGo(); vid.focus({ preventScroll: true });
+});
+
+// ---- what did they say? ----
+// Ten seconds back with subtitles until you're where you were, then as before. Pressing it again goes back ten more.
+let vWhat = null;
+function vWhatTrack() {
+  const L = vSubList().filter(t => !/forced|sign|song|comment/i.test(t.label)); if (!L.length) return null;
+  const a = (vNow().auds || [])[vAudN], langs = [vstore.whatSub, a && a.label.split(' (')[0]]; try { langs.push(new Intl.DisplayNames(['en'], { type: 'language' }).of((navigator.language || 'en').split('-')[0])); } catch (e) { langs.push('English'); }
+  for (const n of langs) { const t = n && L.find(x => x.label.toLowerCase().startsWith(n.toLowerCase())); if (t) return t; } return L[0];
+}
+async function vWhatSay() {
+  const v = vNow(); if (!v || !(vid.duration > 0)) return; const t = vid.currentTime;
+  if (vWhat) { vWhat.from = Math.max(0, Math.min(t, vWhat.from) - 10); vid.currentTime = vWhat.from; vWhat.at = -1; vOsdText('Back 10 more seconds'); return; }
+  const w = vWhat = { v, until: t + .4, from: Math.max(0, t - 10), at: -1, subs: false, voices: false }, had = !!vSubKey, tr = had ? null : vWhatTrack(), was = !vid.paused; vid.currentTime = w.from;
+  if (!had && !tr) { w.voices = true; applyVideoSound(); vOsdText('Back 10 seconds with clearer voices. This video has no subtitles.'); if (!was) vid.play(); return; }
+  if (tr) {
+    const ck = `${v.id}|${tr.key}|${tr.key[0] === 'u' ? tr.label : ''}`; let cues = subCache.get(ck);
+    if (!cues) {   // taking them out of the file the first time can need a few seconds: the video waits for them
+      const slow = setTimeout(() => { if (vWhat === w) { vid.pause(); vOsdText('Getting the subtitles…'); } }, 250);
+      try { cues = parseSubs(await Promise.race([tr.load(), new Promise((r, x) => setTimeout(() => x(new Error('slow')), 20000))])); subCache.set(ck, cues); } catch (e) { cues = null; } clearTimeout(slow);
+      if (vWhat !== w || vNow() !== v) return;
+    }
+    if (cues && cues.length) { vSubCues = cues; w.subs = true; vSubDraw(true); } else { w.voices = true; applyVideoSound(); }
+  }
+  vOsdText(w.voices ? 'Back 10 seconds with clearer voices' : 'Back 10 seconds with subtitles'); vid.play();
+}
+function vWhatTick() {
+  const w = vWhat; if (!w) return; const t = vid.currentTime; if (vid.seeking) return;
+  if (vNow() !== w.v || t >= w.until || w.at >= 0 && (t < w.from - 3 || t - w.at > 4)) vWhatEnd(); else w.at = t;   // there again, or gone somewhere else
+}
+function vWhatEnd() { const w = vWhat; if (!w) return; vWhat = null; if (w.subs && !vSubKey) { vSubCues = null; vSubDraw(true); } if (w.voices) applyVideoSound(); }
+$('vWhatBtn').addEventListener('click', () => { vWhatSay(); vid.focus({ preventScroll: true }); });
+
 // ---- in the video player ----
 // What comes after this video: the story's next part, even from another show, and when the story is over, back to where you were.
 function vAhead() {
@@ -6063,7 +6187,7 @@ const vGo = a => { vNextHide(); if (a.part) openVideo(a.k, a.home.list, a.home);
 function vAheadShow(a) {
   const soon = a.part && wlSoon(a.ev), have = a.k != null, v = have ? videos[a.k] : null, el = $('vAhead');
   const after = a.part && a.home.idx >= 0 ? a.home.list[a.home.idx + 1] : null;
-  el.innerHTML = `<small>${a.part ? `The story continues: part ${a.n} of ${a.of}` : a.on || 'Back to where you were'}</small><b>${esc(a.part ? `${showName(a.part.show)} ${epNo(a.part)}` : a.on ? wlNamed(v) : videoTitle(v))}</b>${a.part && a.part.title || a.at ? `<span>${esc(a.at || a.part.title)}</span>` : ''}`
+  el.innerHTML = `<small>${a.part ? `The story continues: part ${a.n} of ${a.of}` : a.on || (a.back ? 'Back to where you were' : 'Next episode')}</small><b>${esc(a.part ? `${showName(a.part.show)} ${epNo(a.part)}` : a.on || !a.back ? wlNamed(v) : videoTitle(v))}</b>${a.part && a.part.title || a.at ? `<span>${esc(a.at || a.part.title)}</span>` : ''}`
     + (have ? '' : `<span>${soon ? `Airs ${esc(wlDate(a.ev.date))}.` : 'It isn’t in your videos.'}</span>`)
     + `<div class="dlgbtns">${have ? '<button type="button" class="pill accent" data-va="go">Play now</button>' : ''}${after != null && after !== a.k ? `<button type="button" class="pill" data-va="after">${have ? 'Skip it' : 'Next video'}</button>` : ''}${a.part ? '<button type="button" class="pill" data-va="list">All parts</button>' : ''}<button type="button" class="pill" data-va="no">${have ? 'Stay here' : 'Close'}</button></div>`;
   el.hidden = false; vWake();
@@ -6152,7 +6276,7 @@ function openVideo(k, list, home) {
   if (!v) return;
   if (current && !act().paused) { endXfade(); act().pause(); }   // the music stops while a video plays
   saveVideoPos();
-  vNextHide(); vctx = { k, list, home };
+  vNextHide(); vWhatEnd(); vctx = { k, list, home }; vSkipOpen(v);
   vid.innerHTML = '';
   if (ab.el === vid) abClear(true);
   vMenuClose();
@@ -6339,7 +6463,8 @@ function saveVideoPos(force) {
   if (!vctx || !vid.getAttribute('src')) return;
   const v = videos[vctx.k], d = vid.duration || v.dur || 0, t = vid.currentTime || 0;
   if (!v || (!force && t < 3)) return;
-  vstore.pos[v.id] = [Math.floor(d && t > d * .95 ? d : t), Math.round(d), Math.floor(Date.now() / 1000)];
+  const sk = vSpots[v.id], end = sk && sk.credits && d - sk.credits[1] < 60 ? sk.credits[0] : Infinity;   // at the credits it's watched
+  vstore.pos[v.id] = [Math.floor(d && (t > d * .95 || t >= end) ? d : t), Math.round(d), Math.floor(Date.now() / 1000)];
   saveV();
 }
 function vStep(dir) {
@@ -6352,7 +6477,7 @@ function vStep(dir) {
 }
 function closeVideo() {
   if (!vOpen()) return;
-  saveVideoPos(); vNextHide();
+  saveVideoPos(); vNextHide(); vWhatEnd(); vSkipHide();
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
   if (ab.el === vid) abClear(true);
@@ -6429,7 +6554,7 @@ function applyVideoSound(now) {
   const t = actx.currentTime, tc = now ? .001 : .08, set = (p, v) => p.setTargetAtTime(v, t, tc);
   set(vg.boost.gain, pct / 100);
   tuneLimiter(vg.lim, pct > 100, -1);
-  const v = vstore.voices;   // center up 3 dB, surrounds and width down, speech range up 5 dB
+  const v = vstore.voices || vWhat && vWhat.voices;   // center up 3 dB, surrounds and width down, speech range up 5 dB
   set(vg.center.gain, v ? 1 : .707); set(vg.sl.gain, v ? .5 : .707); set(vg.sr.gain, v ? .5 : .707); set(vg.lfe.gain, v ? .3 : .5);
   set(vg.speech.gain, v ? 5 : 0); set(vg.sideG.gain, v ? .7 : 1);
   const e = vstore.even;     // like a TV's night mode: quiet parts come up about 12 dB, loud ones go down
@@ -6591,6 +6716,8 @@ function videoKey(e) {
     case 'j': case 'J': vSyncStep('a', -1); break;
     case 'l': case 'L': vSyncStep('a', 1); break;
     case 'i': case 'I': vPip(); break;
+    case 'w': case 'W': vWhatSay(); break;
+    case 'Enter': if (tag === 'BUTTON' || tag === 'INPUT' || !vSkipKind) return; e.preventDefault(); vSkipGo(); break;
   }
 }
 
@@ -6624,11 +6751,12 @@ function vMarks() {
   const d = vid.duration || (vNow() && vNow().dur) || 0, pc = t => `${(Math.max(0, Math.min(1, t / d)) * 100).toFixed(3)}%`;
   if (!d) { $('vMarks').innerHTML = ''; return; }
   let h = vChaps().filter(c => c[0] > .5).map(c => `<i class="ch" style="left:${pc(c[0])}"></i>`).join('');
+  const sk = vSpots[(vNow() || {}).id]; if (sk) h += ['recap', 'intro', 'credits'].filter(k => sk[k]).map(k => `<i class="sk" style="left:${pc(sk[k][0])};width:${(Math.max(0, Math.min(d, sk[k][1]) - sk[k][0]) / d * 100).toFixed(3)}%"></i>`).join('');
   h += vBookmarks().map(t => `<i class="bm" style="left:${pc(t)}"></i>`).join('');
   if (ab.el === vid && ab.a != null) h += `<i class="ab" style="left:${pc(ab.a)};width:${ab.b == null ? '0' : (Math.max(0, ab.b - ab.a) / d * 100).toFixed(3) + '%'}"></i>`;
   $('vMarks').innerHTML = h;
 }
-setInterval(() => { if (vOpen()) vSync(); }, 250);
+setInterval(() => { if (vOpen()) { vSync(); vSkipTick(); vWhatTick(); } }, 250);
 for (const ev of ['play', 'pause', 'seeked', 'loadedmetadata', 'volumechange', 'ratechange']) vid.addEventListener(ev, () => { vSync(); if (ev === 'loadedmetadata') vMarks(); });
 $('vSeek').addEventListener('input', e => { vDrag = true; const d = vid.duration || 0; if (d) vid.currentTime = +e.target.value / 1000 * d; vSync(); });
 $('vSeek').addEventListener('change', () => { vDrag = false; });
@@ -6710,6 +6838,10 @@ function vChapMenu(btn) {
   if (ch.length) h += '<h4>Chapters</h4>' + ch.map(c => vmi(`data-vgo="${c[0]}"`, c[1], fmt(c[0]), c === cur)).join('');
   h += '<h4>Bookmarks</h4>' + (bm.length ? bm.map(x => vmi(`data-vgo="${x}"`, `Bookmark`, fmt(x), null, `<button type="button" class="vdel" data-vdel="${x}" aria-label="Delete the bookmark at ${fmt(x)}"><svg class="i"><use href="#i-close"/></svg></button>`)).join('') : '<p>None yet.</p>');
   h += vmi('data-vmark', 'Bookmark this moment', 'Shift+B');
+  const v = vNow(), sk = v && vSpots[v.id]; if (v && vEpisode(v)) {
+    h += '<h4>Recap, intro and credits</h4>' + (sk && (sk.recap || sk.intro || sk.credits) ? ['recap', 'intro', 'credits'].filter(k => sk[k]).map(k => vmi(`data-vgo="${k === 'credits' ? sk[k][0] : sk[k][1]}"`, k === 'credits' ? 'The credits' : `The end of the ${k}`, k === 'credits' ? fmt(sk[k][0]) : `${fmt(sk[k][0])} to ${fmt(sk[k][1])}`)).join('') : `<p>${vstore.skipOff ? 'Not looking for them.' : vSkipBusy === v.id ? 'Listening for them…' : HELPER ? 'None found in this one.' : 'None marked in this one.'}</p>`)
+      + ['recap', 'intro', 'credits'].map(k => vSkipSwitch(k)).join('') + vSwitch('data-vskoff', 'Look for them', !vstore.skipOff, 'by comparing the sound of a show’s episodes');
+  }
   vMenuOpen(btn, h);
 }
 $('vChapBtn').addEventListener('click', e => vChapMenu(e.currentTarget));
@@ -6727,6 +6859,8 @@ $('vMenu').addEventListener('click', e => {
   else if (b.dataset.vgo != null) { vid.currentTime = +b.dataset.vgo; vMenuClose(); }
   else if (b.dataset.vdel != null) { vMarkDel(+b.dataset.vdel); const k = vMenuFor; vMenuClose(); vChapMenu(k); }
   else if (b.dataset.vmark != null) { vMarkAdd(); vMenuClose(); }
+  else if (b.dataset.vsauto) { const k = b.dataset.vsauto, a = vstore.skipAuto ||= {}; a[k] = !a[k]; saveV(); b.setAttribute('aria-checked', a[k]); }
+  else if (b.dataset.vskoff != null) { vstore.skipOff = !vstore.skipOff; saveV(); b.setAttribute('aria-checked', !vstore.skipOff); if (vstore.skipOff) { for (const k in vSpots) delete vSpots[k]; vSkipHide(); vMarks(); } else vSkipOpen(vNow()); }
 });
 document.addEventListener('pointerdown', e => { if (vMenuFor && !e.target.closest('#vMenu') && !e.target.closest('[aria-haspopup="menu"]')) vMenuClose(); }, true);
 $('vAbBtn').addEventListener('click', () => abCycle(vid));
@@ -15352,8 +15486,9 @@ function setSleep(step) {
   updateSleep();
 }
 function updateSleep() {
-  $('sleepLabel').textContent = sleep.mode === 'end' ? 'After this song' : sleep.mode ? fmt((sleep.until - Date.now()) / 1000) : 'Sleep';
-  $('sleepBtn').setAttribute('aria-pressed', !!sleep.mode);
+  const up = !sleep.mode && store.wakeUp.on;
+  $('sleepLabel').textContent = sleep.mode === 'end' ? 'After this song' : sleep.mode ? fmt((sleep.until - Date.now()) / 1000) : up ? napClock(store.wakeUp.at) : 'Sleep';
+  $('sleepBtn').setAttribute('aria-pressed', !!sleep.mode || up); $('sleepBtn').setAttribute('aria-label', up ? `Sleep and wake-up. Wakes you at ${napClock(store.wakeUp.at)}` : 'Sleep and wake-up');
 }
 function sleepNow() { endXfade(); act().pause(); setSleep(0); toast('Sleep timer paused the music.'); }
 setInterval(() => {
@@ -15364,6 +15499,100 @@ setInterval(() => {
   const fadeMs = Math.min(180000, sleep.mode * 60000 / 4);
   if (left < fadeMs) { fade = Math.pow(left / fadeMs, 2); applyVolume(); }
   updateSleep();
+}, 500);
+
+/* ================= wake up with music =================
+   At the set time the music starts very quietly and a black sheet over the scene lifts, both over the same minutes. The page
+   itself keeps the time, so Loudbox has to be open and the PC awake: "Good night" is a black screen with a dim clock that
+   keeps it so (and keeps the screen's own power use and burn-in down: the scene underneath rests, the clock wanders). */
+const nap = { night: false, up: false, t0: 0, ms: 0, from: 0, snooze: 0, demo: false, was: null, seen: 0, min: -1, plugged: true, box: null };
+const napClock = hm => { const [h, m] = hm.split(':').map(Number); return new Date(2020, 0, 1, h, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+function napNext(from) {   // the next time it should ring, after `from`
+  const w = store.wakeUp, [h, m] = w.at.split(':').map(Number), d = new Date(from);
+  for (let i = 0; i < 9; i++) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, h, m), day = x.getDay(), we = day === 0 || day === 6; if (+x > from && (w.days === 'week' ? !we : w.days === 'weekend' ? we : true)) return +x; }
+  return 0;
+}
+function napArm() { const w = store.wakeUp; w.due = w.on ? napNext(Date.now()) : 0; nap.snooze = 0; save(); updateSleep(); }
+const napIn = ms => { const m = Math.max(1, Math.round(ms / 60000)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? `${plural(d, 'day', 'days')}${h % 24 ? ' ' + plural(h % 24, 'hour', 'hours') : ''}` : h ? `${plural(h, 'hour', 'hours')}${m % 60 ? ' ' + plural(m % 60, 'minute', 'minutes') : ''}` : plural(m, 'minute', 'minutes'); };
+function napLists() {   // what it can play: [value, name, songs]
+  const own = tracks.filter(t => !t.guest), L = [['last', current ? 'Where I left off' : 'Any of my songs', null]];
+  for (const m of buildMixes()) if (m.tracks.length >= Math.max(1, m.min)) L.push(['mix:' + m.key, m.name, m.tracks]);
+  if (own.length) L.push(['all', 'All my music, shuffled', own]);
+  for (const p of playlists) { const list = tracks.filter(t => t.pl === p); if (list.length) L.push(['pl:' + p, p, list]); }
+  return L;
+}
+function napPlay() {
+  const w = store.wakeUp, hit = napLists().find(x => x[0] === w.music);
+  if (!hit || !hit[2] || !hit[2].length) { if (current) { if (act().paused) playActive(); } else shuffleAll(); return; }
+  const list = hit[2].map(t => t.i); for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  startWith(list, tracks[list[0]]);
+}
+function napShow() {
+  const w = store.wakeUp, seg = (id, list, on) => { $(id).innerHTML = list.map(([v, l]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${on === v}">${l}</button>`).join(''); };
+  seg('napStop', SLEEP_STEPS.map((v, i) => [i, v === null ? 'Off' : v === 'end' ? 'After this song' : v + ' min']), sleep.step); seg('napMins', [[1, '1 min'], [5, '5 min'], [10, '10 min'], [20, '20 min']], w.mins);
+  $('napOn').checked = w.on; $('napBody').classList.toggle('napoff', !w.on); if (document.activeElement !== $('napAt')) $('napAt').value = w.at; $('napDays').value = w.days;
+  $('napMusic').innerHTML = napLists().map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join(''); $('napMusic').value = w.music; if (!$('napMusic').value) $('napMusic').value = 'last';
+  if (!$('napScene').options.length) { const G = {}; for (const [id, x] of Object.entries(SETS)) (G[x.group || 'Sets'] = G[x.group || 'Sets'] || []).push(`<option value="${id}">${esc(x.name)}</option>`); $('napScene').innerHTML = '<option value="">The one that’s on</option>' + Object.entries(G).map(([g, o]) => `<optgroup label="${g}">${o.join('')}</optgroup>`).join(''); }
+  $('napScene').value = SETS[w.scene] ? w.scene : ''; setRange($('napVol'), w.vol); $('napVolOut').textContent = w.vol + '%'; napSay();
+}
+function napSay() {
+  const w = store.wakeUp; $('napWhen').textContent = w.on && w.due ? `Rings in ${napIn(w.due - Date.now())}.` : 'The music and the scene fade in slowly at the time you set.';
+  $('napNote').textContent = `Loudbox has to be open and the PC awake when it rings. Good night does that for you: a black screen with a dim clock that keeps the PC from going to sleep. Leave the lid open${nap.plugged ? '' : ', and plug the charger in: it isn’t right now'}.`;
+}
+function napPower() { if (navigator.getBattery) navigator.getBattery().then(b => { nap.plugged = b.charging || b.level === 1; if ($('napDlg').open) napSay(); }).catch(() => {}); }
+function napOpen() { napPower(); napShow(); $('napDlg').showModal(); }
+$('napStop').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; setSleep(+b.dataset.v); napShow(); $('napStop').children[sleep.step].focus(); });
+$('napMins').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; store.wakeUp.mins = +b.dataset.v; save(); napShow(); const x = $('napMins').querySelector('[aria-checked="true"]'); if (x) x.focus(); });
+$('napOn').addEventListener('change', e => { store.wakeUp.on = e.target.checked; napArm(); napShow(); });
+$('napAt').addEventListener('input', e => { if (!/^\d\d:\d\d$/.test(e.target.value)) return; store.wakeUp.at = e.target.value; store.wakeUp.on = true; napArm(); napShow(); });
+$('napDays').addEventListener('change', e => { store.wakeUp.days = e.target.value; store.wakeUp.on = true; napArm(); napShow(); });
+$('napMusic').addEventListener('change', e => { store.wakeUp.music = e.target.value; save(); });
+$('napScene').addEventListener('change', e => { store.wakeUp.scene = e.target.value; save(); });
+$('napVol').addEventListener('input', e => { store.wakeUp.vol = +e.target.value; setRange(e.target, store.wakeUp.vol); $('napVolOut').textContent = store.wakeUp.vol + '%'; save(); });
+$('napNight').addEventListener('click', () => { if (!store.wakeUp.on) { store.wakeUp.on = true; napArm(); } $('napDlg').close(); napNight(); });
+$('napTry').addEventListener('click', () => { $('napDlg').close(); nap.demo = true; napRing(20000); });
+const napSheet = v => { $('dawnDlg').querySelector('.sheet').style.opacity = v; };
+function napCover() {   // everything else out of the way, and the sheet up
+  for (const d of document.querySelectorAll('dialog[open]')) if (d.id !== 'dawnDlg') d.close();
+  closeCtx(); if (gx.on) gxClose(); if (poolOn() && pool.g) pool.g.stop(); if (vOpen()) closeVideo();
+  if (!$('dawnDlg').open) { $('dawnDlg').showModal(); $('dawnDlg').focus(); }
+}
+function napNight() {
+  const root = document.documentElement, stage = onStage(); napPower(); if (stage) setStage(false); napCover(); nap.night = true; nap.up = false; nap.min = -1; nap.seen = Date.now(); wallRest = true; kickAlive(); napSheet(1); $('dawnDlg').classList.remove('up'); $('dawnDlg').classList.add('seen');
+  setTimeout(() => { if (nap.night && !document.fullscreenElement) root.requestFullscreen().then(() => { nap.fs = true; }).catch(() => {}); }, stage ? 500 : 0);
+  $('dawnBt').innerHTML = '<button type="button" data-n="off">Back to Loudbox</button>'; napFace(); wakeSync();
+}
+function napRing(ms) {   // the morning
+  const w = store.wakeUp, dark = nap.night && $('dawnDlg').open; napCover(); nap.night = true; nap.up = true; nap.min = -1; nap.t0 = Date.now(); nap.ms = ms; nap.from = dark || nap.demo ? 1 : 0; wallRest = false;
+  if (sleep.mode) setSleep(0); if (w.scene && SETS[w.scene] && look.set !== w.scene) pickSet(w.scene);
+  if (onStage()) setStage(false); setShowcase(true, false, true); napSheet(nap.from); $('dawnDlg').classList.add('up');
+  store.vol = w.vol; store.muted = false; fade = .0004; applyVolume(); if (nap.snooze || nap.demo && !act().paused) { if (act().paused) playActive(); } else napPlay(); nap.snooze = 0; kickAlive();
+  $('dawnBt').innerHTML = nap.demo ? '<button type="button" data-n="up">That’s enough</button>' : '<button type="button" data-n="up">I’m up</button><button type="button" data-n="more">9 more minutes</button><button type="button" data-n="stop">Stop the music</button>'; $('dawnBt').firstChild.focus(); napFace(); wakeSync();
+}
+function napFace() {   // the clock and the line under it
+  const now = new Date(), w = store.wakeUp, d = $('dawnDlg'); d.classList.toggle('seen', Date.now() - nap.seen < 5000);
+  if (nap.min !== now.getMinutes()) { nap.min = now.getMinutes(); const T = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), k = T.match(/^([\d:.]+)\s*(\D*)$/) || [0, T, '']; $('dawnTime').innerHTML = esc(k[1]) + (k[2] ? `<small>${esc(k[2])}</small>` : ''); $('dawnTime').dateTime = T; d.style.setProperty('--dx', Math.round(Math.sin(nap.min * 1.7) * 60) + 'px'); d.style.setProperty('--dy', Math.round(Math.cos(nap.min * 2.3) * 50) + 'px'); }
+  const t = nap.up ? (current ? `${current.title} · ${$('npArtist').textContent}` : '') : nap.snooze ? `Again at ${new Date(nap.snooze).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : w.on ? `Wakes you at ${napClock(w.at)}${nap.plugged ? '' : '. The charger isn’t plugged in'}` : 'No wake-up set'; if ($('dawnTxt').textContent !== t) $('dawnTxt').textContent = t;
+}
+function napUp() {   // the rest of the way up in three seconds, not at once
+  const f = Math.sqrt(fade), t = Date.now(); if (fade >= 1) return; const iv = setInterval(() => { const u = Math.min(1, (Date.now() - t) / 3000), g = f + (1 - f) * u; if (nap.up || sleep.mode) { clearInterval(iv); return; } fade = act().paused ? 1 : g * g; applyVolume(); if (fade >= 1) clearInterval(iv); }, 60);
+}
+function napOff() {   // back to the player
+  const ring = nap.up; nap.night = nap.up = nap.demo = false; nap.snooze = 0; wallRest = false; if (ring) { napUp(); setShowcase(false); } if ($('dawnDlg').open) $('dawnDlg').close(); if (nap.fs && document.fullscreenElement && !winFull) document.exitFullscreen().catch(() => {}); nap.fs = false; kickAlive(); updateSleep(); wakeSync();
+}
+$('dawnBt').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; if (b.dataset.n === 'more') { nap.snooze = Date.now() + 9 * 60000; nap.up = false; fade = 1; act().pause(); applyVolume(); setShowcase(false); const keep = nap.snooze; napNight(); nap.snooze = keep; napFace(); } else { if (b.dataset.n === 'stop') { endXfade(); act().pause(); } napOff(); } });
+$('dawnDlg').addEventListener('cancel', e => { e.preventDefault(); napOff(); });
+$('dawnDlg').addEventListener('close', () => { if (nap.night) napOff(); });
+for (const ev of ['pointermove', 'pointerdown', 'keydown']) $('dawnDlg').addEventListener(ev, e => { if (ev === 'pointermove' && Math.abs(e.movementX) + Math.abs(e.movementY) < 3) return; nap.seen = Date.now(); if (nap.night) napFace(); });
+if (!WALL) setInterval(() => {
+  const w = store.wakeUp, now = Date.now();
+  if (nap.snooze && now >= nap.snooze) napRing(60000);
+  else if (w.on && w.due && now >= w.due) {
+    const late = now - w.due; if (w.days === 'once') { w.on = false; w.due = 0; } else w.due = napNext(now); save(); updateSleep();
+    if (late < 15 * 60000) { nap.demo = false; nap.snooze = 0; napRing(Math.max(.5, w.mins) * 60000); } else { toast(`The ${napClock(w.at)} wake-up didn’t ring: Loudbox was closed or the PC was asleep.`); if ($('napDlg').open) napShow(); }
+  }
+  if (nap.up && nap.ms) { const p = Math.min(1, (now - nap.t0) / nap.ms); napSheet(nap.from * Math.pow(1 - p, 1.4)); fade = Math.max(.0004, p * p); applyVolume(); if (p === 1) nap.ms = 0; }
+  if (nap.night) napFace(); else if ($('napDlg').open) napSay();
 }, 500);
 
 /* ================= toast & tooltip ================= */
@@ -16576,6 +16805,7 @@ function ckActions() {
   a(onStage() ? 'Leave full screen' : 'Full screen', 'i-expand', () => setStage(!onStage()), 'full screen big stage visualizer fullscreen');
   for (const m of [15, 30, 60]) a(`Sleep in ${m} minutes`, 'i-moon', () => setSleep(SLEEP_STEPS.indexOf(m)), 'sleep timer stop later bed');
   a('Stop after this song', 'i-moon', () => setSleep(SLEEP_STEPS.indexOf('end')), 'sleep timer end stop');
+  a(store.wakeUp.on ? `Wake-up: ${napClock(store.wakeUp.at)}` : 'Wake up with music…', 'i-moon', napOpen, 'alarm clock wake up morning sleep timer sunrise'); if (store.wakeUp.on) a('Good night: dark screen with a clock', 'i-moon', napNight, 'alarm wake sleep dark black screen clock bed');
   if (sleep.mode) a('Turn the sleep timer off', 'i-moon', () => { setSleep(0); toast('Sleep timer off.'); }, 'sleep cancel');
   a('Your Wrapped', 'i-spark', openWrap, 'wrapped recap year review stats top');
   a('Customize colors, layout and text', 'i-palette', openLook, 'customize theme look style font colors layout settings appearance');
@@ -16782,7 +17012,7 @@ $('tabs').addEventListener('click', e => {
 $('keysBtn').addEventListener('click', () => $('keys').showModal());
 // Settings close with a click beside them, like a menu. Only a click that starts and ends outside counts, so letting
 // go of a slider past the edge doesn't close them. (The ones you type into, like Edit info, wait for their buttons.)
-for (const d of [$('sound'), $('keys'), $('vfDlg'), $('phoneDlg'), $('clipDlg')]) {
+for (const d of [$('sound'), $('keys'), $('vfDlg'), $('phoneDlg'), $('clipDlg'), $('napDlg')]) {
   let downOut = false;
   const outside = e => { if (e.target !== d) return false; const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
   d.addEventListener('pointerdown', e => { downOut = outside(e); });
@@ -16821,7 +17051,7 @@ $('vol').addEventListener('input', e => setVolume(+e.target.value));
   });
   knob.addEventListener('wheel', e => { e.preventDefault(); turn(+vin.value + (e.deltaY < 0 ? 5 : -5)); }, { passive: false });
 }
-$('sleepBtn').addEventListener('click', () => setSleep((sleep.step + 1) % SLEEP_STEPS.length));
+$('sleepBtn').addEventListener('click', napOpen);
 $('miniBtn').addEventListener('click', toggleMini);
 $('stageBtn').addEventListener('click', () => setStage(!onStage()));
 $('stageX').addEventListener('click', () => setStage(false));
@@ -17675,7 +17905,7 @@ function paintedSmash(s, C, g, toS, a, now, dt, un, W, H) {
 const wake = { lock: null, busy: false, viaHelper: !('wakeLock' in navigator), held: false, at: 0 };
 async function wakeSync() {
   if (wake.busy) return;
-  const want = document.visibilityState === 'visible' && !act().paused && (look.awake === 'play' || (look.awake === 'show' && (show.on || onStage())));
+  const want = document.visibilityState === 'visible' && (nap.night || !act().paused) && (nap.night || look.awake === 'play' || (look.awake === 'show' && (show.on || onStage())));
   if (!wake.viaHelper) {
     if (want && !wake.lock) {
       wake.busy = true;
@@ -17696,7 +17926,7 @@ setInterval(() => {
   if (show.on) {
     showStripSync();
     show.paused = act().paused ? show.paused + 1 : 0;
-    if (vOpen() || document.querySelector('dialog[open]') || (show.auto && show.paused > 4)) setShowcase(false);   // the music stopped: nothing left to showcase
+    if (vOpen() || document.querySelector('dialog[open]:not(#dawnDlg)') || (show.auto && show.paused > 4)) setShowcase(false);   // the music stopped: nothing left to showcase
     return;
   }
   const wait = +look.hideIdle;
@@ -18175,21 +18405,31 @@ const PLAY = [
 const GX = { pool: [['pool'], o => Pool.create(o)], hockey: [['hockey'], o => Hockey.create(o)], bowling: [['bowling'], o => Bowling.create(o)], darts: [['darts'], o => Darts.create(o)], hoops: [['teams', 'hoops'], o => Hoops.create(o)], arcade: [['arcade'], o => Arcade.create(o)], kick: [['teams', 'kick'], o => Kick.create(o)], golf: [['golf'], o => Golf.create(o)], pingpong: [['pingpong'], o => Pingpong.create(o)], whack: [['whack'], o => Whack.create(o)], skee: [['skee'], o => Skee.create(o)], gallery: [['gallery'], o => Gallery.create(o)], boxing: [['people', 'sparring', 'boxing'], o => Boxing.create(o)], discgolf: [['discgolf'], o => Discgolf.create(o)], range: [['people', 'range'], o => Range.create(o)], dunk: [['dunk'], o => Dunk.create(o)], pusher: [['metal', 'pusher'], o => Pusher.create(o)], axe: [['axe'], o => Axe.create(o)], tennis: [['people', 'tennis'], o => Tennis.create(o)], shootout: [['people', 'teams', 'shootout'], o => Shootout.create(o)], horseshoes: [['horseshoes'], o => Horseshoes.create(o)], foosball: [['foosball'], o => Foosball.create(o)], pinball: [['pinball'], o => Pinball.create(o)], derby: [['people', 'teams', 'derby'], o => Derby.create(o)], claw: [['claw'], o => Claw.create(o)], shuffle: [['shuffle'], o => Shuffle.create(o)], penalty: [['people', 'teams', 'penalty'], o => Penalty.create(o)], cornhole: [['cornhole'], o => Cornhole.create(o)], curling: [['curling'], o => Curling.create(o)], archery: [['archery'], o => Archery.create(o)], striker: [['striker'], o => Striker.create(o)], plinko: [['plinko'], o => Plinko.create(o)], hill: [['hill-kit','hill-road','hill-cars','hill-art','hill-garage','hill'], o => Hill.create(o)], stardeck: [['asteroids'], o => Asteroids.create(o)] };
 /* the ones a friend at a party can join from their phone, and what the button there says (phone/party.js and phone/phone-server.js know the same ones) */
 const GXF = { pool: 'Play pool', bowling: 'Go bowling', darts: 'Play darts', hoops: 'Shoot hoops', skee: 'Roll some balls', boxing: 'Box in the gym', discgolf: 'Play disc golf', range: 'Hit some balls', dunk: 'Dunk the sitter', pusher: 'Play the coin pusher', axe: 'Throw axes', tennis: 'Play tennis', shootout: 'Take a hockey shootout', horseshoes: 'Pitch horseshoes', foosball: 'Play foosball', pinball: 'Play pinball', derby: 'Hit home runs', claw: 'Play the claw', shuffle: 'Slide pucks', penalty: 'Take penalties', cornhole: 'Toss bags', curling: 'Play curling', archery: 'Shoot arrows', striker: 'Ring the bell', plinko: 'Drop chips', hill: 'Play Bass Hills' };
-const gx = { g: null, k: '', raf: 0, on: false, busy: false, last: 0 };
+const gx = { n: null, swap: false, skip: 0, g: null, k: '', raf: 0, on: false, busy: false, last: 0 };
 function gxShow() { const L = $('gxList'); if (!L.children.length) for (const [name, list] of PLAY) { const d = document.createElement('div'), t = document.createElement('h3'); t.textContent = name; d.className = 'gxgrid'; for (const [k, n, hook] of list) if (GX[k]) { const b = document.createElement('button'); b.type = 'button'; b.dataset.gx = k; b.innerHTML = `<i style="background-image:url(games/thumbs/${k}.webp)"></i><b>${esc(n)}</b><small>${esc(hook)}</small>`; d.append(b); } L.append(t, d); } $('gxDlg').showModal(); }
 $('gxBtn').addEventListener('click', gxShow);
-$('gxList').addEventListener('click', e => { const b = e.target.closest('[data-gx]'); if (b) { $('gxDlg').close(); gxOpen(b.dataset.gx); } });
-async function gxOpen(k) {
-  if (gx.busy || !GX[k]) return; if (gx.on) gx.g.stop(); if (poolOn() || pool.play && pool.g) pool.g.stop(); if (onStage()) setStage(false); if (toy.armed) toyArm(false); setShowcase(false); gx.busy = true;
-  const [files, make] = GX[k];
-  try { for (const f of ['parlor', ...files]) if (!pool[f + 'In']) { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `games/${f}.js`; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.append(s); }); pool[f + 'In'] = true; } } catch (e) { gx.busy = false; return toast('The game couldn\u2019t be loaded. Run the Loudbox installer again.'); }
-  gx.busy = false; if (gx.g && gx.k !== k) { gx.g.destroy(); gx.g = null; } gx.k = k; if (!gx.g) gx.g = make({ root: $('gxLayer'), base: 'games/', scenes: 'scenes/', sharp: 2, audio: () => { ensureAudio(); return actx; }, friends: HELPER && GXF[k] ? { label: 'A friend, on their phone', run: poolInvite } : null, send: poolSend(k), onMode: gxMode });
-  if (!gx.g) return toast('This computer\u2019s graphics can\u2019t draw the game.'); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); gx.on = true; pool.play = true; document.documentElement.classList.add('gaming', 'gx'); gx.last = performance.now(); gxFit(); gx.g.menu(); cancelAnimationFrame(gx.raf); gx.raf = requestAnimationFrame(gxFrame);
+$('gxNight').addEventListener('click', gxNight);
+/* Game night (games/night.js): five short rounds and a scoreboard in front of them. It opens the games through gxOpen like the list does */
+const gxScript = f => pool[f + 'In'] ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = `games/${f}.js`; s.onload = () => { pool[f + 'In'] = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
+function gxClear() { if (poolOn() || !gx.on && pool.play && pool.g) pool.g.stop(); if (onStage()) setStage(false); if (toy.armed) toyArm(false); setShowcase(false); }   // whatever else is in front steps aside
+function gxFront() { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); gx.on = true; pool.play = true; document.documentElement.classList.add('gaming', 'gx'); gx.last = performance.now(); gxFit(); cancelAnimationFrame(gx.raf); gx.raf = requestAnimationFrame(gxFrame); }
+async function gxNight() {
+  if (gx.busy) return; $('gxDlg').close(); try { await gxScript('night'); } catch (e) { return toast('The game couldn\u2019t be loaded. Run the Loudbox installer again.'); } if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } gxClear();
+  if (!gx.n) gx.n = Night.create({ root: $('gxLayer'), games: PLAY, can: k => !!GX[k], pic: k => `games/thumbs/${k}.webp`, open: gxOpen, leave: () => { if (gx.g && gx.g.mode !== 'auto') gx.g.stop(); gxClose(); } });
+  gxFront(); gx.n.show();
 }
-function gxFit() { const b = document.querySelector('.now').getBoundingClientRect(), low = b.top > innerHeight * .5, s = $('gxLayer').style, k = [0, !low && b.left > innerWidth * .4 ? innerWidth - b.left : 0, low ? innerHeight - b.top : 0, !low && b.right < innerWidth * .6 ? b.right : 0].map(v => Math.max(0, Math.round(v)) + 'px').join(' '); if (gx.fit !== k) { gx.fit = k; s.inset = k; } gx.g.insets({ t: 0, r: 0, b: 0, l: 0 }); }   // the layer is as big as what the player's own panel leaves free
-function gxFrame(now) { if (!gx.on) return; gx.raf = requestAnimationFrame(gxFrame); const dt = Math.max(0, Math.min(50, now - gx.last)); gx.last = now; if (!pal || now - palAt > 400) { palAt = now; readPalette(); } gxFit(); gx.g.frame(dt / 1000, beatState(now, dt, fxPlaying()), pal && pal.acc ? pal.acc.map(v => v / 255) : null); }
-function gxMode(m) { if (m === 'auto') gxClose(); else if (pool.wait) { pool.wait = false; partyPush(true); partyCard(); } }   // you started something else: nobody is waited for anymore
-function gxClose() { if (!gx.on) return; gx.on = false; pool.play = false; cancelAnimationFrame(gx.raf); document.documentElement.classList.remove('gaming', 'gx'); aliveIdle = performance.now(); kickAlive(); if (pool.seat || pool.wait) { pool.seat = null; pool.wait = false; partyPush(true); partyCard(); } }
+$('gxList').addEventListener('click', e => { const b = e.target.closest('[data-gx]'); if (b) { $('gxDlg').close(); gxOpen(b.dataset.gx); } });
+async function gxOpen(k, night) {
+  if (gx.busy || !GX[k]) return false; if (gx.on && gx.g) { gx.swap = !!night; gx.g.stop(); gx.swap = false; } if (!night && gx.n) gx.n.hide(); gxClear(); gx.busy = true;
+  const [files, make] = GX[k];
+  try { for (const f of ['parlor', ...files]) await gxScript(f); } catch (e) { gx.busy = false; toast('The game couldn\u2019t be loaded. Run the Loudbox installer again.'); return false; }
+  gx.busy = false; if (gx.g && gx.k !== k) { gx.g.destroy(); gx.g = null; } gx.k = k; if (!gx.g) gx.g = make({ root: $('gxLayer'), base: 'games/', scenes: 'scenes/', sharp: 2, audio: () => { ensureAudio(); return actx; }, friends: HELPER && GXF[k] ? { label: 'A friend, on their phone', run: poolInvite } : null, send: poolSend(k), onMode: gxMode });
+  if (!gx.g) { toast('This computer\u2019s graphics can\u2019t draw the game.'); return false; } gxFront(); if (night) gx.g.night(night); else gx.g.menu(); return true;
+}
+function gxFit() { const b = document.querySelector('.now').getBoundingClientRect(), low = b.top > innerHeight * .5, s = $('gxLayer').style, k = [0, !low && b.left > innerWidth * .4 ? innerWidth - b.left : 0, low ? innerHeight - b.top : 0, !low && b.right < innerWidth * .6 ? b.right : 0].map(v => Math.max(0, Math.round(v)) + 'px').join(' '); if (gx.fit !== k) { gx.fit = k; s.inset = k; } if (gx.g) gx.g.insets({ t: 0, r: 0, b: 0, l: 0 }); }   // the layer is as big as what the player's own panel leaves free
+function gxFrame(now) { if (!gx.on) return; gx.raf = requestAnimationFrame(gxFrame); const dt = Math.max(0, Math.min(50, now - gx.last)); gx.last = now; if (!pal || now - palAt > 400) { palAt = now; readPalette(); } gxFit(); if (!gx.g || gx.n && gx.n.up() && ++gx.skip % 4) return; gx.g.frame(dt / 1000, beatState(now, dt, fxPlaying()), pal && pal.acc ? pal.acc.map(v => v / 255) : null); }
+function gxMode(m) { if (m === 'auto') { if (!gx.swap) gxClose(); } else if (pool.wait) { pool.wait = false; partyPush(true); partyCard(); } }   // you started something else: nobody is waited for anymore
+function gxClose() { if (!gx.on) return; gx.on = false; if (gx.n && gx.n.up()) gx.n.hide(); if (gx.g && gx.g.night) gx.g.night(null); pool.play = false; cancelAnimationFrame(gx.raf); document.documentElement.classList.remove('gaming', 'gx'); aliveIdle = performance.now(); kickAlive(); if (pool.seat && gx.g && gx.g.mode !== 'auto') gx.g.stop(); if (pool.seat || pool.wait) { pool.seat = null; pool.wait = false; partyPush(true); partyCard(); } }
 
 /* ================= the party =================
    Friends vote from their phones. The songs they picked wait in party.songs, most votes first, and play after your own "Play next"

@@ -47,7 +47,7 @@ const COURSE = (() => {
   }
   return { H, inW, segD };
 })();
-const HOLES = COURSE.H, PAR = HOLES.reduce((a, h) => a + h.par, 0);
+let LAST = COURSE.H.length - 1; const HOLES = COURSE.H, PAR = HOLES.reduce((a, h) => a + h.par, 0);
 // ---- the discs and the challenge. v: the fastest it leaves the hand (m/s); glide: its lift; turn: how far it rolls right while fast;
 // fade: how hard it hooks left as it slows; up: the launch angle; grab: how fast it may hit the chains and still stay
 const MODES = [['round', 'Six holes', 'Tee to basket in as few throws as you can'], ['bump', 'Bumpers', 'Rubber bumpers fire the disc on. Points for every one it hits'], ['fetch', 'Fetch', 'A dog, eight throws. The farther he catches it, the better'], ['ufo', 'Flying saucer', 'Steer it after it leaves your hand, and beam up the cows', 'here']];
@@ -166,7 +166,7 @@ function create(o) {
   const total = i => S.cards[i].reduce((a, v) => a + (v || 0), 0), played = i => S.cards[i].filter(v => v).length, toPar = i => { if (!played(i)) return 'E'; const d = total(i) - S.cards[i].reduce((a, v, k) => a + (v ? HOLES[k].par : 0), 0); return d ? (d > 0 ? '+' : '') + d : 'E'; };
   const md = () => U && U.on() ? U.run : 'round', rounds = () => md() === 'round', UN = { bump: 'points', fetch: 'meters', ufo: 'cows' }, TRIES = { fetch: 8, ufo: 3 };
   const won = () => { const a = rounds() ? total(0) : -S.pts[0], b = rounds() ? total(1) : -S.pts[1]; return a === b ? 'A tie' : U.who[a < b ? 0 : 1].you ? 'You won' : `${U.who[a < b ? 0 : 1].name} won`; };
-  const U = table(o, { id: 'discgolf', modes: MODES, how: HOW, practice: 'Practice, no limit', lesson: () => { if (!rounds()) { U.run = 'round'; start(); } return lesson(); }, challenge: 'Easy plays from the short tees with no wind and a basket that grabs; on Normal trees only slow the disc; Hard brings wind and every branch counts; Pro adds gusts, and the ponds are out of bounds (a throw in costs a stroke).', onChallenge: () => { if (!U.on() || S.phase === 'over') chSet(); bar(); },
+  const U = table(o, { id: 'discgolf', short: q => { LAST = q ? 1 : HOLES.length - 1; }, modes: MODES, how: HOW, practice: 'Practice, no limit', lesson: () => { if (!rounds()) { U.run = 'round'; start(); } return lesson(); }, challenge: 'Easy plays from the short tees with no wind and a basket that grabs; on Normal trees only slow the disc; Hard brings wind and every branch counts; Pro adds gusts, and the ponds are out of bounds (a throw in costs a stroke).', onChallenge: () => { if (!U.on() || S.phase === 'over') chSet(); bar(); },
     motion: 'Hold the phone like a disc and swing it across you, backhand: the harder, the further; tilt to aim, roll your wrist to bank it.', swing: s => swing(s), name: 'Disc Golf', cpu: 'Against the computer, six holes, fewest throws wins:', solo: 'By yourself, six holes in as few throws as you can', two: 'Two players, taking turns here', friend: true,
     colors: { pt1: '#F6EEDD', pt2: '#C9BFA4', pbg: '16,20,12', pac: '#F0A63C', pon: '#1A1004' }, start, stop, over: () => S && S.phase === 'over', back: () => bar(), key, press,
     extra: '', note: why => { if (why !== 'again' || !S) return ''; if (!rounds()) return U.who.length < 2 ? `<p>${S.pts[0]} ${UN[md()]}${S.pts[0] >= S.best && S.pts[0] ? '. Your best yet' : `. Your best is ${S.best}`}.</p>` : `<p>${won()}, ${Math.max(...S.pts)} to ${Math.min(...S.pts)} ${UN[md()]}.</p>`; if (U.who.length < 2) { const t = total(0); return `<p>${t} throws, ${toPar(0) === 'E' ? 'level par' : toPar(0) + ' on par ' + PAR}${t <= S.best && t ? ', your best yet' : S.best ? `. Your best is ${S.best}` : ''}.</p>${card()}`; } return `<p>${won()}, ${Math.min(total(0), total(1))} to ${Math.max(total(0), total(1))}.</p>${card()}`; } }); if (!U) return null;
@@ -243,7 +243,7 @@ function create(o) {
   function holeDone() {
     const two = U.who.length > 1; for (let i = 0; i < U.who.length; i++) S.cards[i][S.hole] = S.n[i];
     if (two) S.honor = S.n[1] < S.n[0] ? 1 : S.n[0] < S.n[1] ? 0 : S.honor;
-    if (S.hole === HOLES.length - 1 && !U.free) return over(); S.phase = 'card'; S.t = 0; if (rounds()) showCard(2600); bar();
+    if (S.hole === LAST && !U.free) return over(); S.phase = 'card'; S.t = 0; if (rounds()) showCard(2600); bar();
   }
   function over() {
     const two = U.who.length > 1, r = rounds(), v = r ? total(0) : S.pts[0]; S.phase = 'over'; if (!two && (r ? !S.best || v < S.best : v > S.best)) { S.best = v; keep.set(bestK(), v); } bar(); send({ k: 'state', st: state() }); if (r) showCard(3200); U.say(two ? won() : `${v} ${r ? 'throws' : UN[md()]}`, 2400, true); setTimeout(() => { if (U.on() && S.phase === 'over' && !U.guest) U.menu('again'); }, 3000);

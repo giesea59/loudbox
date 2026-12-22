@@ -33,6 +33,7 @@ final class Library {
   android.content.SharedPreferences prefs() { return app.getSharedPreferences("loudbox", Context.MODE_PRIVATE); }
   synchronized Song song(String k) { return k == null ? null : map.get(k); }
   synchronized int size() { return map.size(); }
+  synchronized java.util.List<String> keys() { return new java.util.ArrayList<>(map.keySet()); }
 
   static String name(String key) {   // a file name for a song, whatever its key looks like
     try { byte[] d = MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8)); StringBuilder s = new StringBuilder(); for (int i = 0; i < 12; i++) s.append(String.format("%02x", d[i])); return s.toString(); } catch (Exception e) { throw new RuntimeException(e); }

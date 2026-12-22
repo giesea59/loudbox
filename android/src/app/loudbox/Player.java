@@ -45,7 +45,7 @@ final class Player {
   // ---- what's playing: deck is the song you hear, next the one that takes over
   private static final class Deck { MediaPlayer mp; String key; boolean ready, wantPlay; float level = 1; int startAt; }
   private Deck deck, next; private boolean nextQueued; private int nextPos; private boolean chained;
-  private long fadeStart; private Deck fading;
+  private long fadeStart; private Deck fading; private long riseAt; private int riseMs;   // waking up: from almost nothing to full, over that long
   private boolean playing; private int failures; private long sleepAt; private Bitmap art; private String artKey = "";
 
   private Player(Context c) {
@@ -99,9 +99,19 @@ final class Player {
     if (d != deck || !playing || d.mp == null) return; if (!gain()) { if (tries > 0) { main.postDelayed(() -> begin(d, tries - 1), 250); return; } playing = false; changed(); return; }
     try { d.mp.start(); } catch (IllegalStateException e) { failed(d); return; } tick(); }
   private void volume(Deck d) {
-    if (d == null || d.mp == null) return; float v = d.level; Library.Song s = lib.song(d.key);
+    if (d == null || d.mp == null) return; float v = d.level * rise(); Library.Song s = lib.song(d.key);
     if (even && s != null && s.loud < 0) v *= (float) Math.min(1, Math.pow(10, (-14 - s.loud) / 20)); try { d.mp.setVolume(v, v); } catch (IllegalStateException e) { /* between states */ }
   }
+
+  private float rise() { if (riseMs == 0) return 1; float u = (System.currentTimeMillis() - riseAt) / (float) riseMs; if (u >= 1) { riseMs = 0; return 1; } return Math.max(.0004f, u * u); }
+
+  // ---------- waking up (Wake) ----------
+  void wake(List<String> keys, String label, int ms) {
+    sleepAt = 0; failures = 0; riseAt = System.currentTimeMillis(); riseMs = Math.max(1, ms); List<String> have = new ArrayList<>(); for (String k : keys) if (lib.song(k) != null) have.add(k);
+    if (have.isEmpty() && deck == null && order.isEmpty()) have = lib.keys(); if (have.isEmpty()) { volume(deck); play(); return; } Collections.shuffle(have); playList(have, have.get(0), label);
+  }
+  void settle() { if (riseMs == 0) return; float u = Math.min(1, (System.currentTimeMillis() - riseAt) / (float) riseMs); riseMs = 3000; riseAt = System.currentTimeMillis() - (long) (u * riseMs); }   // you're up: the rest of the way in a moment
+  boolean heard() { try { return deck != null && deck.ready && deck.mp != null && deck.mp.isPlaying(); } catch (IllegalStateException e) { return false; } }
 
   // ---------- buttons ----------
   void toggle() { if (playing) pause(); else play(); }
@@ -109,7 +119,7 @@ final class Player {
     if (deck == null) { if (!order.isEmpty()) open(order.get(Math.min(pos, order.size() - 1)), true, 0); return; }
     playing = true; deck.wantPlay = true; Service.start(app); if (deck.ready) begin(deck); changed();
   }
-  void pause() { resumeOnFocus = false; hold(); if (focus != null) audio.abandonAudioFocusRequest(focus); }
+  void pause() { resumeOnFocus = false; hold(); if (riseMs != 0) { riseMs = 0; volume(deck); } Wake.paused(app); if (focus != null) audio.abandonAudioFocusRequest(focus); }
   private void hold() { playing = false; endFade(); if (deck != null) { deck.wantPlay = false; if (deck.ready && deck.mp != null) try { deck.mp.pause(); } catch (IllegalStateException e) { /* not started */ } } remember(); changed(); }
   void seek(int ms) { if (deck == null || !deck.ready) return; endFade(); dropNext(); try { deck.mp.seekTo(Math.max(0, ms), MediaPlayer.SEEK_CLOSEST); } catch (IllegalStateException e) { return; } main.postDelayed(this::changed, 120); }
   int at() { try { return deck == null || deck.mp == null ? 0 : deck.ready ? deck.mp.getCurrentPosition() : deck.startAt; } catch (IllegalStateException e) { return 0; } }
@@ -143,6 +153,7 @@ final class Player {
   private void tick() {
     main.removeCallbacks(ticker); if (!playing || deck == null || !deck.ready) return; long now = System.currentTimeMillis();
     if (sleepAt > 0) { long left = sleepAt - now; if (left <= 0) { sleepAt = 0; deck.level = 1; pause(); volume(deck); return; } if (left < 30000 && fading == null) { deck.level = left / 30000f; volume(deck); } }
+    if (riseMs != 0 && fading == null) volume(deck);
     int at = at(), dur = duration(), left = dur - at; if (at > 3000) failures = 0;
     if (fading != null) {
       float u = Math.min(1, (now - fadeStart) / (fadeSeconds * 1000f)); fading.level = (float) Math.cos(u * Math.PI / 2); deck.level = (float) Math.sin(u * Math.PI / 2); volume(fading); volume(deck); if (u >= 1) endFade();

@@ -367,7 +367,9 @@ async function liveVideo(req, sp) {
     // (copied AAC from HLS and .ts files only says so later, which Edge refuses). Surround stays surround.
     const ch = c.auds?.[0]?.ch || 2;
     a.push("-c:a", "aac", "-b:a", ch > 2 ? "384k" : "192k");
-    if (ch > 6) a.push("-ac", "6");
+    // Edge only reads the ordinary speaker layouts. Dolby sound says its surrounds stand at the sides, and ffmpeg would then write
+    // a layout of its own ("stream parsing failed", and the video didn't play at all)
+    if (ch > 2) a.push("-af", `aformat=channel_layouts=${ch > 5 ? "5.1" : "3.0|4.0|5.0|5.1"}`);
     codecs += ",mp4a.40.2";
   }
   a.push("-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-frag_duration", "2000000", "-max_muxing_queue_size", "4096", "pipe:1");
@@ -1027,6 +1029,52 @@ function trackLabel(lang, title, none) {
   return l && t && t.toLowerCase() !== l.toLowerCase() ? `${l} (${t})` : l || t || none;
 }
 
+// ---------- recaps, title sequences and credits ----------
+// Found by comparing an episode's sound with other episodes of the show (skip-intro.js, a worker of its own). The answers are kept
+// in vskip.json, the episodes' sound prints (about 170 KB each) in vprints\.
+const SKIP_FILE = `${PLAYER_DIR}${SEP}vskip.json`, PRINT_DIR = `${PLAYER_DIR}${SEP}vprints`;
+let skipDb = null, skipWorker = null, skipRest = 0, skipBusy = null, skipN = 0;
+const skipQueue = [];
+async function skipKey(id) {
+  const full = videoPath(id), c = vcache?.[id]; if (!full || !c || !c.acodec || !exists(full)) return null;
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`1|${id}|${c.size}|${c.mtime}`));
+  return { file: full, key: Array.from(new Uint8Array(h).slice(0, 12), (b) => b.toString(16).padStart(2, "0")).join("") };
+}
+function skipNext() {
+  if (skipBusy || !skipQueue.length) return;
+  const i = skipQueue.findIndex((j) => !j.later), j = skipQueue.splice(Math.max(0, i), 1)[0]; skipBusy = j; clearTimeout(skipRest);
+  const done = (r) => {
+    if (skipBusy !== j) return; skipBusy = null; clearTimeout(j.limit);
+    if (r.error) log(`recaps and credits of ${j.id}: ${r.error}`);
+    else { skipDb[j.job.ep.key] = { recap: r.recap, intro: r.intro, credits: r.credits, b: j.job.before.length, o: j.job.others.length }; try { Deno.writeTextFileSync(SKIP_FILE, JSON.stringify(skipDb)); } catch (e) { log(`skip file: ${e}`); } }
+    j.done(r); skipRest = setTimeout(() => { skipWorker?.terminate(); skipWorker = null; prunePrints(); }, 60_000); skipNext();
+  };
+  if (!skipWorker) {
+    skipWorker = new Worker(new URL("./skip-intro.js", import.meta.url).href, { type: "module" });
+    skipWorker.onmessage = (m) => { if (skipBusy && m.data.n === skipBusy.job.n) skipBusy.finish(m.data); };
+    skipWorker.onerror = (e) => { e.preventDefault(); skipWorker = null; skipBusy?.finish({ error: e.message || "the worker stopped" }); };
+  }
+  j.finish = done; j.limit = setTimeout(() => { skipWorker?.terminate(); skipWorker = null; done({ error: "it took too long" }); }, 240_000);
+  skipWorker.postMessage(j.job);
+}
+function prunePrints() {
+  try {
+    const all = [...Deno.readDirSync(PRINT_DIR)].map((e) => { const p = `${PRINT_DIR}${SEP}${e.name}`, st = Deno.statSync(p); return { p, size: st.size, t: st.mtime?.getTime() || 0 }; }).sort((a, b) => b.t - a.t);
+    let sum = 0; for (const f of all) { sum += f.size; if (sum > 60e6) { try { Deno.removeSync(f.p); } catch { /* in use */ } } }
+  } catch { /* none yet */ }
+}
+async function skipFind(body) {
+  if (!vcache) return { ok: false };
+  if (!skipDb) { try { skipDb = JSON.parse(Deno.readTextFileSync(SKIP_FILE)); } catch { skipDb = {}; } }
+  const list = async (l) => (await Promise.all((Array.isArray(l) ? l : []).slice(0, 4).map(skipKey))).filter(Boolean);
+  const ep = await skipKey(body.id), before = await list(body.before), others = await list(body.others); if (!ep || !others.length) return { ok: false };
+  const was = skipDb[ep.key]; if (was && was.b >= before.length && was.o >= others.length) return { ok: true, recap: was.recap, intro: was.intro, credits: was.credits };
+  const same = [skipBusy, ...skipQueue].find((j) => j && j.job.ep.key === ep.key); if (same) { if (!body.later) same.later = false; return await same.wait; }
+  if (skipQueue.length > 8) return { ok: false };
+  const j = { id: body.id, later: !!body.later, job: { n: ++skipN, ffmpeg: tool("ffmpeg.exe"), dir: PRINT_DIR.replaceAll("\\", "/"), ep, before, others } };
+  j.wait = new Promise((r) => j.done = (x) => r(x.error ? { ok: false } : { ok: true, recap: x.recap, intro: x.intro, credits: x.credits })); skipQueue.push(j); skipNext(); return await j.wait;
+}
+
 // A track out of a video, made once and kept in vtracks\ (cleared down to the newest 2 GB).
 const TRACK_DIR = `${PLAYER_DIR}${SEP}vtracks`;
 const trackJobs = new Map();
@@ -1527,6 +1575,7 @@ async function api(req, path) {
     if (!exists(`${dir}${SEP}${name}`)) Deno.writeFileSync(`${dir}${SEP}${name}`, bytes);
     return json({ ok: true, url: `${kind}/${name}` });
   }
+  if (path === "/api/vskip") return json(await skipFind(body));
   if (path === "/api/vtrack") {
     // one of the tracks inside a video: {id, kind: "sub" | "audio", n} → a subtitle track's text, or an audio track's address
     const kind = body.kind === "sub" ? "sub" : "audio", r = await extractTrack(String(body.id || ""), kind, body.n | 0);

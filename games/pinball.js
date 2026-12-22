@@ -116,7 +116,8 @@ const CAM = { eye: [.02, -.4840, 2.4107], at: [.02, .49, 0], up: [0, 0, 1], tx: 
 const NEAR = [.37823, .07611, .24354, .88546];   /* set from loudbox-2/games3d/pinball.py's "X for pinball.js"; the same for every machine (one cabinet) */
 /* the challenge, for everyone at the machine: the pull down the table (g), seconds of ball save, how touchy the tilt is, the outlane posts,
    a post between the flippers (mid), and how slow the ball runs (slow) */
-const CHL = [{ g: .82, save: 25, tilt: .6, post: true, mid: true, slow: .86 }, { g: 1.12, save: 14, tilt: .9, post: false }, { g: 1.55, save: 4, tilt: 1.15, post: false }, { g: 1.75, save: 0, tilt: 1.6, post: false }], CHN = ['Easy', 'Normal', 'Hard', 'Pro'], BALLS = 3;
+const CHL = [{ g: .82, save: 25, tilt: .6, post: true, mid: true, slow: .86 }, { g: 1.12, save: 14, tilt: .9, post: false }, { g: 1.55, save: 4, tilt: 1.15, post: false }, { g: 1.75, save: 0, tilt: 1.6, post: false }], CHN = ['Easy', 'Normal', 'Hard', 'Pro'];
+let BALLS = 3;
 const SCALE = [0, 2, 4, 7, 9], note = n => 392 * Math.pow(2, (Math.floor(n / 5) * 12 + SCALE[((n % 5) + 5) % 5]) / 12);   /* G major pentatonic, as the other booths */
 const fmt = n => Math.round(n).toLocaleString('en-US');
 /* ---------- the rules of a machine: rules(A) gets the game's hands (A) and gives back
@@ -184,7 +185,7 @@ function create(o) {
   let S = null, M = null, RU = null; const keep = o.keep || { get: k => { try { return localStorage.getItem('loudbox-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('loudbox-' + k, v); } catch (e) { /* a private window */ } } };
   const won = t => t[0] === t[1] ? 'A draw' : U.who[t[0] > t[1] ? 0 : 1].you ? 'You won' : `${U.who[t[0] > t[1] ? 0 : 1].name} won`;
   const row = () => `<p>Machine: <b>${M.name}</b>. ${M.blurb}.</p><div class="lv ch">${ORDER.map(id => `<button type="button" data-do="pm:${id}"${id === M.id ? ' class="on"' : ''}>${MACH[id].name}</button>`).join('')}</div>`;
-  const U = table(o, { id: 'pinball', get name() { return M ? M.name + ' pinball' : 'Pinball'; }, side: true, modes: MODES, how: HOW, practice: 'Practice, no limit', lesson: () => { if (md() !== 'three') { U.run = 'three'; start(); } return lesson(); }, challenge: 'Easy is slower, with a long ball save and extra posts at the bottom; Hard is steeper, with a short save; Pro is steepest, with no ball save and a touchy tilt.', onChallenge: () => { if (S && S.phase !== 'play') { S.cl = CHL[U.ch()]; S.ck = U.challenge; S.best = best(S.ck); } bar(); },
+  const U = table(o, { id: 'pinball', short: q => { BALLS = q ? 2 : 3; }, get name() { return M ? M.name + ' pinball' : 'Pinball'; }, side: true, modes: MODES, how: HOW, practice: 'Practice, no limit', lesson: () => { if (md() !== 'three') { U.run = 'three'; start(); } return lesson(); }, challenge: 'Easy is slower, with a long ball save and extra posts at the bottom; Hard is steeper, with a short save; Pro is steepest, with no ball save and a touchy tilt.', onChallenge: () => { if (S && S.phase !== 'play') { S.cl = CHL[U.ch()]; S.ck = U.challenge; S.best = best(S.ck); } bar(); },
     looksTitle: 'Table colors', looks: [['Midnight', '#14204E', '#3A0E2E', '#FFC45A'], ['Ultraviolet', '#2A1250', '#101018', '#FF7AD9'], ['Cherry', '#5A0E1C', '#1A1A22', '#FFD08A'], ['Ocean', '#0E3A4A', '#2A1A10', '#8AF0FF'], ['Forest', '#123A26', '#3A2410', '#FFE07A'], ['Steel', '#2A2E36', '#0E0E12', '#9AD0FF']],
     motion: 'Shake the phone to nudge the table. Not too hard, or it tilts.', swing: s => nudge(s.side || 0, .6 + s.power * .6),
     cpu: 'Against the computer, three balls each:', solo: 'By yourself, three balls for your best score', two: 'Two players, taking turns here', friend: true,

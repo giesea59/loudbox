@@ -8,6 +8,7 @@
 !/server.js
 !/build-library.ps1
 !/scan-library.js
+!/skip-intro.js
 !/volume-keys.ps1
 !/app-identity.ps1
 !/icon.png
