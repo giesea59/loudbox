@@ -50,7 +50,8 @@ public final class Wake extends BroadcastReceiver {
   }
   static JSONObject state(Context c) {
     JSONObject p = plan(c), o = new JSONObject();
-    try { o.put("on", p.optBoolean("on")); o.put("at", p.optString("at", "07:00")); o.put("days", p.optString("days", "once")); o.put("mins", p.optInt("mins", 10)); o.put("vol", p.optInt("vol", 60)); o.put("due", p.optLong("due")); o.put("again", p.optLong("again")); o.put("ringing", ringing); o.put("since", ringing ? System.currentTimeMillis() - since : 0); o.put("rise", rise); } catch (Exception e) { /* only numbers and text */ }
+    try { o.put("on", p.optBoolean("on")); o.put("at", p.optString("at", "07:00")); o.put("days", p.optString("days", "once")); o.put("mins", p.optInt("mins", 10)); o.put("vol", p.optInt("vol", 60)); o.put("due", p.optLong("due")); o.put("again", p.optLong("again")); o.put("ringing", ringing); o.put("since", ringing ? System.currentTimeMillis() - since : 0); o.put("rise", rise);
+      o.put("limited", ((android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).isBackgroundRestricted()); o.put("mute", !((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).areNotificationsEnabled()); } catch (Exception e) { /* only numbers and text */ }
     return o;
   }
   private static void tell() { if (listener != null) listener.changed(); }
@@ -87,19 +88,28 @@ public final class Wake extends BroadcastReceiver {
   private static void ring(Context c, JSONObject p, int ms, boolean goOn) {
     ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "loudbox:wake").acquire(60000);   // until the player holds its own
     ringing = true; since = System.currentTimeMillis(); rise = ms; Player pl = Player.get(c); AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-    try { int top = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC); am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.max(1, Math.round(top * p.optInt("vol", 60) / 100f)), 0); } catch (Exception e) { CrashLog.note("wake volume", e); }
     List<String> keys = new ArrayList<>(); JSONArray k = p.optJSONArray("keys"); if (k != null && !goOn) for (int i = 0; i < k.length(); i++) keys.add(k.optString(i));
-    pl.wake(keys, p.optString("label"), ms); card(c, true); main.removeCallbacks(check); check = () -> { if (ringing && !Player.get(c).heard() && am.getMode() == AudioManager.MODE_NORMAL) bell(c); }; main.postDelayed(check, 20000); tell();
+    final int want = Math.max(1, Math.round(am.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * p.optInt("vol", 60) / 100f)), was = am.getStreamVolume(AudioManager.STREAM_MUSIC), run = ++rings;
+    loud(am, want, was); pl.wake(keys, p.optString("label"), ms); card(c, true); tell();
+    // Android 17 ignores volume changes, without a word, and Android 15 refuses to play, until the player's service has come up: both again after a moment
+    for (int t : new int[] { 700, 2500, 6000 }) main.postDelayed(() -> { if (run != rings || !ringing) return; loud(am, want, was); if (!pl.heard() && t > 700) pl.play(); }, t);
+    main.postDelayed(() -> { if (run == rings && ringing && (!pl.heard() || am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) && am.getMode() == AudioManager.MODE_NORMAL) bell(c); }, 20000);
   }
-  private static Runnable check = () -> { };
+  private static int rings;
+  private static void loud(AudioManager am, int want, int was) { try { if (am.getStreamVolume(AudioManager.STREAM_MUSIC) == was && was != want) am.setStreamVolume(AudioManager.STREAM_MUSIC, want, 0); } catch (Exception e) { CrashLog.note("wake volume", e); } }   // not once you have turned it yourself
   private static void bell(Context c) {
     try {
       CrashLog.note("wake: no music after 20 seconds, the phone's own alarm sound instead", null); ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "loudbox:bell").acquire(5 * 60000);
-      bell = RingtoneManager.getRingtone(c, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)); if (bell == null) return; bell.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()); bell.setLooping(true); bell.play(); main.postDelayed(Wake::hush, 5 * 60000);
+      NotificationManager n = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE); AudioAttributes as = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+      if (n.areNotificationsEnabled()) {   // Android rings by itself: that works even when it wouldn't let the app make a sound
+        NotificationChannel ch = new NotificationChannel("bell", "Wake-up without music", NotificationManager.IMPORTANCE_HIGH); ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), as); ch.enableVibration(true); ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC); n.createNotificationChannel(ch); NotificationChannel now = n.getNotificationChannel("bell");
+        if (now != null && now.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT) { Notification x = new Notification.Builder(c, "bell").setSmallIcon(R.drawable.bars).setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC).setContentTitle("Good morning").setContentText("The music couldn’t start.").setContentIntent(window(c)).addAction(button(c, 6, "Stop", STOP)).build(); x.flags |= Notification.FLAG_INSISTENT; n.notify(8, x); main.postDelayed(() -> hush(c), 5 * 60000); return; }
+      }
+      bell = RingtoneManager.getRingtone(c, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)); if (bell == null) return; bell.setAudioAttributes(as); bell.setLooping(true); bell.play(); main.postDelayed(() -> hush(c), 5 * 60000);
     } catch (Exception e) { CrashLog.note("wake bell", e); }
   }
-  private static void hush() { if (bell != null) try { bell.stop(); } catch (Exception e) { /* it had stopped */ } bell = null; }
-  private static void over(Context c) { ringing = false; main.removeCallbacks(check); hush(); ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(7); }
+  private static void hush(Context c) { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(8); if (bell != null) try { bell.stop(); } catch (Exception e) { /* it had stopped */ } bell = null; }
+  private static void over(Context c) { ringing = false; rings++; hush(c); ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(7); }
   static void up(Context c) { if (!ringing) return; over(c); Player.get(c).settle(); tell(); }
   static void stop(Context c) { over(c); again(c, 0); Player.get(c).pause(); tell(); }
   static void more(Context c) { over(c); Player.get(c).pause(); again(c, System.currentTimeMillis() + 9 * 60000); card(c, false); tell(); }
