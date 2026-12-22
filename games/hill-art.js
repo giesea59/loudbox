@@ -234,6 +234,25 @@ function make() {
       x.fillStyle = rgb(mixC(b, [0, 0, 0], .4)); x.beginPath(); pts.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0], p[1])); x.closePath(); x.fill(); x.save(); x.clip(); x.fillStyle = rgb(b); x.beginPath(); x.arc(-.18, -.2, .86, 0, 7); x.fill(); x.fillStyle = rgb(mixC(b, [255, 255, 255], .3)); x.beginPath(); x.arc(-.4, -.42, .4, 0, 7); x.fill(); x.strokeStyle = rgb(mixC(b, [0, 0, 0], .45), .6); x.lineWidth = .05; x.beginPath(); x.moveTo(-.2, .3); x.lineTo(.2, -.1); x.lineTo(.5, .05); x.stroke(); x.restore(); }
     return put(id, { c });
   }
+  /* the boulder that comes after you: facets, cracks and moss that turn with it; its light and its shadow side stay where they are */
+  A.boulder = (g, b, P, X, Y, s) => {
+    const q = qs(b.r * s), id = 'boulder' + P.w + P.k + q.toFixed(1); let o = got(id);
+    if (!o) {
+      const k = A.k, N = Math.min(900, 2.1 * q * k), R = rng(77), B = P.w === 'peaks' ? [150, 158, 172] : P.w === 'canyon' ? mixC(P.soil[0], [140, 92, 66], .5) : P.w === 'moon' ? [150, 150, 158] : P.w === 'cave' ? mixC(P.soil[0], [104, 92, 122], .6) : mixC(P.soil[0], [134, 130, 126], .75), n = 15, rim = [];
+      for (let i = 0; i < n; i++) { const a = (i + (R() - .5) * .5) / n * 6.2832, r = .9 + R() * .1; rim.push([Math.cos(a) * r, Math.sin(a) * r]); }
+      const poly = (x, p) => { x.beginPath(); p.forEach((v, i) => x[i ? 'lineTo' : 'moveTo'](v[0], v[1])); x.closePath(); }, body = mk(N, N), x = body.getContext('2d'); x.scale(N / 2.1, N / 2.1); x.translate(1.05, 1.05); x.lineJoin = 'round'; x.lineCap = 'round'; poly(x, rim); x.fillStyle = rgb(B); x.fill(); x.save(); x.clip();
+      const mid = []; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.2832 + .3 + R() * .3, r = .42 + R() * .16; mid.push([Math.cos(a) * r, Math.sin(a) * r]); } const tri = [];
+      for (let i = 0; i < n; i++) { const p = rim[i], q2 = rim[(i + 1) % n], near = m => mid.reduce((c, v) => Math.hypot(v[0] - m[0], v[1] - m[1]) < Math.hypot(c[0] - m[0], c[1] - m[1]) ? v : c, mid[0]), a = near(p), c = near(q2); tri.push([p, q2, a]); if (a !== c) tri.push([q2, a, c]); } for (let i = 0; i < 7; i++) tri.push([mid[i], mid[(i + 1) % 7], [.05, -.04]]);
+      for (const t of tri) { const l = (R() - .5) * .44; x.fillStyle = rgb(mixC(B, l > 0 ? [255, 250, 240] : [20, 16, 24], Math.abs(l))); poly(x, t); x.fill(); x.strokeStyle = rgb(mixC(B, [20, 16, 24], .3), .28); x.lineWidth = .01; x.stroke(); }
+      for (let i = 0; i < 26; i++) { const a = R() * 6.28, r = Math.sqrt(R()) * .9, z = .015 + R() * .04; x.fillStyle = rgb(mixC(B, [18, 14, 20], .3 + R() * .2), .6); x.beginPath(); x.ellipse(Math.cos(a) * r, Math.sin(a) * r, z * 1.3, z, a, 0, 7); x.fill(); x.fillStyle = rgb(mixC(B, [255, 255, 255], .4), .5); x.beginPath(); x.ellipse(Math.cos(a) * r - z * .3, Math.sin(a) * r - z * .4, z * .5, z * .3, a, 0, 7); x.fill(); }
+      for (let i = 0; i < 4; i++) { let a = R() * 6.28, px = Math.cos(a) * .92, py = Math.sin(a) * .92; const pts = [[px, py]]; for (let j = 0; j < 5; j++) { a += (R() - .5) * 1.1; px -= Math.cos(a) * .14; py -= Math.sin(a) * .14; pts.push([px, py]); } for (const [c, w, d] of [[[16, 12, 18], .034, 0], [mixC(B, [255, 255, 255], .45), .014, .02]]) { x.strokeStyle = rgb(c, .8); x.lineWidth = w; x.beginPath(); pts.forEach((v, j) => x[j ? 'lineTo' : 'moveTo'](v[0] + d, v[1] + d)); x.stroke(); } }
+      const moss = P.w === 'peaks' ? [244, 248, 255] : P.w === 'moon' || P.w === 'canyon' ? null : P.w === 'cave' ? P.cry : P.grass; if (moss) for (const at of [.8, 2.9, 4.7]) for (let j = 0; j < 9; j++) { const a = at + (R() - .5) * .8, r = .93 - R() * .3, z = .05 + R() * .07; x.fillStyle = rgb(mixC(moss, j % 3 ? [0, 0, 0] : [255, 255, 220], .12), .9); x.beginPath(); x.ellipse(Math.cos(a) * r, Math.sin(a) * r, z * 1.4, z, a + 1.57, 0, 7); x.fill(); }
+      x.restore(); poly(x, rim); x.strokeStyle = 'rgba(14,10,8,.75)'; x.lineWidth = .03; x.stroke();
+      const lit = mk(N, N), y = lit.getContext('2d'); y.scale(N / 2.1, N / 2.1); y.translate(1.05, 1.05); let h = y.createRadialGradient(-.38, -.45, .1, -.1, -.12, 1.12); h.addColorStop(0, 'rgba(255,248,226,.42)'); h.addColorStop(.35, 'rgba(255,248,226,.06)'); h.addColorStop(.6, 'rgba(12,10,26,.14)'); h.addColorStop(1, 'rgba(12,10,26,.68)'); y.fillStyle = h; y.beginPath(); y.arc(0, 0, .955, 0, 7); y.fill();
+      o = put(id, { body, lit });
+    }
+    const r = b.r * s * 1.05; g.save(); g.translate(X(b.x), Y(b.y)); g.save(); g.rotate(b.a); g.drawImage(o.body, -r, -r, 2 * r, 2 * r); g.restore(); g.drawImage(o.lit, -r, -r, 2 * r, 2 * r); g.restore();
+  };
   A.things = (g, C, T, P, X, Y, x0, x1) => {
     const s = C.s, R = HillRoad;
     for (let oi = from(T.obs, x0 - 2); oi < T.obs.length; oi++) { const o = T.obs[oi]; if (o.x > x1 + 2) break; const y = R.hAt(T, o.x);

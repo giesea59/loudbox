@@ -46,6 +46,8 @@ const PARTY_PAGES = {
   "/darts-base.jpg": ["games/darts-base.jpg", "image/jpeg"],
   "/darts-glow.jpg": ["games/darts-glow.jpg", "image/jpeg"],
   "/darts-mask.jpg": ["games/darts-mask.jpg", "image/jpeg"],
+  "/teams.js": ["games/teams.js", "text/javascript; charset=utf-8"],
+  "/teams.webp": ["games/teams.webp", "image/webp"],
   "/hoops.js": ["games/hoops.js", "text/javascript; charset=utf-8"],
   "/hoops-base.jpg": ["games/hoops-base.jpg", "image/jpeg"],
   "/hoops-glow.jpg": ["games/hoops-glow.jpg", "image/jpeg"],

@@ -12,6 +12,12 @@ const { clamp, mix, ease, V, pose, qMul, qAxis, qRot, lathe, crate, join, table,
 const CAM = { eye: [0, -5.6, 1.7], at: [0, 0, 1.38], up: [0, 0, 1], tx: .40, ty: .32 };
 const BZ = 1.52, RG = [.05, .11, .17, .23, .29], KILL = [[-.30, .31], [.30, .31]], KR = .03, BW = .92, BH = 1.04, EDGE = .04, THROWS = 10, DMIN = 2.6, DMAX = 5.0, D0 = 3.66;
 const NEARX = [.30865, .22187, .3827, .47417], NUX = .3827 / 1.7, NUZ = .47417 / 1.7;   /* where the board's close picture goes, and how much of it a meter is */
+const MODES = [['classic', 'Rings', 'Ten throws, five rings, a kill shot at the end'], ['fruit', 'Fruit stand', 'Split what’s nailed up. Small ones pay more'], ['pop', 'Balloons', 'They drift up on the beat. Blade or handle, a pop is a pop'], ['ttt', 'Tic-tac-toe', 'Stick a square to claim it, or steal one of theirs']];
+const HOW = { goal: 'Land the axe blade first. It sticks after exactly one whole turn, so what matters is how far it carries for that turn, not how hard you throw.',
+  keys: [['← → ↑ ↓', 'Aim'], ['Hold Space', 'Wind up. Let go while the bar is in the gold'], ['W S', 'Step in or back (the gold moves with you)'], ['C', 'Call a kill shot, on your last throw']],
+  mouse: [['Point', 'Aim'], ['Hold and let go', 'Wind up, then throw when the bar is in the gold'], ['Wheel over the ruler', 'Step in or back']],
+  touch: [['Tap the board', 'Aim', 'tap'], ['Pull down, flick up', 'Wind up and throw. A harder flick carries farther', 'pull'], ['Drag on the ruler', 'Step in or back', 'drag']],
+  tips: ['“Too much spin” means step in. “Not enough spin” means step back.', 'The dashed line on the ruler is where your last throw would have stuck.', 'A called kill shot is worth 7 on a green dot, and nothing anywhere else.'] };
 const HALLS = [{ id: 'hall', name: 'Log hall', pic: 'axe' }, { id: 'neon', name: 'Neon warehouse', pic: 'axe-neon' }], CHN = ['Easy', 'Normal', 'Hard', 'Pro'];
 /* the challenge, for everyone throwing: the turn window (how far from one whole turn still sticks), the board's size, whether your
    feet and the marks get moved between throws, how far the board sways on the beat (m), and how much the hand wanders (m) */
@@ -49,15 +55,15 @@ function axeParts() {
 function create(o) {
   let S = null, HL = 'hall', pend = null; const keep = o.keep || { get: k => { try { return localStorage.getItem('loudbox-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('loudbox-' + k, v); } catch (e) { /* a private window */ } } };
   const HI = id => Math.max(0, HALLS.findIndex(h => h.id === id)), cap = s => s[0].toUpperCase() + s.slice(1);
-  const won = t => t[0] === t[1] ? (S.kills[0] !== S.kills[1] ? `${U.who[S.kills[0] > S.kills[1] ? 0 : 1].you ? 'You' : U.who[S.kills[0] > S.kills[1] ? 0 : 1].name} won on kill shots` : 'A draw') : U.who[t[0] > t[1] ? 0 : 1].you ? 'You won' : `${U.who[t[0] > t[1] ? 0 : 1].name} won`;
-  const U = table(o, { id: 'axe', name: 'Axe throwing', challenge: 'Easy sticks if the turn is roughly right, on a bigger board; Hard wants it close and moves your feet between throws; Pro wants it exact, and the board sways to the beat.',
+  const won = t => S.line ? `${U.who[S.grid[S.line[0]]].you ? 'You' : U.who[S.grid[S.line[0]]].name} got three in a row` : t[0] === t[1] ? (S.kills[0] !== S.kills[1] ? `${U.who[S.kills[0] > S.kills[1] ? 0 : 1].you ? 'You' : U.who[S.kills[0] > S.kills[1] ? 0 : 1].name} won on kill shots` : 'A draw') : U.who[t[0] > t[1] ? 0 : 1].you ? 'You won' : `${U.who[t[0] > t[1] ? 0 : 1].name} won`;
+  const U = table(o, { id: 'axe', name: 'Axe throwing', modes: MODES, how: HOW, practice: 'Practice, no limit', lesson: () => lesson(), challenge: 'Easy sticks if the turn is roughly right, on a bigger board; Hard wants it close and moves your feet between throws; Pro wants it exact, and the board sways to the beat.',
     onChallenge: () => { if (S && (S.phase === 'free' || !U.on())) S.cl = CHL[U.ch()]; bar(); },
     get extra() { return U && U.guest ? '' : `<p>Lane: ${HALLS[HI(HL)].name}</p><div class="lv hl">${HALLS.map(h => `<button type="button" data-do="hall:${h.id}"${h.id === HL ? ' class="on"' : ''}>${h.name}</button>`).join('')}</div>`; },
     press(k) { const m = /^hall:(\w+)$/.exec(k); if (!m || !HALLS.some(h => h.id === m[1])) return; hall(m[1], true); U.menu(S && S.phase === 'over' ? 'again' : ''); },
     looksTitle: 'Lane colors', looks: [['Lumberjack', '#7A2A1E', '#C8A040', '#FFB060'], ['Pine', '#2E5A3A', '#E0D2A8', '#FFD27A'], ['Lake', '#2A4A6E', '#D8DCE0', '#FFE2A8'], ['Ember', '#8A3A12', '#2A2420', '#FF7A30'], ['Neon pink', '#B02A7A', '#30C8E8', '#FF4FB0'], ['Ice', '#3A6A8A', '#C8E8F4', '#7FE0FF'], ['Lime', '#4A7A1A', '#E8F070', '#C8FF6A']],
     motion: 'Tilt the phone to aim, then swing it forward over your head to throw. Step in or back on the ruler.', swing: s => swung(s), cpu: 'Against the computer, ten throws each:', solo: 'By yourself, ten throws for your best', two: 'Two players, taking turns here', friend: true,
     colors: { pt1: '#F7EFE4', pt2: '#D2C2AA', pbg: '18,13,10', pac: '#E89A3C', pon: '#1E1206' }, start, stop, over: () => S && S.phase === 'over', back: () => bar(), key,
-    note: why => { if (why !== 'again' || !S) return ''; const t = S.score; return U.who.length < 2 ? `<p>${t[0]} points${S.kills[0] ? ', with a kill shot' : ''}${t[0] >= S.best && t[0] ? '. Your best yet' : `. Your best is ${S.best}`}.</p>` : `<p>${won(t)}, ${Math.max(...t)} to ${Math.min(...t)}.</p>`; } }); if (!U) return null;
+    note: why => { if (why !== 'again' || !S) return ''; const t = S.score; return U.who.length < 2 ? `<p>${t[0]} points${S.kills[0] ? ', with a kill shot' : ''}${t[0] >= S.best && t[0] ? '. Your best yet' : `. Your best is ${S.best}`}.</p>` : `<p>${won(t)}, ${Math.max(...t)} to ${Math.min(...t)}${S.line ? ' squares' : ''}.</p>`; } }); if (!U) return null;
   const st = document.createElement('style'); st.textContent = '.axe .pl small{font-variant-numeric:tabular-nums}.axe .lv.hl button.on{background:var(--pt2);color:#111;font-weight:700}.parlor.axe{--sy:calc(var(--it,0px) + 104px)}'
     + '.axe .axr{position:absolute;right:calc(var(--ir,0px) + 10px);top:calc(var(--it,0px) + 78px);bottom:calc(var(--ib,0px) + 92px);width:58px;border-radius:16px;background:rgba(var(--pbg),.66);box-shadow:inset 0 0 0 1px rgba(255,230,200,.14);touch-action:none;cursor:ns-resize}.axe.up .axr{top:62%}'
     + '.axe .axr i{position:absolute;left:0;right:0;text-align:center;font:600 11px/1 system-ui,sans-serif;color:var(--pt2);font-style:normal}.axe .axr .t0{top:7px}.axe .axr .t1{bottom:7px}.axe .axr .tr{position:absolute;left:0;right:0;top:24px;bottom:24px}'
@@ -74,19 +80,19 @@ function create(o) {
   const tex = id => TX[id] || (TX[id] = Object.fromEntries(['base', 'glow', 'mask', 'near', 'nearbig'].map(k => [k, G.texture(B + HALLS[HI(id)].pic + '-' + k + '.jpg')])));
   function hall(id, save) { if (!HALLS.some(h => h.id === id)) id = 'hall'; if (save) keep.set('axe-hall', id); if (save && U.on() && U.net && S.phase !== 'over') { pend = id; U.say('That lane is next game', 1400); return; } HL = id; pend = null; tex(HL); }
   HL = (v => HALLS.some(h => h.id === v) ? v : 'hall')(keep.get('axe-hall')); tex(HL);
-  const AXM = G.mesh(axeParts()), chipM = G.mesh(crate(.006, .0025, .013, [.58, .44, .27, .8])), chipD = G.mesh(crate(.004, .002, .009, [.30, .20, .11, .8]));
-  let time = 0, flash = 0, punch = 0, lastK = -9, Tb = .5, swayPh = 0, lastDrop = -9, chips = [], drag = null, kd = null, barT = 0, rlK = '';
+  const AXM = G.mesh(axeParts()), chipM = G.mesh(crate(.006, .0025, .013, [.58, .44, .27, .8])), dropM = G.mesh(Parlor.globe(1, [1, 1, 1, .2], () => .011)), chipD = G.mesh(crate(.004, .002, .009, [.30, .20, .11, .8]));
+  let time = 0, flash = 0, punch = 0, lastK = -9, Tb = .5, swayPh = 0, lastDrop = -9, chips = [], drag = null, barT = 0, rlK = '';
   const view = { s: 0, a: 0, b: 0, ok: false }, on = () => U && U.on(), best = k => +keep.get('axe-best-' + k) || 0;
-  const fresh = () => ({ turn: 0, n: [0, 0], score: [0, 0], kills: [0, 0], d: [D0, D0], gh: [null, null], phase: 'free', t: 0, call: false, aim: [0, 0], am: [[0, 0], [0, 0]], draw: 0, fly: null, stuck: [], loose: [], auto: 1.2, cpu: null, tick: 0, cl: CHL[on() ? U.ch() : 1], ck: on() ? U.challenge : 'normal', best: best(on() ? U.challenge : 'normal') });
-  S = fresh();
-  const me = () => U.who[S.turn] || {}, mine = () => U.on() && S.phase === 'aim' && !me().cpu && !me().far && !U.open(), last = i => S.n[i] === THROWS - 1;
+  const fresh = () => ({ turn: 0, n: [0, 0], score: [0, 0], kills: [0, 0], d: [D0, D0], gh: [null, null], phase: 'free', t: 0, call: false, aim: [0, 0], am: [[0, 0], [0, 0]], draw: 0, fly: null, stuck: [], loose: [], auto: 1.2, cpu: null, tick: 0, cl: CHL[on() ? U.ch() : 1], ck: on() ? U.challenge : 'normal', best: best(on() ? (U.run !== 'classic' ? U.run + '-' : '') + U.challenge : 'normal'), hit: 0, grid: Array(9).fill(-1), things: [], spawn: 0, combo: 0 });
+  S = fresh(); const rings = () => !U.on() || U.run === 'classic', md = () => U.on() ? U.run : 'classic';
+  const me = () => U.who[S.turn] || {}, mine = () => U.on() && S.phase === 'aim' && !me().cpu && !me().far && !U.open(), last = i => rings() && (U.free || S.n[i] === THROWS - 1);
   /** where the board is pushed by its sway (Pro), now or ahead seconds from now: [x, z] */
   const swayAt = (ahead = 0) => { const a = on() ? S.cl.sway : 0; if (!a) return [0, 0]; const p = swayPh + ahead * Math.PI / Math.max(.3, Tb); return [a * Math.sin(p), -a * .22 * Math.abs(Math.sin(p))]; };
   function bar() {
     ruler(); callBtn(); if (!U.on()) return; const n = U.who.length;
-    U.bar(U.who.map((w, i) => ({ name: w.name, big: S.score[i], small: S.phase === 'over' ? (S.kills[i] ? 'Kill shot' : `${THROWS} throws`) : i === S.turn || n < 2 ? `Throw ${Math.min(S.n[i] + 1, THROWS)}/${THROWS}` + (S.cl.move ? '' : ` · ${ftin(S.d[i])}`) + (i === 0 && S.ck !== 'normal' ? ' · ' + CHN[CHL.indexOf(S.cl)] : '') : S.n[i] >= THROWS ? 'Done' : 'Next', on: n > 1 && i === S.turn && S.phase !== 'over' })));
+    U.bar(U.who.map((w, i) => ({ name: w.name, big: S.score[i], small: S.phase === 'over' ? (S.kills[i] ? 'Kill shot' : `${THROWS} throws`) : i === S.turn || n < 2 ? (U.free ? `${S.hit} of ${S.n[i]} stuck` : `Throw ${Math.min(S.n[i] + 1, THROWS)}/${THROWS}`) + (S.cl.move ? '' : ` · ${ftin(S.d[i])}`) + (i === 0 && S.ck !== 'normal' ? ' · ' + CHN[CHL.indexOf(S.cl)] : '') : S.n[i] >= THROWS ? 'Done' : 'Next', on: n > 1 && i === S.turn && S.phase !== 'over' })));
     const first = S.n[S.turn] < 2 && S.n.slice(0, n).every(v => v < 2);
-    U.hint(S.phase !== 'aim' ? '' : me().far ? `${me().name} is throwing.` : me().cpu ? '' : last(S.turn) && !S.call ? 'Last throw: call a kill shot for 7, or throw for the rings.' : !first ? '' : U.motion.on && U.motion.can ? 'Tilt to aim, then swing the phone forward over your head. It sticks after one whole turn: step in or back on the ruler.' : U.touch ? 'Tap the board to aim. Pull down and flick up to throw. It sticks after one whole turn, so step in or back on the ruler.' : 'Click the board to aim; drag down and flick up to throw (or hold Space). It sticks after one whole turn: W and S step in and back.');
+    U.hint(S.phase !== 'aim' ? '' : me().far ? `${me().name} is throwing.` : me().cpu ? '' : last(S.turn) && !S.call ? 'Last throw: call a kill shot for 7, or throw for the rings.' : !first ? '' : U.motion.on && U.motion.can ? 'Tilt to aim, then swing the phone forward over your head. It sticks after one whole turn: step in or back on the ruler.' : U.touch ? 'Tap the board to aim. Pull down and flick up to throw. It sticks after one whole turn, so step in or back on the ruler.' : (U.hm ? 'Point, hold, and let go in the gold (or the arrows and Space). W and S step in and back.' : 'Click the board to aim; drag down and flick up to throw. W and S step in and back.'));
   }
   /** the ruler at the side: where the thrower stands (top is near the board), and where their last throw would have stuck */
   function ruler() {
@@ -100,15 +106,15 @@ function create(o) {
   rl.addEventListener('pointerdown', e => { e.stopPropagation(); if (!mine()) return; const r = tr.getBoundingClientRect(), f = y => DMIN + clamp((y - r.top) / r.height, 0, 1) * (DMAX - DMIN); step(f(e.clientY)); try { rl.setPointerCapture(e.pointerId); } catch (x) { /* a made-up pointer */ } const mv = x => step(f(x.clientY)), up = () => { rl.removeEventListener('pointermove', mv); rl.removeEventListener('pointerup', up); rl.removeEventListener('pointercancel', up); barT = 0; bar(); }; rl.addEventListener('pointermove', mv); rl.addEventListener('pointerup', up); rl.addEventListener('pointercancel', up); e.preventDefault(); });
   rl.addEventListener('wheel', e => { if (!mine()) return; e.preventDefault(); step(S.d[S.turn] + Math.sign(e.deltaY) * .0254); }, { passive: false });
   cb.addEventListener('pointerdown', e => e.stopPropagation()); cb.addEventListener('click', e => { e.stopPropagation(); if (!mine() || !last(S.turn)) return; S.call = !S.call; S.aim = S.call ? [KILL[S.aim[0] > 0 ? 1 : 0][0] * S.cl.sc, KILL[0][1] * S.cl.sc] : [0, 0]; snd.tone(.05, S.call ? 880 : 660, .12, { type: 'triangle' }); bar(); });
-  const state = () => ({ who: U.who.map(w => w.name), turn: S.turn, n: S.n.slice(), score: S.score.slice(), kills: S.kills.slice(), d: S.d.map(v => +v.toFixed(3)), phase: S.phase === 'over' ? 'over' : 'ready' });
+  const state = () => ({ who: U.who.map(w => w.name), turn: S.turn, n: S.n.slice(), score: S.score.slice(), kills: S.kills.slice(), d: S.d.map(v => +v.toFixed(3)), grid: S.grid.slice(), line: S.line || null, phase: S.phase === 'over' ? 'over' : 'ready' });
   function load(m) {
     S.turn = m.turn ? 1 : 0; S.n = (m.n || [0, 0]).map(v => clamp(v | 0, 0, THROWS)); S.score = (m.score || [0, 0]).map(v => clamp(v | 0, 0, 70)); S.kills = (m.kills || [0, 0]).map(v => clamp(v | 0, 0, 1)); S.d = (m.d || [D0, D0]).map((v, i) => i === 1 && U.guest ? S.d[1] : clamp(+v || D0, DMIN, DMAX));
-    S.cl = CHL[U.ch()]; S.ck = U.challenge; S.phase = m.phase === 'over' ? 'over' : 'ready'; S.t = 0; S.fly = null; S.call = false; bar(); if (S.phase === 'over') U.say(won(S.score), 3000, true); else U.say(me().you ? 'Your throw' : me().name, 900);
+    if (Array.isArray(m.grid)) S.grid = m.grid.slice(0, 9).map(v => clamp(v | 0, -1, 1)); S.line = Array.isArray(m.line) ? m.line.slice(0, 3).map(v => clamp(v | 0, 0, 8)) : null; S.cl = CHL[U.ch()]; S.ck = U.challenge; S.phase = m.phase === 'over' ? 'over' : 'ready'; S.t = 0; S.fly = null; S.call = false; bar(); if (S.phase === 'over') U.say(won(S.score), 3000, true); else U.say(me().you ? 'Your throw' : me().name, 900);
   }
-  function start() { S = fresh(); const sv = +keep.get('axe-stand'); if (U.who.length < 2 && sv >= DMIN && sv <= DMAX && !S.cl.move) S.d[0] = sv; S.phase = 'ready'; chips = []; drag = null; rlK = ''; bar(); if (U.net && o.send) o.send({ k: 'state', st: state() }); U.say(U.who.length > 1 && !U.net ? U.who[0].name : 'Ten throws', 1000); }
-  function stop() { S = fresh(); drag = null; kd = null; if (pend) hall(pend); bar(); }
+  function start() { S = fresh(); const sv = +keep.get('axe-stand'); if (U.who.length < 2 && sv >= DMIN && sv <= DMAX && !S.cl.move) S.d[0] = sv; S.phase = 'ready'; chips = []; drag = null; rlK = ''; bar(); if (U.net && o.send) o.send({ k: 'state', st: state() }); if (md() === 'fruit') stock(); U.say(U.who.length > 1 && !U.net ? U.who[0].name : U.free ? 'Throw as long as you like' : rings() ? 'Ten throws' : U.modeName(), 1200); }
+  function stop() { S = fresh(); drag = null; if (pend) hall(pend); bar(); }
   function aimStart() {
-    S.phase = 'aim'; S.t = 0; S.call = false; S.aim = (S.am[S.turn] || [0, 0]).slice(); S.draw = 0; S.cpu = null; S.stuck = S.stuck.filter(a => a.t < .1); S.loose = []; drag = null;
+    S.phase = 'aim'; S.t = 0; S.call = false; S.aim = (S.am[S.turn] || [0, 0]).slice(); S.draw = 0; S.cpu = null; S.stuck = md() === 'ttt' ? S.stuck.filter(a => !a.drop).slice(-9) : S.stuck.filter(a => a.t < .1); S.loose = []; drag = null;
     if (S.cl.move && !me().far) { S.tick = (R() - .5) * .3; const k = (R() < .5 ? -1 : 1) * mix(.2, .45, R()); S.d[S.turn] = clamp(S.d[S.turn] + k, DMIN + .1, DMAX - .1); U.say('The marks moved', 900); }
     bar();
   }
@@ -116,8 +122,8 @@ function create(o) {
   const FLY = 1.7;   /* the flight is shown this much slower than life, so the turns read */
   function result(p) {
     const L = turnLen(p.f, p.hold), n = p.d / L, dl = n - 1, w = S.cl.win, stick = Math.abs(dl) <= w ? 0 : Math.abs(dl) <= w + .06 ? 1 : 2, j = S.cl.jit * (1 + Math.abs(p.side) * 2), T = (p.d - .5) / (7.5 + 4 * clamp(p.f, 0, 1));
-    const s0 = swayAt(0), s1 = swayAt(T * FLY), x = clamp(p.aim[0] + p.side * p.d * .2 + gauss() * j + s0[0] - s1[0], -1.4, 1.4), z = clamp(p.aim[1] + (p.f - .5) * .2 - Math.max(0, p.hold - 1.3) * .08 + gauss() * j + s0[1] - s1[1], -1.1, 1.2);
-    const h = worth(x, z, S.cl.sc, p.call); return { x, z, n, d: p.d, L, stick, pts: stick ? 0 : h.pts, kill: !stick && h.kill && !!p.call, call: !!p.call, off: h.off, ring: h.ring, T };
+    const s0 = swayAt(0), s1 = swayAt(T * FLY), x = clamp(p.aim[0] + p.side * p.d * .2 + gauss() * j + s0[0] - s1[0], -1.4, 1.4), z = clamp(p.aim[1] + (p.bar ? 0 : (p.f - .5) * .2) - Math.max(0, p.hold - 1.3) * .08 + gauss() * j + s0[1] - s1[1], -1.1, 1.2);
+    const h = worth(x, z, S.cl.sc, p.call); return { x, z, n, d: p.d, L, stick, pts: stick || !rings() ? 0 : h.pts, kill: !stick && h.kill && !!p.call, call: !!p.call, off: h.off, ring: h.ring, T };
   }
   function throwIt(p) { if (S.phase !== 'aim') return; if (!p.call && U.on()) S.am[S.turn] = p.aim.slice(); const r = result(p); r.who = S.turn; if (U.net && o.send) o.send({ k: 'hit', r }); fire(r); }
   function fire(r) {
@@ -135,17 +141,17 @@ function create(o) {
       if (U.touch && navigator.vibrate && U.on() && !me().cpu && !me().far) navigator.vibrate(r.pts >= 5 ? [20, 30, 20] : 18); }
     else { const q = qAxis(1, 0, 0, te), o0 = add(P, qRot(q, AX.bit), -1); S.loose.push({ p: o0, v: [(R() - .5) * .6, -.55 - R() * .45, .5 + R() * .5], a: te, w: 5 + R() * 5, yaw: (R() - .5) * 2, t: 0, rest: false, who: F.who }); burst(P, 3); snd.tone(.11, 1240, .22, { type: 'triangle', to: 1190 }); snd.tone(.06, 1870, .18); snd.noise(.12, 1700, .06); }
     if (r.stick === 0 && drop) { flash = 1; punch = 1; }
-    if (!U.on()) return; S.score[S.turn] += r.pts; if (r.kill) S.kills[S.turn] = 1; S.gh[S.turn] = clamp(r.L, DMIN, DMAX); bar();
+    if (!U.on()) return; if (r.stick === 0) S.hit++; if (!rings()) return modeHit(r, P); S.score[S.turn] += r.pts; if (r.kill) S.kills[S.turn] = 1; S.gh[S.turn] = clamp(r.L, DMIN, DMAX); bar();
     const say = r.stick === 2 ? (dl > 0 ? 'Too much spin' : 'Not enough spin') : r.stick === 1 ? 'It bit, then dropped' : r.call ? (r.kill ? 'Kill shot! 7' : 'Called, and missed') : r.off ? 'In the backstop' : r.pts ? String(r.pts) : 'Off the rings';
     U.say(say, 1200, r.stick === 0 && !r.off); const tip = `${r.n.toFixed(2)} turns` + (Math.abs(dl) <= S.cl.win * .5 ? '' : dl > 0 ? ': step in' : ': step back');
     setTimeout(() => { if (U.on() && S.phase !== 'over') U.say(drop && r.stick === 0 ? 'On the drop!' : tip, 1100); }, 1050);
   }
   function next() {
-    if (U.net && U.guest) return; const n = U.who.length; if (S.n.slice(0, n).every(v => v >= THROWS)) return over();
-    let t = (S.turn + 1) % n; while (S.n[t] >= THROWS) t = (t + 1) % n; S.turn = t; S.phase = 'ready'; S.t = 0; bar(); if (n > 1) U.say(me().you && U.net ? 'Your throw' : me().name, 800); if (U.net && o.send) o.send({ k: 'state', st: state() });
+    if (U.net && U.guest) return; const n = U.who.length; if (md() === 'ttt' && !U.free && (S.line || S.grid.every(v => v >= 0) || S.n.slice(0, n).every(v => v >= 15))) return over(); if (md() !== 'ttt' && !U.free && S.n.slice(0, n).every(v => v >= THROWS)) return over(); if (U.free && md() === 'ttt' && S.grid.every(v => v >= 0)) S.grid.fill(-1);
+    let t = (S.turn + 1) % n; while (!U.free && md() !== 'ttt' && S.n[t] >= THROWS) t = (t + 1) % n; S.turn = t; S.phase = 'ready'; S.t = 0; bar(); if (n > 1) U.say(me().you && U.net ? 'Your throw' : me().name, 800); if (U.net && o.send) o.send({ k: 'state', st: state() });
   }
   function over() {
-    S.phase = 'over'; if (U.who.length < 2 && S.score[0] > S.best) { S.best = S.score[0]; keep.set('axe-best-' + S.ck, S.best); } bar(); if (U.net && o.send) o.send({ k: 'state', st: state() });
+    S.phase = 'over'; if (U.who.length < 2 && S.score[0] > S.best) { S.best = S.score[0]; keep.set('axe-best-' + (rings() ? '' : md() + '-') + S.ck, S.best); } bar(); if (U.net && o.send) o.send({ k: 'state', st: state() });
     if (U.who.length > 1) U.say(won(S.score), 2600, true); else U.say(`${S.score[0]} points`, 2000, true); setTimeout(() => { if (U.on() && S.phase === 'over' && !U.guest) U.menu('again'); }, 1700);
   }
   // ---- the computer: steps to where its usual throw turns once, winds up, throws; calls a kill shot when it is behind at the end
@@ -171,9 +177,9 @@ function create(o) {
     for (const l of S.loose) { l.t += dt; if (l.rest) continue; l.v[2] -= 9.8 * dt; for (let k = 0; k < 3; k++) l.p[k] += l.v[k] * dt; l.a += l.w * dt; if (l.p[2] < .2 && l.v[2] < 0) { l.rest = true; l.p[2] = .016; l.p[1] = Math.min(l.p[1], -.12); snd.noise(.14, 520, .12, { type: 'lowpass' }); snd.tone(.05, 940, .16, { type: 'triangle' }); } }
     if (S.fly) { S.fly.t += dt; if (S.fly.t >= S.fly.T) landed(); }
     if (U.open() && U.on()) return; S.t += dt;
-    if (S.phase === 'free') { demo(dt); return; }
+    if (!rings()) things(dt, m); if (S.phase === 'free') { demo(dt); return; }
     if (S.phase === 'ready' && S.t > (S.n[S.turn] === 0 ? 1.2 : .7)) aimStart();
-    else if (S.phase === 'aim') { if (me().cpu) cpuTick(dt); else if (mine() && kd) { const v = .35 * dt; if (kd.l) S.aim[0] -= v; if (kd.r) S.aim[0] += v; if (kd.u) S.aim[1] += v; if (kd.d) S.aim[1] -= v; S.aim = [clamp(S.aim[0], -.65, .65), clamp(S.aim[1], -.65, .65)]; if (kd.sp) { kd.th += dt; S.draw = Math.min(1, kd.th / .45); } } }
+    else if (S.phase === 'aim') { if (me().cpu) cpuTick(dt); }
     else if (S.phase === 'show' && S.t > 1.9) { if (U.on()) next(); }
   }
   const stuckA = a => -.62 - clamp(a.dl, -.22, .22) * 2.4 + (a.drop ? -.5 : 0);
@@ -202,12 +208,13 @@ function create(o) {
     G.flush();
     G.lights = [[LP[0], LP[1], LP[2], 1, [5.5, 4.4, 3.1]], [0, -6.2, 2.6, 1, [24, 20, 15]], [-1, -2, 2.4, 1, (neon ? [2.4, .5, 1.5] : [1.8, 1.1, .5]).map(v => v * (1 + .7 * k))], [1, -2, 2.4, 1, (neon ? [.5, 1.6, 2.2] : [1.8, 1.1, .5]).map(v => v * (1 + .7 * k))], [0, .5, .6, -1, [.12, .1, .08]]];
     G.sky = neon ? [.06, .05, .09] : [.09, .07, .05]; G.gnd = [.035, .026, .018]; G.solid();
-    for (const a of S.stuck) { const s = stuckAt(a, sw); drawAxe(s.o, s.ang, s.yaw, s.yaw * .4); }
+    for (const a of S.stuck) { const s = stuckAt(a, sw); if (md() === 'ttt' && a.cell != null && S.grid[a.cell] !== a.who) continue; drawAxe(s.o, s.ang, s.yaw, s.yaw * .4); }
     for (const l of S.loose) if (l.rest) drawAxe(l.p, 0, l.yaw, Math.PI / 2); else drawAxe(l.p, l.a, l.yaw * .3);
     if (S.fly) { const F = S.fly, r = F.r, u = clamp(F.t / F.T, 0, 1), te = -2 * Math.PI * r.n, O1 = add(add(hitW(r), [0, r.stick < 2 ? .028 : 0, 0]), qRot(qAxis(1, 0, 0, te), AX.bit), -1), at = v => add(add(F.from, V.sub(O1, F.from), v), [0, 0, .22 * 4 * v * (1 - v)]);
       for (let g = 3; g >= 0; g--) { const v = u - g * .03; if (v < 0 || (g && u > .97)) continue; drawAxe(at(v), te * v, .05 * Math.sin(v * 9), .04 * Math.sin(v * 5 + 1), g ? .3 - g * .07 : 1); } }   /* the turn shows as a fan of fainter axes behind it */
     if (U.on() && (S.phase === 'aim' || S.phase === 'ready') && !me().far) held();
-    for (const b of chips) { const l = Math.hypot(...b.q); G.draw(b.k ? chipD : chipM, pose(b.p, b.q.map(x => x / l)), { shine: .3, al: clamp((2.2 - b.t) * 2, 0, 1) }); }
+    if (!rings()) drawThings(sw);
+    for (const b of chips) { const l = Math.hypot(...b.q); G.draw(b.c ? dropM : b.k ? chipD : chipM, pose(b.p, b.q.map(x => x / l)), { tint: b.c, shine: b.c ? 1.2 : .3, al: clamp((2.2 - b.t) * 2, 0, 1) }); }
     if (U.on() && S.phase === 'aim' && (mine() || me().cpu)) {   /* where the blade will go: a ring, and the line its edge covers */
       const al = me().cpu ? .5 : .95, c = [1, .93, .82], P = G.at(S.aim[0] + sw[0], -.004, BZ + S.aim[1] + sw[1]), e = EDGE * ppm;
       G.spot(P[0], P[1], 15, 15, [0, 0, 0], .35 * al, 'ring', 0); G.spot(P[0], P[1], 13, 13, c, al, 'ring', 0); G.line(P[0], P[1] - e, P[0], P[1] + e, 1.6, 1.6, [0, 0, 0], .45 * al, 'line', 0); G.line(P[0], P[1] - e, P[0], P[1] + e, .9, .9, c, al, 'line', 0);
@@ -217,7 +224,51 @@ function create(o) {
   }
   // ---- your hand: tap the board to aim; press, pull down, and flick up to throw
   const cv = U.cv, now = () => performance.now();
-  const aimAt = p => { const w = RM.hit(p[0], p[1], [0, 1, 0], 0), s = swayAt(0); S.aim = [clamp(w[0] - s[0], -.65, .65), clamp(w[2] - BZ - s[1], -.65, .65)]; if (S.call) { const k = S.aim[0] > 0 ? 1 : 0; S.aim = [KILL[k][0] * S.cl.sc, KILL[k][1] * S.cl.sc]; } snd.tone(.03, 1320, .05, { type: 'triangle' }); };
+  // ---- the mouse, the trackpad and the keyboard: aim, hold, let go. The gold is where the axe turns exactly once from here.
+  const powFor = L => (1.22 - L / (3.66 * (1 - .12 * .05))) / .44;
+  U.hold({ can: mine, rate: 1.15, point: (X, Y) => aimAt([X, Y], true), nudge: (x, y) => { S.aim = [clamp(S.aim[0] + x * .5, -.65, .65), clamp(S.aim[1] + y * .5, -.65, .65)]; },
+    zone: () => { if (md() === 'pop') return null; const d = S.d[S.turn], w = S.cl.win, a = clamp(powFor(d / (1 - w)), 0, .96), b = clamp(powFor(d / (1 + w)), .04, 1); return b - a < .03 ? null : [a, b]; },
+    lift: p => { S.draw = Math.min(1, p * 2.6); }, go: p => throwIt({ f: p, bar: 1, hold: .45, side: gauss() * .015, d: S.d[S.turn], aim: S.aim.slice(), call: S.call }) });
+  const lesson = () => [
+    { say: { pc: 'Point at the middle of the board, or move the ring there with the arrow keys.', touch: 'Tap the middle of the board to aim there.' }, done: c => { c.a = c.a || S.aim.slice(); c.m = Math.max(c.m || 0, Math.hypot(S.aim[0] - c.a[0], S.aim[1] - c.a[1])); return c.m > .05 && c.t > .6; } },
+    { say: { pc: 'Hold the mouse button, or Space. Let go while the bar is in the gold.', touch: 'Pull down from anywhere, then flick up to throw.' }, done: c => { c.n = c.n == null ? S.n[0] : c.n; return S.n[0] > c.n && S.phase === 'show'; } },
+    { say: { pc: 'The gold is where the axe turns exactly once. Make two stick.', touch: 'It only sticks after one whole turn. Watch the dashed line on the ruler and step there. Make two stick.' }, done: c => { c.h = c.h == null ? S.hit : c.h; return S.hit >= c.h + 2; } },
+    { say: { pc: 'W steps closer, S steps back, and the gold moves with you. Take a few steps.', touch: 'Drag on the ruler to step closer or back.' }, done: c => { c.d = c.d || S.d[0]; return Math.abs(S.d[0] - c.d) > .12; } },
+    { say: { pc: 'Closer needs a harder throw, farther a softer one. Stick one from here.', touch: 'Closer needs a harder flick, farther a softer one. Stick one from here.' }, done: c => { c.h = c.h == null ? S.hit : c.h; return S.hit > c.h; } }];
+  // ---- the odd modes. Fruit nailed to the board, balloons rising past it, or nine squares to claim.
+  const FR = { melon: [.125, [.10, .30, .09], [.85, .13, .12], 1], orange: [.066, [.95, .42, .04], [1, .62, .16], 2], apple: [.058, [.72, .05, .05], [.96, .90, .72], 3], lime: [.04, [.35, .66, .08], [.75, .92, .45], 5], plum: [.036, [.26, .06, .26], [.86, .52, .16], 5] };
+  const half = (r, rind, pulp) => { const k = 9, c = [...rind, .35], w = [Math.min(1, pulp[0] * .5 + .5), Math.min(1, pulp[1] * .5 + .5), Math.min(1, pulp[2] * .5 + .45), .5], p = [...pulp, .4], out = Array.from({ length: k + 1 }, (_, i) => { const a = -Math.PI / 2 * (1 - i / k); return [Math.cos(a) * r, Math.sin(a) * r, c]; }); out[0][0] = 0; return lathe([...out.slice(0, -1), [r, 0, w], [r * .9, .0005, p], [0, .001]], 28); };
+  const FM = {}, fruitM = k => FM[k] || (FM[k] = (([r, a, b]) => ({ whole: G.mesh(Parlor.globe(3, (x, y, z) => { const st = k === 'melon' ? .62 + .5 * Math.pow(.5 + .5 * Math.sin(Math.atan2(y, x) * 9 + z * 2), 2) : 1; return [a[0] * st, a[1] * st, a[2] * st, .32]; }, k === 'apple' ? (x, y, z) => r * (1 - .16 * Math.exp(-(1 - Math.abs(z)) * 9)) : () => r)), half: G.mesh(half(r, a, b)) }))(FR[k]));
+  const balM = G.mesh(join(Parlor.globe(3, [1, 1, 1, .12], (x, y, z) => .115 * (1 + .14 * z + (z < -.9 ? .25 * (-z - .9) * 10 * .3 : 0))), lathe([[.004, -.128, [1, 1, 1, .4]], [.016, -.136, [1, 1, 1, .4]], [0, -.118]], 12)));
+  const BCOL = [[.85, .08, .10], [.95, .55, .05], [.10, .45, .85], [.15, .65, .25], [.65, .15, .70]], GOLD = [1, .74, .18];
+  /** five fruits, apart from each other */
+  const stock = () => { S.things = S.things.filter(t => t.cut); const pick = ['melon', 'orange', 'apple', 'lime', 'plum'].sort(() => R() - .5); for (const k of pick) { for (let n = 0; n < 60; n++) { const r = FR[k][0], x = (R() - .5) * (BW * S.cl.sc - r * 2 - .06), z = (R() - .5) * (BH * S.cl.sc - r * 2 - .08); if (S.things.every(t => t.cut || Math.hypot(t.x - x, t.z - z) > t.r + r + .03)) { S.things.push({ k, x, z, r, t: 0, a: (R() - .5) * .8 }); break; } } } };
+  const cellAt = (x, z) => { const c = .27 * S.cl.sc, i = Math.floor(x / c + 1.5), j = Math.floor(1.5 - z / c); return i < 0 || i > 2 || j < 0 || j > 2 ? -1 : j * 3 + i; }, LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  const drip = (P, c, n) => { for (let j = 0; j < n; j++) { const a = R() * 6.2832, v = .5 + R() * 2; chips.push({ p: P.slice(), v: [Math.cos(a) * v * .8, -.4 - R(), Math.sin(a) * v * .6 + .9], q: [R(), R(), R(), 1], w: [9, 7, 5], t: .4 + R() * .4, k: 0, c }); } };
+  function modeHit(r, P) {
+    const m = md(), i = S.turn; let pts = 0, say = '';
+    if (m === 'fruit') { const got = S.things.filter(t => !t.cut && Math.hypot(r.x - t.x, Math.max(0, Math.abs(r.z - t.z) - EDGE)) < t.r * (r.stick ? .55 : 1)); for (const t of got) { t.cut = 1; t.t = 0; pts += FR[t.k][3]; drip([t.x, -.06, BZ + t.z], FR[t.k][2], 14); } say = got.length ? (got.length > 1 ? `${got.length} in one! ${pts}` : `${got[0].k[0].toUpperCase() + got[0].k.slice(1)} ${pts}`) : r.stick ? 'Not one whole turn' : 'Only wood'; if (got.length) { snd.noise(.3, 900, .12, { to: 300, type: 'lowpass' }); snd.tone(.09, 660, .16, { type: 'triangle' }); } if (S.things.every(t => t.cut)) { pts += 5; say = 'All of it! +5'; setTimeout(() => { if (U.on() && md() === 'fruit') stock(); }, 900); } }
+    else if (m === 'pop') { S.combo = 0; say = 'Nothing but air'; pts = S.popped || 0; if (pts) say = S.pops > 1 ? `${S.pops} at once! ${pts}` : `Pop! ${pts}`; S.popped = S.pops = 0; }
+    else { const c = r.stick ? -1 : cellAt(r.x, r.z), a = S.stuck.at(-1); if (a && r.stick < 2) a.cell = c; if (r.stick) say = r.stick === 1 ? 'It bit, then dropped' : r.n > 1 ? 'Too much spin' : 'Not enough spin'; else if (c < 0) say = 'Off the grid'; else if (S.grid[c] === i) say = 'Already yours'; else { say = S.grid[c] >= 0 ? 'Stolen!' : 'Yours'; S.grid[c] = i; snd.tone(.1, 523, .12, { type: 'triangle' }); snd.tone(.1, 784, .2, { at: .08, type: 'triangle' }); S.line = U.who.length > 1 ? LINES.find(l => l.every(q => S.grid[q] === i)) || null : null; if (S.line) say = 'Three in a row!'; } S.score = [0, 1].map(k => S.grid.filter(v => v === k).length); }
+    S.score[i] += pts; if (m !== 'pop') S.gh[i] = clamp(r.L, DMIN, DMAX); bar(); U.say(say, 1300, pts > 3 || !!S.line);
+  }
+  /** time for the things on the board: the halves fall, the balloons rise (one lets go on most kicks) */
+  function things(dt, m) {
+    for (const t of S.things) { t.t += dt; if (t.b) { t.z += t.v * dt; t.x += Math.sin(t.t * 1.7 + t.s) * .05 * dt; } } S.things = S.things.filter(t => t.b ? t.z < 1.5 && !t.gone : !(t.cut && t.t > 1.6)); if (md() !== 'pop' || S.phase === 'over') return;
+    S.spawn -= dt; const live = S.things.length; if (m.onKick && S.spawn < .5 && live < 7 || S.spawn < 0) { S.spawn = 1.1 + R() * .5; const g = R() < .14, k = g ? .7 : .85 + R() * .4; S.things.push({ b: 1, x: (R() - .5) * 1.15, y: -.2 - R() * .5, z: -1.35, k, r: .115 * k, v: (g ? .62 : .3 + R() * .2) * (S.cl.win < .1 ? 1.35 : 1), t: 0, s: R() * 9, g, c: g ? GOLD : BCOL[R() * 5 | 0] }); }
+    const F = S.fly; if (F) { const u = clamp(F.t / F.T, 0, 1), O1 = [F.r.x, 0, BZ + F.r.z], p = add(add(F.from, V.sub(O1, F.from), u), [0, 0, .88 * u * (1 - u)]); for (const t of S.things) if (!t.gone && p[1] > t.y - .25 && Math.hypot(p[0] - t.x, p[2] - BZ - t.z) < t.r + .16) { t.gone = 1; const v = t.g ? 5 : t.k < 1 ? 2 : 1; S.popped = (S.popped || 0) + v; S.pops = (S.pops || 0) + 1; drip([t.x, t.y, BZ + t.z], t.c, 10); snd.noise(.4, 1500, .05, { to: 500 }); if (t.g) snd.tone(.1, 988, .25, { type: 'triangle' }); } }
+  }
+  function drawThings(sw) {
+    const T = (x, y, z, s, a = 0, b = 0) => pose([x, y, z], qMul(qAxis(0, 1, 0, a), qAxis(1, 0, 0, b)), s);
+    for (const t of S.things) if (t.b) G.draw(balM, T(t.x, t.y, BZ + t.z, t.k, .12 * Math.sin(t.t * 1.7 + t.s)), { tint: t.c, shine: 1.5, al: .94 });
+      else if (!t.cut) G.draw(fruitM(t.k).whole, T(t.x + sw[0], -t.r * .72, BZ + t.z + sw[1], 1 + .25 * Math.exp(-t.t * 7) * Math.sin(t.t * 22), t.a), { shine: 1.2 });
+      else for (const s of [-1, 1]) { const u = t.t, x = t.x + s * (.03 + u * .42), z = BZ + t.z + .5 * u - 3.4 * u * u; G.draw(fruitM(t.k).half, pose([x, -t.r - u * .5, z], qMul(qAxis(0, 0, 1, s * (.5 + u * 2)), qMul(qAxis(0, 1, 0, s * (Math.PI / 2 - u * 3)), qAxis(1, 0, 0, u * 2 * s))), 1), { shine: 1, al: clamp((1.6 - u) * 3, 0, 1), deep: true }); }
+    if (md() !== 'ttt') return; G.flush(); const c = .27 * S.cl.sc, at = (x, z) => G.at(x + sw[0], -.006, BZ + z + sw[1]), w = view.s / 5.6 * .006, C = i => (U.looks() || [])[i ? 1 : 0] || [1, .6, .2];
+    for (let q = 0; q < 9; q++) if (S.grid[q] >= 0) { const x = (q % 3 - 1) * c, z = (1 - Math.floor(q / 3)) * c, h = c * .47, col = (v => { const m = Math.max(...v, .2); return v.map(k => Math.pow(k / m, .45)); })(C(S.grid[q])), lit = S.line && S.line.includes(q) ? .72 : .42; G.quad([at(x - h, z + h), at(x + h, z + h), at(x - h, z - h), at(x + h, z - h)].map(p => [p[0], p[1]]), col, lit, 'line', 0); }
+    for (const v of [-.5, .5]) for (const [a, b] of [[at(v * c, 1.5 * c), at(v * c, -1.5 * c)], [at(-1.5 * c, v * c), at(1.5 * c, v * c)]]) { G.line(a[0], a[1], b[0], b[1], w * 1.7, w * 1.7, [.05, .03, .02], .5, 'line', 0); G.line(a[0], a[1], b[0], b[1], w, w, [.97, .95, .9], .95, 'line', 0); }
+    G.flush(true); G.solid();
+  }
+  const aimAt = (p, quiet) => { const w = RM.hit(p[0], p[1], [0, 1, 0], 0), s = swayAt(0); S.aim = [clamp(w[0] - s[0], -.65, .65), clamp(w[2] - BZ - s[1], -.65, .65)]; if (S.call) { const k = S.aim[0] > 0 ? 1 : 0; S.aim = [KILL[k][0] * S.cl.sc, KILL[k][1] * S.cl.sc]; } if (!quiet) snd.tone(.03, 1320, .05, { type: 'triangle' }); };
   cv.addEventListener('pointerdown', e => { if (!mine() || e.button) return; const was = U.touch; U.touch = e.pointerType !== 'mouse'; if (was !== U.touch) bar(); snd.wake(); const p = U.spot(e), t = now(); drag = { id: e.pointerId, p0: p, maxY: p[1], tMax: t, t0: t, fl: 0, path: [[t, p[0], p[1]]], far: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* a made-up pointer */ } U.hint(''); e.preventDefault(); });
   cv.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const p = U.spot(e), t = now(); drag.path.push([t, p[0], p[1]]); while (drag.path.length > 3 && t - drag.path[0][0] > 160) drag.path.shift(); drag.far = Math.max(drag.far, Math.hypot(p[0] - drag.p0[0], p[1] - drag.p0[1]));
     if (p[1] > drag.maxY) { drag.maxY = p[1]; drag.tMax = t; drag.fl = 0; } else if (!drag.fl && p[1] < drag.maxY - 10) drag.fl = t;
@@ -231,11 +282,9 @@ function create(o) {
   };
   cv.addEventListener('pointerup', letGo); cv.addEventListener('pointercancel', letGo);
   function key(e) {
-    if (!mine()) return false; const K = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', ArrowDown: 'd' }[e.key];
-    if (K) { kd = kd || { th: 0 }; kd[K] = true; addEventListener('keyup', function f(x) { if (x.key === e.key) { if (kd) kd[K] = false; removeEventListener('keyup', f, true); } }, true); return true; }
+    if (!mine()) return false;
     if (e.key === 'w' || e.key === 'PageUp' || e.key === 's' || e.key === 'PageDown') { step(S.d[S.turn] + (e.key === 'w' || e.key === 'PageUp' ? -1 : 1) * .0254 * (e.shiftKey ? 6 : 1)); return true; }
     if (e.key === 'c' && last(S.turn)) { cb.click(); return true; }
-    if (e.key === ' ' || e.key === 'Enter') { if (!e.repeat) { kd = kd || {}; kd.sp = true; kd.th = 0; snd.wake(); U.hint(''); const k0 = e.key; addEventListener('keyup', function f(x) { if (x.key !== k0) return; removeEventListener('keyup', f, true); const th = kd ? kd.th : 0; kd = null; if (!mine()) return; if (th < .3) { S.draw = 0; return; } throwIt({ f: clamp(.52 + gauss() * .05, 0, 1), hold: Math.max(0, th - .45), side: gauss() * .03, d: S.d[S.turn], aim: S.aim.slice(), call: S.call }); }, true); } return true; }
     return false;
   }
   return U.api({ T: { get S() { return S; }, result, throwIt, fire, step, worth, turnLen, get view() { return view; }, hall }, state, frame(dt, m) { if (!G.size()) return; if (!G.VP) look(dt); tick(dt, m); draw(m, dt); }, ready: () => tex(HL).base.ok && tex(HL).glow.ok,

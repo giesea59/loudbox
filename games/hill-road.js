@@ -109,7 +109,7 @@ function car(kind, V, ci, x, T) {
   return c;
 }
 /* one small step: the springs between body and wheels, the ground under the wheels, the engine and brakes, the body on the ground
-   and (in the cave) on the ceiling, and the driver's head. E: { g, grip, roll, wind, fx } */
+   and (in the cave) on the ceiling, and the driver's head. E: { g, grip, roll, wind, fx, lift: how fast the road itself rises at x } */
 function step(c, T, h, E) {
   const V = c.V, M = V.m * (E.heavy || 1), ca = Math.cos(c.a), sa = Math.sin(c.a), d = [sa, -ca], pr = [ca, sa], alive = !c.crash && !c.fin && !c.out, mw = V.mw, rw = V.rw, IW = .5 * mw * rw * rw, KP = 1600 * mw / .12, CP = 40 * mw / .12, ext = V.travel * .8;
   c.v[1] -= E.g * h; c.v[0] += (E.wind || 0) / M * h;
@@ -132,7 +132,8 @@ function step(c, T, h, E) {
     const pool = T.pools.length ? poolAt(T, W.q[0]) : null; if (pool && !pool.ice && W.q[1] < pool.y + rw * .3) { const k = 1 - 1.6 * h; W.u[0] *= k; c.v[0] *= 1 - .5 * h; if (E.fx && Math.random() < h * 40 * Math.min(1, Math.abs(W.u[0]) / 6)) E.fx('splash', W, pool.y); }
     const g = ground(T, W.q, rw); if (!g || g.pen <= 0) continue;
     const n = g.n, t = [n[1], -n[0]]; W.q[0] += n[0] * g.pen; W.q[1] += n[1] * g.pen; W.on = true; onG++;
-    const vn = W.u[0] * n[0] + W.u[1] * n[1]; let jn = 0; if (vn < 0) { jn = -vn * mw * 1.05; W.u[0] -= n[0] * vn * 1.05; W.u[1] -= n[1] * vn * 1.05; if (vn < -5 && E.fx) E.fx('land', W, -vn); }
+    const vn = W.u[0] * n[0] + W.u[1] * n[1] - (E.lift ? E.lift(W.q[0]) * n[1] : 0); let jn = 0;   /* a wave in the road pushes the wheel up as it passes */
+    if (vn < 0) { jn = -vn * mw * 1.05; W.u[0] -= n[0] * vn * 1.05; W.u[1] -= n[1] * vn * 1.05; if (vn < -5 && E.fx) E.fx('land', W, -vn); }
     const ice = pool && pool.ice, mu = V.grip * (V.ice ? Math.max(E.grip, .95) : E.grip) * (ice ? (V.ice ? .85 : .4) : 1);
     const slip = W.u[0] * t[0] + W.u[1] * t[1] - W.s * rw, k = 1 / mw + rw * rw / IW; let jt = -slip / k; const lim = mu * (jn + E.g * mw * h * .3); jt = clamp(jt, -lim, lim);
     W.u[0] += jt / mw * t[0]; W.u[1] += jt / mw * t[1]; W.s -= rw * jt / IW;

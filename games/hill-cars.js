@@ -120,6 +120,23 @@ function wheel(V, s, k) {
   s = qs(s); const id = 'w' + V.kind + V.rw + s.toFixed(2) + k; let o = cache.get(id); if (o) return o; const R = V.rw * 1.1, c = mk(2 * R * s * k, 2 * R * s * k), x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.scale(s * k * V.rw, s * k * V.rw); x.lineJoin = 'round'; WHEEL[V.kind](x);
   o = { c, R }; cache.set(id, o); if (cache.size > 160) cache.clear(); return o;
 }
-return { body, head, wheel, qs };
+/* a layer of the cake (0 the widest, at the bottom): sponge with a line of cream, icing that runs down over the edge, a cherry on the top one.
+   Its origin is the middle of its bottom edge; flat: how it lies on the road once it has fallen */
+const CAKE = [['#F7A8C4', '#FFD9E6'], ['#FFF3DC', '#FFFFFF'], ['#7A4630', '#A8694C'], ['#A9E3CF', '#DDF8EE'], ['#FFD466', '#FFF0B8']], CAKEW = i => 1.0 - i * .135, CAKEH = .27;
+function layer(i, s, k, flat) {
+  s = qs(s); const id = 'cake' + i + (flat ? 'f' : '') + s.toFixed(2) + k; let o = cache.get(id); if (o) return o; const w = CAKEW(i), h = CAKEH, W = w * (flat ? 1.7 : 1.16), H = h * (i === 4 ? 2.2 : 1.35), c = mk(W * s * k, H * s * k), x = c.getContext('2d'), [ic, il] = CAKE[i];
+  x.scale(s * k, s * k); x.translate(W / 2, H - .03); x.lineJoin = 'round'; x.lineCap = 'round';
+  if (flat) { x.fillStyle = shade(ic, -.25); x.beginPath(); x.ellipse(0, -.03, W * .47, .075, 0, 0, 7); x.fill(); x.fillStyle = '#D9A05C'; for (const [px, r] of [[-.22, .11], [.06, .15], [.27, .09]]) { x.beginPath(); x.ellipse(px * w * 1.4, -.05, r * 1.25, r * .85, 0, Math.PI, 0); x.fill(); } x.fillStyle = ic; for (const [px, r] of [[-.3, .08], [-.08, .12], [.16, .1], [.34, .06]]) { x.beginPath(); x.ellipse(px * w * 1.3, -.11, r * 1.3, r * .7, 0, 0, 7); x.fill(); } x.fillStyle = il; x.beginPath(); x.ellipse(-.1, -.15, .07, .03, 0, 0, 7); x.fill(); }
+  else {
+    const g = x.createLinearGradient(-w / 2, 0, w / 2, 0); g.addColorStop(0, '#F0C27E'); g.addColorStop(.35, '#E2AC64'); g.addColorStop(1, '#B4783C'); x.fillStyle = g; x.beginPath(); x.roundRect(-w / 2, -h, w, h, [.05, .05, .035, .035]); x.fill(); x.strokeStyle = LINE; x.lineWidth = .028; x.stroke();
+    x.fillStyle = 'rgba(255,248,232,.95)'; x.fillRect(-w / 2 + .015, -h * .4, w - .03, h * .13); x.fillStyle = 'rgba(120,70,30,.35)'; for (let j = 0; j < 9; j++) x.fillRect(-w / 2 + .05 + ((j * .37) % 1) * (w - .1), -h * (.12 + .16 * (j % 2)), .02, .012);
+    const n = Math.round(w / .115), st = w / n, top = -h - .035, dr = j => .05 + .075 * Math.abs(Math.sin(j * 2.3 + i)); x.beginPath(); x.moveTo(-w / 2 - .03, -h + .03); x.quadraticCurveTo(-w / 2 - .03, top, -w / 2 + .04, top); x.lineTo(w / 2 - .04, top); x.quadraticCurveTo(w / 2 + .03, top, w / 2 + .03, -h + .03);
+    for (let j = n - 1; j >= 0; j--) { const a = -w / 2 + j * st, y = -h + dr(j); x.lineTo(a + st * .95, y); x.quadraticCurveTo(a + st * .5, y + .075, a + st * .1, y); x.quadraticCurveTo(a, y - .05, a - st * .03, -h + .035); } x.closePath();
+    const q = x.createLinearGradient(0, top, 0, -h + .16); q.addColorStop(0, il); q.addColorStop(.4, ic); q.addColorStop(1, shade(ic, -.18)); x.fillStyle = q; x.fill(); x.strokeStyle = LINE; x.lineWidth = .02; x.stroke(); x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = .02; x.beginPath(); x.moveTo(-w / 2 + .06, top + .025); x.lineTo(-w * .1, top + .025); x.stroke();
+    if (i === 4) { const cy = top - .075; x.strokeStyle = '#4E6B2A'; x.lineWidth = .022; x.beginPath(); x.moveTo(0, cy - .05); x.quadraticCurveTo(.03, cy - .16, .1, cy - .18); x.stroke(); const r = x.createRadialGradient(-.03, cy - .03, .01, 0, cy, .09); r.addColorStop(0, '#FF8A8A'); r.addColorStop(.4, '#D8262E'); r.addColorStop(1, '#8C1018'); disc(x, 0, cy, .085, r, LINE, .018); disc(x, -.03, cy - .035, .018, 'rgba(255,255,255,.9)'); }
+  }
+  o = { c, w: W, h: H }; cache.set(id, o); return o;
+}
+return { body, head, wheel, qs, layer, CAKEW, CAKEH };
 })();
 if (typeof module !== 'undefined') module.exports = HillCars;
