@@ -382,7 +382,7 @@ function create(o) {
   function lv(id, k) {
     const f = flash[id] || 0;
     if (!on() || S.phase === 'free') { const ord = ELS.findIndex(e => e.id === id); return Math.max(f, ((time * 6 + ord * .37) % 4) < 1 ? .9 : 0); }
-    if (farTurn()) return id.startsWith('bmp') ? Math.max(f, k * .3) : f;
+    if (me().far) return id.startsWith('bmp') ? Math.max(f, k * .3) : f;
     const r = RU.lv ? RU.lv(id, k) : undefined; return Math.max(f, r == null ? (id.startsWith('bmp') ? k * .3 : 0) : r);
   }
   function scissor(b) {
