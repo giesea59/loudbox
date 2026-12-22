@@ -2732,9 +2732,9 @@ const GAMES = {
   darts: { file: 'darts', set: 'darts', play: 'Play darts', parlor: true, party: true, make: o => Darts.create(o), hay: 'darts 301 bullseye pub' },
   pingpong: { file: 'pingpong', set: 'pingpong', play: 'Play ping pong', parlor: true, make: o => Pingpong.create(o), hay: 'ping pong table tennis paddle club night owls' },
   golf: { file: 'golf', set: 'golf', play: 'Putt a round', parlor: true, make: o => Golf.create(o), hay: 'golf putting green mini golf putt nine holes lantern' },
-  kick: { file: 'kick', set: 'kick', play: 'Kick a field goal', parlor: true, make: o => Kick.create(o), hay: 'football field goal kick kicker uprights stadium sports' },
+  kick: { file: 'kick', set: 'kick', play: 'Kick a field goal', parlor: true, teams: true, make: o => Kick.create(o), hay: 'football field goal kick kicker uprights stadium sports' },
   grid: { file: 'arcade', set: 'arcade', play: 'Play the arcade', parlor: true, over: true, make: o => Arcade.create(o), hay: 'neon arcade rhythm lanes dash runner pixel' },
-  hoops: { file: 'hoops', set: 'hoops', play: 'Shoot hoops', parlor: true, party: true, make: o => Hoops.create(o), hay: 'basketball hoops hoop shot arcade fair' },
+  hoops: { file: 'hoops', set: 'hoops', play: 'Shoot hoops', parlor: true, teams: true, party: true, make: o => Hoops.create(o), hay: 'basketball hoops hoop shot arcade fair' },
   whack: { file: 'whack', set: 'whack', play: 'Whack gophers', parlor: true, make: o => Whack.create(o), hay: 'whack a mole gopher mallet arcade fair' },
   skee: { file: 'skee', set: 'skee', play: 'Roll some balls', parlor: true, party: true, make: o => Skee.create(o), hay: 'skee ball alley roll rings boardwalk arcade' },
   gallery: { file: 'gallery', set: 'gallery', play: 'Shoot tin ducks', parlor: true, make: o => Gallery.create(o), hay: 'shooting gallery tin ducks cork gun fair midway' },
@@ -18371,7 +18371,7 @@ function poolLoad() {
     pool.busy = false; if (!GAMES[look.pattern] || GAMES[look.pattern].file !== M.file) return; pool.f = M.file;
     pool.g = M.make({ root: $('gameLayer'), base: 'games/', scenes: 'scenes/', sharp: window.sceneScale ? () => 1.6 * sceneScale : 2, audio: () => { ensureAudio(); return actx; }, friends: HELPER && M.party ? { label: 'A friend, on their phone', run: poolInvite } : null, onMode: poolMode, send: m => { if (pool.seat) api('phone', { partyPool: { to: pool.seat, m: { ...m, g: M.file } } }).catch(() => {}); } });
     if (!pool.g) { pool.fail = M.file; toast('This computer’s graphics can’t draw the game.'); } else if (pool.then) { pool.then = false; poolPlay(); }
-  }); if (M.parlor) load('parlor', make); else make();
+  }); if (M.parlor) load('parlor', M.teams ? () => load('teams', make) : make); else make();
 }
 function poolFrame(dt, a) {   // called for every picture while the set is on
   const M = GAMES[look.pattern]; if (!pool.g || pool.f !== M.file) { if (pool.fail !== M.file) poolLoad(); return; }
