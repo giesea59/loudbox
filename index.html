@@ -16742,8 +16742,12 @@ async function identifyWindow() {
 async function keepAlive() {
   let fails = 0;
   for (;;) {
+    // After the computer slept, the connection can look open and be dead: the helper speaks every 15 s,
+    // so 50 s of nothing means connect again.
+    const cut = new AbortController(); let heard = Date.now();
+    const watch = setInterval(() => { if (Date.now() - heard > 50000) cut.abort(); }, 10000);
     try {
-      const r = await fetch('/api/alive?id=' + windowId, { headers: { 'x-music-player': '1' }, cache: 'no-store' });
+      const r = await fetch('/api/alive?id=' + windowId, { headers: { 'x-music-player': '1' }, cache: 'no-store', signal: cut.signal });
       if (!r.ok || !r.body) throw new Error('alive ' + r.status);
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
       fails = 0; setHelper(true); syncVolKeys(true); identifyWindow(); if (netTok) netReady(true);   // a restarted helper has a new web token
@@ -16752,7 +16756,7 @@ async function keepAlive() {
         // the helper says it's still here every 15 s, and sends volume-button skips
         const { value, done } = await reader.read();
         if (done) break;
-        buf += value;
+        heard = Date.now(); buf += value;
         const lines = buf.split('\n'); buf = lines.pop();
         for (const l of lines) {
           if (l.startsWith('key ')) volKey(l.slice(4).trim());
@@ -16763,6 +16767,7 @@ async function keepAlive() {
         }
       }
     } catch (e) {}
+    clearInterval(watch);
     if (++fails >= 2) setHelper(false);
     await new Promise(res => setTimeout(res, fails >= 2 ? 5000 : 800));
   }

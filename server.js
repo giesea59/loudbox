@@ -1714,10 +1714,15 @@ Deno.serve({
 try { if (JSON.parse(Deno.readTextFileSync(`${PLAYER_DIR}${SEP}phone.json`)).on) phoneControl().catch((e) => log(`phone: ${e?.stack || e}`)); } catch { /* never used */ }
 if (args.has("--open")) openWindow().catch((e) => log(`couldn't open the window: ${e?.message || e}`));
 if (!args.has("--stay")) {
-  // Close only when no player window has been connected for a while. Sleep, hibernate and
-  // background-window timer throttling don't close the connection, so they can't close the helper.
+  // Close only when no player window has been connected for a while. A throttled window in the
+  // background stays connected, so it can't close the helper.
+  let ticked = Date.now();
   setInterval(() => {
-    if (aliveConns > 0 || (job && job.state === "running") || phone?.inUse()) { lastPing = Date.now(); return; }
-    if (Date.now() - lastPing > IDLE_EXIT_MS) { log("no player window for a while, closing"); Deno.exit(0); }
+    // When the computer sleeps, the windows lose their connection and this comes much too late.
+    // That time doesn't count: after waking up they get a full minute to connect again.
+    const now = Date.now(), slept = now - ticked > 30_000;
+    ticked = now;
+    if (slept || aliveConns > 0 || (job && job.state === "running") || phone?.inUse()) { lastPing = now; return; }
+    if (now - lastPing > IDLE_EXIT_MS) { log("no player window for a while, closing"); Deno.exit(0); }
   }, 10_000);
 }
