@@ -15,6 +15,8 @@ A fresh session can carry on from this file alone. Nothing private belongs in he
   - `tools/smoke.js <port> <outdir>` the health check (17 checks, 20 s). `tools/drive.js` a real browser with real clicks, and `guard()`, which writes down every stop, stall or jump of the music.
   - `tools/rehearse.js` a release tried out without GitHub: `zip` makes it and searches every file (songs, keys, names, paths), `clean` installs it into an empty sandbox, `update` lets a filled 2.1.0 update itself and compares likes, settings and every song to the byte.
   - `tools/test-updates.js` the updater against a pretend GitHub, `tools/contrast.js` how readable every word is over every scene, `tools/desk.ps1` an invisible desktop: test copies run there, so no window ever opens on the owner's screen.
+  - `tools/shift.js` the long tests in one go, for pauses: `tools/ladder.js` climbs the arena's history merge by merge with a health check at every step (that is how `warlord/main` gets one branch at a time), then all games, all sets, readability and 40 minutes of restless use.
+  - `tools/allgames.js` opens, plays and closes every game; `tools/soak.js` hours of restless use, measured (it survives a sleeping computer); `tools/wait.js` and `tools/reports.js` say who has reported.
   - `GOBLIN.md` the rules every builder and tester gets. `MISSION.md` the owner's orders, word for word.
   - `lab` the games' workshop: `next/` (games being raised, WORLD.md, BAR.md), `games3d/` (Blender scripts), `art/`, `parts8/<game>/LOG.md` (where each game stands).
 - **Every wave:** pick, build (at most four builders, own worktrees), break (two testers who didn't build it), fix (two rounds, then shelve), merge one branch at a time with a health check after each, polish what a critic finds cheap, write this file, commit, push, beta, report, next wave.
@@ -23,8 +25,8 @@ A fresh session can carry on from this file alone. Nothing private belongs in he
 
 | Wave | What | State |
 |---|---|---|
-| 1 | Eight new games, "Sounds like this" and the sky map, "Find the line", covers and drawn sleeves, the sleep bug, big libraries, test versions in the updater, readable words over every scene | building: find the line and the last two stand in the arena, the rest is close |
-| 2 | Radio Loudwater, Blend, Fan edit | Radio is being built |
+| 1 | Eight new games, "Sounds like this" and the sky map, "Find the line", covers and drawn sleeves, the sleep bug, big libraries, test versions in the updater, readable words over every scene | all merged in the arena (health check 17 of 17, all 42 games open), tested: no crash, no lost music; nine findings (one bad: looking up a line forgets the place in that episode) are being mended, and so are the three things a critic called cheapest (words on pictures, the games' menus, the big stage) |
+| 2 | Radio Loudwater, Blend, Fan edit | Radio is half built and waits for the first beta |
 
 ## Backlog
 
@@ -67,21 +69,26 @@ Points from 1 to 10. Risk: 10 is dangerous. Checked against the code of 2.1.0 on
 
 | # | Bug | Since | State |
 |---|---|---|---|
-| B1 | The helper closes itself when the computer wakes from sleep: the player goes dead until it's opened again | 1.0 | fix written and tested, wave 1 |
+| B1 | The helper closes itself when the computer wakes from sleep: the player goes dead until it's opened again | 1.0 | mended, wave 1; the page itself was seen to survive a real sleep of 23 minutes |
 | B2 | Pictures inside song files are never read: a library of your own files shows only grey discs | 1.0 | wave 1 |
 | B3 | A plain grey scroll bar in the "now playing" panel on lower windows | ? | wave 1; the Sound and the watch-list windows still have one |
-| B4 | Big libraries: with 5,000 songs the list runs at 14 pictures a second and every song change stalls for a second | 1.0 | wave 1 |
+| B4 | Big libraries: with 5,000 songs the list runs at 14 pictures a second and every song change stalls for a second | 1.0 | mended, wave 1: 134 to 146 pictures a second with 1,000 to 15,000 songs (before: 73, 12 and 4) |
 | B5 | Small words over bright or busy scenes can't be read (225 kinds of words in 63 sets under a contrast of 3, many invisible) | 2.0 | mended in the arena: about 25 kinds left, none invisible |
 | B6 | With only the helper frozen a playing song stalls when its buffer runs out (83 s) and the notice comes after 110 s | 1.0 | open, small |
 
 ## Decisions
 
+- 23 Dec: at most four builders and two testers at once. The week's usage limit is the wall, not the computer; more agents also spoil each other's speed measurements and pile up merges.
+- 23 Dec: a wave's testers get a frozen copy of the arena, so merging can go on beside them. Finishing the open wave goes before starting the next one's builders when the usage window runs low.
 - 23 Dec: `warlord/main` starts at `v2.1.0`, not at `main`.
 - 23 Dec: the strongest model builds and breaks, cheaper ones search.
 - 23 Dec: tests use made-up songs and shows with made-up names, so pictures can be shown to anybody.
 
 ## Test results
 
+- 23 Dec, everything of wave 1 merged: 17 of 17 checks, song list 237 pictures a second, memory 3.9 MB; all 42 games open, start and close at 92 to 240 pictures a second without an error and without a pause in the music (chess and checkers take 9 seconds to open with three other browsers busy).
+- 23 Dec, a real sleep of 23 minutes in the middle of a test: the page was alive afterwards, the browser had paused the music, one press on Play and it went on, the next song too.
+- 23 Dec, 18 minutes of restless use until that sleep: no error, no pause, no stall; memory 5 to 33 MB in one step (watch lists and the Acid Trip set get loaded once), flat afterwards.
 - 23 Dec, all 63 sets of 2.1.0 with music on: 172 to 177 pictures a second each, no errors, no missing files, the music never stopped.
 - 23 Dec, updating 2.1.0 to the arena's version in a sandbox: 6 seconds, likes, volume, equalizer, own titles, the set, half-watched videos and 40 media files unchanged, in the old window and in a new one.
 - 23 Dec, 2.1.0 untouched, test copy, Edge 159: 17 of 17 checks pass; song list 176 pictures a second, slowest one 24 ms; memory after a reload 2.8 MB; nothing asked from the internet.
