@@ -35,12 +35,13 @@ vec4 OUT(vec3 c, float g){ if (bad(c.x) || bad(c.y) || bad(c.z)) c = vec3(.1); r
 #define IN(c) (c)
 #endif
 `;
+/* three to five layers, written out: the Windows compiler unrolls a loop anyway, and takes its time over it */
 const NOISE = `
 float h1(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
 vec2 h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz)*q.zy); }
 float n2(vec2 p){ vec2 i = floor(p), f = fract(p), u = f*f*f*(f*(f*6. - 15.) + 10.); return mix(mix(h1(i), h1(i + vec2(1, 0)), u.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), u.x), u.y); }
-float fb(vec2 p, int o){ float s = 0., a = .5, t = 0.; for (int i = 0; i < o; i++){ s += a*n2(p); t += a; a *= .5; p = mat2(1.6, 1.2, -1.2, 1.6)*p + 17.3; } return s/t; }
-float fs(vec2 p, int o){ float s = 0., a = .5, t = 0.; for (int i = 0; i < o; i++){ s += a*n2(p); t += a; a *= .55; p = p*2.03 + 9.7; } return s/t; }
+float fb(vec2 p, int o){ const mat2 M = mat2(1.6, 1.2, -1.2, 1.6); float s = .5*n2(p), t = .875; p = M*p + 17.3; s += .25*n2(p); p = M*p + 17.3; s += .125*n2(p); if (o > 3){ p = M*p + 17.3; s += .0625*n2(p); t = .9375; } if (o > 4){ p = M*p + 17.3; s += .03125*n2(p); t = .96875; } return s/t; }
+float fs(vec2 p, int o){ float s = .5*n2(p), t = .92625; p = p*2.03 + 9.7; s += .275*n2(p); p = p*2.03 + 9.7; s += .15125*n2(p); if (o > 3){ p = p*2.03 + 9.7; s += .0831875*n2(p); t = 1.0094375; } return s/t; }
 `;
 /* the light, the same for everything live */
 const LIGHT = `
@@ -56,8 +57,9 @@ vec3 dec(vec3 c){ return (exp2(c*log2(145.)) - 1.)/24.; }
 vec3 enc(vec3 x){ return log2(1. + clamp(x, 0., 6.)*24.)/log2(145.); }
 `;
 /* The face of the board, drawn once into a picture of its own: veneer cut square by square, hairlines, a band of marquetry, letters.
-   a: how rough. One picture per set and size of board. */
-const FACE_FS = HEAD + `in vec2 U; out vec4 o; uniform float N, HB; uniform vec4 odd; uniform int style; uniform sampler2D let_; ` + NOISE + `
+   a: how rough. One picture per set and size of board. A program for each style (0 veneer, 1 stone, 2 paint), and the material is asked for in one place
+   only: all three styles in one program, each called from two branches, took the Windows compiler 4.5 seconds; this takes .3. */
+const FACE_FS = style => HEAD + `in vec2 U; out vec4 o; uniform float N, HB; uniform vec4 odd; const int style = ${style}; uniform sampler2D let_; ` + NOISE + `
 // a sheet of veneer: p.x along the grain, p.y across, in squares. w: 0 maple, 1 walnut
 vec4 veneer(vec2 p, float s, float w){
   p.y += s*37.1; p.x += s*11.7; float slow = fs(p*vec2(.22, .9) + s*3., 3), wob = (fs(p*vec2(.55, 1.6) + s, 3) - .5)*.55 + (n2(p*vec2(1.7, 4.)) - .5)*.07;
@@ -78,17 +80,19 @@ vec4 stone(vec2 p, float s, float w){   // marble: soft clouds and a few veins t
   vec3 c = mix(vec3(.013, .034, .026), vec3(.026, .062, .046), smoothstep(.3, .75, cl)); c = mix(c, vec3(.060, .115, .090), halo*.30); c = mix(c, vec3(.36, .43, .37), ve*.40); c = mix(c, vec3(.36, .25, .10), exp(-v2*120.)*.25*halo); return vec4(c, .085);
 }
 vec4 paint(vec2 p, vec3 c, float s){ float br = fs(vec2(p.x*2.2, p.y*34.) + s*9., 4), bl = fb(p*2. + s*5., 3); c *= .88 + .20*br + .10*(bl - .5); float wr = smoothstep(.74, .80, fb(p*vec2(3., 9.) + s, 4)); return vec4(mix(c, c*.75 + vec3(.06, .04, .02), wr*.35), .30 + .1*br); }
-vec4 sheet(vec2 p, float s, float w){ return style == 1 ? stone(p, s, w) : veneer(p, s, w); }
 float line(float d, float w){ float f = fwidth(d); return smoothstep(w + f, w - f*.2, abs(d)); }
 void main(){
-  vec2 p = (U*2. - 1.)*HB, a = abs(p); float q = 8./N, m = max(a.x, a.y), f = fwidth(p.x); vec4 c; bool side = a.x > a.y;
-  if (m < 4.){
-    vec2 g = p/q + N*.5, i = floor(g), t = fract(g); float dk = mod(i.x + i.y + 1., 2.), s = h1(i*1.37 + 5.)*9.; vec2 r = h1(i + 71.) > .5 ? -t : t; r *= q; c = style == 2 ? vec4(0.) : sheet(dk > .5 ? r.xy : r.yx, s + i.x*.31 + i.y*.73, dk); if (style != 1) c.rgb *= .90 + .20*h1(i + 13.);
-    if (style == 2){ c = paint(dk > .5 ? r.xy : r.yx, dk > .5 ? vec3(.062, .092, .045) : vec3(.74, .60, .40), s);
-      vec2 e = abs(t - .5); float d = max(e.x, e.y); float z = length(t - .5), an = atan(t.y - .5, t.x - .5), pet = z - .11 - .05*cos(an*8.); if (dk > .5){ c.rgb = mix(c.rgb, vec3(.150, .200, .085), line(d - .40, .014)); c.rgb = mix(c.rgb, vec3(.175, .225, .095), smoothstep(f, -f, (pet - .02)*q)*.65); c.rgb = mix(c.rgb, vec3(.062, .092, .045), smoothstep(f, -f, (z - .045)*q)); } else { c.rgb = mix(c.rgb, vec3(.60, .45, .27), line(d - .40, .012)*.8); } }
+  vec2 p = (U*2. - 1.)*HB, a = abs(p); float q = 8./N, m = max(a.x, a.y), f = fwidth(p.x); vec4 c; bool side = a.x > a.y, in_ = m < 4.;
+  vec2 g = p/q + N*.5, i = floor(g), t = fract(g); float dk = mod(i.x + i.y + 1., 2.), s0 = h1(i*1.37 + 5.)*9.; vec2 r0 = h1(i + 71.) > .5 ? -t : t; r0 *= q;
+  vec2 r = side ? vec2(p.y, p.x) : p; float s = (side ? 2. : 0.) + (r.y > 0. ? 1. : 0.), u = m - 4., st = 40. + s*3.;
+  vec2 sp = in_ ? (dk > .5 ? r0.xy : r0.yx) : r; float ss = in_ ? s0 + i.x*.31 + i.y*.73 : st, sw = in_ ? dk : 1.;
+  ${style === 2 ? 'c = paint(sp, in_ ? (dk > .5 ? vec3(.062, .092, .045) : vec3(.74, .60, .40)) : vec3(.34, .045, .035), in_ ? s0 : st);' : style === 1 ? 'c = stone(sp, ss, sw);' : 'c = veneer(sp, ss, sw);'}
+  if (in_){
+    if (style == 0) c.rgb *= .90 + .20*h1(i + 13.);
+    if (style == 2){ vec2 e = abs(t - .5); float d = max(e.x, e.y); float z = length(t - .5), an = atan(t.y - .5, t.x - .5), pet = z - .11 - .05*cos(an*8.); if (dk > .5){ c.rgb = mix(c.rgb, vec3(.150, .200, .085), line(d - .40, .014)); c.rgb = mix(c.rgb, vec3(.175, .225, .095), smoothstep(f, -f, (pet - .02)*q)*.65); c.rgb = mix(c.rgb, vec3(.062, .092, .045), smoothstep(f, -f, (z - .045)*q)); } else { c.rgb = mix(c.rgb, vec3(.60, .45, .27), line(d - .40, .012)*.8); } }
     vec2 e = min(t, 1. - t)*q; float gap = min(e.x, e.y); c.rgb *= mix(style == 1 ? .30 : .42, 1., smoothstep(.0, .010 + f, gap)); c.a = mix(.5, c.a, smoothstep(0., .012 + f, gap));
   } else {
-    vec2 r = side ? vec2(p.y, p.x) : p; float s = (side ? 2. : 0.) + (r.y > 0. ? 1. : 0.), u = m - 4.; float st = 40. + s*3.; c = style == 2 ? paint(r, vec3(.34, .045, .035), st) : style == 1 ? stone(r, st, 1.) : veneer(r*vec2(1., 1.), st, 1.); if (style == 0) c.rgb *= .82;
+    if (style == 0) c.rgb *= .82;
     vec3 lt = style == 1 ? vec3(.91, .62, .28) : style == 2 ? vec3(.74, .47, .13) : vec3(.66, .46, .25), dkc = style == 2 ? vec3(.02, .05, .06) : vec3(.020, .012, .009);
     if (style == 1){ float g = max(smoothstep(.050 + f, .050 - f, u), line(u - .47, .020)); c = mix(c, vec4(lt, .02), g); }   // brass let into the stone: a alpha under .05 says metal
     else { c.rgb = mix(c.rgb, dkc, smoothstep(.075 + f, .075 - f, u)); c.rgb = mix(c.rgb, lt, line(u - .040, .015));
@@ -181,12 +185,12 @@ void main(){
   gl_FragDepth = hole > .5 ? .99999 : gl_FragCoord.z;
 #endif
 }`;
-const PLATE_FS = HEAD + `out vec4 o; uniform sampler2D t0, t1, lms, lmm; uniform vec4 cam, pic; uniform vec3 eye, F, Rt, Up, KP, KE, up0; uniform vec2 bt, scr; uniform float lift, tz, th; ` + FILM + `
+const PLATE_FS = HEAD + `out vec4 o; uniform sampler2D t0, t1, lms, lmm; uniform vec4 cam, pic; uniform vec3 eye, F, Rt, Up, KP, KE, up0; uniform vec2 bt, scr; uniform float lift, tz, th, bd; ` + FILM + `
 float cover(vec2 p, vec2 c, float h, float s){ vec2 d = abs(p - c) - h; float e = length(max(d, 0.)) + min(max(d.x, d.y), 0.); return smoothstep(s, -s, e); }
 void main(){
   vec2 X = vec2(gl_FragCoord.x, scr.y - gl_FragCoord.y), a = vec2((X.x - cam.x)/cam.z, (cam.y - X.y)/cam.z), u = vec2(a.x/pic.x*.5 + .5, .5 - (a.y - pic.z)/pic.y*.5); vec3 c = dec(texture(t0, u).rgb), g = dec(texture(t1, u).rgb);
   vec3 d = F + Rt*a.x + Up*a.y; if (d.z < 0.){ float t = (tz - eye.z)/d.z; vec3 P = eye + d*t; if (P.y < th && abs(P.x) < 9.){ vec2 L2 = (KP - P).xy/(KP.z - P.z), p0 = P.xy + L2*(-tz), q = vec2(dot(P.xy, bt), dot(P.xy, vec2(-bt.y, bt.x))), l = vec2(dot(L2, bt), dot(L2, vec2(-bt.y, bt.x)))*(-tz + lift); vec2 uv = p0/18. + .5; vec4 sa = 1. - textureLod(lms, uv, 0.), sb = 1. - textureLod(lmm, uv, 0.); vec2 vv = sa.rg*sa.ba*sb.rg*sb.ba;
-    float k = 1. - cover(q, -l*.5, 4.60 + max(abs(l.x), abs(l.y))*.42, .07 + lift*.3); vv.x = min(vv.x, k); vec2 e = max(abs(q) - 4.6, 0.); float ds = length(e); vv.y *= 1. - .78*exp(-ds/.22)*exp(-lift*3.) - .16*exp(-ds/1.1);
+    float k = 1. - cover(q, -l*.5, 4.60 + max(abs(l.x), abs(l.y))*.42, .07 + lift*.3); vv.x = min(vv.x, mix(1., k, bd)); vec2 e = max(abs(q) - 4.6, 0.); float ds = length(e); vv.y *= 1. - bd*(.78*exp(-ds/.22)*exp(-lift*3.) + .16*exp(-ds/1.1));
     vec3 w = (KE*vv.x + up0*vv.y)/(KE + up0); c *= w; g *= vv.y; } }
   o = OUT(c, dot(g, vec3(.45, .45, .1))); }`;
 const POST_FS = HEAD + `in vec2 U; out vec4 o; uniform sampler2D t0, t1; uniform vec3 gc; uniform vec4 k; uniform vec2 scr; ` + FILM + NOISE + `
@@ -204,18 +208,23 @@ const COPY_FS = HEAD + `in vec2 U; out vec4 o; uniform sampler2D t0; void main()
 /* ---------- the kit ---------- */
 function create(U, o) {
   const G = U.G, gl = G.gl, flt = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'), an = gl.getExtension('EXT_texture_filter_anisotropic'), F16 = flt ? gl.RGBA16F : gl.RGBA8, small = U.touch || Math.min(screen.width, screen.height) < 600;
-  const progs = {}, sh = (t, s, n) => { const x = gl.createShader(t); gl.shaderSource(x, flt ? s : s.replace('\n', '\n#define LDR\n')); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) console.warn('Board: ' + n + ' ' + gl.getShaderInfoLog(x)); return x; };
-  const prog = (n, vs, fs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs, n)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs, n)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) console.warn('Board: ' + n + ' ' + gl.getProgramInfoLog(p)); return progs[n] = { p, u: new Proxy({}, { get: (a, k) => k in a ? a[k] : a[k] = gl.getUniformLocation(p, k) }) }; };
-  prog('piece', PIECE_VS, PIECE_FS); prog('cast', CAST_VS, FLAT_FS); prog('depth', DEPTH_VS, FLAT_FS); prog('decal', DECAL_VS, DECAL_FS); prog('board', BOARD_VS, o.trap ? BOARD_FS.replace('precision highp float;', '#define TRAP\nprecision highp float;') : BOARD_FS); prog('plate', FULL_VS, PLATE_FS); prog('post', FULL_VS, POST_FS); prog('copy', FULL_VS, COPY_FS); prog('mist', MIST_VS, MIST_FS); prog('face', FULL_VS, FACE_FS);
+  /* Programs are built beside the page, never waited for: a cold graphics card took seconds over them and the whole player stood still. built() asks
+     without waiting, once a picture; until the big ones are there the table of the room is shown, which needs three small ones. */
+  const par = gl.getExtension('KHR_parallel_shader_compile'), progs = {}, sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, flt ? s : s.replace('\n', '\n#define LDR\n')); gl.compileShader(x); return x; };
+  const prog = (n, vs, fs) => { const p = gl.createProgram(), a = sh(gl.VERTEX_SHADER, vs), b = sh(gl.FRAGMENT_SHADER, fs); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p); return progs[n] = { p, a, b, ok: false, u: new Proxy({}, { get: (a, k) => k in a ? a[k] : a[k] = gl.getUniformLocation(p, k) }) }; };
+  const built = ns => ns.every(n => { const P = progs[n]; if (!P) return false; if (P.ok) return true; if (gl.isContextLost()) return false; if (par && !gl.getProgramParameter(P.p, par.COMPLETION_STATUS_KHR)) return false; P.ok = true; if (!gl.getProgramParameter(P.p, gl.LINK_STATUS)) console.warn('Board: ' + n + ' ' + gl.getProgramInfoLog(P.p) + ' ' + gl.getShaderInfoLog(P.a) + ' ' + gl.getShaderInfoLog(P.b)); gl.deleteShader(P.a); gl.deleteShader(P.b); return true; });
+  const wait = ns => new Promise(done => { const ask = () => K.dead || built(ns) ? done() : setTimeout(ask, 16); ask(); }), LIGHT_P = ['plate', 'post', 'copy'], HEAVY_P = ['piece', 'cast', 'depth', 'decal', 'board', 'mist', 'let'];
+  /* not before the canvas has its size: giving it one waits for the graphics card, which would be busy with these */
+  const sized = async () => { for (let i = 0; i < 90 && G.W <= 1 && !K.dead; i++) await new Promise(r => setTimeout(r, 16)); }, makeProgs = () => { if (progs.plate) return; letP(); prog('plate', FULL_VS, PLATE_FS); prog('post', FULL_VS, POST_FS); prog('copy', FULL_VS, COPY_FS); prog('piece', PIECE_VS, PIECE_FS); prog('cast', CAST_VS, FLAT_FS); prog('depth', DEPTH_VS, FLAT_FS); prog('decal', DECAL_VS, DECAL_FS); prog('board', BOARD_VS, o.trap ? BOARD_FS.replace('precision highp float;', '#define TRAP\nprecision highp float;') : BOARD_FS); prog('mist', MIST_VS, MIST_FS); };
   const use = n => { gl.useProgram(progs[n].p); return progs[n].u; }, bare = gl.createVertexArray(), TU = { t0: 0, t1: 1, face: 2, lms: 3, lmm: 4, env: 5, nz: 6, nb: 7, sm: 8, refl: 9, mk: 10, mk2: 11, mst: 12 };
   const bind = (u, k, t, kind) => { gl.activeTexture(gl.TEXTURE0 + TU[k]); gl.bindTexture(kind || gl.TEXTURE_2D, t); gl.uniform1i(u[k], TU[k]); };
   const tex = (w, h, ifmt, fmt, type, data, min = gl.LINEAR, mag = gl.LINEAR, wrap = gl.CLAMP_TO_EDGE) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, data || null); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, min); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, mag); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap); return t; };
   const hdrTex = (w, h, min) => flt ? tex(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, null, min) : tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null, min);
   const fbo = (t, ds, w, h, fmt) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); if (t) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); if (ds) { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorage(gl.RENDERBUFFER, fmt || gl.DEPTH24_STENCIL8, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, fmt === gl.DEPTH_COMPONENT24 ? gl.DEPTH_ATTACHMENT : gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, r); f.rb = r; } return f; };
   // solid noise for the wood and the stone: four grains of it, coarse to fine
-  const nz = gl.createTexture(); { const n = 64, d = new Uint8Array(n * n * n * 4), lat = p => { const a = new Float32Array(p * p * p); for (let i = 0; i < a.length; i++) a[i] = R(); return (x, y, z) => { x = x * p / n; y = y * p / n; z = z * p / n; const i = x | 0, j = y | 0, k = z | 0, s = t => t * t * (3 - 2 * t), u = s(x - i), v = s(y - j), w = s(z - k), at = (a_, b, c) => a[((c % p) * p + b % p) * p + a_ % p]; return mix(mix(mix(at(i, j, k), at(i + 1, j, k), u), mix(at(i, j + 1, k), at(i + 1, j + 1, k), u), v), mix(mix(at(i, j, k + 1), at(i + 1, j, k + 1), u), mix(at(i, j + 1, k + 1), at(i + 1, j + 1, k + 1), u), v), w); }; }, a4 = lat(4), a8 = lat(8), a16 = lat(16), a32 = lat(32), b8 = lat(8), c = v => clamp((v - .5) * 1.5 + .5, 0, 1) * 255;
+  const nz = gl.createTexture(), rest = () => new Promise(r => setTimeout(r)); let grained = false; function grain() { if (grained) return; grained = true; const n = 64, d = new Uint8Array(n * n * n * 4), lat = p => { const a = new Float32Array(p * p * p); for (let i = 0; i < a.length; i++) a[i] = R(); return (x, y, z) => { x = x * p / n; y = y * p / n; z = z * p / n; const i = x | 0, j = y | 0, k = z | 0, s = t => t * t * (3 - 2 * t), u = s(x - i), v = s(y - j), w = s(z - k), at = (a_, b, c) => a[((c % p) * p + b % p) * p + a_ % p]; return mix(mix(mix(at(i, j, k), at(i + 1, j, k), u), mix(at(i, j + 1, k), at(i + 1, j + 1, k), u), v), mix(mix(at(i, j, k + 1), at(i + 1, j, k + 1), u), mix(at(i, j + 1, k + 1), at(i + 1, j + 1, k + 1), u), v), w); }; }, a4 = lat(4), a8 = lat(8), a16 = lat(16), a32 = lat(32), b8 = lat(8), c = v => clamp((v - .5) * 1.5 + .5, 0, 1) * 255;
     for (let z = 0, q = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { d[q++] = c(a8(x, y, z) * .7 + a16(x, y, z) * .3); d[q++] = c(a32(x, y, z) * .6 + a16(y, x, z) * .4); d[q++] = R() * 255; d[q++] = c(a4(x, y, z) * .5 + b8(x, y, z) * .32 + a16(z, x, y) * .18); }
-    gl.bindTexture(gl.TEXTURE_3D, nz); gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, n, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_3D); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, k, gl.REPEAT); }
+    gl.bindTexture(gl.TEXTURE_3D, nz); gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, n, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_3D); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, k, gl.REPEAT); }   /* made when the first set is chosen, in a moment of its own: it takes a twentieth of a second */
   const black = tex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)), zero = black;
   const K = { rs: 1, eco: 0, N: 8, q: 1, set: null, pieces: [], view: 'seat', turn: 0, lift: 0, ready: false, busy: true, n: 0, letters: true, traps: [], tpA: new Float32Array(16), puffs: [], fog: 0, tm: 0, glow: 0, lampUp: 0, expo: 1.06, fade: 1 };
   // ---- the pieces: outlines turned on the lathe, tops from the file
@@ -243,18 +252,20 @@ function create(U, o) {
   const upOf = sh => sh[0].map((v, c) => Math.max(0, sh[0][c] * .282095 + sh[2][c] * .488603 + sh[6][c] * .315392 * 2)), dnOf = sh => sh[0].map((v, c) => Math.max(.002, sh[0][c] * .282095 - sh[2][c] * .488603 + sh[6][c] * .315392 * 2));
   /** choose a set: its pieces, its board, its room */
   K.use = async id => {
-    const S = SETS[id] || SETS.study; if (K.set === S) return; K.busy = true; const my = K.want = {}; const [pf, rf] = await Promise.all([file('board-pieces.bin'), file(`board-${S.room}.bin`)]); if (K.want !== my) return;
+    const S = SETS[id] || SETS.study; if (K.set === S) return; K.busy = true; const my = K.want = {}, fn = 'face' + (S.style || 0); if (!K.set && !K.soon) { K.soon = S; views(); } await sized(); if (K.want !== my || K.dead) return; makeProgs(); if (!progs[fn]) prog(fn, FULL_VS, FACE_FS(S.style || 0)); const pp = file('board-pieces.bin'), rf = await file(`board-${S.room}.bin`); if (K.want !== my || K.dead) return; if (!grained) { await rest(); grain(); await rest(); if (K.want !== my || K.dead) return; }
     if (!ROOMS[S.room]) { const j = rf.j, k = j.key, l = Math.hypot(...k.p), c = k.L.map(v => v * k.r * k.r / (l * l) * k.p[2] / l); ROOMS[S.room] = { env: envTex(rf), sh: j.sh.flat(), kp: k.p, kr: k.r, kl: k.L, ke: c, up: upOf(j.sh), dn: dnOf(j.sh) }; }
+    if (!K.set && K.soon !== S) { K.soon = S; views(); }   /* the first time: the table of this room, until the board stands on it */
+    const pf = await pp; await wait(HEAVY_P.concat(fn)); if (K.want !== my || K.dead) return;
     if (!KINDS[S.pieces]) { const src = pf.j[S.pieces], D = {}; let row = 0; for (const k in src) { if (o.kinds && !o.kinds.includes(k)) continue; D[k] = { hi: solid(src[k], small ? 32 : 48, 'top', pf.b, pf.at), lo: solid(src[k], 16, 'top2', pf.b, pf.at), R: src[k].R, h: src[k].h, row: row++ }; } for (let i = 0; i < 3; i++) D['x' + i] = chunk(i); KINDS[S.pieces] = D; hides(D); }
-    K.set = S; K.id = id; K.room = ROOMS[S.room]; K.kinds = KINDS[S.pieces]; K.busy = false; K.faceFor = ''; K.dirty = true; K.n = 0; views(); K.ready = true; return true;
+    if (!K.set && K.shown) { K.snap = true; fadeT = 0; K.fadeS = .7; K.hold = 1; } K.set = S; K.id = id; K.room = ROOMS[S.room]; K.kinds = KINDS[S.pieces]; K.busy = false; K.faceFor = ''; K.dirty = true; K.n = 0; views(); K.ready = true; return true;
   };
-  const views = () => { if (!K.set) return; const v = vname(), r = `board-${K.set.room}-${v}`; K.pic = pic(r + '.webp'); K.gl = pic(r + '-glow.webp'); }, vname = () => K.view === 'above' ? 'above' : G.H > G.W * 1.02 ? 'up' : 'wide';
+  const views = () => { const S = K.set || K.soon; if (!S) return; const v = vname(), r = `board-${S.room}-${v}`; K.pic = pic(r + '.webp'); K.gl = pic(r + '-glow.webp'); }, vname = () => K.view === 'above' ? 'above' : G.H > G.W * 1.02 ? 'up' : 'wide';
   // ---- the face of the board, drawn once
   let face = null, faceN = 0; const letT = (() => { const c = document.createElement('canvas'); c.width = 2048; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 2048, 128); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '600 92px Georgia, "Noto Serif", serif'; 'abcdefgh12345678'.split('').forEach((s, i) => x.fillText(s, i * 128 + 64, 68)); const t = tex(1, 1, gl.R8, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(1)); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return t; })();
-  prog('let', HEAD + `uniform vec4 r; uniform vec2 uv; uniform float f; out vec2 U; void main(){ vec2 k = vec2(gl_VertexID & 1, gl_VertexID >> 1); U = vec2(uv.x + k.x*uv.y, 1. - k.y); vec2 p = (k*2. - 1.)*r.zw*f + r.xy; gl_Position = vec4(p/${HB}, 0., 1.); }`, LET_FS);
+  const letP = () => prog('let', HEAD + `uniform vec4 r; uniform vec2 uv; uniform float f; out vec2 U; void main(){ vec2 k = vec2(gl_VertexID & 1, gl_VertexID >> 1); U = vec2(uv.x + k.x*uv.y, 1. - k.y); vec2 p = (k*2. - 1.)*r.zw*f + r.xy; gl_Position = vec4(p/${HB}, 0., 1.); }`, LET_FS);
   function drawFace() {
     const want = K.id + K.N + K.letters; if (K.faceFor === want) return; K.faceFor = want; const n = small ? 2048 : Math.min(3072, gl.getParameter(gl.MAX_TEXTURE_SIZE)), S = K.set, style = S.style || 0; if (!face || faceN !== n) { faceN = n; face = tex(n, n, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, null, gl.LINEAR_MIPMAP_LINEAR); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, small ? 4 : 8); }
-    const f = fbo(face); gl.viewport(0, 0, n, n); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); let u = use('face'); gl.uniform1f(u.N, K.N); gl.uniform1f(u.HB, HB); gl.uniform1i(u.style, style); gl.bindVertexArray(bare); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const f = fbo(face); gl.viewport(0, 0, n, n); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); let u = use('face' + style); gl.uniform1f(u.N, K.N); gl.uniform1f(u.HB, HB); gl.bindVertexArray(bare); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (K.letters && K.N === 8) { u = use('let'); bind(u, 't0', letT); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.uniform4f(u.col, ...(style === 1 ? [.91, .62, .28] : style === 2 ? [.74, .47, .13] : [.60, .42, .23]), 1); for (let i = 0; i < 8; i++) for (const s of [1, -1]) for (const l of [0, 1]) { const a = i - 3.5, b = -4.225 * s; gl.uniform4f(u.r, l ? b : a, l ? a : b, .125, .125); gl.uniform1f(u.f, s); gl.uniform2f(u.uv, (i + l * 8) / 16, 1 / 16); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.disable(gl.BLEND); }
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, face); gl.generateMipmap(gl.TEXTURE_2D); gl.deleteFramebuffer(f); K.n = 0;
   }
@@ -328,9 +339,15 @@ function create(U, o) {
   const jx = [0, 0, 0, 0, .5], NMAX = flt ? (small ? 20 : 32) : 1, halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }; let sSig = '', gA = [], gS = [], gM = [], fadeT = 1, slow = .016, slowN = 0;
   /** the last picture stays and the new one comes up over it: for a change of view, board or room */
   K.cross = (t = .45) => { if (!TG || !K.shown) return; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, TG.of); K.snap = true; fadeT = 0; K.fadeS = t; };
-  function post(src, target) { gl.bindFramebuffer(gl.FRAMEBUFFER, target); if (target) gl.viewport(0, 0, TG.w, TG.h); else gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); const u = use('post'); bind(u, 't0', src); bind(u, 't1', TG.old); const g = K.set.glow; gl.uniform3fv(u.gc, g); gl.uniform4f(u.k, K.lampUp, K.glow * (K.set.gk || 1), K.expo * (K.set.expo || 1), target ? 1 : ease(fadeT)); gl.uniform2f(u.scr, TG.w, TG.h); gl.bindVertexArray(bare); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  function post(src, target) { gl.bindFramebuffer(gl.FRAMEBUFFER, target); if (target) gl.viewport(0, 0, TG.w, TG.h); else gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); const u = use('post'), S = K.set || K.soon; bind(u, 't0', src); bind(u, 't1', target ? black : TG.old);   /* a picture can't be read while it is being drawn into: the cross-fade used to start from black because of that */  const g = S.glow; gl.uniform3fv(u.gc, g); gl.uniform4f(u.k, K.lampUp, K.glow * (S.gk || 1), K.expo * (S.expo || 1), target ? 1 : ease(fadeT)); gl.uniform2f(u.scr, TG.w, TG.h); gl.bindVertexArray(bare); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  const plate = (r, bd) => { const u = use('plate'), v = C.v; bind(u, 't0', K.pic.t); bind(u, 't1', K.gl.ok ? K.gl.t : black); bind(u, 'lms', bd ? lm[0].t : zero); bind(u, 'lmm', bd && K.moving ? lm[1].t : zero); gl.uniform4f(u.cam, (C.cx + (K.jolt ? K.jolt[0] : 0)) * TG.w / G.W, (C.cy - (K.jolt ? K.jolt[1] : 0)) * TG.w / G.W, C.s * TG.w / G.W, 0); gl.uniform4f(u.pic, v.tx, v.ty, v.shift || 0, 0); gl.uniform3fv(u.eye, v.eye); gl.uniform3fv(u.F, C.f); gl.uniform3fv(u.Rt, C.r); gl.uniform3fv(u.Up, C.u); gl.uniform3fv(u.KP, r.kp); gl.uniform3fv(u.KE, r.ke); gl.uniform3fv(u.up0, r.up); gl.uniform2f(u.bt, Math.cos(K.turn), Math.sin(K.turn)); gl.uniform2f(u.scr, TG.w, TG.h); gl.uniform1f(u.lift, K.lift); gl.uniform1f(u.tz, TZ); gl.uniform1f(u.th, 9.4); gl.uniform1f(u.bd, bd); gl.bindVertexArray(bare); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+  /* before the board is there: the table it will stand on, as the room's picture has it */
+  function calm() { const S = K.soon; if (K.set || !S || !K.pic || !K.pic.ok || !C.v || !ROOMS[S.room] || !built(LIGHT_P)) return false; targets(); gl.bindFramebuffer(gl.FRAMEBUFFER, TG.af); gl.viewport(0, 0, TG.w, TG.h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); plate(ROOMS[S.room], 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, TG.acc); gl.generateMipmap(gl.TEXTURE_2D); fadeT = 1; K.last = TG.acc; post(TG.acc, null); K.shown = true; return true; }
   K.frame = dt => {
-    if (!K.ready || K.busy || !K.pic) return false; targets(); drawFace(); if (K.snap) { K.snap = false; if (K.last) post(K.last, TG.of); } if (fadeT < 1) fadeT = Math.min(1, fadeT + dt / (K.fadeS || .45));
+    if (!K.ready || K.busy || !K.pic) return calm(); targets(); drawFace(); if (K.snap) { K.snap = false; if (K.last) post(K.last, TG.of); }
+    /* the first picture of the board is a lot of work for the graphics card: the table stays until it is really drawn, then the board comes up over it */
+    if (K.hold) { if (K.hold === 1) K.hold = 2; else if (K.hold === 2) { K.hold = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); K.holdT = 0; } else if ((K.holdT += dt) > 4 || gl.isContextLost() || gl.getSyncParameter(K.hold, gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(K.hold); K.hold = 0; } fadeT = 0; }
+    else if (fadeT < 1) fadeT = Math.min(1, fadeT + dt / (K.fadeS || .45));
     const all = K.pieces.filter(p => !p.hide), mv = all.filter(p => p.mv), st = all.filter(p => !p.mv); K.moving = mv.length > 0; const sig = st.map(p => p.k + p.s + p.x.toFixed(3) + ',' + p.y.toFixed(3) + (p.z || 0).toFixed(3) + (p.sc || '') + (p.q ? p.q.map(v => v.toFixed(3)) : '')).join('|') + K.turn.toFixed(4) + K.lift.toFixed(3), ch = sig !== sSig || K.dirty;
     if (K.puffs.length || K.traps.some(t => t && t.mv)) K.n = 0; if (K.traps.length !== K.trapN) { K.trapN = K.traps.length; K.n = 0; } if (ch || K.moving || K.was) { K.n = 0; neighbors(all); gA = groups(0, all.slice()); if (ch) { gS = groups(CAP, st.slice()); shadows(lm[0], gS, st); sSig = sig; K.dirty = false; } if (K.moving) { slow = K.was ? slow * .93 + dt * .07 : slow; if (slow > .0225 && K.eco < 3 && ++slowN > 24) { K.eco++; slowN = 0; slow = .016; if (K.eco > 1) { K.rs *= .82; } } gM = groups(CAP * 2, mv.slice()); shadows(lm[1], gM, mv); } shadowMap(gA); K.was = K.moving; }
     if (K.n < NMAX) {
@@ -338,7 +355,7 @@ function create(U, o) {
       // the pieces mirrored in the board
       gl.bindFramebuffer(gl.FRAMEBUFFER, TG.rf); gl.viewport(0, 0, TG.rw, TG.rh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); drawPieces(gA, 'lo', VP, true); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, TG.refl); gl.generateMipmap(gl.TEXTURE_2D);
       gl.bindFramebuffer(gl.FRAMEBUFFER, TG.ms); gl.viewport(0, 0, TG.w, TG.h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST);
-      let u = use('plate'); const r = K.room, d = G.dpr, v = C.v; bind(u, 't0', K.pic.t); bind(u, 't1', K.gl.ok ? K.gl.t : black); bind(u, 'lms', lm[0].t); bind(u, 'lmm', K.moving ? lm[1].t : zero); gl.uniform4f(u.cam, (C.cx + (K.jolt ? K.jolt[0] : 0)) * TG.w / G.W, (C.cy - (K.jolt ? K.jolt[1] : 0)) * TG.w / G.W, C.s * TG.w / G.W, 0); gl.uniform4f(u.pic, v.tx, v.ty, v.shift || 0, 0); gl.uniform3fv(u.eye, v.eye); gl.uniform3fv(u.F, C.f); gl.uniform3fv(u.Rt, C.r); gl.uniform3fv(u.Up, C.u); gl.uniform3fv(u.KP, r.kp); gl.uniform3fv(u.KE, r.ke); gl.uniform3fv(u.up0, r.up); gl.uniform2f(u.bt, Math.cos(K.turn), Math.sin(K.turn)); gl.uniform2f(u.scr, TG.w, TG.h); gl.uniform1f(u.lift, K.lift); gl.uniform1f(u.tz, TZ); gl.uniform1f(u.th, 9.4); gl.bindVertexArray(bare); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      plate(K.room, 1); let u;
       gl.enable(gl.DEPTH_TEST); drawPieces(gA, 'hi', VP, false);
       u = use('board'); lit(u); gl.uniformMatrix4fv(u.VP, false, VP); gl.uniform1f(u.lift, K.lift); bind(u, 'refl', TG.refl); bind(u, 'mk', mkT); bind(u, 'mk2', mk2T); gl.uniform2f(u.scr, TG.w, TG.h); gl.uniform4f(u.jit, jx[4], 0, jx[2], jx[3]); gl.uniform1f(u.Nn, K.N); gl.uniform1f(u.style, K.set.style || 0); gl.uniform1f(u.tm, K.tm || 0); const e = K.set.rim || [[.085, .040, .022], [.030, .014, .008]]; gl.uniform4f(u.side0, ...e[0], 1); gl.uniform4f(u.side1, ...e[1], 1); for (let j = 0; j < 4; j++) { const t = K.traps[j]; if (t && t.v > 0) K.tpA.set([t.x, t.y, ease(clamp(t.v, 0, 1)), K.q], j * 4); else K.tpA[j * 4 + 2] = 0; } gl.uniform4fv(u['tp[0]'], K.tpA); gl.bindVertexArray(boardV.v); gl.drawElements(gl.TRIANGLES, boardV.n, gl.UNSIGNED_SHORT, 0); mist(VP);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, TG.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, TG.f); gl.blitFramebuffer(0, 0, TG.w, TG.h, 0, 0, TG.w, TG.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
@@ -346,7 +363,7 @@ function create(U, o) {
     }
     K.last = TG.acc; post(TG.acc, null); K.shown = true; return true;
   };
-  K.gone = () => { K.ready = false; }; K.dbg = () => ({ ...TG, face, faceN, lm, smT });
+  K.gone = () => { K.ready = false; K.dead = true; }; K.dbg = () => ({ ...TG, face, faceN, lm, smT });
   return K;
 }
 /* ---------- the hands: what lifts, carries, sets down, tips over and breaks the pieces. x, y, z of a man are the board's own (it may be turned round) ---------- */
