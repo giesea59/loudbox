@@ -3590,7 +3590,7 @@ applyLook();
 </dialog>
 
 <dialog id="fanDlg" class="sky fan" aria-label="Cut to the music">
-  <div class="skyview" tabindex="0" role="img" aria-label="Your video, cut to the playing song. Space pauses, N is the next song, R cuts it another way, G saves a clip, Escape leaves."></div>
+  <div class="skyview" tabindex="0" role="img" aria-label="Your video, cut to the playing song. Space pauses, N is the next song, R cuts it another way, F fills the screen, G saves a clip, Escape leaves."></div>
   <div class="skytop"><b id="fanShow" class="fanname"></b><span class="spacer"></span>
     <button id="fanAgain" class="pill" type="button" title="Cut this song another way (R)">New cut</button>
     <button id="fanOther" class="pill" type="button" title="Another show or film (T)">Pick another…</button>
@@ -18772,7 +18772,7 @@ function ckActions() {
   if (GRAPH && HELPER) a('Listen and tune: speakers, soundbar, TV', 'i-sliders', () => { ensureAudio(); spkOpen(); }, 'speaker soundbar tv television room microphone measure calibrate tuning correction eq loud bluetooth car');
   if (GRAPH) { a('Tune for your headphones', 'i-sliders', hpOpen, 'headphones earphones earbuds headset tuning correction eq profile sony bose airpods beats sennheiser skullcandy crusher jbl autoeq sound'); if (hpPick()) a(`Headphone tuning ${hpNow() ? 'off' : 'on'}`, 'i-sliders', () => { ensureAudio(); setHeadphones(!hpNow()); toast(hpNow() ? `Tuned for ${hpNow().n}.` : 'Headphone tuning off.'); }, 'headphones earphones sound'); }
   if (wallCan()) a(store.wall ? 'Take the scene off the desktop' : 'Put the scene on the desktop', 'i-spark', () => wallSet(!store.wall), 'wallpaper background desktop live animated screen');
-  if (fanCan()) a('Cut a show or a film to the music', 'i-cut', () => fanPickOpen(), 'fan edit music video amv cut montage film movie episode season show beat clip tribute trailer watch t');
+  if (fanCan()) { a('Cut a show or a film to the music', 'i-cut', () => fanPickOpen(), 'fan edit music video amv cut montage film movie episode season show beat clip tribute trailer watch t'); for (const g of fanGroups().slice(0, 80)) a(`Cut ${g.name} to the music`, 'i-cut', () => fanOpen(g), 'fan edit music video amv montage'); }
   if (clipCan()) { a(`Save the last ${store.clipSecs} seconds as a clip`, 'i-clip', clipSave, 'clip record video capture share discord replay g'); a('Clips…', 'i-clip', () => { $('clipDlg').showModal(); clipShow(); }, 'clip settings length video discord record'); }
   if (HELPER) a('Look for a new version of Loudbox', 'i-refresh', () => verLook('now').then(v => { if (v && v.latest) verOpen(); else toast((v && v.error) || 'Couldn’t look for a new version.'); }), 'update version upgrade new release whats new changelog');
   for (const k in GAMES) if (GAMES[k].hay) a(GAMES[k].play, 'i-boom', () => poolGo(k), GAMES[k].hay + ' game play friends');
@@ -20732,13 +20732,13 @@ if (HELPER) sndLoad();
    where the song is calm, faster and faster towards a drop. fanedit.js is the director and draws the picture (loaded when this is
    first opened); the helper finds the shots of each video ("cut to the music" in server.js). Here: what can be picked, the window,
    and telling the director about the song. The sound is only the song. */
-const fan = { on: false, busy: false, loaded: false, inst: null, g: null, vids: [], data: new Map(), have: {}, left: 0, share: 0, key: '', src: '', mapped: false, poll: 0, askAt: 0, asking: false, back: null, quietT: 0, sayT: 0, said: '', skipAt: 0, skipBusy: false, playing: null, pickBack: null };
+const fan = { on: false, busy: false, loaded: false, inst: null, g: null, vids: [], data: new Map(), have: {}, left: 0, share: 0, key: '', src: '', mapped: false, poll: 0, askAt: 0, asking: false, back: null, quietT: 0, sayT: 0, said: '', skipAt: 0, skipBusy: false, playing: null, pickBack: null, fs: false };
 function fanCan() { return HELPER && typeof WebGLRenderingContext === 'function'; }   // a function, because the header and the Videos tab ask before this part has run
 const fanScript = () => fan.loaded ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'fanedit.js'; s.onload = () => { fan.loaded = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
 // what can be picked: every show with all its episodes, and every other video by itself
 function fanGroups() {
   const by = new Map(), out = [];
-  (videos || []).forEach((v, k) => { if (v.opened || !(v.dur > 8)) return; const p = epOf(v), key = p ? 's:' + (p.show || showKey(p.name)) : 'v:' + v.id; let g = by.get(key); if (!g) { g = { key, name: p ? p.name : videoTitle(v), show: !!p, ks: [] }; by.set(key, g); out.push(g); } g.ks.push(k); });
+  (videos || []).forEach((v, k) => { if (v.opened || !(v.dur > 8) || v.folder === 'Loudbox clips') return; const p = epOf(v), key = p ? 's:' + (p.show || showKey(p.name)) : 'v:' + v.id; let g = by.get(key); if (!g) { g = { key, name: p ? p.name : videoTitle(v), show: !!p, ks: [] }; by.set(key, g); out.push(g); } g.ks.push(k); });
   for (const g of out) { if (g.show) g.ks.sort((a, b) => { const p = epOf(videos[a]), q = epOf(videos[b]); return p.s - q.s || p.e - q.e; }); g.thumb = (g.ks.map(k => videos[k]).find(x => x.thumb) || {}).thumb || ''; g.dur = g.ks.reduce((n, k) => n + (videos[k].dur || 0), 0); }
   return out.sort((a, b) => (b.key === store.fanLast) - (a.key === store.fanLast) || b.show - a.show || collator.compare(a.name, b.name));
 }
@@ -20810,7 +20810,7 @@ async function fanOpen(g, from) {
   fanSet(g); fanSong(); fan.poll = setInterval(fanTick, 250); fanWake(); wakeSync(); dlg.querySelector('.skyview').focus();
 }
 function fanClose() {
-  if (!fan.on) return; fan.on = window.fanOn = false; clearInterval(fan.poll); clearTimeout(fan.quietT); clearTimeout(fan.sayT); fan.said = ''; fan.inst.destroy(); fan.inst = null; fan.data.clear(); fan.have = {}; fan.vids = []; fan.g = null; $('fanArt').innerHTML = ''; $('fanNote').textContent = '';
+  if (!fan.on) return; fan.on = window.fanOn = false; if (fan.fs && document.fullscreenElement) setWinFull(false); fan.fs = false; clearInterval(fan.poll); clearTimeout(fan.quietT); clearTimeout(fan.sayT); fan.said = ''; fan.inst.destroy(); fan.inst = null; fan.data.clear(); fan.have = {}; fan.vids = []; fan.g = null; $('fanArt').innerHTML = ''; $('fanNote').textContent = '';
   api('fanedit/stop', {}).catch(() => {}); aliveIdle = performance.now(); kickAlive(); wakeSync();
   const b = fan.back; fan.back = null; if (b && b.isConnected) { b.focus(); if (document.activeElement !== b) setTimeout(() => { if (!document.querySelector('dialog[open]') && b.isConnected) b.focus(); }, 0); }
 }
@@ -20846,6 +20846,7 @@ function fanCtxDo(c) {
 }
 // ---- the window ----
 $('fanDlg').addEventListener('close', fanClose);
+function fanFull() { if (document.fullscreenElement) { setWinFull(false); fan.fs = false; } else { setWinFull(true); fan.fs = true; } }   // the whole window, like F11: a dialog itself can't go full screen
 $('fanDlg').addEventListener('pointermove', fanWake); $('fanDlg').addEventListener('pointerdown', fanWake);
 $('fanDlg').addEventListener('keydown', e => {
   if (!fan.on) return; const tag = e.target.tagName;
@@ -20864,8 +20865,10 @@ $('fanDlg').addEventListener('keydown', e => {
     case 'r': case 'R': fan.inst.again(); fanSay('A new cut.'); fanWake(); break;
     case 'g': case 'G': clipSave(); break;
     case 't': case 'T': fanPickOpen($('fanOther')); break;
+    case 'f': case 'F': fanFull(); break;
   }
 });
+$('fanDlg').querySelector('.skyview').addEventListener('dblclick', fanFull);
 $('fanClose').addEventListener('click', () => $('fanDlg').close());
 $('fanAgain').addEventListener('click', () => { if (fan.inst) { fan.inst.again(); fanSay('A new cut.'); } });
 $('fanOther').addEventListener('click', () => fanPickOpen($('fanOther')));
