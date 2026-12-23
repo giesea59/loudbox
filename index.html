@@ -20410,8 +20410,8 @@ const RadioBrain = (() => {
     const pick = (k, f) => { const a = LINES[k].filter(l => fits(l) && (!f || f(l))); return a.length ? a[Math.floor(rnd() * a.length)] : null; };
     const saga = k => { const i = c.mem.saga[k] || 0, l = LINES[k][i]; return l && (N.per[k] || 0) < PER_NIGHT[k] && fits(l) ? l : null; };
     const fill = l => l.text.replace(/\{(\w+)\}/g, (m, s) => V[s]);
-    const secs = t => { const w = t.replace(/\[p+\]|\/[HCT]\//g, ' ').trim().split(/\s+/).length; return (w * .25 + (t.match(/\[p\]/g) || []).length * .3 + (t.match(/\[pp\]/g) || []).length * .65 + (t.match(/[.?!](\s|$)/g) || []).length * .38 + (t.match(/\/[HCT]\//g) || []).length * .3 + .15) / .95; };   // measured on the voice at the speed the page asks for
-    const out = { lines: [], pips: null, bed: false, chime: false, sting: false }, add = l => { if (l) out.lines.push(l); return !!l; }, len = () => out.lines.reduce((s, l) => s + secs(fill(l)), 0) + (out.pips != null ? 5.4 : 0) + (out.chime ? 1.2 : 0);
+    const secs = t => { const w = t.replace(/\[p+\]|\/[HCT]\//g, ' ').trim().split(/\s+/).length; return (w * .25 + (t.match(/\[p\]/g) || []).length * .3 + (t.match(/\[pp\]/g) || []).length * .65 + (t.match(/[.?!](\s|$)/g) || []).length * .38 + (t.match(/\/[HCT]\//g) || []).length * .3 + .3) / .86; };   // measured on the voice at the speed the page asks for
+    const out = { lines: [], pips: null, bed: false, chime: false, sting: false }, add = l => { if (l) out.lines.push(l); return !!l; }, len = () => out.lines.reduce((s, l) => s + secs(fill(l)), 0) + (out.pips != null ? 3.5 : 0) + (out.chime ? 1.2 : 0);
     const room = c.room == null ? 15 : c.room, ev = c.events || [], ready = k => (N.since[k] == null ? 99 : N.since[k]) >= GAP[k];
     const front = () => pick('fr') || pick('id'), special = X && (!X.T.ok || X.T.long || (X.T.ok && noArt(X)));
     if (!N.signed) { add(pick('on')); out.chime = true; add(front()); }
@@ -20445,7 +20445,7 @@ const RadioBrain = (() => {
   }
   // it went on the air: now it counts as said
   function commit(p, mem, now) {
-    const N = night(mem, now), min = Math.floor(now / 60000); N.last = min; N.breaks++; N.signed = true; N.hour = new Date(now).getHours(); N.was = false;
+    const N = night(mem, now), min = Math.floor(now / 60000); N.last = min; N.breaks++; if (p.kinds.includes('on')) N.signed = true; N.hour = new Date(now).getHours(); N.was = false;
     for (const k in GAP) N.since[k] = (N.since[k] == null ? 99 : N.since[k]) + 1;
     p.ids.forEach((id, i) => { const k = p.kinds[i]; N.used.push(id); if (FREE[k]) { N.recent.push(id); if (N.recent.length > 26) N.recent.shift(); } else mem.u[id] = min; if (GAP[k] != null) N.since[k] = 0; if (PER_NIGHT[k]) N.per[k] = (N.per[k] || 0) + 1; if (k === 'cf' || k === 'ca') mem.saga[k] = ((mem.saga[k] || 0) + 1) % LINES[k].length; });
     if (p.last) N.used.push('last');
@@ -20456,6 +20456,7 @@ const RadioBrain = (() => {
 /* /radio:brain */
 if (!store.onair || typeof store.onair !== 'object') store.onair = {}; store.onair = Object.assign({ on: false, talk: 1, host: '', cap: true, mem: {} }, store.onair); if (!store.onair.mem || typeof store.onair.mem !== 'object') store.onair.mem = {};
 const radio = { ok: false, voices: [], timer: 0, chain: null, plan: null, live: null, key: '', decided: '', gap: 0, ev: [], skips: 0, skn: 0, played: {}, art: {}, t0: 0, vin: new Map(), log: [], lit: 0, vol: -1, pausedAt: 0, mus: .12, stat: null, statN: -1, said: '', run: 0, fast: 1 };
+const HOST_LV = 1.25, PHONE_LV = .82, SMALL_LV = .8;   // each voice arrives at the desk equally loud (measured), the caller and Pip a little under the host
 const RADIO_TALK = [['Now and then', 3, 5], ['Often', 2, 4], ['All the time', 1, 2]];
 // ---------- what it knows about you: every song's plays, skips, first and last time, and what you put on after it
 function radioStats() {
@@ -20512,19 +20513,19 @@ function radioChain() {
   if (radio.chain) return radio.chain; ensureAudio(); if (!actx || !eqPre) return null;
   const G = v => { const g = actx.createGain(); g.gain.value = v; return g; }, F = (type, f, q, gain) => { const b = actx.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; if (gain) b.gain.value = gain; return b; }, line = (...a) => { for (let i = 1; i < a.length; i++) a[i - 1].connect(a[i]); return a[0]; };
   const shape = f => { const c = new Float32Array(1025); for (let i = 0; i < 1025; i++) c[i] = f(i / 512 - 1); const w = actx.createWaveShaper(); w.curve = c; w.oversample = '2x'; return w; };
-  const c = { bus: G(1), all: [] };
+  const c = { bus: G(1), lv: G(1) }; c.lv.connect(c.bus);   // lv: how loud the voices are, set against the music for every break (the compressors hold each voice at one level before it)
   // the music's fader: a signal added to the gain just before the equalizer's output. Nothing in the music's own path is touched
   c.duck = actx.createConstantSource(); c.duck.offset.value = 0; c.duckTo = G(1); c.duck.connect(c.duckTo); c.duckTo.connect(eqPre.gain); c.duck.start();
   // the studio: the band of a broadcast microphone, a compressor that holds every word at one level, a tube that rounds the peaks
   // (a little more on one side, as a tube does), and the small room it sits in
   const comp = actx.createDynamicsCompressor(); comp.threshold.value = -30; comp.knee.value = 10; comp.ratio.value = 7; comp.attack.value = .004; comp.release.value = .16;
   const room = actx.createConvolver(), len = Math.round(actx.sampleRate * .26), ir = actx.createBuffer(2, len, actx.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lpz = 0; for (let i = 0; i < len; i++) { const t = i / len; lpz += ((Math.random() * 2 - 1) - lpz) * .35; d[i] = lpz * Math.pow(1 - t, 3.2) * (i < 220 ? i / 220 : 1); } } room.buffer = ir;
-  c.host = G(1); const post = G(1.9), wet = G(.13);
-  line(c.host, F('highpass', 150, .7), F('peaking', 210, .9, 3), F('peaking', 2900, 1, 4.5), F('lowpass', 6200, .7), comp, shape(x => { const y = Math.tanh(1.5 * x + .12) - Math.tanh(.12); return y / 1.02; }), post, c.bus); post.connect(room); room.connect(wet); wet.connect(c.bus);
+  c.host = G(1); const post = G(HOST_LV), wet = G(.13);
+  line(c.host, F('highpass', 150, .7), F('peaking', 210, .9, 3), F('peaking', 2900, 1, 4.5), F('lowpass', 6200, .7), comp, shape(x => { const y = Math.tanh(1.5 * x + .12) - Math.tanh(.12); return y / 1.02; }), post, c.lv); post.connect(room); room.connect(wet); wet.connect(c.lv);
   // line two: a telephone, with its narrow band and its hard edge
-  c.phone = G(1); line(c.phone, F('highpass', 420, .8), F('highpass', 420, .8), F('peaking', 1500, 1.2, 6), F('lowpass', 2700, .8), F('lowpass', 2700, .8), shape(x => Math.max(-.6, Math.min(.6, x * 2.6)) / .6 * .55), G(.95), c.bus);
+  c.phone = G(1); line(c.phone, F('highpass', 420, .8), F('highpass', 420, .8), F('peaking', 1500, 1.2, 6), F('lowpass', 2700, .8), F('lowpass', 2700, .8), shape(x => Math.max(-.6, Math.min(.6, x * 2.6)) / .6 * .55), G(PHONE_LV), c.lv);
   // Pip: a small speaker in a small box
-  c.small = G(1); line(c.small, F('highpass', 520, .9), F('peaking', 1150, 2.2, 7), F('lowpass', 3600, .7), shape(x => Math.tanh(2.2 * x) / 1.0), G(.8), c.bus);
+  c.small = G(1); line(c.small, F('highpass', 520, .9), F('peaking', 1150, 2.2, 7), F('lowpass', 3600, .7), shape(x => Math.tanh(2.2 * x) / 1.0), G(SMALL_LV), c.lv);
   // chimes, pips and the advert's rhythm box go straight to the desk
   c.fx = G(1); c.fx.connect(c.bus); c.bus.connect(analyser);
   return radio.chain = c;
@@ -20578,10 +20579,10 @@ async function radioMake(plan) {   // the plan's words become sound; false if th
   plan.tl = tl; plan.len = t - .16; plan.words = plan.parts.map(p => (p.who === 'C' ? 'Mrs. Fig: ' : p.who === 'T' ? 'Pip: ' : '') + cap(p.text)).join(' ').replace(/\s*\[p+\]\s*/g, ' ').replace(/'/g, '’'); return true;
 }
 function radioAir(plan, t0) {   // on the air at t0 (the sound clock's time)
-  const c = radio.chain, srcs = [], base = Math.pow(10, -Math.max(0, ...store.eq) * .5 / 20), lvl = Math.max(.05, Math.min(.2, radio.mus * 1.12));
+  const c = radio.chain, srcs = [], base = Math.pow(10, -Math.max(0, ...store.eq) * .5 / 20); c.lv.gain.value = Math.max(.07, Math.min(.21, radio.mus * 1.1)) / .2;   // a little above where the music was, which is now under it
   for (const x of plan.tl) {
     if (x.fx === 'chime') radioChime(t0 + x.at, c.fx); else if (x.fx === 'pips') radioPips(t0 + x.at, c.fx); else if (x.fx === 'stab') radioStab(t0 + x.at, c.fx);
-    if (!x.who) continue; const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = x.b.buf; s.playbackRate.value = x.w.play; g.gain.value = Math.min(4, lvl / Math.max(.02, x.b.rms)); s.connect(g); g.connect(c[x.w.to]); s.start(t0 + x.at); srcs.push(s, g);
+    if (!x.who) continue; const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = x.b.buf; s.playbackRate.value = x.w.play; g.gain.value = Math.min(6, .1 / Math.max(.02, x.b.rms)); s.connect(g); g.connect(c[x.w.to]); s.start(t0 + x.at); srcs.push(s, g);
   }
   if (plan.bed) radioBed(t0 + .05, plan.len - .1, c.fx);
   // the music's fader, a hundred steps a second: down just before a word, up again a little after the last one, and held low under an advert
@@ -20605,14 +20606,16 @@ function radioChangeAt(el) {   // the moment in this song when the next one begi
   const d = el.duration; if (!isFinite(d) || d < 20 || loopOn() || sleep.mode === 'end') return null; const cut = cutsOf(current), end = Math.min(d, cut.end || d);
   return end - (store.xfade ? Math.min(store.xfade, (end - cut.start) / 3) : 0);
 }
+async function radioFit(c, ok) {   // a plan, spoken, that fits the room; the voice may take longer than its words promised, then a shorter one is written
+  for (let i = 0; i < 3; i++) { const plan = RadioBrain.plan(c); if (!plan) return null; if (!await radioMake(plan) || !ok()) return false; if (plan.len <= c.room + .25) return plan; c.room -= plan.len - c.room + .4; if (c.room < 1.2) return null; } return null;
+}
 async function radioPrepare(next, tX, sig) {
   const el = act(), my = ++radio.run, left = () => (tX - el.currentTime) / (el.playbackRate || 1), tk = RADIO_TALK[store.onair.talk] || RADIO_TALK[1];
   const vin = await radioIntro(next); if (my !== radio.run || radio.decided !== sig) return;
   const intro = vin == null ? 5 : Math.max(0, Math.min(18, vin - .35)), room = Math.min(15.5, Math.max(0, left() - 2.2) + intro), ev = radio.ev.slice();
   const mins = typeof sleep.mode === 'number' ? Math.max(1, Math.round((sleep.until - Date.now()) / 60000)) : 0, lastOne = mins > 0 && (sleep.until - Date.now()) / 1000 < left() + (next.dur || 200) + 30;
-  const plan = RadioBrain.plan({ now: Date.now(), mem: store.onair.mem, prev: current && !current.live ? radioSong(current, true) : null, next: radioSong(next), room, events: ev, hrs: (Date.now() - radio.t0) / 3600000, lib: tracks.length, top: radioTop(), game: radioGame(), sleepLast: lastOne, mins, skn: radio.skn });
-  if (!plan) { radio.gap = 0; return; }
-  if (!await radioMake(plan) || my !== radio.run || radio.decided !== sig) return;
+  const plan = await radioFit({ now: Date.now(), mem: store.onair.mem, prev: current && !current.live ? radioSong(current, true) : null, next: radioSong(next), room, events: ev, hrs: (Date.now() - radio.t0) / 3600000, lib: tracks.length, top: radioTop(), game: radioGame(), sleepLast: lastOne, mins, skn: radio.skn }, () => my === radio.run && radio.decided === sig);
+  if (!plan) { if (plan === null) radio.gap = 0; return; }
   // it ends where the singing starts, and begins before the change, so it carries one song into the next; one word sits on the new song's first beat
   const L = plan.len, now = el.currentTime, lf = left(); let s = Math.min(lf + intro - L, lf - Math.min(1.4, L * .5)); if (L < 2.4 && intro > L + 1) s = lf + .5; s = Math.max(s, .35);
   const over = s + L - (lf + intro); if (over > .9 && !(vin == null)) { radio.log.push({ at: Date.now(), dropped: 'late', over: +over.toFixed(2), text: plan.text }); return; }
@@ -20647,8 +20650,8 @@ function radioTick() {
 async function radioFirst(t) {   // no song before this one: the words go over its intro, as far as there is one
   const my = ++radio.run, el = act(), N = RadioBrain.night(store.onair.mem, Date.now()); if (N.signed && N.breaks && radio.t0 && Date.now() - radio.t0 > 60000 && !radio.fresh) return; radio.fresh = false;
   const vin = await radioIntro(t); if (my !== radio.run || current !== t) return; const from = cutsOf(t).start || 0, room = vin == null ? 12 : vin - (el.currentTime - from) - 1.2;
-  const plan = RadioBrain.plan({ now: Date.now(), mem: store.onair.mem, prev: null, next: radioSong(t), room: Math.min(15.5, Math.max(1.6, room)), events: [], hrs: 0, lib: tracks.length });
-  if (!plan || !await radioMake(plan) || my !== radio.run || current !== t || el.paused || radio.live) return;
+  const plan = await radioFit({ now: Date.now(), mem: store.onair.mem, prev: null, next: radioSong(t), room: Math.min(15.5, Math.max(1.6, room)), events: [], hrs: 0, lib: tracks.length }, () => my === radio.run && current === t);
+  if (!plan || el.paused || radio.live || (vin != null && el.currentTime - from + .25 + plan.len > vin + .6)) return;
   radioAir(plan, actx.currentTime + .25); radio.live.for = t.key; radio.live.vin = vin; const id = radio.live.id = performance.now(), into = el.currentTime - from;
   radio.log.push({ id, at: Date.now(), text: plan.text, secs: +plan.len.toFixed(2), est: +plan.est.toFixed(2), kinds: plan.kinds.join(' '), next: t.title, songAt: +(-into).toFixed(2), endsAfterStart: +(into + .25 + plan.len).toFixed(2), singingAt: vin, clear: vin == null ? null : +(vin - into - .25 - plan.len).toFixed(2) }); radio.gap = 2; radioShow();
 }
