@@ -1246,16 +1246,19 @@ async function splitFetch() {
 // ---------- newer versions of Loudbox ----------
 // VERSION is this copy's; a release on GitHub with a higher number is offered, downloaded when you say so, checked against the
 // fingerprint GitHub lists for it, and put in place by the installer that came with it (install.ps1 -Update).
-const VERSION = "2.1.0";
+// Test versions ("2.2.0-beta.1") come before the version they lead to and are only offered to people who asked for them.
+const VERSION = "2.2.0-beta.1";
 const RELEASES = Deno.env.get("LOUDBOX_RELEASES") || "https://api.github.com/repos/giesea59/loudbox/releases/latest";   // (another address only for testing)
 const UPDATE_DIR = `${PLAYER_DIR}${SEP}update`;
-const upd = { at: 0, latest: null, error: "", on: false, ready: "", message: "" };
-const newer = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+const upd = { at: 0, tests: false, latest: null, error: "", on: false, ready: "", message: "" };
+const verParts = (v) => { const [n, b] = String(v).split("-beta."), p = n.split(".").map(Number); return [p[0] || 0, p[1] || 0, p[2] || 0, b ? Number(b) || 0 : Infinity]; };
+const newer = (a, b) => { const x = verParts(a), y = verParts(b); for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
 async function curlOut(args) { const r = await new Deno.Command(WIN ? "curl.exe" : "curl", { args: ["-fsSL", "--connect-timeout", "15", ...args], stdin: "null", stdout: "piped", stderr: "null" }).output().catch(() => null); return r && r.success ? r.stdout : null; }
-async function versionLook() {
-  upd.at = Date.now(); const raw = await curlOut(["--max-time", "30", "-H", "Accept: application/vnd.github+json", "-A", "Loudbox", RELEASES]); if (!raw) { upd.error = "Couldn't reach GitHub. Check your internet connection."; return; }
+async function versionLook(tests) {   // tests: every release counts, not only the one GitHub calls the latest
+  upd.at = Date.now(); upd.tests = tests; const raw = await curlOut(["--max-time", "30", "-H", "Accept: application/vnd.github+json", "-A", "Loudbox", tests ? RELEASES.replace(/\/latest$/, "?per_page=15") : RELEASES]); if (!raw) { upd.error = "Couldn't reach GitHub. Check your internet connection."; return; }
   try {
-    const r = JSON.parse(decode(raw)), v = /^v(\d+\.\d+(?:\.\d+)?)$/.exec(r.tag_name || ""), a = (r.assets || []).find((x) => x.name === "Loudbox.zip"); if (!v) throw new Error("no version");
+    const got = JSON.parse(decode(raw)), tag = (r) => /^v(\d+\.\d+(?:\.\d+)?(?:-beta\.\d+)?)$/.exec(r.tag_name || ""), zip = (r) => (r.assets || []).find((x) => x.name === "Loudbox.zip");
+    const r = Array.isArray(got) ? got.filter((x) => !x.draft && tag(x) && zip(x)).sort((x, y) => newer(tag(x)[1], tag(y)[1]) ? -1 : 1)[0] : got; if (!r || !tag(r) || (!tests && r.tag_name.includes("beta"))) throw new Error("no version"); const v = tag(r), a = zip(r);
     const sha = a && /^sha256:([0-9a-f]{64})$/.exec(a.digest || ""), home = Deno.env.get("LOUDBOX_RELEASES") ? "http" : "https://github.com/giesea59/loudbox/releases/download/";
     upd.latest = { version: v[1], notes: String(r.body || "").slice(0, 6000), date: String(r.published_at || "").slice(0, 10), page: `https://github.com/giesea59/loudbox/releases/tag/v${v[1]}`, size: a ? a.size : 0, sha: sha ? sha[1] : "", from: a && String(a.browser_download_url).startsWith(home) ? a.browser_download_url : "" }; upd.error = "";
   } catch { upd.error = "GitHub's answer wasn't what Loudbox expected. Try again later."; }
@@ -1264,8 +1267,8 @@ function versionCan() {   // why this copy can't replace itself, or ""
   if (exists(`${PLAYER_DIR}${SEP}.git`)) return "This copy is the one Loudbox is made in, so it doesn't replace itself.";
   if (!WIN) return "On a Mac or on Linux, download the new version and run its installer once more."; return "";
 }
-async function versionInfo(look) {   // look: "now" asks GitHub again, "day" only once a day
-  if (look === "now" || (look === "day" && Date.now() - upd.at > 20 * 3600e3)) await versionLook();
+async function versionInfo(look, tests) {   // look: "now" asks GitHub again, "day" only once a day
+  if (look === "now" || (look === "day" && (Date.now() - upd.at > 20 * 3600e3 || upd.tests !== tests))) await versionLook(tests);
   const l = upd.latest, part = l ? fileSize(`${UPDATE_DIR}${SEP}Loudbox.zip`) || fileSize(`${UPDATE_DIR}${SEP}Loudbox.zip.part`) : 0;
   return { ok: true, version: VERSION, newer: !!l && newer(l.version, VERSION), latest: l && { version: l.version, notes: l.notes, date: l.date, page: l.page, size: l.size }, looked: upd.at, error: upd.error, cant: versionCan(), getting: upd.on, have: upd.on ? part : 0, ready: !!l && upd.ready === l.version, message: upd.message };
 }
@@ -1478,7 +1481,7 @@ async function api(req, path) {
     if (!r.success) log(`couldn't give the window its taskbar identity: ${decode(r.stderr).trim().split(/\r?\n/)[0]}`);
     return json({ ok: r.success });
   }
-  if (path === "/api/version") return json(await versionInfo(new URL(req.url).searchParams.get("look")));
+  if (path === "/api/version") { const q = new URL(req.url).searchParams; return json(await versionInfo(q.get("look"), q.get("tests") === "1")); }
   if (path === "/api/version/get") { updateGet(); return json({ ok: true }); }
   if (path === "/api/version/install") return json(await updateInstall());
   if (path === "/api/clip/show") { clipReveal(body.name); return json({ ok: true }); }

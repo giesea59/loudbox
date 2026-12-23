@@ -508,7 +508,21 @@ html:not(.npbar) #partyCard { bottom: 22px; right: calc(var(--panel-w, 0px) + 36
 @keyframes pbit { to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; } }
 .flabel { display: block; margin: 16px 0 6px; color: var(--muted); font-size: 13.5px; }
 .switch { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; margin-top: 16px; cursor: pointer; }
-.switch input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+/* a switch and a tick box, in the set's own colors and corners */
+.switch input { appearance: none; width: 36px; height: 21px; margin: 0; border-radius: calc(11px * var(--r)); position: relative; cursor: pointer; background: color-mix(in srgb, var(--text) 15%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 16%, transparent); transition: background .16s; }
+.switch input::before { content: ""; position: absolute; left: 3px; top: 3px; width: 15px; height: 15px; border-radius: calc(8px * var(--r)); background: color-mix(in srgb, var(--text) 86%, var(--night)); box-shadow: 0 1px 3px rgba(0, 0, 0, .4); transition: translate .2s cubic-bezier(.3, 1.35, .5, 1); }
+.switch:hover input:not(:checked, :disabled) { background: color-mix(in srgb, var(--text) 24%, transparent); }
+.switch input:checked { background: var(--accent); box-shadow: none; }
+.switch input:checked::before { translate: 15px 0; background: var(--on-accent); }
+.switch input:disabled { opacity: .45; cursor: default; }
+:is(.checks, .wlp) input[type="checkbox"], #lyrWeb { appearance: none; flex: none; position: relative; cursor: pointer; border-radius: calc(6px * var(--r)); background: color-mix(in srgb, var(--text) 9%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 40%, transparent); }
+:is(.checks, .wlp) input[type="checkbox"]:checked, #lyrWeb:checked { background: var(--accent); box-shadow: none; }
+:is(.checks, .wlp) input[type="checkbox"]:checked::before, #lyrWeb:checked::before { content: ""; position: absolute; inset: 18%; background: var(--on-accent); clip-path: polygon(6% 52%, 20% 36%, 41% 58%, 80% 12%, 95% 26%, 42% 88%); }
+:is(.checks, .wlp) input[type="checkbox"]:disabled { opacity: .4; cursor: default; }
+html.calm .switch input, html.calm .switch input::before { transition: none; }
+@media (forced-colors: active) { .switch input, :is(.checks, .wlp) input[type="checkbox"], #lyrWeb { appearance: auto; } .switch input::before { display: none; } }
+.lk-tabs button:focus-visible { outline-offset: -4px; }
+/* end of switches */
 .switch small { grid-column: 2; color: var(--muted); font-size: 13px; }
 .srowlbl { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; }
 .srowlbl output { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -1484,7 +1498,6 @@ html.npbar.frame-anime .play { border: 0; box-shadow: none; filter: drop-shadow(
 html.npbar.frame-anime .seek input::-webkit-slider-runnable-track { height: 3px; background: linear-gradient(90deg, #FF5A3C, #FFFFFF var(--p), #2A2233 var(--p)); }
 html.npbar.frame-anime .pwr::after { content: "KI"; }
 html.frame-anime:not(.showcase) .list { background: linear-gradient(90deg, rgba(8, 6, 14, .72), rgba(8, 6, 14, .50) 18%, rgba(8, 6, 14, .12) 40%, transparent 52%); }
-html.frame-anime .row :is(.t, .a, .al, .dur, .num) { text-shadow: 0 0 3px rgba(8, 6, 14, .95), 0 1px 8px rgba(8, 6, 14, .9); }
 /* ---------- garage steel (Smash) ---------- worn steel keys, an orange play key, a strip of masking tape for a plate */
 html.frame-smash { --mt: 22px; --ms: 22px; --chin: 106px; --stat: 46px; --mr: 6px; --mr2: 10px; --legend: #B9AFA2;
   --kw: 44px; --kh: 40px; --kr: 7px; --kc: #EDE6DA; --kbg: linear-gradient(#4A4743, #24221F); --kbd: 1px solid #12100E;
@@ -2318,6 +2331,32 @@ html.tabs-terminal .shelf h1::before { content: "> "; color: var(--accent); }
 html.tabs-terminal .shelf h1::after { content: "_"; color: var(--accent); animation: blink 1.1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 html.calm .shelf h1, html.calm .shelf h1::after { animation: none !important; }
+
+
+
+
+
+
+/* ---------- words over a scene ----------
+   Words stand right on the picture there. A thin edge in the set's own night color keeps the small ones readable over a bright sky or a
+   lamp, and the quiet grays come closer to the text color. Whatever has a face of its own (pills, paper tabs, fields) does without. */
+:where(html:is(.alive, .bg-cover, .bg-image)) { --edge: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px color-mix(in srgb, var(--night) 92%, transparent), 0 0 9px color-mix(in srgb, var(--night) 72%, transparent); }
+:where(html:is(.alive, .bg-cover, .bg-image)) :where(.head, .list, .now .meta, .now .times, .now .upnext) { text-shadow: var(--edge); }
+:where(html:is(.alive, .bg-cover, .bg-image)) :where(.views button, .stats, .tabs button, .row .a, .row .al, .row .dur) { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 7px var(--night), 0 0 13px color-mix(in srgb, var(--night) 80%, transparent); }
+:where(html:is(.alive, .bg-cover, .bg-image)) :where(.pill, .chip, .iconbtn, .field, .search, select, input, .tabs button[aria-pressed="true"], .seg) { text-shadow: none; }
+:where(html:is(.tabs-scroll, .tabs-manga, .tabs-tape, .tabs-petal)) :where(.tabs button) { text-shadow: none; }
+html:is(.alive, .bg-cover, .bg-image) :is(.row .a, .row .al, .views button:not([aria-current="page"], :hover), .stats) { color: color-mix(in srgb, var(--muted) 45%, var(--text)); }
+html:is(.alive, .bg-cover, .bg-image) .row :is(.dur, .num) { color: color-mix(in srgb, var(--muted) 72%, var(--text)); }
+html:is(.alive, .bg-cover, .bg-image) .row:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--raise) 56%, transparent); }
+html:is(.alive, .bg-cover, .bg-image) .row.current { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 20%, transparent), transparent 58%), linear-gradient(90deg, color-mix(in srgb, var(--night) 52%, transparent), color-mix(in srgb, var(--night) 34%, transparent) 40%, transparent 76%); }
+html:is(.alive, .bg-cover, .bg-image) .row.current:is(:hover, :focus-visible) { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 26%, transparent), transparent 58%), color-mix(in srgb, var(--raise) 58%, transparent); }
+html:is(.alive, .bg-cover, .bg-image) .row.current .num { color: var(--accent); }
+html:is(.alive, .bg-cover, .bg-image).spill-glo .row .t { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 calc(var(--glo, 0) * 16px) var(--accent), 0 0 9px color-mix(in srgb, var(--night) 60%, transparent); }
+html:is(.alive, .bg-cover, .bg-image).tabs-neon .tabs button:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--night) 66%, transparent); }
+html.tabled.npbar.framed:not(.showcase, .stage) .now { background: linear-gradient(color-mix(in srgb, var(--deep) 66%, transparent), color-mix(in srgb, var(--deep) 86%, transparent) 55%); }
+html.tabs-petal .shelf h1 { text-shadow: none; }
+html:is(.alive, .bg-cover, .bg-image).tabs-neon .shelf h1 { text-shadow: 0 0 3px var(--night), 0 0 6px color-mix(in srgb, var(--night) 70%, transparent), 0 0 14px var(--accent), 0 0 34px var(--accent); }
+/* ---------- end of words over a scene ---------- */
 
 /* ---------- song list columns ---------- */
 html.no-num .row .num, html.no-art .row > .art, html.no-album .row .al, html.no-dur .row .dur { display: none; }
@@ -3575,7 +3614,7 @@ const defaults = {
   bal: 0, mono: false, pitch: 0, syncVideo: false,   // balance (−100 left … 100 right), pitch in semitones, Bluetooth delay in videos too
   hist: [], statRange: 7, merge: {},
   partySongs: true, partyTools: true, partyCode: true,   // at a party: friends pick songs, use the tool, see the code on the screen
-  updLook: true, seenVer: '',   // ask GitHub for a newer version once a day; the version this window last ran
+  updLook: true, updTests: null, seenVer: '',   // ask GitHub for a newer version once a day; offer test versions too (null: only if this is one); the version this window last ran
   wall: false,   // the scene is the desktop background too
   wakeUp: { on: false, at: '07:00', days: 'once', music: 'last', scene: '', mins: 10, vol: 60, due: 0 },   // wake up with music: when, what, which scene, how slowly, how loud
   clips: false, clipSecs: 30, clipSmall: true, clipCopy: true,   // keep the last seconds ready for a clip; how long; under 10 MB; on the clipboard when it's done
@@ -15299,9 +15338,10 @@ function paintedComic(s, C, g, toS, a, now, un, W, H) {
   if (a.onDrop) turn(5); else if (a.onKick) { o.n++; const hold = o.cur === 5 ? 8 : 4; if (o.n >= hold && now - o.t0 > 1500 && (o.cur !== 5 || o.E < .1)) turn((o.cur + 1) % 6); } else if (now - o.t0 > 9000 && fxPlaying()) turn((o.cur + 1) % 6);
   for (let i = 0; i < 6; i++) { const want = i === o.cur ? 1 : o.E > .05 ? .55 * o.E : 0; o.lit[i] += (want - o.lit[i]) * Math.min(1, o.sec * (want > o.lit[i] ? 9 : 2.6)); }
   x.set([o.cur, (now - o.t0) / 1000, o.cur === 5 || o.E > .02 ? Math.max(o.E, 0) : 0, o.age, ...o.lit, 0, 0], 12); x[3] = .5 * Math.exp(-o.age * 2);
-  // the words: a strip of cream paper, set square, a black hairline round it
+  // the words: a strip of cream paper, set square, a black hairline round it. They step back while the song list stands in front of them
+  const cl = document.documentElement.classList; o.wd = (o.wd || 0) + ((cl.contains('showcase') || cl.contains('stage') || cl.contains('wall') ? 1 : 0) - (o.wd || 0)) * Math.min(1, o.sec * 3); if (o.wd < .01) return;
   g.globalCompositeOperation = 'source-over'; const size = Math.max(10, 15.5 * un); g.font = `700 ${size}px Bahnschrift, "Arial Narrow", Arial, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left'; if ('letterSpacing' in g) g.letterSpacing = (size * .045).toFixed(2) + 'px';
-  COMIC_WORDS.forEach(([wx, wy, txt, right], i) => { const l = o.lit[i], t = i === o.cur ? Math.min(1, (now - o.t0) / 260) : 1, al = .34 + .66 * l, str = txt.toUpperCase(), w = g.measureText(str).width + size * 1.3, h = size * 1.85, [X0, Y] = toS(wx, wy), X = (right ? Math.min(X0, W - 8) - w : Math.max(X0, 8)), slide = (1 - t) * (1 - t) * size * 1.4; g.save(); g.globalAlpha = al * t; g.translate(X + (right ? slide : -slide), Y); g.fillStyle = '#0B0D0F'; g.fillRect(-2, -2, w + 4, h + 4); g.fillStyle = i === 5 ? '#FF8A3A' : '#EFE4CC'; g.fillRect(0, 0, w, h); g.fillStyle = '#111316'; g.fillText(str, size * .68, h * .54); g.restore(); });
+  COMIC_WORDS.forEach(([wx, wy, txt, right], i) => { const l = o.lit[i], t = i === o.cur ? Math.min(1, (now - o.t0) / 260) : 1, al = (.34 + .66 * l) * o.wd, str = txt.toUpperCase(), w = g.measureText(str).width + size * 1.3, h = size * 1.85, [X0, Y] = toS(wx, wy), X = (right ? Math.min(X0, W - 8) - w : Math.max(X0, 8)), slide = (1 - t) * (1 - t) * size * 1.4; g.save(); g.globalAlpha = al * t; g.translate(X + (right ? slide : -slide), Y); g.fillStyle = '#0B0D0F'; g.fillRect(-2, -2, w + 4, h + 4); g.fillStyle = i === 5 ? '#FF8A3A' : '#EFE4CC'; g.fillRect(0, 0, w, h); g.fillStyle = '#111316'; g.fillText(str, size * .68, h * .54); g.restore(); });
   if ('letterSpacing' in g) g.letterSpacing = '0px';
 }
 // ---------- the casino's tables: every minute or so the room goes dark and the lights come up on the next one
@@ -19356,16 +19396,17 @@ $('lookBody').addEventListener('change', e => { if (e.target.id === 'wallChk') w
    Once a day Loudbox asks GitHub whether a newer version is out (you can turn that off). Nothing is downloaded until you say so; the
    helper checks what it got and the installer inside it does the rest, so this window closes and opens again as the new one. */
 const ver = { info: null, timer: 0 };
+const verName = v => String(v).replace('-beta.', ' beta '), verTests = () => store.updTests == null ? !!ver.info && / beta /.test(verName(ver.info.version)) : store.updTests;
 const verNotes = s => esc(s || '').split(/\n{2,}/).map(p => { const l = p.split('\n').filter(x => x.trim()), li = l.filter(x => /^\s*[-*] /.test(x)), f = x => x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/^#+\s*/, ''); return li.length && li.length === l.length ? `<ul>${li.map(x => `<li>${f(x.replace(/^\s*[-*] /, ''))}</li>`).join('')}</ul>` : l.length ? `<p>${l.map(f).join('<br>')}</p>` : ''; }).join('');
 async function verLook(how) {
-  try { ver.info = await api('version' + (how ? '?look=' + how : '')); } catch (e) { return null; } const v = ver.info, l = v && v.latest;
+  try { ver.info = await api('version' + (how ? `?look=${how}&tests=${verTests() ? 1 : 0}` : '')); } catch (e) { return null; } const v = ver.info, l = v && v.latest;
   if (!v || !v.version) { ver.info = null; toast('Loudbox was updated, but its old helper is still running. Close Loudbox, wait two minutes, and open it again.'); return null; }
-  if (store.seenVer !== v.version) { if (store.seenVer) toast(`Loudbox is now ${v.version}. What’s new is in Customize › More.`); store.seenVer = v.version; save(); }
-  $('newVer').hidden = !v.newer; if (v.newer) $('newVer').textContent = `Loudbox ${l.version} is out`; verShow(); return v;
+  if (store.seenVer !== v.version) { if (store.seenVer) toast(`Loudbox is now ${verName(v.version)}. What’s new is in Customize › More.`); store.seenVer = v.version; save(); }
+  $('newVer').hidden = !v.newer; if (v.newer) $('newVer').textContent = `Loudbox ${verName(l.version)} is out`; verShow(); return v;
 }
 function verShow() {
-  const v = ver.info, l = v && v.latest, line = $('verLine'); if (line && v) line.textContent = `Loudbox ${v.version}. ` + (v.newer ? `${l.version} is out.` : v.error ? v.error : l ? 'That’s the newest version.' : '');
-  if (!$('updDlg').open || !v || !l) return; $('updTitle').textContent = v.newer ? `Loudbox ${l.version}` : `What’s new in ${l.version}`; $('updGo').hidden = !v.newer || !!v.cant || v.getting || ver.busy; if (!ver.closing) $('updWhy').textContent = v.newer ? v.cant || v.message : ''; $('updPage').href = l.page;
+  const v = ver.info, l = v && v.latest, line = $('verLine'); if (line && v) line.textContent = `Loudbox ${verName(v.version)}. ` + (v.newer ? `${verName(l.version)} is out.` : v.error ? v.error : l ? 'That’s the newest version.' : '');
+  if (!$('updDlg').open || !v || !l) return; $('updTitle').textContent = v.newer ? `Loudbox ${verName(l.version)}` : `What’s new in ${verName(l.version)}`; $('updGo').hidden = !v.newer || !!v.cant || v.getting || ver.busy; if (!ver.closing) $('updWhy').textContent = v.newer ? v.cant || v.message : ''; $('updPage').href = l.page;
   $('updBar').hidden = !v.getting; if (v.getting) { $('updBar').querySelector('output').textContent = v.have >= l.size ? 'Checking it…' : `${mb(v.have)} of ${mb(l.size)}`; $('updBar').querySelector('i').style.width = `${l.size ? v.have / l.size * 100 : 0}%`; } $('updGo').textContent = `Update now (${mb(l.size)})`;
 }
 function verOpen() { if (!ver.info || !ver.info.latest) return; $('updNotes').innerHTML = verNotes(ver.info.latest.notes); if (!$('updDlg').open) $('updDlg').showModal(); $('updNotes').scrollTop = 0; verShow(); }
@@ -19374,9 +19415,9 @@ async function verGet() {
   for (;;) { await new Promise(r => setTimeout(r, 500)); const v = await verLook(); if (!v) break; if (v.getting) continue; if (v.ready) { ver.closing = true; $('updWhy').textContent = 'Loudbox closes now and opens again by itself in a few seconds.'; saveNow(); await new Promise(r => setTimeout(r, 1800)); const r = await api('version/install', {}).catch(() => null); if (r && !r.ok) { ver.closing = false; $('updWhy').textContent = r.message; } else if (!IN_APP) setTimeout(() => window.close(), 1500); } break; }
   ver.busy = false; if (!ver.info || !ver.info.ready) verShow();
 }
-const verTabHTML = () => HELPER ? `<h3>Loudbox</h3><p id="verLine" class="lk-note" role="status"></p><div class="dlgbtns" style="justify-content:flex-start;margin-top:8px"><button type="button" class="pill" data-act="verCheck">Look for a new version</button><button type="button" class="pill" data-act="verNews">What’s new</button></div><label class="switch"><input id="verAuto" type="checkbox"${store.updLook !== false ? ' checked' : ''}><span>Tell me about new versions</span><small>Asks GitHub once a day. Nothing is downloaded by itself.</small></label>` : '';
+const verTabHTML = () => HELPER ? `<h3>Loudbox</h3><p id="verLine" class="lk-note" role="status"></p><div class="dlgbtns" style="justify-content:flex-start;margin-top:8px"><button type="button" class="pill" data-act="verCheck">Look for a new version</button><button type="button" class="pill" data-act="verNews">What’s new</button></div><label class="switch"><input id="verAuto" type="checkbox"${store.updLook !== false ? ' checked' : ''}><span>Tell me about new versions</span><small>Asks GitHub once a day. Nothing is downloaded by itself.</small></label><label class="switch"><input id="verTests" type="checkbox"${verTests() ? ' checked' : ''}><span>Test versions too</span><small>New things first, before they’re finished. Some of it may break.</small></label>` : '';
 $('newVer').addEventListener('click', verOpen); $('updGo').addEventListener('click', verGet);
-$('lookBody').addEventListener('change', e => { if (e.target.id === 'verAuto') { store.updLook = e.target.checked; save(); } });
+$('lookBody').addEventListener('change', e => { if (e.target.id === 'verAuto') { store.updLook = e.target.checked; save(); } if (e.target.id === 'verTests') { store.updTests = e.target.checked; save(); const l = $('verLine'); if (l) l.textContent = 'Asking GitHub…'; verLook('now'); } });
 if (HELPER) { setTimeout(() => verLook(), 1500); setTimeout(() => { if (store.updLook !== false) verLook('day'); }, 9000); setInterval(() => { if (store.updLook !== false) verLook('day'); }, 4 * 3600e3); }
 
 /* ================= phones =================

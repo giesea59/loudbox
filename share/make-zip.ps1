@@ -46,6 +46,6 @@ try {
     }
 } finally { $out.Dispose() }
 Remove-Item -LiteralPath $stage -Recurse -Force
-$version = [regex]::Match((Get-Content -LiteralPath (Join-Path $player 'server.js') -Raw), 'const VERSION = "([\d.]+)"').Groups[1].Value
+$version = [regex]::Match((Get-Content -LiteralPath (Join-Path $player 'server.js') -Raw), 'const VERSION = "([\d.]+(?:-beta\.\d+)?)"').Groups[1].Value
 $kb = [math]::Round((Get-Item -LiteralPath $zip).Length / 1KB)
 Write-Host "Made $zip ($kb KB), version $version. The release's tag has to be v$version, or installed copies won't see it as new." -ForegroundColor Green
