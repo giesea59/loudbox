@@ -13,7 +13,7 @@ $root   = Join-Path $stage 'Loudbox'
 
 Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force (Join-Path $root 'files') | Out-Null
-foreach ($f in 'index.html', 'server.js', 'build-library.ps1', 'scan-library.js', 'skip-intro.js', 'find-line.js', 'volume-keys.ps1', 'app-identity.ps1', 'loudbox.ico', 'icon.png', 'headphones.txt', 'Update library.bat') {
+foreach ($f in 'index.html', 'server.js', 'build-library.ps1', 'scan-library.js', 'skip-intro.js', 'find-line.js', 'sky.js', 'volume-keys.ps1', 'app-identity.ps1', 'loudbox.ico', 'icon.png', 'headphones.txt', 'Update library.bat') {
     Copy-Item -LiteralPath (Join-Path $player $f) -Destination (Join-Path $root 'files') -Force
 }
 # the MilkDrop visualizer (Butterchurn, MIT) for the Acid Trip set
