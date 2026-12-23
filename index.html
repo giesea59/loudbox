@@ -4896,7 +4896,7 @@ $('spkGo').addEventListener('click', spkGo); $('spkKeep').addEventListener('clic
 
 /* crossfade */
 let xf = null, xfTimer = 0;
-const bl = { cards: new Map(), bad: new Map(), jobs: new Map(), busy: '', id: 0, w: null, wurl: '', plan: null, st: null, timer: 0, hist: [], log: [], n: 0, fx: false, routed: false, echo: null, noSync: '' };   // Blend, further down
+const bl = { cards: new Map(), bad: new Map(), jobs: new Map(), busy: '', id: 0, w: null, wurl: '', plan: null, st: null, timer: 0, hist: [], log: [], lead: [-.02, -.004], n: 0, fx: false, routed: false, echo: null, noSync: '' };   // Blend, further down
 function stepXfade() {
   if (!xf) return;
   const p = Math.min(1, (performance.now() - xf.start) / xf.dur);
@@ -4944,7 +4944,9 @@ const BL = { PREP: 2.6, VINYL: .03, MAX: .08, LOW: -28 };
 function blendCard(x, SR, beatMap) {
   const n = x.length, dur = n / SR, PI2 = 2 * Math.PI;
   const band = (type, f, q) => { const w = PI2 * f / SR, c = Math.cos(w), al = Math.sin(w) / (2 * q), a0 = 1 + al, a1 = -2 * c / a0, a2 = (1 - al) / a0, b0 = (type === 'lp' ? (1 - c) / 2 : type === 'hp' ? (1 + c) / 2 : al) / a0, b1 = (type === 'lp' ? 1 - c : type === 'hp' ? -1 - c : 0) / a0, b2 = type === 'bp' ? -b0 : b0, y = new Float32Array(n); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < n; i++) { const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; } return y; };
-  const mi = band('bp', 1800, .8), map = beatMap([band('lp', 120, .7), mi, band('hp', 7000, .7)], SR);
+  const lo = band('lp', 120, .7), mi = band('bp', 1800, .8), map = beatMap([lo, mi, band('hp', 7000, .7)], SR);
+  const HE = 128, ne = Math.floor(n / HE), le = new Float32Array(ne); for (let i = 0, k = 0; i < ne; i++) { let s = 0; for (const e = k + HE; k < e; k++) s += lo[k] * lo[k]; le[i] = Math.sqrt(s / HE); }
+  const hit = t => { const i = Math.round(t * SR / HE); if (i < 12 || i + 13 >= ne) return 0; let top = 0, was = 0; for (let j = 0; j < 12; j++) { if (le[i + j] > top) top = le[i + j]; was += le[i - 2 - j]; } return Math.max(0, top - was / 12); };   // how much bass arrives at this moment
   // how loud it is every quarter of a second: all of it, and the middle, where the voices are
   const H = Math.round(SR / 4), nf = Math.floor(n / H), lv = new Float32Array(nf), mid = new Float32Array(nf);
   for (let f = 0; f < nf; f++) { let a = 0, b = 0; for (let i = f * H, e = i + H; i < e; i += 2) { a += x[i] * x[i]; b += mi[i] * mi[i]; } lv[f] = Math.sqrt(a * 2 / H); mid[f] = Math.sqrt(b * 2 / H); }
@@ -4962,12 +4964,12 @@ function blendCard(x, SR, beatMap) {
     let bt = tau, bs = -1; for (let k = -60; k <= 60; k++) { const v = tau * (1 + k * .0002), s = sum(a, b, v)[0]; if (s > bs) { bs = s; bt = v; } }
     const c = bt; for (let k = -10; k <= 10; k++) { const v = c * (1 + k * .00002), s = sum(a, b, v)[0]; if (s > bs) { bs = s; bt = v; } }
     const ph0 = sum(a, b, bt)[1] / PI2 * bt, Tl = T / tau * bt, nc = Math.round(Tl / bt); let ph = ph0, best = -1e9, ok = 0, all = 0, nk = 0;
-    for (let j = 0; j < nc; j++) { const f = ph0 + j * bt; let s = 0; for (let i = 0; i < K.length; i++) if (K[i] >= a && K[i] <= b) s += KW[i] * Math.cos(PI2 * (K[i] - f) / Tl); if (s > best) { best = s; ph = f; } }   // which of the steps is the beat: where the kicks are
+    for (let j = 0; j < nc; j++) { const f = ph0 + j * bt; let s = 0; for (let t = f + Math.ceil((a - f) / Tl) * Tl; t <= b; t += Tl) s += hit(t); if (s > best) { best = s; ph = f; } }   // which of the steps is the beat: the one the bass hits hardest (the kick drum)
     for (let i = 0; i < K.length; i++) if (K[i] >= a && K[i] <= b) { const d = (((K[i] - ph0) / bt % 1) + 1.5) % 1 - .5; all += KW[i]; nk++; if (Math.abs(d) * bt < .024) ok += KW[i]; }
-    return { T: Tl, ph: ((ph % Tl) + Tl) % Tl, q: nk >= 12 ? ok / all : 0, nk };
+    return { T: Tl, g: bt, ph: ((ph % Tl) + Tl) % Tl, q: nk >= 12 ? ok / all : 0, nk };
   };
   const strong = []; for (let i = 0; i < K.length; i++) if (KW[i] >= .35) strong.push(K[i]);
-  return { map, card: { dur, head: tau ? fit(0, Math.min(dur, 75)) : { T: .5, ph: 0, q: 0 }, tail: tau ? fit(Math.max(0, dur - 90), dur) : { T: .5, ph: 0, q: 0 }, k: Float64Array.from(strong), lv, mid } };
+  return { map, card: { dur, head: tau ? fit(0, Math.min(dur, 75)) : { T: .5, g: .25, ph: 0, q: 0 }, tail: tau ? fit(Math.max(0, dur - 90), dur) : { T: .5, g: .25, ph: 0, q: 0 }, k: Float64Array.from(strong), lv, mid } };
 }
 function blendWorker() {
   if (bl.w) return bl.w;
@@ -4998,9 +5000,28 @@ function blendFx() {   // each deck gets three knobs (low, middle, high), a swee
   const bq = (type, f, q) => { const n = actx.createBiquadFilter(); n.type = type; n.frequency.value = f; if (q) n.Q.value = q; n.gain.value = 0; return n; }, g = v => { const n = actx.createGain(); n.gain.value = v; return n; };
   const e = bl.echo = { in: g(1), dl: actx.createDelay(2), lp: bq('lowpass', 2600, .5), hp: bq('highpass', 280, .5), fb: g(.5), out: g(1) };
   e.in.connect(e.dl); e.dl.connect(e.lp); e.lp.connect(e.hp); e.hp.connect(e.fb); e.fb.connect(e.dl); e.hp.connect(e.out);
-  for (const d of decks) { const x = d.bx = { lo: bq('lowshelf', 170), mid: bq('peaking', 1100, .8), hi: bq('highshelf', 4200), dry: g(1), hp: bq('highpass', 30, .9), wet: g(0), fad: g(1), send: g(0) };
+  for (const d of decks) { const x = d.bx = { lo: bq('lowshelf', 220), mid: bq('peaking', 1100, .8), hi: bq('highshelf', 4200), dry: g(1), hp: bq('highpass', 30, .9), wet: g(0), fad: g(1), send: g(0) };
     x.lo.connect(x.mid); x.mid.connect(x.hi); x.hi.connect(x.dry); x.dry.connect(x.fad); x.hi.connect(x.hp); x.hp.connect(x.wet); x.wet.connect(x.fad); x.hi.connect(x.send); x.send.connect(e.in); }
   bl.fx = true;
+  // An ear on both decks, before their knobs: how much bass there is, 350 times a second. With it Blend hears where each song's
+  // kicks really fall against its clock (the browser's stretch moves them by up to 20 ms) instead of trusting the clocks alone.
+  const code = `class BlendEar extends AudioWorkletProcessor { constructor() { super(); this.on = false; this.z = [0, 0, 0, 0]; this.b = new Float32Array(64); this.n = 0; this.a = 1 - Math.exp(-2 * Math.PI * 150 / sampleRate); this.port.onmessage = e => { this.on = !!e.data; this.n = 0; }; }
+    process(ins) { if (!this.on) return true; const z = this.z, a = this.a; for (let d = 0; d < 2; d++) { const c = ins[d], L = c[0], R = c[1] || L; let l1 = z[d * 2], l2 = z[d * 2 + 1], e = 0; if (L) for (let k = 0; k < L.length; k++) { l1 += a * ((L[k] + R[k]) * .5 - l1); l2 += a * (l1 - l2); e += l2 * l2; } z[d * 2] = l1; z[d * 2 + 1] = l2; this.b[this.n * 2 + d] = Math.sqrt(e / 128); }
+      if (++this.n === 32) { this.port.postMessage({ t: currentTime + 128 / sampleRate, e: this.b.slice() }); this.n = 0; } return true; } }
+    registerProcessor('loudbox-blend-ear', BlendEar);`, u = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+  actx.audioWorklet.addModule(u).then(() => { URL.revokeObjectURL(u); const N = 2048, ear = { node: new AudioWorkletNode(actx, 'loudbox-blend-ear', { numberOfInputs: 2, numberOfOutputs: 1 }), v: [new Float32Array(N), new Float32Array(N)], t: new Float64Array(N), w: 0, N, mute: g(0) };
+    ear.node.connect(ear.mute); ear.mute.connect(actx.destination); decks.forEach((d, k) => d.gLev.connect(ear.node, 0, k));
+    ear.node.port.onmessage = m => { const q = 128 / actx.sampleRate, b = m.data.e; for (let j = 0; j < 32; j++) { const w = ear.w++ % N; ear.t[w] = m.data.t - (31.5 - j) * q; ear.v[0][w] = b[j * 2]; ear.v[1][w] = b[j * 2 + 1]; } };
+    bl.ear = ear; if (bl.st && bl.st.phase !== 'glide' && bl.st.p.sync) ear.node.port.postMessage(true); }).catch(() => { URL.revokeObjectURL(u); });
+}
+// Where a deck's bass hits really fall against the grid of its card, in seconds of the song (later is positive); null when there's nothing clear to hear.
+function blendHeard(st, k, c, now) {
+  const E = bl.ear, deck = k ? st.to : st.from, v = E.v[deck], N = E.N, C = st.clk; let re = 0, im = 0, sw = 0, top = 0, big = 0, ci = 0;
+  const n = Math.min(N - 20, E.w - 20); if (n < 100 || !C.length) return null; const o = new Float32Array(n), pos = new Float64Array(n), sm = i => { let s = 0; for (let j = 0; j < 8; j++) s += v[(i - j) % N]; return s / 8; }; let m = 0;   // (smoothed over 20 ms: a bass note alone ripples faster than that)
+  for (let i = E.w - n; i < E.w; i++) { const t = E.t[i % N]; if (t < now - 3 || t < C[0][0]) continue; while (ci < C.length - 1 && C[ci + 1][0] <= t) ci++; const s = C[ci]; o[m] = Math.max(0, sm(i) - sm(i - 8)); pos[m] = s[1 + k] + (t - s[0]) * s[3 + k]; if (o[m] > top) top = o[m]; m++; }
+  if (top < .008) return null;
+  for (let i = 0; i < m; i++) { if (o[i] < .3 * top) continue; const a = 2 * Math.PI * (pos[i] - c.ph) / c.g; re += o[i] * Math.cos(a); im += o[i] * Math.sin(a); sw += o[i]; big++; }
+  return big >= 8 && Math.hypot(re, im) / sw > .6 ? Math.atan2(im, re) / (2 * Math.PI) * c.g : null;
 }
 function blendRoute() {   // Blend on: the decks play through their knobs. Off: they are wired exactly as they always were.
   const on = !!store.blend && !!actx && !!decks[0].gXf && !WALL; if (on === bl.routed) return; if (on) blendFx(); bl.routed = on;
@@ -5090,8 +5111,9 @@ function blendCue(p) {   // the next song goes on the other deck, silent, and wa
   const to = 1 - A, nd = decks[to], t = tracks[p.bi], now = actx.currentTime; if (bl.st) { decks[A].rate = 1; decks[A].el.playbackRate = mSpeed; }   // (a song so short that its tempo was still sliding)
   blendNeutral(nd, now); nd.bx.fad.gain.setValueAtTime(0, now);
   nd.el.src = srcAt(t); nd.el.loop = false; nd.level = 1; nd.lev = levelGain(t); blendFree(nd); if (p.sync) { nd.rate = p.r; nd.el.preservesPitch = !p.vinyl; } applyDeck(nd); partsCue(nd, t);
-  // with the pitch kept, a slowed song sounds a touch earlier than its clock says, a sped-up one hardly: measured, and allowed for
-  const st = bl.st = { p, phase: 'cue', from: A, to, ai: current.i, pa: act().currentTime, speed: mSpeed, ok: 0, e: 0, bias: !p.sync || p.vinyl ? 0 : p.r < 1 ? -.018 : -.007 + Math.min(1, Math.max(0, (p.r - 1.01) / .06)) * .007 };
+  // with the pitch kept, a slowed song sounds some 20 ms earlier than its clock says, a sped-up one hardly: allowed for from the start, then heard (blendClock)
+  const st = bl.st = { p, phase: 'cue', from: A, to, ai: current.i, pa: act().currentTime, speed: mSpeed, ok: 0, e: 0, bias: !p.sync || p.vinyl ? 0 : p.r < 1 ? bl.lead[0] : bl.lead[1] };
+  if (p.sync) { st.cA = bl.cards.get(current.key).tail; st.cB = bl.cards.get(t.key).head; st.clk = []; st.hA = []; st.hB = []; st.prior = st.bias; st.heard = 0; if (bl.ear) { bl.ear.w = 0; bl.ear.node.port.postMessage(true); } }
   st.onErr = () => { if (bl.st === st) { bl.bad.set(t.key, Date.now()); if (st.phase === 'mix') next(true); else blendStop(); } }; nd.el.addEventListener('error', st.onErr);
   if (!bl.timer) bl.timer = setInterval(blendTick, 25);
 }
@@ -5109,6 +5131,7 @@ function blendTick() {
       if (b.el.readyState < 3) { if (p.sync && pa > p.xStart + .15) { blSay('back', 'not loaded in time'); blendStop(); } return; }   // too late to land on the beat: plan again
       b.el.play().catch(() => {}); st.phase = 'run'; if (!p.sync) blendGo(st); return;
     }
+    blendClock(st, now, pa, pb, b);
     const err = (pb - (p.bS + (pa - p.P) * p.r)) / p.r - st.bias;   // how far ahead of the old song's beat the new one is, in seconds
     if (Math.abs(err) > .5 && !b.el.seeking && b.el.readyState >= 3) { b.el.currentTime = Math.max(0, pb - err * p.r + .06 * p.r); st.ok = 0; return; }
     b.rate = p.r * (1 - Math.max(-.08, Math.min(.08, 2.5 * err))); b.el.playbackRate = b.rate; st.ok = Math.abs(err) < .006 ? st.ok + 1 : 0; st.e = err;
@@ -5119,12 +5142,19 @@ function blendTick() {
   if (p.sync && b.el.paused && !b.el.ended) return endXfade();
   if (p.sync && !st.free) {
     if (now >= st.tFree) { st.free = true; if (p.move === 'cut') { b.rate = 1; b.el.playbackRate = mSpeed; } }
-    else if (!a.el.paused && !a.el.ended) { const err = (pb - (p.bS + (pa - p.P) * p.r)) / p.r - st.bias; st.e += .2 * (err - st.e); if (Math.abs(err) > .25) return endXfade(); b.rate = p.r * (1 - Math.max(-.008, Math.min(.008, .5 * st.e))); b.el.playbackRate = b.rate; }
+    else if (!a.el.paused && !a.el.ended) { blendClock(st, now, pa, pb, b); const err = (pb - (p.bS + (pa - p.P) * p.r)) / p.r - st.bias, lim = p.vinyl ? .008 : .015; st.e += .2 * (err - st.e); if (Math.abs(err) > .25) return endXfade(); b.rate = p.r * (1 - Math.max(-lim, Math.min(lim, .6 * st.e))); b.el.playbackRate = b.rate; }
   }
   if (st.pb != null && Math.abs(pb - st.pb) > .6) return endXfade();   // somebody moved in the new song
   if (!b.el.paused) st.pb = pb;
   blendShow(st, now);
   if (now >= st.tE) blendStop(true);
+}
+function blendClock(st, now, pa, pb, b) {   // what the clocks said when, and four times a second what the ear makes of it
+  const C = st.clk; C.push([now, pa, pb, mSpeed, b.el.playbackRate]); if (C.length > 200) C.shift();
+  if (!bl.ear || now - st.heard < .25) return; st.heard = now;
+  const mid = (h, v) => { if (v != null) { h.push(v); if (h.length > 5) h.shift(); } return h.length ? h.slice().sort((x, y) => x - y)[h.length >> 1] : null; }, dA = mid(st.hA, blendHeard(st, 0, st.cA, now)), dB = mid(st.hB, blendHeard(st, 1, st.cB, now)); if (dA == null || dB == null) return;
+  const lim = st.p.vinyl ? .008 : .025, m = Math.max(st.prior - lim, Math.min(st.prior + lim, dB / st.p.r - dA));   // the new song's kicks against the old one's, beyond what the clocks know
+  st.bias += (st.ears ? .3 : .6) * (m - st.bias); st.ears = (st.ears || 0) + 1;
 }
 const blLine = (prm, ...pts) => { let t = pts[0][0]; prm.cancelScheduledValues(t); prm.setValueAtTime(pts[0][1], t); for (let i = 1; i < pts.length; i++) { t = Math.max(pts[i][0], t + .003); prm.linearRampToValueAtTime(pts[i][1], t); } };
 const blBend = (prm, t0, t1, v0, v1, f) => blLine(prm, ...Array.from({ length: 13 }, (_, i) => [t0 + (t1 - t0) * i / 12, v0 + (v1 - v0) * f(i / 12)]));   // f: the shape, from 0 to 1
@@ -5132,7 +5162,7 @@ function blendGo(st) {   // from here on the new song is heard, and it is the cu
   const p = st.p, a = decks[st.from], b = decks[st.to], i = st.i != null ? st.i : advance(true), t = tracks[i];
   if (i !== p.bi) { blendStop(); if (i != null) load(t, true); return; }
   st.phase = 'mix'; st.c0 = actx.currentTime; st.a0 = a.el.currentTime; st.key = t.key; st.cover = $('disc').classList.contains('blank') ? '' : $('discArt').getAttribute('src') || ''; A = st.to; xf = { from: st.from, to: st.to, blend: p.move };
-  blendWrite(st); blendMark(null); blSay('go', p.move, p.exit || '', t.title, 'rate', +(b.rate || 1).toFixed(4), 'off by ms', +(st.e * 1000).toFixed(1)); bl.hist.push(p.move); if (bl.hist.length > 40) bl.hist.shift(); if (p.move === 'blend') bl.n++;
+  blendWrite(st); blendMark(null); blSay('go', p.move, p.exit || '', t.title, 'rate', +(b.rate || 1).toFixed(4), 'off by ms', +(st.e * 1000).toFixed(1), 'heard', st.ears || 0); bl.hist.push(p.move); if (bl.hist.length > 40) bl.hist.shift(); if (p.move === 'blend') bl.n++;
   setCurrent(t); $('tDur').textContent = isFinite(b.el.duration) ? fmt(b.el.duration) : 'Live'; updatePosition(); syncMiniPlay(); blendShow(st, st.c0);
 }
 function blendWrite(st) {   // the whole move, written on the audio clock
@@ -5143,16 +5173,16 @@ function blendWrite(st) {   // the whole move, written on the audio clock
     const P = Math.max(at(p.P), now + 2 * T), sw0 = S - .5 * T, sw1 = S - .08 * T;
     // the new song: up under the old one without its bass, the highs a little later; at S the basses swap within half a beat
     const echoOut = p.exit === 'echo', M = Math.min(p.M, p.exit === 'wash' ? 16 : 32);
-    blBend(b.fad.gain, now, P, 0, .5, ease); b.fad.gain.linearRampToValueAtTime(.62, sw0); b.fad.gain.linearRampToValueAtTime(echoOut ? .84 : .9, S - .02); if (echoOut) { b.fad.gain.linearRampToValueAtTime(.84, S + 6 * T); b.fad.gain.linearRampToValueAtTime(1, S + 12 * T); } else b.fad.gain.linearRampToValueAtTime(1, S + Math.min(8, M) * T);
+    blBend(b.fad.gain, now, P, 0, .48, ease); b.fad.gain.linearRampToValueAtTime(.58, sw0); b.fad.gain.linearRampToValueAtTime(echoOut ? .84 : .9, S - .02); if (echoOut) { b.fad.gain.linearRampToValueAtTime(.84, S + 6 * T); b.fad.gain.linearRampToValueAtTime(1, S + 12 * T); } else b.fad.gain.linearRampToValueAtTime(1, S + Math.min(8, M) * T);
     blLine(b.lo.gain, [now, LOW], [sw0, LOW], [sw1, 0]); blLine(b.hi.gain, [now, -8], [P + (S - P) / 2, 0]); blLine(b.mid.gain, [now, -5], [S - 4 * T, -5], [S, 0]);
-    blLine(a.fad.gain, [now, 1], [Math.max(now, P - 2 * T), 1], [P + 4 * T, .84], [S, .84]); blLine(a.lo.gain, [now, 0], [sw0, 0], [sw1, LOW]);   // the old song gives a little, so two kicks at once are never louder than one was
+    blLine(a.fad.gain, [now, 1], [Math.max(now, P - 2 * T), 1], [P + 4 * T, .8], [S, .8]); blLine(a.lo.gain, [now, 0], [sw0, 0], [sw1, LOW]);   // the old song gives a little, so two kicks at once are never louder than one was
     if (p.exit === 'echo') {   // the old song plays four more beats without its bass, then leaves as an echo
       const X = S + 4 * T; echo(.75, .55); e.out.gain.setValueAtTime(.7, now); a.fad.gain.linearRampToValueAtTime(.78, X - .03); a.fad.gain.linearRampToValueAtTime(0, X + .02); blLine(a.send.gain, [X - T, 0], [X - .1 * T, .9], [X + .03, .9], [X + .12, 0]); st.tE = X + .2;
     } else if (p.exit === 'wash') {   // or thins out from below until only a hiss is left
       const E = S + M * T; blLine(a.dry.gain, [S - .03, 1], [S, 0]); blLine(a.wet.gain, [S - .03, 0], [S, 1]); a.hp.frequency.cancelScheduledValues(now); a.hp.frequency.setValueAtTime(30, now); a.hp.frequency.setValueAtTime(30, S); a.hp.frequency.exponentialRampToValueAtTime(4500, E);
       a.fad.gain.linearRampToValueAtTime(.5, E - T); a.fad.gain.linearRampToValueAtTime(0, E); st.tE = E + .05;
     } else {   // or simply fades, the highs first
-      const E = S + M * T; for (let i = 1; i <= 12; i++) a.fad.gain.linearRampToValueAtTime(.84 * Math.cos(i / 12 * Math.PI / 2), S + (E - S) * i / 12); blLine(a.hi.gain, [S, 0], [E, -10]); blLine(a.mid.gain, [S, 0], [E, -4]); st.tE = E + .05;
+      const E = S + M * T; for (let i = 1; i <= 12; i++) a.fad.gain.linearRampToValueAtTime(.8 * Math.cos(i / 12 * Math.PI / 2), S + (E - S) * i / 12); blLine(a.hi.gain, [S, 0], [E, -10]); blLine(a.mid.gain, [S, 0], [E, -4]); st.tE = E + .05;
     }
     st.tFree = st.tE = Math.max(st.tE, echoOut ? S + 12 * T : S + Math.min(8, M) * T);
   } else if (p.move === 'cut') {   // the new song's start plays softly underneath; on its first kick the old song is gone, with one echo thrown after it
@@ -5171,12 +5201,13 @@ function blendWrite(st) {   // the whole move, written on the audio clock
 }
 function blendStop(done) {   // a blend ends: finished, or cut short by a skip, a pause, a seek. endXfade() does the rest.
   const st = bl.st; if (!st || st.phase === 'glide') return; const now = actx.currentTime, a = decks[st.from], b = decks[st.to], e = bl.echo;
-  b.el.removeEventListener('error', st.onErr); bl.plan = null; bl.st = null; blendMark(null);
+  b.el.removeEventListener('error', st.onErr); bl.plan = null; bl.st = null; blendMark(null); if (bl.ear) bl.ear.node.port.postMessage(false);
   if (st.phase !== 'mix') {   // the next song was only waiting: it goes back
     b.el.pause(); b.el.removeAttribute('src'); b.el.load(); partsDrop(b); blendFree(b); if (st.pre) blendNeutral(a, now, .03);
     if (st.i != null) queue.unshift(st.i);   // it was already taken from the list: it goes back to the front
     return;
   }
+  if (st.p.sync && !st.p.vinyl && st.ears > 6) { const k = st.p.r < 1 ? 0 : 1; bl.lead[k] += .4 * (st.bias - bl.lead[k]); }   // what the ear found is where the next one starts
   // the old deck is silent now and comes back to the middle a moment later, when nothing of it is left in the pipes
   for (const [prm, v] of blKnobs(a.bx)) { prm.cancelScheduledValues(now); if (prm === a.bx.fad.gain) { prm.setValueAtTime(0, now); prm.setValueAtTime(v, now + .4); } else prm.setValueAtTime(v, now + .4); }
   blendNeutral(b, now, done ? 0 : .03);
