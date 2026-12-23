@@ -4965,11 +4965,13 @@ const SL_FONT = {
 };
 const slRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), slMix = (a, b, k) => { const x = slRgb(a), y = slRgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
 const slLum = h => { const [r, g, b] = slRgb(h); return (r * 299 + g * 587 + b * 114) / 255000; };
+const slRel = h => { const [r, g, b] = slRgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+const slQuiet = (bg, fg) => { for (const k of [.5, .58, .66, .74, .82, .9]) { const c = slMix(bg, fg, k), a = slRel(bg), b = slRel(c); if ((Math.max(a, b) + .05) / (Math.min(a, b) + .05) >= 3.3) return c; } return fg; };   // the artist's line: quieter than the title, still easy to read
 function slSpec(t) {
   const al = (t.album || '').trim().toLowerCase(), ar = ((t.artists && t.artists[0]) || t.artist || '').trim().toLowerCase(), ti = (t.title || '').trim().toLowerCase();
   const base = slHash(al ? 'album ' + al : 'song ' + ti + ' / ' + ar), own = slHash(ti + ' / ' + ar + ' / ' + (t.n || 0));
   const [paper, ink, spot] = SL_INKS[(al ? base >>> 9 : slHash('by ' + ar)) % SL_INKS.length];   // songs without an album: one ink set per artist
-  return { d: SL_DESIGNS[base % SL_DESIGNS.length], base, own, paper, ink, spot, dark: slLum(paper) < .4, mid: slMix(paper, ink, .5), soft: slMix(paper, ink, .16) };
+  return { d: SL_DESIGNS[base % SL_DESIGNS.length], base, own, paper, ink, spot, dark: slLum(paper) < .4, mid: slMix(paper, ink, .5), by: slQuiet(paper, ink), soft: slMix(paper, ink, .16) };
 }
 // words that fit: the largest size at which every word of the text is inside the box, any alphabet
 function slWrap(g, text, w, anywhere) {
@@ -4992,14 +4994,16 @@ function slFit(g, text, w, h, font, max, min, lh) {
   for (; s >= min; s *= .93) { g.font = font(s); lines = slWrap(g, text, w); if (lines && lines.length * s * lh <= h) return { s, lines }; }
   for (s = min; ; s *= .9) { g.font = font(s); lines = slWrap(g, text, w, true); if (lines.length * s * lh <= h || s < .6) return { s, lines }; }
 }
-// the title and under it the artist, set inside a box (x, y, w, h); o.va: 0 top, 1 bottom
+// the title and under it the artist, set inside a box (x, y, w, h); o.va: 0 top, 1 bottom; o.dry: only say where they would stand.
+// The words always stand on calm paper: every design keeps its picture out of this box.
 function slType(g, S, t, x, y, w, h, o = {}) {
   if (!S.type) return;
   const up = o.upper ? v => v.toLocaleUpperCase() : v => v, title = up(t.title || 'Untitled'), by = t.artist && t.artist !== 'Unknown artist' ? up(t.artist) : '';
   const lh = o.lh || 1.04, fa = SL_FONT[o.by || 'plain'], ft = SL_FONT[o.font || 'sans'];
   const a = by ? slFit(g, by, w, h * .3, fa, o.bySize || 4.2, 2.6, 1.15) : null, ah = a ? a.lines.length * a.s * 1.15 + (o.gap || 1.6) : 0;
   const f = slFit(g, title, w, h - ah, ft, o.max || 15, o.min || 4.4, lh), th = f.lines.length * f.s * lh;
-  let yy = y + (h - th - ah) * (o.va || 0); const ax = o.align === 'right' ? x + w : o.align === 'center' ? x + w / 2 : x;
+  let yy = y + (h - th - ah) * (o.va || 0); if (o.dry) return { top: yy, bottom: yy + th + ah };
+  const ax = o.align === 'right' ? x + w : o.align === 'center' ? x + w / 2 : x;
   g.textAlign = o.align || 'left'; g.textBaseline = 'alphabetic';
   g.font = ft(f.s); g.fillStyle = o.color || S.ink; for (const l of f.lines) { yy += f.s * lh; g.fillText(l, ax, yy - f.s * (lh - .82)); }
   if (a) { yy += o.gap || 1.6; g.font = fa(a.s); g.fillStyle = o.byColor || o.color || S.ink; for (const l of a.lines) { yy += a.s * 1.15; g.fillText(l, ax, yy - a.s * .3); } }
@@ -5028,7 +5032,7 @@ const SL_DESIGNS = [
       g.fillStyle = slMix(bg, fg, .14); g.beginPath(); g.arc(x, y, R, 0, 6.283); g.fill();
       g.fillStyle = lit; g.beginPath(); g.arc(x, y, R, -Math.PI / 2, Math.PI / 2, ph > .5); g.ellipse(x, y, Math.abs(wd) * R, R, 0, Math.PI / 2, -Math.PI / 2, (ph > .5) !== (wd > 0)); g.fill();
     }
-    slType(g, S, t, 9, 66, 82, 27, { color: fg, byColor: slMix(bg, fg, .62), font: 'serif', by: 'ital', max: 11, va: 1 });
+    slType(g, S, t, 9, 66, 82, 27, { color: fg, byColor: slQuiet(bg, fg), font: 'serif', by: 'ital', max: 11, va: 1 });
   },
   // the song's loudness from its first second to its last, as bars around a middle line
   function wave(g, S, t, r) {
@@ -5037,7 +5041,7 @@ const SL_DESIGNS = [
     g.lineCap = 'round'; g.lineWidth = Math.max(1.5, S.px1);
     for (let i = 0; i < 32; i++) { const x = 8.5 + i * 2.68, h = Math.max(.6, e[i] * amp); g.strokeStyle = Math.abs(i - top) < 2 ? S.spot : S.ink; g.beginPath(); g.moveTo(x, mid - h); g.lineTo(x, mid + h); g.stroke(); }
     if (S.type) { g.font = SL_FONT.mono(3.4); g.fillStyle = S.mid; g.textAlign = 'right'; g.fillText(slMins(t), 92, 96); }
-    slType(g, S, t, 8, 70, 68, 24, { max: 10, va: 1, byColor: S.mid });
+    slType(g, S, t, 8, 70, 68, 24, { max: 10, va: 1, byColor: S.by });
   },
   // shapes cut from colored paper and laid over each other
   function cutPaper(g, S, t, r) {
@@ -5047,7 +5051,7 @@ const SL_DESIGNS = [
     g.fillStyle = S.paper; const hx = 30 + r() * 40, hy = 28 + r() * 30; g.beginPath(); g.arc(hx, hy, 7 + r() * 4, 0, 6.283); g.fill();
     g.strokeStyle = S.paper; g.lineWidth = Math.max(1.6, S.px1); g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 4; i++) { const x = 14 + i * 5 + r() * 40; g.moveTo(x, 58 + i * 3); g.quadraticCurveTo(x + 5, 70, x - 2 + r() * 6, 88); } g.stroke();
     if (S.type) { g.fillStyle = S.paper; g.fillRect(0, 74, 100, 26); }
-    slType(g, S, t, 8, 77, 84, 19, { max: 9, va: .5, byColor: S.mid });
+    slType(g, S, t, 8, 77, 84, 19, { max: 9, va: .5, byColor: S.by });
   },
   // two inks printed over each other: where they meet, a third color; one of them through a screen of dots
   function overprint(g, S, t, r) {
@@ -5055,12 +5059,13 @@ const SL_DESIGNS = [
     const cx = 36 + r() * 12, cy = 36 + r() * 10, R = 26 + r() * 6, rot = (r() - .5) * 1.2, kind = S.base >>> 5 & 3;
     g.globalCompositeOperation = S.dark ? 'screen' : 'multiply';
     g.fillStyle = S.spot; g.beginPath(); g.arc(cx, cy, R, 0, 6.283); g.fill();
-    g.save(); g.translate(60 + r() * 8, 52 + r() * 8); g.rotate(rot); g.fillStyle = S.dark ? slMix(S.paper, S.ink, .55) : S.ink;
+    const ty = 52 + r() * 8, sn = Math.sin(rot), cs = Math.cos(rot), low = S.type ? 71.5 : 1e9;
+    g.save(); g.translate(60 + r() * 8, ty); g.rotate(rot); g.fillStyle = S.dark ? slMix(S.paper, S.ink, .55) : S.ink;
     g.beginPath(); if (kind === 0) g.rect(-22, -30, 44, 60); else if (kind === 1) { g.moveTo(-30, 26); g.lineTo(30, 26); g.lineTo(0, -32); g.closePath(); } else if (kind === 2) g.arc(0, 0, 30, 0, Math.PI); else { g.rect(-34, -9, 68, 18); g.rect(-9, -34, 18, 68); }
-    if (S.px > 150) { g.save(); g.clip(); const st = 3.1; g.beginPath(); for (let y = -44; y < 44; y += st) for (let x = -44 + ((y / st) & 1) * st / 2; x < 44; x += st) { const d = .55 + .95 * (y + 44) / 88; g.moveTo(x + d, y); g.arc(x, y, d, 0, 6.283); } g.fill(); g.restore(); } else { g.globalAlpha = .8; g.fill(); g.globalAlpha = 1; }
+    if (S.px > 150) { g.save(); g.clip(); const st = 3.1; g.beginPath(); for (let y = -44; y < 44; y += st) for (let x = -44 + ((y / st) & 1) * st / 2; x < 44; x += st) { const d = .55 + .95 * (y + 44) / 88; if (ty + x * sn + y * cs + d > low) continue; g.moveTo(x + d, y); g.arc(x, y, d, 0, 6.283); } g.fill(); g.restore(); } else { g.globalAlpha = .8; g.fill(); g.globalAlpha = 1; }
     g.restore(); g.globalCompositeOperation = 'source-over';
     if (S.type) { g.fillStyle = S.paper; g.fillRect(0, 73, 100, 27); }
-    slType(g, S, t, 8, 76, 84, 19, { upper: true, max: 9.5, va: 1, byColor: S.mid });
+    slType(g, S, t, 8, 77, 84, 18, { upper: true, max: 9.5, va: 1, byColor: S.by });
   },
   // a drawing from an engineer's desk: circles, center lines, a measured length, the title block
   function drawing(g, S, t, r) {
@@ -5077,7 +5082,7 @@ const SL_DESIGNS = [
       const dy = cy - R - 9; g.beginPath(); g.moveTo(cx - R, dy); g.lineTo(cx + R, dy); g.moveTo(cx - R, dy - 2); g.lineTo(cx - R, cy - 2); g.moveTo(cx + R, dy - 2); g.lineTo(cx + R, cy - 2); g.stroke();
       for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(cx + sg * R, dy); g.lineTo(cx + sg * (R - 2.4), dy - .9); g.lineTo(cx + sg * (R - 2.4), dy + .9); g.closePath(); g.fill(); }
       g.font = SL_FONT.mono(3); g.textAlign = 'center'; g.fillText(slMins(t) || String(S.own % 900 + 100), cx, dy - 1.4);
-      g.lineWidth = Math.max(.5, S.px1); g.strokeRect(7, 73, 86, 20); g.beginPath(); g.moveTo(74, 73); g.lineTo(74, 93); g.moveTo(74, 83); g.lineTo(93, 83); g.stroke();
+      g.fillStyle = bg; g.fillRect(7, 73, 86, 20); g.fillStyle = fg; g.lineWidth = Math.max(.5, S.px1); g.strokeRect(7, 73, 86, 20); g.beginPath(); g.moveTo(74, 73); g.lineTo(74, 93); g.moveTo(74, 83); g.lineTo(93, 83); g.stroke();
       g.font = SL_FONT.mono(2.5); g.textAlign = 'left'; g.globalAlpha = .7; g.fillText('No.', 75.5, 77); g.fillText(t.year ? 'Year' : 'Sheet', 75.5, 87); g.globalAlpha = 1; g.font = SL_FONT.mono(3.6); g.fillText(String(S.own % 9000 + 1000), 75.5, 81.4); g.fillText(String(t.year || 1 + S.own % 9), 75.5, 91.4);
     }
     slType(g, S, t, 9.5, 74.5, 62, 17, { color: fg, font: 'mono', by: 'mono', max: 6.4, min: 3, bySize: 3.2, va: .5, lh: 1.1 });
@@ -5100,7 +5105,7 @@ const SL_DESIGNS = [
     }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     const ly = 58 + (S.own % 3) * 4; g.fillStyle = S.paper; g.fillRect(14, ly, 72, 28); g.strokeStyle = S.dark ? S.ink : S.ink; g.lineWidth = Math.max(.5, S.px1 * .7); if (S.px > 150) g.setLineDash([1.8, 1.2]); g.strokeRect(16, ly + 2, 68, 24); g.setLineDash([]);
-    slType(g, S, t, 19, ly + 4, 62, 20, { align: 'center', font: 'serif', by: 'ital', max: 8, va: .5, byColor: S.mid });
+    slType(g, S, t, 19, ly + 4, 62, 20, { align: 'center', font: 'serif', by: 'ital', max: 8, va: .5, byColor: S.by });
   },
   // things laid on photo paper and left in the light
   function photogram(g, S, t, r) {
@@ -5110,13 +5115,15 @@ const SL_DESIGNS = [
     g.fillStyle = li; const n = 4, k0 = S.base >>> 4;
     for (let i = 0; i < n; i++) { const k = (k0 + i) % 4, x = 22 + r() * 56, y = 18 + r() * 46, s = 11 + r() * 13, a = r() * 3.14; for (const [gr, al] of [[1.1, .1], [1.04, .16], [1, .3 + r() * .4]]) { g.globalAlpha = al; shape(k, x, y, s * gr, a); } }
     g.globalAlpha = 1;
-    slType(g, S, t, 8, 74, 84, 20, { color: li, byColor: slMix(bg, li, .6), font: 'plain', by: 'plain', max: 7.5, va: 1 });
+    if (S.type) { const f = g.createLinearGradient(0, 56, 0, 72); f.addColorStop(0, bg + '00'); f.addColorStop(1, bg); g.fillStyle = f; g.fillRect(0, 56, 100, 17); g.fillStyle = bg; g.fillRect(0, 72, 100, 28); }
+    slType(g, S, t, 8, 75, 84, 19, { color: li, byColor: slQuiet(bg, li), font: 'plain', by: 'plain', max: 7.5, va: 1 });
   },
   // the title is the picture
   function poster(g, S, t, r) {
     g.fillStyle = S.paper; g.fillRect(0, 0, 100, 100);
     const kind = S.base >>> 4 & 3, T = (t.title || 'Untitled').toLocaleUpperCase();
-    g.fillStyle = S.spot; if (kind === 0) g.fillRect(0, 0, 100, 34 + r() * 8); else if (kind === 1) { g.beginPath(); g.arc(72 + r() * 8, 30 + r() * 8, 22, 0, 6.283); g.fill(); } else if (kind === 2) g.fillRect(0, 60 + r() * 6, 100, 40); else g.fillRect(58 + r() * 8, 0, 42, 100);
+    g.fillStyle = S.spot;
+    if (S.plain || !S.type) { if (kind === 0) g.fillRect(0, 0, 100, 34 + r() * 8); else if (kind === 1) { g.beginPath(); g.arc(72 + r() * 8, 30 + r() * 8, 22, 0, 6.283); g.fill(); } else if (kind === 2) g.fillRect(0, 60 + r() * 6, 100, 40); else g.fillRect(58 + r() * 8, 0, 42, 100); }
     if (S.plain) {   // on a round disc the title runs around the edge, like on a record's label
       if (S.bare || S.px < 180 || /[\u0590-\u08ff\u0900-\u0dff]/.test(T)) return;
       g.font = SL_FONT.sans(10); const ch = [...T.replace(/\s+/g, ' ')], w = ch.map(c => g.measureText(c).width + .9), len = w.reduce((a, b) => a + b, 0), R = 37.5, sz = Math.min(11, 10 * R * 5.2 / len), k = sz / 10;
@@ -5124,8 +5131,12 @@ const SL_DESIGNS = [
       for (let i = 0; i < ch.length; i++) { a += w[i] * k / R / 2; g.save(); g.translate(50, 50); g.rotate(a); g.fillText(ch[i], 0, -R + sz * .36); g.restore(); a += w[i] * k / R / 2; }
       return;
     }
-    const sav = S.type; S.type = true; g.save(); if (!sav) { g.beginPath(); g.rect(0, 0, 100, 100); g.clip(); }
-    slType(g, S, { title: t.title, artist: sav ? t.artist : '' }, 8, 8, 84, 84, { upper: true, max: 44, min: 5, lh: .9, va: kind === 2 ? 0 : 1, byColor: S.ink, bySize: 4.4, gap: 4 }); g.restore(); S.type = sav;
+    if (!S.type) { S.type = true; slType(g, S, { title: t.title }, 8, 8, 84, 84, { upper: true, max: 44, min: 12, lh: .9, va: kind === 2 ? 0 : 1 }); S.type = false; return; }   // small: the words may cross the color, nobody reads them at this size
+    const box = kind === 0 ? [8, 32, 84, 60] : kind === 1 ? [8, 36, 84, 56] : kind === 2 ? [8, 8, 84, 60] : [8, 8, 64, 84], o = { upper: true, max: 44, min: 12, lh: .9, va: kind === 2 ? 0 : 1, byColor: S.ink, bySize: 4.4, gap: 4 };
+    const at = slType(g, S, t, ...box, { ...o, dry: true }); g.fillStyle = S.spot;
+    if (kind === 0) g.fillRect(0, 0, 100, at.top - 7); else if (kind === 2) g.fillRect(0, at.bottom + 7, 100, 100); else if (kind === 3) g.fillRect(80, 0, 20, 100);
+    else { const R = Math.min(24, (at.top - 9) / 2); g.beginPath(); g.arc(70 + r() * 8, Math.max(R + 3, at.top - 6 - R - r() * 6), R, 0, 6.283); g.fill(); }
+    slType(g, S, t, ...box, o);
   },
   // the title punched into a card, a column for each letter
   function punched(g, S, t, r) {
@@ -5135,15 +5146,16 @@ const SL_DESIGNS = [
     g.fillStyle = hole;
     for (let i = 0; i < n; i++) { const code = T.length ? T[i % T.length].codePointAt(0) * 2654435761 >>> (T.length > i ? 0 : 3) : S.own >>> i; for (let b = 0; b < 8; b++) if (code >>> (b + 9) & 1 || b === (code >>> 4) % 8) { g.beginPath(); g.roundRect(8 + i * cw + cw * .18, top + b * rh + rh * .16, cw * .64, rh * .68, Math.min(cw, rh) * .2); g.fill(); } }
     g.beginPath(); g.moveTo(0, 0); g.lineTo(9, 0); g.lineTo(0, 9); g.closePath(); g.fillStyle = S.dark ? S.paper : S.soft; g.fill();
-    slType(g, S, t, 8, 70, 84, 24, { color: hole, font: 'mono', by: 'mono', max: 7, min: 3, bySize: 3.4, va: 1, lh: 1.1, byColor: slMix(bg, hole, .6) });
+    slType(g, S, t, 8, 70, 84, 24, { color: hole, font: 'mono', by: 'mono', max: 7, min: 3, bySize: 3.4, va: 1, lh: 1.1, byColor: slQuiet(bg, hole) });
   },
   // bands of color bending around a corner
   function bands(g, S, t, r) {
     g.fillStyle = S.paper; g.fillRect(0, 0, 100, 100);
-    const corner = S.base >>> 4 & 3, cx = corner & 1 ? 100 : 0, cy = S.type ? 0 : corner & 2 ? 100 : 0, n = 4 + (S.base >>> 7) % 3, w = 9.5 - n * .6, c = [S.ink, S.spot, S.mid, S.ink, S.spot, S.mid], R0 = 22 + r() * 16, sh = Math.floor(r() * 3);
+    let R0 = 22 + r() * 16; const corner = S.base >>> 4 & 3, cx = corner & 1 ? 100 : 0, cy = S.type ? 0 : corner & 2 ? 100 : 0, n = 4 + (S.base >>> 7) % 3, w = 9.5 - n * .6, c = [S.ink, S.spot, S.mid, S.ink, S.spot, S.mid], sh = Math.floor(r() * 3);
+    if (S.type) R0 = Math.min(R0, 73 - (n - 1) * (w + 2.2) - w / 2);
     g.lineWidth = w; for (let i = 0; i < n; i++) { g.strokeStyle = c[(i + sh) % 6]; g.beginPath(); g.arc(cx, cy, R0 + i * (w + 2.2), 0, 6.283); g.stroke(); }
     g.fillStyle = c[(sh + 1) % 3]; g.beginPath(); g.arc(cx, cy, R0 - w * 1.1, 0, 6.283); g.fill();
-    slType(g, S, t, corner & 1 ? 8 : 30, 70, 62, 24, { align: corner & 1 ? 'left' : 'right', max: 9, va: 1, byColor: S.mid });
+    slType(g, S, t, corner & 1 ? 8 : 30, 72, 62, 22, { align: corner & 1 ? 'left' : 'right', max: 9, va: 1, byColor: S.by });
   },
 ];
 let slGrain = null;
