@@ -9,6 +9,7 @@
 !/build-library.ps1
 !/scan-library.js
 !/skip-intro.js
+!/find-line.js
 !/volume-keys.ps1
 !/app-identity.ps1
 !/icon.png
