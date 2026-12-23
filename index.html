@@ -5566,7 +5566,7 @@ function wrapData(since) {
   }
   const topSongs = [...songs.values()].filter(x => x.plays).sort((a, b) => b.plays - a.plays || b.sec - a.sec).slice(0, 25);
   const topArtists = [...artists.values()].sort((a, b) => b.sec - a.sec).slice(0, 5);
-  for (const a of topArtists) a.cover = coverFor(libTracks().filter(t => t.akeys.includes(a.key)), a.key);
+  for (const a of topArtists) { const l = libTracks().filter(t => t.akeys.includes(a.key)); a.cover = coverFor(l, a.key) || l.find(t => t.akeys[0] === a.key) || l[0]; }   // a song with a cover, else one whose sleeve stands for them
   // the longest run of days in a row with at least five minutes of music
   let streak = 0, run = 0, prevDay = null;
   for (const d of [...days.keys()].filter(d => days.get(d) >= 300).sort((a, b) => a - b)) { run = prevDay != null && d === prevDay + 1 ? run + 1 : 1; prevDay = d; streak = Math.max(streak, run); }
@@ -5594,7 +5594,7 @@ function wrapSlides() {
   }
   const mins = Math.round(d.total / 60), a1 = d.topArtists[0], s1 = d.topSongs[0], [who, why] = persona(d.peak);
   S.push(`<div class="wkick">You listened for</div><div class="wnum" data-count="${mins}">${mins.toLocaleString()}</div><p class="wsub">minutes of music. That’s ${plural(d.plays, 'song', 'songs')} played, from ${plural(d.songCount, 'different song', 'different songs')} by ${plural(d.artistCount, 'artist', 'artists')}.</p>`);
-  S.push(`<div class="wrow">${a1.cover ? `<img class="wart round" src="${esc(a1.cover.cover)}" alt="">` : ''}<div><div class="wkick">Your top artist</div><p class="wbig">${esc(a1.name)}</p><p class="wsub">${durText(a1.sec)} together. That’s ${Math.round(a1.sec / d.total * 100)}% of everything you played.</p></div></div>`);
+  S.push(`<div class="wrow">${!a1.cover ? '' : a1.cover.cover ? `<img class="wart round" src="${esc(a1.cover.cover)}" alt="">` : slHTML(a1.cover, 'wart round', 'bare')}<div><div class="wkick">Your top artist</div><p class="wbig">${esc(a1.name)}</p><p class="wsub">${durText(a1.sec)} together. That’s ${Math.round(a1.sec / d.total * 100)}% of everything you played.</p></div></div>`);
   if (d.topArtists.length > 1) S.push(`<div class="wkick">Your top artists</div><ol class="wlist">${d.topArtists.map((a, k) => `<li style="--n:${k}"><span class="rk">${k + 1}</span>${a.cover ? artHTML(a.cover, 'round') : '<span class="art ph round"></span>'}<span class="nm"><b>${esc(a.name)}</b></span><span class="vv">${durText(a.sec)}</span></li>`).join('')}</ol>`);
   S.push(`<div class="wrow">${s1.t.cover ? `<img class="wart" src="${esc(s1.t.cover)}" alt="">` : slHTML(s1.t, 'wart')}<div><div class="wkick">Your number one song</div><p class="wbig">${esc(s1.t.title)}</p><p class="wsub">${esc(s1.t.artist)}. You played it ${plural(s1.plays, 'time', 'times')}.</p><div class="wbtns"><button type="button" class="pill white" data-wplay="${s1.t.i}"><svg class="i"><use href="#i-play"/></svg>Play it</button></div></div></div>`);
   if (d.topSongs.length > 1) S.push(`<div class="wkick">Your top songs</div><ol class="wlist">${d.topSongs.slice(0, 5).map((x, k) => `<li style="--n:${k}"><span class="rk">${k + 1}</span>${artHTML(x.t)}<span class="nm"><b>${esc(x.t.title)}</b><span>${esc(x.t.artist)}</span></span><span class="vv">${plural(x.plays, 'play', 'plays')}</span></li>`).join('')}</ol>`);
