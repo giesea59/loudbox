@@ -139,6 +139,7 @@ html.tilt .shelf h1 { transform: rotate(-2deg); }
 }
 .row:hover, .row:focus-visible { background: var(--raise); }
 .row:focus-visible { outline-offset: -2px; }
+.vrows { position: relative; } .vwin, .vpin { position: absolute; left: 0; right: 0; } .vwin { top: 0; }
 .num { color: var(--dim); font-variant-numeric: tabular-nums; font-size: 13px; text-align: right; }
 .art { width: var(--art); height: var(--art); border-radius: calc(4px * var(--r)); object-fit: cover; background: var(--raise); display: block; flex: none; }
 .ph { background: radial-gradient(circle at 50% 50%, var(--night) 0 16%, transparent 17%), linear-gradient(135deg, var(--ph, #3a3366), var(--raise)); }
@@ -5249,9 +5250,9 @@ function artHTML(t, cls) {
     : t && t.i != null && tracks[t.i] === t ? slHTML(t, 'art ' + (cls || ''), cls === 'round' && 'bare')
     : `<span class="art ph ${cls || ''}" style="--ph:${(t && t.col) || '#3a3366'}"></span>`;
 }
-function rowHTML(t) {
+function rowHTML(t, k, n) {
   const liked = !!store.likes[t.key];
-  return `<div class="row" role="button" tabindex="-1" data-i="${t.i}">`
+  return `<div class="row" role="button" tabindex="-1" data-i="${t.i}"${k == null ? '' : ` data-k="${k}" aria-posinset="${k + 1}" aria-setsize="${n}"`}>`
     + `<span class="num">${t.n == null ? '' : String(t.n).padStart(3, '0')}</span>${artHTML(t)}`
     + `<span class="ti"><span class="t">${esc(t.title)}</span><span class="a">${esc(t.artist)}</span></span>`
     + `<span class="al">${esc(t.album)}</span>`
@@ -5332,6 +5333,63 @@ function songList() {
   };
   return v.sort(sorters[store.sort] || byOrder);
 }
+/* Only the songs in sight are in the page, and a few above and below; each stands at its place by its number in the
+   list, so 15,000 songs move like 24. All rows are equally tall: a ResizeObserver says when a set or the window changes
+   that. The row with the keyboard's focus stays in the page when it leaves the screen (vl.pin), so the keys go on working. */
+const vl = { host: null, win: null, list: [], h: 54, a: 0, b: 0, pin: null, seen: null, watch: null }, VL_HTML = '<div class="vrows"><div class="vwin"></div></div>';
+const vlOn = () => !!vl.host && vl.host.isConnected;
+const vlRows = (a, b) => { let s = ''; for (let k = a, n = vl.list.length; k < b; k++) s += rowHTML(vl.list[k], k, n); return s; };
+const vlMove = (to, el, before) => {   // moving a row must not take the focus from it, and the focus must not pull the list back to it
+  const had = el.contains(document.activeElement) && document.activeElement, at = listEl.scrollTop;
+  vl.moving = true; try { if (to.moveBefore) to.moveBefore(el, before); else { to.insertBefore(el, before); if (had) had.focus({ preventScroll: true }); } } finally { vl.moving = false; }
+  if (listEl.scrollTop !== at) listEl.scrollTop = at;
+};
+function vlMount(list) {
+  vl.list = list; vl.host = listEl.querySelector('.vrows'); vl.win = vl.host.firstElementChild; vl.a = vl.b = 0; vl.pin = null;
+  vl.host.style.height = list.length * vl.h + 'px'; if (vl.watch) vl.watch(vl.win);
+  vlDraw(true);
+}
+function vlDraw(force) {
+  if (!vlOn()) return;
+  const host = vl.host, win = vl.win, n = vl.list.length, h = vl.h, top = host.getBoundingClientRect().top - listEl.getBoundingClientRect().top, vh = listEl.clientHeight;
+  const va = Math.max(0, Math.min(n, Math.floor(-top / h))), vb = Math.max(va, Math.min(n, Math.ceil((vh - top) / h)));   // the rows in sight
+  if (!force && va >= vl.a + (vl.a > 0 ? 3 : 0) && vb <= vl.b - (vl.b < n ? 3 : 0)) return;
+  const a = Math.max(0, va - 12), b = Math.min(n, vb + 12), f = document.activeElement, fr = f && f.closest ? f.closest('.row') : null;
+  if (fr && fr.parentNode === win && !force && (+fr.dataset.k < a || +fr.dataset.k >= b)) { if (vl.pin) vl.pin.remove(); vl.pin = fr; fr.classList.add('vpin'); fr.style.top = +fr.dataset.k * h + 'px'; vlMove(host, fr, null); }
+  if (force || a >= vl.b || b <= vl.a) win.innerHTML = vlRows(a, b);
+  else {
+    while (win.firstElementChild && +win.firstElementChild.dataset.k < a) win.firstElementChild.remove();
+    while (win.lastElementChild && +win.lastElementChild.dataset.k >= b) win.lastElementChild.remove();
+    if (a < vl.a) win.insertAdjacentHTML('afterbegin', vlRows(a, vl.a));
+    if (b > vl.b) win.insertAdjacentHTML('beforeend', vlRows(vl.b, b));
+  }
+  win.style.top = a * h + 'px'; vl.a = a; vl.b = b;
+  const p = vl.pin;
+  if (p && !p.isConnected) vl.pin = null;
+  else if (p && +p.dataset.k >= a && +p.dataset.k < b) { const fresh = win.querySelector(`[data-k="${p.dataset.k}"]`); p.classList.remove('vpin'); p.style.top = ''; vlMove(win, p, fresh); fresh.remove(); vl.pin = null; }   // it's back in sight: it takes its place again
+  markCurrent();
+  const first = win.firstElementChild; if (first !== vl.seen) { vlTall.disconnect(); vl.seen = first; if (first) vlTall.observe(first); }
+}
+const vlTall = new ResizeObserver(es => {
+  const hh = es[es.length - 1].borderBoxSize ? es[es.length - 1].borderBoxSize[0].blockSize : es[es.length - 1].contentRect.height;
+  if (!vlOn() || hh < 8 || Math.abs(hh - vl.h) < .01) return;
+  const top = vl.host.getBoundingClientRect().top - listEl.getBoundingClientRect().top, at = top < 0 ? -top / vl.h : 0;   // the song at the top stays at the top
+  vl.h = hh; vl.host.style.height = vl.list.length * hh + 'px'; if (vl.pin) { vl.pin.remove(); vl.pin = null; }
+  if (at) listEl.scrollTop += at * hh + top;
+  vlDraw(true);
+});
+// brings the k-th song of the list into sight (how: 'center', or just far enough) and returns its row
+function vlTo(k, how) {
+  if (!vlOn() || k < 0 || k >= vl.list.length) return null;
+  const y = vl.host.getBoundingClientRect().top - listEl.getBoundingClientRect().top + k * vl.h, vh = listEl.clientHeight;
+  if (how === 'center') listEl.scrollTop += y - (vh - vl.h) / 2; else if (y < 8) listEl.scrollTop += y - 8; else if (y + vl.h > vh - 8) listEl.scrollTop += y + vl.h - vh + 8;
+  vlDraw();
+  return vl.pin && +vl.pin.dataset.k === k ? vl.pin : vl.win.querySelector(`[data-k="${k}"]`);
+}
+const vlFirst = () => { if (!vlOn()) return null; const top = vl.host.getBoundingClientRect().top - listEl.getBoundingClientRect().top; return vl.win.querySelector(`[data-k="${Math.max(0, Math.ceil(-top / vl.h))}"]`); };   // the first song in sight
+listEl.addEventListener('scroll', () => vlDraw(), { passive: true });
+new ResizeObserver(() => vlDraw()).observe(listEl);
+listEl.addEventListener('focusout', e => { const p = vl.pin; if (p && !vl.moving && p.contains(e.target) && !p.contains(e.relatedTarget)) { vl.pin = null; p.remove(); } });
 function renderSongs() {
   const v = songList();
   shown = v.map(t => t.i);
@@ -5340,8 +5398,7 @@ function renderSongs() {
     listEl.innerHTML = `<div class="empty"><h2>Nothing here</h2><p>${why}</p><button class="pill" data-clear>Show all songs</button></div>`;
     return;
   }
-  listEl.innerHTML = v.map(rowHTML).join('');
-  markCurrent();
+  listEl.innerHTML = VL_HTML; vlMount(v);
 }
 function gridSort(list) {
   const s = store.gsort;
@@ -5397,10 +5454,10 @@ function renderDetail() {
       <div class="dinfo"><h2 class="condensed">${esc(g.name)}</h2><p>${facts}</p>
       <div class="dbtns"><button class="pill accent" data-dplay="order"><svg class="i"><use href="#i-play"/></svg>Play</button><button class="pill" data-dplay="shuffle"><svg class="i"><use href="#i-shuffle"/></svg>Shuffle</button></div>${merge}</div>
     </div>
-    <div>${list.map(rowHTML).join('')}</div></div>`;
-  markCurrent();
+    ${VL_HTML}</div>`;
+  vlMount(list);
 }
-function openDetail(type, key) { ui.detail = { type, key }; renderView(); listEl.scrollTop = 0; }
+function openDetail(type, key) { if (!ui.detail) ui.back = listEl.scrollTop; ui.detail = { type, key }; renderView(); listEl.scrollTop = 0; }
 
 /* stats */
 function statsData(days) {
@@ -8531,7 +8588,9 @@ $('convGo').addEventListener('click', async () => {
   } catch (e) { toast('The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'); }
 });
 
-function rowFor(t) { return t ? listEl.querySelector(`.row[data-i="${t.i}"]`) : null; }
+function rowFor(t) { return t ? listEl.querySelector(`.row[data-i="${t.i}"]`) : null; }   // only the songs in sight have a row
+const inList = t => !!t && (vlOn() ? vl.list.includes(t) : !!rowFor(t));
+function rowShow(t) { const k = t && vlOn() ? vl.list.indexOf(t) : -1; if (k >= 0) return vlTo(k, 'center'); const row = rowFor(t); if (row) row.scrollIntoView({ block: 'center' }); return row; }
 function markCurrent() {
   listEl.querySelectorAll('.row.current').forEach(old => {
     old.classList.remove('current');
@@ -8544,13 +8603,13 @@ function markCurrent() {
 function clearFilters() { query = ''; $('q').value = ''; likedOnly = false; $('likedOnly').setAttribute('aria-pressed', 'false'); }
 function showCurrentInList() {
   if (!current) return;
-  if (ui.view !== 'songs' || ui.detail || !rowFor(current)) {
+  if (ui.view !== 'songs' || ui.detail || !inList(current)) {
     ui.view = 'songs'; ui.detail = null; store.view = 'songs'; clearFilters();
     if (pl !== '*' && current.pl !== pl) { pl = current.pl; store.pl = pl; renderHeader(); }
     save(); renderView();
   }
-  const row = rowFor(current);
-  if (row) { row.scrollIntoView({ block: 'center' }); row.focus({ preventScroll: true }); }
+  const row = rowShow(current);
+  if (row) row.focus({ preventScroll: true });
 }
 
 /* ================= now playing ================= */
@@ -16297,7 +16356,7 @@ function spillRows(st, cls) {
   root.classList.add(...cls.split(' '));
   sw.seen = new Set(); st.rows = new Set();
   sw.io = new IntersectionObserver(es => { for (const e of es) { if (e.isIntersecting) { st.rows.add(e.target); sw.seen.add(e.target); } else { st.rows.delete(e.target); for (const p of props) e.target.style.removeProperty(p); } } });
-  const watch = () => { for (const el of $('list').querySelectorAll('.row, .artist-row')) sw.io.observe(el); };
+  const watch = () => { for (const el of $('list').querySelectorAll('.row, .artist-row')) sw.io.observe(el); for (const el of sw.seen) if (!el.isConnected) { sw.seen.delete(el); st.rows.delete(el); } };   // rows leave the page as the list moves
   sw.mo = new MutationObserver(watch); sw.mo.observe($('list'), { childList: true, subtree: true }); watch();
 }
 function spillRowsNow(st) {
@@ -18308,7 +18367,7 @@ document.addEventListener('keydown', ensureAudio, true);
 listEl.addEventListener('click', e => {
   const tgt = e.target;
   if (tgt.closest('[data-clear]')) { clearFilters(); renderView(); return; }
-  if (tgt.closest('[data-back]')) { ui.detail = null; renderView(); return; }
+  if (tgt.closest('[data-back]')) { ui.detail = null; renderView(); listEl.scrollTop = ui.back || 0; return; }   // back where you were
   const un = tgt.closest('[data-unmerge]');
   if (un) {
     const k = un.dataset.unmerge, name = mergedNames.get(k) || k;
@@ -18351,16 +18410,16 @@ listEl.addEventListener('change', e => {
 listEl.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('broken'); }, true);
 listEl.addEventListener('focus', e => {
   if (e.target !== listEl) return;
-  const row = rowFor(current) || listEl.querySelector('.row, .card, .srow, .vcard');
+  const cur = rowFor(current), lr = listEl.getBoundingClientRect(), cr = cur && cur.getBoundingClientRect(), row = (cr && cr.bottom > lr.top && cr.top < lr.bottom ? cur : null) || vlFirst() || listEl.querySelector('.row, .card, .srow, .vcard');
   if (row) row.focus();
 }, true);
 listEl.addEventListener('keydown', e => {
   const row = e.target.closest && e.target.closest('.row');
   if (!row) return;
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+  const k = +row.dataset.k, page = Math.max(1, Math.floor(listEl.clientHeight / vl.h) - 1), to = e.ctrlKey || e.altKey || e.metaKey ? null : { ArrowDown: k + 1, ArrowUp: k - 1, PageDown: k + page, PageUp: k - page, Home: 0, End: vl.list.length - 1 }[e.key];
+  if (to != null && row.dataset.k != null) {
     e.preventDefault();
-    const sib = e.key === 'ArrowDown' ? row.nextElementSibling : row.previousElementSibling;
-    if (sib && sib.classList.contains('row')) sib.focus();
+    const r = vlTo(Math.max(0, Math.min(vl.list.length - 1, to))); if (r) r.focus({ preventScroll: true });
   } else if (e.key === 'Enter' && e.target === row) { e.preventDefault(); startWith(shown, tracks[+row.dataset.i]); }
 });
 $('upnext').addEventListener('click', e => {
@@ -18375,7 +18434,7 @@ $('q').addEventListener('input', e => { query = e.target.value.trim(); clearTime
 $('q').addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.target.value = ''; query = ''; renderView(); e.target.blur(); }
   if (e.key === 'Enter' && ui.view === 'songs' && shown.length) { startWith(shown, tracks[shown[0]]); e.target.blur(); }
-  if (e.key === 'ArrowDown') { const r = listEl.querySelector('.row, .card'); if (r) { e.preventDefault(); r.focus(); } }
+  if (e.key === 'ArrowDown') { const r = vlFirst() || listEl.querySelector('.row, .card'); if (r) { e.preventDefault(); r.focus(); } }
 });
 $('sort').addEventListener('change', e => {
   if (ui.view === 'songs') store.sort = e.target.value; else if (ui.view === 'videos') store.vsort = e.target.value; else store.gsort = e.target.value;
@@ -18694,7 +18753,7 @@ function smashUp(e) {
   else if (!D.b.stuck && D.b.card) { const r = D.b.row.isConnected ? D.b.row : listEl.querySelector(`.row[data-i="${D.b.row.dataset.i}"]`); if (r) r.click(); }   // a click on a fallen song plays it
 }
 function smashClear() {
-  cancelAnimationFrame(0); for (const el of document.querySelectorAll('.sm-hide')) el.classList.remove('sm-hide'); for (const el of document.querySelectorAll('.sm-part')) { el.classList.remove('sm-part'); el.style.transform = ''; el.style.filter = ''; el.style.opacity = ''; el.classList.remove('sm-stone', 'sm-ice'); } for (const el of document.querySelectorAll('.sm-ice, .sm-cold')) { el.classList.remove('sm-ice', 'sm-cold'); el.style.filter = ''; } for (const el of document.querySelectorAll('.now .meta')) el.style.transformOrigin = '';
+  cancelAnimationFrame(0); smash.cut = null; for (const el of document.querySelectorAll('.sm-hide')) el.classList.remove('sm-hide'); for (const el of document.querySelectorAll('.sm-part')) { el.classList.remove('sm-part'); el.style.transform = ''; el.style.filter = ''; el.style.opacity = ''; el.classList.remove('sm-stone', 'sm-ice'); } for (const el of document.querySelectorAll('.sm-ice, .sm-cold')) { el.classList.remove('sm-ice', 'sm-cold'); el.style.filter = ''; } for (const el of document.querySelectorAll('.now .meta')) el.style.transformOrigin = '';
   if (smash.layer) smash.layer.remove(); Object.assign(smash, { layer: null, gone: null, b: [], drag: null, down: null, loose: 0 }); document.documentElement.classList.remove('smashed', 'sm-drag');
 }
 function smashReset() {   // everything flies back to where it belongs
@@ -18770,7 +18829,7 @@ function toyCut(b, x0, y0, x1, y1) {
   const area = Q => Math.abs(Q.reduce((t, p, i) => { const q = Q[(i + 1) % Q.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2; if (hf.some(Q => Q.length < 3 || area(Q) < 70) || smash.b.length > 190) return false;
   const src = b.strip ? toyStrip(b) : b.part ? toyGhost(b.el, b.bw) : b.el, out = hf.map((Q, i) => { const xs = Q.map(p => p[0]), ys = Q.map(p => p[1]), l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), m = Math.max(...ys), cx = (l + r) / 2, cy = (t + m) / 2, el = src.cloneNode(true), k = i ? -1 : 1; el.style.width = b.bw + 'px'; el.style.maxWidth = 'none'; el.style.visibility = ''; const pad = v => v.toFixed(1) + 'px'; el.style.clipPath = `polygon(${Q.map(p => pad(p[0] <= .5 ? -4 : p[0] >= b.bw - .5 ? b.bw + 4 : p[0]) + ' ' + pad(p[1])).join(',')})`; el.style.transformOrigin = `${cx}px ${cy}px`; smash.layer.appendChild(el);
     const n = smashBody(b.x + (cx - ox) * c - (cy - oy) * s, b.y + (cx - ox) * s + (cy - oy) * c, Math.max(6, r - l), Math.max(6, m - t), { el, bw: b.bw, bh: b.bh, ox: cx, oy: cy, poly: Q, piece: true, card: b.card, row: b.row, letter: b.letter, part: false, dens: b.letter ? 2.2 : 1 }); n.stuck = false; n.a = b.a; n.vx = b.vx + (nx * c - ny * s) * 130 * k; n.vy = b.vy + (nx * s + ny * c) * 130 * k - 60; n.w = b.w + k * (1 + TR() * 2); return n; });
-  if (b.strip) { b.row.classList.add('sm-hide'); smash.b = smash.b.filter(q => q !== b); smash.loose++; document.documentElement.classList.add('smashed'); } else { toyGone(b); if (!b.part) b.el.remove(); } for (const n of out) { smash.b.unshift(n); smashPlace(n); } return true;
+  if (b.strip) { b.row.classList.add('sm-hide'); (smash.cut = smash.cut || new Set()).add(b.row.dataset.i); smash.b = smash.b.filter(q => q !== b); smash.loose++; document.documentElement.classList.add('smashed'); } else { toyGone(b); if (!b.part) b.el.remove(); } for (const n of out) { smash.b.unshift(n); smashPlace(n); } return true;
 }
 // ---- things that pile up: sand, snow. A row of columns that slide when they get too steep, and can be dug away
 function pileMake(o) { const n = 300; return Object.assign({ n, h: new Float32Array(n), gr: [], tile: null }, o); }
@@ -19264,7 +19323,7 @@ new MutationObserver(smashCheck).observe(document.documentElement, { attributes:
 addEventListener('pointerdown', smashDown, true); addEventListener('pointermove', smashMove, { capture: true, passive: false }); addEventListener('pointerup', smashUp, true); addEventListener('pointercancel', smashUp, true);
 addEventListener('resize', () => { if (smash.on) { clearTimeout(smash.rz); smash.rz = setTimeout(() => smash.on && smashCollect(), 250); } });
 // the list was drawn again (another playlist, a search): songs already on the floor stay there, the rest hang in their new places
-new MutationObserver(() => { if (!smash.on) return; clearTimeout(smash.rl); smash.rl = setTimeout(() => { if (!smash.on) return; if (!smash.loose) return smashCollect(); const lr = listEl.getBoundingClientRect(); smash.b = smash.b.filter(b => !(b.row && b.stuck)); const down = new Set(smash.b.filter(b => b.card).map(b => b.row.dataset.i)); for (const row of listEl.querySelectorAll('.row:not(.sm-hide)')) { if (down.has(row.dataset.i)) { row.classList.add('sm-hide'); continue; } const r = row.getBoundingClientRect(); if (r.top > lr.bottom - 14) break; if (r.bottom < lr.top + 8) continue; smash.b.push(smashBody(r.left + r.width / 2, r.top + r.height / 2, r.width, r.height - 3, { row, left: r.left })); } }, 80); }).observe(listEl, { childList: true });
+const smashMO = new MutationObserver(() => { if (!smash.on) return; clearTimeout(smash.rl); smash.rl = setTimeout(() => { if (!smash.on) return; if (!smash.loose) return smashCollect(); const lr = listEl.getBoundingClientRect(); smash.b = smash.b.filter(b => !(b.row && b.stuck)); const down = new Set([...smash.b.filter(b => b.card).map(b => b.row.dataset.i), ...(smash.cut || [])]); for (const row of listEl.querySelectorAll('.row:not(.sm-hide)')) { if (down.has(row.dataset.i)) { row.classList.add('sm-hide'); continue; } const r = row.getBoundingClientRect(); if (r.top > lr.bottom - 14) break; if (r.bottom < lr.top + 8) continue; smash.b.push(smashBody(r.left + r.width / 2, r.top + r.height / 2, r.width, r.height - 3, { row, left: r.left })); } }, 80); }); smashMO.observe(listEl, { childList: true }); vl.watch = el => smashMO.observe(el, { childList: true }); if (vl.win) vl.watch(vl.win);   // the rows of the list come and go as it moves
 if (listEl) listEl.addEventListener('scroll', () => { if (smash.on && smash.loose) { const dy = listEl.scrollTop - smash.scroll; smash.scroll = listEl.scrollTop; for (const b of smash.b) if (b.row && b.stuck) b.y -= dy; } }, { passive: true });
 if ($('smashReset')) $('smashReset').addEventListener('click', () => { $('lookDlg').close(); smashReset(); });
 setTimeout(smashCheck, 0);
@@ -19880,7 +19939,7 @@ if (store.last) {
     arrange(t.i); load(t, false);
     const el = act(), src = el.src;
     el.addEventListener('loadedmetadata', () => { if (el.src === src && at > 1 && at < el.duration - 1) el.currentTime = at; }, { once: true });
-    const row = rowFor(t); if (row) row.scrollIntoView({ block: 'center' });
+    rowShow(t);
   }
 } else showNow();
 if (HELPER) {
