@@ -4966,10 +4966,11 @@ function blendCard(x, SR, beatMap) {
     const ph0 = sum(a, b, bt)[1] / PI2 * bt, Tl = T / tau * bt, nc = Math.round(Tl / bt); let ph = ph0, best = -1e9, ok = 0, all = 0, nk = 0;
     for (let j = 0; j < nc; j++) { const f = ph0 + j * bt; let s = 0; for (let t = f + Math.ceil((a - f) / Tl) * Tl; t <= b; t += Tl) s += hit(t); if (s > best) { best = s; ph = f; } }   // which of the steps is the beat: the one the bass hits hardest (the kick drum)
     for (let i = 0; i < K.length; i++) if (K[i] >= a && K[i] <= b) { const d = (((K[i] - ph0) / bt % 1) + 1.5) % 1 - .5; all += KW[i]; nk++; if (Math.abs(d) * bt < .024) ok += KW[i]; }
-    return { T: Tl, g: bt, ph: ((ph % Tl) + Tl) % Tl, q: nk >= 12 ? ok / all : 0, nk };
+    const k0 = Math.ceil((a - ph0) / bt), k1 = Math.floor((b - ph0) / bt), h = new Float32Array(Math.max(0, k1 - k0 + 1)); for (let k = k0; k <= k1; k++) h[k - k0] = hit(ph0 + k * bt);   // the bass hits on every step, for laying one song's drum pattern over another's
+    return { T: Tl, g: bt, f0: ph0 + k0 * bt, h, ph: ((ph % Tl) + Tl) % Tl, q: nk >= 12 ? ok / all : 0, nk };
   };
   const strong = []; for (let i = 0; i < K.length; i++) if (KW[i] >= .35) strong.push(K[i]);
-  return { map, card: { dur, head: tau ? fit(0, Math.min(dur, 75)) : { T: .5, g: .25, ph: 0, q: 0 }, tail: tau ? fit(Math.max(0, dur - 90), dur) : { T: .5, g: .25, ph: 0, q: 0 }, k: Float64Array.from(strong), lv, mid } };
+  return { map, card: { dur, head: tau ? fit(0, Math.min(dur, 75)) : { T: .5, g: .25, f0: 0, h: [], ph: 0, q: 0 }, tail: tau ? fit(Math.max(0, dur - 90), dur) : { T: .5, g: .25, f0: 0, h: [], ph: 0, q: 0 }, k: Float64Array.from(strong), lv, mid } };
 }
 function blendWorker() {
   if (bl.w) return bl.w;
@@ -5036,6 +5037,14 @@ const blSay = (...m) => { bl.log.push([+(actx ? actx.currentTime : 0).toFixed(2)
 const blLvl = (c, t0, t1) => { let s = 0, n = 0; for (let i = Math.max(0, Math.floor(t0 * 4)); i < Math.min(c.length, Math.ceil(t1 * 4)); i++) { s += c[i]; n++; } return n ? s / n : 0; };
 // the beat a song's first solid run of kicks starts on (after s0), or -1
 const blFirst = (c, s0) => { const k = c.k, T = c.head.T; for (let i = 0; i < k.length && k[i] < s0 + 60; i++) { if (k[i] < s0) continue; let n = 0; for (let j = i; j < k.length && k[j] <= k[i] + 8 * T; j++) n++; if (n >= 5) return c.head.ph + Math.round((k[i] - c.head.ph) / T) * T; } return -1; };
+// Some drum patterns don't say which of their steps is the beat (a kick on one and on two-and-a-half). So the new song may move by a step or two,
+// if its kicks then fall on the old song's kicks more often while both play (from P to S; bS is where the new song is at P).
+const blFit = (ta, hb, P, S, bS, r) => {
+  const floor = c => Array.from(c.h).sort((u, v) => u - v)[c.h.length >> 1] || 0, fa = floor(ta), fb = floor(hb);   // (a bass line hits a little on every step: only what stands out of it counts)
+  const look = (c, t, f) => { const i = Math.round((t - c.f0) / c.g); return i >= 0 && i < c.h.length ? Math.max(0, c.h[i] - f) : 0; }, step = Math.min(ta.g, hb.g / r), sc = s => { let v = 0; for (let t = P; t < S - 1e-6; t += step) v += look(ta, t, fa) * look(hb, bS + s * hb.g + (t - P) * r, fb); return v; };
+  let best = 0, top = sc(0) * 1.3 + 1e-9; for (const s of [1, -1, 2]) { if (Math.abs(s) * hb.g > hb.T * .51) continue; const v = sc(s); if (v > top) { top = v; best = s; } }
+  return best * hb.g;
+};
 // The plan for getting from song a (playing, at pos, its music ends at endA) to song b. All times are places in song a.
 function blendPlan(a, b, pos, endA) {
   const ca = bl.cards.get(a.key), cb = bl.cards.get(b.key), cutA = cutsOf(a), s0 = podResume(b) || cutsOf(b).start || 0, lenA = endA - cutA.start, durB = b.dur || (cb && cb.dur) || 60;
@@ -5069,7 +5078,7 @@ function blendPlan(a, b, pos, endA) {
       for (const N of Tb <= .52 && bl.n % 2 ? [32, 16, 8] : [16, 8]) {
         const P = S - N * Tb;
         for (const q of [0, 1, -1, 2, -2, 3]) {   // the new song's first kick lands on the phrase; if its start is too short or too long for that, a phrase of its own later or earlier
-          const bS = aB + 16 * q * hb.T, lead = (bS - s0) / r; if (bS < s0 || lead < BL.PREP + 2 * Tb || P - lead < pos + .6) continue;
+          const bS0 = aB + 16 * q * hb.T, bS = bS0 + blFit(ta, hb, P, S, bS0, r), lead = (bS - s0) / r; if (bS < s0 || lead < BL.PREP + 2 * Tb || P - lead < pos + .6) continue;
           const exit = ['swap', 'echo', 'wash'][bl.n % 3], ex = exit === 'wash' && M < 8 ? 'swap' : exit;
           return { ...p, move: 'blend', exit: ex, sync: true, S, P, N, M, Tb, r, vinyl: Math.abs(r - 1) <= BL.VINYL, bS, xStart: P - lead, xGo: Math.max(P - 8 * Tb, P - lead + BL.PREP), xLast: S - Math.min(8, N / 2) * Tb, pair };
         }
@@ -5173,16 +5182,16 @@ function blendWrite(st) {   // the whole move, written on the audio clock
     const P = Math.max(at(p.P), now + 2 * T), sw0 = S - .5 * T, sw1 = S - .08 * T;
     // the new song: up under the old one without its bass, the highs a little later; at S the basses swap within half a beat
     const echoOut = p.exit === 'echo', M = Math.min(p.M, p.exit === 'wash' ? 16 : 32);
-    blBend(b.fad.gain, now, P, 0, .48, ease); b.fad.gain.linearRampToValueAtTime(.58, sw0); b.fad.gain.linearRampToValueAtTime(echoOut ? .84 : .9, S - .02); if (echoOut) { b.fad.gain.linearRampToValueAtTime(.84, S + 6 * T); b.fad.gain.linearRampToValueAtTime(1, S + 12 * T); } else b.fad.gain.linearRampToValueAtTime(1, S + Math.min(8, M) * T);
-    blLine(b.lo.gain, [now, LOW], [sw0, LOW], [sw1, 0]); blLine(b.hi.gain, [now, -8], [P + (S - P) / 2, 0]); blLine(b.mid.gain, [now, -5], [S - 4 * T, -5], [S, 0]);
-    blLine(a.fad.gain, [now, 1], [Math.max(now, P - 2 * T), 1], [P + 4 * T, .8], [S, .8]); blLine(a.lo.gain, [now, 0], [sw0, 0], [sw1, LOW]);   // the old song gives a little, so two kicks at once are never louder than one was
+    blBend(b.fad.gain, now, P, 0, .44, ease); b.fad.gain.linearRampToValueAtTime(.5, sw0); b.fad.gain.linearRampToValueAtTime(echoOut ? .84 : .86, S - .02); if (echoOut) { b.fad.gain.linearRampToValueAtTime(.84, S + 6 * T); b.fad.gain.linearRampToValueAtTime(1, S + 12 * T); } else b.fad.gain.linearRampToValueAtTime(1, S + Math.min(8, M) * T);
+    blLine(b.lo.gain, [now, LOW], [sw0, LOW], [sw1, 0]); blLine(b.hi.gain, [now, -8], [P + (S - P) / 2, 0]); blLine(b.mid.gain, [now, -7], [S - 2 * T, -7], [S, 0]);
+    blLine(a.fad.gain, [now, 1], [Math.max(now, P - 4 * T), 1], [P, .78], [S, .78]); blLine(a.lo.gain, [now, 0], [sw0, 0], [sw1, LOW]);   // the old song gives a little, so two kicks at once are never louder than one was
     if (p.exit === 'echo') {   // the old song plays four more beats without its bass, then leaves as an echo
-      const X = S + 4 * T; echo(.75, .55); e.out.gain.setValueAtTime(.7, now); a.fad.gain.linearRampToValueAtTime(.78, X - .03); a.fad.gain.linearRampToValueAtTime(0, X + .02); blLine(a.send.gain, [X - T, 0], [X - .1 * T, .9], [X + .03, .9], [X + .12, 0]); st.tE = X + .2;
+      const X = S + 4 * T; echo(.75, .55); e.out.gain.setValueAtTime(.7, now); a.fad.gain.linearRampToValueAtTime(.62, X - .03); a.fad.gain.linearRampToValueAtTime(0, X + .02); blLine(a.send.gain, [X - T, 0], [X - .1 * T, .9], [X + .03, .9], [X + .12, 0]); st.tE = X + .2;
     } else if (p.exit === 'wash') {   // or thins out from below until only a hiss is left
       const E = S + M * T; blLine(a.dry.gain, [S - .03, 1], [S, 0]); blLine(a.wet.gain, [S - .03, 0], [S, 1]); a.hp.frequency.cancelScheduledValues(now); a.hp.frequency.setValueAtTime(30, now); a.hp.frequency.setValueAtTime(30, S); a.hp.frequency.exponentialRampToValueAtTime(4500, E);
-      a.fad.gain.linearRampToValueAtTime(.5, E - T); a.fad.gain.linearRampToValueAtTime(0, E); st.tE = E + .05;
+      a.fad.gain.linearRampToValueAtTime(.6, S + 2 * T); a.fad.gain.linearRampToValueAtTime(.4, E - T); a.fad.gain.linearRampToValueAtTime(0, E); st.tE = E + .05;
     } else {   // or simply fades, the highs first
-      const E = S + M * T; for (let i = 1; i <= 12; i++) a.fad.gain.linearRampToValueAtTime(.8 * Math.cos(i / 12 * Math.PI / 2), S + (E - S) * i / 12); blLine(a.hi.gain, [S, 0], [E, -10]); blLine(a.mid.gain, [S, 0], [E, -4]); st.tE = E + .05;
+      const E = S + M * T; a.fad.gain.linearRampToValueAtTime(.56, S + 2 * T); for (let i = 1; i <= 12; i++) a.fad.gain.linearRampToValueAtTime(.56 * Math.cos(i / 12 * Math.PI / 2), S + 2 * T + (E - S - 2 * T) * i / 12); blLine(a.hi.gain, [S, 0], [E, -10]); blLine(a.mid.gain, [S, 0], [E, -4]); st.tE = E + .05;
     }
     st.tFree = st.tE = Math.max(st.tE, echoOut ? S + 12 * T : S + Math.min(8, M) * T);
   } else if (p.move === 'cut') {   // the new song's start plays softly underneath; on its first kick the old song is gone, with one echo thrown after it
