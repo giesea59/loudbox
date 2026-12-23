@@ -140,10 +140,13 @@ html.tilt .shelf h1 { transform: rotate(-2deg); }
 }
 .row:hover, .row:focus-visible { background: var(--raise); }
 .row:focus-visible { outline-offset: -2px; }
+.vrows { position: relative; } .vwin, .vpin { position: absolute; left: 0; right: 0; } .vwin { top: 0; }
 .num { color: var(--dim); font-variant-numeric: tabular-nums; font-size: 13px; text-align: right; }
 .art { width: var(--art); height: var(--art); border-radius: calc(4px * var(--r)); object-fit: cover; background: var(--raise); display: block; flex: none; }
 .ph { background: radial-gradient(circle at 50% 50%, var(--night) 0 16%, transparent 17%), linear-gradient(135deg, var(--ph, #3a3366), var(--raise)); }
 .art.ph { border-radius: 50%; }
+lb-sleeve[data-i] { display: block; background: var(--raise) center / cover no-repeat; }
+.cart lb-sleeve, .mixart lb-sleeve { width: 100%; height: 100%; }
 .broken { visibility: hidden; }
 .ti { display: flex; flex-direction: column; min-width: 0; }
 .ti .t, .ti .a, .al { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -357,7 +360,7 @@ button.srow:hover { background: var(--raise); }
 /* ---------- now playing ---------- */
 .now {
   grid-area: now; display: flex; flex-direction: column; align-items: center; gap: 14px;
-  padding: 22px 28px 18px; overflow-y: auto; overflow-x: hidden; border-left: 1px solid var(--line);
+  padding: 22px 28px 18px; overflow-y: auto; overflow-x: hidden; scrollbar-color: var(--line) transparent; border-left: 1px solid var(--line);
   background: radial-gradient(70% 42% at 50% 24%, var(--glow), transparent 72%), var(--deep);
 }
 .discwrap { position: relative; width: min(330px, 100%); aspect-ratio: 1; flex: none; display: grid; place-items: center; }
@@ -742,7 +745,7 @@ html.frame-monitor #glass {
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .9), inset 0 0 26px 4px rgba(0, 0, 0, .55), 0 0 0 3px #070807, 0 0 22px 4px color-mix(in srgb, var(--accent) 9%, transparent);
 }
 html.frame-monitor .head, html.frame-monitor .list, html.npbar.frame-monitor .meta, html.npbar.frame-monitor .times { text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 38%, transparent); }
-html.frame-monitor .list { scrollbar-color: color-mix(in srgb, var(--accent) 35%, transparent) transparent; }
+html.frame-monitor .list, html.frame-monitor .now { scrollbar-color: color-mix(in srgb, var(--accent) 35%, transparent) transparent; }
 html.npbar.frame-monitor .disc { border-radius: 2px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), 0 0 12px color-mix(in srgb, var(--accent) 25%, transparent); }
 html.npbar.frame-monitor .disc img { filter: grayscale(1) contrast(1.3) brightness(1.2); }
 html.npbar.frame-monitor .disc .sheen { display: block; border-radius: 0; background: var(--accent); mix-blend-mode: multiply; }   /* the cover in the tube's one color */
@@ -5073,7 +5076,8 @@ async function checkSong(t) {
     try {
       if (!r || !r.ok) throw new Error('missing or too long');
       decoder = decoder || new OfflineAudioContext(1, 1, 22050);
-      store.cuts[t.key] = findCuts(await decoder.decodeAudioData(await r.arrayBuffer()));
+      const heard = await decoder.decodeAudioData(await r.arrayBuffer());
+      store.cuts[t.key] = findCuts(heard); slLearn(t, heard);
     } catch (e) { store.cuts[t.key] = [0, 0]; }   // couldn't read it: play it as it is
     if (++cutsUnsaved >= 10 || t === current) { cutsUnsaved = 0; save(); }
     // the first time a song plays, its silence is found a moment after it starts
@@ -5107,6 +5111,317 @@ function pastEnd(el) {
   next(true); return true;
 }
 
+/* ================= sleeves =================
+   A song without a cover gets a record sleeve drawn from the song itself: its names choose one of ten
+   designs and one of the ink sets, so the same song always wears the same sleeve and an album's songs
+   wear the same design with small differences. Drawn on a canvas: tiny ones for the rows in view first,
+   large ones for the disc, each kept as a picture so nothing is drawn twice. */
+const slHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const slRng = seed => { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+// paper, ink, spot color: sets of printing inks that sit well next to each other on a shelf
+const SL_INKS = [
+  ['#E8E1D0', '#1B2A49', '#E2552B'], ['#F2EDE4', '#1F6F78', '#F0607F'], ['#15171F', '#E9E2D0', '#E8B341'], ['#E9E4D4', '#1F3D2F', '#D9A441'],
+  ['#E7DCCB', '#7A2E21', '#26323A'], ['#ECE6EE', '#2D2A5A', '#E87B5A'], ['#DDE6E3', '#123B52', '#E4B63E'], ['#121212', '#EEE9DF', '#D93A2B'],
+  ['#D9D3B8', '#3B3F1E', '#B5532C'], ['#F0DAD4', '#3A1F2B', '#C2414B'], ['#0F2A33', '#E7DFCB', '#F07F4F'], ['#2A1B2E', '#F1E3D3', '#8FCFBC'],
+  ['#EFC347', '#1C1C1C', '#C8452B'], ['#BFD4DE', '#1D2F45', '#E9583E'], ['#E6E0D2', '#222222', '#3D6FB6'], ['#1E2A22', '#E6DFC8', '#E5A13A'],
+];
+const SL_FONT = {
+  sans: s => `700 condensed ${s}px Bahnschrift,"Franklin Gothic Medium","Arial Narrow","Helvetica Neue",Arial,sans-serif`,
+  serif: s => `600 ${s}px Georgia,"Times New Roman",serif`, ital: s => `italic 500 ${s}px Georgia,"Times New Roman",serif`,
+  mono: s => `${s}px Consolas,"Cascadia Mono",Menlo,monospace`, plain: s => `500 ${s}px "Segoe UI","Helvetica Neue",Arial,sans-serif`,
+};
+const slRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), slMix = (a, b, k) => { const x = slRgb(a), y = slRgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+const slLum = h => { const [r, g, b] = slRgb(h); return (r * 299 + g * 587 + b * 114) / 255000; };
+const slRel = h => { const [r, g, b] = slRgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+const slQuiet = (bg, fg) => { for (const k of [.5, .58, .66, .74, .82, .9]) { const c = slMix(bg, fg, k), a = slRel(bg), b = slRel(c); if ((Math.max(a, b) + .05) / (Math.min(a, b) + .05) >= 3.3) return c; } return fg; };   // the artist's line: quieter than the title, still easy to read
+function slSpec(t) {
+  const al = (t.album || '').trim().toLowerCase(), ar = ((t.artists && t.artists[0]) || t.artist || '').trim().toLowerCase(), ti = (t.title || '').trim().toLowerCase();
+  const base = slHash(al ? 'album ' + al : 'song ' + ti + ' / ' + ar), own = slHash(ti + ' / ' + ar + ' / ' + (t.n || 0));
+  const [paper, ink, spot] = SL_INKS[(al ? base >>> 9 : slHash('by ' + ar)) % SL_INKS.length];   // songs without an album: one ink set per artist
+  return { d: SL_DESIGNS[base % SL_DESIGNS.length], base, own, paper, ink, spot, dark: slLum(paper) < .4, mid: slMix(paper, ink, .5), by: slQuiet(paper, ink), soft: slMix(paper, ink, .16) };
+}
+// words that fit: the largest size at which every word of the text is inside the box, any alphabet
+function slWrap(g, text, w, anywhere) {
+  const words = text.split(/\s+/).filter(Boolean).flatMap(x => /[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(x) ? [...x].map((c, i) => (i ? '\u200b' : '') + c) : [x]), lines = [];
+  let cur = '';
+  for (let x of words) {
+    const glue = x[0] === '\u200b'; if (glue) x = x.slice(1);
+    const tryIt = cur ? cur + (glue ? '' : ' ') + x : x;
+    if (g.measureText(tryIt).width <= w) { cur = tryIt; continue; }
+    if (cur) lines.push(cur);
+    if (g.measureText(x).width <= w) { cur = x; continue; }
+    if (!anywhere) return null;
+    cur = ''; for (const c of x) { if (cur && g.measureText(cur + c).width > w) { lines.push(cur); cur = c; } else cur += c; }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function slFit(g, text, w, h, font, max, min, lh) {
+  let s = max, lines;
+  for (; s >= min; s *= .93) { g.font = font(s); lines = slWrap(g, text, w); if (lines && lines.length * s * lh <= h) return { s, lines }; }
+  for (s = min; ; s *= .9) { g.font = font(s); lines = slWrap(g, text, w, true); if (lines.length * s * lh <= h || s < .6) return { s, lines }; }
+}
+// the title and under it the artist, set inside a box (x, y, w, h); o.va: 0 top, 1 bottom; o.dry: only say where they would stand.
+// The words always stand on calm paper: every design keeps its picture out of this box.
+function slType(g, S, t, x, y, w, h, o = {}) {
+  if (!S.type) return;
+  const up = o.upper ? v => v.toLocaleUpperCase() : v => v, title = up(t.title || 'Untitled'), by = t.artist && t.artist !== 'Unknown artist' ? up(t.artist) : '';
+  const lh = o.lh || 1.04, fa = SL_FONT[o.by || 'plain'], ft = SL_FONT[o.font || 'sans'];
+  const a = by ? slFit(g, by, w, h * .3, fa, o.bySize || 4.2, 2.6, 1.15) : null, ah = a ? a.lines.length * a.s * 1.15 + (o.gap || 1.6) : 0;
+  const f = slFit(g, title, w, h - ah, ft, o.max || 15, o.min || 4.4, lh), th = f.lines.length * f.s * lh;
+  let yy = y + (h - th - ah) * (o.va || 0); if (o.dry) return { top: yy, bottom: yy + th + ah };
+  const ax = o.align === 'right' ? x + w : o.align === 'center' ? x + w / 2 : x;
+  g.textAlign = o.align || 'left'; g.textBaseline = 'alphabetic';
+  g.font = ft(f.s); g.fillStyle = o.color || S.ink; for (const l of f.lines) { yy += f.s * lh; g.fillText(l, ax, yy - f.s * (lh - .82)); }
+  if (a) { yy += o.gap || 1.6; g.font = fa(a.s); g.fillStyle = o.byColor || o.color || S.ink; for (const l of a.lines) { yy += a.s * 1.15; g.fillText(l, ax, yy - a.s * .3); } }
+}
+const slMins = t => t.dur ? `${Math.floor(t.dur / 60)}:${String(Math.round(t.dur) % 60).padStart(2, '0')}` : '';
+// how loud the song is from start to end, 0 to 1 in 32 steps: the real curve once the song has been listened to, a likely one before
+function slWave(t, S) {
+  const w = typeof slWaves === 'object' && slWaves[t.key];
+  if (w && w.length >= 32) return [...w.slice(0, 32)].map(c => Math.min(1, parseInt(c, 36) / 35));
+  const r = slRng(S.own), out = []; let v = .3 + r() * .3;
+  for (let i = 0; i < 32; i++) { v = Math.max(.12, Math.min(1, v + (r() - .46) * .34)); out.push(i < 2 || i > 29 ? v * .45 : v); }
+  return out;
+}
+const slBlob = (g, cx, cy, rad, r, n = 7, wob = .28) => {   // a shape cut from paper with scissors, by hand
+  const p = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r() * .5, d = rad * (1 - wob + r() * wob * 2); p.push([cx + Math.cos(a) * d, cy + Math.sin(a) * d]); }
+  g.beginPath(); for (let i = 0; i <= n; i++) { const a = p[i % n], b = p[(i + 1) % n], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; i ? g.quadraticCurveTo(a[0], a[1], mx, my) : g.moveTo(mx, my); } g.closePath(); g.fill();
+};
+const SL_DESIGNS = [
+  // the moon's phases: as many nights as the song has half minutes, one of them in the spot color
+  function moons(g, S, t, r) {
+    const n = t.dur ? Math.max(1, Math.min(4, Math.round(t.dur / 75))) : 1 + (S.own % 3), cols = 4, off = r(), hot = Math.floor(r() * cols * n);
+    const top = S.type ? 9 : 8, bot = S.type ? 65 : 92, sp = Math.min(24, (bot - top) / n), R = Math.min(9, sp * .39), y0 = (top + bot) / 2 - (n - 1) * sp / 2, bg = S.dark ? S.paper : S.ink, fg = S.dark ? S.ink : S.paper;
+    g.fillStyle = bg; g.fillRect(0, 0, 100, 100);
+    for (let j = 0; j < n; j++) for (let i = 0; i < cols; i++) {
+      const k = j * cols + i, x = 17 + i * 22, y = y0 + j * sp, ph = (k / (cols * n) + off) % 1, wd = Math.cos(ph * 6.283), lit = k === hot ? S.spot : fg;
+      g.fillStyle = slMix(bg, fg, .14); g.beginPath(); g.arc(x, y, R, 0, 6.283); g.fill();
+      g.fillStyle = lit; g.beginPath(); g.arc(x, y, R, -Math.PI / 2, Math.PI / 2, ph > .5); g.ellipse(x, y, Math.abs(wd) * R, R, 0, Math.PI / 2, -Math.PI / 2, (ph > .5) !== (wd > 0)); g.fill();
+    }
+    slType(g, S, t, 9, 66, 82, 27, { color: fg, byColor: slQuiet(bg, fg), font: 'serif', by: 'ital', max: 11, va: 1 });
+  },
+  // the song's loudness from its first second to its last, as bars around a middle line
+  function wave(g, S, t, r) {
+    const e = slWave(t, S), mid = S.type ? 38 : 50, amp = S.type ? 27 : 36, top = e.indexOf(Math.max(...e));
+    g.fillStyle = S.paper; g.fillRect(0, 0, 100, 100);
+    g.lineCap = 'round'; g.lineWidth = Math.max(1.5, S.px1);
+    for (let i = 0; i < 32; i++) { const x = 8.5 + i * 2.68, h = Math.max(.6, e[i] * amp); g.strokeStyle = Math.abs(i - top) < 2 ? S.spot : S.ink; g.beginPath(); g.moveTo(x, mid - h); g.lineTo(x, mid + h); g.stroke(); }
+    if (S.type) { g.font = SL_FONT.mono(3.4); g.fillStyle = S.mid; g.textAlign = 'right'; g.fillText(slMins(t), 92, 96); }
+    slType(g, S, t, 8, 70, 68, 24, { max: 10, va: 1, byColor: S.by });
+  },
+  // shapes cut from colored paper and laid over each other
+  function cutPaper(g, S, t, r) {
+    g.fillStyle = S.paper; g.fillRect(0, 0, 100, 100);
+    const c = [S.ink, S.spot, S.mid], k = S.base >>> 4 & 3, at = [[28, 30], [70, 34], [36, 72], [72, 70]];
+    for (let i = 0; i < 3; i++) { const [x, y] = at[(i + k) % 4]; g.fillStyle = c[i]; slBlob(g, x + (r() - .5) * 14, y + (r() - .5) * 12, 30 - i * 5 + r() * 6, r, 6 + i, .3); }
+    g.fillStyle = S.paper; const hx = 30 + r() * 40, hy = 28 + r() * 30; g.beginPath(); g.arc(hx, hy, 7 + r() * 4, 0, 6.283); g.fill();
+    g.strokeStyle = S.paper; g.lineWidth = Math.max(1.6, S.px1); g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 4; i++) { const x = 14 + i * 5 + r() * 40; g.moveTo(x, 58 + i * 3); g.quadraticCurveTo(x + 5, 70, x - 2 + r() * 6, 88); } g.stroke();
+    if (S.type) { g.fillStyle = S.paper; g.fillRect(0, 74, 100, 26); }
+    slType(g, S, t, 8, 77, 84, 19, { max: 9, va: .5, byColor: S.by });
+  },
+  // two inks printed over each other: where they meet, a third color; one of them through a screen of dots
+  function overprint(g, S, t, r) {
+    g.fillStyle = S.paper; g.fillRect(0, 0, 100, 100);
+    const cx = 36 + r() * 12, cy = 36 + r() * 10, R = 26 + r() * 6, rot = (r() - .5) * 1.2, kind = S.base >>> 5 & 3;
+    g.globalCompositeOperation = S.dark ? 'screen' : 'multiply';
+    g.fillStyle = S.spot; g.beginPath(); g.arc(cx, cy, R, 0, 6.283); g.fill();
+    const ty = 52 + r() * 8, sn = Math.sin(rot), cs = Math.cos(rot), low = S.type ? 71.5 : 1e9;
+    g.save(); g.translate(60 + r() * 8, ty); g.rotate(rot); g.fillStyle = S.dark ? slMix(S.paper, S.ink, .55) : S.ink;
+    g.beginPath(); if (kind === 0) g.rect(-22, -30, 44, 60); else if (kind === 1) { g.moveTo(-30, 26); g.lineTo(30, 26); g.lineTo(0, -32); g.closePath(); } else if (kind === 2) g.arc(0, 0, 30, 0, Math.PI); else { g.rect(-34, -9, 68, 18); g.rect(-9, -34, 18, 68); }
+    if (S.px > 150) { g.save(); g.clip(); const st = 3.1; g.beginPath(); for (let y = -44; y < 44; y += st) for (let x = -44 + ((y / st) & 1) * st / 2; x < 44; x += st) { const d = .55 + .95 * (y + 44) / 88; if (ty + x * sn + y * cs + d > low) continue; g.moveTo(x + d, y); g.arc(x, y, d, 0, 6.283); } g.fill(); g.restore(); } else { g.globalAlpha = .8; g.fill(); g.globalAlpha = 1; }
+    g.restore(); g.globalCompositeOperation = 'source-over';
+    if (S.type) { g.fillStyle = S.paper; g.fillRect(0, 73, 100, 27); }
+    slType(g, S, t, 8, 77, 84, 18, { upper: true, max: 9.5, va: 1, byColor: S.by });
+  },
+  // a drawing from an engineer's desk: circles, center lines, a measured length, the title block
+  function drawing(g, S, t, r) {
+    const bg = S.dark ? S.paper : S.ink, fg = S.dark ? S.ink : S.paper, thin = Math.max(.35, S.px1 * .8), cx = 40 + r() * 8, cy = 38 + r() * 6, R = 20 + r() * 6;
+    g.fillStyle = bg; g.fillRect(0, 0, 100, 100); g.strokeStyle = fg; g.fillStyle = fg; g.lineWidth = thin;
+    if (S.px > 150) { g.globalAlpha = .16; g.beginPath(); for (let i = 10; i < 100; i += 10) { g.moveTo(i, 0); g.lineTo(i, 100); g.moveTo(0, i); g.lineTo(100, i); } g.stroke(); g.globalAlpha = 1; }
+    g.lineWidth = Math.max(1, S.px1 * 1.2); g.beginPath(); g.arc(cx, cy, R, 0, 6.283); g.moveTo(cx + R * .46, cy); g.arc(cx, cy, R * .46, 0, 6.283); g.stroke();
+    const a = r() * 6.283, R2 = R * (.3 + r() * .25), x2 = Math.max(R2 + 7, Math.min(93 - R2, cx + Math.cos(a) * R * 2.1)), y2 = Math.min(S.type ? 67 - R2 : 90 - R2, cy + Math.abs(Math.sin(a)) * R * 1.2 + 6);
+    g.beginPath(); g.arc(x2, y2, R2, 0, 6.283); g.stroke();
+    g.strokeStyle = S.spot; g.beginPath(); const ta = Math.atan2(y2 - cy, x2 - cx), tn = Math.asin(Math.max(-1, Math.min(1, (R - R2) / Math.hypot(x2 - cx, y2 - cy))));
+    for (const sg of [1, -1]) { const n = ta + sg * (Math.PI / 2 - tn * sg * sg) + (sg < 0 ? 0 : 0), q = ta + sg * (Math.PI / 2 + tn * -1 * sg * sg); g.moveTo(cx + Math.cos(ta + sg * (Math.PI / 2 - tn)) * R, cy + Math.sin(ta + sg * (Math.PI / 2 - tn)) * R); g.lineTo(x2 + Math.cos(ta + sg * (Math.PI / 2 - tn)) * R2, y2 + Math.sin(ta + sg * (Math.PI / 2 - tn)) * R2); } g.stroke();
+    g.strokeStyle = fg; g.lineWidth = thin; g.setLineDash([3, 1.2, .8, 1.2]); g.beginPath(); g.moveTo(cx - R - 6, cy); g.lineTo(cx + R + 6, cy); g.moveTo(cx, cy - R - 6); g.lineTo(cx, cy + R + 6); g.moveTo(x2 - R2 - 4, y2); g.lineTo(x2 + R2 + 4, y2); g.moveTo(x2, y2 - R2 - 4); g.lineTo(x2, y2 + R2 + 4); g.stroke(); g.setLineDash([]);
+    if (S.type) {
+      const dy = cy - R - 9; g.beginPath(); g.moveTo(cx - R, dy); g.lineTo(cx + R, dy); g.moveTo(cx - R, dy - 2); g.lineTo(cx - R, cy - 2); g.moveTo(cx + R, dy - 2); g.lineTo(cx + R, cy - 2); g.stroke();
+      for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(cx + sg * R, dy); g.lineTo(cx + sg * (R - 2.4), dy - .9); g.lineTo(cx + sg * (R - 2.4), dy + .9); g.closePath(); g.fill(); }
+      g.font = SL_FONT.mono(3); g.textAlign = 'center'; g.fillText(slMins(t) || String(S.own % 900 + 100), cx, dy - 1.4);
+      g.fillStyle = bg; g.fillRect(7, 73, 86, 20); g.fillStyle = fg; g.lineWidth = Math.max(.5, S.px1); g.strokeRect(7, 73, 86, 20); g.beginPath(); g.moveTo(74, 73); g.lineTo(74, 93); g.moveTo(74, 83); g.lineTo(93, 83); g.stroke();
+      g.font = SL_FONT.mono(2.5); g.textAlign = 'left'; g.globalAlpha = .7; g.fillText('No.', 75.5, 77); g.fillText(t.year ? 'Year' : 'Sheet', 75.5, 87); g.globalAlpha = 1; g.font = SL_FONT.mono(3.6); g.fillText(String(S.own % 9000 + 1000), 75.5, 81.4); g.fillText(String(t.year || 1 + S.own % 9), 75.5, 91.4);
+    }
+    slType(g, S, t, 9.5, 74.5, 62, 17, { color: fg, font: 'mono', by: 'mono', max: 6.4, min: 3, bySize: 3.2, va: .5, lh: 1.1 });
+  },
+  // woven cloth with a label sewn on
+  function cloth(g, S, t, r) {
+    g.fillStyle = S.paper; g.fillRect(0, 0, 100, 100);
+    const kind = S.base >>> 6 & 3, c2 = S.dark ? slMix(S.paper, S.ink, .5) : S.ink;
+    g.globalCompositeOperation = S.dark ? 'screen' : 'multiply';
+    if (kind === 0 || kind === 3) {   // a plaid: wide and narrow stripes both ways
+      const st = []; let x = r() * 6; while (x < 100) { const w = [3, 5, 9, 14][Math.floor(r() * 4)]; st.push([x, w, r() < .3 ? S.spot : c2]); x += w + 4 + r() * 12; }
+      for (const dir of [0, 1]) for (const [p, w, c] of st) { g.fillStyle = c; g.globalAlpha = kind ? .5 : .62; dir ? g.fillRect(0, p, 100, w) : g.fillRect(p, 0, w, 100); }
+    } else if (kind === 1) {   // overlapping rings, stitched
+      const st = 20; g.globalAlpha = 1; g.strokeStyle = c2; g.lineWidth = Math.max(.9, S.px1); if (S.px > 150) g.setLineDash([2.2, 1.3]);
+      g.beginPath(); for (let y = -st; y < 120; y += st / 2) for (let x = ((y / (st / 2)) & 1) * st / 2 - st; x < 120; x += st) { g.moveTo(x + st / 2, y); g.arc(x, y, st / 2, 0, 6.283); } g.stroke(); g.setLineDash([]);
+    } else {   // herringbone
+      g.globalAlpha = 1; g.strokeStyle = c2; g.lineWidth = Math.max(1.1, S.px1 * 1.1); g.lineCap = 'butt'; const st = 12.5;
+      g.beginPath(); for (let cxx = 0; cxx < 8; cxx++) for (let y = -st; y < 100 + st; y += 4.2) { const x = cxx * st, up = cxx & 1; g.moveTo(x, y + (up ? st * .8 : 0)); g.lineTo(x + st, y + (up ? 0 : st * .8)); } g.stroke();
+      g.strokeStyle = S.spot; g.lineWidth = Math.max(1.4, S.px1 * 1.2); g.beginPath(); const xs = Math.floor(r() * 6 + 1) * st; g.moveTo(xs, 0); g.lineTo(xs, 100); g.stroke();
+    }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    const ly = 58 + (S.own % 3) * 4; g.fillStyle = S.paper; g.fillRect(14, ly, 72, 28); g.strokeStyle = S.dark ? S.ink : S.ink; g.lineWidth = Math.max(.5, S.px1 * .7); if (S.px > 150) g.setLineDash([1.8, 1.2]); g.strokeRect(16, ly + 2, 68, 24); g.setLineDash([]);
+    slType(g, S, t, 19, ly + 4, 62, 20, { align: 'center', font: 'serif', by: 'ital', max: 8, va: .5, byColor: S.by });
+  },
+  // things laid on photo paper and left in the light
+  function photogram(g, S, t, r) {
+    const bg = S.dark ? S.paper : slMix(S.ink, '#000000', .35), li = S.dark ? S.ink : S.paper;
+    g.fillStyle = bg; g.fillRect(0, 0, 100, 100);
+    const shape = (k, x, y, s, a) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); if (k === 0) g.arc(0, 0, s, 0, 6.283); else if (k === 1) { g.arc(0, 0, s, 0, 6.283); g.moveTo(s * .62, 0); g.arc(0, 0, s * .62, 0, 6.283, true); } else if (k === 2) g.roundRect(-s * 1.7, -s * .16, s * 3.4, s * .32, s * .16); else { for (let i = 0; i < 9; i++) g.rect(-s + i * s * .25, -s * .9, s * .09, s * 1.8); g.rect(-s, -s * .9, s * 2.1, s * .22); } g.fill(k === 1 ? 'evenodd' : 'nonzero'); g.restore(); };
+    g.fillStyle = li; const n = 4, k0 = S.base >>> 4;
+    for (let i = 0; i < n; i++) { const k = (k0 + i) % 4, x = 22 + r() * 56, y = 18 + r() * 46, s = 11 + r() * 13, a = r() * 3.14; for (const [gr, al] of [[1.1, .1], [1.04, .16], [1, .3 + r() * .4]]) { g.globalAlpha = al; shape(k, x, y, s * gr, a); } }
+    g.globalAlpha = 1;
+    if (S.type) { const f = g.createLinearGradient(0, 56, 0, 72); f.addColorStop(0, bg + '00'); f.addColorStop(1, bg); g.fillStyle = f; g.fillRect(0, 56, 100, 17); g.fillStyle = bg; g.fillRect(0, 72, 100, 28); }
+    slType(g, S, t, 8, 75, 84, 19, { color: li, byColor: slQuiet(bg, li), font: 'plain', by: 'plain', max: 7.5, va: 1 });
+  },
+  // the title is the picture
+  function poster(g, S, t, r) {
+    g.fillStyle = S.paper; g.fillRect(0, 0, 100, 100);
+    const kind = S.base >>> 4 & 3, T = (t.title || 'Untitled').toLocaleUpperCase();
+    g.fillStyle = S.spot;
+    if (S.plain || !S.type) { if (kind === 0) g.fillRect(0, 0, 100, 34 + r() * 8); else if (kind === 1) { g.beginPath(); g.arc(72 + r() * 8, 30 + r() * 8, 22, 0, 6.283); g.fill(); } else if (kind === 2) g.fillRect(0, 60 + r() * 6, 100, 40); else g.fillRect(58 + r() * 8, 0, 42, 100); }
+    if (S.plain) {   // on a round disc the title runs around the edge, like on a record's label
+      if (S.bare || S.px < 180 || /[\u0590-\u08ff\u0900-\u0dff]/.test(T)) return;
+      g.font = SL_FONT.sans(10); const ch = [...T.replace(/\s+/g, ' ')], w = ch.map(c => g.measureText(c).width + .9), len = w.reduce((a, b) => a + b, 0), R = 37.5, sz = Math.min(11, 10 * R * 5.2 / len), k = sz / 10;
+      g.font = SL_FONT.sans(sz); g.fillStyle = S.ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; let a = -len * k / R / 2;
+      for (let i = 0; i < ch.length; i++) { a += w[i] * k / R / 2; g.save(); g.translate(50, 50); g.rotate(a); g.fillText(ch[i], 0, -R + sz * .36); g.restore(); a += w[i] * k / R / 2; }
+      return;
+    }
+    if (!S.type) { S.type = true; slType(g, S, { title: t.title }, 8, 8, 84, 84, { upper: true, max: 44, min: 12, lh: .9, va: kind === 2 ? 0 : 1 }); S.type = false; return; }   // small: the words may cross the color, nobody reads them at this size
+    const box = kind === 0 ? [8, 32, 84, 60] : kind === 1 ? [8, 36, 84, 56] : kind === 2 ? [8, 8, 84, 60] : [8, 8, 64, 84], o = { upper: true, max: 44, min: 12, lh: .9, va: kind === 2 ? 0 : 1, byColor: S.ink, bySize: 4.4, gap: 4 };
+    const at = slType(g, S, t, ...box, { ...o, dry: true }); g.fillStyle = S.spot;
+    if (kind === 0) g.fillRect(0, 0, 100, at.top - 7); else if (kind === 2) g.fillRect(0, at.bottom + 7, 100, 100); else if (kind === 3) g.fillRect(80, 0, 20, 100);
+    else { const R = Math.min(24, (at.top - 9) / 2); g.beginPath(); g.arc(70 + r() * 8, Math.max(R + 3, at.top - 6 - R - r() * 6), R, 0, 6.283); g.fill(); }
+    slType(g, S, t, ...box, o);
+  },
+  // the title punched into a card, a column for each letter
+  function punched(g, S, t, r) {
+    const bg = S.dark ? S.ink : S.paper, hole = S.dark ? S.paper : S.ink, T = [...(t.title || 'Untitled')].filter(c => c.trim()).slice(0, 26), n = Math.max(8, T.length), top = S.type ? 14 : 14, hgt = S.type ? 52 : 72, cw = 84 / n, rh = hgt / 8;
+    g.fillStyle = bg; g.fillRect(0, 0, 100, 100);
+    g.fillStyle = S.spot; const sr = Math.floor(r() * 8); g.fillRect(0, top + sr * rh, 100, rh);
+    g.fillStyle = hole;
+    for (let i = 0; i < n; i++) { const code = T.length ? T[i % T.length].codePointAt(0) * 2654435761 >>> (T.length > i ? 0 : 3) : S.own >>> i; for (let b = 0; b < 8; b++) if (code >>> (b + 9) & 1 || b === (code >>> 4) % 8) { g.beginPath(); g.roundRect(8 + i * cw + cw * .18, top + b * rh + rh * .16, cw * .64, rh * .68, Math.min(cw, rh) * .2); g.fill(); } }
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(9, 0); g.lineTo(0, 9); g.closePath(); g.fillStyle = S.dark ? S.paper : S.soft; g.fill();
+    slType(g, S, t, 8, 70, 84, 24, { color: hole, font: 'mono', by: 'mono', max: 7, min: 3, bySize: 3.4, va: 1, lh: 1.1, byColor: slQuiet(bg, hole) });
+  },
+  // bands of color bending around a corner
+  function bands(g, S, t, r) {
+    g.fillStyle = S.paper; g.fillRect(0, 0, 100, 100);
+    let R0 = 22 + r() * 16; const corner = S.base >>> 4 & 3, cx = corner & 1 ? 100 : 0, cy = S.type ? 0 : corner & 2 ? 100 : 0, n = 4 + (S.base >>> 7) % 3, w = 9.5 - n * .6, c = [S.ink, S.spot, S.mid, S.ink, S.spot, S.mid], sh = Math.floor(r() * 3);
+    if (S.type) R0 = Math.min(R0, 73 - (n - 1) * (w + 2.2) - w / 2);
+    g.lineWidth = w; for (let i = 0; i < n; i++) { g.strokeStyle = c[(i + sh) % 6]; g.beginPath(); g.arc(cx, cy, R0 + i * (w + 2.2), 0, 6.283); g.stroke(); }
+    g.fillStyle = c[(sh + 1) % 3]; g.beginPath(); g.arc(cx, cy, R0 - w * 1.1, 0, 6.283); g.fill();
+    slType(g, S, t, corner & 1 ? 8 : 30, 72, 62, 22, { align: corner & 1 ? 'left' : 'right', max: 9, va: 1, byColor: S.by });
+  },
+];
+let slGrain = null;
+const slCan = px => { const c = document.createElement('canvas'); c.width = c.height = px; return c; };
+function slPaper(g, px) {   // the tooth of the paper and the unevenness of the ink
+  if (!slGrain) { slGrain = slCan(192); const x = slGrain.getContext('2d'), im = x.createImageData(192, 192), r = slRng(7), d = im.data; for (let i = 0; i < d.length; i += 4) { const v = 128 + (r() + r() + r() - 1.5) * 84; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } x.putImageData(im, 0, 0); }
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'overlay'; g.globalAlpha = px < 150 ? .3 : .5; const k = px < 150 ? 1 : Math.max(1, px / 520);
+  g.scale(k, k); g.fillStyle = g.createPattern(slGrain, 'repeat'); g.fillRect(0, 0, px / k + 1, px / k + 1); g.restore();
+}
+// The sleeve of song t, px wide. plain = without the words (the round disc would cut them off).
+// album = the artist's name: then it's the album's sleeve and carries the album's name.
+function slDraw(t, px, plain, album) {
+  const S = slSpec(t), k = px <= 96 ? 4 : 1; let c = slCan(px * k), g = c.getContext('2d');   // tiny ones are drawn larger and reduced: cleaner edges
+  if (album && t.album) t = Object.assign({}, t, { title: t.album, artist: album });
+  S.px = px; S.px1 = 100 / px; S.plain = !!plain; S.bare = plain === 'bare'; S.type = !plain && px >= 180;
+  g.scale(px * k / 100, px * k / 100); S.d(g, S, t, slRng(S.own));
+  if (k > 1) { const o = slCan(px); g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, px, px); c.width = 0; c = o; }
+  slPaper(g, px);
+  return c;
+}
+// The real loudness curves live in a file kept by the helper (waves.json). A song gets one the first time the
+// player listens through it (finding its silence, or mapping its beats); then its sleeve is drawn once more.
+let slWaves = {}, slWavesIn = !GRAPH, slNew = {}, slSaveTimer = 0;
+function slLearn(t, audio) {
+  if (!t || t.guest || slWaves[t.key] || !audio || audio.length < 32 * 64) return;
+  const d = audio.getChannelData(0), n = Math.floor(d.length / 32), e = []; let top = 1e-9;
+  for (let i = 0; i < 32; i++) { let s = 0; for (let k = i * n, end = k + n; k < end; k += 4) s += d[k] * d[k]; e.push(Math.sqrt(s / (n / 4))); top = Math.max(top, e[i]); }
+  slWaves[t.key] = slNew[t.key] = e.map(v => Math.round(Math.pow(v / top, .8) * 35).toString(36)).join('');
+  clearTimeout(slSaveTimer); slSaveTimer = setTimeout(() => { const add = slNew; slNew = {}; api('waves', { add }).catch(() => { Object.assign(slNew, add); }); }, 4000);
+  if (t.cover || slSpec(t).d.name !== 'wave') return;
+  for (const [id, url] of slKept) if (id.startsWith(t.key + '|')) { slKept.delete(id); setTimeout(() => URL.revokeObjectURL(url), 30000); }
+  for (const el of document.querySelectorAll(`lb-sleeve[data-i="${t.i}"]`)) slSee.observe(el);
+  if (t === current) { setCoverPic(); discSleeve(); }
+}
+if (GRAPH) api('waves').then(r => { slWaves = Object.assign(r.waves || {}, slWaves); }, () => {}).finally(() => { slWavesIn = true; });
+// kept sleeves: "song|size|plain" -> the picture's address. Tiny ones for the lists, a few large ones; the oldest go first.
+const slKept = new Map(), slAsked = new Map(), slTodo = [];
+let slTimer = 0;
+const slSize = px => [48, 96, 192, 384, 720, 1200].find(v => v >= px - 2) || 1200;
+const slId = (t, px, plain, album) => t.key + '|' + px + (plain && px >= 180 ? plain === 'bare' ? '|b' : '|p' : album && t.album ? '|a' + album : '');
+function sleeve(t, px, cb, plain, album, el) {   // el: who it's for; when that has left the page before its turn, the sleeve isn't drawn
+  px = slSize(px); const id = slId(t, px, plain, album), url = slKept.get(id);
+  if (url) { slKept.delete(id); slKept.set(id, url); cb(url); return; }
+  if (slAsked.has(id)) { slAsked.get(id).push({ cb, el }); return; }
+  slAsked.set(id, [{ cb, el }]); slTodo.push({ id, t, px, plain, album }); if (!slTimer) slTimer = setTimeout(slWork, slWavesIn ? 0 : 60);
+}
+// Sleeves are drawn away from the page's own thread (the same code, handed to a Worker), so not even the large one
+// for the disc holds up a picture of the list. Without Workers they are drawn here, a few milliseconds at a time.
+let slW = null, slWn = 0; const slOut = new Map();
+function slWorker() {
+  if (slW !== null) return slW;
+  try {
+    if (typeof OffscreenCanvas !== 'function' || !OffscreenCanvas.prototype.convertToBlob) throw 0;
+    const src = 'const slCan = px => new OffscreenCanvas(px, px); let slWaves = {}, slGrain = null;\n'
+      + Object.entries({ slHash, slRng, slRgb, slMix, slLum, slRel, slQuiet, slMins, slBlob }).map(([n, f]) => `const ${n} = ${f};\n`).join('')
+      + `const SL_INKS = ${JSON.stringify(SL_INKS)}, SL_FONT = { ${Object.entries(SL_FONT).map(([n, f]) => n + ': ' + f).join(', ')} };\n`
+      + [slSpec, slWrap, slFit, slType, slWave, slPaper, slDraw].join('\n') + `\nconst SL_DESIGNS = [${SL_DESIGNS.join(',\n')}];\n`
+      + 'onmessage = async e => { const j = e.data; let blob = null; try { slWaves = j.wave ? { [j.t.key]: j.wave } : {}; blob = await slDraw(j.t, j.px, j.plain, j.album).convertToBlob({ type: "image/webp", quality: .94 }); } catch (err) {} postMessage({ n: j.n, blob }); };';
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); slW = new Worker(url); URL.revokeObjectURL(url);
+    slW.onmessage = e => { const j = slOut.get(e.data.n); slOut.delete(e.data.n); if (j) slDone(j, e.data.blob); if (slTodo.length && !slTimer) slWork(); };
+    slW.onerror = () => { try { slW.terminate(); } catch (e) {} slW = false; slTodo.push(...slOut.values()); slOut.clear(); if (!slTimer) slTimer = setTimeout(slWork, 0); };   // then here, the slow way
+  } catch (e) { slW = false; }
+  return slW;
+}
+function slDone(j, b) {
+  const cbs = slAsked.get(j.id) || []; slAsked.delete(j.id); if (!b) return;
+  const url = URL.createObjectURL(b); slKept.set(j.id, url);
+  let small = 0, big = 0; if (j.px > 96 || !(++slWn % 16)) for (const key of slKept.keys()) +key.split('|')[1] <= 96 ? small++ : big++;   // tidying up after every 16th small one is enough
+  for (const [key, u] of slKept) { const s = +key.split('|')[1] <= 96; if (s ? small > 900 : big > 24) { slKept.delete(key); URL.revokeObjectURL(u); s ? small-- : big--; } else if (small <= 900 && big <= 24) break; }
+  for (const a of cbs) try { a.cb(url); } catch (e) {}
+}
+function slWork() {   // the small ones first
+  if (!slWavesIn && performance.now() < 4000) { slTimer = setTimeout(slWork, 60); return; }   // the loudness curves are on their way
+  const w = slWorker(), end = performance.now() + 4; slTimer = 0;
+  while (slTodo.length && (w ? slOut.size < 3 : performance.now() < end)) {
+    let k = 0; for (let i = 1; i < slTodo.length; i++) if (slTodo[i].px <= slTodo[k].px) k = i;   // of the small ones the newest: that's where the list is now
+    const j = slTodo.splice(k, 1)[0], t = j.t;
+    if (slAsked.get(j.id).every(a => a.el && !a.el.isConnected)) { slAsked.delete(j.id); continue; }
+    if (w) { const n = ++slWn; slOut.set(n, j); w.postMessage({ n, px: j.px, plain: j.plain, album: j.album, wave: slWaves[t.key], t: { key: t.key, title: t.title, artist: t.artist, artists: t.artists, album: t.album, dur: t.dur, year: t.year, n: t.n } }); continue; }
+    let c; try { c = slDraw(t, j.px, j.plain, j.album); } catch (e) { slAsked.delete(j.id); continue; }
+    c.toBlob(b => slDone(j, b), 'image/webp', .94);
+  }
+  if (!w && slTodo.length) slTimer = setTimeout(slWork, 12);
+}
+// <lb-sleeve data-i="song number">: draws itself when it comes into view
+const slSee = new IntersectionObserver(es => {
+  for (const e of es) {
+    if (!e.isIntersecting) continue;
+    const el = e.target, t = tracks[+el.dataset.i]; slSee.unobserve(el); if (!t) continue;
+    const px = (el.clientWidth || 42) * Math.min(3, devicePixelRatio || 1); slPx[el.className] = slSize(px);
+    sleeve(t, px, url => { el.style.backgroundImage = `url(${url})`; }, el.dataset.plain === undefined ? false : el.dataset.plain || true, el.dataset.al, el);
+  }
+}, { rootMargin: '400px' });
+customElements.define('lb-sleeve', class extends HTMLElement { connectedCallback() { slSee.observe(this); } disconnectedCallback() { slSee.unobserve(this); } });
+const slPx = {};   // how large each kind of sleeve was last time: one that's already kept is in the row from its first picture on
+const slHTML = (t, cls, plain, album) => { const px = slPx[cls || ''], url = px && slKept.get(slId(t, px, plain, album)); return `<lb-sleeve class="${cls || ''}" data-i="${t.i}"${plain ? ` data-plain="${plain === true ? '' : plain}"` : ''}${album ? ` data-al="${esc(album)}"` : ''}${url ? ` style="background-image:url(${url})"` : ''}></lb-sleeve>`; };
+// a song without a cover takes its color from its sleeve
+const colOf = t => t ? t.col || (t.cover ? '' : slSpec(t).spot) : '';
+
 /* ================= views ================= */
 const listEl = $('list');
 const VIEWS = ['songs', 'mixes', 'artists', 'albums', 'stats', 'videos'];
@@ -5123,11 +5438,12 @@ const SORTS = {
 function artHTML(t, cls) {
   return t && t.cover
     ? `<img class="art ${cls || ''}" src="${esc(t.cover)}" alt="" loading="lazy" decoding="async">`
+    : t && t.i != null && tracks[t.i] === t ? slHTML(t, 'art ' + (cls || ''), cls === 'round' && 'bare')
     : `<span class="art ph ${cls || ''}" style="--ph:${(t && t.col) || '#3a3366'}"></span>`;
 }
-function rowHTML(t) {
+function rowHTML(t, k, n) {
   const liked = !!store.likes[t.key];
-  return `<div class="row" role="button" tabindex="-1" data-i="${t.i}">`
+  return `<div class="row" role="button" tabindex="-1" data-i="${t.i}"${k == null ? '' : ` data-k="${k}" aria-posinset="${k + 1}" aria-setsize="${n}"`}>`
     + `<span class="num">${t.n == null ? '' : String(t.n).padStart(3, '0')}</span>${artHTML(t)}`
     + `<span class="ti"><span class="t">${esc(t.title)}</span><span class="a">${esc(t.artist)}</span></span>`
     + `<span class="al">${esc(t.album)}</span>`
@@ -5208,6 +5524,63 @@ function songList() {
   };
   return v.sort(sorters[store.sort] || byOrder);
 }
+/* Only the songs in sight are in the page, and a few above and below; each stands at its place by its number in the
+   list, so 15,000 songs move like 24. All rows are equally tall: a ResizeObserver says when a set or the window changes
+   that. The row with the keyboard's focus stays in the page when it leaves the screen (vl.pin), so the keys go on working. */
+const vl = { host: null, win: null, list: [], h: 54, a: 0, b: 0, pin: null, seen: null, watch: null }, VL_HTML = '<div class="vrows"><div class="vwin"></div></div>';
+const vlOn = () => !!vl.host && vl.host.isConnected;
+const vlRows = (a, b) => { let s = ''; for (let k = a, n = vl.list.length; k < b; k++) s += rowHTML(vl.list[k], k, n); return s; };
+const vlMove = (to, el, before) => {   // moving a row must not take the focus from it, and the focus must not pull the list back to it
+  const had = el.contains(document.activeElement) && document.activeElement, at = listEl.scrollTop;
+  vl.moving = true; try { if (to.moveBefore) to.moveBefore(el, before); else { to.insertBefore(el, before); if (had) had.focus({ preventScroll: true }); } } finally { vl.moving = false; }
+  if (listEl.scrollTop !== at) listEl.scrollTop = at;
+};
+function vlMount(list) {
+  vl.list = list; vl.host = listEl.querySelector('.vrows'); vl.win = vl.host.firstElementChild; vl.a = vl.b = 0; vl.pin = null;
+  vl.host.style.height = list.length * vl.h + 'px'; if (vl.watch) vl.watch(vl.win);
+  vlDraw(true);
+}
+function vlDraw(force) {
+  if (!vlOn()) return;
+  const host = vl.host, win = vl.win, n = vl.list.length, h = vl.h, top = host.getBoundingClientRect().top - listEl.getBoundingClientRect().top, vh = listEl.clientHeight;
+  const va = Math.max(0, Math.min(n, Math.floor(-top / h))), vb = Math.max(va, Math.min(n, Math.ceil((vh - top) / h)));   // the rows in sight
+  if (!force && va >= vl.a + (vl.a > 0 ? 3 : 0) && vb <= vl.b - (vl.b < n ? 3 : 0)) return;
+  const a = Math.max(0, va - 12), b = Math.min(n, vb + 12), f = document.activeElement, fr = f && f.closest ? f.closest('.row') : null;
+  if (fr && fr.parentNode === win && !force && (+fr.dataset.k < a || +fr.dataset.k >= b)) { if (vl.pin) vl.pin.remove(); vl.pin = fr; fr.classList.add('vpin'); fr.style.top = +fr.dataset.k * h + 'px'; vlMove(host, fr, null); }
+  if (force || a >= vl.b || b <= vl.a) win.innerHTML = vlRows(a, b);
+  else {
+    while (win.firstElementChild && +win.firstElementChild.dataset.k < a) win.firstElementChild.remove();
+    while (win.lastElementChild && +win.lastElementChild.dataset.k >= b) win.lastElementChild.remove();
+    if (a < vl.a) win.insertAdjacentHTML('afterbegin', vlRows(a, vl.a));
+    if (b > vl.b) win.insertAdjacentHTML('beforeend', vlRows(vl.b, b));
+  }
+  win.style.top = a * h + 'px'; vl.a = a; vl.b = b;
+  const p = vl.pin;
+  if (p && !p.isConnected) vl.pin = null;
+  else if (p && +p.dataset.k >= a && +p.dataset.k < b) { const fresh = win.querySelector(`[data-k="${p.dataset.k}"]`); p.classList.remove('vpin'); p.style.top = ''; vlMove(win, p, fresh); fresh.remove(); vl.pin = null; }   // it's back in sight: it takes its place again
+  markCurrent();
+  const first = win.firstElementChild; if (first !== vl.seen) { vlTall.disconnect(); vl.seen = first; if (first) vlTall.observe(first); }
+}
+const vlTall = new ResizeObserver(es => {
+  const hh = es[es.length - 1].borderBoxSize ? es[es.length - 1].borderBoxSize[0].blockSize : es[es.length - 1].contentRect.height;
+  if (!vlOn() || hh < 8 || Math.abs(hh - vl.h) < .01) return;
+  const top = vl.host.getBoundingClientRect().top - listEl.getBoundingClientRect().top, at = top < 0 ? -top / vl.h : 0;   // the song at the top stays at the top
+  vl.h = hh; vl.host.style.height = vl.list.length * hh + 'px'; if (vl.pin) { vl.pin.remove(); vl.pin = null; }
+  if (at) listEl.scrollTop += at * hh + top;
+  vlDraw(true);
+});
+// brings the k-th song of the list into sight (how: 'center', or just far enough) and returns its row
+function vlTo(k, how) {
+  if (!vlOn() || k < 0 || k >= vl.list.length) return null;
+  const y = vl.host.getBoundingClientRect().top - listEl.getBoundingClientRect().top + k * vl.h, vh = listEl.clientHeight;
+  if (how === 'center') listEl.scrollTop += y - (vh - vl.h) / 2; else if (y < 8) listEl.scrollTop += y - 8; else if (y + vl.h > vh - 8) listEl.scrollTop += y + vl.h - vh + 8;
+  vlDraw();
+  return vl.pin && +vl.pin.dataset.k === k ? vl.pin : vl.win.querySelector(`[data-k="${k}"]`);
+}
+const vlFirst = () => { if (!vlOn()) return null; const top = vl.host.getBoundingClientRect().top - listEl.getBoundingClientRect().top; return vl.win.querySelector(`[data-k="${Math.max(0, Math.ceil(-top / vl.h))}"]`); };   // the first song in sight
+listEl.addEventListener('scroll', () => vlDraw(), { passive: true });
+new ResizeObserver(() => vlDraw()).observe(listEl);
+listEl.addEventListener('focusout', e => { const p = vl.pin; if (p && !vl.moving && p.contains(e.target) && !p.contains(e.relatedTarget)) { vl.pin = null; p.remove(); } });
 function renderSongs() {
   const v = songList();
   shown = v.map(t => t.i);
@@ -5216,8 +5589,7 @@ function renderSongs() {
     listEl.innerHTML = `<div class="empty"><h2>Nothing here</h2><p>${why}</p><button class="pill" data-clear>Show all songs</button></div>`;
     return;
   }
-  listEl.innerHTML = v.map(rowHTML).join('');
-  markCurrent();
+  listEl.innerHTML = VL_HTML; vlMount(v);
 }
 function gridSort(list) {
   const s = store.gsort;
@@ -5227,7 +5599,7 @@ function gridSort(list) {
 }
 function cardHTML(g, type) {
   const c = g.cover;
-  const art = c ? `<img src="${esc(c.cover)}" alt="" loading="lazy" decoding="async">` : `<span class="ph" style="--ph:${(g.tracks[0] && g.tracks[0].col) || '#3a3366'}"></span>`;
+  const art = c ? `<img src="${esc(c.cover)}" alt="" loading="lazy" decoding="async">` : g.tracks[0] ? slHTML(g.tracks[0], '', type === 'artist' && 'bare', type === 'album' && g.artist) : `<span class="ph"></span>`;
   const sub = type === 'artist' ? plural(g.tracks.length, 'song', 'songs')
     : esc(g.artist) + (g.tracks.length > 1 ? `, ${g.tracks.length} songs` : '');
   return `<button class="card ${type}" data-${type}="${esc(g.key)}"><span class="cart">${art}</span><span class="cn">${esc(g.name)}</span><span class="cm">${sub}</span></button>`;
@@ -5256,7 +5628,7 @@ function renderDetail() {
   const total = list.reduce((s, t) => s + t.dur, 0), c = g.cover;
   const facts = (d.type === 'album' ? esc(g.artist) + (g.year ? `, ${esc(g.year)}` : '') + '<br>' : '')
     + (d.type === 'mix' ? esc(g.desc) + '<br>' : '') + `${plural(list.length, 'song', 'songs')}, ${durText(total)}`;
-  const art = d.type === 'mix' ? mixArtHTML(g, 'dart') : c ? `<img class="dart" src="${esc(c.cover)}" alt="">` : `<span class="dart ph"></span>`;
+  const art = d.type === 'mix' ? mixArtHTML(g, 'dart') : c ? `<img class="dart" src="${esc(c.cover)}" alt="">` : list[0] ? slHTML(list[0], 'dart', d.type === 'artist' && 'bare', d.type === 'album' && g.artist) : `<span class="dart ph"></span>`;
   let merge = '';
   if (d.type === 'artist') {
     // the same person under two names ("mgk" and "Machine Gun Kelly") can be combined here
@@ -5273,10 +5645,10 @@ function renderDetail() {
       <div class="dinfo"><h2 class="condensed">${esc(g.name)}</h2><p>${facts}</p>
       <div class="dbtns"><button class="pill accent" data-dplay="order"><svg class="i"><use href="#i-play"/></svg>Play</button><button class="pill" data-dplay="shuffle"><svg class="i"><use href="#i-shuffle"/></svg>Shuffle</button></div>${merge}</div>
     </div>
-    <div>${list.map(rowHTML).join('')}</div></div>`;
-  markCurrent();
+    ${VL_HTML}</div>`;
+  vlMount(list);
 }
-function openDetail(type, key) { ui.detail = { type, key }; renderView(); listEl.scrollTop = 0; }
+function openDetail(type, key) { if (!ui.detail) ui.back = listEl.scrollTop; ui.detail = { type, key }; renderView(); listEl.scrollTop = 0; }
 
 /* stats */
 function statsData(days) {
@@ -5407,9 +5779,9 @@ function buildMixes() {
 // a mix's picture: four covers, with its name on a label like a marker on a mixtape
 function mixArtHTML(m, cls) {
   const seen = new Set(), pics = [];
-  for (const t of m.tracks) if (t.cover && !seen.has(t.cover)) { seen.add(t.cover); pics.push(t.cover); if (pics.length === 4) break; }
+  for (const t of m.tracks) { const id = t.cover || 'sleeve ' + slSpec(t).base; if (!seen.has(id)) { seen.add(id); pics.push(t); if (pics.length === 4) break; } }
   const color = MIX_COLORS[m.key.split(':')[0]] || MIX_COLORS.artist, quad = pics.length >= 4;
-  const imgs = (quad ? pics : pics.slice(0, 1)).map(p => `<img src="${esc(p)}" alt="" loading="lazy" decoding="async">`).join('');
+  const imgs = (quad ? pics : pics.slice(0, 1)).map(t => t.cover ? `<img src="${esc(t.cover)}" alt="" loading="lazy" decoding="async">` : slHTML(t, '', true)).join('');
   return `<span class="${cls} mixart${quad ? ' quad' : ''}" style="--mc:${color}">${imgs}<span class="mixband">${esc(m.name)}</span></span>`;
 }
 function renderMixes() {
@@ -5454,7 +5826,7 @@ function wrapData(since) {
   }
   const topSongs = [...songs.values()].filter(x => x.plays).sort((a, b) => b.plays - a.plays || b.sec - a.sec).slice(0, 25);
   const topArtists = [...artists.values()].sort((a, b) => b.sec - a.sec).slice(0, 5);
-  for (const a of topArtists) a.cover = coverFor(libTracks().filter(t => t.akeys.includes(a.key)), a.key);
+  for (const a of topArtists) { const l = libTracks().filter(t => t.akeys.includes(a.key)); a.cover = coverFor(l, a.key) || l.find(t => t.akeys[0] === a.key) || l[0]; }   // a song with a cover, else one whose sleeve stands for them
   // the longest run of days in a row with at least five minutes of music
   let streak = 0, run = 0, prevDay = null;
   for (const d of [...days.keys()].filter(d => days.get(d) >= 300).sort((a, b) => a - b)) { run = prevDay != null && d === prevDay + 1 ? run + 1 : 1; prevDay = d; streak = Math.max(streak, run); }
@@ -5482,9 +5854,9 @@ function wrapSlides() {
   }
   const mins = Math.round(d.total / 60), a1 = d.topArtists[0], s1 = d.topSongs[0], [who, why] = persona(d.peak);
   S.push(`<div class="wkick">You listened for</div><div class="wnum" data-count="${mins}">${mins.toLocaleString()}</div><p class="wsub">minutes of music. That’s ${plural(d.plays, 'song', 'songs')} played, from ${plural(d.songCount, 'different song', 'different songs')} by ${plural(d.artistCount, 'artist', 'artists')}.</p>`);
-  S.push(`<div class="wrow">${a1.cover ? `<img class="wart round" src="${esc(a1.cover.cover)}" alt="">` : ''}<div><div class="wkick">Your top artist</div><p class="wbig">${esc(a1.name)}</p><p class="wsub">${durText(a1.sec)} together. That’s ${Math.round(a1.sec / d.total * 100)}% of everything you played.</p></div></div>`);
+  S.push(`<div class="wrow">${!a1.cover ? '' : a1.cover.cover ? `<img class="wart round" src="${esc(a1.cover.cover)}" alt="">` : slHTML(a1.cover, 'wart round', 'bare')}<div><div class="wkick">Your top artist</div><p class="wbig">${esc(a1.name)}</p><p class="wsub">${durText(a1.sec)} together. That’s ${Math.round(a1.sec / d.total * 100)}% of everything you played.</p></div></div>`);
   if (d.topArtists.length > 1) S.push(`<div class="wkick">Your top artists</div><ol class="wlist">${d.topArtists.map((a, k) => `<li style="--n:${k}"><span class="rk">${k + 1}</span>${a.cover ? artHTML(a.cover, 'round') : '<span class="art ph round"></span>'}<span class="nm"><b>${esc(a.name)}</b></span><span class="vv">${durText(a.sec)}</span></li>`).join('')}</ol>`);
-  S.push(`<div class="wrow">${s1.t.cover ? `<img class="wart" src="${esc(s1.t.cover)}" alt="">` : ''}<div><div class="wkick">Your number one song</div><p class="wbig">${esc(s1.t.title)}</p><p class="wsub">${esc(s1.t.artist)}. You played it ${plural(s1.plays, 'time', 'times')}.</p><div class="wbtns"><button type="button" class="pill white" data-wplay="${s1.t.i}"><svg class="i"><use href="#i-play"/></svg>Play it</button></div></div></div>`);
+  S.push(`<div class="wrow">${s1.t.cover ? `<img class="wart" src="${esc(s1.t.cover)}" alt="">` : slHTML(s1.t, 'wart')}<div><div class="wkick">Your number one song</div><p class="wbig">${esc(s1.t.title)}</p><p class="wsub">${esc(s1.t.artist)}. You played it ${plural(s1.plays, 'time', 'times')}.</p><div class="wbtns"><button type="button" class="pill white" data-wplay="${s1.t.i}"><svg class="i"><use href="#i-play"/></svg>Play it</button></div></div></div>`);
   if (d.topSongs.length > 1) S.push(`<div class="wkick">Your top songs</div><ol class="wlist">${d.topSongs.slice(0, 5).map((x, k) => `<li style="--n:${k}"><span class="rk">${k + 1}</span>${artHTML(x.t)}<span class="nm"><b>${esc(x.t.title)}</b><span>${esc(x.t.artist)}</span></span><span class="vv">${plural(x.plays, 'play', 'plays')}</span></li>`).join('')}</ol>`);
   const maxH = Math.max(...d.hours);
   S.push(`<div class="wkick">You’re ${/^[aeiou]/.test(who) ? 'an' : 'a'}</div><p class="wbig">${who[0].toUpperCase() + who.slice(1)}</p><p class="wsub">${why} You listen most around ${hourName(d.peak)}.</p>`
@@ -5505,6 +5877,7 @@ function openWrap() {
   wrapState.at = 0; wrapState.slides = wrapSlides();
   const top = wrapState.data.topSongs[0];
   $('wrap').style.setProperty('--wpic', top && top.t.cover ? `url("${new URL(top.t.cover, location.href).href}")` : 'none');
+  if (top && !top.t.cover) sleeve(top.t, 384, url => { if (wrapState.data && wrapState.data.topSongs[0] === top) $('wrap').style.setProperty('--wpic', `url("${url}")`); }, true);
   if (!$('wrap').open) $('wrap').showModal();
   showSlide();
 }
@@ -8409,7 +8782,9 @@ $('convGo').addEventListener('click', async () => {
   } catch (e) { toast('The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'); }
 });
 
-function rowFor(t) { return t ? listEl.querySelector(`.row[data-i="${t.i}"]`) : null; }
+function rowFor(t) { return t ? listEl.querySelector(`.row[data-i="${t.i}"]`) : null; }   // only the songs in sight have a row
+const inList = t => !!t && (vlOn() ? vl.list.includes(t) : !!rowFor(t));
+function rowShow(t) { const k = t && vlOn() ? vl.list.indexOf(t) : -1; if (k >= 0) return vlTo(k, 'center'); const row = rowFor(t); if (row) row.scrollIntoView({ block: 'center' }); return row; }
 function markCurrent() {
   listEl.querySelectorAll('.row.current').forEach(old => {
     old.classList.remove('current');
@@ -8422,13 +8797,13 @@ function markCurrent() {
 function clearFilters() { query = ''; $('q').value = ''; likedOnly = false; $('likedOnly').setAttribute('aria-pressed', 'false'); }
 function showCurrentInList() {
   if (!current) return;
-  if (ui.view !== 'songs' || ui.detail || !rowFor(current)) {
+  if (ui.view !== 'songs' || ui.detail || !inList(current)) {
     ui.view = 'songs'; ui.detail = null; store.view = 'songs'; clearFilters();
     if (pl !== '*' && current.pl !== pl) { pl = current.pl; store.pl = pl; renderHeader(); }
     save(); renderView();
   }
-  const row = rowFor(current);
-  if (row) { row.scrollIntoView({ block: 'center' }); row.focus({ preventScroll: true }); }
+  const row = rowShow(current);
+  if (row) row.focus({ preventScroll: true });
 }
 
 /* ================= find the line =================
@@ -8711,14 +9086,23 @@ function setAccent(hex) {
   root.setProperty('--on-accent', contrastOf(rgb, [255, 255, 255]) > contrastOf(rgb, [18, 16, 28]) ? '#FFFFFF' : '#12101C');
 }
 function setCoverPic() {
-  const st = document.documentElement.style, t = current, pic = t && t.cover ? `url("${new URL(t.cover, location.href).href}")` : '';
-  if (look.bg === 'cover' && pic) st.setProperty('--cover-pic', pic); else st.removeProperty('--cover-pic');
-  if (pic) st.setProperty('--np-pic', pic); else st.removeProperty('--np-pic');   // full screen's background
+  const st = document.documentElement.style, t = current, put = pic => {
+    if (look.bg === 'cover' && pic) st.setProperty('--cover-pic', pic); else st.removeProperty('--cover-pic');
+    if (pic) st.setProperty('--np-pic', pic); else st.removeProperty('--np-pic');   // full screen's background
+  };
+  if (t && !t.cover) sleeve(t, 384, url => { if (current === t) put(`url("${url}")`); }, true);
+  else put(t ? `url("${new URL(t.cover, location.href).href}")` : '');
+}
+// the disc of a song without a cover wears its sleeve: without the words where the disc is round and would cut them
+function discSleeve() {
+  const t = current, disc = $('disc'), cl = document.documentElement.classList; if (!t || t.cover) return;
+  const square = cl.contains('disc-cover') || (cl.contains('npbar') && cl.contains('framed'));
+  sleeve(t, Math.max(300, disc.clientWidth) * Math.min(2, devicePixelRatio || 1), url => { if (current === t) { $('discArt').src = url; disc.classList.remove('blank'); } }, !square);
 }
 // called by applyLook (in the <head>) after every change in Customize
 function lookChanged() {
-  setAccent(current && current.col);
-  setCoverPic();
+  setAccent(colOf(current));
+  setCoverPic(); discSleeve();
   renderHeader();
   kickViz();
   syncMini();
@@ -8729,18 +9113,15 @@ function showNow() {
   $('npArtist').textContent = t ? t.now || t.artist : (libTracks().length ? 'Click any song to start.' : '');
   $('npAlbum').textContent = t ? [t.album && t.album !== t.title ? t.album : '', t.year].filter(Boolean).join(', ') : '';
   const disc = $('disc'), art = $('discArt');
-  if (t && t.cover) { art.src = t.cover; disc.classList.remove('blank'); } else { art.removeAttribute('src'); disc.classList.add('blank'); }
-  setAccent(t && t.col);
+  if (t && t.cover) { art.src = t.cover; disc.classList.remove('blank'); } else { art.removeAttribute('src'); disc.classList.add('blank'); discSleeve(); }
+  setAccent(colOf(t));
   setCoverPic();
   $('likeBtn').setAttribute('aria-pressed', !!(t && store.likes[t.key]));
   document.title = t ? `${t.title} – ${t.now || t.artist}` : 'Loudbox';
   if ('mediaSession' in navigator && t) {
-    try {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: t.title, artist: t.now || t.artist, album: t.album || (pl === '*' ? '' : pl),
-        artwork: t.cover ? [{ src: new URL(t.cover, location.href).href, sizes: '360x360', type: 'image/jpeg' }] : [],
-      });
-    } catch (e) {}
+    const tell = artwork => { try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.now || t.artist, album: t.album || (pl === '*' ? '' : pl), artwork }); } catch (e) {} };
+    tell(t.cover ? [{ src: new URL(t.cover, location.href).href, sizes: '360x360', type: 'image/jpeg' }] : []);
+    if (!t.cover) sleeve(t, 384, url => { if (current === t) tell([{ src: url, sizes: '384x384', type: 'image/webp' }]); });
   }
   syncMini();
   if (store.lyrics) lyrLoad();
@@ -9130,6 +9511,7 @@ async function mapSong(url) {
     const SR = 22050;
     const file = await (await fetch(url)).arrayBuffer();
     const audio = await new OfflineAudioContext(1, 1, SR).decodeAudioData(file);
+    if (current && act().src === url) slLearn(current, audio);
     // three bands at once: kick and bass, snare and voice, hi-hats and cymbals
     const oc = new OfflineAudioContext(3, audio.length, SR), src = oc.createBufferSource(), merge = oc.createChannelMerger(3);
     src.buffer = audio;
@@ -16413,7 +16795,7 @@ function spillRows(st, cls) {
   root.classList.add(...cls.split(' '));
   sw.seen = new Set(); st.rows = new Set();
   sw.io = new IntersectionObserver(es => { for (const e of es) { if (e.isIntersecting) { st.rows.add(e.target); sw.seen.add(e.target); } else { st.rows.delete(e.target); for (const p of props) e.target.style.removeProperty(p); } } });
-  const watch = () => { for (const el of $('list').querySelectorAll('.row, .artist-row')) sw.io.observe(el); };
+  const watch = () => { for (const el of $('list').querySelectorAll('.row, .artist-row')) sw.io.observe(el); for (const el of sw.seen) if (!el.isConnected) { sw.seen.delete(el); st.rows.delete(el); } };   // rows leave the page as the list moves
   sw.mo = new MutationObserver(watch); sw.mo.observe($('list'), { childList: true, subtree: true }); watch();
 }
 function spillRowsNow(st) {
@@ -17156,8 +17538,12 @@ async function identifyWindow() {
 async function keepAlive() {
   let fails = 0;
   for (;;) {
+    // After the computer slept, the connection can look open and be dead: the helper speaks every 15 s,
+    // so 50 s of nothing means connect again.
+    const cut = new AbortController(); let heard = Date.now();
+    const watch = setInterval(() => { if (Date.now() - heard > 50000) cut.abort(); }, 10000);
     try {
-      const r = await fetch('/api/alive?id=' + windowId, { headers: { 'x-music-player': '1' }, cache: 'no-store' });
+      const r = await fetch('/api/alive?id=' + windowId, { headers: { 'x-music-player': '1' }, cache: 'no-store', signal: cut.signal });
       if (!r.ok || !r.body) throw new Error('alive ' + r.status);
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
       fails = 0; setHelper(true); syncVolKeys(true); identifyWindow(); if (netTok) netReady(true);   // a restarted helper has a new web token
@@ -17166,7 +17552,7 @@ async function keepAlive() {
         // the helper says it's still here every 15 s, and sends volume-button skips
         const { value, done } = await reader.read();
         if (done) break;
-        buf += value;
+        heard = Date.now(); buf += value;
         const lines = buf.split('\n'); buf = lines.pop();
         for (const l of lines) {
           if (l.startsWith('key ')) volKey(l.slice(4).trim());
@@ -17177,6 +17563,7 @@ async function keepAlive() {
         }
       }
     } catch (e) {}
+    clearInterval(watch);
     if (++fails >= 2) setHelper(false);
     await new Promise(res => setTimeout(res, fails >= 2 ? 5000 : 800));
   }
@@ -18207,10 +18594,8 @@ function syncMini() {
   const d = pip.document, cs = getComputedStyle(document.documentElement), root = d.documentElement.style, t = current;
   for (const v of ['--night', '--deep', '--raise', '--text', '--muted', '--accent', '--on-accent', '--hover', '--sans', '--marker', '--r']) root.setProperty(v, cs.getPropertyValue(v));
   root.colorScheme = cs.colorScheme;
-  const pic = t && t.cover ? new URL(t.cover, location.href).href : '';
-  root.setProperty('--pic', pic ? `url("${pic}")` : 'none');
-  const img = d.getElementById('mArt');
-  if (pic) { img.src = pic; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; }
+  const img = d.getElementById('mArt'), put = pic => { root.setProperty('--pic', pic ? `url("${pic}")` : 'none'); if (pic) { img.src = pic; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; } };
+  if (t && !t.cover) { if (img.dataset.k !== t.key) put(''); sleeve(t, 384, url => { if (pip && current === t) { put(url); img.dataset.k = t.key; } }); } else { put(t ? new URL(t.cover, location.href).href : ''); img.dataset.k = ''; }
   d.getElementById('mT').textContent = t ? t.title : 'Pick a song';
   d.getElementById('mA').textContent = t ? t.artist : 'in the full player';
   const liked = !!(t && store.likes[t.key]), lb = d.getElementById('mLike');
@@ -18429,7 +18814,7 @@ document.addEventListener('keydown', ensureAudio, true);
 listEl.addEventListener('click', e => {
   const tgt = e.target;
   if (tgt.closest('[data-clear]')) { clearFilters(); renderView(); return; }
-  if (tgt.closest('[data-back]')) { ui.detail = null; renderView(); return; }
+  if (tgt.closest('[data-back]')) { ui.detail = null; renderView(); listEl.scrollTop = ui.back || 0; return; }   // back where you were
   const un = tgt.closest('[data-unmerge]');
   if (un) {
     const k = un.dataset.unmerge, name = mergedNames.get(k) || k;
@@ -18472,16 +18857,16 @@ listEl.addEventListener('change', e => {
 listEl.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('broken'); }, true);
 listEl.addEventListener('focus', e => {
   if (e.target !== listEl) return;
-  const row = rowFor(current) || listEl.querySelector('.row, .card, .srow, .vcard');
+  const cur = rowFor(current), lr = listEl.getBoundingClientRect(), cr = cur && cur.getBoundingClientRect(), row = (cr && cr.bottom > lr.top && cr.top < lr.bottom ? cur : null) || vlFirst() || listEl.querySelector('.row, .card, .srow, .vcard');
   if (row) row.focus();
 }, true);
 listEl.addEventListener('keydown', e => {
   const row = e.target.closest && e.target.closest('.row');
   if (!row) return;
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+  const k = +row.dataset.k, page = Math.max(1, Math.floor(listEl.clientHeight / vl.h) - 1), to = e.ctrlKey || e.altKey || e.metaKey ? null : { ArrowDown: k + 1, ArrowUp: k - 1, PageDown: k + page, PageUp: k - page, Home: 0, End: vl.list.length - 1 }[e.key];
+  if (to != null && row.dataset.k != null) {
     e.preventDefault();
-    const sib = e.key === 'ArrowDown' ? row.nextElementSibling : row.previousElementSibling;
-    if (sib && sib.classList.contains('row')) sib.focus();
+    const r = vlTo(Math.max(0, Math.min(vl.list.length - 1, to))); if (r) r.focus({ preventScroll: true });
   } else if (e.key === 'Enter' && e.target === row) { e.preventDefault(); startWith(shown, tracks[+row.dataset.i]); }
 });
 $('upnext').addEventListener('click', e => {
@@ -18496,7 +18881,7 @@ $('q').addEventListener('input', e => { query = e.target.value.trim(); clearTime
 $('q').addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.target.value = ''; query = ''; renderView(); e.target.blur(); }
   if (e.key === 'Enter' && ui.view === 'songs' && shown.length) { startWith(shown, tracks[shown[0]]); e.target.blur(); }
-  if (e.key === 'ArrowDown') { const r = listEl.querySelector('.row, .card'); if (r) { e.preventDefault(); r.focus(); } }
+  if (e.key === 'ArrowDown') { const r = vlFirst() || listEl.querySelector('.row, .card'); if (r) { e.preventDefault(); r.focus(); } }
 });
 $('sort').addEventListener('change', e => {
   if (ui.view === 'songs') store.sort = e.target.value; else if (ui.view === 'videos') store.vsort = e.target.value; else store.gsort = e.target.value;
@@ -18815,12 +19200,12 @@ function smashUp(e) {
   else if (!D.b.stuck && D.b.card) { const r = D.b.row.isConnected ? D.b.row : listEl.querySelector(`.row[data-i="${D.b.row.dataset.i}"]`); if (r) r.click(); }   // a click on a fallen song plays it
 }
 function smashClear() {
-  cancelAnimationFrame(0); for (const el of document.querySelectorAll('.sm-hide')) el.classList.remove('sm-hide'); for (const el of document.querySelectorAll('.sm-part')) { el.classList.remove('sm-part'); el.style.transform = ''; el.style.filter = ''; el.style.opacity = ''; el.classList.remove('sm-stone', 'sm-ice'); } for (const el of document.querySelectorAll('.sm-ice, .sm-cold')) { el.classList.remove('sm-ice', 'sm-cold'); el.style.filter = ''; } for (const el of document.querySelectorAll('.now .meta')) el.style.transformOrigin = '';
+  cancelAnimationFrame(0); smash.cut = null; for (const el of document.querySelectorAll('.sm-hide')) el.classList.remove('sm-hide'); for (const el of document.querySelectorAll('.sm-part')) { el.classList.remove('sm-part'); el.style.transform = ''; el.style.filter = ''; el.style.opacity = ''; el.classList.remove('sm-stone', 'sm-ice'); } for (const el of document.querySelectorAll('.sm-ice, .sm-cold')) { el.classList.remove('sm-ice', 'sm-cold'); el.style.filter = ''; } for (const el of document.querySelectorAll('.now .meta')) el.style.transformOrigin = '';
   if (smash.layer) smash.layer.remove(); Object.assign(smash, { layer: null, gone: null, b: [], drag: null, down: null, loose: 0 }); document.documentElement.classList.remove('smashed', 'sm-drag');
 }
 function smashReset() {   // everything flies back to where it belongs
   toyReset(); if (!smash.on) return; for (const b of smash.b) if (b.piece || b.frog) { b.im = 0; b.stuck = true; b.letter = false; b.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' }); } const back = smash.b.filter(b => !b.stuck && b.im); smash.drag = smash.down = null; smash.loose = 0; document.documentElement.classList.remove('smashed');
-  for (const b of back) { if (!b.el) continue; b.im = 0; b.stuck = true; b.letter = false; const at = b.part ? 'translate(0px, 0px) rotate(0rad)' : b.row ? (() => { const r = b.row.getBoundingClientRect(); return `translate(${r.left + 14}px, ${r.top + r.height / 2 - b.bh / 2}px) rotate(0rad)`; })() : b.home; if (at) b.el.animate([{ transform: b.el.style.transform }, { transform: at }], { duration: 520, easing: 'cubic-bezier(.3, 1.3, .5, 1)', fill: 'forwards' }); }
+  for (const b of back) { if (!b.el) continue; b.im = 0; b.stuck = true; b.letter = false; const at = b.part ? 'translate(0px, 0px) rotate(0rad)' : b.row ? (() => { const row = b.row.isConnected ? b.row : rowFor(tracks[+b.row.dataset.i]); if (!row) return ''; const r = row.getBoundingClientRect(); return `translate(${r.left + 14}px, ${r.top + r.height / 2 - b.bh / 2}px) rotate(0rad)`; })() : b.home; if (at) b.el.animate([{ transform: b.el.style.transform }, { transform: at }], { duration: 520, easing: 'cubic-bezier(.3, 1.3, .5, 1)', fill: 'forwards' }); }
   smash.cracks = []; smash.dust = []; setTimeout(() => { for (const b of back) if (b.el && b.el.getAnimations) b.el.getAnimations().forEach(a => a.cancel()); if (smash.toy) smashSet(false); else if (smash.on && !smash.loose) smashCollect(); }, 560);
 }
 function smashSet(on) {   // the set was chosen, or left
@@ -18891,7 +19276,7 @@ function toyCut(b, x0, y0, x1, y1) {
   const area = Q => Math.abs(Q.reduce((t, p, i) => { const q = Q[(i + 1) % Q.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2; if (hf.some(Q => Q.length < 3 || area(Q) < 70) || smash.b.length > 190) return false;
   const src = b.strip ? toyStrip(b) : b.part ? toyGhost(b.el, b.bw) : b.el, out = hf.map((Q, i) => { const xs = Q.map(p => p[0]), ys = Q.map(p => p[1]), l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), m = Math.max(...ys), cx = (l + r) / 2, cy = (t + m) / 2, el = src.cloneNode(true), k = i ? -1 : 1; el.style.width = b.bw + 'px'; el.style.maxWidth = 'none'; el.style.visibility = ''; const pad = v => v.toFixed(1) + 'px'; el.style.clipPath = `polygon(${Q.map(p => pad(p[0] <= .5 ? -4 : p[0] >= b.bw - .5 ? b.bw + 4 : p[0]) + ' ' + pad(p[1])).join(',')})`; el.style.transformOrigin = `${cx}px ${cy}px`; smash.layer.appendChild(el);
     const n = smashBody(b.x + (cx - ox) * c - (cy - oy) * s, b.y + (cx - ox) * s + (cy - oy) * c, Math.max(6, r - l), Math.max(6, m - t), { el, bw: b.bw, bh: b.bh, ox: cx, oy: cy, poly: Q, piece: true, card: b.card, row: b.row, letter: b.letter, part: false, dens: b.letter ? 2.2 : 1 }); n.stuck = false; n.a = b.a; n.vx = b.vx + (nx * c - ny * s) * 130 * k; n.vy = b.vy + (nx * s + ny * c) * 130 * k - 60; n.w = b.w + k * (1 + TR() * 2); return n; });
-  if (b.strip) { b.row.classList.add('sm-hide'); smash.b = smash.b.filter(q => q !== b); smash.loose++; document.documentElement.classList.add('smashed'); } else { toyGone(b); if (!b.part) b.el.remove(); } for (const n of out) { smash.b.unshift(n); smashPlace(n); } return true;
+  if (b.strip) { b.row.classList.add('sm-hide'); (smash.cut = smash.cut || new Set()).add(b.row.dataset.i); smash.b = smash.b.filter(q => q !== b); smash.loose++; document.documentElement.classList.add('smashed'); } else { toyGone(b); if (!b.part) b.el.remove(); } for (const n of out) { smash.b.unshift(n); smashPlace(n); } return true;
 }
 // ---- things that pile up: sand, snow. A row of columns that slide when they get too steep, and can be dug away
 function pileMake(o) { const n = 300; return Object.assign({ n, h: new Float32Array(n), gr: [], tile: null }, o); }
@@ -19385,7 +19770,7 @@ new MutationObserver(smashCheck).observe(document.documentElement, { attributes:
 addEventListener('pointerdown', smashDown, true); addEventListener('pointermove', smashMove, { capture: true, passive: false }); addEventListener('pointerup', smashUp, true); addEventListener('pointercancel', smashUp, true);
 addEventListener('resize', () => { if (smash.on) { clearTimeout(smash.rz); smash.rz = setTimeout(() => smash.on && smashCollect(), 250); } });
 // the list was drawn again (another playlist, a search): songs already on the floor stay there, the rest hang in their new places
-new MutationObserver(() => { if (!smash.on) return; clearTimeout(smash.rl); smash.rl = setTimeout(() => { if (!smash.on) return; if (!smash.loose) return smashCollect(); const lr = listEl.getBoundingClientRect(); smash.b = smash.b.filter(b => !(b.row && b.stuck)); const down = new Set(smash.b.filter(b => b.card).map(b => b.row.dataset.i)); for (const row of listEl.querySelectorAll('.row:not(.sm-hide)')) { if (down.has(row.dataset.i)) { row.classList.add('sm-hide'); continue; } const r = row.getBoundingClientRect(); if (r.top > lr.bottom - 14) break; if (r.bottom < lr.top + 8) continue; smash.b.push(smashBody(r.left + r.width / 2, r.top + r.height / 2, r.width, r.height - 3, { row, left: r.left })); } }, 80); }).observe(listEl, { childList: true });
+const smashMO = new MutationObserver(() => { if (!smash.on) return; clearTimeout(smash.rl); smash.rl = setTimeout(() => { if (!smash.on) return; if (!smash.loose) return smashCollect(); const lr = listEl.getBoundingClientRect(); smash.b = smash.b.filter(b => !(b.row && b.stuck)); const down = new Set([...smash.b.filter(b => b.card).map(b => b.row.dataset.i), ...(smash.cut || [])]); for (const row of listEl.querySelectorAll('.row:not(.sm-hide)')) { if (down.has(row.dataset.i)) { row.classList.add('sm-hide'); continue; } const r = row.getBoundingClientRect(); if (r.top > lr.bottom - 14) break; if (r.bottom < lr.top + 8) continue; smash.b.push(smashBody(r.left + r.width / 2, r.top + r.height / 2, r.width, r.height - 3, { row, left: r.left })); } }, 80); }); smashMO.observe(listEl, { childList: true }); vl.watch = el => smashMO.observe(el, { childList: true }); if (vl.win) vl.watch(vl.win);   // the rows of the list come and go as it moves
 if (listEl) listEl.addEventListener('scroll', () => { if (smash.on && smash.loose) { const dy = listEl.scrollTop - smash.scroll; smash.scroll = listEl.scrollTop; for (const b of smash.b) if (b.row && b.stuck) b.y -= dy; } }, { passive: true });
 if ($('smashReset')) $('smashReset').addEventListener('click', () => { $('lookDlg').close(); smashReset(); });
 setTimeout(smashCheck, 0);
@@ -19689,7 +20074,7 @@ function clipCard() {   // the song's name in the corner, and the picture behind
     g.font = clipFont(15, 700); g.letterSpacing = '3px'; g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.5)'; g.fillText('LOUDBOX', W - 27, 149); clip.card = c;
     const b = new OffscreenCanvas(W, H), q = b.getContext('2d'), s = new OffscreenCanvas(48, 27), z = s.getContext('2d'); q.fillStyle = clip.night; q.fillRect(0, 0, W, H); if (pic) { z.drawImage(pic, 0, 0, 48, 27); q.imageSmoothingQuality = 'high'; q.filter = 'blur(26px) saturate(1.2)'; q.drawImage(s, -50, -50, W + 100, H + 100); q.filter = 'none'; q.fillStyle = 'rgba(8,6,16,.52)'; q.fillRect(0, 0, W, H); } clip.back = b; clip.pic = pic;
   };
-  paint(null); if (t && t.cover) { im.onload = () => paint(im); im.src = t.cover; }
+  paint(null); if (t && t.cover) { im.onload = () => paint(im); im.src = t.cover; } else if (t) sleeve(t, 384, url => { im.onload = () => paint(im); im.src = url; });
 }
 function clipDraw(now, scene) {
   clipCard(); const g = clip.g, W = clip.w, H = clip.h, over = c => { if (!c.width || !c.height) return; const k = Math.max(W / c.width, H / c.height), w = c.width * k, h = c.height * k; g.drawImage(c, (W - w) / 2, (H - h) / 2, w, h); };
@@ -19761,7 +20146,7 @@ function wallStart() {
   wallCh.onmessage = ({ data: m }) => {
     if (m.t) { const n = wallNow(), off = m.m - (m.t + n) / 2; if (n - m.t < 60) el.off = el.off ? el.off * .7 + off * .3 : off; }   // the two copies' clocks can differ a little
     if (m.look) { look = Object.assign({}, look, JSON.parse(m.look), { zoom: 100 }); applyLook(); }
-    if (m.song) { el.src = m.song.src; current = m.song.t; setCoverPic(); setAccent(current.col); partsAt.clear(); for (const k of beatMaps.keys()) if (k !== el.src) beatMaps.delete(k); }
+    if (m.song) { el.src = m.song.src; current = m.song.t; setCoverPic(); setAccent(colOf(current)); partsAt.clear(); for (const k of beatMaps.keys()) if (k !== el.src) beatMaps.delete(k); }
     if (m.map) beatMaps.set(el.src, m.map); if (m.mix) store.mix = m.mix; if ('env' in m && current) { if (m.env) partsAt.set(partsSrc(current), { ready: true, env: m.env }); else partsAt.delete(partsSrc(current)); }
     if (m.clock) { const was = el.c.paused; Object.assign(el.c, m.clock); document.body.classList.toggle('playing', !el.c.paused); if (was !== el.c.paused) kickAlive(); }
   };
@@ -20225,7 +20610,7 @@ if (store.last) {
     arrange(t.i); load(t, false);
     const el = act(), src = el.src;
     el.addEventListener('loadedmetadata', () => { if (el.src === src && at > 1 && at < el.duration - 1) el.currentTime = at; }, { once: true });
-    const row = rowFor(t); if (row) row.scrollIntoView({ block: 'center' });
+    rowShow(t);
   }
 } else showNow();
 if (HELPER) {

@@ -1655,6 +1655,17 @@ async function api(req, path) {
     Deno.renameSync(`${file}.tmp`, file);
     return json({ ok: true });
   }
+  // How loud each song is from start to end, in 32 letters a song, for the sleeves the player draws
+  // for songs without a cover. The player works them out while it listens; they're kept here.
+  if (path === "/api/waves") {
+    const file = `${PLAYER_DIR}${SEP}waves.json`;
+    let waves = {}; try { waves = JSON.parse(Deno.readTextFileSync(file)); } catch { /* none yet */ }
+    if (req.method !== "POST") return json({ ok: true, waves });
+    let n = 0;
+    for (const [k, v] of Object.entries(body.add && typeof body.add === "object" ? body.add : {})) if (typeof v === "string" && /^[0-9a-z]{32}$/.test(v) && k.length < 600 && waves[k] !== v) { waves[k] = v; n++; }
+    if (n) { Deno.writeTextFileSync(`${file}.tmp`, JSON.stringify(waves)); Deno.renameSync(`${file}.tmp`, file); }
+    return json({ ok: true });
+  }
   if (path === "/api/alive") return aliveStream(new URL(req.url).searchParams.get("id") || crypto.randomUUID());
   if (path === "/api/volume-keys" && req.method === "POST") {
     const id = String(body.id || "");
@@ -1916,10 +1927,15 @@ Deno.serve({
 try { if (JSON.parse(Deno.readTextFileSync(`${PLAYER_DIR}${SEP}phone.json`)).on) phoneControl().catch((e) => log(`phone: ${e?.stack || e}`)); } catch { /* never used */ }
 if (args.has("--open")) openWindow().catch((e) => log(`couldn't open the window: ${e?.message || e}`));
 if (!args.has("--stay")) {
-  // Close only when no player window has been connected for a while. Sleep, hibernate and
-  // background-window timer throttling don't close the connection, so they can't close the helper.
+  // Close only when no player window has been connected for a while. A throttled window in the
+  // background stays connected, so it can't close the helper.
+  let ticked = Date.now();
   setInterval(() => {
-    if (aliveConns > 0 || (job && job.state === "running") || phone?.inUse()) { lastPing = Date.now(); return; }
-    if (Date.now() - lastPing > IDLE_EXIT_MS) { log("no player window for a while, closing"); Deno.exit(0); }
+    // When the computer sleeps, the windows lose their connection and this comes much too late.
+    // That time doesn't count: after waking up they get a full minute to connect again.
+    const now = Date.now(), slept = now - ticked > 30_000;
+    ticked = now;
+    if (slept || aliveConns > 0 || (job && job.state === "running") || phone?.inUse()) { lastPing = now; return; }
+    if (now - lastPing > IDLE_EXIT_MS) { log("no player window for a while, closing"); Deno.exit(0); }
   }, 10_000);
 }
