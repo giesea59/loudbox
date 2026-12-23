@@ -1455,6 +1455,17 @@ async function api(req, path) {
     Deno.renameSync(`${file}.tmp`, file);
     return json({ ok: true });
   }
+  // How loud each song is from start to end, in 32 letters a song, for the sleeves the player draws
+  // for songs without a cover. The player works them out while it listens; they're kept here.
+  if (path === "/api/waves") {
+    const file = `${PLAYER_DIR}${SEP}waves.json`;
+    let waves = {}; try { waves = JSON.parse(Deno.readTextFileSync(file)); } catch { /* none yet */ }
+    if (req.method !== "POST") return json({ ok: true, waves });
+    let n = 0;
+    for (const [k, v] of Object.entries(body.add && typeof body.add === "object" ? body.add : {})) if (typeof v === "string" && /^[0-9a-z]{32}$/.test(v) && k.length < 600 && waves[k] !== v) { waves[k] = v; n++; }
+    if (n) { Deno.writeTextFileSync(`${file}.tmp`, JSON.stringify(waves)); Deno.renameSync(`${file}.tmp`, file); }
+    return json({ ok: true });
+  }
   if (path === "/api/alive") return aliveStream(new URL(req.url).searchParams.get("id") || crypto.randomUUID());
   if (path === "/api/volume-keys" && req.method === "POST") {
     const id = String(body.id || "");
