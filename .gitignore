@@ -10,6 +10,7 @@
 !/scan-library.js
 !/skip-intro.js
 !/find-line.js
+!/sky.js
 !/volume-keys.ps1
 !/radio-voice.ps1
 !/app-identity.ps1

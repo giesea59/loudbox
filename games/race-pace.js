@@ -1,0 +1,25 @@
+'use strict';
+/* How often and how sharply Street race draws on a phone. It begins small and slow and works its way up, as far as the phone can hold it: first from 30 to 60 pictures a second, then to more dots.
+   A picture that comes at an even pace looks smoother than one that is quicker now and then, so it never draws "as fast as it goes": always every second, third, … time the screen is refreshed.
+   const P = RacePace(gl, { k: [least, most], from }); P.due(dt): is it time for a picture? (then P.dt is how long since the last one); P.end(ms): it's drawn, the script took ms. P.k: the share of the
+   screen's own dots, P.every: how many refreshes to a picture; P.full: seconds it has been at the top with much to spare; P.down: seconds it has been at the bottom and still too slow. */
+const RacePace = (gl, q) => {
+const [LEAST, MOST] = q.k, STEP = 1.13, P = { k: LEAST, fast: false, every: 2, dt: 0, tick: 1 / 60, full: 0, down: 0, cost: 0, late: 0, n: 0, log: [] };
+if (q.from) { P.k = Math.min(MOST, Math.max(LEAST, q.from.k || LEAST)); P.fast = !!q.from.fast; }
+const tq = gl.getExtension('EXT_disjoint_timer_query_webgl2'), gaps = new Float32Array(48), sorted = new Float32Array(48), cards = [], scripts = []; let gi = 0, gn = 0, acc = 0, since = 0, hold = q.from ? 1.2 : .8, ask = null, pend = [], wait = 0, seen = 0, lates = 0, drawn = 0, wall = 0, bad = 0, tried = 0, cap = MOST;
+const pick = (a, u) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * u))]; };
+/** how long the screen takes for one refresh: the short ones among the last gaps, because a gap can only be too long */
+const refresh = dt => { if (dt < .003) return; gaps[gi++ % 48] = dt; gn = Math.min(48, gn + 1); if (gi % 12 || gn < 12) return; sorted.set(gaps); const s = sorted.subarray(0, gn).sort(), t = s[gn >> 2]; let best = 1 / 60, e = 1; for (const hz of [60, 75, 90, 120, 144, 165]) { const r = Math.abs(t * hz - 1); if (r < e) { e = r; best = 1 / hz; } } P.tick = t > .0175 ? 1 / 60 : best; };
+const every = () => Math.max(1, Math.ceil((1 / P.tick) / (P.fast ? 62 : 31)));
+P.due = dt => { refresh(dt); acc += dt; wall += dt; P.every = every(); if (acc < P.every * P.tick - P.tick * .5) return false; P.dt = acc; if (drawn && acc > P.every * P.tick * 1.5) lates++; drawn++; acc = 0;
+  if (tq && !ask && pend.length < 3) { ask = gl.createQuery(); gl.beginQuery(tq.TIME_ELAPSED_EXT, ask); } P.t0 = performance.now(); return true; };
+P.end = () => { scripts.push(performance.now() - P.t0); if (ask) { gl.endQuery(tq.TIME_ELAPSED_EXT); pend.push(ask); ask = null; } else if (!tq && !wait && ++seen % 3 === 0) { const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t = performance.now(); gl.flush(); wait = 1; const look = () => { if (!s || gl.isContextLost()) { wait = 0; return; } if (gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED || performance.now() - t > 120) { cards.push(performance.now() - t); gl.deleteSync(s); wait = 0; } else setTimeout(look, 1); }; setTimeout(look, 1); }
+  while (pend.length && gl.getQueryParameter(pend[0], gl.QUERY_RESULT_AVAILABLE)) { const a = pend.shift(); if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) cards.push(gl.getQueryParameter(a, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(a); }
+  since += P.dt; hold -= P.dt; if (since < .75 || scripts.length < 10) return; judge(); };
+/** once a second or so: up, down or as it is */
+function judge() { const room = P.every * P.tick * 1000, cost = Math.max(pick(cards, .8), pick(scripts, .8) + 1), late = lates / Math.max(1, drawn); P.cost = cost; P.late = late; P.n++; const span = since; since = 0; cards.length = scripts.length = 0; lates = drawn = 0; bad = cost > room * .92 || late > .22 ? bad + 1 : 0;
+  if (bad >= (cost > room * 1.3 || late > .5 ? 1 : 2)) { bad = 0; P.full = 0; if (P.k > LEAST * 1.02 && cost > room * .8) cap = P.k = Math.max(LEAST, P.k / (cost > room * 1.4 ? STEP * STEP : STEP)); else if (P.fast) { P.fast = false; tried++; } else if (P.k > LEAST * 1.02) cap = P.k = Math.max(LEAST, P.k / STEP); else P.down += span; hold = Math.min(40, (P.again = (P.again || 3) * 1.8)); if (P.log.length < 60) P.log.push([+wall.toFixed(1), 'down', +P.k.toFixed(2), P.fast ? 60 : 30, +cost.toFixed(1)]); return; }
+  /* a phone's card slows itself down when it has little to do, so what a picture costs now says too much: it's allowed one try at the next step, and doesn't go there again when that was too much */
+  P.down = 0; if (hold > 0) return; let went = false; const top = Math.min(MOST, cap); if (!P.fast) { if (cost < (tried ? tried > 2 ? 0 : 12 : 24)) { P.fast = went = true; } else if (P.k < top * .99 && cost < room * .6) { P.k = Math.min(top, P.k * STEP); went = true; } } else if (P.k < top * .99 && cost < room * .76) { P.k = Math.min(top, P.k * STEP); went = true; }
+  P.full = P.fast && P.k >= MOST * .99 && cost < room * .3 ? P.full + span : 0; if (went) { hold = 1.4; if (P.log.length < 60) P.log.push([+wall.toFixed(1), 'up', +P.k.toFixed(2), P.fast ? 60 : 30, +cost.toFixed(1)]); } }
+return P; };

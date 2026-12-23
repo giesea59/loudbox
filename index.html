@@ -37,6 +37,7 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
+  scrollbar-color: var(--line) transparent;   /* scroll bars in the colors of the set, in every window (handed down to all) */
   background: var(--night); color: var(--text);
   font: 15px/1.4 var(--sans);
   display: grid; overflow: hidden;
@@ -139,10 +140,13 @@ html.tilt .shelf h1 { transform: rotate(-2deg); }
 }
 .row:hover, .row:focus-visible { background: var(--raise); }
 .row:focus-visible { outline-offset: -2px; }
+.vrows { position: relative; } .vwin, .vpin { position: absolute; left: 0; right: 0; } .vwin { top: 0; }
 .num { color: var(--dim); font-variant-numeric: tabular-nums; font-size: 13px; text-align: right; }
 .art { width: var(--art); height: var(--art); border-radius: calc(4px * var(--r)); object-fit: cover; background: var(--raise); display: block; flex: none; }
 .ph { background: radial-gradient(circle at 50% 50%, var(--night) 0 16%, transparent 17%), linear-gradient(135deg, var(--ph, #3a3366), var(--raise)); }
 .art.ph { border-radius: 50%; }
+lb-sleeve[data-i] { display: block; background: var(--raise) center / cover no-repeat; }
+.cart lb-sleeve, .mixart lb-sleeve { width: 100%; height: 100%; }
 .broken { visibility: hidden; }
 .ti { display: flex; flex-direction: column; min-width: 0; }
 .ti .t, .ti .a, .al { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -356,7 +360,7 @@ button.srow:hover { background: var(--raise); }
 /* ---------- now playing ---------- */
 .now {
   grid-area: now; display: flex; flex-direction: column; align-items: center; gap: 14px;
-  padding: 22px 28px 18px; overflow-y: auto; overflow-x: hidden; border-left: 1px solid var(--line);
+  padding: 22px 28px 18px; overflow-y: auto; overflow-x: hidden; scrollbar-color: var(--line) transparent; border-left: 1px solid var(--line);
   background: radial-gradient(70% 42% at 50% 24%, var(--glow), transparent 72%), var(--deep);
 }
 .discwrap { position: relative; width: min(330px, 100%); aspect-ratio: 1; flex: none; display: grid; place-items: center; }
@@ -450,7 +454,7 @@ input[type=range]:disabled { opacity: .4; cursor: default; }
 .upnext .none { color: var(--dim); font-size: 13.5px; padding: 4px 6px; }
 
 .toast {
-  position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  position: fixed; left: 50%; bottom: calc(var(--chin, 0px) + var(--stat, 0px) + 22px); transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
   background: var(--text); color: var(--night); padding: 10px 16px; border-radius: calc(10px * var(--r)); max-width: min(560px, 90vw);
   transition: opacity .2s, transform .2s; z-index: 60;
 }
@@ -741,7 +745,7 @@ html.frame-monitor #glass {
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .9), inset 0 0 26px 4px rgba(0, 0, 0, .55), 0 0 0 3px #070807, 0 0 22px 4px color-mix(in srgb, var(--accent) 9%, transparent);
 }
 html.frame-monitor .head, html.frame-monitor .list, html.npbar.frame-monitor .meta, html.npbar.frame-monitor .times { text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 38%, transparent); }
-html.frame-monitor .list { scrollbar-color: color-mix(in srgb, var(--accent) 35%, transparent) transparent; }
+html.frame-monitor .list, html.frame-monitor .now { scrollbar-color: color-mix(in srgb, var(--accent) 35%, transparent) transparent; }
 html.npbar.frame-monitor .disc { border-radius: 2px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), 0 0 12px color-mix(in srgb, var(--accent) 25%, transparent); }
 html.npbar.frame-monitor .disc img { filter: grayscale(1) contrast(1.3) brightness(1.2); }
 html.npbar.frame-monitor .disc .sheen { display: block; border-radius: 0; background: var(--accent); mix-blend-mode: multiply; }   /* the cover in the tube's one color */
@@ -1563,6 +1567,7 @@ html.gaming #gameLayer { z-index: 3; pointer-events: auto; } html.gaming .now { 
 .gxnight { display: flex; align-items: center; width: 100%; margin: 6px 0 2px; padding: 14px 18px 14px 22px; gap: 0; text-align: left; border-radius: calc(16px * var(--rad, 1)); background: var(--raise); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; } .gxnight span { flex: 1; min-width: 0; padding-right: 18px; } .gxnight b { display: block; font-size: 21px; line-height: 1.2; margin-bottom: 3px; } .gxnight small { color: var(--muted); font-size: 14px; line-height: 1.35; } .gxnight i { width: 74px; aspect-ratio: 4 / 5; border-radius: 10px; background: center / cover; margin-left: -22px; box-shadow: 0 0 0 3px var(--raise); flex: none; transition: translate .25s; } .gxnight:hover i, .gxnight:focus-visible i { translate: 0 -4px; } .gxnight:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 3px var(--accent); } @media (max-width: 720px) { .gxnight i:nth-of-type(n + 4) { display: none; } }
 #gamePlay { position: fixed; z-index: 5; right: calc(var(--ms, 0px) + 24px); bottom: calc(var(--chin, 0px) + var(--stat, 0px) + 20px); min-height: 46px; padding: 0 22px; border-radius: 23px; background: var(--accent); color: var(--on-accent); font-weight: 700; box-shadow: 0 6px 22px rgba(0, 0, 0, .5); }
 html:not(.playable) #gamePlay, html:not(.alive) #gamePlay, html.gaming #gamePlay, html.showcase #gamePlay, html.stage #gamePlay { display: none; } html.playable.party-on #gamePlay { right: auto; left: calc(var(--ms, 0px) + 24px); }
+@media (min-width: 1400px) { html.npbar.framed #gamePlay { right: auto; left: calc(var(--ms, 0px) + 356px); bottom: calc((var(--chin, 0px) - 46px) / 2); } }   /* on the bar beside the name plate, where it covers no song's length; a narrow window has no room there */
 html.gaming #partyCard:not(.need) { display: none; }
 html.tabled:not(.showcase):not(.gaming):not(.stage) .list { background: linear-gradient(90deg, color-mix(in srgb, var(--deep) 87%, transparent), color-mix(in srgb, var(--deep) 74%, transparent) 26%, color-mix(in srgb, var(--deep) 46%, transparent) 62%, color-mix(in srgb, var(--deep) 54%, transparent)); } html.tabled:not(.showcase):not(.stage) .head { background: linear-gradient(color-mix(in srgb, var(--deep) 83%, transparent), color-mix(in srgb, var(--deep) 52%, transparent)); }
 html.gaming:not(.tabled) .now { background: linear-gradient(color-mix(in srgb, var(--deep) 60%, transparent), color-mix(in srgb, var(--deep) 94%, transparent) 40%); }
@@ -2372,18 +2377,37 @@ html.calm .shelf h1, html.calm .shelf h1::after { animation: none !important; }
 
 
 /* ---------- words over a scene ----------
-   Words stand right on the picture there. A thin edge in the set's own night color keeps the small ones readable over a bright sky or a
-   lamp, and the quiet grays come closer to the text color. Whatever has a face of its own (pills, paper tabs, fields) does without. */
+   Songs, cards and notes get a face there: a calm sheet in the set's own night color with its line around it, so no word stands right on
+   the picture. Faces never blur what's behind them (a blur per row over a moving scene is too dear). The few words that stay on the picture
+   (the big title, the tabs) keep a thin edge in the night color. Whatever has a face of its own (pills, paper tabs, fields) does without. */
+:where(html:is(.alive, .bg-cover, .bg-image)) { --face: color-mix(in srgb, var(--night) 64%, transparent); --face-up: color-mix(in srgb, var(--raise) 86%, transparent); --face-line: color-mix(in srgb, var(--line) 50%, transparent); --face-gap: color-mix(in srgb, var(--night) 30%, transparent); --ink: 0 1px 2px color-mix(in srgb, var(--night) 80%, transparent); }
+html.alive:not(.bg-cover, .bg-image, [class*="pat-"]) { --face: transparent; --face-up: var(--raise); --face-line: transparent; --face-gap: transparent; }   /* moving, but no picture (the default set's glow): nothing to stand in front of */
 :where(html:is(.alive, .bg-cover, .bg-image)) { --edge: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px color-mix(in srgb, var(--night) 92%, transparent), 0 0 9px color-mix(in srgb, var(--night) 72%, transparent); }
 :where(html:is(.alive, .bg-cover, .bg-image)) :where(.head, .list, .now .meta, .now .times, .now .upnext) { text-shadow: var(--edge); }
-:where(html:is(.alive, .bg-cover, .bg-image)) :where(.views button, .stats, .tabs button, .row .a, .row .al, .row .dur) { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 7px var(--night), 0 0 13px color-mix(in srgb, var(--night) 80%, transparent); }
+:where(html:is(.alive, .bg-cover, .bg-image)) :where(.views button, .stats, .tabs button) { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 7px var(--night), 0 0 13px color-mix(in srgb, var(--night) 80%, transparent); }
 :where(html:is(.alive, .bg-cover, .bg-image)) :where(.pill, .chip, .iconbtn, .field, .search, select, input, .tabs button[aria-pressed="true"], .seg) { text-shadow: none; }
 :where(html:is(.tabs-scroll, .tabs-manga, .tabs-tape, .tabs-petal)) :where(.tabs button) { text-shadow: none; }
 html:is(.alive, .bg-cover, .bg-image) :is(.row .a, .row .al, .views button:not([aria-current="page"], :hover), .stats) { color: color-mix(in srgb, var(--muted) 45%, var(--text)); }
 html:is(.alive, .bg-cover, .bg-image) .row :is(.dur, .num) { color: color-mix(in srgb, var(--muted) 72%, var(--text)); }
-html:is(.alive, .bg-cover, .bg-image) .row:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--raise) 56%, transparent); }
-html:is(.alive, .bg-cover, .bg-image) .row.current { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 20%, transparent), transparent 58%), linear-gradient(90deg, color-mix(in srgb, var(--night) 52%, transparent), color-mix(in srgb, var(--night) 34%, transparent) 40%, transparent 76%); }
-html:is(.alive, .bg-cover, .bg-image) .row.current:is(:hover, :focus-visible) { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 26%, transparent), transparent 58%), color-mix(in srgb, var(--raise) 58%, transparent); }
+/* song rows: every row is a slat of the same sheet. The hairline between two slats is a thinner border, so it's part of the row's own height (the list counts on equal rows) */
+html:is(.alive, .bg-cover, .bg-image) .row { border-block: 1px solid var(--face-gap); padding-block: calc(var(--row-pad) - 1px); background-color: var(--face); background-clip: padding-box; text-shadow: var(--ink); }
+html.tabled:is(.alive, .bg-cover, .bg-image) { --face-gap: transparent; } html.tabled:is(.alive, .bg-cover, .bg-image) .row { background-color: color-mix(in srgb, var(--night) 26%, transparent); }   /* a game table is calm and dark already: the felt stays felt */
+html:is(.alive, .bg-cover, .bg-image) .row:is(:hover, :focus-visible) { background-color: var(--face-up); }
+html:is(.alive, .bg-cover, .bg-image) .row.current { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 24%, transparent), transparent 58%) padding-box, color-mix(in srgb, var(--night) 78%, transparent) padding-box; }
+html:is(.alive, .bg-cover, .bg-image) .row.current:is(:hover, :focus-visible) { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 30%, transparent), transparent 58%) padding-box, var(--face-up) padding-box; }
+/* cards, notes, the head of an album's page, the blocks in Stats */
+html:is(.alive, .bg-cover, .bg-image) :is(.card, .gridnote, .lockbox, .shead, .sblock, .dhead, .back, .list .empty) { background: var(--face); box-shadow: inset 0 0 0 1px var(--face-line); text-shadow: none; }
+html:is(.alive, .bg-cover, .bg-image) :is(.card, .back):is(:hover, :focus-visible) { background: var(--face-up); }
+html:is(.alive, .bg-cover, .bg-image) :is(.cm, .gridnote, .lockh, .locked, .subline, .sblock h3, .srow .a, .srow .v, .sblock .v, .dinfo p, .back, .haxis) { color: color-mix(in srgb, var(--muted) 45%, var(--text)); }
+html:is(.alive, .bg-cover, .bg-image) :is(.gridnote, .lockbox, .shead) { width: fit-content; max-width: min(70ch, calc(100% - 12px)); padding: 9px 8px; margin: 8px 6px 2px; border-radius: calc(10px * var(--r)); }
+html:is(.alive, .bg-cover, .bg-image) .gridnote { max-width: calc(100% - 12px); } html:is(.alive, .bg-cover, .bg-image) .lockbox { margin-bottom: 30px; } html:is(.alive, .bg-cover, .bg-image) .lockbox :is(.lockh, .locked) { margin-inline: 0; } html:is(.alive, .bg-cover, .bg-image) .lockbox .lockh { margin-top: 0; } html:is(.alive, .bg-cover, .bg-image) .lockbox .locked { margin-bottom: 0; }
+html:is(.alive, .bg-cover, .bg-image) .shead { margin: 14px -8px 20px; } html:is(.alive, .bg-cover, .bg-image) .shead .headline { margin-top: 0; } html:is(.alive, .bg-cover, .bg-image) .shead .subline { margin-bottom: 0; }
+html:is(.alive, .bg-cover, .bg-image) .sblock { align-self: start; margin: -10px -8px; padding: 10px 8px; border-radius: calc(12px * var(--r)); }
+html:is(.alive, .bg-cover, .bg-image) .dhead { width: fit-content; max-width: 100%; margin: 8px 6px 14px; padding: 14px 22px 14px 14px; border-radius: calc(14px * var(--r)); } html:is(.alive, .bg-cover, .bg-image) .dhead .dinfo p { margin-bottom: 14px; }
+/* Comic Panel: the faces are caption boxes, square, inked, with the hard shadow its tabs have */
+html.frame-comic:is(.alive, .bg-cover, .bg-image) :is(.card, .gridnote, .lockbox, .shead, .sblock, .dhead, .back) { background: color-mix(in srgb, var(--night) 86%, transparent); border-radius: calc(3px * var(--r)); box-shadow: inset 0 0 0 2px #0b0d12, inset 0 0 0 3px color-mix(in srgb, var(--text) 16%, transparent), 4px 4px 0 rgba(0, 0, 0, .5); }
+html.frame-comic:is(.alive, .bg-cover, .bg-image) :is(.card, .back):is(:hover, :focus-visible) { background: var(--raise); }
+html:is(.alive, .bg-cover, .bg-image) .back { margin-left: 6px; } html:is(.alive, .bg-cover, .bg-image) .list .empty { padding: 22px 26px; border-radius: calc(14px * var(--r)); }
 html:is(.alive, .bg-cover, .bg-image) .row.current .num { color: var(--accent); }
 html:is(.alive, .bg-cover, .bg-image).spill-glo .row .t { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 calc(var(--glo, 0) * 16px) var(--accent), 0 0 9px color-mix(in srgb, var(--night) 60%, transparent); }
 html:is(.alive, .bg-cover, .bg-image).tabs-neon .tabs button:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--night) 66%, transparent); }
@@ -2682,11 +2706,12 @@ html.calm .wslide, html.calm .wlist li { animation: none; }
 .lyr-foot button { color: var(--muted); font-size: 12px; padding: 2px 6px; border-radius: calc(6px * var(--r)); }
 .lyr-foot button:hover { color: var(--text); background: var(--hover); }
 .stagelyr { display: none; }
-.upnext-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-.upnext-head h2 { margin: 0; }
+.upnext-head { display: flex; align-items: center; justify-content: space-between; gap: 2px; margin-bottom: 4px; }
+.upnext-head h2 { margin: 0 auto 0 0; }
 .upnext-head .xb { height: 28px; font-size: 12.5px; }
 .upnext-head .xb .i { width: 17px; height: 17px; }
 .lyrx { display: none; }
+#alikeBtn2[hidden] { display: none !important; }
 html.no-upnext .lyrx { display: inline-flex; }
 .now.lyr-on .discwrap { width: min(210px, 100%); }
 
@@ -2700,9 +2725,22 @@ html.stage .now {
 }
 html.stage .now::before {
   content: ""; position: absolute; inset: -10%; z-index: -1; pointer-events: none;
-  background: radial-gradient(60% 50% at 30% 40%, var(--glow), transparent 70%), linear-gradient(color-mix(in srgb, var(--deep) 66%, transparent) 0 0), var(--np-pic, none) center / cover no-repeat, var(--deep);
+  background: radial-gradient(60% 50% at 30% 40%, var(--glow), transparent 70%), radial-gradient(50% 60% at 85% 90%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%), var(--deep);
   filter: blur(60px) saturate(1.2);
 }
+/* a set with a scene keeps it: the picture lives on behind the disc, the words stand on its darkened half */
+html.stage.stage-scene .now { background: linear-gradient(90deg, color-mix(in srgb, var(--night) 24%, transparent), color-mix(in srgb, var(--night) 72%, transparent) 56%, color-mix(in srgb, var(--night) 84%, transparent)); }
+html.stage.stage-scene .now::before { display: none; }
+html.stage.stage-scene .now.lyr-on { background: color-mix(in srgb, var(--night) 74%, transparent); }
+html.stage :is(.head, .list) { visibility: hidden; }
+html.stage .np-title { font-family: var(--marker); font-weight: 400; font-stretch: normal; font-variation-settings: normal; }
+/* a drawn sleeve stays a square there: no hole through its lettering, no turning words (the bars stand under it) */
+html.stage.sleeved .discwrap { place-items: start center; padding-top: 3%; }
+html.stage.sleeved .disc { width: 74%; border-radius: calc(14px * var(--r)); }
+html.stage.sleeved .disc img { border-radius: 0; animation: none; }
+html.stage.sleeved .disc :is(.sheen, .hub) { display: none; }
+@keyframes stageIn { from { opacity: 0; } }
+html.stage:not(.calm) .now, html.stage-back:not(.calm) :is(.head, .list, .now, #case) { animation: stageIn .35s ease; }
 html.stage .discwrap { grid-area: disc; width: min(74vh, 44vw); }
 html.stage .meta { grid-area: meta; text-align: left; align-self: end; }
 html.stage .np-title { font-size: clamp(36px, 7vh, 84px); -webkit-line-clamp: 3; text-align: inherit; }
@@ -2734,7 +2772,36 @@ html.stage .lyr-body.plain p { font-size: clamp(18px, 2.8vh, 30px); }
   html.stage .now.lyr-on .lyr { height: 50vh; }
   html.stage .meta, html.stage .snext { text-align: center; }
   html.stage .controls { justify-content: center; }
+  html.stage.stage-scene .now { background: linear-gradient(color-mix(in srgb, var(--night) 24%, transparent), color-mix(in srgb, var(--night) 80%, transparent) 52%, color-mix(in srgb, var(--night) 88%, transparent)); }
 }
+/* ---------- the sky: the library as stars (sky.js) ---------- */
+dialog.sky { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: #03040A; color: #FFFFFF; overflow: hidden; }
+dialog.sky::backdrop { background: #03040A; }
+.skyview { position: absolute; inset: 0; outline: none; }
+.skyview canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.skyview:focus-visible::after { content: ""; position: absolute; inset: 5px; border: 1px solid var(--accent); border-radius: calc(10px * var(--r)); pointer-events: none; opacity: .4; }
+.skynames { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.skynames span { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; font-size: 11.5px; font-weight: 500; letter-spacing: .26em; text-transform: uppercase; color: rgba(255, 255, 255, .8); text-shadow: 0 0 10px rgba(0, 0, 0, .95), 0 0 2px rgba(0, 0, 0, .8); transition: opacity .6s; will-change: transform, opacity; }
+.skyring { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .75); box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); pointer-events: none; }
+.skycard { position: absolute; left: 0; top: 0; --art: 42px; display: flex; gap: 11px; align-items: center; max-width: 330px; padding: 8px 14px 8px 8px; background: var(--raise); color: var(--text); border: 1px solid var(--line); border-radius: calc(12px * var(--r)); box-shadow: 0 14px 44px rgba(0, 0, 0, .55); pointer-events: none; }
+.skycard span { min-width: 0; display: grid; }
+.skycard b, .skycard small, .skynow b, .skynow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skycard b { font-weight: 600; } .skycard small, .skynow small { color: var(--muted); font-size: 13px; }
+.skytop { position: absolute; top: 18px; left: 22px; right: 22px; display: flex; gap: 10px; align-items: center; pointer-events: none; }
+.skytop > * { pointer-events: auto; }
+.skyfind { width: min(340px, 42vw); height: 40px; display: flex; align-items: center; gap: 9px; padding: 0 14px; color: var(--muted); background: color-mix(in srgb, var(--raise) 78%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: calc(20px * var(--r)); backdrop-filter: blur(12px); }
+.skyfind:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+.skyfind input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; outline: 0; color: var(--text); font: inherit; }
+.skyfind input::placeholder { color: var(--dim); } .skyfind input::-webkit-search-cancel-button { filter: invert(.7); }
+.skyfind span { font-size: 13px; white-space: nowrap; }
+dialog.sky .pill:not(.accent), dialog.sky .iconbtn { background: color-mix(in srgb, var(--raise) 78%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); backdrop-filter: blur(12px); color: var(--text); }
+dialog.sky .pill:not(.accent):hover, dialog.sky .iconbtn:hover { background: var(--raise); }
+dialog.sky .pill[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.skynow { position: absolute; left: 22px; bottom: 20px; --art: 46px; max-width: min(560px, calc(100vw - 44px)); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 8px; color: var(--text); background: color-mix(in srgb, var(--raise) 78%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: calc(16px * var(--r)); backdrop-filter: blur(12px); cursor: pointer; }
+.skynow > span:nth-child(2) { min-width: 0; display: grid; margin-right: 6px; } .skynow b { font-weight: 600; }
+.skyb { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--text); flex: none; } .skyb:hover { background: var(--hover); } .skyb .i { width: 21px; height: 21px; }
+.skynote { position: absolute; right: 26px; bottom: 28px; max-width: 44vw; margin: 0; text-align: right; font-size: 13px; color: rgba(255, 255, 255, .66); text-shadow: 0 0 8px rgba(0, 0, 0, .9); pointer-events: none; }
+.skysay { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
 <script>
 'use strict';
@@ -3063,6 +3130,8 @@ applyLook();
   <symbol id="i-chap" viewBox="0 0 24 24"><path d="M4 6.5h10M4 12h10M4 17.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17 5h3.5v14l-1.75-1.6L17 19z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3.2L9 6h6l1.8 2.5H20v10H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
   <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-sky" viewBox="0 0 24 24"><path d="M5 16.5l5-9 5.5 4.5 3.5-6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".55"/><circle cx="5" cy="16.5" r="2"/><circle cx="10" cy="7.5" r="2.4"/><circle cx="15.5" cy="12" r="1.7"/><circle cx="19" cy="6" r="1.9"/><circle cx="18.5" cy="18.5" r="1.1"/></symbol>
+  <symbol id="i-alike" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><path d="M7.4 7.6a6.4 6.4 0 0 0 0 8.8M16.6 7.6a6.4 6.4 0 0 1 0 8.8M4.3 5a10.4 10.4 0 0 0 0 14M19.7 5a10.4 10.4 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
 </svg>
@@ -3084,7 +3153,8 @@ applyLook();
     <button id="lookBtn" class="iconbtn" title="Customize: colors, layout, text (C)" aria-label="Customize"><svg class="i"><use href="#i-palette"/></svg></button>
     <button id="toyBtn" class="iconbtn" aria-pressed="false" title="Play with this scene (X)" aria-label="Play with this scene" hidden><svg class="i"><use href="#i-boom"/></svg></button>
     <button id="gxBtn" class="iconbtn" title="Games" aria-label="Games"><svg class="i"><use href="#i-pad"/></svg></button>
-    <button id="radioBtn" class="iconbtn" aria-pressed="false" title="Radio Loudwater: a host between your songs (O)" aria-label="Radio Loudwater" hidden><svg class="i"><use href="#i-air"/></svg></button>
+    <button id="radioBtn" class="iconbtn" aria-pressed="false" title="Radio Loudwater: a host between your songs (U)" aria-label="Radio Loudwater" hidden><svg class="i"><use href="#i-air"/></svg></button>
+    <button id="skyBtn" class="iconbtn" title="The sky: your music as stars (O)" aria-label="The sky" hidden><svg class="i"><use href="#i-sky"/></svg></button>
     <button id="clipBtn" class="iconbtn" aria-pressed="false" title="Clips: save what just happened (G)" aria-label="Clips" hidden><svg class="i"><use href="#i-clip"/></svg></button>
     <button id="phoneBtn" class="iconbtn" title="Phones: your music on yours, and parties with friends" aria-label="Phones and party" hidden><svg class="i"><use href="#i-phone"/></svg></button>
     <button id="keysBtn" class="iconbtn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">?</button>
@@ -3151,6 +3221,7 @@ applyLook();
     <button id="soundBtn" data-legend="Sound" class="xb" title="Sound: volume boost, crossfade, equalizer (E)" aria-label="Sound settings"><svg class="i"><use href="#i-sliders"/></svg><span id="boostChip" class="boostbadge" aria-hidden="true" hidden></span></button>
     <button id="sleepBtn" data-legend="Sleep" class="xb" aria-pressed="false" title="Sleep timer and wake-up"><svg class="i"><use href="#i-moon"/></svg><span id="sleepLabel">Sleep</span></button>
     <button id="miniBtn" data-legend="Mini" class="xb" aria-pressed="false" title="Mini player: a small window that stays on top" aria-label="Mini player"><svg class="i"><use href="#i-mini"/></svg></button>
+    <button id="alikeBtn2" data-legend="Alike" class="xb lyrx" title="Songs like this (A)" aria-label="Songs like this" hidden><svg class="i"><use href="#i-alike"/></svg></button>
     <button id="lyrBtn2" data-legend="Lyrics" class="xb lyrx" aria-pressed="false" title="Lyrics to sing along (Y)" aria-label="Lyrics"><svg class="i"><use href="#i-lyrics"/></svg></button>
     <button id="stageBtn" data-legend="Full" class="xb" aria-pressed="false" title="Full screen (F)" aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
     <span id="pwrLed" class="pwr" data-legend="Power" aria-hidden="true"></span>
@@ -3172,7 +3243,7 @@ applyLook();
       <button type="button" data-lyr="again">Look again</button></div>
   </section>
   <section class="upnext">
-    <div class="upnext-head"><h2>Up next</h2><button id="lyrBtn" class="xb" aria-pressed="false" title="Lyrics to sing along (Y)"><svg class="i"><use href="#i-lyrics"/></svg>Lyrics</button></div>
+    <div class="upnext-head"><h2>Up next</h2><button id="alikeBtn" class="xb" title="Line up songs that sound like this one (A)" hidden><svg class="i"><use href="#i-alike"/></svg>Songs like this</button><button id="lyrBtn" class="xb" aria-pressed="false" title="Lyrics to sing along (Y)"><svg class="i"><use href="#i-lyrics"/></svg>Lyrics</button></div>
     <ol id="upnext"></ol>
   </section>
 </aside>
@@ -3326,10 +3397,12 @@ applyLook();
     <dt><kbd>F</kbd></dt><dd>The big stage: the visualizer on the whole screen (videos go full screen)</dd>
     <dt><kbd>F11</kbd></dt><dd>Make the window full screen, with everything still on it</dd>
     <dt><kbd>H</kbd></dt><dd>Hide the controls and show the whole background, until you press H again (play, skip and volume keys still work)</dd>
+    <dt><kbd>A</kbd></dt><dd>Songs like the playing one, lined up so they flow</dd>
+    <dt><kbd>O</kbd></dt><dd>The sky: your music as stars to fly through</dd>
     <dt><kbd>Y</kbd></dt><dd>Lyrics to sing along</dd>
     <dt><kbd>V</kbd></dt><dd>Karaoke: vocals off or back on</dd>
     <dt><kbd>G</kbd></dt><dd>Save the last 30 seconds as a clip</dd>
-    <dt><kbd>O</kbd></dt><dd>Radio Loudwater: a host talks between your songs</dd>
+    <dt><kbd>U</kbd></dt><dd>Radio Loudwater: a host talks between your songs</dd>
     <dt><kbd>D</kbd></dt><dd>Show the scene on your desktop, behind the icons</dd>
     <dt><kbd>X</kbd> <kbd>Z</kbd></dt><dd>In the sets that have one: pick up the scene’s tool and wreck the player with it, and put everything back</dd>
     <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>S</kbd></dt><dd>In a video: volume (boosts up to 400%) and sound settings</dd>
@@ -3535,6 +3608,21 @@ applyLook();
   <button class="wnav fwd" type="button" data-wgo="1" tabindex="-1" aria-label="Next"></button>
   <div id="wStage" aria-live="polite"></div>
   <p class="whint" aria-hidden="true">Click, or press → to go on</p>
+</dialog>
+
+<dialog id="skyDlg" class="sky" aria-label="The sky: your music as stars">
+  <div class="skyview" tabindex="0" role="application" aria-label="The sky. Arrow keys turn, W and S fly, comma and period step from star to star, Enter plays the star, Home goes to the playing song, D lets it drift."><div class="skynames" aria-hidden="true"></div><span class="skyring" hidden></span><div class="skycard" hidden></div></div>
+  <div class="skytop">
+    <label class="skyfind"><svg class="i"><use href="#i-search"/></svg><input id="skyQ" type="search" placeholder="Find a song or an artist" aria-label="Find in the sky" autocomplete="off" spellcheck="false"><span id="skyHits" aria-live="polite"></span></label>
+    <span class="spacer"></span>
+    <button id="skyHome" class="pill" type="button" title="See all of it (Home goes to the playing song)">All of it</button>
+    <button id="skyDrift" class="pill" type="button" aria-pressed="false" title="Travel by itself (D, or double-click the empty sky)">Drift</button>
+    <button id="skyClose" class="iconbtn" type="button" title="Back to the music (Esc)" aria-label="Close the sky"><svg class="i"><use href="#i-close"/></svg></button>
+  </div>
+  <div id="skyNow" class="skynow" hidden><span id="skyArt"></span><span><b id="skyT"></b><small id="skyA"></small></span>
+    <button id="skyPlay" class="skyb" type="button" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button><button id="skyNext" class="skyb" type="button" title="Next (N)" aria-label="Next"><svg class="i"><use href="#i-next"/></svg></button>
+    <button id="skyAlike" class="pill" type="button" title="Line up songs like the playing one (A)"><svg class="i"><use href="#i-alike"/></svg>Songs like this</button></div>
+  <p id="skyNote" class="skynote"></p><p id="skySay" class="skysay" aria-live="polite"></p>
 </dialog>
 
 <div id="ctx" class="ctx" role="menu" aria-label="Song options" hidden></div>
@@ -5076,7 +5164,8 @@ async function checkSong(t) {
     try {
       if (!r || !r.ok) throw new Error('missing or too long');
       decoder = decoder || new OfflineAudioContext(1, 1, 22050);
-      store.cuts[t.key] = findCuts(await decoder.decodeAudioData(await r.arrayBuffer()));
+      const heard = await decoder.decodeAudioData(await r.arrayBuffer());
+      store.cuts[t.key] = findCuts(heard); slLearn(t, heard);
     } catch (e) { store.cuts[t.key] = [0, 0]; }   // couldn't read it: play it as it is
     if (++cutsUnsaved >= 10 || t === current) { cutsUnsaved = 0; save(); }
     // the first time a song plays, its silence is found a moment after it starts
@@ -5110,6 +5199,317 @@ function pastEnd(el) {
   next(true); return true;
 }
 
+/* ================= sleeves =================
+   A song without a cover gets a record sleeve drawn from the song itself: its names choose one of ten
+   designs and one of the ink sets, so the same song always wears the same sleeve and an album's songs
+   wear the same design with small differences. Drawn on a canvas: tiny ones for the rows in view first,
+   large ones for the disc, each kept as a picture so nothing is drawn twice. */
+const slHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const slRng = seed => { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+// paper, ink, spot color: sets of printing inks that sit well next to each other on a shelf
+const SL_INKS = [
+  ['#E8E1D0', '#1B2A49', '#E2552B'], ['#F2EDE4', '#1F6F78', '#F0607F'], ['#15171F', '#E9E2D0', '#E8B341'], ['#E9E4D4', '#1F3D2F', '#D9A441'],
+  ['#E7DCCB', '#7A2E21', '#26323A'], ['#ECE6EE', '#2D2A5A', '#E87B5A'], ['#DDE6E3', '#123B52', '#E4B63E'], ['#121212', '#EEE9DF', '#D93A2B'],
+  ['#D9D3B8', '#3B3F1E', '#B5532C'], ['#F0DAD4', '#3A1F2B', '#C2414B'], ['#0F2A33', '#E7DFCB', '#F07F4F'], ['#2A1B2E', '#F1E3D3', '#8FCFBC'],
+  ['#EFC347', '#1C1C1C', '#C8452B'], ['#BFD4DE', '#1D2F45', '#E9583E'], ['#E6E0D2', '#222222', '#3D6FB6'], ['#1E2A22', '#E6DFC8', '#E5A13A'],
+];
+const SL_FONT = {
+  sans: s => `700 condensed ${s}px Bahnschrift,"Franklin Gothic Medium","Arial Narrow","Helvetica Neue",Arial,sans-serif`,
+  serif: s => `600 ${s}px Georgia,"Times New Roman",serif`, ital: s => `italic 500 ${s}px Georgia,"Times New Roman",serif`,
+  mono: s => `${s}px Consolas,"Cascadia Mono",Menlo,monospace`, plain: s => `500 ${s}px "Segoe UI","Helvetica Neue",Arial,sans-serif`,
+};
+const slRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), slMix = (a, b, k) => { const x = slRgb(a), y = slRgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+const slLum = h => { const [r, g, b] = slRgb(h); return (r * 299 + g * 587 + b * 114) / 255000; };
+const slRel = h => { const [r, g, b] = slRgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+const slQuiet = (bg, fg) => { for (const k of [.5, .58, .66, .74, .82, .9]) { const c = slMix(bg, fg, k), a = slRel(bg), b = slRel(c); if ((Math.max(a, b) + .05) / (Math.min(a, b) + .05) >= 3.3) return c; } return fg; };   // the artist's line: quieter than the title, still easy to read
+function slSpec(t) {
+  const al = (t.album || '').trim().toLowerCase(), ar = ((t.artists && t.artists[0]) || t.artist || '').trim().toLowerCase(), ti = (t.title || '').trim().toLowerCase();
+  const base = slHash(al ? 'album ' + al : 'song ' + ti + ' / ' + ar), own = slHash(ti + ' / ' + ar + ' / ' + (t.n || 0));
+  const [paper, ink, spot] = SL_INKS[(al ? base >>> 9 : slHash('by ' + ar)) % SL_INKS.length];   // songs without an album: one ink set per artist
+  return { d: SL_DESIGNS[base % SL_DESIGNS.length], base, own, paper, ink, spot, dark: slLum(paper) < .4, mid: slMix(paper, ink, .5), by: slQuiet(paper, ink), soft: slMix(paper, ink, .16) };
+}
+// words that fit: the largest size at which every word of the text is inside the box, any alphabet
+function slWrap(g, text, w, anywhere) {
+  const words = text.split(/\s+/).filter(Boolean).flatMap(x => /[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(x) ? [...x].map((c, i) => (i ? '\u200b' : '') + c) : [x]), lines = [];
+  let cur = '';
+  for (let x of words) {
+    const glue = x[0] === '\u200b'; if (glue) x = x.slice(1);
+    const tryIt = cur ? cur + (glue ? '' : ' ') + x : x;
+    if (g.measureText(tryIt).width <= w) { cur = tryIt; continue; }
+    if (cur) lines.push(cur);
+    if (g.measureText(x).width <= w) { cur = x; continue; }
+    if (!anywhere) return null;
+    cur = ''; for (const c of x) { if (cur && g.measureText(cur + c).width > w) { lines.push(cur); cur = c; } else cur += c; }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function slFit(g, text, w, h, font, max, min, lh) {
+  let s = max, lines;
+  for (; s >= min; s *= .93) { g.font = font(s); lines = slWrap(g, text, w); if (lines && lines.length * s * lh <= h) return { s, lines }; }
+  for (s = min; ; s *= .9) { g.font = font(s); lines = slWrap(g, text, w, true); if (lines.length * s * lh <= h || s < .6) return { s, lines }; }
+}
+// the title and under it the artist, set inside a box (x, y, w, h); o.va: 0 top, 1 bottom; o.dry: only say where they would stand.
+// The words always stand on calm paper: every design keeps its picture out of this box.
+function slType(g, S, t, x, y, w, h, o = {}) {
+  if (!S.type) return;
+  const up = o.upper ? v => v.toLocaleUpperCase() : v => v, title = up(t.title || 'Untitled'), by = t.artist && t.artist !== 'Unknown artist' ? up(t.artist) : '';
+  const lh = o.lh || 1.04, fa = SL_FONT[o.by || 'plain'], ft = SL_FONT[o.font || 'sans'];
+  const a = by ? slFit(g, by, w, h * .3, fa, o.bySize || 4.2, 2.6, 1.15) : null, ah = a ? a.lines.length * a.s * 1.15 + (o.gap || 1.6) : 0;
+  const f = slFit(g, title, w, h - ah, ft, o.max || 15, o.min || 4.4, lh), th = f.lines.length * f.s * lh;
+  let yy = y + (h - th - ah) * (o.va || 0); if (o.dry) return { top: yy, bottom: yy + th + ah };
+  const ax = o.align === 'right' ? x + w : o.align === 'center' ? x + w / 2 : x;
+  g.textAlign = o.align || 'left'; g.textBaseline = 'alphabetic';
+  g.font = ft(f.s); g.fillStyle = o.color || S.ink; for (const l of f.lines) { yy += f.s * lh; g.fillText(l, ax, yy - f.s * (lh - .82)); }
+  if (a) { yy += o.gap || 1.6; g.font = fa(a.s); g.fillStyle = o.byColor || o.color || S.ink; for (const l of a.lines) { yy += a.s * 1.15; g.fillText(l, ax, yy - a.s * .3); } }
+}
+const slMins = t => t.dur ? `${Math.floor(t.dur / 60)}:${String(Math.round(t.dur) % 60).padStart(2, '0')}` : '';
+// how loud the song is from start to end, 0 to 1 in 32 steps: the real curve once the song has been listened to, a likely one before
+function slWave(t, S) {
+  const w = typeof slWaves === 'object' && slWaves[t.key];
+  if (w && w.length >= 32) return [...w.slice(0, 32)].map(c => Math.min(1, parseInt(c, 36) / 35));
+  const r = slRng(S.own), out = []; let v = .3 + r() * .3;
+  for (let i = 0; i < 32; i++) { v = Math.max(.12, Math.min(1, v + (r() - .46) * .34)); out.push(i < 2 || i > 29 ? v * .45 : v); }
+  return out;
+}
+const slBlob = (g, cx, cy, rad, r, n = 7, wob = .28) => {   // a shape cut from paper with scissors, by hand
+  const p = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r() * .5, d = rad * (1 - wob + r() * wob * 2); p.push([cx + Math.cos(a) * d, cy + Math.sin(a) * d]); }
+  g.beginPath(); for (let i = 0; i <= n; i++) { const a = p[i % n], b = p[(i + 1) % n], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; i ? g.quadraticCurveTo(a[0], a[1], mx, my) : g.moveTo(mx, my); } g.closePath(); g.fill();
+};
+const SL_DESIGNS = [
+  // the moon's phases: as many nights as the song has half minutes, one of them in the spot color
+  function moons(g, S, t, r) {
+    const n = t.dur ? Math.max(1, Math.min(4, Math.round(t.dur / 75))) : 1 + (S.own % 3), cols = 4, off = r(), hot = Math.floor(r() * cols * n);
+    const top = S.type ? 9 : 8, bot = S.type ? 65 : 92, sp = Math.min(24, (bot - top) / n), R = Math.min(9, sp * .39), y0 = (top + bot) / 2 - (n - 1) * sp / 2, bg = S.dark ? S.paper : S.ink, fg = S.dark ? S.ink : S.paper;
+    g.fillStyle = bg; g.fillRect(0, 0, 100, 100);
+    for (let j = 0; j < n; j++) for (let i = 0; i < cols; i++) {
+      const k = j * cols + i, x = 17 + i * 22, y = y0 + j * sp, ph = (k / (cols * n) + off) % 1, wd = Math.cos(ph * 6.283), lit = k === hot ? S.spot : fg;
+      g.fillStyle = slMix(bg, fg, .14); g.beginPath(); g.arc(x, y, R, 0, 6.283); g.fill();
+      g.fillStyle = lit; g.beginPath(); g.arc(x, y, R, -Math.PI / 2, Math.PI / 2, ph > .5); g.ellipse(x, y, Math.abs(wd) * R, R, 0, Math.PI / 2, -Math.PI / 2, (ph > .5) !== (wd > 0)); g.fill();
+    }
+    slType(g, S, t, 9, 66, 82, 27, { color: fg, byColor: slQuiet(bg, fg), font: 'serif', by: 'ital', max: 11, va: 1 });
+  },
+  // the song's loudness from its first second to its last, as bars around a middle line
+  function wave(g, S, t, r) {
+    const e = slWave(t, S), mid = S.type ? 38 : 50, amp = S.type ? 27 : 36, top = e.indexOf(Math.max(...e));
+    g.fillStyle = S.paper; g.fillRect(0, 0, 100, 100);
+    g.lineCap = 'round'; g.lineWidth = Math.max(1.5, S.px1);
+    for (let i = 0; i < 32; i++) { const x = 8.5 + i * 2.68, h = Math.max(.6, e[i] * amp); g.strokeStyle = Math.abs(i - top) < 2 ? S.spot : S.ink; g.beginPath(); g.moveTo(x, mid - h); g.lineTo(x, mid + h); g.stroke(); }
+    if (S.type) { g.font = SL_FONT.mono(3.4); g.fillStyle = S.mid; g.textAlign = 'right'; g.fillText(slMins(t), 92, 96); }
+    slType(g, S, t, 8, 70, 68, 24, { max: 10, va: 1, byColor: S.by });
+  },
+  // shapes cut from colored paper and laid over each other
+  function cutPaper(g, S, t, r) {
+    g.fillStyle = S.paper; g.fillRect(0, 0, 100, 100);
+    const c = [S.ink, S.spot, S.mid], k = S.base >>> 4 & 3, at = [[28, 30], [70, 34], [36, 72], [72, 70]];
+    for (let i = 0; i < 3; i++) { const [x, y] = at[(i + k) % 4]; g.fillStyle = c[i]; slBlob(g, x + (r() - .5) * 14, y + (r() - .5) * 12, 30 - i * 5 + r() * 6, r, 6 + i, .3); }
+    g.fillStyle = S.paper; const hx = 30 + r() * 40, hy = 28 + r() * 30; g.beginPath(); g.arc(hx, hy, 7 + r() * 4, 0, 6.283); g.fill();
+    g.strokeStyle = S.paper; g.lineWidth = Math.max(1.6, S.px1); g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 4; i++) { const x = 14 + i * 5 + r() * 40; g.moveTo(x, 58 + i * 3); g.quadraticCurveTo(x + 5, 70, x - 2 + r() * 6, 88); } g.stroke();
+    if (S.type) { g.fillStyle = S.paper; g.fillRect(0, 74, 100, 26); }
+    slType(g, S, t, 8, 77, 84, 19, { max: 9, va: .5, byColor: S.by });
+  },
+  // two inks printed over each other: where they meet, a third color; one of them through a screen of dots
+  function overprint(g, S, t, r) {
+    g.fillStyle = S.paper; g.fillRect(0, 0, 100, 100);
+    const cx = 36 + r() * 12, cy = 36 + r() * 10, R = 26 + r() * 6, rot = (r() - .5) * 1.2, kind = S.base >>> 5 & 3;
+    g.globalCompositeOperation = S.dark ? 'screen' : 'multiply';
+    g.fillStyle = S.spot; g.beginPath(); g.arc(cx, cy, R, 0, 6.283); g.fill();
+    const ty = 52 + r() * 8, sn = Math.sin(rot), cs = Math.cos(rot), low = S.type ? 71.5 : 1e9;
+    g.save(); g.translate(60 + r() * 8, ty); g.rotate(rot); g.fillStyle = S.dark ? slMix(S.paper, S.ink, .55) : S.ink;
+    g.beginPath(); if (kind === 0) g.rect(-22, -30, 44, 60); else if (kind === 1) { g.moveTo(-30, 26); g.lineTo(30, 26); g.lineTo(0, -32); g.closePath(); } else if (kind === 2) g.arc(0, 0, 30, 0, Math.PI); else { g.rect(-34, -9, 68, 18); g.rect(-9, -34, 18, 68); }
+    if (S.px > 150) { g.save(); g.clip(); const st = 3.1; g.beginPath(); for (let y = -44; y < 44; y += st) for (let x = -44 + ((y / st) & 1) * st / 2; x < 44; x += st) { const d = .55 + .95 * (y + 44) / 88; if (ty + x * sn + y * cs + d > low) continue; g.moveTo(x + d, y); g.arc(x, y, d, 0, 6.283); } g.fill(); g.restore(); } else { g.globalAlpha = .8; g.fill(); g.globalAlpha = 1; }
+    g.restore(); g.globalCompositeOperation = 'source-over';
+    if (S.type) { g.fillStyle = S.paper; g.fillRect(0, 73, 100, 27); }
+    slType(g, S, t, 8, 77, 84, 18, { upper: true, max: 9.5, va: 1, byColor: S.by });
+  },
+  // a drawing from an engineer's desk: circles, center lines, a measured length, the title block
+  function drawing(g, S, t, r) {
+    const bg = S.dark ? S.paper : S.ink, fg = S.dark ? S.ink : S.paper, thin = Math.max(.35, S.px1 * .8), cx = 40 + r() * 8, cy = 38 + r() * 6, R = 20 + r() * 6;
+    g.fillStyle = bg; g.fillRect(0, 0, 100, 100); g.strokeStyle = fg; g.fillStyle = fg; g.lineWidth = thin;
+    if (S.px > 150) { g.globalAlpha = .16; g.beginPath(); for (let i = 10; i < 100; i += 10) { g.moveTo(i, 0); g.lineTo(i, 100); g.moveTo(0, i); g.lineTo(100, i); } g.stroke(); g.globalAlpha = 1; }
+    g.lineWidth = Math.max(1, S.px1 * 1.2); g.beginPath(); g.arc(cx, cy, R, 0, 6.283); g.moveTo(cx + R * .46, cy); g.arc(cx, cy, R * .46, 0, 6.283); g.stroke();
+    const a = r() * 6.283, R2 = R * (.3 + r() * .25), x2 = Math.max(R2 + 7, Math.min(93 - R2, cx + Math.cos(a) * R * 2.1)), y2 = Math.min(S.type ? 67 - R2 : 90 - R2, cy + Math.abs(Math.sin(a)) * R * 1.2 + 6);
+    g.beginPath(); g.arc(x2, y2, R2, 0, 6.283); g.stroke();
+    g.strokeStyle = S.spot; g.beginPath(); const ta = Math.atan2(y2 - cy, x2 - cx), tn = Math.asin(Math.max(-1, Math.min(1, (R - R2) / Math.hypot(x2 - cx, y2 - cy))));
+    for (const sg of [1, -1]) { const n = ta + sg * (Math.PI / 2 - tn * sg * sg) + (sg < 0 ? 0 : 0), q = ta + sg * (Math.PI / 2 + tn * -1 * sg * sg); g.moveTo(cx + Math.cos(ta + sg * (Math.PI / 2 - tn)) * R, cy + Math.sin(ta + sg * (Math.PI / 2 - tn)) * R); g.lineTo(x2 + Math.cos(ta + sg * (Math.PI / 2 - tn)) * R2, y2 + Math.sin(ta + sg * (Math.PI / 2 - tn)) * R2); } g.stroke();
+    g.strokeStyle = fg; g.lineWidth = thin; g.setLineDash([3, 1.2, .8, 1.2]); g.beginPath(); g.moveTo(cx - R - 6, cy); g.lineTo(cx + R + 6, cy); g.moveTo(cx, cy - R - 6); g.lineTo(cx, cy + R + 6); g.moveTo(x2 - R2 - 4, y2); g.lineTo(x2 + R2 + 4, y2); g.moveTo(x2, y2 - R2 - 4); g.lineTo(x2, y2 + R2 + 4); g.stroke(); g.setLineDash([]);
+    if (S.type) {
+      const dy = cy - R - 9; g.beginPath(); g.moveTo(cx - R, dy); g.lineTo(cx + R, dy); g.moveTo(cx - R, dy - 2); g.lineTo(cx - R, cy - 2); g.moveTo(cx + R, dy - 2); g.lineTo(cx + R, cy - 2); g.stroke();
+      for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(cx + sg * R, dy); g.lineTo(cx + sg * (R - 2.4), dy - .9); g.lineTo(cx + sg * (R - 2.4), dy + .9); g.closePath(); g.fill(); }
+      g.font = SL_FONT.mono(3); g.textAlign = 'center'; g.fillText(slMins(t) || String(S.own % 900 + 100), cx, dy - 1.4);
+      g.fillStyle = bg; g.fillRect(7, 73, 86, 20); g.fillStyle = fg; g.lineWidth = Math.max(.5, S.px1); g.strokeRect(7, 73, 86, 20); g.beginPath(); g.moveTo(74, 73); g.lineTo(74, 93); g.moveTo(74, 83); g.lineTo(93, 83); g.stroke();
+      g.font = SL_FONT.mono(2.5); g.textAlign = 'left'; g.globalAlpha = .7; g.fillText('No.', 75.5, 77); g.fillText(t.year ? 'Year' : 'Sheet', 75.5, 87); g.globalAlpha = 1; g.font = SL_FONT.mono(3.6); g.fillText(String(S.own % 9000 + 1000), 75.5, 81.4); g.fillText(String(t.year || 1 + S.own % 9), 75.5, 91.4);
+    }
+    slType(g, S, t, 9.5, 74.5, 62, 17, { color: fg, font: 'mono', by: 'mono', max: 6.4, min: 3, bySize: 3.2, va: .5, lh: 1.1 });
+  },
+  // woven cloth with a label sewn on
+  function cloth(g, S, t, r) {
+    g.fillStyle = S.paper; g.fillRect(0, 0, 100, 100);
+    const kind = S.base >>> 6 & 3, c2 = S.dark ? slMix(S.paper, S.ink, .5) : S.ink;
+    g.globalCompositeOperation = S.dark ? 'screen' : 'multiply';
+    if (kind === 0 || kind === 3) {   // a plaid: wide and narrow stripes both ways
+      const st = []; let x = r() * 6; while (x < 100) { const w = [3, 5, 9, 14][Math.floor(r() * 4)]; st.push([x, w, r() < .3 ? S.spot : c2]); x += w + 4 + r() * 12; }
+      for (const dir of [0, 1]) for (const [p, w, c] of st) { g.fillStyle = c; g.globalAlpha = kind ? .5 : .62; dir ? g.fillRect(0, p, 100, w) : g.fillRect(p, 0, w, 100); }
+    } else if (kind === 1) {   // overlapping rings, stitched
+      const st = 20; g.globalAlpha = 1; g.strokeStyle = c2; g.lineWidth = Math.max(.9, S.px1); if (S.px > 150) g.setLineDash([2.2, 1.3]);
+      g.beginPath(); for (let y = -st; y < 120; y += st / 2) for (let x = ((y / (st / 2)) & 1) * st / 2 - st; x < 120; x += st) { g.moveTo(x + st / 2, y); g.arc(x, y, st / 2, 0, 6.283); } g.stroke(); g.setLineDash([]);
+    } else {   // herringbone
+      g.globalAlpha = 1; g.strokeStyle = c2; g.lineWidth = Math.max(1.1, S.px1 * 1.1); g.lineCap = 'butt'; const st = 12.5;
+      g.beginPath(); for (let cxx = 0; cxx < 8; cxx++) for (let y = -st; y < 100 + st; y += 4.2) { const x = cxx * st, up = cxx & 1; g.moveTo(x, y + (up ? st * .8 : 0)); g.lineTo(x + st, y + (up ? 0 : st * .8)); } g.stroke();
+      g.strokeStyle = S.spot; g.lineWidth = Math.max(1.4, S.px1 * 1.2); g.beginPath(); const xs = Math.floor(r() * 6 + 1) * st; g.moveTo(xs, 0); g.lineTo(xs, 100); g.stroke();
+    }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    const ly = 58 + (S.own % 3) * 4; g.fillStyle = S.paper; g.fillRect(14, ly, 72, 28); g.strokeStyle = S.dark ? S.ink : S.ink; g.lineWidth = Math.max(.5, S.px1 * .7); if (S.px > 150) g.setLineDash([1.8, 1.2]); g.strokeRect(16, ly + 2, 68, 24); g.setLineDash([]);
+    slType(g, S, t, 19, ly + 4, 62, 20, { align: 'center', font: 'serif', by: 'ital', max: 8, va: .5, byColor: S.by });
+  },
+  // things laid on photo paper and left in the light
+  function photogram(g, S, t, r) {
+    const bg = S.dark ? S.paper : slMix(S.ink, '#000000', .35), li = S.dark ? S.ink : S.paper;
+    g.fillStyle = bg; g.fillRect(0, 0, 100, 100);
+    const shape = (k, x, y, s, a) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); if (k === 0) g.arc(0, 0, s, 0, 6.283); else if (k === 1) { g.arc(0, 0, s, 0, 6.283); g.moveTo(s * .62, 0); g.arc(0, 0, s * .62, 0, 6.283, true); } else if (k === 2) g.roundRect(-s * 1.7, -s * .16, s * 3.4, s * .32, s * .16); else { for (let i = 0; i < 9; i++) g.rect(-s + i * s * .25, -s * .9, s * .09, s * 1.8); g.rect(-s, -s * .9, s * 2.1, s * .22); } g.fill(k === 1 ? 'evenodd' : 'nonzero'); g.restore(); };
+    g.fillStyle = li; const n = 4, k0 = S.base >>> 4;
+    for (let i = 0; i < n; i++) { const k = (k0 + i) % 4, x = 22 + r() * 56, y = 18 + r() * 46, s = 11 + r() * 13, a = r() * 3.14; for (const [gr, al] of [[1.1, .1], [1.04, .16], [1, .3 + r() * .4]]) { g.globalAlpha = al; shape(k, x, y, s * gr, a); } }
+    g.globalAlpha = 1;
+    if (S.type) { const f = g.createLinearGradient(0, 56, 0, 72); f.addColorStop(0, bg + '00'); f.addColorStop(1, bg); g.fillStyle = f; g.fillRect(0, 56, 100, 17); g.fillStyle = bg; g.fillRect(0, 72, 100, 28); }
+    slType(g, S, t, 8, 75, 84, 19, { color: li, byColor: slQuiet(bg, li), font: 'plain', by: 'plain', max: 7.5, va: 1 });
+  },
+  // the title is the picture
+  function poster(g, S, t, r) {
+    g.fillStyle = S.paper; g.fillRect(0, 0, 100, 100);
+    const kind = S.base >>> 4 & 3, T = (t.title || 'Untitled').toLocaleUpperCase();
+    g.fillStyle = S.spot;
+    if (S.plain || !S.type) { if (kind === 0) g.fillRect(0, 0, 100, 34 + r() * 8); else if (kind === 1) { g.beginPath(); g.arc(72 + r() * 8, 30 + r() * 8, 22, 0, 6.283); g.fill(); } else if (kind === 2) g.fillRect(0, 60 + r() * 6, 100, 40); else g.fillRect(58 + r() * 8, 0, 42, 100); }
+    if (S.plain) {   // on a round disc the title runs around the edge, like on a record's label
+      if (S.bare || S.px < 180 || /[\u0590-\u08ff\u0900-\u0dff]/.test(T)) return;
+      g.font = SL_FONT.sans(10); const ch = [...T.replace(/\s+/g, ' ')], w = ch.map(c => g.measureText(c).width + .9), len = w.reduce((a, b) => a + b, 0), R = 37.5, sz = Math.min(11, 10 * R * 5.2 / len), k = sz / 10;
+      g.font = SL_FONT.sans(sz); g.fillStyle = S.ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; let a = -len * k / R / 2;
+      for (let i = 0; i < ch.length; i++) { a += w[i] * k / R / 2; g.save(); g.translate(50, 50); g.rotate(a); g.fillText(ch[i], 0, -R + sz * .36); g.restore(); a += w[i] * k / R / 2; }
+      return;
+    }
+    if (!S.type) { S.type = true; slType(g, S, { title: t.title }, 8, 8, 84, 84, { upper: true, max: 44, min: 12, lh: .9, va: kind === 2 ? 0 : 1 }); S.type = false; return; }   // small: the words may cross the color, nobody reads them at this size
+    const box = kind === 0 ? [8, 32, 84, 60] : kind === 1 ? [8, 36, 84, 56] : kind === 2 ? [8, 8, 84, 60] : [8, 8, 64, 84], o = { upper: true, max: 44, min: 12, lh: .9, va: kind === 2 ? 0 : 1, byColor: S.ink, bySize: 4.4, gap: 4 };
+    const at = slType(g, S, t, ...box, { ...o, dry: true }); g.fillStyle = S.spot;
+    if (kind === 0) g.fillRect(0, 0, 100, at.top - 7); else if (kind === 2) g.fillRect(0, at.bottom + 7, 100, 100); else if (kind === 3) g.fillRect(80, 0, 20, 100);
+    else { const R = Math.min(24, (at.top - 9) / 2); g.beginPath(); g.arc(70 + r() * 8, Math.max(R + 3, at.top - 6 - R - r() * 6), R, 0, 6.283); g.fill(); }
+    slType(g, S, t, ...box, o);
+  },
+  // the title punched into a card, a column for each letter
+  function punched(g, S, t, r) {
+    const bg = S.dark ? S.ink : S.paper, hole = S.dark ? S.paper : S.ink, T = [...(t.title || 'Untitled')].filter(c => c.trim()).slice(0, 26), n = Math.max(8, T.length), top = S.type ? 14 : 14, hgt = S.type ? 52 : 72, cw = 84 / n, rh = hgt / 8;
+    g.fillStyle = bg; g.fillRect(0, 0, 100, 100);
+    g.fillStyle = S.spot; const sr = Math.floor(r() * 8); g.fillRect(0, top + sr * rh, 100, rh);
+    g.fillStyle = hole;
+    for (let i = 0; i < n; i++) { const code = T.length ? T[i % T.length].codePointAt(0) * 2654435761 >>> (T.length > i ? 0 : 3) : S.own >>> i; for (let b = 0; b < 8; b++) if (code >>> (b + 9) & 1 || b === (code >>> 4) % 8) { g.beginPath(); g.roundRect(8 + i * cw + cw * .18, top + b * rh + rh * .16, cw * .64, rh * .68, Math.min(cw, rh) * .2); g.fill(); } }
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(9, 0); g.lineTo(0, 9); g.closePath(); g.fillStyle = S.dark ? S.paper : S.soft; g.fill();
+    slType(g, S, t, 8, 70, 84, 24, { color: hole, font: 'mono', by: 'mono', max: 7, min: 3, bySize: 3.4, va: 1, lh: 1.1, byColor: slQuiet(bg, hole) });
+  },
+  // bands of color bending around a corner
+  function bands(g, S, t, r) {
+    g.fillStyle = S.paper; g.fillRect(0, 0, 100, 100);
+    let R0 = 22 + r() * 16; const corner = S.base >>> 4 & 3, cx = corner & 1 ? 100 : 0, cy = S.type ? 0 : corner & 2 ? 100 : 0, n = 4 + (S.base >>> 7) % 3, w = 9.5 - n * .6, c = [S.ink, S.spot, S.mid, S.ink, S.spot, S.mid], sh = Math.floor(r() * 3);
+    if (S.type) R0 = Math.min(R0, 73 - (n - 1) * (w + 2.2) - w / 2);
+    g.lineWidth = w; for (let i = 0; i < n; i++) { g.strokeStyle = c[(i + sh) % 6]; g.beginPath(); g.arc(cx, cy, R0 + i * (w + 2.2), 0, 6.283); g.stroke(); }
+    g.fillStyle = c[(sh + 1) % 3]; g.beginPath(); g.arc(cx, cy, R0 - w * 1.1, 0, 6.283); g.fill();
+    slType(g, S, t, corner & 1 ? 8 : 30, 72, 62, 22, { align: corner & 1 ? 'left' : 'right', max: 9, va: 1, byColor: S.by });
+  },
+];
+let slGrain = null;
+const slCan = px => { const c = document.createElement('canvas'); c.width = c.height = px; return c; };
+function slPaper(g, px) {   // the tooth of the paper and the unevenness of the ink
+  if (!slGrain) { slGrain = slCan(192); const x = slGrain.getContext('2d'), im = x.createImageData(192, 192), r = slRng(7), d = im.data; for (let i = 0; i < d.length; i += 4) { const v = 128 + (r() + r() + r() - 1.5) * 84; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } x.putImageData(im, 0, 0); }
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'overlay'; g.globalAlpha = px < 150 ? .3 : .5; const k = px < 150 ? 1 : Math.max(1, px / 520);
+  g.scale(k, k); g.fillStyle = g.createPattern(slGrain, 'repeat'); g.fillRect(0, 0, px / k + 1, px / k + 1); g.restore();
+}
+// The sleeve of song t, px wide. plain = without the words (the round disc would cut them off).
+// album = the artist's name: then it's the album's sleeve and carries the album's name.
+function slDraw(t, px, plain, album) {
+  const S = slSpec(t), k = px <= 96 ? 4 : 1; let c = slCan(px * k), g = c.getContext('2d');   // tiny ones are drawn larger and reduced: cleaner edges
+  if (album && t.album) t = Object.assign({}, t, { title: t.album, artist: album });
+  S.px = px; S.px1 = 100 / px; S.plain = !!plain; S.bare = plain === 'bare'; S.type = !plain && px >= 180;
+  g.scale(px * k / 100, px * k / 100); S.d(g, S, t, slRng(S.own));
+  if (k > 1) { const o = slCan(px); g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, px, px); c.width = 0; c = o; }
+  slPaper(g, px);
+  return c;
+}
+// The real loudness curves live in a file kept by the helper (waves.json). A song gets one the first time the
+// player listens through it (finding its silence, or mapping its beats); then its sleeve is drawn once more.
+let slWaves = {}, slWavesIn = !GRAPH, slNew = {}, slSaveTimer = 0;
+function slLearn(t, audio) {
+  if (!t || t.guest || slWaves[t.key] || !audio || audio.length < 32 * 64) return;
+  const d = audio.getChannelData(0), n = Math.floor(d.length / 32), e = []; let top = 1e-9;
+  for (let i = 0; i < 32; i++) { let s = 0; for (let k = i * n, end = k + n; k < end; k += 4) s += d[k] * d[k]; e.push(Math.sqrt(s / (n / 4))); top = Math.max(top, e[i]); }
+  slWaves[t.key] = slNew[t.key] = e.map(v => Math.round(Math.pow(v / top, .8) * 35).toString(36)).join('');
+  clearTimeout(slSaveTimer); slSaveTimer = setTimeout(() => { const add = slNew; slNew = {}; api('waves', { add }).catch(() => { Object.assign(slNew, add); }); }, 4000);
+  if (t.cover || slSpec(t).d.name !== 'wave') return;
+  for (const [id, url] of slKept) if (id.startsWith(t.key + '|')) { slKept.delete(id); setTimeout(() => URL.revokeObjectURL(url), 30000); }
+  for (const el of document.querySelectorAll(`lb-sleeve[data-i="${t.i}"]`)) slSee.observe(el);
+  if (t === current) { setCoverPic(); discSleeve(); }
+}
+if (GRAPH) api('waves').then(r => { slWaves = Object.assign(r.waves || {}, slWaves); }, () => {}).finally(() => { slWavesIn = true; });
+// kept sleeves: "song|size|plain" -> the picture's address. Tiny ones for the lists, a few large ones; the oldest go first.
+const slKept = new Map(), slAsked = new Map(), slTodo = [];
+let slTimer = 0;
+const slSize = px => [48, 96, 192, 384, 720, 1200].find(v => v >= px - 2) || 1200;
+const slId = (t, px, plain, album) => t.key + '|' + px + (plain && px >= 180 ? plain === 'bare' ? '|b' : '|p' : album && t.album ? '|a' + album : '');
+function sleeve(t, px, cb, plain, album, el) {   // el: who it's for; when that has left the page before its turn, the sleeve isn't drawn
+  px = slSize(px); const id = slId(t, px, plain, album), url = slKept.get(id);
+  if (url) { slKept.delete(id); slKept.set(id, url); cb(url); return; }
+  if (slAsked.has(id)) { slAsked.get(id).push({ cb, el }); return; }
+  slAsked.set(id, [{ cb, el }]); slTodo.push({ id, t, px, plain, album }); if (!slTimer) slTimer = setTimeout(slWork, slWavesIn ? 0 : 60);
+}
+// Sleeves are drawn away from the page's own thread (the same code, handed to a Worker), so not even the large one
+// for the disc holds up a picture of the list. Without Workers they are drawn here, a few milliseconds at a time.
+let slW = null, slWn = 0; const slOut = new Map();
+function slWorker() {
+  if (slW !== null) return slW;
+  try {
+    if (typeof OffscreenCanvas !== 'function' || !OffscreenCanvas.prototype.convertToBlob) throw 0;
+    const src = 'const slCan = px => new OffscreenCanvas(px, px); let slWaves = {}, slGrain = null;\n'
+      + Object.entries({ slHash, slRng, slRgb, slMix, slLum, slRel, slQuiet, slMins, slBlob }).map(([n, f]) => `const ${n} = ${f};\n`).join('')
+      + `const SL_INKS = ${JSON.stringify(SL_INKS)}, SL_FONT = { ${Object.entries(SL_FONT).map(([n, f]) => n + ': ' + f).join(', ')} };\n`
+      + [slSpec, slWrap, slFit, slType, slWave, slPaper, slDraw].join('\n') + `\nconst SL_DESIGNS = [${SL_DESIGNS.join(',\n')}];\n`
+      + 'onmessage = async e => { const j = e.data; let blob = null; try { slWaves = j.wave ? { [j.t.key]: j.wave } : {}; blob = await slDraw(j.t, j.px, j.plain, j.album).convertToBlob({ type: "image/webp", quality: .94 }); } catch (err) {} postMessage({ n: j.n, blob }); };';
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); slW = new Worker(url); URL.revokeObjectURL(url);
+    slW.onmessage = e => { const j = slOut.get(e.data.n); slOut.delete(e.data.n); if (j) slDone(j, e.data.blob); if (slTodo.length && !slTimer) slWork(); };
+    slW.onerror = () => { try { slW.terminate(); } catch (e) {} slW = false; slTodo.push(...slOut.values()); slOut.clear(); if (!slTimer) slTimer = setTimeout(slWork, 0); };   // then here, the slow way
+  } catch (e) { slW = false; }
+  return slW;
+}
+function slDone(j, b) {
+  const cbs = slAsked.get(j.id) || []; slAsked.delete(j.id); if (!b) return;
+  const url = URL.createObjectURL(b); slKept.set(j.id, url);
+  let small = 0, big = 0; if (j.px > 96 || !(++slWn % 16)) for (const key of slKept.keys()) +key.split('|')[1] <= 96 ? small++ : big++;   // tidying up after every 16th small one is enough
+  for (const [key, u] of slKept) { const s = +key.split('|')[1] <= 96; if (s ? small > 900 : big > 24) { slKept.delete(key); URL.revokeObjectURL(u); s ? small-- : big--; } else if (small <= 900 && big <= 24) break; }
+  for (const a of cbs) try { a.cb(url); } catch (e) {}
+}
+function slWork() {   // the small ones first
+  if (!slWavesIn && performance.now() < 4000) { slTimer = setTimeout(slWork, 60); return; }   // the loudness curves are on their way
+  const w = slWorker(), end = performance.now() + 4; slTimer = 0;
+  while (slTodo.length && (w ? slOut.size < 3 : performance.now() < end)) {
+    let k = 0; for (let i = 1; i < slTodo.length; i++) if (slTodo[i].px <= slTodo[k].px) k = i;   // of the small ones the newest: that's where the list is now
+    const j = slTodo.splice(k, 1)[0], t = j.t;
+    if (slAsked.get(j.id).every(a => a.el && !a.el.isConnected)) { slAsked.delete(j.id); continue; }
+    if (w) { const n = ++slWn; slOut.set(n, j); w.postMessage({ n, px: j.px, plain: j.plain, album: j.album, wave: slWaves[t.key], t: { key: t.key, title: t.title, artist: t.artist, artists: t.artists, album: t.album, dur: t.dur, year: t.year, n: t.n } }); continue; }
+    let c; try { c = slDraw(t, j.px, j.plain, j.album); } catch (e) { slAsked.delete(j.id); continue; }
+    c.toBlob(b => slDone(j, b), 'image/webp', .94);
+  }
+  if (!w && slTodo.length) slTimer = setTimeout(slWork, 12);
+}
+// <lb-sleeve data-i="song number">: draws itself when it comes into view
+const slSee = new IntersectionObserver(es => {
+  for (const e of es) {
+    if (!e.isIntersecting) continue;
+    const el = e.target, t = tracks[+el.dataset.i]; slSee.unobserve(el); if (!t) continue;
+    const px = (el.clientWidth || 42) * Math.min(3, devicePixelRatio || 1); slPx[el.className] = slSize(px);
+    sleeve(t, px, url => { el.style.backgroundImage = `url(${url})`; }, el.dataset.plain === undefined ? false : el.dataset.plain || true, el.dataset.al, el);
+  }
+}, { rootMargin: '400px' });
+customElements.define('lb-sleeve', class extends HTMLElement { connectedCallback() { slSee.observe(this); } disconnectedCallback() { slSee.unobserve(this); } });
+const slPx = {};   // how large each kind of sleeve was last time: one that's already kept is in the row from its first picture on
+const slHTML = (t, cls, plain, album) => { const px = slPx[cls || ''], url = px && slKept.get(slId(t, px, plain, album)); return `<lb-sleeve class="${cls || ''}" data-i="${t.i}"${plain ? ` data-plain="${plain === true ? '' : plain}"` : ''}${album ? ` data-al="${esc(album)}"` : ''}${url ? ` style="background-image:url(${url})"` : ''}></lb-sleeve>`; };
+// a song without a cover takes its color from its sleeve
+const colOf = t => t ? t.col || (t.cover ? '' : slSpec(t).spot) : '';
+
 /* ================= views ================= */
 const listEl = $('list');
 const VIEWS = ['songs', 'mixes', 'artists', 'albums', 'stats', 'videos'];
@@ -5126,11 +5526,12 @@ const SORTS = {
 function artHTML(t, cls) {
   return t && t.cover
     ? `<img class="art ${cls || ''}" src="${esc(t.cover)}" alt="" loading="lazy" decoding="async">`
+    : t && t.i != null && tracks[t.i] === t ? slHTML(t, 'art ' + (cls || ''), cls === 'round' && 'bare')
     : `<span class="art ph ${cls || ''}" style="--ph:${(t && t.col) || '#3a3366'}"></span>`;
 }
-function rowHTML(t) {
+function rowHTML(t, k, n) {
   const liked = !!store.likes[t.key];
-  return `<div class="row" role="button" tabindex="-1" data-i="${t.i}">`
+  return `<div class="row" ${k == null ? 'role="button"' : 'role="listitem" aria-roledescription="song"'} tabindex="-1" data-i="${t.i}"${k == null ? '' : ` data-k="${k}" aria-posinset="${k + 1}" aria-setsize="${n}"`}>`
     + `<span class="num">${t.n == null ? '' : String(t.n).padStart(3, '0')}</span>${artHTML(t)}`
     + `<span class="ti"><span class="t">${esc(t.title)}</span><span class="a">${esc(t.artist)}</span></span>`
     + `<span class="al">${esc(t.album)}</span>`
@@ -5211,6 +5612,63 @@ function songList() {
   };
   return v.sort(sorters[store.sort] || byOrder);
 }
+/* Only the songs in sight are in the page, and a few above and below; each stands at its place by its number in the
+   list, so 15,000 songs move like 24. All rows are equally tall: a ResizeObserver says when a set or the window changes
+   that. The row with the keyboard's focus stays in the page when it leaves the screen (vl.pin), so the keys go on working. */
+const vl = { host: null, win: null, list: [], h: 54, a: 0, b: 0, pin: null, seen: null, watch: null }, VL_HTML = '<div class="vrows" role="list" aria-label="Songs"><div class="vwin" role="presentation"></div></div>';   // a list of items for screen readers: each row says its place ("12 of 5,000"), though only a few are in the page
+const vlOn = () => !!vl.host && vl.host.isConnected, vlTop = () => vl.host.offsetTop - listEl.scrollTop;   // where the songs begin, seen from the list's top edge, in the list's own pixels (the page's size setting scales what getBoundingClientRect says)
+const vlRows = (a, b) => { let s = ''; for (let k = a, n = vl.list.length; k < b; k++) s += rowHTML(vl.list[k], k, n); return s; };
+const vlMove = (to, el, before) => {   // moving a row must not take the focus from it, and the focus must not pull the list back to it
+  const had = el.contains(document.activeElement) && document.activeElement, at = listEl.scrollTop;
+  vl.moving = true; try { if (to.moveBefore) to.moveBefore(el, before); else { to.insertBefore(el, before); if (had) had.focus({ preventScroll: true }); } } finally { vl.moving = false; }
+  if (listEl.scrollTop !== at) listEl.scrollTop = at;
+};
+function vlMount(list) {
+  vl.list = list; vl.host = listEl.querySelector('.vrows'); vl.win = vl.host.firstElementChild; vl.a = vl.b = 0; vl.pin = null;
+  vl.host.style.height = list.length * vl.h + 'px'; if (vl.watch) vl.watch(vl.win);
+  vlDraw(true);
+}
+function vlDraw(force) {
+  if (!vlOn()) return;
+  const host = vl.host, win = vl.win, n = vl.list.length, h = vl.h, top = vlTop(), vh = listEl.clientHeight;
+  const va = Math.max(0, Math.min(n, Math.floor(-top / h))), vb = Math.max(va, Math.min(n, Math.ceil((vh - top) / h)));   // the rows in sight
+  if (!force && va >= vl.a + (vl.a > 0 ? 3 : 0) && vb <= vl.b - (vl.b < n ? 3 : 0)) return;
+  const a = Math.max(0, va - 12), b = Math.min(n, vb + 12), f = document.activeElement, fr = f && f.closest ? f.closest('.row') : null;
+  if (fr && fr.parentNode === win && !force && (+fr.dataset.k < a || +fr.dataset.k >= b)) { if (vl.pin) vl.pin.remove(); vl.pin = fr; fr.classList.add('vpin'); fr.style.top = +fr.dataset.k * h + 'px'; vlMove(host, fr, null); }
+  if (force || a >= vl.b || b <= vl.a) win.innerHTML = vlRows(a, b);
+  else {
+    while (win.firstElementChild && +win.firstElementChild.dataset.k < a) win.firstElementChild.remove();
+    while (win.lastElementChild && +win.lastElementChild.dataset.k >= b) win.lastElementChild.remove();
+    if (a < vl.a) win.insertAdjacentHTML('afterbegin', vlRows(a, vl.a));
+    if (b > vl.b) win.insertAdjacentHTML('beforeend', vlRows(vl.b, b));
+  }
+  win.style.top = a * h + 'px'; vl.a = a; vl.b = b;
+  const p = vl.pin;
+  if (p && !p.isConnected) vl.pin = null;
+  else if (p && +p.dataset.k >= a && +p.dataset.k < b) { const fresh = win.querySelector(`[data-k="${p.dataset.k}"]`); p.classList.remove('vpin'); p.style.top = ''; vlMove(win, p, fresh); fresh.remove(); vl.pin = null; }   // it's back in sight: it takes its place again
+  markCurrent();
+  const first = win.firstElementChild; if (first !== vl.seen) { vlTall.disconnect(); vl.seen = first; if (first) vlTall.observe(first); }
+}
+const vlTall = new ResizeObserver(es => {
+  const hh = es[es.length - 1].borderBoxSize ? es[es.length - 1].borderBoxSize[0].blockSize : es[es.length - 1].contentRect.height;
+  if (!vlOn() || hh < 8 || Math.abs(hh - vl.h) < .01) return;
+  const top = vlTop(), at = top < 0 ? -top / vl.h : 0;   // the song at the top stays at the top
+  vl.h = hh; vl.host.style.height = vl.list.length * hh + 'px'; if (vl.pin) { vl.pin.remove(); vl.pin = null; }
+  if (at) listEl.scrollTop += at * hh + top;
+  vlDraw(true);
+});
+// brings the k-th song of the list into sight (how: 'center', or just far enough) and returns its row
+function vlTo(k, how) {
+  if (!vlOn() || k < 0 || k >= vl.list.length) return null;
+  const y = vlTop() + k * vl.h, vh = listEl.clientHeight;
+  if (how === 'center') listEl.scrollTop += y - (vh - vl.h) / 2; else if (y < 8) listEl.scrollTop += y - 8; else if (y + vl.h > vh - 8) listEl.scrollTop += y + vl.h - vh + 8;
+  vlDraw();
+  return vl.pin && +vl.pin.dataset.k === k ? vl.pin : vl.win.querySelector(`[data-k="${k}"]`);
+}
+const vlFirst = () => { if (!vlOn()) return null; const top = vlTop(); return vl.win.querySelector(`[data-k="${Math.max(0, Math.ceil(-top / vl.h))}"]`); };   // the first song in sight
+listEl.addEventListener('scroll', () => vlDraw(), { passive: true });
+new ResizeObserver(() => vlDraw()).observe(listEl);
+listEl.addEventListener('focusout', e => { const p = vl.pin; if (p && !vl.moving && p.contains(e.target) && !p.contains(e.relatedTarget)) { vl.pin = null; p.remove(); } });
 function renderSongs() {
   const v = songList();
   shown = v.map(t => t.i);
@@ -5219,8 +5677,7 @@ function renderSongs() {
     listEl.innerHTML = `<div class="empty"><h2>Nothing here</h2><p>${why}</p><button class="pill" data-clear>Show all songs</button></div>`;
     return;
   }
-  listEl.innerHTML = v.map(rowHTML).join('');
-  markCurrent();
+  listEl.innerHTML = VL_HTML; vlMount(v);
 }
 function gridSort(list) {
   const s = store.gsort;
@@ -5230,7 +5687,7 @@ function gridSort(list) {
 }
 function cardHTML(g, type) {
   const c = g.cover;
-  const art = c ? `<img src="${esc(c.cover)}" alt="" loading="lazy" decoding="async">` : `<span class="ph" style="--ph:${(g.tracks[0] && g.tracks[0].col) || '#3a3366'}"></span>`;
+  const art = c ? `<img src="${esc(c.cover)}" alt="" loading="lazy" decoding="async">` : g.tracks[0] ? slHTML(g.tracks[0], '', type === 'artist' && 'bare', type === 'album' && g.artist) : `<span class="ph"></span>`;
   const sub = type === 'artist' ? plural(g.tracks.length, 'song', 'songs')
     : esc(g.artist) + (g.tracks.length > 1 ? `, ${g.tracks.length} songs` : '');
   return `<button class="card ${type}" data-${type}="${esc(g.key)}"><span class="cart">${art}</span><span class="cn">${esc(g.name)}</span><span class="cm">${sub}</span></button>`;
@@ -5259,7 +5716,7 @@ function renderDetail() {
   const total = list.reduce((s, t) => s + t.dur, 0), c = g.cover;
   const facts = (d.type === 'album' ? esc(g.artist) + (g.year ? `, ${esc(g.year)}` : '') + '<br>' : '')
     + (d.type === 'mix' ? esc(g.desc) + '<br>' : '') + `${plural(list.length, 'song', 'songs')}, ${durText(total)}`;
-  const art = d.type === 'mix' ? mixArtHTML(g, 'dart') : c ? `<img class="dart" src="${esc(c.cover)}" alt="">` : `<span class="dart ph"></span>`;
+  const art = d.type === 'mix' ? mixArtHTML(g, 'dart') : c ? `<img class="dart" src="${esc(c.cover)}" alt="">` : list[0] ? slHTML(list[0], 'dart', d.type === 'artist' && 'bare', d.type === 'album' && g.artist) : `<span class="dart ph"></span>`;
   let merge = '';
   if (d.type === 'artist') {
     // the same person under two names ("mgk" and "Machine Gun Kelly") can be combined here
@@ -5276,10 +5733,10 @@ function renderDetail() {
       <div class="dinfo"><h2 class="condensed">${esc(g.name)}</h2><p>${facts}</p>
       <div class="dbtns"><button class="pill accent" data-dplay="order"><svg class="i"><use href="#i-play"/></svg>Play</button><button class="pill" data-dplay="shuffle"><svg class="i"><use href="#i-shuffle"/></svg>Shuffle</button></div>${merge}</div>
     </div>
-    <div>${list.map(rowHTML).join('')}</div></div>`;
-  markCurrent();
+    ${VL_HTML}</div>`;
+  vlMount(list);
 }
-function openDetail(type, key) { ui.detail = { type, key }; renderView(); listEl.scrollTop = 0; }
+function openDetail(type, key) { if (!ui.detail) ui.back = listEl.scrollTop; ui.detail = { type, key }; renderView(); listEl.scrollTop = 0; }
 
 /* stats */
 function statsData(days) {
@@ -5329,8 +5786,8 @@ function renderStats() {
   listEl.innerHTML = `<div class="statsv">
     <div class="statbar"><div class="ranges" role="group" aria-label="Time range">${ranges}</div>
       <button class="pill accent" data-wrapped><svg class="i"><use href="#i-spark"/></svg>Your Wrapped</button></div>
-    <p class="headline condensed">You listened for ${durText(s.total)} ${when}.</p>
-    <p class="subline">${plural(s.plays, 'song', 'songs')} played, by ${plural(s.artistCount, 'artist', 'artists')}. You listen most around ${hourName(peak)}.</p>
+    <div class="shead"><p class="headline condensed">You listened for ${durText(s.total)} ${when}.</p>
+    <p class="subline">${plural(s.plays, 'song', 'songs')} played, by ${plural(s.artistCount, 'artist', 'artists')}. You listen most around ${hourName(peak)}.</p></div>
     <div class="scols">
       <section class="sblock"><h3>Top songs</h3><ol data-list>${s.topSongs.map((x, k) => `<li><button class="srow" data-si="${x.t.i}"><span class="rank">${k + 1}</span>${artHTML(x.t)}<span><span class="t">${esc(x.t.title)}</span><span class="a">${esc(x.t.artist)}</span></span><span class="v">${plural(x.plays, 'play', 'plays')}</span></button></li>`).join('') || '<li class="subline">Songs you play for 30 seconds or more show up here.</li>'}</ol></section>
       <section class="sblock"><h3>Top artists</h3><ol>${s.topArtists.map((a, k) => `<li class="artist-row"><span class="rank">${k + 1}</span><span class="aname"><button class="alink" data-artist="${esc(a.key)}">${esc(a.name)}</button><span class="share" aria-hidden="true"><i style="width:${Math.max(3, a.sec / maxA * 100)}%"></i></span></span><span class="v">${durText(a.sec)}</span></li>`).join('')}</ol></section>
@@ -5410,9 +5867,9 @@ function buildMixes() {
 // a mix's picture: four covers, with its name on a label like a marker on a mixtape
 function mixArtHTML(m, cls) {
   const seen = new Set(), pics = [];
-  for (const t of m.tracks) if (t.cover && !seen.has(t.cover)) { seen.add(t.cover); pics.push(t.cover); if (pics.length === 4) break; }
+  for (const t of m.tracks) { const id = t.cover || 'sleeve ' + slSpec(t).base; if (!seen.has(id)) { seen.add(id); pics.push(t); if (pics.length === 4) break; } }
   const color = MIX_COLORS[m.key.split(':')[0]] || MIX_COLORS.artist, quad = pics.length >= 4;
-  const imgs = (quad ? pics : pics.slice(0, 1)).map(p => `<img src="${esc(p)}" alt="" loading="lazy" decoding="async">`).join('');
+  const imgs = (quad ? pics : pics.slice(0, 1)).map(t => t.cover ? `<img src="${esc(t.cover)}" alt="" loading="lazy" decoding="async">` : slHTML(t, '', true)).join('');
   return `<span class="${cls} mixart${quad ? ' quad' : ''}" style="--mc:${color}">${imgs}<span class="mixband">${esc(m.name)}</span></span>`;
 }
 function renderMixes() {
@@ -5420,7 +5877,7 @@ function renderMixes() {
   const mixes = buildMixes(), open = mixes.filter(m => m.tracks.length >= m.min), locked = mixes.filter(m => m.tracks.length < m.min && m.need);
   listEl.innerHTML = `<p class="gridnote">Made from what you play, right here on your laptop. The picks change every day.</p>`
     + `<div class="grid">${open.map(m => `<button class="card mix" data-mix="${esc(m.key)}">${mixArtHTML(m, 'cart')}<span class="cm">${esc(m.desc)}</span><span class="cm">${plural(m.tracks.length, 'song', 'songs')}</span></button>`).join('')}</div>`
-    + (locked.length ? `<h3 class="lockh">Unlocks as you listen</h3><ul class="locked">${locked.map(m => `<li><b>${esc(m.name)}.</b> ${esc(m.need)}</li>`).join('')}</ul>` : '');
+    + (locked.length ? `<div class="lockbox"><h3 class="lockh">Unlocks as you listen</h3><ul class="locked">${locked.map(m => `<li><b>${esc(m.name)}.</b> ${esc(m.need)}</li>`).join('')}</ul></div>` : '');
 }
 function goDetail(type, key) {
   ui.view = { artist: 'artists', album: 'albums', mix: 'mixes' }[type]; store.view = ui.view; save();
@@ -5457,7 +5914,7 @@ function wrapData(since) {
   }
   const topSongs = [...songs.values()].filter(x => x.plays).sort((a, b) => b.plays - a.plays || b.sec - a.sec).slice(0, 25);
   const topArtists = [...artists.values()].sort((a, b) => b.sec - a.sec).slice(0, 5);
-  for (const a of topArtists) a.cover = coverFor(libTracks().filter(t => t.akeys.includes(a.key)), a.key);
+  for (const a of topArtists) { const l = libTracks().filter(t => t.akeys.includes(a.key)); a.cover = coverFor(l, a.key) || l.find(t => t.akeys[0] === a.key) || l[0]; }   // a song with a cover, else one whose sleeve stands for them
   // the longest run of days in a row with at least five minutes of music
   let streak = 0, run = 0, prevDay = null;
   for (const d of [...days.keys()].filter(d => days.get(d) >= 300).sort((a, b) => a - b)) { run = prevDay != null && d === prevDay + 1 ? run + 1 : 1; prevDay = d; streak = Math.max(streak, run); }
@@ -5485,9 +5942,9 @@ function wrapSlides() {
   }
   const mins = Math.round(d.total / 60), a1 = d.topArtists[0], s1 = d.topSongs[0], [who, why] = persona(d.peak);
   S.push(`<div class="wkick">You listened for</div><div class="wnum" data-count="${mins}">${mins.toLocaleString()}</div><p class="wsub">minutes of music. That’s ${plural(d.plays, 'song', 'songs')} played, from ${plural(d.songCount, 'different song', 'different songs')} by ${plural(d.artistCount, 'artist', 'artists')}.</p>`);
-  S.push(`<div class="wrow">${a1.cover ? `<img class="wart round" src="${esc(a1.cover.cover)}" alt="">` : ''}<div><div class="wkick">Your top artist</div><p class="wbig">${esc(a1.name)}</p><p class="wsub">${durText(a1.sec)} together. That’s ${Math.round(a1.sec / d.total * 100)}% of everything you played.</p></div></div>`);
+  S.push(`<div class="wrow">${!a1.cover ? '' : a1.cover.cover ? `<img class="wart round" src="${esc(a1.cover.cover)}" alt="">` : slHTML(a1.cover, 'wart round', 'bare')}<div><div class="wkick">Your top artist</div><p class="wbig">${esc(a1.name)}</p><p class="wsub">${durText(a1.sec)} together. That’s ${Math.round(a1.sec / d.total * 100)}% of everything you played.</p></div></div>`);
   if (d.topArtists.length > 1) S.push(`<div class="wkick">Your top artists</div><ol class="wlist">${d.topArtists.map((a, k) => `<li style="--n:${k}"><span class="rk">${k + 1}</span>${a.cover ? artHTML(a.cover, 'round') : '<span class="art ph round"></span>'}<span class="nm"><b>${esc(a.name)}</b></span><span class="vv">${durText(a.sec)}</span></li>`).join('')}</ol>`);
-  S.push(`<div class="wrow">${s1.t.cover ? `<img class="wart" src="${esc(s1.t.cover)}" alt="">` : ''}<div><div class="wkick">Your number one song</div><p class="wbig">${esc(s1.t.title)}</p><p class="wsub">${esc(s1.t.artist)}. You played it ${plural(s1.plays, 'time', 'times')}.</p><div class="wbtns"><button type="button" class="pill white" data-wplay="${s1.t.i}"><svg class="i"><use href="#i-play"/></svg>Play it</button></div></div></div>`);
+  S.push(`<div class="wrow">${s1.t.cover ? `<img class="wart" src="${esc(s1.t.cover)}" alt="">` : slHTML(s1.t, 'wart')}<div><div class="wkick">Your number one song</div><p class="wbig">${esc(s1.t.title)}</p><p class="wsub">${esc(s1.t.artist)}. You played it ${plural(s1.plays, 'time', 'times')}.</p><div class="wbtns"><button type="button" class="pill white" data-wplay="${s1.t.i}"><svg class="i"><use href="#i-play"/></svg>Play it</button></div></div></div>`);
   if (d.topSongs.length > 1) S.push(`<div class="wkick">Your top songs</div><ol class="wlist">${d.topSongs.slice(0, 5).map((x, k) => `<li style="--n:${k}"><span class="rk">${k + 1}</span>${artHTML(x.t)}<span class="nm"><b>${esc(x.t.title)}</b><span>${esc(x.t.artist)}</span></span><span class="vv">${plural(x.plays, 'play', 'plays')}</span></li>`).join('')}</ol>`);
   const maxH = Math.max(...d.hours);
   S.push(`<div class="wkick">You’re ${/^[aeiou]/.test(who) ? 'an' : 'a'}</div><p class="wbig">${who[0].toUpperCase() + who.slice(1)}</p><p class="wsub">${why} You listen most around ${hourName(d.peak)}.</p>`
@@ -5508,6 +5965,7 @@ function openWrap() {
   wrapState.at = 0; wrapState.slides = wrapSlides();
   const top = wrapState.data.topSongs[0];
   $('wrap').style.setProperty('--wpic', top && top.t.cover ? `url("${new URL(top.t.cover, location.href).href}")` : 'none');
+  if (top && !top.t.cover) sleeve(top.t, 384, url => { if (wrapState.data && wrapState.data.topSongs[0] === top) $('wrap').style.setProperty('--wpic', `url("${url}")`); }, true);
   if (!$('wrap').open) $('wrap').showModal();
   showSlide();
 }
@@ -8412,7 +8870,9 @@ $('convGo').addEventListener('click', async () => {
   } catch (e) { toast('The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'); }
 });
 
-function rowFor(t) { return t ? listEl.querySelector(`.row[data-i="${t.i}"]`) : null; }
+function rowFor(t) { return t ? listEl.querySelector(`.row[data-i="${t.i}"]`) : null; }   // only the songs in sight have a row
+const inList = t => !!t && (vlOn() ? vl.list.includes(t) : !!rowFor(t));
+function rowShow(t) { const k = t && vlOn() ? vl.list.indexOf(t) : -1; if (k >= 0) return vlTo(k, 'center'); const row = rowFor(t); if (row) row.scrollIntoView({ block: 'center' }); return row; }
 function markCurrent() {
   listEl.querySelectorAll('.row.current').forEach(old => {
     old.classList.remove('current');
@@ -8425,13 +8885,13 @@ function markCurrent() {
 function clearFilters() { query = ''; $('q').value = ''; likedOnly = false; $('likedOnly').setAttribute('aria-pressed', 'false'); }
 function showCurrentInList() {
   if (!current) return;
-  if (ui.view !== 'songs' || ui.detail || !rowFor(current)) {
+  if (ui.view !== 'songs' || ui.detail || !inList(current)) {
     ui.view = 'songs'; ui.detail = null; store.view = 'songs'; clearFilters();
     if (pl !== '*' && current.pl !== pl) { pl = current.pl; store.pl = pl; renderHeader(); }
     save(); renderView();
   }
-  const row = rowFor(current);
-  if (row) { row.scrollIntoView({ block: 'center' }); row.focus({ preventScroll: true }); }
+  const row = rowShow(current);
+  if (row) row.focus({ preventScroll: true });
 }
 
 /* ================= find the line =================
@@ -8714,14 +9174,23 @@ function setAccent(hex) {
   root.setProperty('--on-accent', contrastOf(rgb, [255, 255, 255]) > contrastOf(rgb, [18, 16, 28]) ? '#FFFFFF' : '#12101C');
 }
 function setCoverPic() {
-  const st = document.documentElement.style, t = current, pic = t && t.cover ? `url("${new URL(t.cover, location.href).href}")` : '';
-  if (look.bg === 'cover' && pic) st.setProperty('--cover-pic', pic); else st.removeProperty('--cover-pic');
-  if (pic) st.setProperty('--np-pic', pic); else st.removeProperty('--np-pic');   // full screen's background
+  const st = document.documentElement.style, t = current, put = pic => {
+    if (look.bg === 'cover' && pic) st.setProperty('--cover-pic', pic); else st.removeProperty('--cover-pic');
+    if (pic) st.setProperty('--np-pic', pic); else st.removeProperty('--np-pic');   // full screen's background
+  };
+  if (t && !t.cover) sleeve(t, 384, url => { if (current === t) put(`url("${url}")`); }, true);
+  else put(t ? `url("${new URL(t.cover, location.href).href}")` : '');
+}
+// the disc of a song without a cover wears its sleeve: without the words where the disc is round and would cut them
+function discSleeve() {
+  const t = current, disc = $('disc'), cl = document.documentElement.classList; if (!t || t.cover) return;
+  const square = cl.contains('disc-cover') || cl.contains('stage') || (cl.contains('npbar') && cl.contains('framed'));
+  sleeve(t, Math.max(300, disc.clientWidth) * Math.min(2, devicePixelRatio || 1), url => { if (current === t) { $('discArt').src = url; disc.classList.remove('blank'); } }, !square);
 }
 // called by applyLook (in the <head>) after every change in Customize
 function lookChanged() {
-  setAccent(current && current.col);
-  setCoverPic();
+  setAccent(colOf(current));
+  setCoverPic(); discSleeve();
   renderHeader();
   kickViz();
   syncMini();
@@ -8731,19 +9200,16 @@ function showNow() {
   $('npTitle').textContent = t ? t.title : 'Pick a song';
   $('npArtist').textContent = t ? t.now || t.artist : (libTracks().length ? 'Click any song to start.' : '');
   $('npAlbum').textContent = t ? [t.album && t.album !== t.title ? t.album : '', t.year].filter(Boolean).join(', ') : '';
-  const disc = $('disc'), art = $('discArt');
-  if (t && t.cover) { art.src = t.cover; disc.classList.remove('blank'); } else { art.removeAttribute('src'); disc.classList.add('blank'); }
-  setAccent(t && t.col);
+  const disc = $('disc'), art = $('discArt'); document.documentElement.classList.toggle('sleeved', !!t && !t.cover);
+  if (t && t.cover) { art.src = t.cover; disc.classList.remove('blank'); } else { art.removeAttribute('src'); disc.classList.add('blank'); discSleeve(); }
+  setAccent(colOf(t));
   setCoverPic();
   $('likeBtn').setAttribute('aria-pressed', !!(t && store.likes[t.key]));
   document.title = t ? `${t.title} – ${t.now || t.artist}` : 'Loudbox';
   if ('mediaSession' in navigator && t) {
-    try {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: t.title, artist: t.now || t.artist, album: t.album || (pl === '*' ? '' : pl),
-        artwork: t.cover ? [{ src: new URL(t.cover, location.href).href, sizes: '360x360', type: 'image/jpeg' }] : [],
-      });
-    } catch (e) {}
+    const tell = artwork => { try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.now || t.artist, album: t.album || (pl === '*' ? '' : pl), artwork }); } catch (e) {} };
+    tell(t.cover ? [{ src: new URL(t.cover, location.href).href, sizes: '360x360', type: 'image/jpeg' }] : []);
+    if (!t.cover) sleeve(t, 384, url => { if (current === t) tell([{ src: url, sizes: '384x384', type: 'image/webp' }]); });
   }
   syncMini();
   if (store.lyrics) lyrLoad();
@@ -8926,19 +9392,20 @@ function updatePosition() {
 
 /* ================= visualizer ================= */
 const canvas = $('viz'), g2 = canvas.getContext('2d');
-let vizRaf = 0;
-function vizOn() { return !!(store.viz && analyser && !act().paused && !document.hidden && canvas.offsetWidth); }
+let vizRaf = 0, vizW = -1, vizH = 0;   // the canvas is measured once and again when its size changes, not in every picture (asking makes the browser lay out the page)
+new ResizeObserver(() => { const was = vizW; vizW = canvas.offsetWidth; vizH = canvas.offsetHeight; if (!was !== !vizW) kickViz(); }).observe(canvas);
+function vizOn() { if (vizW < 0) { vizW = canvas.offsetWidth; vizH = canvas.offsetHeight; } return !!(store.viz && analyser && !act().paused && !document.hidden && vizW); }
 function kickViz() { if (!vizRaf && vizOn()) vizRaf = requestAnimationFrame(drawViz); if (!vizOn()) clearViz(); if (window.aliveReady) kickAlive(); }
 function clearViz() { g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, canvas.width, canvas.height); }
 function drawViz() {
   vizRaf = 0;
   if (!vizOn()) { clearViz(); return; }
   // the page's size setting (zoom) also scales the canvas, so draw at the real pixel size
-  const dpr = (window.devicePixelRatio || 1) * (document.documentElement.currentCSSZoom || 1), w = canvas.offsetWidth, h = canvas.offsetHeight;
+  const dpr = (window.devicePixelRatio || 1) * (document.documentElement.currentCSSZoom || 1), w = vizW, h = vizH;
   if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
   analyser.getByteFrequencyData(freq);
   g2.setTransform(dpr, 0, 0, dpr, 0, 0); g2.clearRect(0, 0, w, h);
-  const square = look.disc === 'cover', rainbow = look.vizColor === 'rainbow';
+  const square = look.disc === 'cover' || (current && !current.cover && onStage()), rainbow = look.vizColor === 'rainbow';
   const rainbowL = document.documentElement.classList.contains('light') ? 46 : 66;
   const N = square ? 24 : 44, binHz = actx.sampleRate / analyser.fftSize, fLo = 40, fHi = 12000;
   const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#86E3D6';
@@ -9133,6 +9600,7 @@ async function mapSong(url) {
     const SR = 22050;
     const file = await (await fetch(url)).arrayBuffer();
     const audio = await new OfflineAudioContext(1, 1, SR).decodeAudioData(file);
+    if (current && act().src === url) slLearn(current, audio);
     // three bands at once: kick and bass, snare and voice, hi-hats and cymbals
     const oc = new OfflineAudioContext(3, audio.length, SR), src = oc.createBufferSource(), merge = oc.createChannelMerger(3);
     src.buffer = audio;
@@ -16223,7 +16691,7 @@ function drawAlive(now) {
   if (gap > 2 && gap < 40) aliveFrame += (gap - aliveFrame) * .05;
   if (++aliveSkip < Math.max(1, Math.round(15 / aliveFrame))) { aliveRaf = requestAnimationFrame(drawAlive); return; }
   aliveSkip = 0;
-  if (gx.on) { aliveRaf = requestAnimationFrame(drawAlive); return; }   // a game from the Games window is in front: the set waits
+  if (gx.on || sky.on) { aliveRaf = requestAnimationFrame(drawAlive); return; }   // a game from the Games window or the sky is in front: the set waits
   const playing = fxPlaying();
   if (playing) aliveIdle = now;
   // paused, it keeps drifting gently for a while (at half the frame rate), then rests until music plays
@@ -16417,7 +16885,7 @@ function spillRows(st, cls) {
   root.classList.add(...cls.split(' '));
   sw.seen = new Set(); st.rows = new Set();
   sw.io = new IntersectionObserver(es => { for (const e of es) { if (e.isIntersecting) { st.rows.add(e.target); sw.seen.add(e.target); } else { st.rows.delete(e.target); for (const p of props) e.target.style.removeProperty(p); } } });
-  const watch = () => { for (const el of $('list').querySelectorAll('.row, .artist-row')) sw.io.observe(el); };
+  const watch = () => { for (const el of $('list').querySelectorAll('.row, .artist-row')) sw.io.observe(el); for (const el of sw.seen) if (!el.isConnected) { sw.seen.delete(el); st.rows.delete(el); } };   // rows leave the page as the list moves
   sw.mo = new MutationObserver(watch); sw.mo.observe($('list'), { childList: true, subtree: true }); watch();
 }
 function spillRowsNow(st) {
@@ -17160,8 +17628,12 @@ async function identifyWindow() {
 async function keepAlive() {
   let fails = 0;
   for (;;) {
+    // After the computer slept, the connection can look open and be dead: the helper speaks every 15 s,
+    // so 50 s of nothing means connect again.
+    const cut = new AbortController(); let heard = Date.now();
+    const watch = setInterval(() => { if (Date.now() - heard > 50000) cut.abort(); }, 10000);
     try {
-      const r = await fetch('/api/alive?id=' + windowId, { headers: { 'x-music-player': '1' }, cache: 'no-store' });
+      const r = await fetch('/api/alive?id=' + windowId, { headers: { 'x-music-player': '1' }, cache: 'no-store', signal: cut.signal });
       if (!r.ok || !r.body) throw new Error('alive ' + r.status);
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
       fails = 0; setHelper(true); syncVolKeys(true); identifyWindow(); if (netTok) netReady(true);   // a restarted helper has a new web token
@@ -17170,7 +17642,7 @@ async function keepAlive() {
         // the helper says it's still here every 15 s, and sends volume-button skips
         const { value, done } = await reader.read();
         if (done) break;
-        buf += value;
+        heard = Date.now(); buf += value;
         const lines = buf.split('\n'); buf = lines.pop();
         for (const l of lines) {
           if (l.startsWith('key ')) volKey(l.slice(4).trim());
@@ -17181,6 +17653,7 @@ async function keepAlive() {
         }
       }
     } catch (e) {}
+    clearInterval(watch);
     if (++fails >= 2) setHelper(false);
     await new Promise(res => setTimeout(res, fails >= 2 ? 5000 : 800));
   }
@@ -17741,8 +18214,8 @@ function lookTabHTML() {
       ${lkSwitch('upnext', 'Show Up next', 'The songs coming after this one.', 'frame=none&panel=right,left')}
       <h3>Showcase</h3>
       ${lkSeg('hideIdle', 'Hide the controls', [['off', 'Only with H'], ['5', 'After 5 seconds'], ['20', 'After 20 seconds']])}
-      <p class="lk-note">While music plays and you leave the mouse and keyboard alone, the list and the panel fade away and the background takes the whole window, with the song’s name in the corner. Move the mouse or press a key to bring them back. H hides them straight away and keeps them hidden until you press H again, while the play, skip and volume keys still work.</p>
-      ${lkSeg('awake', 'Keep the screen on', [['off', 'Never'], ['show', 'With the controls hidden'], ['play', 'Whenever music plays']])}
+      <p class="lk-note">Controls fade while music plays. H hides them until you press H again.</p>
+      ${lkSeg('awake', 'Keep the screen on', [['off', 'Never'], ['show', 'Controls hidden'], ['play', 'Music plays']])}
       <p class="lk-note">Stops the screen dimming and the screensaver starting while Loudbox is in front and music is playing. The moment the music pauses, your computer’s own settings take over again.</p>
       <h3>Song list</h3>
       ${lkSeg('density', 'Row size', [['compact', 'Compact'], ['normal', 'Normal'], ['roomy', 'Roomy']])}
@@ -18075,8 +18548,9 @@ function openCtx(t, list, x, y, from) {
   ctxT = t; ctxList = list; ctxBack = from;
   const liked = !!store.likes[t.key], m = $('ctx'), hasAlbum = t.album && t.album !== t.pl;
   const item = (c, icon, label) => `<button type="button" role="menuitem" tabindex="-1" data-c="${c}"><svg class="i"><use href="#${icon}"/></svg><span>${esc(label)}</span></button>`;
-  m.innerHTML = item('play', 'i-play', 'Play') + item('next', 'i-queue', 'Play next') + item('like', 'i-heart', liked ? 'Remove from liked songs' : 'Like')
+  m.innerHTML = item('play', 'i-play', 'Play') + item('next', 'i-queue', 'Play next') + (HELPER && !t.guest ? item('sounds', 'i-alike', 'Songs like this') : '') + item('like', 'i-heart', liked ? 'Remove from liked songs' : 'Like')
     + '<hr>' + item('artist', 'i-person', `Go to ${t.artists[0]}`) + (hasAlbum ? item('album', 'i-disc', `Go to ${t.album}`) : '')
+    + (HELPER && !t.guest ? item('sky', 'i-sky', 'Find it in the sky') : '')
     + item('edit', 'i-edit', 'Edit song info…');
   m.hidden = false;
   // positions are in the page's own (zoomed) units
@@ -18118,6 +18592,8 @@ $('ctx').addEventListener('click', e => {
   else if (c === 'like') { toggleLike(t); toast(store.likes[t.key] ? `Liked “${t.title}”` : `Removed “${t.title}” from liked songs`); }
   else if (c === 'artist') goDetail('artist', t.akeys[0]);
   else if (c === 'album') goDetail('album', albumKeyOf(t));
+  else if (c === 'sounds') soundsLike(t);
+  else if (c === 'sky') skyOpen(t, ctxBack);
   else if (c === 'edit') openEdit(t);
 });
 $('ctx').addEventListener('keydown', e => {
@@ -18209,10 +18685,8 @@ function syncMini() {
   const d = pip.document, cs = getComputedStyle(document.documentElement), root = d.documentElement.style, t = current;
   for (const v of ['--night', '--deep', '--raise', '--text', '--muted', '--accent', '--on-accent', '--hover', '--sans', '--marker', '--r']) root.setProperty(v, cs.getPropertyValue(v));
   root.colorScheme = cs.colorScheme;
-  const pic = t && t.cover ? new URL(t.cover, location.href).href : '';
-  root.setProperty('--pic', pic ? `url("${pic}")` : 'none');
-  const img = d.getElementById('mArt');
-  if (pic) { img.src = pic; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; }
+  const img = d.getElementById('mArt'), put = pic => { root.setProperty('--pic', pic ? `url("${pic}")` : 'none'); if (pic) { img.src = pic; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; } };
+  if (t && !t.cover) { if (img.dataset.k !== t.key) put(''); sleeve(t, 384, url => { if (pip && current === t) { put(url); img.dataset.k = t.key; } }); } else { put(t ? new URL(t.cover, location.href).href : ''); img.dataset.k = ''; }
   d.getElementById('mT').textContent = t ? t.title : 'Pick a song';
   d.getElementById('mA').textContent = t ? t.artist : 'in the full player';
   const liked = !!(t && store.likes[t.key]), lb = d.getElementById('mLike');
@@ -18234,8 +18708,9 @@ function syncMiniTime() {
 
 /* ================= full screen ================= */
 // The now-playing panel fills the screen: big cover, big visualizer, and the controls fade away.
-let idleTimer = 0;
+let idleTimer = 0, backTimer = 0, stageH = false;   // stageH: H opened it, so H closes it
 const onStage = () => document.documentElement.classList.contains('stage');
+const hasScene = () => { const cl = document.documentElement.classList; return cl.contains('bg-image') || cl.contains('bg-cover') || (cl.contains('alive') && look.pattern !== 'none'); };   // is there a picture behind the page worth looking at?
 // F11: the whole window goes full screen with everything still on it, like a browser's F11 (F is the big stage).
 // The app's window follows the page into full screen. Leaving the stage keeps a full screen that F11 started.
 let winFull = false;
@@ -18246,11 +18721,11 @@ function setWinFull(on) {
 function setStage(on) {
   const root = document.documentElement;
   if (on === onStage()) return;
-  closeCtx(); if (on && poolOn()) pool.g.stop();
-  root.classList.toggle('stage', on);
+  stageH = false; closeCtx(); if (on && poolOn()) pool.g.stop();
+  root.classList.toggle('stage', on); root.classList.toggle('stage-scene', on && hasScene());
   applyLook();   // the bar and narrow layouts step aside while it's on
   if (on) { document.querySelector('.now').scrollTop = 0; if (!document.fullscreenElement) root.requestFullscreen().catch(() => {}); stageWake(); }
-  else { root.classList.remove('idle'); clearTimeout(idleTimer); if (document.fullscreenElement && !winFull) document.exitFullscreen().catch(() => {}); }
+  else { root.classList.remove('idle'); clearTimeout(idleTimer); if (document.fullscreenElement && !winFull) document.exitFullscreen().catch(() => {}); root.classList.add('stage-back'); clearTimeout(backTimer); backTimer = setTimeout(() => root.classList.remove('stage-back'), 420); }   // the page comes back softly
   $('stageBtn').setAttribute('aria-pressed', on);
   renderUpNext(); kickViz();
   if (on) $('playBtn').focus({ preventScroll: true });
@@ -18304,6 +18779,7 @@ function ckActions() {
   a('Stop after this song', 'i-moon', () => setSleep(SLEEP_STEPS.indexOf('end')), 'sleep timer end stop');
   a(store.wakeUp.on ? `Wake-up: ${napClock(store.wakeUp.at)}` : 'Wake up with music…', 'i-moon', napOpen, 'alarm clock wake up morning sleep timer sunrise'); if (store.wakeUp.on) a('Good night: dark screen with a clock', 'i-moon', napNight, 'alarm wake sleep dark black screen clock bed');
   if (sleep.mode) a('Turn the sleep timer off', 'i-moon', () => { setSleep(0); toast('Sleep timer off.'); }, 'sleep cancel');
+  if (HELPER) { if (current && !current.guest) a('Songs like this one', 'i-alike', () => soundsLike(current), 'similar alike sounds like more same mood vibe energy tempo radio station mix fits flow queue'); a('The sky: your music as stars', 'i-sky', () => skyOpen(current), 'sky map stars galaxy universe space night similar alike explore fly constellation library'); }
   a('Your Wrapped', 'i-spark', openWrap, 'wrapped recap year review stats top');
   a('Customize colors, layout and text', 'i-palette', openLook, 'customize theme look style font colors layout settings appearance');
   for (const id in THEMES) a(`Theme: ${THEMES[id].name}`, 'i-palette', () => setTheme(id), 'theme color look dark light');
@@ -18315,7 +18791,7 @@ function ckActions() {
   if (clipCan()) { a(`Save the last ${store.clipSecs} seconds as a clip`, 'i-clip', clipSave, 'clip record video capture share discord replay g'); a('Clips…', 'i-clip', () => { $('clipDlg').showModal(); clipShow(); }, 'clip settings length video discord record'); }
   if (HELPER) a('Look for a new version of Loudbox', 'i-refresh', () => verLook('now').then(v => { if (v && v.latest) verOpen(); else toast((v && v.error) || 'Couldn’t look for a new version.'); }), 'update version upgrade new release whats new changelog');
   for (const k in GAMES) if (GAMES[k].hay) a(GAMES[k].play, 'i-boom', () => poolGo(k), GAMES[k].hay + ' game play friends');
-  a('Games', 'i-pad', gxShow, 'games play arcade all'); for (const [, list] of PLAY) for (const [k, n, hook] of list) if (!GAMES[k] && GX[k]) a(`Play ${n}`, 'i-pad', () => gxOpen(k), hook + ' game play');
+  a('Games', 'i-pad', gxShow, 'games play arcade all'); for (const [, list] of PLAY) for (const [k, n, hook] of list) if (!GAMES[k] && GX[k]) a(`Play ${n}`, 'i-pad', () => gxOpen(k), hook + ' game play ' + (GXWORDS[k] || ''));
   if (HELPER) { a('Play on your phone', 'i-phone', openPhone, 'phone mobile iphone android wifi pair qr code'); a(party.on ? 'End the party' : 'Start a party: friends vote from their phones', 'i-phone', () => { if (party.on) partySwitch(false); else { openPhone(); partySwitch(true); } }, 'party friends guests vote phones jukebox qr code join'); }
   a('Mono on or off', 'i-sliders', () => { ensureAudio(); store.mono = !store.mono; outStages.forEach(o => applyOut(o)); save(); toast(store.mono ? 'Mono: both ears hear everything.' : 'Stereo.'); }, 'mono stereo balance one ear');
   a('Pitch back to normal', 'i-sliders', () => { store.pitch = 0; applyPitch(); save(); toast('Pitch: normal.'); }, 'pitch key transpose semitone');
@@ -18431,7 +18907,7 @@ document.addEventListener('keydown', ensureAudio, true);
 listEl.addEventListener('click', e => {
   const tgt = e.target;
   if (tgt.closest('[data-clear]')) { clearFilters(); renderView(); return; }
-  if (tgt.closest('[data-back]')) { ui.detail = null; renderView(); return; }
+  if (tgt.closest('[data-back]')) { ui.detail = null; renderView(); listEl.scrollTop = ui.back || 0; return; }   // back where you were
   const un = tgt.closest('[data-unmerge]');
   if (un) {
     const k = un.dataset.unmerge, name = mergedNames.get(k) || k;
@@ -18474,16 +18950,16 @@ listEl.addEventListener('change', e => {
 listEl.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('broken'); }, true);
 listEl.addEventListener('focus', e => {
   if (e.target !== listEl) return;
-  const row = rowFor(current) || listEl.querySelector('.row, .card, .srow, .vcard');
+  const cur = rowFor(current), lr = listEl.getBoundingClientRect(), cr = cur && cur.getBoundingClientRect(), row = (cr && cr.bottom > lr.top && cr.top < lr.bottom ? cur : null) || vlFirst() || listEl.querySelector('.row, .card, .srow, .vcard');
   if (row) row.focus();
 }, true);
 listEl.addEventListener('keydown', e => {
   const row = e.target.closest && e.target.closest('.row');
   if (!row) return;
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+  const k = +row.dataset.k, page = Math.max(1, Math.floor(listEl.clientHeight / vl.h) - 1), to = e.ctrlKey || e.altKey || e.metaKey ? null : { ArrowDown: k + 1, ArrowUp: k - 1, PageDown: k + page, PageUp: k - page, Home: 0, End: vl.list.length - 1 }[e.key];
+  if (to != null && row.dataset.k != null) {
     e.preventDefault();
-    const sib = e.key === 'ArrowDown' ? row.nextElementSibling : row.previousElementSibling;
-    if (sib && sib.classList.contains('row')) sib.focus();
+    const r = vlTo(Math.max(0, Math.min(vl.list.length - 1, to))); if (r) r.focus({ preventScroll: true });
   } else if (e.key === 'Enter' && e.target === row) { e.preventDefault(); startWith(shown, tracks[+row.dataset.i]); }
 });
 $('upnext').addEventListener('click', e => {
@@ -18494,11 +18970,11 @@ $('upnext').addEventListener('click', e => {
 $('upnext').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('broken'); }, true);
 document.querySelector('.views').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
 let renderTimer = 0;
-$('q').addEventListener('input', e => { query = e.target.value.trim(); clearTimeout(renderTimer); renderTimer = setTimeout(renderView, 70); });
+$('q').addEventListener('input', e => { query = e.target.value.trim(); clearTimeout(renderTimer); renderTimer = setTimeout(() => { renderView(); listEl.scrollTop = 0; }, 70); });   // what was found begins at its top, wherever the list stood
 $('q').addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.target.value = ''; query = ''; renderView(); e.target.blur(); }
   if (e.key === 'Enter' && ui.view === 'songs' && shown.length) { startWith(shown, tracks[shown[0]]); e.target.blur(); }
-  if (e.key === 'ArrowDown') { const r = listEl.querySelector('.row, .card'); if (r) { e.preventDefault(); r.focus(); } }
+  if (e.key === 'ArrowDown') { const r = vlFirst() || listEl.querySelector('.row, .card'); if (r) { e.preventDefault(); r.focus(); } }
 });
 $('sort').addEventListener('change', e => {
   if (ui.view === 'songs') store.sort = e.target.value; else if (ui.view === 'videos') store.vsort = e.target.value; else store.gsort = e.target.value;
@@ -18817,12 +19293,12 @@ function smashUp(e) {
   else if (!D.b.stuck && D.b.card) { const r = D.b.row.isConnected ? D.b.row : listEl.querySelector(`.row[data-i="${D.b.row.dataset.i}"]`); if (r) r.click(); }   // a click on a fallen song plays it
 }
 function smashClear() {
-  cancelAnimationFrame(0); for (const el of document.querySelectorAll('.sm-hide')) el.classList.remove('sm-hide'); for (const el of document.querySelectorAll('.sm-part')) { el.classList.remove('sm-part'); el.style.transform = ''; el.style.filter = ''; el.style.opacity = ''; el.classList.remove('sm-stone', 'sm-ice'); } for (const el of document.querySelectorAll('.sm-ice, .sm-cold')) { el.classList.remove('sm-ice', 'sm-cold'); el.style.filter = ''; } for (const el of document.querySelectorAll('.now .meta')) el.style.transformOrigin = '';
+  cancelAnimationFrame(0); smash.cut = null; for (const el of document.querySelectorAll('.sm-hide')) el.classList.remove('sm-hide'); for (const el of document.querySelectorAll('.sm-part')) { el.classList.remove('sm-part'); el.style.transform = ''; el.style.filter = ''; el.style.opacity = ''; el.classList.remove('sm-stone', 'sm-ice'); } for (const el of document.querySelectorAll('.sm-ice, .sm-cold')) { el.classList.remove('sm-ice', 'sm-cold'); el.style.filter = ''; } for (const el of document.querySelectorAll('.now .meta')) el.style.transformOrigin = '';
   if (smash.layer) smash.layer.remove(); Object.assign(smash, { layer: null, gone: null, b: [], drag: null, down: null, loose: 0 }); document.documentElement.classList.remove('smashed', 'sm-drag');
 }
 function smashReset() {   // everything flies back to where it belongs
   toyReset(); if (!smash.on) return; for (const b of smash.b) if (b.piece || b.frog) { b.im = 0; b.stuck = true; b.letter = false; b.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' }); } const back = smash.b.filter(b => !b.stuck && b.im); smash.drag = smash.down = null; smash.loose = 0; document.documentElement.classList.remove('smashed');
-  for (const b of back) { if (!b.el) continue; b.im = 0; b.stuck = true; b.letter = false; const at = b.part ? 'translate(0px, 0px) rotate(0rad)' : b.row ? (() => { const r = b.row.getBoundingClientRect(); return `translate(${r.left + 14}px, ${r.top + r.height / 2 - b.bh / 2}px) rotate(0rad)`; })() : b.home; if (at) b.el.animate([{ transform: b.el.style.transform }, { transform: at }], { duration: 520, easing: 'cubic-bezier(.3, 1.3, .5, 1)', fill: 'forwards' }); }
+  for (const b of back) { if (!b.el) continue; b.im = 0; b.stuck = true; b.letter = false; const at = b.part ? 'translate(0px, 0px) rotate(0rad)' : b.row ? (() => { const row = b.row.isConnected ? b.row : rowFor(tracks[+b.row.dataset.i]); if (!row) return ''; const r = row.getBoundingClientRect(); return `translate(${r.left + 14}px, ${r.top + r.height / 2 - b.bh / 2}px) rotate(0rad)`; })() : b.home; if (at) b.el.animate([{ transform: b.el.style.transform }, { transform: at }], { duration: 520, easing: 'cubic-bezier(.3, 1.3, .5, 1)', fill: 'forwards' }); }
   smash.cracks = []; smash.dust = []; setTimeout(() => { for (const b of back) if (b.el && b.el.getAnimations) b.el.getAnimations().forEach(a => a.cancel()); if (smash.toy) smashSet(false); else if (smash.on && !smash.loose) smashCollect(); }, 560);
 }
 function smashSet(on) {   // the set was chosen, or left
@@ -18893,7 +19369,7 @@ function toyCut(b, x0, y0, x1, y1) {
   const area = Q => Math.abs(Q.reduce((t, p, i) => { const q = Q[(i + 1) % Q.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2; if (hf.some(Q => Q.length < 3 || area(Q) < 70) || smash.b.length > 190) return false;
   const src = b.strip ? toyStrip(b) : b.part ? toyGhost(b.el, b.bw) : b.el, out = hf.map((Q, i) => { const xs = Q.map(p => p[0]), ys = Q.map(p => p[1]), l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), m = Math.max(...ys), cx = (l + r) / 2, cy = (t + m) / 2, el = src.cloneNode(true), k = i ? -1 : 1; el.style.width = b.bw + 'px'; el.style.maxWidth = 'none'; el.style.visibility = ''; const pad = v => v.toFixed(1) + 'px'; el.style.clipPath = `polygon(${Q.map(p => pad(p[0] <= .5 ? -4 : p[0] >= b.bw - .5 ? b.bw + 4 : p[0]) + ' ' + pad(p[1])).join(',')})`; el.style.transformOrigin = `${cx}px ${cy}px`; smash.layer.appendChild(el);
     const n = smashBody(b.x + (cx - ox) * c - (cy - oy) * s, b.y + (cx - ox) * s + (cy - oy) * c, Math.max(6, r - l), Math.max(6, m - t), { el, bw: b.bw, bh: b.bh, ox: cx, oy: cy, poly: Q, piece: true, card: b.card, row: b.row, letter: b.letter, part: false, dens: b.letter ? 2.2 : 1 }); n.stuck = false; n.a = b.a; n.vx = b.vx + (nx * c - ny * s) * 130 * k; n.vy = b.vy + (nx * s + ny * c) * 130 * k - 60; n.w = b.w + k * (1 + TR() * 2); return n; });
-  if (b.strip) { b.row.classList.add('sm-hide'); smash.b = smash.b.filter(q => q !== b); smash.loose++; document.documentElement.classList.add('smashed'); } else { toyGone(b); if (!b.part) b.el.remove(); } for (const n of out) { smash.b.unshift(n); smashPlace(n); } return true;
+  if (b.strip) { b.row.classList.add('sm-hide'); (smash.cut = smash.cut || new Set()).add(b.row.dataset.i); smash.b = smash.b.filter(q => q !== b); smash.loose++; document.documentElement.classList.add('smashed'); } else { toyGone(b); if (!b.part) b.el.remove(); } for (const n of out) { smash.b.unshift(n); smashPlace(n); } return true;
 }
 // ---- things that pile up: sand, snow. A row of columns that slide when they get too steep, and can be dug away
 function pileMake(o) { const n = 300; return Object.assign({ n, h: new Float32Array(n), gr: [], tile: null }, o); }
@@ -19387,7 +19863,7 @@ new MutationObserver(smashCheck).observe(document.documentElement, { attributes:
 addEventListener('pointerdown', smashDown, true); addEventListener('pointermove', smashMove, { capture: true, passive: false }); addEventListener('pointerup', smashUp, true); addEventListener('pointercancel', smashUp, true);
 addEventListener('resize', () => { if (smash.on) { clearTimeout(smash.rz); smash.rz = setTimeout(() => smash.on && smashCollect(), 250); } });
 // the list was drawn again (another playlist, a search): songs already on the floor stay there, the rest hang in their new places
-new MutationObserver(() => { if (!smash.on) return; clearTimeout(smash.rl); smash.rl = setTimeout(() => { if (!smash.on) return; if (!smash.loose) return smashCollect(); const lr = listEl.getBoundingClientRect(); smash.b = smash.b.filter(b => !(b.row && b.stuck)); const down = new Set(smash.b.filter(b => b.card).map(b => b.row.dataset.i)); for (const row of listEl.querySelectorAll('.row:not(.sm-hide)')) { if (down.has(row.dataset.i)) { row.classList.add('sm-hide'); continue; } const r = row.getBoundingClientRect(); if (r.top > lr.bottom - 14) break; if (r.bottom < lr.top + 8) continue; smash.b.push(smashBody(r.left + r.width / 2, r.top + r.height / 2, r.width, r.height - 3, { row, left: r.left })); } }, 80); }).observe(listEl, { childList: true });
+const smashMO = new MutationObserver(() => { if (!smash.on) return; clearTimeout(smash.rl); smash.rl = setTimeout(() => { if (!smash.on) return; if (!smash.loose) return smashCollect(); const lr = listEl.getBoundingClientRect(); smash.b = smash.b.filter(b => !(b.row && b.stuck)); const down = new Set([...smash.b.filter(b => b.card).map(b => b.row.dataset.i), ...(smash.cut || [])]); for (const row of listEl.querySelectorAll('.row:not(.sm-hide)')) { if (down.has(row.dataset.i)) { row.classList.add('sm-hide'); continue; } const r = row.getBoundingClientRect(); if (r.top > lr.bottom - 14) break; if (r.bottom < lr.top + 8) continue; smash.b.push(smashBody(r.left + r.width / 2, r.top + r.height / 2, r.width, r.height - 3, { row, left: r.left })); } }, 80); }); smashMO.observe(listEl, { childList: true }); vl.watch = el => smashMO.observe(el, { childList: true }); if (vl.win) vl.watch(vl.win);   // the rows of the list come and go as it moves
 if (listEl) listEl.addEventListener('scroll', () => { if (smash.on && smash.loose) { const dy = listEl.scrollTop - smash.scroll; smash.scroll = listEl.scrollTop; for (const b of smash.b) if (b.row && b.stuck) b.y -= dy; } }, { passive: true });
 if ($('smashReset')) $('smashReset').addEventListener('click', () => { $('lookDlg').close(); smashReset(); });
 setTimeout(smashCheck, 0);
@@ -19483,7 +19959,12 @@ document.addEventListener('keydown', e => {
     case 'e': case 'E': renderSound(); $('sound').showModal(); break;
     case 'c': case 'C': if (onStage()) setStage(false); openLook(); break;
     case 'f': case 'F': setStage(!onStage()); break;
-    case 'h': case 'H': if (!onStage()) { setShowcase(true, false, true); toast('Press H again to bring the controls back. Play, skip and volume keys still work.'); } break;
+    case 'h': case 'H': { const cl = document.documentElement.classList;
+      if (onStage()) { if (stageH) setStage(false); }
+      else if (!hasScene()) { setStage(true); stageH = true; if (!act().paused) { clearTimeout(idleTimer); cl.add('idle'); } toast('Press H again to come back.'); }   // no scene to show: the song takes the window
+      else { setShowcase(true, false, true); toast('Press H again to bring the controls back. Play, skip and volume keys still work.'); } break; }
+    case 'a': case 'A': if (HELPER && current) soundsLike(current); break;
+    case 'o': case 'O': if (HELPER) skyOpen(current); break;
     case 'y': case 'Y': lyrToggle(); break;
     case 'v': case 'V': if (HELPER) karaoke(); break;
     case 'g': case 'G': clipSave(); break;
@@ -19491,7 +19972,7 @@ document.addEventListener('keydown', e => {
     case 'x': case 'X': toyArm(!toy.armed); break;
     case 'z': case 'Z': smashReset(); break;
     case 'i': case 'I': if (current) openEdit(current); break;
-    case 'o': case 'O': if (radio.ok) radioOpen(); break;
+    case 'u': case 'U': if (radio.ok) radioOpen(); break;
     case 'q': case 'Q': e.preventDefault(); flOpen(); break;
     case 'Escape': if (toy.armed) toyArm(false); else if (onStage()) setStage(false); break;
     case '1': case '2': case '3': case '4': case '5': if (onStage()) setStage(false); setView(VIEWS[+e.key - 1]); break;
@@ -19690,7 +20171,7 @@ function clipCard() {   // the song's name in the corner, and the picture behind
     g.font = clipFont(15, 700); g.letterSpacing = '3px'; g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.5)'; g.fillText('LOUDBOX', W - 27, 149); clip.card = c;
     const b = new OffscreenCanvas(W, H), q = b.getContext('2d'), s = new OffscreenCanvas(48, 27), z = s.getContext('2d'); q.fillStyle = clip.night; q.fillRect(0, 0, W, H); if (pic) { z.drawImage(pic, 0, 0, 48, 27); q.imageSmoothingQuality = 'high'; q.filter = 'blur(26px) saturate(1.2)'; q.drawImage(s, -50, -50, W + 100, H + 100); q.filter = 'none'; q.fillStyle = 'rgba(8,6,16,.52)'; q.fillRect(0, 0, W, H); } clip.back = b; clip.pic = pic;
   };
-  paint(null); if (t && t.cover) { im.onload = () => paint(im); im.src = t.cover; }
+  paint(null); if (t && t.cover) { im.onload = () => paint(im); im.src = t.cover; } else if (t) sleeve(t, 384, url => { im.onload = () => paint(im); im.src = url; });
 }
 function clipDraw(now, scene) {
   clipCard(); const g = clip.g, W = clip.w, H = clip.h, over = c => { if (!c.width || !c.height) return; const k = Math.max(W / c.width, H / c.height), w = c.width * k, h = c.height * k; g.drawImage(c, (W - w) / 2, (H - h) / 2, w, h); };
@@ -19762,7 +20243,7 @@ function wallStart() {
   wallCh.onmessage = ({ data: m }) => {
     if (m.t) { const n = wallNow(), off = m.m - (m.t + n) / 2; if (n - m.t < 60) el.off = el.off ? el.off * .7 + off * .3 : off; }   // the two copies' clocks can differ a little
     if (m.look) { look = Object.assign({}, look, JSON.parse(m.look), { zoom: 100 }); applyLook(); }
-    if (m.song) { el.src = m.song.src; current = m.song.t; setCoverPic(); setAccent(current.col); partsAt.clear(); for (const k of beatMaps.keys()) if (k !== el.src) beatMaps.delete(k); }
+    if (m.song) { el.src = m.song.src; current = m.song.t; setCoverPic(); setAccent(colOf(current)); partsAt.clear(); for (const k of beatMaps.keys()) if (k !== el.src) beatMaps.delete(k); }
     if (m.map) beatMaps.set(el.src, m.map); if (m.mix) store.mix = m.mix; if ('env' in m && current) { if (m.env) partsAt.set(partsSrc(current), { ready: true, env: m.env }); else partsAt.delete(partsSrc(current)); }
     if (m.clock) { const was = el.c.paused; Object.assign(el.c, m.clock); document.body.classList.toggle('playing', !el.c.paused); if (was !== el.c.paused) kickAlive(); }
   };
@@ -19898,13 +20379,16 @@ $('gamePlay').addEventListener('click', poolPlay);
    The Games window: all of them, whichever set is on. The game takes the whole window in a layer of its own (gx) while the set waits
    behind it, and gives it back when you go back to the music. */
 const PLAY = [
-  ['Bar and arcade', [['pool', 'Pool', 'Eight-ball on a lit table'], ['hockey', 'Air hockey', 'First to seven'], ['foosball', 'Foosball', 'Four rods a side, first to five'], ['axe', 'Axe throwing', 'One full turn, blade first, call the kill shot'], ['pusher', 'Coin pusher', 'Drop coins on the beat, shove the pile over'], ['boxing', 'Boxing gym', 'Three fighters, the bags and the punch machine'], ['darts', 'Darts', 'Three darts a turn'], ['bowling', 'Bowling', 'Ten frames'], ['shuffle', 'Shuffleboard', 'Slide to the end, hang one over for 4'], ['arcade', 'Neon Arcade', 'Rhythm lanes and a runner, to your song'], ['claw', 'Claw machine', 'Steer, drop, and hope it holds'], ['pinball', 'Pinball', 'Three machines: Backbeat, Event Horizon, Corsair Cove']]],
-  ['Fair', [['hoops', 'Hoop shot', 'Beat the clock'], ['skee', 'Alley roll', 'Up the lane, into the rings'], ['whack', 'Whack a gopher', 'Leave the hard hats alone'], ['gallery', 'Tin ducks', 'A cork gun and a moving row'], ['plinko', 'Peg Drop', 'Nine slots, five chips, or race a friend'], ['striker', 'High striker', 'Ring the bell on the beat'], ['cornhole', 'Cornhole', 'Bags under the string lights, first to 21'], ['horseshoes', 'Horseshoes', 'Ringers at the fair, or a ring toss'], ['dunk', 'Dunk tank', 'Hit the target, give them a bath']]],
-  ['Race', [['hill', 'Bass Hills', 'Drive, flip and race over a road made from your song']]],
+  ['Bar and arcade', [['pool', 'Pool', 'Eight-ball on a lit table'], ['hockey', 'Air hockey', 'First to seven'], ['foosball', 'Foosball', 'Four rods a side, first to five'], ['axe', 'Axe throwing', 'One full turn, blade first, call the kill shot'], ['pusher', 'Coin pusher', 'Drop coins on the beat, shove the pile over'], ['boxing', 'Boxing gym', 'Three fighters, the bags and the punch machine'], ['darts', 'Darts', 'Three darts a turn'], ['bowling', 'Bowling', 'Ten frames'], ['shuffle', 'Shuffleboard', 'Slide to the end, hang one over for 4'], ['arcade', 'Neon Arcade', 'Rhythm lanes and a runner, to your song'], ['claw', 'Claw machine', 'Steer, drop, and hope it holds'], ['pinball', 'Pinball', 'Three machines: Backbeat, Event Horizon, Corsair Cove'], ['bricks', 'Brick breaker', 'Walls that move to your song']]],
+  ['Fair', [['hoops', 'Hoop shot', 'Beat the clock'], ['skee', 'Alley roll', 'Up the lane, into the rings'], ['whack', 'Whack a gopher', 'Leave the hard hats alone'], ['gallery', 'Tin ducks', 'A cork gun and a moving row'], ['plinko', 'Peg Drop', 'Nine slots, five chips, or race a friend'], ['striker', 'High striker', 'Ring the bell on the beat'], ['cornhole', 'Cornhole', 'Bags under the string lights, first to 21'], ['horseshoes', 'Horseshoes', 'Ringers at the fair, or a ring toss'], ['dunk', 'Dunk tank', 'Hit the target, give them a bath'], ['tug', 'Tug of war', 'Pull together on the beat, losers get the mud']]],
+  ['Race', [['race', 'Street race', 'Drift, slipstream and boost through the night'], ['ski', 'Downhill', 'Gates, jumps and fresh powder'], ['hill', 'Bass Hills', 'Drive, flip and race over a road made from your song']]],
   ['Sports', [['pingpong', 'Ping pong', 'Spin, smash and chop to eleven'], ['tennis', 'Tennis', 'A night set under the lights, three surfaces'], ['range', 'Driving range', 'Long drive, targets and the pin, under the lights'], ['golf', 'Putting', 'Nine holes in a night garden'], ['discgolf', 'Disc golf', 'Six holes in the woods, drive to basket'], ['kick', 'Field goal', 'Wind, distance, your colors'], ['archery', 'Archery', 'Three ends at dusk, wind on the flags'], ['curling', 'Curling', 'Throw, curl and sweep to the button'], ['penalty', 'Penalty shootout', 'Five kicks each, then sudden death'], ['shootout', 'Hockey shootout', 'Deke the goalie, ring the post, light the lamp'], ['derby', 'Home run derby', 'Pitches on the beat, seven outs a round']]],
+  ['Board', [['chess', 'Chess', 'Three levels, puzzles and a few odd rules'], ['checkers', 'Checkers', 'Jump, crown, clear the board']]],
+  ['Party', [['namesong', 'Name that song', 'A few seconds of your own library'], ['finger', 'Fastest finger', 'Quick duels, one button each']]],
   ['Space', [['stardeck', 'Star Deck', 'Rocks, raiders and power-ups']]],
 ];
-const GX = { pool: [['pool'], o => Pool.create(o)], hockey: [['hockey'], o => Hockey.create(o)], bowling: [['bowling'], o => Bowling.create(o)], darts: [['darts'], o => Darts.create(o)], hoops: [['teams', 'hoops'], o => Hoops.create(o)], arcade: [['arcade'], o => Arcade.create(o)], kick: [['teams', 'kick'], o => Kick.create(o)], golf: [['golf'], o => Golf.create(o)], pingpong: [['pingpong'], o => Pingpong.create(o)], whack: [['whack'], o => Whack.create(o)], skee: [['skee'], o => Skee.create(o)], gallery: [['gallery'], o => Gallery.create(o)], boxing: [['people', 'sparring', 'boxing'], o => Boxing.create(o)], discgolf: [['discgolf'], o => Discgolf.create(o)], range: [['people', 'range'], o => Range.create(o)], dunk: [['dunk'], o => Dunk.create(o)], pusher: [['metal', 'pusher'], o => Pusher.create(o)], axe: [['axe'], o => Axe.create(o)], tennis: [['people', 'tennis'], o => Tennis.create(o)], shootout: [['people', 'teams', 'shootout'], o => Shootout.create(o)], horseshoes: [['horseshoes'], o => Horseshoes.create(o)], foosball: [['foosball'], o => Foosball.create(o)], pinball: [['pinball'], o => Pinball.create(o)], derby: [['people', 'teams', 'derby'], o => Derby.create(o)], claw: [['claw'], o => Claw.create(o)], shuffle: [['shuffle'], o => Shuffle.create(o)], penalty: [['people', 'teams', 'penalty'], o => Penalty.create(o)], cornhole: [['cornhole'], o => Cornhole.create(o)], curling: [['curling'], o => Curling.create(o)], archery: [['archery'], o => Archery.create(o)], striker: [['striker'], o => Striker.create(o)], plinko: [['plinko'], o => Plinko.create(o)], hill: [['hill-kit','hill-road','hill-cars','hill-art','hill-garage','hill'], o => Hill.create(o)], stardeck: [['asteroids'], o => Asteroids.create(o)] };
+const GX = { race: [['gl3d', 'race'], o => Race.create(o)], ski: [['gl3d', 'ski'], o => Ski.create(o)], chess: [['board-kit', 'chess-brain', 'chess'], o => Chess.create(o)], checkers: [['board-kit', 'checkers'], o => Checkers.create(o)], bricks: [['bricks'], o => Bricks.create(o)], tug: [['people', 'tug'], o => Tug.create(o)], namesong: [['namesong'], o => Namesong.create(o)], finger: [['finger'], o => Finger.create(o)], pool: [['pool'], o => Pool.create(o)], hockey: [['hockey'], o => Hockey.create(o)], bowling: [['bowling'], o => Bowling.create(o)], darts: [['darts'], o => Darts.create(o)], hoops: [['teams', 'hoops'], o => Hoops.create(o)], arcade: [['arcade'], o => Arcade.create(o)], kick: [['teams', 'kick'], o => Kick.create(o)], golf: [['golf'], o => Golf.create(o)], pingpong: [['pingpong'], o => Pingpong.create(o)], whack: [['whack'], o => Whack.create(o)], skee: [['skee'], o => Skee.create(o)], gallery: [['gallery'], o => Gallery.create(o)], boxing: [['people', 'sparring', 'boxing'], o => Boxing.create(o)], discgolf: [['discgolf'], o => Discgolf.create(o)], range: [['people', 'range'], o => Range.create(o)], dunk: [['dunk'], o => Dunk.create(o)], pusher: [['metal', 'pusher'], o => Pusher.create(o)], axe: [['axe'], o => Axe.create(o)], tennis: [['people', 'tennis'], o => Tennis.create(o)], shootout: [['people', 'teams', 'shootout'], o => Shootout.create(o)], horseshoes: [['horseshoes'], o => Horseshoes.create(o)], foosball: [['foosball'], o => Foosball.create(o)], pinball: [['pinball'], o => Pinball.create(o)], derby: [['people', 'teams', 'derby'], o => Derby.create(o)], claw: [['claw'], o => Claw.create(o)], shuffle: [['shuffle'], o => Shuffle.create(o)], penalty: [['people', 'teams', 'penalty'], o => Penalty.create(o)], cornhole: [['cornhole'], o => Cornhole.create(o)], curling: [['curling'], o => Curling.create(o)], archery: [['archery'], o => Archery.create(o)], striker: [['striker'], o => Striker.create(o)], plinko: [['plinko'], o => Plinko.create(o)], hill: [['hill-kit','hill-road','hill-cars','hill-art','hill-garage','hill'], o => Hill.create(o)], stardeck: [['asteroids'], o => Asteroids.create(o)] };
+const GXWORDS = { race: 'car cars racing drive drift city night', ski: 'ski skiing snow slalom mountain winter', chess: 'board puzzles mate', checkers: 'board draughts', bricks: 'breakout blocks paddle ball wall', tug: 'rope pull fair', namesong: 'quiz guess music trivia buzzer', finger: 'reaction quick duel button reflex' };   // more words quick search finds them by
 const gx = { n: null, swap: false, skip: 0, g: null, k: '', raf: 0, on: false, busy: false, last: 0 };
 function gxShow() { const L = $('gxList'); if (!L.children.length) for (const [name, list] of PLAY) { const d = document.createElement('div'), t = document.createElement('h3'); t.textContent = name; d.className = 'gxgrid'; for (const [k, n, hook] of list) if (GX[k]) { const b = document.createElement('button'); b.type = 'button'; b.dataset.gx = k; b.innerHTML = `<i style="background-image:url(games/thumbs/${k}.webp)"></i><b>${esc(n)}</b><small>${esc(hook)}</small>`; d.append(b); } L.append(t, d); } $('gxDlg').showModal(); }
 $('gxBtn').addEventListener('click', gxShow);
@@ -19919,16 +20403,64 @@ async function gxNight() {
   gxFront(); gx.n.show();
 }
 $('gxList').addEventListener('click', e => { const b = e.target.closest('[data-gx]'); if (b) { $('gxDlg').close(); gxOpen(b.dataset.gx); } });
+/* Name that song: a few seconds of any song, on a player of its own, through the same volume and equalizer. What was on waits where it is and comes back.
+   Nothing you hear here counts as played */
+const bit = { el: null, g: null, lev: null, held: false, on: false, run: 0, end: 0 };
+const bitSongs = {
+  list: () => tracks.filter(t => t.src && !openedItems.some(x => x.key === t.key)).map(t => ({ k: t.key, title: t.title, artist: t.artists.join(', '), album: t.album && t.album !== t.pl ? t.album : '', year: +t.year || 0, dur: t.dur, art: t.cover })),
+  async play(k, at, secs) {
+    const t = tracks.find(x => x.key === k); if (!t) return false; const run = ++bit.run; clearTimeout(bit.end); ensureAudio();
+    if (!bit.el) { bit.el = new Audio(); bit.el.preload = 'auto'; for (const d of decks) d.el.addEventListener('play', () => { bit.held = false; bitSongs.stop(); }); }   // you started a song of your own: that one wins
+    if (actx && !bit.g) { bit.g = actx.createGain(); bit.lev = actx.createGain(); bit.g.gain.value = 0; actx.createMediaElementSource(bit.el).connect(bit.lev); bit.lev.connect(bit.g); bit.g.connect(eqNodes[0]); }
+    if (!act().paused) { bit.held = true; endXfade(); act().pause(); }
+    const el = bit.el, wait = (ev, ms) => new Promise(ok => { const f = () => { el.removeEventListener(ev, f); el.removeEventListener('error', f); clearTimeout(q); ok(!el.error); }, q = setTimeout(f, ms); el.addEventListener(ev, f); el.addEventListener('error', f); });
+    bit.hush(.015); if (el.dataset.k !== k) { el.dataset.k = k; el.src = t.src; if (!await wait('loadedmetadata', 6000) || run !== bit.run) return false; }
+    if (Math.abs(el.currentTime - at) > .05) { el.currentTime = Math.max(0, Math.min((el.duration || at + 1) - .5, at)); await wait('seeked', 4000); } if (run !== bit.run) return false;
+    try { await el.play(); } catch (e) { return false; } if (run !== bit.run) return false; const lev = store.level ? levelGain(t) : 1; bit.on = true;
+    if (bit.g) { bit.lev.gain.value = lev; bit.g.gain.cancelScheduledValues(0); bit.g.gain.setTargetAtTime(1, actx.currentTime, .012); } else el.volume = clamp01(Math.min(1, lev) * masterLevel());
+    if (secs > 0) bit.end = setTimeout(() => { if (run === bit.run) bitSongs.stop(); }, secs * 1000); return true;
+  },
+  stop() { bit.run++; clearTimeout(bit.end); bit.on = false; if (!bit.el) return; const run = bit.run; bit.hush(.02); setTimeout(() => { if (run === bit.run) bit.el.pause(); }, bit.g ? 110 : 0); },
+  rate(r) { if (bit.el) { bit.el.preservesPitch = false; bit.el.playbackRate = Math.max(.25, Math.min(4, r)); } },
+  done() { bitSongs.stop(); if (bit.el) bit.el.playbackRate = 1; if (bit.held) { bit.held = false; setTimeout(() => { if (act().paused && !bit.on) playActive(); }, 160); } },
+};
+bit.hush = tau => { if (bit.g) { bit.g.gain.cancelScheduledValues(0); bit.g.gain.setTargetAtTime(0, actx.currentTime, tau); } };
+/* What the few seconds sound like right now, in the shape beatState() gives. While they play, the game's room follows them and not the song that waits */
+const bitEar = { an: null, bins: null, prev: null, flux: [], last: 0, acc: 0, level: 0, bass: 0, mid: 0, high: 0, pulse: 0, was: -1 };
+function bitState(now, dt) {
+  const e = bitEar, el = bit.el; let hit = false, big = false; e.pulse = Math.min(1, e.pulse * Math.pow(.88, Math.max(0, dt) / 16));
+  if (!e.an && bit.g) { e.an = actx.createAnalyser(); e.an.fftSize = 1024; e.an.smoothingTimeConstant = .3; bit.g.connect(e.an); e.bins = new Uint8Array(512); e.prev = new Uint8Array(512); }
+  if (e.an && (e.acc += dt) >= 16) {
+    e.acc %= 16.67; e.an.getByteFrequencyData(e.bins); const B = e.bins, n = B.length, hz = actx.sampleRate / 1024, top = Math.ceil(1500 / hz);
+    const band = (lo, hi) => { let s = 0, c = 0; for (let i = Math.max(1, Math.floor(lo / hz)); i <= Math.min(n - 1, Math.ceil(hi / hz)); i++) { s += B[i]; c++; } return c ? s / c / 255 : 0; }, ease = (k, v, a) => { e[k] += (v - e[k]) * a; };
+    let f = 0; for (let i = 1; i < top; i++) { const d = B[i] - e.prev[i]; if (d > 0) f += d * (i * hz < 200 ? 2 : 1); } e.prev.set(B); f = f / top / 255;
+    ease('bass', band(40, 160), .25); ease('mid', band(300, 2500), .2); ease('high', band(4000, 12000), .25); ease('level', band(40, 8000), .08);
+    const w = e.flux; w.push(f); if (w.length > 60) w.shift(); let av = 0, sd = 0; for (const v of w) av += v; av /= w.length; for (const v of w) sd += (v - av) ** 2; sd = Math.sqrt(sd / w.length);
+    if (w.length > 8 && f > av + sd && f > .03 && now - e.last > 250) { const s = Math.min(1, .5 + (f - av - sd) / (3 * sd + 1e-3)); e.last = now; hit = true; big = s > .85; e.pulse = Math.max(e.pulse, s); }
+  }
+  const a = { t: 0, synced: false, level: e.level, bass: e.bass, mid: e.mid, high: e.high, pulse: e.pulse, hit, big, onKick: hit, onSnare: false, onHat: false, onDrop: false, kick: e.pulse, kickStr: e.pulse, snare: 0, snareStr: 0, hat: 0, drop: 0, energy: e.level, bit: true };
+  const mp = el && beatMaps.get(el.src), t = el ? el.currentTime : 0, tp = e.was; e.was = t;
+  if (mp) {   // this song was listened through before: its real kicks, snares and drops
+    const jump = tp < 0 || t < tp || t - tp > .3, fresh = arr => { if (jump) return false; const i = lastAt(arr, t); return i >= 0 && arr[i] > tp; }, env = (arr, str, tau) => { const i = lastAt(arr, t); return i < 0 ? [0, 0] : [str[i] * Math.exp(-(t - arr[i]) / tau), str[i]]; };
+    a.t = t; a.synced = true; a.map = mp; [a.kick, a.kickStr] = env(mp.kicks, mp.kstr, .12); a.onKick = fresh(mp.kicks); [a.snare, a.snareStr] = env(mp.snares, mp.sstr, .14); a.onSnare = fresh(mp.snares); a.hat = env(mp.hats, mp.hstr, .06)[0]; a.onHat = fresh(mp.hats);
+    a.onDrop = fresh(mp.drops); const di = lastAt(mp.drops, t); a.drop = di < 0 ? 0 : Math.exp(-(t - mp.drops[di]) / .7); const h = Math.min(mp.n - 1, Math.max(0, Math.round(t / mp.hopS))); a.level = mp.loud[h]; a.energy = mp.sect[h];
+    a.pulse = Math.max(a.kick, a.snare * .5, a.drop); a.hit = a.onKick || (a.onSnare && a.snareStr > .6); a.big = a.onDrop || (a.onKick && a.kickStr > .85); a.bass = Math.max(mp.bassLv[h] * .6, a.kick); a.mid = Math.max(a.level * .5, a.snare); a.high = Math.max(a.level * .4, a.hat);
+  }
+  a.onBeat = a.onKick; a.beatEnv = a.kick; a.onDown = a.onKick && a.kickStr > .75; return a;
+}
 async function gxOpen(k, night) {
   if (gx.busy || !GX[k]) return false; if (gx.on && gx.g) { gx.swap = !!night; gx.g.stop(); gx.swap = false; } if (!night && gx.n) gx.n.hide(); gxClear(); gx.busy = true;
-  const [files, make] = GX[k];
-  try { for (const f of ['parlor', ...files]) await gxScript(f); } catch (e) { gx.busy = false; toast('The game couldn\u2019t be loaded. Run the Loudbox installer again.'); return false; }
-  gx.busy = false; if (gx.g && gx.k !== k) { gx.g.destroy(); gx.g = null; } gx.k = k; if (!gx.g) gx.g = make({ root: $('gxLayer'), base: 'games/', scenes: 'scenes/', sharp: 2, audio: () => { ensureAudio(); return actx; }, onMode: m => { if (m === 'auto' && !gx.swap) gxClose(); } });
-  if (!gx.g) { toast('This computer\u2019s graphics can\u2019t draw the game.'); return false; } gxFront(); if (night) gx.g.night(night); else gx.g.menu(); return true;
+  const [files, make] = GX[k], rest = () => new Promise(r => setTimeout(r));
+  /* the first drawing surface of a session wakes the graphics card, and the page would stand still for a tenth of a second or more: so a helper beside the page asks first */
+  if (!gx.woke) { gx.woke = true; try { const u = URL.createObjectURL(new Blob(['try{const g=new OffscreenCanvas(1,1).getContext("webgl2");g&&g.getParameter(g.VERSION)}catch(e){}postMessage(1);setTimeout(close,4000)'])), w = new Worker(u); await new Promise(r => { w.onmessage = w.onerror = r; setTimeout(r, 1500); }); URL.revokeObjectURL(u); } catch (e) { /* then the game wakes it */ } }
+  try { for (const f of ['parlor', ...files]) await gxScript(f); await rest(); } catch (e) { gx.busy = false; toast('The game couldn\u2019t be loaded. Run the Loudbox installer again.'); return false; }
+  gx.busy = false; if (gx.g && gx.k !== k) { gx.g.destroy(); gx.g = null; } gx.k = k; const was = gx.on; if (!was) { document.documentElement.classList.add('gaming', 'gx'); gxFit(); }   /* the layer has its place before the game is made: a canvas that changes its size afterwards waits an eighth of a second for the graphics card */
+  if (!gx.g) gx.g = make({ root: $('gxLayer'), base: 'games/', scenes: 'scenes/', sharp: 2, songs: bitSongs, audio: () => { ensureAudio(); return actx; }, onMode: m => { if (m === 'auto' && !gx.swap) gxClose(); } });
+  if (!gx.g) { if (!was) document.documentElement.classList.remove('gaming', 'gx'); toast('This computer\u2019s graphics can\u2019t draw the game.'); return false; } gxFront(); if (night) gx.g.night(night); else gx.g.menu(); return true;
 }
 function gxFit() { const b = document.querySelector('.now').getBoundingClientRect(), low = b.top > innerHeight * .5, s = $('gxLayer').style, k = [0, !low && b.left > innerWidth * .4 ? innerWidth - b.left : 0, low ? innerHeight - b.top : 0, !low && b.right < innerWidth * .6 ? b.right : 0].map(v => Math.max(0, Math.round(v)) + 'px').join(' '); if (gx.fit !== k) { gx.fit = k; s.inset = k; } if (gx.g) gx.g.insets({ t: 0, r: 0, b: 0, l: 0 }); }   // the layer is as big as what the player's own panel leaves free
-function gxFrame(now) { if (!gx.on) return; gx.raf = requestAnimationFrame(gxFrame); const dt = Math.max(0, Math.min(50, now - gx.last)); gx.last = now; if (!pal || now - palAt > 400) { palAt = now; readPalette(); } gxFit(); if (!gx.g || gx.n && gx.n.up() && ++gx.skip % 4) return; gx.g.frame(dt / 1000, beatState(now, dt, fxPlaying()), pal && pal.acc ? pal.acc.map(v => v / 255) : null); }
-function gxClose() { if (!gx.on) return; gx.on = false; if (gx.n && gx.n.up()) gx.n.hide(); if (gx.g && gx.g.night) gx.g.night(null); pool.play = false; cancelAnimationFrame(gx.raf); document.documentElement.classList.remove('gaming', 'gx'); aliveIdle = performance.now(); kickAlive(); }
+function gxFrame(now) { if (!gx.on) return; gx.raf = requestAnimationFrame(gxFrame); const dt = Math.max(0, Math.min(50, now - gx.last)); gx.last = now; if (!pal || now - palAt > 400) { palAt = now; readPalette(); } gxFit(); if (!gx.g || gx.n && gx.n.up() && ++gx.skip % 4) return; gx.g.frame(dt / 1000, bit.on ? bitState(now, dt) : beatState(now, dt, fxPlaying()), pal && pal.acc ? pal.acc.map(v => v / 255) : null); }
+function gxClose() { if (!gx.on) return; gx.on = false; bitSongs.done(); if (gx.n && gx.n.up()) gx.n.hide(); if (gx.g && gx.g.night) gx.g.night(null); pool.play = false; cancelAnimationFrame(gx.raf); document.documentElement.classList.remove('gaming', 'gx'); aliveIdle = performance.now(); kickAlive(); }
 
 /* ================= the party =================
    Friends vote from their phones. The songs they picked wait in party.songs, most votes first, and play after your own "Play next"
@@ -19987,6 +20519,227 @@ setInterval(() => { if (!party.on) return; partyPush(); partyAims(); if (party.s
 setInterval(() => { party.look = party.on; }, 1300);   // taken right after the scene was drawn (see drawAlive)
 $('upnext').addEventListener('click', e => { const b = e.target.closest('[data-party]'); if (!b) return; e.stopImmediatePropagation(); const i = tracks.findIndex(t => t.key === b.dataset.party); party.songs = party.songs.filter(s => s.key !== b.dataset.party); if (i >= 0) load(tracks[i], true); partyPush(); }, true);
 partyLive = true;
+
+/* ================= songs like this, and the sky =================
+   Loudbox listens to every song once: a minute of it, in a worker, one song at a time with a breath in between, and never while a game,
+   a video, a download or a crossfade runs. What it hears is 74 small numbers per song (pace, key, how bright, how busy, the color of the
+   sound), kept by the helper in sound-map.json. From those, "Songs like this" lines up the songs that fit, and the sky (sky.js) draws
+   the whole library as stars: songs that sound alike stand close together. */
+// What a song sounds like, from one channel at 22 kHz (about a minute of it): 74 numbers from 0 to 255.
+// 0 tempo, 1 key (0 C … 11 B, +12 minor), 2 how sure the key is, 3 version, 4 brightness, 5 hits a second, 6 loudness, 7 how much it moves,
+// 8 bass share, 9 treble share, 10 noisiness, 11 change, 12 brightness swing, 13 roll-off, 14 how tight the rhythm is, 15-17 kicks, snares, hats a beat,
+// 18-33 where kicks and snares fall in two beats, 34-37 hats in one, 38-49 the color of the sound, 50-61 how much that color moves, 62-73 the twelve notes.
+function soundPrint(x, SR, beatMap) {
+  const n = x.length, out = new Uint8Array(74), put = (i, v, lo, hi) => { out[i] = Math.max(0, Math.min(255, Math.round((v - lo) / (hi - lo) * 255))) || 0; };
+  const band = (type, f, q) => { const w = 2 * Math.PI * f / SR, c = Math.cos(w), al = Math.sin(w) / (2 * q), a0 = 1 + al, a1 = -2 * c / a0, a2 = (1 - al) / a0, b0 = (type === 'lp' ? (1 - c) / 2 : type === 'hp' ? (1 + c) / 2 : al) / a0, b1 = (type === 'lp' ? 1 - c : type === 'hp' ? -1 - c : 0) / a0, b2 = type === 'bp' ? -b0 : b0, y = new Float32Array(n); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < n; i++) { const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; } return y; };
+  // the beat, heard the way the scenes hear it: kick and bass, snare and voice, hi-hats
+  const m = beatMap([band('lp', 120, .7), band('bp', 1800, .8), band('hp', 7000, .7)], SR), secs = n / SR, B = m.beats, nb = Math.max(1, B.length - 1);
+  const bpm = B.length > 8 ? 60 / [...B].slice(1).map((t, i) => t - B[i]).sort((a, b) => a - b)[nb >> 1] : m.bpm;
+  out[0] = Math.max(0, Math.min(255, Math.round(bpm) - 40)); out[3] = 1;
+  // where the hits fall: kicks and snares over two beats (the pair starts on the beat with more kick than snare), hats within one
+  const ph = new Float32Array(40); let grid = 0, hits = 0;
+  [[m.kicks, m.kstr], [m.snares, m.sstr], [m.hats, m.hstr]].forEach(([T, S], k) => { let j = 0; for (let i = 0; i < T.length; i++) { while (j + 1 < B.length && B[j + 1] <= T[i]) j++; if (j + 1 >= B.length || T[i] < B[j]) continue; const p = (T[i] - B[j]) / (B[j + 1] - B[j]), q = Math.round(p * 4) % 4, jj = (j + (Math.round(p * 4) > 3 ? 1 : 0)) & 1; ph[k < 2 ? k * 16 + jj * 4 + q : 32 + q] += S[i]; if (k < 2) { ph[k * 16 + 8 + jj * 4 + q] += S[i]; hits += S[i]; if (Math.abs(p * 4 - Math.round(p * 4)) < .16) grid += S[i]; } } });
+  const odd = ph[4] - ph[20] > ph[0] - ph[16] ? 4 : 0, nb2 = nb / 2;
+  put(5, (m.kicks.length + m.snares.length + m.hats.length) / secs, 0, 20); put(14, hits ? grid / hits : 0, .3, 1);
+  for (let k = 0; k < 3; k++) { const a = k < 2 ? k * 16 : 32; let s = 0; for (let q = 0; q < (k < 2 ? 8 : 4); q++) s += ph[a + q]; put(15 + k, s / nb, 0, k === 2 ? 4 : 2.5); if (k < 2) for (let q = 0; q < 8; q++) put(18 + k * 8 + q, ph[a + odd + q] / nb2, 0, 1.5); else for (let q = 0; q < 4; q++) put(34 + q, ph[32 + q] / nb, 0, 2); }
+  // the spectrum, 2048 samples at a time
+  const N = 2048, H = 1024, half = N / 2, hz = SR / N, win = new Float32Array(N), re = new Float32Array(N), im = new Float32Array(N), rev = new Uint16Array(N), cs = new Float32Array(half), sn = new Float32Array(half);
+  for (let i = 0; i < N; i++) { win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / N); let r = 0; for (let b = 0; b < 11; b++) r |= ((i >> b) & 1) << (10 - b); rev[i] = r; } for (let i = 0; i < half; i++) { cs[i] = Math.cos(2 * Math.PI * i / N); sn[i] = -Math.sin(2 * Math.PI * i / N); }
+  const MEL = 24, mel = f => 2595 * Math.log10(1 + f / 700), edge = Array.from({ length: MEL + 2 }, (_, i) => 700 * (10 ** ((mel(50) + (mel(10500) - mel(50)) * i / (MEL + 1)) / 2595) - 1) / hz);
+  const pc = new Int8Array(half).fill(-1); for (let k = Math.ceil(190 / hz); k < 2100 / hz; k++) pc[k] = ((Math.round(12 * Math.log2(k * hz / 440)) + 9) % 12 + 12) % 12;
+  const dct = Array.from({ length: 12 }, (_, c) => Float32Array.from({ length: MEL }, (_, b) => Math.cos(Math.PI * (c + 1) * (b + .5) / MEL)));
+  const frames = Math.max(1, Math.floor((n - N) / H)), mf = new Float64Array(12), mf2 = new Float64Array(12), chroma = new Float64Array(12), pw = new Float32Array(half), prev = new Float32Array(MEL), lm = new Float32Array(MEL);
+  let cen = 0, cen2 = 0, roll = 0, flat = 0, flux = 0, low = 0, high = 0, tot = 0, used = 0, db = 0, db2 = 0;
+  for (let f = 0; f < frames; f++) {
+    const o = f * H; for (let i = 0; i < N; i++) { re[rev[i]] = x[o + i] * win[i]; im[i] = 0; }
+    for (let size = 2; size <= N; size <<= 1) { const h = size >> 1, st = N / size; for (let i = 0; i < N; i += size) for (let j = 0, k = 0; j < h; j++, k += st) { const a = i + j, b = a + h, tr = re[b] * cs[k] - im[b] * sn[k], ti = re[b] * sn[k] + im[b] * cs[k]; re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti; } }
+    let e = 0, ce = 0; for (let k = 1; k < half; k++) { const p = re[k] * re[k] + im[k] * im[k]; pw[k] = p; e += p; ce += p * k; }
+    const d = 10 * Math.log10(e / N / N * 8 + 1e-10); if (d < -62) continue;   // silence says nothing
+    used++; db += d; db2 += d * d; tot += e; const c = Math.log2(ce / e * hz); cen += c; cen2 += c * c;
+    let acc = 0, r = 1, lg = 0, lo = 0, hi = 0; for (let k = 1; k < half; k++) { acc += pw[k]; if (acc < .85 * e) r = k; if (k * hz < 150) lo += pw[k]; else if (k * hz > 5000) hi += pw[k]; if (pc[k] >= 0) chroma[pc[k]] += Math.sqrt(pw[k]); }
+    roll += Math.log2(r * hz); low += lo / e; high += hi / e;
+    let fl = 0, gm = 0; for (let b = 0; b < MEL; b++) { let s = 0; const a = edge[b], mid = edge[b + 1], z = edge[b + 2]; for (let k = Math.max(1, Math.ceil(a)); k < z && k < half; k++) s += pw[k] * (k < mid ? (k - a) / (mid - a) : (z - k) / (z - mid)); const L = Math.log(s / e + 1e-9); lm[b] = L; gm += L; lg += s / e; if (used > 1) fl += Math.max(0, L - prev[b]); prev[b] = L; }
+    flat += Math.exp(gm / MEL) / (lg / MEL + 1e-12); flux += fl / MEL;
+    for (let q = 0; q < 12; q++) { let s = 0; const D = dct[q]; for (let b = 0; b < MEL; b++) s += lm[b] * D[b]; mf[q] += s; mf2[q] += s * s; }
+  }
+  const u = Math.max(1, used), sd = (a, b) => Math.sqrt(Math.max(0, b / u - (a / u) ** 2));
+  put(4, cen / u, 6.5, 12); put(12, sd(cen, cen2), 0, 1.6); put(13, roll / u, 6.5, 13.2); put(6, db / u, -45, -5); put(7, sd(db, db2), 0, 12); put(8, low / u, 0, .8); put(9, high / u, 0, .25); put(10, Math.log10(flat / u + 1e-6), -3, 0); put(11, flux / u, 0, 1.2);
+  for (let q = 0; q < 12; q++) { const w = q === 0 ? 60 : q === 1 ? 32 : 20; put(38 + q, mf[q] / u, -w, w); put(50 + q, sd(mf[q], mf2[q]), 0, w * .45); }
+  // the key: which of the 24 fits the notes best
+  const MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], MIN = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17], cm = Math.max(1e-9, ...chroma);
+  const fit = (P, k) => { let a = 0, b = 0, ab = 0, aa = 0, bb = 0; for (let i = 0; i < 12; i++) { a += chroma[(i + k) % 12]; b += P[i]; } a /= 12; b /= 12; for (let i = 0; i < 12; i++) { const p = chroma[(i + k) % 12] - a, q = P[i] - b; ab += p * q; aa += p * p; bb += q * q; } return ab / Math.sqrt(aa * bb + 1e-12); };
+  let best = -2, second = -2, key = 0; for (let k = 0; k < 24; k++) { const v = fit(k < 12 ? MAJ : MIN, k % 12); if (v > best) { second = best; best = v; key = k; } else if (v > second) second = v; }
+  out[1] = key; put(2, best - second, 0, .35); for (let i = 0; i < 12; i++) put(62 + i, chroma[i] / cm, 0, 1);
+  return out;
+}
+// Every heard song as a point in one room: the color of the sound counts most, then rhythm and pace, then energy; each number is
+// measured against the library's own spread, so a library of one kind of music still has near and far.
+const SOUND_W = [['color', 1, 38, 12], ['move', .5, 50, 12], ['tone', .8, [4, 8, 9, 10, 12, 13]], ['rhythm', 1, [5, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37]], ['energy', .7, [6, 7, 11]], ['notes', .25, 62, 12]];
+function soundSpace(P) {
+  const n = P.length, cols = SOUND_W.flatMap(([, w, a, c]) => { const ix = Array.isArray(a) ? a : Array.from({ length: c }, (_, i) => a + i); return ix.map(i => [i, w / Math.sqrt(ix.length)]); }), D = cols.length + 4, X = new Float32Array(n * D);
+  cols.forEach(([c, w], d) => { let m = 0, s = 0; for (const v of P) m += v[c]; m /= n || 1; for (const v of P) s += (v[c] - m) ** 2; s = w / Math.max(7, Math.sqrt(s / (n || 1))); for (let i = 0; i < n; i++) X[i * D + d] = (P[i][c] - m) * s; });
+  // pace: twice or half as fast feels close (a circle), but not the same (a slope); major or minor, as far as the song is sure of it
+  for (let i = 0, d = cols.length; i < n; i++) { const v = P[i], lt = Math.log2(v[0] + 40), o = i * D + d; X[o] = .55 * Math.cos(2 * Math.PI * lt); X[o + 1] = .55 * Math.sin(2 * Math.PI * lt); X[o + 2] = (lt - 6.9) * .9; X[o + 3] = (v[1] > 11 ? -.2 : .2) * Math.min(1, v[2] / 60); }
+  return { n, D, X };
+}
+// the songs nearest to one, nearest first: [index, distance]
+function soundNear(S, i, k, skip) { const { n, D, X } = S, o = i * D, out = []; for (let j = 0; j < n; j++) { if (j === i || (skip && skip(j))) continue; let d = 0; for (let q = 0, p = j * D; q < D; q++) { const e = X[o + q] - X[p + q]; d += e * e; } out.push([j, d]); } out.sort((a, b) => a[1] - b[1]); return k ? out.slice(0, k) : out; }
+const snd = { P: new Map(), w: null, url: '', done: null, chain: Promise.resolve(), timer: 0, add: {}, addN: 0, bad: new Map(), S: null, loaded: false, ms: 0, net: 0 };
+const sky = { on: false, inst: null, busy: false, back: null };
+async function sndLoad() {
+  try { const r = await api('soundmap'); for (const f in r.songs || {}) { const v = Uint8Array.from(atob(r.songs[f]), c => c.charCodeAt(0)); if (v.length === 74 && v[3] === 1) snd.P.set(f, v); } } catch (e) { /* the helper is away: everything is heard again, later */ }
+  snd.loaded = true; snd.S = null; snd.timer = setTimeout(sndStep, 5000);
+}
+const sndWants = t => !!t && !t.guest && !snd.P.has(t.src) && !(Date.now() - snd.bad.get(t.src) < 900000);   // one that couldn't be read is tried again a quarter of an hour later
+const sndBusy = () => helperUp === false || gx.on || pool.play || (vOpen() && !vid.paused) || !$('jobBar').hidden || !!spl.job || !!xf || !!mapping || scanTimer === -1;
+// one song through the worker; true when it has been heard
+function sndHear(t) {
+  return snd.chain = snd.chain.then(() => new Promise(done => {
+    if (!sndWants(t)) return done(snd.P.has(t.src));
+    if (!snd.w) {
+      snd.url = URL.createObjectURL(new Blob([`${buildBeatMap}\n${soundPrint}\nonmessage = async e => { const { src, url } = e.data, t0 = performance.now(); try { const r = await fetch(url, { headers: { 'x-music-player': '1' } }); if (!r.ok) throw 0; const b = await r.arrayBuffer(), x = new Float32Array(b, 0, b.byteLength >> 2); if (x.length < 22050 * 5) throw 0; const t1 = performance.now(), v = soundPrint(x, 22050, buildBeatMap); postMessage({ src, v, ms: performance.now() - t1, net: t1 - t0 }); } catch (err) { postMessage({ src }); } };`], { type: 'text/javascript' }));
+      snd.w = new Worker(snd.url);
+      snd.w.onmessage = e => { const { src, v, ms, net } = e.data, f = snd.done; snd.done = null; clearTimeout(snd.late); if (v) { snd.P.set(src, v); snd.add[src] = btoa(String.fromCharCode(...v)); snd.addN++; snd.ms = ms; snd.net = net; snd.S = null; skyHeard(); } else snd.bad.set(src, Date.now()); if (f) f(!!v); };
+      snd.w.onerror = () => { const f = snd.done; snd.done = null; sndRest(); if (f) f(false); };
+    }
+    snd.done = done; snd.late = setTimeout(() => { snd.bad.set(t.src, Date.now()); snd.done = null; sndRest(); done(false); }, 20000);
+    snd.w.postMessage({ src: t.src, url: `${location.origin}/api/pcm?lite=1&secs=${Math.round(t.dur || 0)}&f=${encodeURIComponent(t.src)}` });
+  }));
+}
+function sndRest() { if (snd.w) { snd.w.terminate(); snd.w = null; URL.revokeObjectURL(snd.url); } }
+function sndKeep() { if (!snd.addN) return; const add = snd.add; snd.add = {}; snd.addN = 0; fetch('/api/soundmap', { method: 'POST', keepalive: true, headers: { 'x-music-player': '1', 'content-type': 'application/json' }, body: JSON.stringify({ add }) }).catch(() => { for (const k in add) if (!snd.add[k]) { snd.add[k] = add[k]; snd.addN++; } }); }
+function sndStep() {
+  clearTimeout(snd.timer); if (!snd.loaded) return;
+  if (sndBusy()) { snd.timer = setTimeout(sndStep, mapping || scanTimer === -1 ? 1200 : 4000); return; }
+  const t = sndWants(current) ? current : tracks.find(sndWants);
+  if (!t) { sndKeep(); if (!snd.done) sndRest(); snd.timer = setTimeout(sndStep, 60000); return; }   // all heard: the worker goes, and new songs are noticed within a minute
+  sndHear(t).then(() => { if (snd.addN >= 8) sndKeep(); snd.timer = setTimeout(sndStep, act().paused ? 600 : 1400); });
+}
+addEventListener('pagehide', sndKeep);
+// the heard songs of the library as points, made again when a song was heard or the library changed
+function sndSpace() {
+  if (snd.S && snd.S.of === tracks) return snd.S;
+  const T = tracks.filter(t => !t.guest && snd.P.has(t.src)), S = soundSpace(T.map(t => snd.P.get(t.src)));
+  S.T = T; S.at = new Map(T.map((t, k) => [t.i, k])); S.of = tracks; S.all = libTracks().length; return snd.S = S;
+}
+const sndNote = S => S.n < S.all ? ` Still listening: ${S.n} of ${S.all} songs heard.` : '';
+/* Songs like this: the nearest songs, lined up so they flow. Each next one is close to the one before and to the song it began with,
+   pace and key move in small steps, an artist doesn't come twice in a row unless nobody else is left, and what played in the last hour stays out. */
+async function soundsLike(t, quiet) {
+  if (!t || t.guest) { toast('That works for the songs in your library.'); return null; }
+  if (sndWants(t)) await Promise.race([sndHear(t), new Promise(r => setTimeout(r, 2500))]);
+  const S = sndSpace(), me = S.at.get(t.i), same = (a, b) => a.title.toLowerCase() === b.title.toLowerCase() && a.akeys[0] === b.akeys[0];
+  const hour = Date.now() / 1000 - 3600, late = new Set(); for (let k = store.hist.length - 1; k >= 0 && store.hist[k][1] > hour; k--) late.add(store.hist[k][0]);
+  let list;
+  if (me == null || S.n < 6) {   // nothing heard yet: the same artist, then the same album and folder
+    list = libTracks().filter(x => x !== t && !same(x, t) && (x.akeys.some(k => t.akeys.includes(k)) || (x.album && x.album === t.album) || x.pl === t.pl)).sort((a, b) => (b.akeys[0] === t.akeys[0]) - (a.akeys[0] === t.akeys[0]) || byOrder(a, b)).slice(0, 30);
+  } else {
+    const want = Math.min(30, Math.max(8, Math.ceil(S.n * .3))), near = [];
+    for (const [j, d] of soundNear(S, me, 0, j => late.has(S.T[j].key))) { const x = S.T[j]; if (same(x, t) || near.some(q => same(S.T[q[0]], x))) continue; near.push([j, Math.sqrt(d)]); if (near.length >= want) break; }
+    const { D, X } = S, P = j => snd.P.get(S.T[j].src), dist = (a, b) => { let s = 0; for (let q = 0, p = a * D, o = b * D; q < D; q++) { const e = X[p + q] - X[o + q]; s += e * e; } return Math.sqrt(s); };
+    const pace = (a, b) => { const x = Math.abs(Math.log2((P(a)[0] + 40) / (P(b)[0] + 40))); return Math.min(x, Math.abs(x - 1) + .12); }, fifths = v => ((v[1] % 12 + (v[1] > 11 ? 3 : 0)) * 7) % 12;
+    const key = (a, b) => { const x = Math.abs(fifths(P(a)) - fifths(P(b))); return Math.min(x, 12 - x) * Math.min(P(a)[2], P(b)[2], 80) / 80; };
+    list = []; let at = me, before = -1; const left = near.slice();
+    while (left.length) {
+      let best = 0, bc = Infinity;
+      left.forEach(([j, d0], k) => { const c = dist(at, j) + .5 * d0 + 2.2 * pace(at, j) + .1 * key(at, j) + (S.T[j].akeys[0] === S.T[at].akeys[0] ? 4 : 0) + (before >= 0 && S.T[j].akeys[0] === S.T[before].akeys[0] ? .35 : 0); if (c < bc) { bc = c; best = k; } });
+      before = at; at = left.splice(best, 1)[0][0]; list.push(S.T[at]);
+    }
+  }
+  if (!list.length) { if (!quiet) toast(`Nothing like “${t.title}” yet.${sndNote(S)}`); return []; }
+  base = [t.i, ...list.map(x => x.i)]; order = base.slice(); pos = 0;
+  if (current !== t) load(t, true); else renderUpNext();
+  if (!quiet) toast(`${plural(list.length, 'song', 'songs')} like “${t.title}” lined up.${sndNote(S)}`);
+  return list;
+}
+/* The sky. The heard songs stand where they sound; a song not heard yet waits near its artist, its album or its playlist, dimmer.
+   A star's color comes from how bright the song sounds (and a little from its cover), its size from how much you play it. */
+function skyData() {
+  const T = libTracks(), n = T.length, S0 = sndSpace(), S = S0.n < 6 ? { n: 0, at: new Map() } : S0, D = S.n ? S.D : 6,   // a handful heard says nothing about where the rest belongs
+    X = new Float32Array(n * D), heard = new Uint8Array(n), heat = new Float32Array(n).fill(.5), lum = new Float32Array(n), tint = new Float32Array(n * 3).fill(-1), group = new Int32Array(n), folder = new Int32Array(n), gN = [], fN = [], gi = new Map(), fi = new Map(), sums = new Map();
+  const num = (m, list, k, name) => { let v = m.get(k); if (v == null) { m.set(k, v = list.length); list.push(name); } return v; }, rnd = seededRandom('sky'), keys = t => ['a:' + t.akeys[0], 'l:' + albumKeyOf(t), 'p:' + t.pl, '*'];
+  const bright = []; T.forEach((t, i) => { const r = S.at.get(t.i); if (r != null) { heard[i] = 1; const o = r * S.D; for (let d = 0; d < D; d++) X[i * D + d] = S.X[o + d]; for (const k of keys(t)) { let s = sums.get(k); if (!s) sums.set(k, s = new Float64Array(D + 1)); for (let d = 0; d < D; d++) s[d] += X[i * D + d]; s[D]++; } const v = snd.P.get(t.src); bright.push([v[4] + .6 * v[13] + .5 * v[9], i]); } });
+  bright.sort((a, b) => a[0] - b[0]).forEach(([, i], k) => { heat[i] = bright.length > 1 ? .06 + .88 * k / (bright.length - 1) : .5; });
+  T.forEach((t, i) => {
+    group[i] = num(gi, gN, t.akeys[0], t.artists[0]); folder[i] = num(fi, fN, t.pl, t.pl);
+    lum[i] = Math.min(1, Math.log1p(playsOf(t)) / 3.4) * .7 + (store.likes[t.key] ? .3 : 0);
+    const c = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(t.col || ''); if (c) for (let q = 0; q < 3; q++) tint[i * 3 + q] = parseInt(c[q + 1], 16) / 255;
+    if (heard[i]) return;
+    const r = seededRandom(t.key), g = () => Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(6.2832 * r());
+    if (!S.n) { const a = seededRandom('p:' + t.pl), b = seededRandom('a:' + t.akeys[0]); for (let d = 0; d < D; d++) X[i * D + d] = (a() - .5) * 2.4 + (b() - .5) * 1.1 + g() * .16; return; }
+    const s = keys(t).map(k => sums.get(k)).find(Boolean), near = s !== sums.get('*'); for (let d = 0; d < D; d++) X[i * D + d] = s[d] / s[D] + g() * (near ? .07 : .2);
+  });
+  rnd();
+  return { n, D, X, heard, heat, lum, tint, group, groupName: gN, folder, folderName: fN, id: T.map(t => t.key), T, left: n - S.n };
+}
+const skyScript = () => sky.loaded ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'sky.js'; s.onload = () => { sky.loaded = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
+const skySay = (text, keep) => { $('skyNote').textContent = text; clearTimeout(sky.sayT); if (!keep) sky.sayT = setTimeout(skyHint, 6000); };
+const skyHint = () => { const d = sky.data; if (!d) return; skySay(d.left ? (d.left === d.n ? 'Loudbox hasn’t listened yet: the stars stand by artist for now.' : `Still listening: ${d.n - d.left} of ${d.n} songs stand where they sound.`) : sky.tips ? '' : 'Drag to turn, roll the wheel to fly, click a star to play it.', true); sky.tips = true; };
+async function skyOpen(t, from) {
+  if (sky.on || sky.busy) return; const was = from || document.activeElement; if (!libTracks().length) { toast('The sky needs songs. Add some music first.'); return; }
+  sky.busy = true; try { await skyScript(); } catch (e) { sky.busy = false; toast('The sky couldn’t be loaded. Run the Loudbox installer again.'); return; } sky.busy = false;
+  closeCtx(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
+  const dlg = $('skyDlg'), probe = document.createElement('i'); sky.back = was && was.isConnected && was !== document.body ? was : document.activeElement; dlg.showModal();
+  probe.style.color = 'var(--accent)'; dlg.append(probe); const acc = (getComputedStyle(probe).color.match(/[\d.]+/g) || [128, 230, 216]).slice(0, 3).map(v => v / 255); probe.remove();
+  sky.inst = Sky.create({ box: dlg, reduced: calmMQ.matches || look.motion === 'off', accent: acc, play: skyPlay, say: text => { $('skySay').textContent = text; },
+    name: i => { const x = sky.data.T[i]; return `${x.title}, ${x.artist}`; }, card: i => { const x = sky.data.T[i]; return `${artHTML(x)}<span><b>${esc(x.title)}</b><small>${esc(x.artist)}</small></span>`; },
+    beat: (now, dt) => { const on = fxPlaying(), a = beatState(now, dt, on); a.playing = on; return a; }, drifting: v => $('skyDrift').setAttribute('aria-pressed', v) });
+  if (!sky.inst) { dlg.close(); toast('This computer’s graphics can’t draw the sky.'); return; }
+  sky.on = true; sky.sig = ''; sky.tips = false; $('skyQ').value = ''; $('skyHits').textContent = ''; $('skyDrift').setAttribute('aria-pressed', 'false');
+  sky.inst.set(sky.data = skyData()); skySync(); skyHint(); sky.poll = setInterval(skySync, 300);
+  if (t && !t.guest) { const i = sky.data.T.indexOf(t); if (i >= 0) sky.inst.go(i); }
+  dlg.querySelector('.skyview').focus();
+}
+// the playing song, the way it came tonight and the way the queue goes: looked at three times a second, drawn when something changed
+function skySync() {
+  if (!sky.on) return; const d = sky.data, at = new Map(d.T.map((t, i) => [t.key, i])), me = current ? at.get(current.key) : null, since = Date.now() / 1000 - 8 * 3600;
+  const past = []; for (const [k, ts] of store.hist) { if (ts < since) continue; const i = at.get(k); if (i != null && past[past.length - 1] !== i) past.push(i); } if (me != null && past[past.length - 1] !== me) past.push(me);
+  const ahead = me == null ? [] : [me, ...upcoming(12).map(u => at.get(tracks[u.i].key)).filter(i => i != null)], sig = [me, past.length, ahead.join(), d.n].join('|'), on = !!current && !act().paused;
+  if (sig !== sky.sig) { sky.sig = sig; sky.inst.thread(past.slice(-12), ahead); sky.inst.now(me == null ? -1 : me);
+    $('skyNow').hidden = !current; if (current) { $('skyArt').innerHTML = artHTML(current); $('skyT').textContent = current.title; $('skyA').textContent = current.artist; } }
+  if (sky.playing !== on) { sky.playing = on; $('skyPlay').firstElementChild.firstElementChild.setAttribute('href', on ? '#i-pause' : '#i-play'); $('skyPlay').setAttribute('aria-label', on ? 'Pause' : 'Play'); }
+}
+// a click on a star: it plays. If it is on the way already, the way stays; otherwise songs like it follow
+async function skyPlay(i) {
+  const t = sky.data.T[i]; if (!t) return; if (t === current) { if (act().paused) playActive(); return; }
+  const k = order.indexOf(t.i, pos + 1); if (k > 0 && k - pos <= 12 && !queue.length) { pos = k; load(t, true); skySay(`“${t.title}”`); return; }
+  const list = await soundsLike(t, true); if (list) skySay(list.length ? `“${t.title}”, then ${plural(list.length, 'song', 'songs')} like it.` : `“${t.title}”`);
+}
+function skyHeard() { if (!sky.on || sky.re) return; sky.re = setTimeout(() => { sky.re = 0; if (!sky.on) return; sky.inst.set(sky.data = skyData(), true); sky.sig = ''; skySync(); skyFind(); if ($('skyNote').textContent.startsWith('Still') || $('skyNote').textContent.startsWith('Loudbox')) { sky.tips = true; skyHint(); } }, Math.max(4000, Math.min(30000, libTracks().length * 10))); }
+function skyFind() { const q = $('skyQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean), d = sky.data; if (!q.length) { sky.hits = null; sky.inst.find(null); $('skyHits').textContent = ''; return; } sky.hits = []; d.T.forEach((t, i) => { if (q.every(w => t.hay.includes(w))) sky.hits.push(i); }); sky.hitAt = -1; sky.inst.find(sky.hits); $('skyHits').textContent = sky.hits.length ? plural(sky.hits.length, 'star', 'stars') : 'Nothing'; }
+function skyClose() {
+  if (!sky.on) return; sky.on = false; clearInterval(sky.poll); clearTimeout(sky.re); sky.re = 0; clearTimeout(sky.sayT); sky.inst.destroy(); sky.inst = null; sky.data = null; sky.hits = null; $('skyArt').innerHTML = '';
+  aliveIdle = performance.now(); kickAlive(); const b = sky.back; sky.back = null; if (b && b.isConnected) { b.focus(); if (document.activeElement !== b) setTimeout(() => { if (!document.querySelector('dialog[open]') && b.isConnected) b.focus(); }, 0); }
+}
+$('skyDlg').addEventListener('close', skyClose);
+$('skyDlg').addEventListener('cancel', e => { if ($('skyQ').value) { e.preventDefault(); $('skyQ').value = ''; skyFind(); $('skyDlg').querySelector('.skyview').focus(); } });
+$('skyQ').addEventListener('input', skyFind);
+$('skyDlg').addEventListener('keydown', e => {
+  if (!sky.on) return; const tag = e.target.tagName;
+  if (e.key === 'Tab') { const all = [...$('skyDlg').querySelectorAll('.skyview, input, button')].filter(x => !x.disabled && x.getClientRects().length), k = all.indexOf(document.activeElement); e.preventDefault(); all[(k + (e.shiftKey ? all.length - 1 : 1)) % all.length].focus(); return; }   // Tab stays in the sky: after the last button comes the first again
+  if (tag === 'INPUT') { if (e.key === 'Enter' && sky.hits && sky.hits.length) { e.preventDefault(); sky.hitAt = (sky.hitAt + (e.shiftKey ? sky.hits.length - 1 : 1)) % sky.hits.length; const i = sky.hits[Math.max(0, sky.hitAt)]; sky.inst.go(i); $('skySay').textContent = `${sky.data.T[i].title}, ${sky.data.T[i].artist}`; } return; }
+  if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+  if (sky.inst.key(e)) { e.preventDefault(); return; }
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  switch (e.key) {
+    case ' ': case 'k': case 'K': e.preventDefault(); toggle(); break;
+    case 'n': case 'N': next(false); break;
+    case 'p': case 'P': prev(); break;
+    case 'l': case 'L': if (current) { toggleLike(current); skySay(store.likes[current.key] ? `Liked “${current.title}”` : `Removed “${current.title}” from liked songs`); } break;
+    case 'a': case 'A': if (current) $('skyAlike').click(); break;
+    case '/': e.preventDefault(); $('skyQ').focus(); break;
+  }
+});
+$('skyClose').addEventListener('click', () => $('skyDlg').close());
+$('skyHome').addEventListener('click', () => { if (sky.inst) sky.inst.home(); });
+$('skyDrift').addEventListener('click', () => { if (sky.inst) sky.inst.drift($('skyDrift').getAttribute('aria-pressed') !== 'true'); });
+$('skyPlay').addEventListener('click', toggle); $('skyNext').addEventListener('click', () => next(false));
+$('skyAlike').addEventListener('click', async () => { if (!current) return; const t = current, list = await soundsLike(t, true); if (list) skySay(list.length ? `${plural(list.length, 'song', 'songs')} like “${t.title}” lined up.` : `Nothing like “${t.title}” yet.`); });
+$('skyNow').addEventListener('click', e => { if (!e.target.closest('button') && sky.inst && current) { const i = sky.data.T.indexOf(current); if (i >= 0) sky.inst.go(i); } });
+$('skyBtn').addEventListener('click', () => skyOpen(current));
+for (const id of ['alikeBtn', 'alikeBtn2']) { $(id).addEventListener('click', () => { if (current) soundsLike(current); else toast('Play a song first.'); }); $(id).hidden = !HELPER; }
+$('skyBtn').hidden = !HELPER;
+if (HELPER) sndLoad();
 
 /* ================= Radio Loudwater: the night program =================
    Switch it on and a machine called Vesper talks between your songs, from a small studio high above the town of Loudwater: over the
@@ -20801,7 +21554,7 @@ if (store.last) {
     arrange(t.i); load(t, false);
     const el = act(), src = el.src;
     el.addEventListener('loadedmetadata', () => { if (el.src === src && at > 1 && at < el.duration - 1) el.currentTime = at; }, { once: true });
-    const row = rowFor(t); if (row) row.scrollIntoView({ block: 'center' });
+    rowShow(t);
   }
 } else showNow();
 if (HELPER) {
