@@ -18211,7 +18211,7 @@ function renderLook(keepScroll) {
   document.querySelectorAll('.lk-tabs [data-tab]').forEach(b => { const on = b.dataset.tab === lookTab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
   body.innerHTML = lookTabHTML();
   body.querySelectorAll('input[type=range]').forEach(el => setRange(el, +el.value));
-  syncLookIfs(); if (lookTab === 'saved' && HELPER) { if (ver.info) verShow(); else verLook(''); }
+  syncLookIfs(); if (lookTab === 'saved' && HELPER) { if (ver.info) verShow(); if (!ver.info || !ver.info.looked) verLook(store.updLook !== false ? 'day' : ''); }
   body.scrollTop = keepScroll ? top : 0;
 }
 function openLook() {
@@ -20210,13 +20210,14 @@ const ver = { info: null, timer: 0 };
 const verName = v => String(v).replace('-beta.', ' beta '), verTests = () => store.updTests == null ? !!ver.info && / beta /.test(verName(ver.info.version)) : store.updTests;
 const verNotes = s => esc(s || '').split(/\n{2,}/).map(p => { const l = p.split('\n').filter(x => x.trim()), li = l.filter(x => /^\s*[-*] /.test(x)), f = x => x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/^#+\s*/, ''); return li.length && li.length === l.length ? `<ul>${li.map(x => `<li>${f(x.replace(/^\s*[-*] /, ''))}</li>`).join('')}</ul>` : l.length ? `<p>${l.map(f).join('<br>')}</p>` : ''; }).join('');
 async function verLook(how) {
-  try { ver.info = await api('version' + (how ? `?look=${how}&tests=${verTests() ? 1 : 0}` : '')); } catch (e) { return null; } const v = ver.info, l = v && v.latest;
+  const n = ver.n = (ver.n || 0) + 1; let got; try { got = await api('version' + (how ? `?look=${how}&tests=${verTests() ? 1 : 0}` : '')); } catch (e) { return null; } if (n !== ver.n) return ver.info;   // an older answer that came late
+  ver.info = got; const v = ver.info, l = v && v.latest;
   if (!v || !v.version) { ver.info = null; toast('Loudbox was updated, but its old helper is still running. Close Loudbox, wait two minutes, and open it again.'); return null; }
   if (store.seenVer !== v.version) { if (store.seenVer) toast(`Loudbox is now ${verName(v.version)}. What’s new is in Customize › More.`); store.seenVer = v.version; save(); }
   $('newVer').hidden = !v.newer; if (v.newer) $('newVer').textContent = `Loudbox ${verName(l.version)} is out`; verShow(); return v;
 }
 function verShow() {
-  const v = ver.info, l = v && v.latest, line = $('verLine'); if (line && v) line.textContent = `Loudbox ${verName(v.version)}. ` + (v.newer ? `${verName(l.version)} is out.` : v.error ? v.error : l ? 'That’s the newest version.' : '');
+  const v = ver.info, l = v && v.latest, line = $('verLine'); if (line && v) line.textContent = [`Loudbox ${verName(v.version)}.`, v.newer ? `${verName(l.version)} is out.` : !v.error && l ? 'That’s the newest version.' : '', v.error].filter(Boolean).join(' ');
   if (!$('updDlg').open || !v || !l) return; $('updTitle').textContent = v.newer ? `Loudbox ${verName(l.version)}` : `What’s new in ${verName(l.version)}`; $('updGo').hidden = !v.newer || !!v.cant || v.getting || ver.busy; if (!ver.closing) $('updWhy').textContent = v.newer ? v.cant || v.message : ''; $('updPage').href = l.page;
   $('updBar').hidden = !v.getting; if (v.getting) { $('updBar').querySelector('output').textContent = v.have >= l.size ? 'Checking it…' : `${mb(v.have)} of ${mb(l.size)}`; $('updBar').querySelector('i').style.width = `${l.size ? v.have / l.size * 100 : 0}%`; } $('updGo').textContent = `Update now (${mb(l.size)})`;
 }

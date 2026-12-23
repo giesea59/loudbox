@@ -1424,7 +1424,8 @@ const verParts = (v) => { const [n, b] = String(v).split("-beta."), p = n.split(
 const newer = (a, b) => { const x = verParts(a), y = verParts(b); for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
 async function curlOut(args) { const r = await new Deno.Command(WIN ? "curl.exe" : "curl", { args: ["-fsSL", "--connect-timeout", "15", ...args], stdin: "null", stdout: "piped", stderr: "null" }).output().catch(() => null); return r && r.success ? r.stdout : null; }
 async function versionLook(tests) {   // tests: every release counts, not only the one GitHub calls the latest
-  upd.at = Date.now(); upd.tests = tests; const raw = await curlOut(["--max-time", "30", "-H", "Accept: application/vnd.github+json", "-A", "Loudbox", tests ? RELEASES.replace(/\/latest$/, "?per_page=15") : RELEASES]); if (!raw) { upd.error = "Couldn't reach GitHub. Check your internet connection."; return; }
+  // switched off: a test version found earlier is no longer offered, whether GitHub answers or not
+  upd.at = Date.now(); upd.tests = tests; if (!tests && !upd.on && upd.latest && upd.latest.version.includes("beta")) { upd.latest = null; upd.ready = ""; } const n = upd.n = (upd.n || 0) + 1, raw = await curlOut(["--max-time", "30", "-H", "Accept: application/vnd.github+json", "-A", "Loudbox", tests ? RELEASES.replace(/\/latest$/, "?per_page=15") : RELEASES]); if (n !== upd.n) return; if (!raw) { upd.error = "Couldn't reach GitHub. Check your internet connection."; return; }
   try {
     const got = JSON.parse(decode(raw)), tag = (r) => /^v(\d+\.\d+(?:\.\d+)?(?:-beta\.\d+)?)$/.exec(r.tag_name || ""), zip = (r) => (r.assets || []).find((x) => x.name === "Loudbox.zip");
     const r = Array.isArray(got) ? got.filter((x) => !x.draft && tag(x) && zip(x)).sort((x, y) => newer(tag(x)[1], tag(y)[1]) ? -1 : 1)[0] : got; if (!r || !tag(r) || (!tests && r.tag_name.includes("beta"))) throw new Error("no version"); const v = tag(r), a = zip(r);
