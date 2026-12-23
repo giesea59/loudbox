@@ -8968,8 +8968,9 @@ function flResults(r, t0) {
   fl.items = items; fl.sel = -1; flIn.removeAttribute('aria-activedescendant');
   if (!items.length) {
     const none = fl.st && !fl.st.left && !fl.st.subs && !fl.st.songs;
-    flList.innerHTML = none ? flNoSubs() : '<div class="flnone"><h3>Nobody said that</h3><p>Try fewer words, or just the ones you’re sure of.</p></div>'; flStage.innerHTML = ''; flList.scrollTop = 0; return;
+    flList.innerHTML = none ? flNoSubs() : FL_MISS; flStage.innerHTML = ''; flList.scrollTop = 0; if (!none) flEmpty(true); return;   // the other half isn't left bare: lines that were said, and one to guess
   }
+  fl.miss = false;
   const places = vids + songs, more = r.total > moments;
   flList.innerHTML = `<div class="flh">${more ? `The best ${moments} of ${r.total} moments` : plural(moments, 'moment', 'moments')}${places > 1 ? ` in ${places} ${!songs ? 'videos' : !vids ? 'songs' : 'videos and songs'}` : ''}</div>` + out.join('');
   flList.scrollTop = 0;
@@ -8977,6 +8978,10 @@ function flResults(r, t0) {
   flPick(0);
   requestAnimationFrame(() => requestAnimationFrame(() => { fl.ms = Math.round(performance.now() - t0); }));   // from the key to the list on the screen
 }
+// the helper doesn't answer: say so instead of "nobody said that", and look again every two seconds; when it's back the box is asked again
+function flGone() { if (!flEl.open) return; fl.gone = true; fl.items = []; fl.sel = -1; fl.q = ''; fl.quiz = null; flStill(); flIn.removeAttribute('aria-activedescendant'); flStage.innerHTML = ''; $('flNote').textContent = '';
+  flList.innerHTML = '<div class="flnone"><h3>The helper isn’t responding</h3><p>Close the player and open it again from the Loudbox shortcut.</p></div>'; clearTimeout(fl.poll); fl.poll = setTimeout(flStatus, 2000); }
+const FL_MISS = '<div class="flnone"><h3>Nobody said that</h3><p>Try fewer words, or just the ones you’re sure of.</p></div>';
 const flNoSubs = () => '<div class="flnone"><h3>Nothing to read yet</h3><p>None of your videos has subtitles Loudbox can read.</p><p>Put a subtitle file (.srt) next to a video, with the same name, and every line in it can be found here.</p></div>';
 // what you type is looked up at once; while an answer is on its way, only the newest thing typed waits for its turn
 function flType(again) {
@@ -8991,25 +8996,25 @@ async function flAsk() {
     const q = fl.want, g = ++fl.seq, t0 = fl.typed; fl.want = null; let r = null;
     try { r = await api('findline/search', { q, limit: 30, per: fl.per }); } catch (e) {}
     if (g !== fl.seq || !flEl.open || fl.want != null) continue;
-    fl.q = q; flResults(r, t0);
+    if (!r) { flGone(); continue; } fl.q = q; flResults(r, t0);
   }
   fl.busy = false;
 }
 // The empty box: lines from your own videos, different every time. On the big screen one of them, and the question where it's from.
-async function flEmpty() {
-  const g = ++fl.seq; fl.items = []; fl.sel = -1; fl.q = ''; flStill(); flIn.removeAttribute('aria-activedescendant'); if (fl.io) fl.io.disconnect();
+async function flEmpty(miss) {
+  const g = ++fl.seq; fl.items = []; fl.sel = -1; if (!miss) fl.q = ''; fl.miss = !!miss; flStill(); flIn.removeAttribute('aria-activedescendant'); if (fl.io) fl.io.disconnect();
   let r = null; try { r = await api('findline/pick', { count: 9 }); } catch (e) {}
-  if (g !== fl.seq || !flEl.open) return;
+  if (g !== fl.seq || !flEl.open) return; if (!r) { flGone(); return; }
   const lines = ((r && r.lines) || []).map(l => ({ g: { id: l.id }, h: { t: l.t, e: l.e, track: l.track, text: l.text, marks: [] }, k: fl.vmap.get(l.id) })).filter(x => x.k != null); lines.forEach(x => { x.v = videos[x.k]; });
   if (!lines.length) {
-    const s = fl.st; flStage.innerHTML = '';
+    if (miss) return; const s = fl.st; flStage.innerHTML = '';
     flList.innerHTML = !s || s.left ? '<div class="flnone"><h3>Reading the subtitles…</h3><p>The first time takes a moment. After that, only new videos are read.</p></div>' : s.subs || s.songs ? '<div class="flnone"><h3>Type a line</h3><p>A few words are enough. Typos are fine.</p></div>' : flNoSubs();
     return;
   }
   if (lines.length > 1 && lines[0].h.text === fl.lastQ) lines.push(lines.shift());   // not the same one twice in a row
   const q = lines[0], others = []; fl.lastQ = q.h.text; for (const x of lines.slice(1)) if (x.k !== q.k && !others.includes(x.k) && flName(x.v) !== flName(q.v)) others.push(x.k);
   const opts = [q.k, ...others.slice(0, 2)].sort(() => Math.random() - .5);
-  flList.innerHTML = '<div class="flh">Said in your videos</div>' + lines.slice(1, 8).map(x => `<button type="button" class="fltry" data-fltry="${esc(x.h.text)}">“${esc(x.h.text.replace(/\n/g, ' '))}”</button>`).join('');
+  flList.innerHTML = (miss ? FL_MISS : '') + '<div class="flh">Said in your videos</div>' + lines.slice(1, 8).map(x => `<button type="button" class="fltry" data-fltry="${esc(x.h.text)}">“${esc(x.h.text.replace(/\n/g, ' '))}”</button>`).join('');
   flList.scrollTop = 0;
   fl.quiz = { it: q, done: opts.length < 2 };
   const w = flWhere(q.v);
@@ -9028,8 +9033,8 @@ function flAnswer(k) {
 }
 // how much can be searched, in the corner; while subtitles are still being read it counts along
 async function flStatus() {
-  clearTimeout(fl.poll); let s = null; try { s = await api('findline'); } catch (e) {} if (!flEl.open || !s || !s.ok) return;
-  const was = fl.st; fl.st = s;
+  clearTimeout(fl.poll); const g = fl.gen; let s = null; try { s = await api('findline'); } catch (e) {} if (!flEl.open || g !== fl.gen) return; if (!s) { flGone(); return; } if (!s.ok) return;
+  const was = fl.gone ? null : fl.st; fl.st = s; if (fl.gone) { fl.gone = false; flList.innerHTML = ''; if (!videos || !videos.length) { await loadVideos(true); if (!flEl.open || g !== fl.gen) return; fl.vmap = new Map((videos || []).map((v, k) => [v.id, k])); } }
   $('flNote').textContent = !s.videos ? (s.songs ? `${plural(s.songs, 'song', 'songs')} with lyrics` : 'No videos yet')
     : s.left ? `Reading subtitles: ${s.videos - s.left} of ${s.videos} videos${s.waiting ? ', waiting while a video plays' : ''}…`
     : `${s.subs} of ${plural(s.videos, 'video', 'videos')} ${s.subs === 1 ? 'has' : 'have'} subtitles${s.songs ? ` · ${plural(s.songs, 'song', 'songs')} with lyrics` : ''}`;
@@ -9041,7 +9046,7 @@ function flWarm() { if (HELPER && videos && videos.length && Date.now() - (fl.wa
 async function flOpen(q) {
   if (!HELPER || flEl.open || vOpen() || pool.play) return;
   closeCtx(); if (onStage()) setStage(false);
-  fl.gen++; fl.got.clear(); fl.per = 5; fl.st = null; fl.q = ''; fl.items = []; fl.sel = -1; fl.quiz = null; fl.mx = fl.my = -1;
+  fl.gen++; fl.got.clear(); fl.per = 5; fl.st = null; fl.gone = false; fl.q = ''; fl.items = []; fl.sel = -1; fl.quiz = null; fl.mx = fl.my = -1;
   flIn.value = q || ''; flList.innerHTML = ''; flStage.innerHTML = ''; $('flNote').textContent = '';
   flEl.showModal(); flIn.focus();
   if (!videos) flList.innerHTML = '<div class="flnone"><h3>One moment…</h3><p>Looking through your videos.</p></div>';
@@ -9080,7 +9085,7 @@ flStage.addEventListener('click', e => {
   const c = e.target.closest('[data-flc]'), cur = fl.items[fl.sel];
   if (c && cur && fl.ctx) { const l = fl.ctx[+c.dataset.flc]; flPlay({ ...cur, h: { t: l.t, e: l.e, track: cur.h.track, text: l.text, marks: [] } }); }
   else if (e.target.closest('[data-flplay]')) flPlay(fl.quiz ? fl.quiz.it : fl.items[fl.sel]);
-  else if (e.target.closest('[data-flnext]')) { flEmpty(); flIn.focus(); }
+  else if (e.target.closest('[data-flnext]')) { flEmpty(fl.miss); flIn.focus(); }
   else { const a = e.target.closest('[data-flans]'); if (a) flAnswer(+a.dataset.flans); }
 });
 $('flChip').addEventListener('click', () => flOpen(query));
@@ -19908,7 +19913,7 @@ document.addEventListener('keydown', e => {
       if (onStage()) { if (stageH) setStage(false); }
       else if (!hasScene()) { setStage(true); stageH = true; if (!act().paused) { clearTimeout(idleTimer); cl.add('idle'); } toast('Press H again to come back.'); }   // no scene to show: the song takes the window
       else { setShowcase(true, false, true); toast('Press H again to bring the controls back. Play, skip and volume keys still work.'); } break; }
-    case 'a': case 'A': if (HELPER && current) soundsLike(current); break;
+    case 'a': case 'A': if (HELPER) alikeGo(); break;
     case 'o': case 'O': if (HELPER) skyOpen(current); break;
     case 'y': case 'Y': lyrToggle(); break;
     case 'v': case 'V': if (HELPER) karaoke(); break;
@@ -20622,7 +20627,7 @@ const skySay = (text, keep) => { $('skyNote').textContent = text; clearTimeout(s
 const skyHint = () => { const d = sky.data; if (!d) return; skySay(d.left ? (d.left === d.n ? 'Loudbox hasn’t listened yet: the stars stand by artist for now.' : `Still listening: ${d.n - d.left} of ${d.n} songs stand where they sound.`) : sky.tips ? '' : 'Drag to turn, roll the wheel to fly, click a star to play it.', true); sky.tips = true; };
 async function skyOpen(t, from) {
   if (sky.on || sky.busy) return; const was = from || document.activeElement; if (!libTracks().length) { toast('The sky needs songs. Add some music first.'); return; }
-  sky.busy = true; try { await skyScript(); } catch (e) { sky.busy = false; toast('The sky couldn’t be loaded. Run the Loudbox installer again.'); return; } sky.busy = false;
+  sky.busy = true; try { await skyScript(); } catch (e) { const up = await api('ping').then(() => true, () => false); sky.busy = false; toast(up ? 'The sky couldn’t be loaded. Run the Loudbox installer again.' : 'The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'); return; } sky.busy = false;
   closeCtx(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
   const dlg = $('skyDlg'), probe = document.createElement('i'); sky.back = was && was.isConnected && was !== document.body ? was : document.activeElement; dlg.showModal();
   probe.style.color = 'var(--accent)'; dlg.append(probe); const acc = (getComputedStyle(probe).color.match(/[\d.]+/g) || [128, 230, 216]).slice(0, 3).map(v => v / 255); probe.remove();
@@ -20677,7 +20682,7 @@ $('skyDlg').addEventListener('keydown', e => {
     case 'n': case 'N': next(false); break;
     case 'p': case 'P': prev(); break;
     case 'l': case 'L': if (current) { toggleLike(current); skySay(store.likes[current.key] ? `Liked “${current.title}”` : `Removed “${current.title}” from liked songs`); } break;
-    case 'a': case 'A': if (current) $('skyAlike').click(); break;
+    case 'a': case 'A': if (current) $('skyAlike').click(); else skySay('Play a song first.'); break;
     case '/': e.preventDefault(); $('skyQ').focus(); break;
   }
 });
@@ -20688,7 +20693,8 @@ $('skyPlay').addEventListener('click', toggle); $('skyNext').addEventListener('c
 $('skyAlike').addEventListener('click', async () => { if (!current) return; const t = current, list = await soundsLike(t, true); if (list) skySay(list.length ? `${plural(list.length, 'song', 'songs')} like “${t.title}” lined up.` : `Nothing like “${t.title}” yet.`); });
 $('skyNow').addEventListener('click', e => { if (!e.target.closest('button') && sky.inst && current) { const i = sky.data.T.indexOf(current); if (i >= 0) sky.inst.go(i); } });
 $('skyBtn').addEventListener('click', () => skyOpen(current));
-for (const id of ['alikeBtn', 'alikeBtn2']) { $(id).addEventListener('click', () => { if (current) soundsLike(current); else toast('Play a song first.'); }); $(id).hidden = !HELPER; }
+const alikeGo = () => { if (current) soundsLike(current); else toast(libTracks().length ? 'Play a song first.' : 'Add some music first.'); };
+for (const id of ['alikeBtn', 'alikeBtn2']) { $(id).addEventListener('click', alikeGo); $(id).hidden = !HELPER; }
 $('skyBtn').hidden = !HELPER;
 if (HELPER) sndLoad();
 
