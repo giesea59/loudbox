@@ -42,9 +42,10 @@ const Fanedit = (() => {
     const dropAt = new Set(); for (const d of map.drops || []) { const [i, dd] = near(B, d); if (i > 0 && dd < per * .6) { B[i] = d; dropAt.add(i); } }
     // where the bars begin: on the beats with the strongest kicks, and so that the drops open a bar
     let phase = 0; { const s = [0, 0, 0, 0]; B.forEach((b, i) => { s[i & 3] += kick(b); }); for (const i of dropAt) s[i & 3] += n / 40 + 2; phase = s.indexOf(Math.max(...s)); }
-    // phrases of four bars, each calm, moving or loud: half by how loud it is, half by where it stands among the song's own phrases
+    // phrases of four bars, each calm, moving or loud: by how loud it is and by where it stands among the song's own phrases, so only
+    // the loudest third of a song is cut fast, however loud the whole song is
     const ph = []; for (let a = phase - 16; a < n; a += 16) { const i0 = Math.max(0, a), i1 = Math.min(n, a + 16); if (i1 <= i0) continue; let e = 0; for (let i = i0; i < i1; i++) e += E(B[i]); ph.push({ a: i0, b: i1, e: e / (i1 - i0) }); }
-    const rank = ph.map(p => p.e).sort((x, y) => x - y); ph.forEach(p => { const r = rank.length > 1 ? lastLE(rank, p.e) / (rank.length - 1) : .5, s = p.e * .55 + r * .45; p.s = s; p.tier = p.e < .2 || s < .3 ? CALM : s < .66 ? MOVING : LOUD; });
+    const rank = ph.map(p => p.e).sort((x, y) => x - y); ph.forEach(p => { const r = rank.length > 1 ? lastLE(rank, p.e) / (rank.length - 1) : .5, s = p.e * .4 + r * .6; p.s = s; p.tier = p.e < .2 || s < .3 ? CALM : s < .74 || p.e < .45 ? MOVING : LOUD; });
     ph.forEach((p, k) => { p.bridge = p.tier === CALM && k > 0 && ph.slice(0, k).some(q => q.tier === LOUD); });
     const cut = new Map(), mark = (i, o) => { if (i >= 0 && i < n - .4) cut.set(i, Object.assign(cut.get(i) || {}, o)); };
     for (const p of ph) {
@@ -52,7 +53,7 @@ const Fanedit = (() => {
         const k = (bar - p.a) >> 2, o = { tier: p.tier, e: p.e, bridge: p.bridge };
         if (p.tier === CALM) { if (k % 2 === 0 && (p.e > .12 || k === 0)) mark(bar, o); }
         else if (p.tier === MOVING) { mark(bar, o); if (R() < .22) mark(bar + 2, o); }
-        else { const r = R(), pat = p.s > .86 && r < .2 ? [0, 1, 2, 3] : r < .5 ? [0, 2] : r < .68 ? [0, 2, 3] : r < .84 ? [0, 1, 2] : r < .93 ? [0] : [0, 1, 2, 3]; for (const j of pat) mark(bar + j, o); }
+        else { const r = R(), pat = p.s > .9 && r < .2 ? [0, 1, 2, 3] : r < .5 ? [0, 2] : r < .68 ? [0, 2, 3] : r < .84 ? [0, 1, 2] : r < .93 ? [0] : [0, 1, 2, 3]; for (const j of pat) mark(bar + j, o); }
       }
     }
     // towards a drop: 2, 2, 1, 1, a half, a half, then one beat held; on the drop and after it, every beat
@@ -122,8 +123,8 @@ void main(){
 
     // ---- the videos that take turns ----
     const slots = Array.from({ length: POOL }, (_, k) => { const el = document.createElement('video'); el.muted = true; el.defaultMuted = true; el.volume = 0; el.playsInline = true; el.preload = 'auto'; el.disablePictureInPicture = true; const s = { k, el, src: '', item: null, ready: false, rolling: false, base: 0, want: 0, since: 0, tok: 0, blob: '', busy: false }; el.addEventListener('error', () => { if (s.item && el.getAttribute('src')) failed(s, 'error'); }); return s; });
-    let files = [], pool = [], song = null, items = [], ix = -1, cur = null, old = null, raf = 0, last = 0, tPrev = -1, t0 = 0, seed = (Date.now() ^ Math.random() * 1e9) | 0, R = rng(seed), W = 0, H = 0, band = 1, hasPic = false, picAt = 0, pieceBusy = false, dead = false, hidden = document.hidden, cutN = 0;
-    const used = new Map(), hist = [], st = { cuts: [], missed: 0, frames: 0, late: 0, worst: 0, opened: 0, failed: 0, gaps: [] };
+    let files = [], pool = [], song = null, items = [], ix = -1, cur = null, old = null, raf = 0, last = 0, tPrev = -1, t0 = 0, seed = (Date.now() ^ Math.random() * 1e9) | 0, R = rng(seed), W = 0, H = 0, band = 1, hasPic = false, picAt = 0, pieceBusy = 0, dead = false, hidden = document.hidden, cutN = 0;
+    const used = new Map(), pieces = new Map(), hist = [], st = { cuts: [], due: 0, missed: 0, frames: 0, late: 0, worst: 0, opened: 0, failed: 0, gaps: [] };
 
     function size() {
       const w = box.clientWidth || 1, h = box.clientHeight || 1, k = Math.min(window.devicePixelRatio || 1, 1920 / w, 1.5); W = Math.max(2, Math.round(w * k)); H = Math.max(2, Math.round(h * k));
@@ -188,17 +189,21 @@ void main(){
     function release(s) { s.tok++; s.item = null; s.ready = s.rolling = false; try { s.el.pause(); } catch (e) {} }
     function failed(s, why) {
       const it = s.item; if (!it) return; st.failed++; const f = files[it.shot.f]; it.shot.bad = true; if (f && ++f.strikes >= 3) { f.dead = true; pool = pool.filter(x => files[x.f] !== f); }
-      it.shot = null; it.slot = null; release(s); if (s.blob) { URL.revokeObjectURL(s.blob); s.blob = ''; } s.src = ''; s.el.removeAttribute('src'); try { s.el.load(); } catch (e) {}
+      it.shot = null; it.slot = null; release(s); if (s.blob) { const p = pieces.get(s.blob); if (p) { URL.revokeObjectURL(p.url); pieces.delete(s.blob); } s.blob = ''; } s.src = ''; s.el.removeAttribute('src'); try { s.el.load(); } catch (e) {}
     }
     function prepare(s, it, now) {
       const f = files[it.shot.f], el = s.el, at = Math.max(0, it.in - it.lead * it.rate[0]), tok = ++s.tok; s.item = it; it.slot = s; s.ready = s.rolling = false; s.since = now;
       el.pause();
-      if (f.needs) {   // Edge can't open this one: the helper hands over just these seconds
-        s.base = at; s.want = 0; s.src = ''; pieceBusy = true; s.busy = true;
-        Promise.resolve(o.piece ? o.piece(f.id, at, need(it) + .7) : null).then(url => { pieceBusy = false; s.busy = false; if (dead || s.tok !== tok || !url) { if (url) URL.revokeObjectURL(url); if (s.tok === tok) failed(s, 'piece'); return; } if (s.blob) URL.revokeObjectURL(s.blob); s.blob = url; el.src = url; el.playbackRate = clamp(it.rate[0], .07, 4); s.since = performance.now(); }, () => { pieceBusy = false; s.busy = false; if (s.tok === tok) failed(s, 'piece'); });
+      if (f.needs) {   // Edge can't open this one: the helper hands over the shot (of a long one, just these seconds) as a small video, kept for a while
+        const sh = it.shot, whole = sh.len <= 14, a = whole ? Math.max(0, sh.t - .04) : at, d = whole ? sh.len + .04 : need(it) + .7, key = f.id + '@' + a.toFixed(2), put = p => { s.blob = key; s.src = p.url; s.base = a; s.want = at - a; el.src = p.url; try { el.currentTime = s.want; } catch (e) {} el.playbackRate = clamp(it.rate[0], .07, 4); s.since = performance.now(); };
+        const have = pieces.get(key); if (have) { pieces.delete(key); pieces.set(key, have); put(have); return; }
+        s.base = a; s.want = at - a; s.src = ''; s.blob = ''; pieceBusy++; s.busy = true;
+        Promise.resolve(o.piece ? o.piece(f.id, a, d) : null).then(url => { pieceBusy--; s.busy = false; if (dead) { if (url) URL.revokeObjectURL(url); return; } if (!url) { if (s.tok === tok) failed(s, 'piece'); return; }
+          const p = { url }; pieces.set(key, p); for (const [k, q] of pieces) { if (pieces.size <= 14) break; if (!slots.some(x => x.blob === k)) { URL.revokeObjectURL(q.url); pieces.delete(k); } }
+          if (s.tok === tok) put(p); }, () => { pieceBusy--; s.busy = false; if (s.tok === tok) failed(s, 'piece'); });
         return;
       }
-      if (s.blob) { URL.revokeObjectURL(s.blob); s.blob = ''; }
+      s.blob = '';
       if (s.src !== f.url) { s.src = f.url; el.src = f.url; }
       s.base = 0; s.want = at; try { el.currentTime = at; } catch (e) {} el.playbackRate = clamp(it.rate[0], .07, 4);
     }
@@ -209,7 +214,7 @@ void main(){
       for (let i = ix + 1; i < items.length && want.length < POOL - 2; i++) { const it = items[i]; if (it.t - t > 9 && want.length >= 2) break; if (it.t - t > .05) want.push(it); }
       for (const it of want) {
         if (!it.shot && !choose(it, prev)) break;
-        if (!it.slot) { if (files[it.shot.f].needs && pieceBusy) break; const free = slots.filter(s => !s.item && s !== (cur && cur.slot) && s !== (old && old.slot)); if (!free.length) break; prepare(free.find(s => s.src === files[it.shot.f].url) || free.find(s => !s.src) || free[0], it, now); }
+        if (!it.slot) { if (files[it.shot.f].needs && pieceBusy >= 2 && !pieces.has(files[it.shot.f].id + '@' + Math.max(0, it.shot.t - .04).toFixed(2))) break; const free = slots.filter(s => !s.item && s !== (cur && cur.slot) && s !== (old && old.slot)); if (!free.length) break; prepare(free.find(s => s.src === files[it.shot.f].url) || free.find(s => !s.src) || free[0], it, now); }
         prev = it.shot;
       }
       for (const s of slots) if (s.item && !s.ready && !s.rolling) { if (isReady(s)) s.ready = true; else if (now - s.since > 5000 && !s.busy) failed(s, 'slow'); }
@@ -248,7 +253,7 @@ void main(){
         // the next shot starts to roll a moment before its beat, so it is already moving when it's seen
         if (nx && nx.slot && nx.slot.ready && !nx.slot.rolling && playing && t >= nx.t - nx.lead) { nx.slot.rolling = true; const p = nx.slot.el.play(); if (p && p.catch) p.catch(() => {}); }
         while (nx && t >= nx.t - half) {
-          ix++; if (nx.slot && (nx.slot.ready || nx.slot.rolling) && nx.slot.el.readyState >= 2) show(nx, t, now, t - nx.t < .25 ? 'cut' : 'open'); else { st.missed++; if (nx.slot) { const s = nx.slot; nx.slot = null; nx.shot = null; release(s); } if (cur && !cur.stale) cur.len += nx.len; if (nx.len > 2.6 && !nx.again) { const m = song.map, bi = m && m.beats ? lastLE(m.beats, t + 1.1) + 1 : -1, at = bi > 0 && bi < m.beats.length ? m.beats[bi] : t + 1.2; if (nx.t + nx.len - at > 1.2) { const re = Object.assign({}, nx, { t: at, len: nx.t + nx.len - at, again: true, mix: 0, lead: PRE, drop: false, hold: false, shot: null, slot: null }); if (cur && !cur.stale) cur.len -= re.len; items.splice(ix + 1, 0, re); } } }
+          ix++; st.due++; if (nx.slot && (nx.slot.ready || nx.slot.rolling) && nx.slot.el.readyState >= 2) show(nx, t, now, t - nx.t < .25 ? 'cut' : 'open'); else { st.missed++; if (nx.slot) { const s = nx.slot; nx.slot = null; nx.shot = null; release(s); } if (cur && !cur.stale) cur.len += nx.len; if (nx.len > 2.6 && !nx.again) { const m = song.map, bi = m && m.beats ? lastLE(m.beats, t + 1.1) + 1 : -1, at = bi > 0 && bi < m.beats.length ? m.beats[bi] : t + 1.2; if (nx.t + nx.len - at > 1.2) { const re = Object.assign({}, nx, { t: at, len: nx.t + nx.len - at, again: true, mix: 0, lead: PRE, drop: false, hold: false, shot: null, slot: null }); if (cur && !cur.stale) cur.len -= re.len; items.splice(ix + 1, 0, re); } } }
           nx = items[ix + 1];
         }
         if (old && t >= old.until) { release(old.slot); old = null; }
@@ -293,7 +298,7 @@ void main(){
       stats: () => Object.assign({}, st, { cutsPlanned: items.length, shots: pool.length, now: ix, tier: cur ? cur.tier : -1, pic: hasPic, files: files.length, dead: files.filter(f => f.dead).map(f => f.id), slots: slots.map(s => (s.item ? (s.rolling ? 'r' : s.ready ? 'k' : 's') : '-') + s.el.readyState).join(' '), plan: items.slice(0, 400).map(x => [+x.t.toFixed(2), x.tier, x.drop ? 'D' : x.hold ? 'H' : x.mix ? 'M' : '']) }),
       destroy() {
         dead = true; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', onHide); cv.removeEventListener('webglcontextlost', onLost);
-        for (const s of slots) { s.tok++; try { s.el.pause(); } catch (e) {} s.el.removeAttribute('src'); try { s.el.load(); } catch (e) {} if (s.blob) URL.revokeObjectURL(s.blob); s.item = null; }
+        for (const s of slots) { s.tok++; try { s.el.pause(); } catch (e) {} s.el.removeAttribute('src'); try { s.el.load(); } catch (e) {} s.item = null; } for (const p of pieces.values()) URL.revokeObjectURL(p.url); pieces.clear();
         for (const t of texs) gl.deleteTexture(t); gl.deleteBuffer(quad); gl.deleteProgram(prog); const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); cv.remove(); items = []; pool = []; files = []; cur = old = null;
       },
     };
