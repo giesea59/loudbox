@@ -7927,7 +7927,7 @@ function openVideo(k, list, home, from) {
   if (!v) return;
   if (current && !act().paused) { endXfade(); act().pause(); }   // the music stops while a video plays
   saveVideoPos();
-  vNextHide(); vWhatEnd(); vctx = { k, list, home }; vSkipOpen(v);
+  vNextHide(); vWhatEnd(); vctx = { k, list, home, peek: from ? { at: Math.max(0, +from.at || 0) } : null }; vSkipOpen(v);
   vid.innerHTML = '';
   if (ab.el === vid) abClear(true);
   vMenuClose();
@@ -8114,6 +8114,8 @@ function saveVideoPos(force) {
   if (!vctx || !vid.getAttribute('src')) return;
   const v = videos[vctx.k], d = vid.duration || v.dur || 0, t = vid.currentTime || 0;
   if (!v || (!force && t < 3)) return;
+  // looked up with Find the line: your place stays as it was until you've stayed a minute, and after that it only moves ahead; a watched one stays watched
+  const pk = vctx.peek, was = vstore.pos[v.id]; if (pk && !pk.stay && !(t - pk.at >= Math.min(60, (d || 120) / 2))) return; if (pk) { pk.stay = true; if (was && (was[0] >= t || was[0] >= (was[1] || d) * .95)) return; }
   const sk = vSpots[v.id], end = sk && sk.credits && d - sk.credits[1] < 60 ? sk.credits[0] : Infinity;   // at the credits it's watched
   vstore.pos[v.id] = [Math.floor(d && (t > d * .95 || t >= end) ? d : t), Math.round(d), Math.floor(Date.now() / 1000)];
   saveV();
