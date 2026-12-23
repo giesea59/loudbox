@@ -5160,19 +5160,20 @@ const SL_DESIGNS = [
   },
 ];
 let slGrain = null;
+const slCan = px => { const c = document.createElement('canvas'); c.width = c.height = px; return c; };
 function slPaper(g, px) {   // the tooth of the paper and the unevenness of the ink
-  if (!slGrain) { slGrain = document.createElement('canvas'); slGrain.width = slGrain.height = 192; const x = slGrain.getContext('2d'), im = x.createImageData(192, 192), r = slRng(7), d = im.data; for (let i = 0; i < d.length; i += 4) { const v = 128 + (r() + r() + r() - 1.5) * 84; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } x.putImageData(im, 0, 0); }
+  if (!slGrain) { slGrain = slCan(192); const x = slGrain.getContext('2d'), im = x.createImageData(192, 192), r = slRng(7), d = im.data; for (let i = 0; i < d.length; i += 4) { const v = 128 + (r() + r() + r() - 1.5) * 84; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } x.putImageData(im, 0, 0); }
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'overlay'; g.globalAlpha = px < 150 ? .3 : .5; const k = px < 150 ? 1 : Math.max(1, px / 520);
   g.scale(k, k); g.fillStyle = g.createPattern(slGrain, 'repeat'); g.fillRect(0, 0, px / k + 1, px / k + 1); g.restore();
 }
 // The sleeve of song t, px wide. plain = without the words (the round disc would cut them off).
 // album = the artist's name: then it's the album's sleeve and carries the album's name.
 function slDraw(t, px, plain, album) {
-  let c = document.createElement('canvas'), g = c.getContext('2d'); const S = slSpec(t), k = px <= 96 ? 4 : 1;   // tiny ones are drawn larger and reduced: cleaner edges
+  const S = slSpec(t), k = px <= 96 ? 4 : 1; let c = slCan(px * k), g = c.getContext('2d');   // tiny ones are drawn larger and reduced: cleaner edges
   if (album && t.album) t = Object.assign({}, t, { title: t.album, artist: album });
-  c.width = c.height = px * k; S.px = px; S.px1 = 100 / px; S.plain = !!plain; S.bare = plain === 'bare'; S.type = !plain && px >= 180;
+  S.px = px; S.px1 = 100 / px; S.plain = !!plain; S.bare = plain === 'bare'; S.type = !plain && px >= 180;
   g.scale(px * k / 100, px * k / 100); S.d(g, S, t, slRng(S.own));
-  if (k > 1) { const o = document.createElement('canvas'); o.width = o.height = px; g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, px, px); c.width = 0; c = o; }
+  if (k > 1) { const o = slCan(px); g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, px, px); c.width = 0; c = o; }
   slPaper(g, px);
   return c;
 }
@@ -5195,39 +5196,63 @@ if (GRAPH) api('waves').then(r => { slWaves = Object.assign(r.waves || {}, slWav
 const slKept = new Map(), slAsked = new Map(), slTodo = [];
 let slTimer = 0;
 const slSize = px => [48, 96, 192, 384, 720, 1200].find(v => v >= px - 2) || 1200;
-function sleeve(t, px, cb, plain, album) {
-  px = slSize(px); const id = t.key + '|' + px + (plain && px >= 180 ? plain === 'bare' ? '|b' : '|p' : album && t.album ? '|a' + album : ''), url = slKept.get(id);
+const slId = (t, px, plain, album) => t.key + '|' + px + (plain && px >= 180 ? plain === 'bare' ? '|b' : '|p' : album && t.album ? '|a' + album : '');
+function sleeve(t, px, cb, plain, album, el) {   // el: who it's for; when that has left the page before its turn, the sleeve isn't drawn
+  px = slSize(px); const id = slId(t, px, plain, album), url = slKept.get(id);
   if (url) { slKept.delete(id); slKept.set(id, url); cb(url); return; }
-  if (slAsked.has(id)) { slAsked.get(id).push(cb); return; }
-  slAsked.set(id, [cb]); slTodo.push({ id, t, px, plain, album }); if (!slTimer) slTimer = setTimeout(slWork, slWavesIn ? 0 : 60);
+  if (slAsked.has(id)) { slAsked.get(id).push({ cb, el }); return; }
+  slAsked.set(id, [{ cb, el }]); slTodo.push({ id, t, px, plain, album }); if (!slTimer) slTimer = setTimeout(slWork, slWavesIn ? 0 : 60);
 }
-function slWork() {   // a few milliseconds at a time, the small ones first
+// Sleeves are drawn away from the page's own thread (the same code, handed to a Worker), so not even the large one
+// for the disc holds up a picture of the list. Without Workers they are drawn here, a few milliseconds at a time.
+let slW = null, slWn = 0; const slOut = new Map();
+function slWorker() {
+  if (slW !== null) return slW;
+  try {
+    if (typeof OffscreenCanvas !== 'function' || !OffscreenCanvas.prototype.convertToBlob) throw 0;
+    const src = 'const slCan = px => new OffscreenCanvas(px, px); let slWaves = {}, slGrain = null;\n'
+      + Object.entries({ slHash, slRng, slRgb, slMix, slLum, slRel, slQuiet, slMins, slBlob }).map(([n, f]) => `const ${n} = ${f};\n`).join('')
+      + `const SL_INKS = ${JSON.stringify(SL_INKS)}, SL_FONT = { ${Object.entries(SL_FONT).map(([n, f]) => n + ': ' + f).join(', ')} };\n`
+      + [slSpec, slWrap, slFit, slType, slWave, slPaper, slDraw].join('\n') + `\nconst SL_DESIGNS = [${SL_DESIGNS.join(',\n')}];\n`
+      + 'onmessage = async e => { const j = e.data; let blob = null; try { slWaves = j.wave ? { [j.t.key]: j.wave } : {}; blob = await slDraw(j.t, j.px, j.plain, j.album).convertToBlob({ type: "image/webp", quality: .94 }); } catch (err) {} postMessage({ n: j.n, blob }); };';
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); slW = new Worker(url); URL.revokeObjectURL(url);
+    slW.onmessage = e => { const j = slOut.get(e.data.n); slOut.delete(e.data.n); if (j) slDone(j, e.data.blob); if (slTodo.length && !slTimer) slWork(); };
+    slW.onerror = () => { try { slW.terminate(); } catch (e) {} slW = false; slTodo.push(...slOut.values()); slOut.clear(); if (!slTimer) slTimer = setTimeout(slWork, 0); };   // then here, the slow way
+  } catch (e) { slW = false; }
+  return slW;
+}
+function slDone(j, b) {
+  const cbs = slAsked.get(j.id) || []; slAsked.delete(j.id); if (!b) return;
+  const url = URL.createObjectURL(b); slKept.set(j.id, url);
+  let small = 0, big = 0; if (j.px > 96 || !(++slWn % 16)) for (const key of slKept.keys()) +key.split('|')[1] <= 96 ? small++ : big++;   // tidying up after every 16th small one is enough
+  for (const [key, u] of slKept) { const s = +key.split('|')[1] <= 96; if (s ? small > 900 : big > 24) { slKept.delete(key); URL.revokeObjectURL(u); s ? small-- : big--; } else if (small <= 900 && big <= 24) break; }
+  for (const a of cbs) try { a.cb(url); } catch (e) {}
+}
+function slWork() {   // the small ones first
   if (!slWavesIn && performance.now() < 4000) { slTimer = setTimeout(slWork, 60); return; }   // the loudness curves are on their way
-  const end = performance.now() + 6;
-  while (slTodo.length && performance.now() < end) {
-    let k = 0; for (let i = 1; i < slTodo.length; i++) if (slTodo[i].px < slTodo[k].px) k = i;
-    const j = slTodo.splice(k, 1)[0];
-    let c; try { c = slDraw(j.t, j.px, j.plain, j.album); } catch (e) { slAsked.delete(j.id); continue; }
-    c.toBlob(b => {
-      const cbs = slAsked.get(j.id) || []; slAsked.delete(j.id); if (!b) return;
-      const url = URL.createObjectURL(b); slKept.set(j.id, url);
-      let small = 0, big = 0; for (const key of slKept.keys()) +key.split('|')[1] <= 96 ? small++ : big++;
-      for (const [key, u] of slKept) { const s = +key.split('|')[1] <= 96; if (s ? small > 900 : big > 24) { slKept.delete(key); URL.revokeObjectURL(u); s ? small-- : big--; } else if (small <= 900 && big <= 24) break; }
-      for (const f of cbs) try { f(url); } catch (e) {}
-    }, 'image/webp', .94);
+  const w = slWorker(), end = performance.now() + 4; slTimer = 0;
+  while (slTodo.length && (w ? slOut.size < 3 : performance.now() < end)) {
+    let k = 0; for (let i = 1; i < slTodo.length; i++) if (slTodo[i].px <= slTodo[k].px) k = i;   // of the small ones the newest: that's where the list is now
+    const j = slTodo.splice(k, 1)[0], t = j.t;
+    if (slAsked.get(j.id).every(a => a.el && !a.el.isConnected)) { slAsked.delete(j.id); continue; }
+    if (w) { const n = ++slWn; slOut.set(n, j); w.postMessage({ n, px: j.px, plain: j.plain, album: j.album, wave: slWaves[t.key], t: { key: t.key, title: t.title, artist: t.artist, artists: t.artists, album: t.album, dur: t.dur, year: t.year, n: t.n } }); continue; }
+    let c; try { c = slDraw(t, j.px, j.plain, j.album); } catch (e) { slAsked.delete(j.id); continue; }
+    c.toBlob(b => slDone(j, b), 'image/webp', .94);
   }
-  slTimer = slTodo.length ? setTimeout(slWork, 0) : 0;
+  if (!w && slTodo.length) slTimer = setTimeout(slWork, 12);
 }
 // <lb-sleeve data-i="song number">: draws itself when it comes into view
 const slSee = new IntersectionObserver(es => {
   for (const e of es) {
     if (!e.isIntersecting) continue;
     const el = e.target, t = tracks[+el.dataset.i]; slSee.unobserve(el); if (!t) continue;
-    sleeve(t, (el.clientWidth || 42) * Math.min(3, devicePixelRatio || 1), url => { el.style.backgroundImage = `url(${url})`; }, el.dataset.plain === undefined ? false : el.dataset.plain || true, el.dataset.al);
+    const px = (el.clientWidth || 42) * Math.min(3, devicePixelRatio || 1); slPx[el.className] = slSize(px);
+    sleeve(t, px, url => { el.style.backgroundImage = `url(${url})`; }, el.dataset.plain === undefined ? false : el.dataset.plain || true, el.dataset.al, el);
   }
 }, { rootMargin: '400px' });
 customElements.define('lb-sleeve', class extends HTMLElement { connectedCallback() { slSee.observe(this); } disconnectedCallback() { slSee.unobserve(this); } });
-const slHTML = (t, cls, plain, album) => `<lb-sleeve class="${cls || ''}" data-i="${t.i}"${plain ? ` data-plain="${plain === true ? '' : plain}"` : ''}${album ? ` data-al="${esc(album)}"` : ''}></lb-sleeve>`;
+const slPx = {};   // how large each kind of sleeve was last time: one that's already kept is in the row from its first picture on
+const slHTML = (t, cls, plain, album) => { const px = slPx[cls || ''], url = px && slKept.get(slId(t, px, plain, album)); return `<lb-sleeve class="${cls || ''}" data-i="${t.i}"${plain ? ` data-plain="${plain === true ? '' : plain}"` : ''}${album ? ` data-al="${esc(album)}"` : ''}${url ? ` style="background-image:url(${url})"` : ''}></lb-sleeve>`; };
 // a song without a cover takes its color from its sleeve
 const colOf = t => t ? t.col || (t.cover ? '' : slSpec(t).spot) : '';
 
