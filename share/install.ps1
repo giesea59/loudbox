@@ -60,9 +60,9 @@ Get-CimInstance Win32_Process -Filter "Name = 'deno.exe'" -ErrorAction SilentlyC
     Where-Object { $_.CommandLine -and $_.CommandLine.ToLower().Contains($serverJs) } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Say 'Copying the player...' 'Yellow'
-foreach ($f in 'index.html', 'server.js', 'build-library.ps1', 'skip-intro.js', 'find-line.js', 'sky.js', 'volume-keys.ps1', 'app-identity.ps1', 'loudbox.ico', 'icon.png', 'headphones.txt', 'Update library.bat') {
-    Copy-Item -LiteralPath (Join-Path $src $f) -Destination $player -Force
-}
+# every file the zip brought, except the installer's own (so a new file can't be forgotten here)
+$own = 'install.ps1', 'build-exe.ps1', 'Loudbox.cs', 'scan-library.js'
+Get-ChildItem -LiteralPath $src -File | Where-Object { $_.Name -notin $own -and $_.Extension -ne '.dll' } | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $player -Force }
 # the MilkDrop visualizer for the Acid Trip set; without it that set falls back to a simpler drawn version
 if (Test-Path -LiteralPath (Join-Path $src 'vendor')) { Copy-Item -LiteralPath (Join-Path $src 'vendor') -Destination $player -Recurse -Force }
 if (Test-Path -LiteralPath (Join-Path $src 'phone')) { Copy-Item -LiteralPath (Join-Path $src 'phone') -Destination $player -Recurse -Force }
