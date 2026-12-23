@@ -17538,7 +17538,7 @@ $('napTry').addEventListener('click', () => { $('napDlg').close(); nap.demo = tr
 const napSheet = v => { $('dawnDlg').querySelector('.sheet').style.opacity = v; };
 function napCover() {   // everything else out of the way, and the sheet up
   for (const d of document.querySelectorAll('dialog[open]')) if (d.id !== 'dawnDlg') d.close();
-  closeCtx(); if (gx.on) gxClose(); if (poolOn() && pool.g) pool.g.stop(); if (vOpen()) closeVideo();
+  closeCtx(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (poolOn() && pool.g) pool.g.stop(); if (vOpen()) closeVideo();   // (a game that is only hidden would go on taking the keys)
   if (!$('dawnDlg').open) { $('dawnDlg').showModal(); $('dawnDlg').focus(); }
 }
 function napNight() {
