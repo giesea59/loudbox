@@ -91,11 +91,11 @@ precision highp float; in vec2 v; uniform samplerCube dust; uniform sampler2D gl
 float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 void main(){vec3 d=normalize(R*v.x*tanH.x+U*v.y*tanH.y+F);vec4 n=texture(dust,d);vec3 g=texture(glow,v*.5+.5).rgb;
 float l=dot(g,vec3(.3,.5,.2));float cloud=smoothstep(.28,.74,n.r);float lane=smoothstep(.62,.9,n.g)*smoothstep(.3,.62,n.a);
-vec3 c=g*(.22+1.5*cloud*cloud+.55*n.b*cloud);c*=mix(1.,.16,lane);
+vec3 c=g*(.22+1.3*cloud*cloud+.55*n.b*cloud);c*=mix(1.,.16,lane);
 c+=accent*l*l*smoothstep(.45,.8,n.b)*.55;c+=g.bgr*l*.25*smoothstep(.5,.85,n.a)*cloud;
 float band=exp(-d.y*d.y/.045);c+=(vec3(.085,.082,.1)*(.2+1.6*n.r*n.a)+vec3(.09,.06,.05)*n.b*n.b*n.r)*band*(1.-.9*lane)+vec3(.022,.018,.034)*exp(-d.y*d.y/.4)*n.a;
 c+=deep*(.5+.9*n.a*n.r)+deep*l*2.;
-c=1.-exp(-c*expo);c=mix(c,c*c*(3.-2.*c),.35);float vg=1.-.22*dot(v,v);c*=vg;
+float top=max(c.r,max(c.g,c.b))+1e-5;float tm=1.-exp(-top*expo);c=c/top*tm;c=mix(c,vec3(tm),smoothstep(.8,1.,tm)*.55);c=mix(c,c*c*(3.-2.*c),.35);float vg=1.-.22*dot(v,v);c*=vg;
 c+=(hash(gl_FragCoord.xy+fract(t)*61.)-.5)/255.;o=vec4(c,1.);}`,
     // the far stars: thousands of pinpoints that only turn with you
     farV: `#version 300 es
@@ -108,16 +108,16 @@ precision mediump float; in vec4 col; out vec4 o; void main(){vec2 p=gl_PointCoo
     // playing one lights the stars around it with every kick
     starV: `#version 300 es
 layout(location=0) in vec2 q; layout(location=1) in vec3 p0; layout(location=2) in vec3 p1; layout(location=3) in vec4 c; layout(location=4) in vec4 e;
-uniform mat4 vp; uniform vec3 cam; uniform vec2 res; uniform vec4 now; uniform float t,mixT,dpr,tw,flareT,search,only;
+uniform mat4 vp; uniform vec3 cam; uniform vec2 res; uniform vec4 now; uniform float t,mixT,dpr,tw,flareT,search,only,fall;
 out vec2 uv; out vec4 col; out float spike;
 void main(){vec3 p=mix(p0,p1,mixT);vec4 h=vp*vec4(p,1.);float d=distance(p,cam);float lum=c.a;
 float nd=distance(p,now.xyz);float near=exp(-nd*nd/7.);float me=step(nd,.001);lum*=1.+now.w*(near*1.5+me*2.)+me*2.6;
 float m=e.z;lum*=mix(1.,mix(.1,2.2+3.*exp(-flareT*2.5)+.35*sin(t*5.+e.x),m),search);
 float k=1.+tw*(.16*sin(t*(3.1+e.y*3.)+e.x)*sin(t*(1.3+e.y)+e.x*1.7)+.07*sin(t*(7.+e.y*4.)+e.x*2.3));
-float flux=lum*k/(d*d*.0006+.053);float s=sqrt(flux)*dpr;float core=clamp(s,.0,26.*dpr);
+float flux=lum*k/(d*d*fall+.053);float s=sqrt(flux)*dpr;s=mix(s,max(s,2.7*dpr)*(1.+.9*exp(-flareT*2.2)),m*search);float core=clamp(s,.0,26.*dpr);
 float half_=max(core*9.,4.*dpr);float fade=smoothstep(.12,.7,d)*min(1.,s*s/(.2*dpr*dpr));
 if(only>.5&&me<.5)fade=0.;
-uv=q;col=vec4(c.rgb,fade);spike=smoothstep(2.2,7.,s/dpr);
+uv=q;col=vec4(c.rgb,fade);spike=max(smoothstep(2.2,7.,s/dpr),m*search*.85);
 gl_Position=h.w>.05&&fade>.002?vec4(h.xy+q*half_/res*2.*h.w,h.zw):vec4(2.,2.,2.,1.);}`,
     starF: `#version 300 es
 precision highp float; in vec2 uv; in vec4 col; in float spike; out vec4 o;
@@ -130,7 +130,7 @@ layout(location=0) in vec2 q; layout(location=1) in vec4 a; layout(location=2) i
 uniform mat4 vp; uniform vec2 res; uniform float w; out float side; out float u; out float alpha;
 void main(){vec4 A=vp*vec4(a.xyz,1.),B=vp*vec4(b.xyz,1.);if(A.w<.06||B.w<.06){gl_Position=vec4(2.,2.,2.,1.);return;}
 vec2 sa=A.xy/A.w*res,sb=B.xy/B.w*res;vec2 dir=normalize(sb-sa+vec2(1e-5));vec2 nrm=vec2(-dir.y,dir.x);
-vec4 P=mix(A,B,q.x);vec2 s=mix(sa,sb,q.x)+nrm*q.y*w;side=q.y;u=mix(a.w,b.w,q.x);alpha=mix(al.x,al.y,q.x);gl_Position=vec4(s/res*P.w,P.z,P.w);}`,
+vec4 P=mix(A,B,q.x);vec2 s=mix(sa,sb,q.x)+nrm*q.y*w;side=q.y;u=mix(a.w,b.w,q.x);alpha=mix(al.x,al.y,q.x)*smoothstep(.4,3.5,P.w);gl_Position=vec4(s/res*P.w,P.z,P.w);}`,
     lineF: `#version 300 es
 precision highp float; in float side; in float u; in float alpha; uniform vec3 tint; uniform float dash,t; out vec4 o;
 void main(){float e=1.-side*side;float d=dash>0.?.5+2.2*pow(max(0.,1.-abs(fract(u*dash-t)-.5)*2.),18.):1.;o=vec4(tint*alpha*e*e*d,1.);}`,
@@ -177,17 +177,17 @@ void main(){float e=1.-side*side;float d=dash>0.?.5+2.2*pow(max(0.,1.-abs(fract(
       for (let i = 0; i < n; i++) { const b = i * 14, p = i * 3; let from = p, src = L.pos; if (glide && old && data.id && old.at) { const j = old.at.get(data.id[i]); if (j != null) { src = old.pos; from = j * 3; } }
         star[b] = src[from]; star[b + 1] = src[from + 1]; star[b + 2] = src[from + 2]; star[b + 3] = L.pos[p]; star[b + 4] = L.pos[p + 1]; star[b + 5] = L.pos[p + 2];
         heatColor(data.heat[i], colr, p); if (data.tint && data.tint[p] >= 0) for (let c = 0; c < 3; c++) colr[p + c] = mixN(colr[p + c], .35 + .65 * data.tint[p + c], .4);
-        const u = R(), lum = (.3 + 1.4 * Math.pow(u, 3.2) + .9 * data.lum[i]) * (data.heard && !data.heard[i] ? .45 : 1); star[b + 6] = colr[p]; star[b + 7] = colr[p + 1]; star[b + 8] = colr[p + 2]; star[b + 9] = lum;
+        const u = R(), lum = (.2 + .16 * R() + 1.4 * Math.pow(u, 3.2) + .9 * data.lum[i]) * (data.heard && !data.heard[i] ? .45 : 1); star[b + 6] = colr[p]; star[b + 7] = colr[p + 1]; star[b + 8] = colr[p + 2]; star[b + 9] = lum;
         star[b + 10] = R() * TAU; star[b + 11] = R(); star[b + 12] = 1; star[b + 13] = 0; }
       // the glow: a few clouds for every group of songs, as bright as the group is dense, in the color its stars have together
       const puffs = [], PR = rng(n + 17), tot = Math.max(1, n);
       for (let c = 0; c < L.k; c++) { const cnt = L.cnt[c]; if (!cnt) continue; const mine = []; for (let i = 0; i < n && mine.length < 4000; i++) if (L.cl[i] === c) mine.push(i);
         const col = [0, 0, 0]; let heat = 0; for (const i of mine) heat += data.heat[i] / mine.length; heatColor(clamp(.5 + (heat - .5) * 1.5 + (PR() - .5) * .16, 0, 1), col, 0, NEB); for (let q = 0; q < 3; q++) col[q] = mixN(col[q], accent[q], .2);
-        const rad = L.cen[c * 4 + 3], m = clamp(Math.round(3 + Math.sqrt(cnt) * 1.6), 4, 22), dens = Math.pow(cnt / tot * L.k, .5);
+        const rad = L.cen[c * 4 + 3], m = clamp(Math.round(3 + Math.sqrt(cnt) * 1.6), 4, 22), dens = Math.min(1.05, Math.pow(cnt / tot * L.k, .5));
         puffs.push(L.cen[c * 4], L.cen[c * 4 + 1], L.cen[c * 4 + 2], rad * 3.4 + 1.2, col[0], col[1], col[2], .2 * dens);
-        for (let j = 0; j < m; j++) { const i = mine[Math.floor(PR() * mine.length)], r = rad * (.9 + PR() * 1.3) + .5; const hc = [0, 0, 0]; heatColor(clamp(.5 + (data.heat[i] - .5) * 1.5, 0, 1), hc, 0, NEB); puffs.push(L.pos[i * 3] + gauss(PR) * rad * .5, L.pos[i * 3 + 1] + gauss(PR) * rad * .3, L.pos[i * 3 + 2] + gauss(PR) * rad * .5, r, mixN(col[0], hc[0], .5), mixN(col[1], hc[1], .5), mixN(col[2], hc[2], .5), (.34 + .3 * PR()) * dens / Math.sqrt(m / 6)); } }
+        for (let j = 0; j < m; j++) { const i = mine[Math.floor(PR() * mine.length)], r = rad * (.9 + PR() * 1.3) + .5; const hc = [0, 0, 0]; heatColor(clamp(.5 + (data.heat[i] - .5) * 1.5, 0, 1), hc, 0, NEB); puffs.push(L.pos[i * 3] + gauss(PR) * rad * .5, L.pos[i * 3 + 1] + gauss(PR) * rad * .3, L.pos[i * 3 + 2] + gauss(PR) * rad * .5, r, mixN(col[0], hc[0], .5), mixN(col[1], hc[1], .5), mixN(col[2], hc[2], .5), (.66 + .5 * PR()) * dens * Math.pow(3.2 / m, .9)); } }
       // and a thin haze over the whole band, so the gaps between the groups are dark but not empty
-      { let ex = 0, ez = 0; for (let i = 0; i < n; i++) { ex += L.pos[i * 3] ** 2; ez += L.pos[i * 3 + 2] ** 2; } ex = Math.sqrt(ex / tot) + 2; ez = Math.sqrt(ez / tot) + 2; for (let j = 0; j < 26; j++) puffs.push(gauss(PR) * ex * .9, gauss(PR) * .6, gauss(PR) * ez * .9, 4 + PR() * 5, .5 + accent[0] * .3, .55 + accent[1] * .3, .7 + accent[2] * .3, .055); st.ext = Math.max(ex, ez); }
+      { let ex = 0, ez = 0; for (let i = 0; i < n; i++) { ex += L.pos[i * 3] ** 2; ez += L.pos[i * 3 + 2] ** 2; } ex = Math.sqrt(ex / tot) + 2; ez = Math.sqrt(ez / tot) + 2; for (let j = 0; j < 26; j++) puffs.push(gauss(PR) * ex * .9, gauss(PR) * .6, gauss(PR) * ez * .9, 4 + PR() * 5, .5 + accent[0] * .3, .55 + accent[1] * .3, .7 + accent[2] * .3, .055); const far = Float32Array.from({ length: n }, (_, i) => Math.max(Math.abs(L.pos[i * 3]), Math.abs(L.pos[i * 3 + 2]) * 1.5)).sort(); st.ext = Math.max(ex, ez, n ? far[Math.floor((n - 1) * .97)] * .8 : 0); }
       // faint stars between the songs, so the space has depth when you fly
       const NF = Math.min(5000, 1800 + n), field = new Float32Array(NF * 14), FR = rng(n * 7 + 3);
       for (let j = 0; j < NF; j++) { const b = j * 14; let x, y, z; if (n && j % 4) { const i = Math.floor(FR() * n), rad = L.cen[L.cl[i] * 4 + 3] * 1.7 + 1.2; x = L.pos[i * 3] + gauss(FR) * rad; y = L.pos[i * 3 + 1] + gauss(FR) * rad * .6; z = L.pos[i * 3 + 2] + gauss(FR) * rad; } else { x = gauss(FR) * st.ext * 1.6; y = gauss(FR) * st.ext * .35; z = gauss(FR) * st.ext * 1.6; }
@@ -198,7 +198,7 @@ void main(){float e=1.-side*side;float d=dash>0.?.5+2.2*pow(max(0.,1.-abs(fract(
       vStar = vao([quad, [0, 2, 0, 0]], [starB, [1, 3, 14, 0, 1], [2, 3, 14, 3, 1], [3, 4, 14, 6, 1], [4, 4, 14, 10, 1]]); vPuff = vao([quad, [0, 2, 0, 0]], [puffB, [1, 4, 8, 0, 1], [2, 4, 8, 4, 1]]);
       const sizes = new Float32Array(n); for (let i = 0; i < n; i++) sizes[i] = star[i * 14 + 9];
       S = { n, pos: L.pos, cl: L.cl, k: L.k, cen: L.cen, cnt: L.cnt, star, lum: sizes, col: colr, data, at: data.id ? new Map(Array.from(data.id, (v, i) => [v, i])) : null, scr: new Float32Array(n * 3) };
-      st.mixT = glide && old ? 0 : 1; st.mixAt = performance.now(); if (st.found) find(st.foundIds, true); name(); thread(st.pastIds || [], st.aheadIds || []);
+      st.fall = .0006 * (1 + Math.min(n, 12000) / 700); st.expo = 1.3 * clamp(1.24 - n / 9000, .8, 1.24); st.mixT = glide && old ? 0 : 1; st.mixAt = performance.now(); if (st.found) find(st.foundIds, true); name(); thread(st.pastIds || [], st.aheadIds || []);
       if (!old) { const c = home(); cam.tp = c.p; cam.tyaw = c.yaw; cam.tpitch = c.pitch; if (calm) { cam.p = c.p.slice(); cam.yaw = c.yaw; cam.pitch = c.pitch; } else { cam.p = [c.p[0] * 1.9, c.p[1] * 1.9 + 10, c.p[2] * 1.9 + 16]; cam.yaw = c.yaw; cam.pitch = c.pitch - .22; cam.rate = .75; } }
     }
     // the view of everything: from outside the band, a little above it
@@ -217,7 +217,7 @@ void main(){float e=1.-side*side;float d=dash>0.?.5+2.2*pow(max(0.,1.-abs(fract(
         for (let k = 0; k < N; k++) { const p0 = pts[Math.max(0, k - 1)], p1 = pts[k], p2 = pts[k + 1], p3 = pts[Math.min(N, k + 2)]; let prev = p1;
           for (let s = 1; s <= 14; s++) { const x = s / 14, x2 = x * x, x3 = x2 * x, h1 = 2 * x3 - 3 * x2 + 1, h2 = x3 - 2 * x2 + x, h3 = -2 * x3 + 3 * x2, h4 = x3 - x2, q = [0, 1, 2].map(c => h1 * p1[c] + h2 * .28 * (p2[c] - p0[c]) + h3 * p2[c] + h4 * .28 * (p3[c] - p1[c])); const len = Math.hypot(q[0] - prev[0], q[1] - prev[1], q[2] - prev[2]);
             const a0 = fade((k + (s - 1) / 14) / N), a1 = fade((k + x) / N); rows.push(prev[0], prev[1], prev[2], u, q[0], q[1], q[2], u + len, a0, a1); u += len; prev = q; made++; } } return made; };
-      nPast = run(past, x => .08 + .5 * x * x); nAhead = run(ahead, x => .42 * (1 - x) * (1 - x) + .07);
+      nPast = run(past, x => .05 + .36 * x * x * x); nAhead = run(ahead, x => .34 * (1 - x) * (1 - x) + .05);
       if (lineB) { gl.deleteBuffer(lineB); bufs.splice(bufs.indexOf(lineB), 1); gl.deleteVertexArray(vLine); } lineB = buf(new Float32Array(rows.length ? rows : 10)); vLine = vao([seg, [0, 2, 0, 0]], [lineB, [1, 4, 10, 0, 1], [2, 4, 10, 4, 1], [3, 2, 10, 8, 1]]);
     }
     function find(ids, quiet) { st.foundIds = ids; st.found = ids ? new Set(ids) : null; if (!S) return; const fx = new Float32Array(S.n * 4); if (st.found) for (const i of st.found) if (i < S.n) fx[i * 4] = 1; const star = S.star; for (let i = 0; i < S.n; i++) star[i * 14 + 12] = fx[i * 4]; gl.bindBuffer(gl.ARRAY_BUFFER, starB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, star); if (!quiet) st.flareAt = st.t; }
@@ -242,7 +242,7 @@ void main(){float e=1.-side*side;float d=dash>0.?.5+2.2*pow(max(0.,1.-abs(fract(
     const at = e => { const r = host.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     on(cv, 'pointerdown', e => { if (e.button) return; const [x, y] = at(e); st.down = { x, y, yaw: cam.tyaw, pitch: cam.tpitch, moved: 0, t: performance.now(), id: e.pointerId }; cv.setPointerCapture(e.pointerId); touched(); cam.tp = cam.p.slice(); cv.style.cursor = 'grabbing'; });
     on(cv, 'pointermove', e => { const [x, y] = at(e); st.mx = x; st.my = y; const d = st.down; if (d) { const dx = x - d.x, dy = y - d.y; d.moved = Math.max(d.moved, Math.hypot(dx, dy)); if (d.moved > 4) { const k = 2 * Math.tan(FOV / 2) / st.ch; cam.tyaw = d.yaw - dx * k; cam.tpitch = clamp(d.pitch + dy * k, -1.45, 1.45); cam.rate = 16; st.idle = performance.now(); show(-1); st.hover = -1; } return; } st.focus = -1; st.hover = pick(x, y); });
-    on(cv, 'pointerup', e => { const d = st.down; st.down = null; if (!d) return; cv.style.cursor = 'grab'; if (d.moved <= 4 && performance.now() - d.t < 600) { const [x, y] = at(e), i = pick(x, y); if (i >= 0) { if (e.detail < 2) o.play(i); } else if (e.detail === 2) drift(true); } });
+    on(cv, 'pointerup', e => { const d = st.down; st.down = null; if (!d) return; cv.style.cursor = 'grab'; if (d.moved <= 4 && performance.now() - d.t < 600) { const [x, y] = at(e), i = pick(x, y); if (i >= 0) o.play(i); else { const t = performance.now(), twice = st.tap && t - st.tap[0] < 450 && Math.hypot(x - st.tap[1], y - st.tap[2]) < 10; st.tap = twice ? null : [t, x, y]; if (twice) drift(true); } } });
     on(cv, 'pointercancel', () => { st.down = null; }); on(cv, 'pointerleave', () => { if (!st.down) { st.hover = -1; st.mx = -1; } });
     on(cv, 'wheel', e => { e.preventDefault(); touched(); const [x, y] = at(e), t = Math.tan(FOV / 2), nx = (x / st.cw * 2 - 1) * t * st.cw / st.ch, ny = (1 - y / st.ch * 2) * t, d = [bas.r[0] * nx + bas.u[0] * ny + bas.f[0], bas.r[1] * nx + bas.u[1] * ny + bas.f[1], bas.r[2] * nx + bas.u[2] * ny + bas.f[2]], l = Math.hypot(...d);
       let nearest = 30; if (S) for (let i = 0; i < S.n; i += Math.max(1, S.n >> 9)) { const q = S.scr[i * 3 + 2] > 0 ? Math.hypot(S.pos[i * 3] - cam.p[0], S.pos[i * 3 + 1] - cam.p[1], S.pos[i * 3 + 2] - cam.p[2]) : 99; if (q < nearest) nearest = q; }
@@ -280,7 +280,7 @@ void main(){float e=1.-side*side;float d=dash>0.?.5+2.2*pow(max(0.,1.-abs(fract(
       rotM.set([A * r[0], B * u[0], 0, f[0], A * r[1], B * u[1], 0, f[1], A * r[2], B * u[2], 0, f[2], 0, 0, 0, 0]);
       // where every star is on the window (for the mouse, the names and the ring)
       { const scr = S.scr, pos = S.pos, hw = st.cw / 2, hh = st.ch / 2, m = st.mixT, sb = S.star, moving = m < 1, e2 = m * m * (3 - 2 * m); for (let i = 0; i < S.n; i++) { let x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (moving) { const b = i * 14; x = sb[b] + (x - sb[b]) * e2; y = sb[b + 1] + (y - sb[b + 1]) * e2; z = sb[b + 2] + (z - sb[b + 2]) * e2; }
-        const w = vpM[3] * x + vpM[7] * y + vpM[11] * z + vpM[15]; if (w < .1) { scr[i * 3 + 2] = 0; continue; } scr[i * 3] = hw + (vpM[0] * x + vpM[4] * y + vpM[8] * z + vpM[12]) / w * hw; scr[i * 3 + 1] = hh - (vpM[1] * x + vpM[5] * y + vpM[9] * z + vpM[13]) / w * hh; scr[i * 3 + 2] = Math.sqrt(S.lum[i] / (w * w * .0006 + .053)) + .01; } }
+        const w = vpM[3] * x + vpM[7] * y + vpM[11] * z + vpM[15]; if (w < .1) { scr[i * 3 + 2] = 0; continue; } scr[i * 3] = hw + (vpM[0] * x + vpM[4] * y + vpM[8] * z + vpM[12]) / w * hw; scr[i * 3 + 1] = hh - (vpM[1] * x + vpM[5] * y + vpM[9] * z + vpM[13]) / w * hh; scr[i * 3 + 2] = Math.sqrt(S.lum[i] / (w * w * st.fall + .053)) + .01; } }
       // the beat of the playing song
       const bs = o.beat ? o.beat(t, dt * 1000) : null; let pulse = 0; if (bs && bs.playing) pulse = bs.synced ? Math.max(bs.kick || 0, .55 * (bs.snare || 0), bs.drop || 0) : (bs.pulse || 0); else if (st.now >= 0 && !calm) pulse = .12 + .1 * Math.sin(st.t * 1.6); if (calm) pulse *= .35; st.pulse += (pulse - st.pulse) * (pulse > st.pulse ? .7 : 1 - Math.exp(-dt * 9));
       const np = st.now >= 0 && st.now < S.n ? [S.scr[st.now * 3 + 2] >= 0 ? 0 : 0, 0, 0] : null, nw = [0, 0, 0]; if (np) { const b = st.now * 14, m = st.mixT, e2 = m * m * (3 - 2 * m); for (let c = 0; c < 3; c++) nw[c] = S.star[b + c] + (S.star[b + 3 + c] - S.star[b + c]) * e2; }
@@ -290,16 +290,16 @@ void main(){float e=1.-side*side;float d=dash>0.?.5+2.2*pow(max(0.,1.-abs(fract(
       if (np) { const c = S.col, b = st.now * 3; gl.bindBuffer(gl.ARRAY_BUFFER, nowB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array([nw[0], nw[1], nw[2], 2.6 + st.pulse * .9, c[b], c[b + 1], c[b + 2], .1 + st.pulse * .5])); gl.bindVertexArray(vNow); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1); }
       // 2. the picture
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.useProgram(P.sky.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, glowTex); gl.uniform1i(P.sky.u.dust, 0); gl.uniform1i(P.sky.u.glow, 1);
-      gl.uniform3fv(P.sky.u.R, r); gl.uniform3fv(P.sky.u.U, u); gl.uniform3fv(P.sky.u.F, f); gl.uniform3fv(P.sky.u.accent, accent); gl.uniform3f(P.sky.u.deep, .012, .016, .034); gl.uniform2f(P.sky.u.tanH, th * asp, th); gl.uniform1f(P.sky.u.t, st.t); gl.uniform1f(P.sky.u.expo, 1.3); gl.bindVertexArray(vFull); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.uniform3fv(P.sky.u.R, r); gl.uniform3fv(P.sky.u.U, u); gl.uniform3fv(P.sky.u.F, f); gl.uniform3fv(P.sky.u.accent, accent); gl.uniform3f(P.sky.u.deep, .012, .016, .034); gl.uniform2f(P.sky.u.tanH, th * asp, th); gl.uniform1f(P.sky.u.t, st.t); gl.uniform1f(P.sky.u.expo, st.expo); gl.bindVertexArray(vFull); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       // 3. far stars, the thread, the songs
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.far.p); gl.uniformMatrix4fv(P.far.u.rot, false, rotM); gl.uniform1f(P.far.u.t, st.t); gl.uniform1f(P.far.u.dpr, dpr); gl.uniform1f(P.far.u.tw, calm ? 0 : 1); gl.bindVertexArray(vFar); gl.drawArrays(gl.POINTS, 0, FAR);
       if (nPast + nAhead) { gl.useProgram(P.line.p); gl.uniformMatrix4fv(P.line.u.vp, false, vpM); gl.uniform2f(P.line.u.res, W / 2, H / 2); gl.uniform1f(P.line.u.w, 1.25 * dpr); gl.bindVertexArray(vLine);
         if (nPast) { gl.uniform3f(P.line.u.tint, 1, .9, .74); gl.uniform1f(P.line.u.dash, 0); gl.uniform1f(P.line.u.t, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nPast); }
         if (nAhead) { gl.uniform3f(P.line.u.tint, .55 + accent[0] * .45, .55 + accent[1] * .45, .55 + accent[2] * .45); gl.uniform1f(P.line.u.dash, .3); gl.uniform1f(P.line.u.t, calm ? 0 : st.t * .35); gl.bindBuffer(gl.ARRAY_BUFFER, lineB); for (const [loc, sz, o2] of [[1, 4, 0], [2, 4, 4], [3, 2, 8]]) gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 40, nPast * 40 + o2 * 4); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nAhead); for (const [loc, sz, o2] of [[1, 4, 0], [2, 4, 4], [3, 2, 8]]) gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 40, o2 * 4); } }
-      const U = P.star.u; gl.useProgram(P.star.p); gl.uniformMatrix4fv(U.vp, false, vpM); gl.uniform3fv(U.cam, cam.p); gl.uniform2f(U.res, W, H); gl.uniform4f(U.now, nw[0], nw[1], nw[2], np ? st.pulse : 0); gl.uniform1f(U.t, st.t); gl.uniform1f(U.mixT, st.mixT * st.mixT * (3 - 2 * st.mixT)); gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.tw, calm ? 0 : 1); gl.uniform1f(U.flareT, st.t - st.flareAt); gl.uniform1f(U.search, st.found ? 1 : 0); gl.uniform1f(U.only, 0);
+      const U = P.star.u; gl.useProgram(P.star.p); gl.uniformMatrix4fv(U.vp, false, vpM); gl.uniform3fv(U.cam, cam.p); gl.uniform2f(U.res, W, H); gl.uniform4f(U.now, nw[0], nw[1], nw[2], np ? st.pulse : 0); gl.uniform1f(U.t, st.t); gl.uniform1f(U.mixT, st.mixT * st.mixT * (3 - 2 * st.mixT)); gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.tw, calm ? 0 : 1); gl.uniform1f(U.flareT, st.t - st.flareAt); gl.uniform1f(U.search, st.found ? 1 : 0); gl.uniform1f(U.only, 0); gl.uniform1f(U.fall, st.fall);
       gl.bindVertexArray(vField); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nField); gl.bindVertexArray(vStar); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, S.n); gl.bindVertexArray(null);
       // names, fading with distance; the card and the ring of the star under the mouse (or the one Tab stands on)
-      const taken = []; for (const L of st.names) { const p = L.p, w = vpM[3] * p[0] + vpM[7] * p[1] + vpM[11] * p[2] + vpM[15]; let op = 0, x = 0, y = 0; if (w > .5) { x = st.cw / 2 + (vpM[0] * p[0] + vpM[4] * p[1] + vpM[8] * p[2] + vpM[12]) / w * st.cw / 2; y = st.ch / 2 - (vpM[1] * p[0] + vpM[5] * p[1] + vpM[9] * p[2] + vpM[13]) / w * st.ch / 2; op = clamp((w - 2) / 3, 0, 1) * clamp((70 - w) / 40, 0, 1) * (st.found ? .35 : 1); if (x < 40 || x > st.cw - 40 || y < 70 || y > st.ch - 90 || taken.some(q => Math.abs(q[0] - x) < 130 && Math.abs(q[1] - y) < 26)) op = 0; else if (op > .02) taken.push([x, y]); }
+      const taken = []; for (const L of st.names) { const p = L.p, w = vpM[3] * p[0] + vpM[7] * p[1] + vpM[11] * p[2] + vpM[15]; let op = 0, x = 0, y = 0; if (w > .5) { x = st.cw / 2 + (vpM[0] * p[0] + vpM[4] * p[1] + vpM[8] * p[2] + vpM[12]) / w * st.cw / 2; y = st.ch / 2 - (vpM[1] * p[0] + vpM[5] * p[1] + vpM[9] * p[2] + vpM[13]) / w * st.ch / 2; op = clamp((w - 2) / 3, 0, 1) * clamp((70 - w) / 40, 0, 1) * (st.found ? .35 : 1); if (x < 110 || x > st.cw - 110 || y < 70 || y > st.ch - 90 || taken.some(q => Math.abs(q[0] - x) < 130 && Math.abs(q[1] - y) < 26)) op = 0; else if (op > .02) taken.push([x, y]); }
         const oq = Math.round(op * 20) / 20; if (oq !== L.o) { L.o = oq; L.el.style.opacity = oq; } if (oq) L.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; }
       if (!st.down && st.mx >= 0 && st.focus < 0 && (st.frames & 3) === 0) st.hover = pick(st.mx, st.my);
       const sh = st.focus >= 0 ? st.focus : st.hover; if (sh >= 0 && sh < S.n && S.scr[sh * 3 + 2] > 0) show(sh, S.scr[sh * 3], S.scr[sh * 3 + 1]); else show(-1);

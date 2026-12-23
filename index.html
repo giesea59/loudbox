@@ -2549,11 +2549,12 @@ html.calm .wslide, html.calm .wlist li { animation: none; }
 .lyr-foot button { color: var(--muted); font-size: 12px; padding: 2px 6px; border-radius: calc(6px * var(--r)); }
 .lyr-foot button:hover { color: var(--text); background: var(--hover); }
 .stagelyr { display: none; }
-.upnext-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-.upnext-head h2 { margin: 0; }
+.upnext-head { display: flex; align-items: center; justify-content: space-between; gap: 2px; margin-bottom: 4px; }
+.upnext-head h2 { margin: 0 auto 0 0; }
 .upnext-head .xb { height: 28px; font-size: 12.5px; }
 .upnext-head .xb .i { width: 17px; height: 17px; }
 .lyrx { display: none; }
+#alikeBtn2[hidden] { display: none !important; }
 html.no-upnext .lyrx { display: inline-flex; }
 .now.lyr-on .discwrap { width: min(210px, 100%); }
 
@@ -2627,7 +2628,7 @@ dialog.sky .pill:not(.accent):hover, dialog.sky .iconbtn:hover { background: var
 dialog.sky .pill[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .skynow { position: absolute; left: 22px; bottom: 20px; --art: 46px; max-width: min(560px, calc(100vw - 44px)); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 8px; color: var(--text); background: color-mix(in srgb, var(--raise) 78%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: calc(16px * var(--r)); backdrop-filter: blur(12px); cursor: pointer; }
 .skynow > span:nth-child(2) { min-width: 0; display: grid; margin-right: 6px; } .skynow b { font-weight: 600; }
-.skynow .cb { width: 38px; height: 38px; color: var(--text); flex: none; } .skynow .cb .i { width: 21px; height: 21px; }
+.skyb { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--text); flex: none; } .skyb:hover { background: var(--hover); } .skyb .i { width: 21px; height: 21px; }
 .skynote { position: absolute; right: 26px; bottom: 28px; max-width: 44vw; margin: 0; text-align: right; font-size: 13px; color: rgba(255, 255, 255, .66); text-shadow: 0 0 8px rgba(0, 0, 0, .9); pointer-events: none; }
 .skysay { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
@@ -3038,7 +3039,6 @@ applyLook();
   </div>
   <div class="extras">
     <button id="likeBtn" data-legend="Like" class="xb like" aria-pressed="false" title="Like (L)" aria-label="Like"><svg class="i"><use href="#i-heart"/></svg></button>
-    <button id="alikeBtn" data-legend="Alike" class="xb" title="Songs like this (A)" aria-label="Songs like this" hidden><svg class="i"><use href="#i-alike"/></svg></button>
     <div class="vol">
       <button id="muteBtn" data-legend="Mute" class="xb" title="Mute (M)" aria-label="Mute"><svg class="i"><use id="volIcon" href="#i-vol"/></svg></button>
       <input id="vol" type="range" min="0" max="100" value="80" aria-label="Volume"><span class="knob" data-legend="Volume" title="Volume: drag up or down, or roll the wheel" aria-hidden="true"></span>
@@ -3046,6 +3046,7 @@ applyLook();
     <button id="soundBtn" data-legend="Sound" class="xb" title="Sound: volume boost, crossfade, equalizer (E)" aria-label="Sound settings"><svg class="i"><use href="#i-sliders"/></svg><span id="boostChip" class="boostbadge" aria-hidden="true" hidden></span></button>
     <button id="sleepBtn" data-legend="Sleep" class="xb" aria-pressed="false" title="Sleep timer and wake-up"><svg class="i"><use href="#i-moon"/></svg><span id="sleepLabel">Sleep</span></button>
     <button id="miniBtn" data-legend="Mini" class="xb" aria-pressed="false" title="Mini player: a small window that stays on top" aria-label="Mini player"><svg class="i"><use href="#i-mini"/></svg></button>
+    <button id="alikeBtn2" data-legend="Alike" class="xb lyrx" title="Songs like this (A)" aria-label="Songs like this" hidden><svg class="i"><use href="#i-alike"/></svg></button>
     <button id="lyrBtn2" data-legend="Lyrics" class="xb lyrx" aria-pressed="false" title="Lyrics to sing along (Y)" aria-label="Lyrics"><svg class="i"><use href="#i-lyrics"/></svg></button>
     <button id="stageBtn" data-legend="Full" class="xb" aria-pressed="false" title="Full screen (F)" aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
     <span id="pwrLed" class="pwr" data-legend="Power" aria-hidden="true"></span>
@@ -3067,7 +3068,7 @@ applyLook();
       <button type="button" data-lyr="again">Look again</button></div>
   </section>
   <section class="upnext">
-    <div class="upnext-head"><h2>Up next</h2><button id="lyrBtn" class="xb" aria-pressed="false" title="Lyrics to sing along (Y)"><svg class="i"><use href="#i-lyrics"/></svg>Lyrics</button></div>
+    <div class="upnext-head"><h2>Up next</h2><button id="alikeBtn" class="xb" title="Line up songs that sound like this one (A)" hidden><svg class="i"><use href="#i-alike"/></svg>Songs like this</button><button id="lyrBtn" class="xb" aria-pressed="false" title="Lyrics to sing along (Y)"><svg class="i"><use href="#i-lyrics"/></svg>Lyrics</button></div>
     <ol id="upnext"></ol>
   </section>
 </aside>
@@ -3412,7 +3413,7 @@ applyLook();
     <button id="skyClose" class="iconbtn" type="button" title="Back to the music (Esc)" aria-label="Close the sky"><svg class="i"><use href="#i-close"/></svg></button>
   </div>
   <div id="skyNow" class="skynow" hidden><span id="skyArt"></span><span><b id="skyT"></b><small id="skyA"></small></span>
-    <button id="skyPlay" class="cb" type="button" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button><button id="skyNext" class="cb" type="button" title="Next (N)" aria-label="Next"><svg class="i"><use href="#i-next"/></svg></button>
+    <button id="skyPlay" class="skyb" type="button" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button><button id="skyNext" class="skyb" type="button" title="Next (N)" aria-label="Next"><svg class="i"><use href="#i-next"/></svg></button>
     <button id="skyAlike" class="pill" type="button" title="Line up songs like the playing one (A)"><svg class="i"><use href="#i-alike"/></svg>Songs like this</button></div>
   <p id="skyNote" class="skynote"></p><p id="skySay" class="skysay" aria-live="polite"></p>
 </dialog>
@@ -19680,25 +19681,25 @@ function soundSpace(P) {
 }
 // the songs nearest to one, nearest first: [index, distance]
 function soundNear(S, i, k, skip) { const { n, D, X } = S, o = i * D, out = []; for (let j = 0; j < n; j++) { if (j === i || (skip && skip(j))) continue; let d = 0; for (let q = 0, p = j * D; q < D; q++) { const e = X[o + q] - X[p + q]; d += e * e; } out.push([j, d]); } out.sort((a, b) => a[1] - b[1]); return k ? out.slice(0, k) : out; }
-const snd = { P: new Map(), w: null, url: '', done: null, chain: Promise.resolve(), timer: 0, add: {}, addN: 0, bad: new Set(), S: null, loaded: false, ms: 0 };
+const snd = { P: new Map(), w: null, url: '', done: null, chain: Promise.resolve(), timer: 0, add: {}, addN: 0, bad: new Map(), S: null, loaded: false, ms: 0, net: 0 };
 const sky = { on: false, inst: null, busy: false, back: null };
 async function sndLoad() {
   try { const r = await api('soundmap'); for (const f in r.songs || {}) { const v = Uint8Array.from(atob(r.songs[f]), c => c.charCodeAt(0)); if (v.length === 74 && v[3] === 1) snd.P.set(f, v); } } catch (e) { /* the helper is away: everything is heard again, later */ }
   snd.loaded = true; snd.S = null; snd.timer = setTimeout(sndStep, 5000);
 }
-const sndWants = t => !!t && !t.guest && !snd.P.has(t.src) && !snd.bad.has(t.src);
+const sndWants = t => !!t && !t.guest && !snd.P.has(t.src) && !(Date.now() - snd.bad.get(t.src) < 900000);   // one that couldn't be read is tried again a quarter of an hour later
 const sndBusy = () => helperUp === false || gx.on || pool.play || (vOpen() && !vid.paused) || !$('jobBar').hidden || !!spl.job || !!xf || !!mapping || scanTimer === -1;
 // one song through the worker; true when it has been heard
 function sndHear(t) {
   return snd.chain = snd.chain.then(() => new Promise(done => {
     if (!sndWants(t)) return done(snd.P.has(t.src));
     if (!snd.w) {
-      snd.url = URL.createObjectURL(new Blob([`${buildBeatMap}\n${soundPrint}\nonmessage = async e => { const { src, url } = e.data; try { const r = await fetch(url, { headers: { 'x-music-player': '1' } }); if (!r.ok) throw 0; const b = await r.arrayBuffer(), x = new Float32Array(b, 0, b.byteLength >> 2); if (x.length < 22050 * 5) throw 0; const t0 = performance.now(), v = soundPrint(x, 22050, buildBeatMap); postMessage({ src, v, ms: performance.now() - t0 }); } catch (err) { postMessage({ src }); } };`], { type: 'text/javascript' }));
+      snd.url = URL.createObjectURL(new Blob([`${buildBeatMap}\n${soundPrint}\nonmessage = async e => { const { src, url } = e.data, t0 = performance.now(); try { const r = await fetch(url, { headers: { 'x-music-player': '1' } }); if (!r.ok) throw 0; const b = await r.arrayBuffer(), x = new Float32Array(b, 0, b.byteLength >> 2); if (x.length < 22050 * 5) throw 0; const t1 = performance.now(), v = soundPrint(x, 22050, buildBeatMap); postMessage({ src, v, ms: performance.now() - t1, net: t1 - t0 }); } catch (err) { postMessage({ src }); } };`], { type: 'text/javascript' }));
       snd.w = new Worker(snd.url);
-      snd.w.onmessage = e => { const { src, v, ms } = e.data, f = snd.done; snd.done = null; clearTimeout(snd.late); if (v) { snd.P.set(src, v); snd.add[src] = btoa(String.fromCharCode(...v)); snd.addN++; snd.ms = ms; snd.S = null; skyHeard(); } else snd.bad.add(src); if (f) f(!!v); };
+      snd.w.onmessage = e => { const { src, v, ms, net } = e.data, f = snd.done; snd.done = null; clearTimeout(snd.late); if (v) { snd.P.set(src, v); snd.add[src] = btoa(String.fromCharCode(...v)); snd.addN++; snd.ms = ms; snd.net = net; snd.S = null; skyHeard(); } else snd.bad.set(src, Date.now()); if (f) f(!!v); };
       snd.w.onerror = () => { const f = snd.done; snd.done = null; sndRest(); if (f) f(false); };
     }
-    snd.done = done; snd.late = setTimeout(() => { snd.bad.add(t.src); snd.done = null; sndRest(); done(false); }, 20000);
+    snd.done = done; snd.late = setTimeout(() => { snd.bad.set(t.src, Date.now()); snd.done = null; sndRest(); done(false); }, 20000);
     snd.w.postMessage({ src: t.src, url: `${location.origin}/api/pcm?lite=1&secs=${Math.round(t.dur || 0)}&f=${encodeURIComponent(t.src)}` });
   }));
 }
@@ -19706,7 +19707,7 @@ function sndRest() { if (snd.w) { snd.w.terminate(); snd.w = null; URL.revokeObj
 function sndKeep() { if (!snd.addN) return; const add = snd.add; snd.add = {}; snd.addN = 0; fetch('/api/soundmap', { method: 'POST', keepalive: true, headers: { 'x-music-player': '1', 'content-type': 'application/json' }, body: JSON.stringify({ add }) }).catch(() => { for (const k in add) if (!snd.add[k]) { snd.add[k] = add[k]; snd.addN++; } }); }
 function sndStep() {
   clearTimeout(snd.timer); if (!snd.loaded) return;
-  if (sndBusy()) { snd.timer = setTimeout(sndStep, 4000); return; }
+  if (sndBusy()) { snd.timer = setTimeout(sndStep, mapping || scanTimer === -1 ? 1200 : 4000); return; }
   const t = sndWants(current) ? current : tracks.find(sndWants);
   if (!t) { sndKeep(); if (!snd.done) sndRest(); snd.timer = setTimeout(sndStep, 60000); return; }   // all heard: the worker goes, and new songs are noticed within a minute
   sndHear(t).then(() => { if (snd.addN >= 8) sndKeep(); snd.timer = setTimeout(sndStep, act().paused ? 600 : 1400); });
@@ -19831,8 +19832,8 @@ $('skyPlay').addEventListener('click', toggle); $('skyNext').addEventListener('c
 $('skyAlike').addEventListener('click', async () => { if (!current) return; const t = current, list = await soundsLike(t, true); if (list) skySay(list.length ? `${plural(list.length, 'song', 'songs')} like “${t.title}” lined up.` : `Nothing like “${t.title}” yet.`); });
 $('skyNow').addEventListener('click', e => { if (!e.target.closest('button') && sky.inst && current) { const i = sky.data.T.indexOf(current); if (i >= 0) sky.inst.go(i); } });
 $('skyBtn').addEventListener('click', () => skyOpen(current));
-$('alikeBtn').addEventListener('click', () => { if (current) soundsLike(current); else toast('Play a song first.'); });
-if (HELPER) { $('skyBtn').hidden = false; $('alikeBtn').hidden = false; }
+for (const id of ['alikeBtn', 'alikeBtn2']) { $(id).addEventListener('click', () => { if (current) soundsLike(current); else toast('Play a song first.'); }); $(id).hidden = !HELPER; }
+$('skyBtn').hidden = !HELPER;
 if (HELPER) sndLoad();
 
 /* ================= start ================= */
