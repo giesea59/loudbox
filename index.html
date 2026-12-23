@@ -296,6 +296,7 @@ body.playing .eq i { animation: eq .9s ease-in-out infinite alternate; }
 /* songs: the speed and the A-B loop, between the times under the seek bar */
 .mfx:not(:empty) { margin: 0 7px; }
 .mfx { display: flex; gap: 6px; justify-content: center; min-width: 0; }
+.mfx span { padding: 0 8px; border-radius: calc(999px * var(--r)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 75%, transparent); font-size: 11.5px; font-weight: 600; line-height: 18px; white-space: nowrap; }
 .mfx button { padding: 0 8px; border-radius: calc(999px * var(--r)); background: var(--accent); color: var(--on-accent); font-size: 11.5px; font-weight: 600; line-height: 18px; white-space: nowrap; }
 #vid.sharp { filter: url(#vSharpF); }
 .vsound .vpich { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -417,7 +418,13 @@ input[type=range]::-webkit-slider-thumb {
 }
 input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.2); }
 input[type=range]:disabled { opacity: .4; cursor: default; }
-.seek { width: 100%; }
+.seek { width: 100%; position: relative; }
+/* Blend: a tick where the next song will come in, and the new cover sliding over the old one while it does */
+.blmark { position: absolute; top: 4px; left: calc(7px + (100% - 14px) * var(--at, 0)); width: 3px; height: 10px; margin-left: -1.5px; border-radius: calc(2px * var(--r)); background: var(--text); opacity: .6; pointer-events: none; }
+.disc.blending #discArt { translate: calc((1 - var(--bl, 1)) * 103%) 0; box-shadow: -14px 0 26px -10px rgba(0, 0, 0, .6); }
+.disc.blending .discold { display: block; translate: calc(var(--bl, 0) * -24%) 0; }
+html.calm .disc.blending #discArt { translate: none; box-shadow: none; opacity: var(--bl, 1); }
+html.calm .disc.blending .discold { translate: none; }
 .times { display: flex; justify-content: space-between; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; margin-top: 2px; }
 
 .controls { display: flex; align-items: center; justify-content: center; gap: 14px; }
@@ -3158,7 +3165,7 @@ applyLook();
 <aside class="now" aria-label="Now playing">
   <div class="discwrap" aria-hidden="true">
     <canvas id="viz"></canvas>
-    <div id="disc" class="disc blank"><img id="discArt" alt=""><span class="sheen"></span><span class="hub"></span></div>
+    <div id="disc" class="disc blank"><img id="discOld" class="discold" alt="" hidden><img id="discArt" alt=""><span class="sheen"></span><span class="hub"></span></div>
   </div>
   <div class="meta">
     <button id="npTitle" class="np-title condensed" title="Show in list">Pick a song</button>
@@ -3166,6 +3173,7 @@ applyLook();
     <p id="npAlbum" class="np-album"></p>
   </div>
   <div class="seek">
+    <i id="blendMark" class="blmark" hidden></i>
     <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Song position">
     <div class="times"><span id="tCur">0:00</span><span id="mFx" class="mfx"></span><span id="tDur">0:00</span></div>
   </div>
@@ -3388,6 +3396,7 @@ applyLook();
   <h3>Playing</h3>
   <div class="srowlbl"><label for="xfade">Crossfade between songs</label><output id="xfadeOut" for="xfade"></output></div>
   <input id="xfade" type="range" min="0" max="12" step="1">
+  <label class="switch"><input id="blendChk" type="checkbox"><span>Blend</span><small>Songs run into each other on the beat, like a DJ mixed them.</small></label>
   <div class="srowlbl" style="margin-top:14px"><label for="speedR">Speed</label><output id="speedOut" for="speedR"></output></div>
   <input id="speedR" type="range" min="0" max="14" step="1">
   <p class="lk-note">Faster or slower without changing the pitch. Shortcuts: <kbd>[</kbd> <kbd>]</kbd>, and <kbd>\</kbd> for normal speed.</p>
@@ -4902,7 +4911,7 @@ function endXfade() {
   const old = decks[xf.from];
   clearInterval(xfTimer); xf = null;
   old.el.pause(); old.el.removeAttribute('src'); old.el.load(); old.level = 1; partsDrop(old);
-  decks[A].level = 1; applyDeck(decks[A]);
+  decks[A].level = 1; applyDeck(decks[A]); if (bl.shown) blendShow(null);
 }
 function maybeCrossfade(el) {
   if (blendWatch(el)) return;
@@ -5020,11 +5029,11 @@ function blendPlan(a, b, pos, endA) {
     const k = Array.from(ca.k).filter(t => t < endA - .05), snap = t => ta.ph + Math.round((t - ta.ph) / Tb) * Tb; let j = k.length - 1; while (j > 0 && k[j] - k[j - 1] <= 2.6 * Tb) j--;
     if (k.length - j >= 8 && k[k.length - 1] > endA - 90) {
       const rs = snap(k[j]), lv = ca.lv, f1 = Math.min(lv.length - 3, Math.floor(endA * 4) - 3), f0 = Math.max(0, f1 - 360), ref = Array.from(lv.subarray(f0, f1 + 3)).sort((u, v) => u - v)[Math.floor((f1 + 3 - f0) * .75)] || 1, sm = i => (lv[i] + lv[i + 1] + lv[i + 2] + lv[i + 3]) / 4;
-      let q = f1; while (q > f0 && sm(q - 1) < .6 * ref) q--;
+      let q = f1; while (q > f0 && sm(q - 1) < .72 * ref) q--;
       let S0 = rs + 4 * Tb * Math.round((q / 4 + .4 - rs) / (4 * Tb)); const kEnd = rs + 4 * Tb * Math.ceil((k[k.length - 1] - rs + .25 * Tb) / (4 * Tb));
-      if (q === f0 || q === f1 || endA - S0 < 4 * Tb + .3) S0 = kEnd;
+      if (q === f0 || q === f1 || endA - S0 < 4 * Tb + .3 || endA - S0 > Math.max(24, 34 * Tb)) S0 = kEnd;   // (a quiet last verse is no outro)
       const outro = endA - S0;
-      if (outro >= 4 * Tb + .3) { S = X = S0; M = Math.min(16, 4 * Math.floor((outro - .3) / Tb / 4)); }
+      if (outro >= 4 * Tb + .3) { S = X = S0; M = Math.min(32, 4 * Math.floor((outro - .3) / Tb / 4)); }
       else {   // on a count of eight if there is one, and where the middle (the voice) is calm
         let best = 1e9; for (let q = 1; q <= 8; q++) { const s = S0 - 4 * q * Tb, room = endA - s - .3; if (room < 8 * Tb) continue; if (room > 21 * Tb) break; const bars = Math.round((s - rs) / Tb / 4), c = (bars % 4 ? bars % 2 ? .3 : .12 : 0) + blLvl(ca.mid, s - 4 * Tb, s + 4 * Tb) * .4 + room / Tb * .004; if (c < best) { best = c; S = s; M = Math.min(16, 4 * Math.floor(room / Tb / 4)); } }
         X = S0 - 4 * Tb * Math.ceil((S0 - (endA - 2 * Tb)) / (4 * Tb)); if (best === 1e9) S = X;
@@ -5071,7 +5080,6 @@ function blendWatch(el) {   // the playing deck asks four times a second; true: 
     const i = advance(true); if (i != null) { blendCue({ bi: i, move: 'fade', S: end, L, Tb: .5, r: 1, s0: 0, sync: false, xStart: pos }); bl.st.i = i; }
     return true;
   }
-  if (end - pos > 200) return true;
   blendHear(b);
   const key = [current.key, b.key, end, bl.cards.has(current.key), bl.cards.has(b.key), mSpeed, bl.noSync].join('|');
   if (!bl.plan || bl.plan.key !== key) { const p = bl.plan = blendPlan(current, b, pos, end); p.key = key; blSay('plan', p.move, p.exit || '', b.title, 'at', +p.xStart.toFixed(1), 'S', +p.S.toFixed(1), 'r', +p.r.toFixed(4)); blendMark(p, d); }
@@ -5123,8 +5131,8 @@ const blBend = (prm, t0, t1, v0, v1, f) => blLine(prm, ...Array.from({ length: 1
 function blendGo(st) {   // from here on the new song is heard, and it is the current one
   const p = st.p, a = decks[st.from], b = decks[st.to], i = st.i != null ? st.i : advance(true), t = tracks[i];
   if (i !== p.bi) { blendStop(); if (i != null) load(t, true); return; }
-  st.phase = 'mix'; st.c0 = actx.currentTime; st.a0 = a.el.currentTime; st.key = t.key; A = st.to; xf = { from: st.from, to: st.to, blend: true };
-  blendWrite(st); blSay('go', p.move, p.exit || '', t.title, 'rate', +(b.rate || 1).toFixed(4), 'off by ms', +(st.e * 1000).toFixed(1)); bl.hist.push(p.move); if (bl.hist.length > 40) bl.hist.shift(); if (p.move === 'blend') bl.n++;
+  st.phase = 'mix'; st.c0 = actx.currentTime; st.a0 = a.el.currentTime; st.key = t.key; st.cover = $('disc').classList.contains('blank') ? '' : $('discArt').getAttribute('src') || ''; A = st.to; xf = { from: st.from, to: st.to, blend: p.move };
+  blendWrite(st); blendMark(null); blSay('go', p.move, p.exit || '', t.title, 'rate', +(b.rate || 1).toFixed(4), 'off by ms', +(st.e * 1000).toFixed(1)); bl.hist.push(p.move); if (bl.hist.length > 40) bl.hist.shift(); if (p.move === 'blend') bl.n++;
   setCurrent(t); $('tDur').textContent = isFinite(b.el.duration) ? fmt(b.el.duration) : 'Live'; updatePosition(); syncMiniPlay(); blendShow(st, st.c0);
 }
 function blendWrite(st) {   // the whole move, written on the audio clock
@@ -5134,18 +5142,19 @@ function blendWrite(st) {   // the whole move, written on the audio clock
   if (p.move === 'blend') {
     const P = Math.max(at(p.P), now + 2 * T), sw0 = S - .5 * T, sw1 = S - .08 * T;
     // the new song: up under the old one without its bass, the highs a little later; at S the basses swap within half a beat
-    blBend(b.fad.gain, now, P, 0, .5, ease); b.fad.gain.linearRampToValueAtTime(.62, sw0); b.fad.gain.linearRampToValueAtTime(1, S - .02);
+    const echoOut = p.exit === 'echo', M = Math.min(p.M, p.exit === 'wash' ? 16 : 32);
+    blBend(b.fad.gain, now, P, 0, .5, ease); b.fad.gain.linearRampToValueAtTime(.62, sw0); b.fad.gain.linearRampToValueAtTime(echoOut ? .84 : .9, S - .02); if (echoOut) { b.fad.gain.linearRampToValueAtTime(.84, S + 6 * T); b.fad.gain.linearRampToValueAtTime(1, S + 12 * T); } else b.fad.gain.linearRampToValueAtTime(1, S + Math.min(8, M) * T);
     blLine(b.lo.gain, [now, LOW], [sw0, LOW], [sw1, 0]); blLine(b.hi.gain, [now, -8], [P + (S - P) / 2, 0]); blLine(b.mid.gain, [now, -5], [S - 4 * T, -5], [S, 0]);
     blLine(a.fad.gain, [now, 1], [Math.max(now, P - 2 * T), 1], [P + 4 * T, .84], [S, .84]); blLine(a.lo.gain, [now, 0], [sw0, 0], [sw1, LOW]);   // the old song gives a little, so two kicks at once are never louder than one was
     if (p.exit === 'echo') {   // the old song plays four more beats without its bass, then leaves as an echo
-      const X = S + 4 * T; echo(.75, .55); a.fad.gain.linearRampToValueAtTime(.78, X - .03); a.fad.gain.linearRampToValueAtTime(0, X + .02); blLine(a.send.gain, [X - T, 0], [X - .1 * T, .9], [X + .03, .9], [X + .12, 0]); st.tE = X + .2;
+      const X = S + 4 * T; echo(.75, .55); e.out.gain.setValueAtTime(.7, now); a.fad.gain.linearRampToValueAtTime(.78, X - .03); a.fad.gain.linearRampToValueAtTime(0, X + .02); blLine(a.send.gain, [X - T, 0], [X - .1 * T, .9], [X + .03, .9], [X + .12, 0]); st.tE = X + .2;
     } else if (p.exit === 'wash') {   // or thins out from below until only a hiss is left
-      const E = S + p.M * T; blLine(a.dry.gain, [S - .03, 1], [S, 0]); blLine(a.wet.gain, [S - .03, 0], [S, 1]); a.hp.frequency.cancelScheduledValues(now); a.hp.frequency.setValueAtTime(30, now); a.hp.frequency.setValueAtTime(30, S); a.hp.frequency.exponentialRampToValueAtTime(4500, E);
+      const E = S + M * T; blLine(a.dry.gain, [S - .03, 1], [S, 0]); blLine(a.wet.gain, [S - .03, 0], [S, 1]); a.hp.frequency.cancelScheduledValues(now); a.hp.frequency.setValueAtTime(30, now); a.hp.frequency.setValueAtTime(30, S); a.hp.frequency.exponentialRampToValueAtTime(4500, E);
       a.fad.gain.linearRampToValueAtTime(.5, E - T); a.fad.gain.linearRampToValueAtTime(0, E); st.tE = E + .05;
     } else {   // or simply fades, the highs first
-      const E = S + p.M * T; for (let i = 1; i <= 12; i++) a.fad.gain.linearRampToValueAtTime(.84 * Math.cos(i / 12 * Math.PI / 2), S + (E - S) * i / 12); blLine(a.hi.gain, [S, 0], [E, -10]); blLine(a.mid.gain, [S, 0], [E, -4]); st.tE = E + .05;
+      const E = S + M * T; for (let i = 1; i <= 12; i++) a.fad.gain.linearRampToValueAtTime(.84 * Math.cos(i / 12 * Math.PI / 2), S + (E - S) * i / 12); blLine(a.hi.gain, [S, 0], [E, -10]); blLine(a.mid.gain, [S, 0], [E, -4]); st.tE = E + .05;
     }
-    st.tFree = st.tE;
+    st.tFree = st.tE = Math.max(st.tE, echoOut ? S + 12 * T : S + Math.min(8, M) * T);
   } else if (p.move === 'cut') {   // the new song's start plays softly underneath; on its first kick the old song is gone, with one echo thrown after it
     echo(.5, .4); blLine(b.fad.gain, [now, 0], [Math.max(now + T, S - 4 * T), .4], [S - .03, .5], [S, 1]); blLine(b.lo.gain, [now, LOW], [S - .03, LOW], [S + .02, 0]); blLine(b.hi.gain, [now, -6], [S - .03, -6], [S + .02, 0]);
     blLine(a.fad.gain, [now, 1], [S - .03, 1], [S + .03, 0]); blLine(a.send.gain, [S - .5 * T, 0], [S - .05, .6], [S + .05, 0]); st.tE = S + .2; st.tFree = S - .01;
@@ -5162,7 +5171,7 @@ function blendWrite(st) {   // the whole move, written on the audio clock
 }
 function blendStop(done) {   // a blend ends: finished, or cut short by a skip, a pause, a seek. endXfade() does the rest.
   const st = bl.st; if (!st || st.phase === 'glide') return; const now = actx.currentTime, a = decks[st.from], b = decks[st.to], e = bl.echo;
-  b.el.removeEventListener('error', st.onErr); bl.plan = null; bl.st = null; blendShow(null);
+  b.el.removeEventListener('error', st.onErr); bl.plan = null; bl.st = null; blendMark(null);
   if (st.phase !== 'mix') {   // the next song was only waiting: it goes back
     b.el.pause(); b.el.removeAttribute('src'); b.el.load(); partsDrop(b); blendFree(b); if (st.pre) blendNeutral(a, now, .03);
     if (st.i != null) queue.unshift(st.i);   // it was already taken from the list: it goes back to the front
@@ -5184,9 +5193,22 @@ function blendGlide(st) {   // the new song's tempo slides back to its own, too 
   if (st.u >= 1) bl.st = null;
 }
 function blendQuit() {   // the speed was changed, or Blend switched off: everything back to plain, at once
-  if (bl.st && bl.st.phase !== 'glide') endXfade(); bl.st = null; bl.plan = null; for (const d of decks) blendFree(d); blendMark(null);
+  if (bl.st && bl.st.phase !== 'glide') endXfade(); bl.st = null; bl.plan = null; for (const d of decks) { blendFree(d); d.el.playbackRate = mSpeed; } blendMark(null);
 }
-function blendMark() {} function blendShow() {}
+const blendEar = () => xf && xf.blend && bl.st && bl.st.phase === 'mix' && actx.currentTime < bl.st.tS ? decks[xf.from].el : act();   // the deck whose beat the scenes follow
+function blendMark(p, d) {   // a tick on the time bar where the next song will come in
+  const m = $('blendMark'), on = !!p && p.move !== 'none' && isFinite(d) && d > 0; m.hidden = !on; if (on) m.style.setProperty('--at', Math.max(0, Math.min(1, (p.xGo || p.xStart) / d)).toFixed(4));
+}
+function blendShow(st, now) {   // the new cover slides over the old one: half way at the hand-over
+  const disc = $('disc'), old = $('discOld');
+  if (!st) { if (bl.shown) { bl.shown = 0; disc.classList.remove('blending'); disc.style.removeProperty('--bl'); old.hidden = true; old.removeAttribute('src'); mFxShow(); } return; }
+  if (!bl.shown) { bl.shown = 1; mFxShow(); if (st.cover) { old.src = st.cover; old.hidden = false; disc.classList.add('blending'); } }
+  const u = now < st.tS ? .5 * (now - st.c0) / Math.max(.05, st.tS - st.c0) : .5 + .5 * Math.min(1, (now - st.tS) / Math.max(.05, st.tE - st.tS)), e = u * u * (3 - 2 * u);
+  if (Math.abs(e - bl.shown) > .002) { bl.shown = e || 1e-6; disc.style.setProperty('--bl', e.toFixed(3)); }
+}
+function setBlend(on) {
+  ensureAudio(); store.blend = !!on; save(); if (!store.blend) { blendQuit(); blendRest(); } blendRoute(); if ($('sound').open) renderSound();
+}
 
 /* ================= playback order ================= */
 let base = [], order = [], pos = -1, queue = [], current = null;
@@ -8522,6 +8544,7 @@ function abShow() { mFxShow(); if (typeof vMarks === 'function') { vMarks(); con
 // the speed and the loop, shown between the song's times; click one to switch it off
 function mFxShow() {
   const p = [];
+  if (xf && xf.blend) p.push(`<span>${{ blend: 'On the beat', cut: 'Cut on the drop', echo: 'Echo out', wash: 'Filter wash' }[xf.blend] || 'Slow fade'}</span>`);
   if (mSpeed !== 1) p.push(`<button type="button" data-mfx="speed" title="Playing at ${speedLabel(mSpeed)}. Click for normal speed.">${speedLabel(mSpeed)}</button>`);
   if (ab.el && ab.el !== vid && ab.a != null) p.push(`<button type="button" data-mfx="loop" title="A-B loop. Click to stop it.">${ab.b == null ? `A ${fmt(ab.a)} …` : `${fmt(ab.a)}–${fmt(ab.b)}`} ✕</button>`);
   if (partsLive && partsOn()) { const e = partsOf(current), wait = spl.st && spl.st.ready && e && !e.ready && !e.err; p.push(`<button type="button" data-mfx="parts" title="${esc(partsName())}. Click to bring every part back.">${wait ? `Splitting ${Math.round((e.p || 0) * 100)}%` : esc(partsName())} ✕</button>`); }
@@ -9832,8 +9855,7 @@ const lastAt = (arr, t) => { let lo = 0, hi = arr.length - 1, r = -1; while (lo 
 // the song's position as you hear it: the player's clock, smoothed between its updates, minus the time the
 // sound takes to get through the audio chain and out of the speakers
 const clk = { el: null, ct: -1, at: 0 };
-function songTime(now) {
-  const el = act();
+function songTime(now, el = act()) {
   if (el !== clk.el || el.currentTime !== clk.ct) { clk.el = el; clk.ct = el.currentTime; clk.at = now; }
   const lat = actx ? Math.min(.4, (actx.baseLatency || 0) + (actx.outputLatency || 0)) : 0;
   return clk.ct + (el.paused ? 0 : Math.min(.25, (now - clk.at) / 1000) * (el.playbackRate || 1)) - lat - syncOff();
@@ -9873,10 +9895,10 @@ function beatState(now, dt, playing) {
     onKick: beat.hit, onSnare: false, onHat: false, onDrop: false, kick: beat.pulse, kickStr: beat.pulse, snare: 0, snareStr: 0, hat: 0, drop: 0, energy: beat.level };
   const finish = () => { a.onBeat = a.onKick; a.beatEnv = a.kick; a.onDown = a.onKick && a.kickStr > .75; return a; };
   if (!playing) { a.level = .05; a.bass = a.mid = a.high = a.energy = 0; songPrev = -1; return finish(); }
-  const url = act().src, m = beatMaps.get(url);
+  const ear = blendEar(), url = ear.src, m = beatMaps.get(url);   // (during a blend: the old song until the hand-over)
   if (m === undefined && !mapping && url && !WALL && !/^blob:/.test(url)) mapSong(url);
   if (!m) return finish();
-  const t = songTime(now), tp = songPrev; songPrev = t;
+  const t = songTime(now, ear), tp = songPrev; songPrev = t;
   const jump = tp < 0 || t < tp || t - tp > .3;
   const fresh = arr => { if (jump) return false; const i = lastAt(arr, t); return i >= 0 && arr[i] > tp; };
   const envOf = (arr, str, tau) => { const i = lastAt(arr, t); return i < 0 ? [0, 0] : [str[i] * Math.exp(-(t - arr[i]) / tau), str[i]]; };
@@ -18021,7 +18043,8 @@ function renderSound() {
   setRange($('boostR'), store.boost); $('boostR').disabled = !GRAPH;
   $('boostOut').textContent = store.boost > 100 ? `${store.boost}%` : 'Off';
   setRange($('xfade'), store.xfade);
-  $('xfadeOut').textContent = store.xfade ? plural(store.xfade, 'second', 'seconds') : 'Off';
+  $('xfadeOut').textContent = store.blend && GRAPH ? 'Blend does it' : store.xfade ? plural(store.xfade, 'second', 'seconds') : 'Off';
+  $('blendChk').checked = !!store.blend && GRAPH; $('blendChk').disabled = !GRAPH; $('xfade').disabled = !!store.blend && GRAPH;
   $('levelChk').checked = store.level; $('vizChk').checked = store.viz;
   $('trimChk').checked = store.trim; $('smartChk').checked = store.smart;
   $('trimChk').disabled = !GRAPH;
@@ -18059,6 +18082,7 @@ $('sound').addEventListener('input', e => {
 });
 $('sound').addEventListener('change', e => {
   if (e.target.id === 'levelChk') { store.level = e.target.checked; decks.forEach(applyDeck); save(); }
+  if (e.target.id === 'blendChk') setBlend(e.target.checked);
   if (e.target.id === 'vizChk') { store.viz = e.target.checked; save(); kickViz(); }
   if (e.target.id === 'monoChk') { ensureAudio(); store.mono = e.target.checked; outStages.forEach(o => applyOut(o)); save(); }
   if (e.target.id === 'btVidChk') { store.syncVideo = e.target.checked; save(); if (vOpen()) vAudApply(); }
@@ -18982,6 +19006,7 @@ function ckActions() {
     a('Edit this song’s info', 'i-edit', () => openEdit(current), 'edit rename fix title artist album start end intro outro skip');
     a('Show the playing song in the list', 'i-list', showCurrentInList, 'find locate current now playing');
   }
+  if (GRAPH) a(store.blend ? 'Turn Blend off' : 'Turn Blend on', 'i-disc', () => { setBlend(!store.blend); toast(store.blend ? 'Blend on: songs run into each other on the beat.' : 'Blend off.'); }, 'blend dj mix mixing beat match beatmatch transition crossfade fade echo party');
   for (const [v, l] of [['on', 'Night mode: on'], ['auto', 'Night mode: from 10 PM to 7 AM'], ['off', 'Night mode: off']]) if (store.night !== v) a(l, 'i-moon', () => setNight(v), 'night quiet late compress dynamic evening');
   a(pip ? 'Close the mini player' : 'Mini player', 'i-mini', toggleMini, 'mini small window on top float picture pip');
   a(onStage() ? 'Leave full screen' : 'Full screen', 'i-expand', () => setStage(!onStage()), 'full screen big stage visualizer fullscreen');
