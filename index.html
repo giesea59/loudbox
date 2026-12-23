@@ -2781,7 +2781,7 @@ dialog.fan .skyview:focus-visible::after { display: none; }
 .fanhead { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; } .fanhead h2 { margin: 0; flex: 1; min-width: 0; } .fanhead .iconbtn { background: none; }
 #fanQ { width: 100%; height: 40px; margin: 4px 0 10px; padding: 0 14px; border-radius: calc(20px * var(--r)); border: 1px solid var(--line); background: var(--night); color: var(--text); font: inherit; outline: 0; } #fanQ:focus { box-shadow: 0 0 0 2px var(--accent); }
 #fanList { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 4px; margin: 0 -8px -6px; padding-bottom: 6px; align-content: start; }
-#fanList .vcard:hover, #fanList .vcard:focus-visible { background: var(--night); } #fanList .hint { grid-column: 1 / -1; margin: 8px; }
+#fanList .vcard:hover, #fanList .vcard:focus-visible { background: var(--night); } #fanList .vdur, #fanList .vbadge.done { color: #F3EEE7; } #fanList .hint { grid-column: 1 / -1; margin: 8px; }
 .vsec h2 .xb { margin-left: auto; align-self: center; font-weight: 400; }
 </style>
 <script>
@@ -5527,7 +5527,7 @@ function renderHeader() {
   const vids = ui.view === 'videos';
   document.querySelector('.views [data-view="videos"]').hidden = !HELPER;
   $('addBtn').hidden = !HELPER;
-  $('vfBtn').hidden = $('wlBtn').hidden = !HELPER || !vids;
+  $('vfBtn').hidden = $('wlBtn').hidden = !HELPER || !vids; $('fanBtn').hidden = !fanCan() || vids;
   $('updateBtn').hidden = !HELPER || vids;
   $('addBtn').lastChild.textContent = vids ? 'Add videos' : 'Add music';
   const tabs = $('tabs');
@@ -20733,7 +20733,7 @@ if (HELPER) sndLoad();
    first opened); the helper finds the shots of each video ("cut to the music" in server.js). Here: what can be picked, the window,
    and telling the director about the song. The sound is only the song. */
 const fan = { on: false, busy: false, loaded: false, inst: null, g: null, vids: [], data: new Map(), have: {}, left: 0, key: '', src: '', mapped: false, poll: 0, askAt: 0, asking: false, back: null, quietT: 0, sayT: 0, said: '', skipAt: 0, skipBusy: false, playing: null, pickBack: null };
-const fanCan = () => HELPER && typeof WebGLRenderingContext === 'function';
+function fanCan() { return HELPER && typeof WebGLRenderingContext === 'function'; }   // a function, because the header and the Videos tab ask before this part has run
 const fanScript = () => fan.loaded ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'fanedit.js'; s.onload = () => { fan.loaded = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
 // what can be picked: every show with all its episodes, and every other video by itself
 function fanGroups() {
@@ -20821,9 +20821,10 @@ function fanPickDraw() {
   el.innerHTML = !all.length ? '<p class="hint">Nothing to cut yet. Films and shows in your Videos folder show up here.</p>' : !list.length ? '<p class="hint">Nothing with that name.</p>'
     : list.map(g => `<button type="button" class="vcard" data-fan="${esc(g.key)}"><span class="vthumb">${g.thumb ? `<img src="${esc(g.thumb)}" alt="" loading="lazy" decoding="async">` : ''}${g.key === store.fanLast ? '<span class="vbadge done">Last time</span>' : ''}<span class="vdur">${g.ks.length > 1 ? plural(g.ks.length, 'episode', 'episodes') : fmt(g.dur)}</span></span><span class="cn">${esc(g.name)}</span></button>`).join('');
 }
+const fanPickFocus = () => { const b = !$('fanQ').hidden ? $('fanQ') : $('fanList').querySelector('.vcard'); if (b) b.focus(); };
 function fanPickOpen(from) {
   if (!fanCan() || $('fanPick').open) return; const top = [...document.querySelectorAll('dialog[open]')].pop(); if (top && top !== $('fanDlg')) return;
-  closeCtx(); fan.pickBack = from && from.isConnected ? from : document.activeElement; $('fanQ').value = ''; $('fanPick').showModal(); fanPickDraw(); if (!videos) loadVideos().then(() => { if ($('fanPick').open) fanPickDraw(); });
+  closeCtx(); fan.pickBack = from && from.isConnected ? from : document.activeElement; $('fanQ').value = ''; $('fanPick').showModal(); fanPickDraw(); fanPickFocus(); if (!videos) loadVideos().then(() => { if ($('fanPick').open) { fanPickDraw(); fanPickFocus(); } });
 }
 $('fanList').addEventListener('click', e => { const b = e.target.closest('[data-fan]'); if (b) fanOpen(fanByKey(b.dataset.fan)); });
 $('fanQ').addEventListener('input', fanPickDraw);
@@ -20870,7 +20871,6 @@ $('fanAgain').addEventListener('click', () => { if (fan.inst) { fan.inst.again()
 $('fanOther').addEventListener('click', () => fanPickOpen($('fanOther')));
 $('fanPlay').addEventListener('click', toggle); $('fanNext').addEventListener('click', () => next(false));
 $('fanBtn').addEventListener('click', () => fanPickOpen($('fanBtn')));
-$('fanBtn').hidden = !fanCan();
 // what the player says while this is open (a clip was saved, …) is said in here, where it can be seen
 new MutationObserver(() => { const el = $('toast'); if (fan.on && el.classList.contains('show') && el.textContent !== fan.said) { fanSay(el.textContent); fanWake(); } }).observe($('toast'), { attributes: true, attributeFilter: ['class'], childList: true });
 

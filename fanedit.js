@@ -123,7 +123,7 @@ void main(){
 
     // ---- the videos that take turns ----
     const slots = Array.from({ length: POOL }, (_, k) => { const el = document.createElement('video'); el.muted = true; el.defaultMuted = true; el.volume = 0; el.playsInline = true; el.preload = 'auto'; el.disablePictureInPicture = true; const s = { k, el, src: '', item: null, ready: false, rolling: false, base: 0, want: 0, since: 0, tok: 0, blob: '', busy: false }; el.addEventListener('error', () => { if (s.item && el.getAttribute('src')) failed(s, 'error'); }); return s; });
-    let files = [], pool = [], song = null, items = [], ix = -1, cur = null, old = null, raf = 0, last = 0, tPrev = -1, t0 = 0, seed = (Date.now() ^ Math.random() * 1e9) | 0, R = rng(seed), W = 0, H = 0, band = 1, hasPic = false, picAt = 0, pieceBusy = 0, dead = false, hidden = document.hidden, cutN = 0;
+    let files = [], pool = [], song = null, items = [], ix = -1, cur = null, old = null, raf = 0, last = 0, tPrev = -1, t0 = 0, seed = (Date.now() ^ Math.random() * 1e9) | 0, R = rng(seed), W = 0, H = 0, band = 1, hasPic = false, picAt = 0, pieceBusy = 0, dead = false, hidden = document.hidden, cutN = 0, drawn = 0;
     const used = new Map(), pieces = new Map(), hist = [], st = { cuts: [], due: 0, missed: 0, frames: 0, late: 0, worst: 0, opened: 0, failed: 0, gaps: [] };
 
     function size() {
@@ -243,17 +243,17 @@ void main(){
     function frame(now) {
       raf = requestAnimationFrame(frame); if (lost || dead) return;
       const dt = last ? now - last : 16.7; last = now; st.frames++; if (dt > 34) { st.late++; st.worst = Math.max(st.worst, dt); if (st.gaps.length < 200) st.gaps.push(+dt.toFixed(0)); }
-      if (!W) size(); const playing = o.playing(), t = song ? o.clock(now) : 0, half = Math.min(.012, dt / 2000);
+      if (!W) size(); let cutNow = false; const playing = o.playing(), t = song ? o.clock(now) : 0, half = Math.min(.012, dt / 2000);
       if (song && items.length) {
         if (tPrev < 0 || t < tPrev - .08 || t > tPrev + .6) seat(t); tPrev = t;
         reach(t, now);
         let nx = items[ix + 1];
         // the cut we are in has no picture yet (the start, a jump, a shot that failed): it comes as soon as it stands
-        const me = items[ix]; if (me && me !== cur && me.slot && me.slot.ready && (!cur || cur.stale)) show(me, t, now, 'open');
+        const me = items[ix]; if (me && me !== cur && me.slot && me.slot.ready && (!cur || cur.stale)) { show(me, t, now, 'open'); cutNow = true; }
         // the next shot starts to roll a moment before its beat, so it is already moving when it's seen
         if (nx && nx.slot && nx.slot.ready && !nx.slot.rolling && playing && t >= nx.t - nx.lead) { nx.slot.rolling = true; const p = nx.slot.el.play(); if (p && p.catch) p.catch(() => {}); }
         while (nx && t >= nx.t - half) {
-          ix++; st.due++; if (nx.slot && (nx.slot.ready || nx.slot.rolling) && nx.slot.el.readyState >= 2) show(nx, t, now, t - nx.t < .25 ? 'cut' : 'open'); else { st.missed++; if (nx.slot) { const s = nx.slot; nx.slot = null; nx.shot = null; release(s); } if (cur && !cur.stale) cur.len += nx.len; if (nx.len > 2.6 && !nx.again) { const m = song.map, bi = m && m.beats ? lastLE(m.beats, t + 1.1) + 1 : -1, at = bi > 0 && bi < m.beats.length ? m.beats[bi] : t + 1.2; if (nx.t + nx.len - at > 1.2) { const re = Object.assign({}, nx, { t: at, len: nx.t + nx.len - at, again: true, mix: 0, lead: PRE, drop: false, hold: false, shot: null, slot: null }); if (cur && !cur.stale) cur.len -= re.len; items.splice(ix + 1, 0, re); } } }
+          cutNow = true; ix++; st.due++; if (nx.slot && (nx.slot.ready || nx.slot.rolling) && nx.slot.el.readyState >= 2) show(nx, t, now, t - nx.t < .25 ? 'cut' : 'open'); else { st.missed++; if (nx.slot) { const s = nx.slot; nx.slot = null; nx.shot = null; release(s); } if (cur && !cur.stale) cur.len += nx.len; if (nx.len > 2.6 && !nx.again) { const m = song.map, bi = m && m.beats ? lastLE(m.beats, t + 1.1) + 1 : -1, at = bi > 0 && bi < m.beats.length ? m.beats[bi] : t + 1.2; if (nx.t + nx.len - at > 1.2) { const re = Object.assign({}, nx, { t: at, len: nx.t + nx.len - at, again: true, mix: 0, lead: PRE, drop: false, hold: false, shot: null, slot: null }); if (cur && !cur.stale) cur.len -= re.len; items.splice(ix + 1, 0, re); } } }
           nx = items[ix + 1];
         }
         if (old && t >= old.until) { release(old.slot); old = null; }
@@ -262,7 +262,8 @@ void main(){
       for (const s of slots) { const it = s.item, el = s.el; if (!it || !s.rolling) continue; if (!playing || hidden) { if (!el.paused) el.pause(); continue; } if (el.paused && !el.ended) { const p = el.play(); if (p && p.catch) p.catch(() => {}); }
         const u = clamp((t - it.t) / it.len, 0, 1), [a, b, k] = it.rate; let r = k ? (u < k ? mixN(a, b, ease(u / k)) : b) : a; const left = it.out - (el.currentTime + s.base), time = it.stale ? 1 : it.t + it.len + it.tail - t;
         if (left < r * Math.max(.05, time)) r = Math.max(.07, left / Math.max(.05, time)); r = clamp(r, .07, 4); if (Math.abs(el.playbackRate - r) > .02) el.playbackRate = r; }
-      draw(now, t, playing); if (o.frame) o.frame(now, cv);
+      // a screen that shows 144 or 240 pictures a second gets 60 of them drawn; a cut is drawn at once
+      if (cutNow || now - drawn > 15.4) { drawn = now; draw(now, t, playing); if (o.frame) o.frame(now, cv); }
     }
     const fit = (el, z) => { const va = (el.videoWidth || 16) / (el.videoHeight || 9), ba = W / (H * band); return va > ba ? [ba / va / z, 1 / z] : [1 / z, va / ba / z]; };
     function draw(now, t, playing) {
@@ -293,7 +294,9 @@ void main(){
     const onHide = () => { hidden = document.hidden; last = 0; }; document.addEventListener('visibilitychange', onHide);
     size(); raf = requestAnimationFrame(frame);
     return {
-      canvas: cv, shots: setShots, song: setSong, mood: tone, map: (m, d) => { if (song && m && song.map !== m) { if (d > 0) song.dur = d; lay(m); } },
+      canvas: cv, shots: setShots, song: setSong, mood: tone,
+      // the beat map came after the song began: the cuts are laid out anew, the shot on screen stays and becomes the one the new plan has here
+      map(m, d) { if (!song || !m || song.map === m) return; if (d > 0) song.dur = d; const c = cur && !cur.stale ? cur : null, t = tPrev; lay(m); if (!c || t < 0) return; const i = lastLE(items.map(x => x.t), t), p = items[i]; if (!p) return; c.stale = false; c.t = p.t; c.len = p.len; c.tail = p.tail; c.tier = p.tier; c.per = p.per; c.beat = p.beat; c.open = p.open; c.hold = c.drop = false; c.mix = 0; items[i] = c; },
       again() { if (!song) return; R = rng(seed += 104729); cutN++; lay(song.map); },
       stats: () => Object.assign({}, st, { cutsPlanned: items.length, shots: pool.length, now: ix, tier: cur ? cur.tier : -1, pic: hasPic, files: files.length, dead: files.filter(f => f.dead).map(f => f.id), slots: slots.map(s => (s.item ? (s.rolling ? 'r' : s.ready ? 'k' : 's') : '-') + s.el.readyState).join(' '), plan: items.slice(0, 400).map(x => [+x.t.toFixed(2), x.tier, x.drop ? 'D' : x.hold ? 'H' : x.mix ? 'M' : '']) }),
       destroy() {
