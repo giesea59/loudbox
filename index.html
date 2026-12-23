@@ -19752,7 +19752,8 @@ async function soundsLike(t, quiet) {
 /* The sky. The heard songs stand where they sound; a song not heard yet waits near its artist, its album or its playlist, dimmer.
    A star's color comes from how bright the song sounds (and a little from its cover), its size from how much you play it. */
 function skyData() {
-  const T = libTracks(), n = T.length, S = sndSpace(), D = S.n ? S.D : 6, X = new Float32Array(n * D), heard = new Uint8Array(n), heat = new Float32Array(n).fill(.5), lum = new Float32Array(n), tint = new Float32Array(n * 3).fill(-1), group = new Int32Array(n), folder = new Int32Array(n), gN = [], fN = [], gi = new Map(), fi = new Map(), sums = new Map();
+  const T = libTracks(), n = T.length, S0 = sndSpace(), S = S0.n < 6 ? { n: 0, at: new Map() } : S0, D = S.n ? S.D : 6,   // a handful heard says nothing about where the rest belongs
+    X = new Float32Array(n * D), heard = new Uint8Array(n), heat = new Float32Array(n).fill(.5), lum = new Float32Array(n), tint = new Float32Array(n * 3).fill(-1), group = new Int32Array(n), folder = new Int32Array(n), gN = [], fN = [], gi = new Map(), fi = new Map(), sums = new Map();
   const num = (m, list, k, name) => { let v = m.get(k); if (v == null) { m.set(k, v = list.length); list.push(name); } return v; }, rnd = seededRandom('sky'), keys = t => ['a:' + t.akeys[0], 'l:' + albumKeyOf(t), 'p:' + t.pl, '*'];
   const bright = []; T.forEach((t, i) => { const r = S.at.get(t.i); if (r != null) { heard[i] = 1; const o = r * S.D; for (let d = 0; d < D; d++) X[i * D + d] = S.X[o + d]; for (const k of keys(t)) { let s = sums.get(k); if (!s) sums.set(k, s = new Float64Array(D + 1)); for (let d = 0; d < D; d++) s[d] += X[i * D + d]; s[D]++; } const v = snd.P.get(t.src); bright.push([v[4] + .6 * v[13] + .5 * v[9], i]); } });
   bright.sort((a, b) => a[0] - b[0]).forEach(([, i], k) => { heat[i] = bright.length > 1 ? .06 + .88 * k / (bright.length - 1) : .5; });
