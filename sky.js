@@ -57,7 +57,7 @@ const Sky = (() => {
     return { pos, cl, k, cen, cnt };
   }
   // a star's color from how bright the song sounds: embers for the dark and warm ones, white in the middle, blue for the bright
-  const NEB = [[1, .3, .2], [1, .42, .46], [.74, .44, .95], [.3, .58, 1], [.24, .88, .84]];
+  const NEB = [[.8, .27, .2], [1, .42, .46], [.74, .44, .95], [.3, .58, 1], [.24, .88, .84]];
   const RAMP = [[1, .56, .34], [1, .76, .52], [1, .9, .76], [1, .97, .93], [.86, .91, 1], [.68, .79, 1], [.58, .7, 1]];
   function heatColor(h, out, o, ramp) { const T = ramp || RAMP, x = clamp(h, 0, 1) * (T.length - 1), i = Math.min(T.length - 2, Math.floor(x)), f = x - i; for (let c = 0; c < 3; c++) out[o + c] = mixN(T[i][c], T[i + 1][c], f); }
 
@@ -90,12 +90,12 @@ layout(location=0) in vec2 q; out vec2 v; void main(){v=q;gl_Position=vec4(q,0.,
 precision highp float; in vec2 v; uniform samplerCube dust; uniform sampler2D glow; uniform vec3 R,U,F,accent,deep; uniform vec2 tanH; uniform float t,expo; out vec4 o;
 float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 void main(){vec3 d=normalize(R*v.x*tanH.x+U*v.y*tanH.y+F);vec4 n=texture(dust,d);vec3 g=texture(glow,v*.5+.5).rgb;
-float l=dot(g,vec3(.3,.5,.2));float cloud=smoothstep(.28,.74,n.r);float lane=smoothstep(.62,.9,n.g)*smoothstep(.3,.62,n.a);
-vec3 c=g*(.22+1.3*cloud*cloud+.55*n.b*cloud);c*=mix(1.,.16,lane);
-c+=accent*l*l*smoothstep(.45,.8,n.b)*.55;c+=g.bgr*l*.25*smoothstep(.5,.85,n.a)*cloud;
+g*=1.75/pow(1.+.95*max(g.r,max(g.g,g.b)),.9);float l=dot(g,vec3(.3,.5,.2));float cloud=smoothstep(.28,.74,n.r);float lane=smoothstep(.62,.9,n.g)*smoothstep(.3,.62,n.a);
+float wisp=smoothstep(.3,.72,n.b);vec3 c=g*(.23+1.5*cloud*cloud+.9*n.b*cloud)*(.5+1.05*wisp);c*=mix(1.,.16,lane);
+c+=accent*l*l*smoothstep(.45,.8,n.b)*.16;c+=g.bgr*l*.25*smoothstep(.5,.85,n.a)*cloud;
 float band=exp(-d.y*d.y/.045);c+=(vec3(.085,.082,.1)*(.2+1.6*n.r*n.a)+vec3(.09,.06,.05)*n.b*n.b*n.r)*band*(1.-.9*lane)+vec3(.022,.018,.034)*exp(-d.y*d.y/.4)*n.a;
 c+=deep*(.5+.9*n.a*n.r)+deep*l*2.;
-float top=max(c.r,max(c.g,c.b))+1e-5;float tm=1.-exp(-top*expo);c=c/top*tm;c=mix(c,vec3(tm),smoothstep(.8,1.,tm)*.55);c=mix(c,c*c*(3.-2.*c),.35);float vg=1.-.22*dot(v,v);c*=vg;
+float top=max(c.r,max(c.g,c.b))+1e-5;float tm=1.-exp(-top*expo);c=c/top*tm;c=mix(c,vec3(tm),smoothstep(.86,1.,tm)*.3);c=mix(c,c*c*(3.-2.*c),.35);float vg=1.-.22*dot(v,v);c*=vg;
 c+=(hash(gl_FragCoord.xy+fract(t)*61.)-.5)/255.;o=vec4(c,1.);}`,
     // the far stars: thousands of pinpoints that only turn with you
     farV: `#version 300 es
@@ -111,13 +111,13 @@ layout(location=0) in vec2 q; layout(location=1) in vec3 p0; layout(location=2) 
 uniform mat4 vp; uniform vec3 cam; uniform vec2 res; uniform vec4 now; uniform float t,mixT,dpr,tw,flareT,search,only,fall;
 out vec2 uv; out vec4 col; out float spike;
 void main(){vec3 p=mix(p0,p1,mixT);vec4 h=vp*vec4(p,1.);float d=distance(p,cam);float lum=c.a;
-float nd=distance(p,now.xyz);float near=exp(-nd*nd/7.);float me=step(nd,.001);lum*=1.+now.w*(near*1.5+me*2.)+me*2.6;
+float nd=distance(p,now.xyz);float near=exp(-nd*nd/7.);float me=step(nd,.001);lum*=1.+now.w*(near*1.5+me*3.)+me*5.;
 float m=e.z;lum*=mix(1.,mix(.1,2.2+3.*exp(-flareT*2.5)+.35*sin(t*5.+e.x),m),search);
 float k=1.+tw*(.16*sin(t*(3.1+e.y*3.)+e.x)*sin(t*(1.3+e.y)+e.x*1.7)+.07*sin(t*(7.+e.y*4.)+e.x*2.3));
 float flux=lum*k/(d*d*fall+.053);float s=sqrt(flux)*dpr;s=mix(s,max(s,2.7*dpr)*(1.+.9*exp(-flareT*2.2)),m*search);float core=clamp(s,.0,26.*dpr);
 float half_=max(core*9.,4.*dpr);float fade=smoothstep(.12,.7,d)*min(1.,s*s/(.2*dpr*dpr));
 if(only>.5&&me<.5)fade=0.;
-uv=q;col=vec4(c.rgb,fade);spike=max(smoothstep(2.2,7.,s/dpr),m*search*.85);
+uv=q;col=vec4(c.rgb,fade);spike=max(max(smoothstep(2.2,7.,s/dpr),m*search*.85),me*(.9+.5*now.w));
 gl_Position=h.w>.05&&fade>.002?vec4(h.xy+q*half_/res*2.*h.w,h.zw):vec4(2.,2.,2.,1.);}`,
     starF: `#version 300 es
 precision highp float; in vec2 uv; in vec4 col; in float spike; out vec4 o;
@@ -180,14 +180,14 @@ void main(){float e=1.-side*side;float d=dash>0.?.5+2.2*pow(max(0.,1.-abs(fract(
         const u = R(), lum = (.2 + .16 * R() + 1.4 * Math.pow(u, 3.2) + .9 * data.lum[i]) * (data.heard && !data.heard[i] ? .45 : 1); star[b + 6] = colr[p]; star[b + 7] = colr[p + 1]; star[b + 8] = colr[p + 2]; star[b + 9] = lum;
         star[b + 10] = R() * TAU; star[b + 11] = R(); star[b + 12] = 1; star[b + 13] = 0; }
       // the glow: a few clouds for every group of songs, as bright as the group is dense, in the color its stars have together
-      const puffs = [], PR = rng(n + 17), tot = Math.max(1, n);
+      const puffs = [], PR = rng(n + 17), tot = Math.max(1, n), thin = clamp(.72 + n / 3000, .72, 1);   // a handful of songs is a thin veil, thousands a thick cloud
       for (let c = 0; c < L.k; c++) { const cnt = L.cnt[c]; if (!cnt) continue; const mine = []; for (let i = 0; i < n && mine.length < 4000; i++) if (L.cl[i] === c) mine.push(i);
-        const col = [0, 0, 0]; let heat = 0; for (const i of mine) heat += data.heat[i] / mine.length; heatColor(clamp(.5 + (heat - .5) * 1.5 + (PR() - .5) * .16, 0, 1), col, 0, NEB); for (let q = 0; q < 3; q++) col[q] = mixN(col[q], accent[q], .2);
-        const rad = L.cen[c * 4 + 3], m = clamp(Math.round(3 + Math.sqrt(cnt) * 1.6), 4, 22), dens = Math.min(1.05, Math.pow(cnt / tot * L.k, .5));
+        const col = [0, 0, 0]; let heat = 0; for (const i of mine) heat += data.heat[i] / mine.length; heatColor(clamp(.5 + (heat - .5) * 1.5 + (PR() - .5) * .16, 0, 1), col, 0, NEB); for (let q = 0; q < 3; q++) col[q] = mixN(col[q], accent[q], .08);
+        const rad = L.cen[c * 4 + 3], m = clamp(Math.round(3 + Math.sqrt(cnt) * 1.6), 4, 22), dens = Math.min(1.05, Math.pow(cnt / tot * L.k, .5)) * thin * clamp(rad / 1.7, .32, 1);
         puffs.push(L.cen[c * 4], L.cen[c * 4 + 1], L.cen[c * 4 + 2], rad * 3.4 + 1.2, col[0], col[1], col[2], .2 * dens);
         for (let j = 0; j < m; j++) { const i = mine[Math.floor(PR() * mine.length)], r = rad * (.9 + PR() * 1.3) + .5; const hc = [0, 0, 0]; heatColor(clamp(.5 + (data.heat[i] - .5) * 1.5, 0, 1), hc, 0, NEB); puffs.push(L.pos[i * 3] + gauss(PR) * rad * .5, L.pos[i * 3 + 1] + gauss(PR) * rad * .3, L.pos[i * 3 + 2] + gauss(PR) * rad * .5, r, mixN(col[0], hc[0], .5), mixN(col[1], hc[1], .5), mixN(col[2], hc[2], .5), (.66 + .5 * PR()) * dens * Math.pow(3.2 / m, .9)); } }
       // and a thin haze over the whole band, so the gaps between the groups are dark but not empty
-      { let ex = 0, ez = 0; for (let i = 0; i < n; i++) { ex += L.pos[i * 3] ** 2; ez += L.pos[i * 3 + 2] ** 2; } ex = Math.sqrt(ex / tot) + 2; ez = Math.sqrt(ez / tot) + 2; for (let j = 0; j < 26; j++) puffs.push(gauss(PR) * ex * .9, gauss(PR) * .6, gauss(PR) * ez * .9, 4 + PR() * 5, .5 + accent[0] * .3, .55 + accent[1] * .3, .7 + accent[2] * .3, .055); const far = Float32Array.from({ length: n }, (_, i) => Math.max(Math.abs(L.pos[i * 3]), Math.abs(L.pos[i * 3 + 2]) * 1.5)).sort(); st.ext = Math.max(ex, ez, n ? far[Math.floor((n - 1) * .97)] * .8 : 0); }
+      { let ex = 0, ez = 0; for (let i = 0; i < n; i++) { ex += L.pos[i * 3] ** 2; ez += L.pos[i * 3 + 2] ** 2; } ex = Math.sqrt(ex / tot) + 2; ez = Math.sqrt(ez / tot) + 2; for (let j = 0; j < 26; j++) puffs.push(gauss(PR) * ex * .9, gauss(PR) * .6, gauss(PR) * ez * .9, 4 + PR() * 5, .5 + accent[0] * .3, .55 + accent[1] * .3, .7 + accent[2] * .3, .055); const far = Float32Array.from({ length: n }, (_, i) => Math.max(Math.abs(L.pos[i * 3]), Math.abs(L.pos[i * 3 + 2]) * 1.5)).sort(); st.ext = Math.max(ex, ez, n ? far[Math.floor((n - 1) * .97)] * .8 : 0); let x0 = 0, x1 = 0, z0 = 0, z1 = 0; for (let i = 0; i < n; i++) { const x = L.pos[i * 3], z = L.pos[i * 3 + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } st.mid = [(x0 + x1) / 2, (z0 + z1) / 2]; st.ext = Math.max(st.ext, (x1 - x0) * .44); }
       // faint stars between the songs, so the space has depth when you fly
       const NF = Math.min(5000, 1800 + n), field = new Float32Array(NF * 14), FR = rng(n * 7 + 3);
       for (let j = 0; j < NF; j++) { const b = j * 14; let x, y, z; if (n && j % 4) { const i = Math.floor(FR() * n), rad = L.cen[L.cl[i] * 4 + 3] * 1.7 + 1.2; x = L.pos[i * 3] + gauss(FR) * rad; y = L.pos[i * 3 + 1] + gauss(FR) * rad * .6; z = L.pos[i * 3 + 2] + gauss(FR) * rad; } else { x = gauss(FR) * st.ext * 1.6; y = gauss(FR) * st.ext * .35; z = gauss(FR) * st.ext * 1.6; }
@@ -202,7 +202,7 @@ void main(){float e=1.-side*side;float d=dash>0.?.5+2.2*pow(max(0.,1.-abs(fract(
       if (!old) { const c = home(); cam.tp = c.p; cam.tyaw = c.yaw; cam.tpitch = c.pitch; if (calm) { cam.p = c.p.slice(); cam.yaw = c.yaw; cam.pitch = c.pitch; } else { cam.p = [c.p[0] * 1.9, c.p[1] * 1.9 + 10, c.p[2] * 1.9 + 16]; cam.yaw = c.yaw; cam.pitch = c.pitch - .22; cam.rate = .75; } }
     }
     // the view of everything: from outside the band, a little above it
-    const home = () => { const d = (st.ext || 9) * 1.5 + 5; return { p: [0, d * .24, d], yaw: 0, pitch: -.22 }; };
+    const home = () => { const d = (st.ext || 9) * 1.36 + 4.5, m = st.mid || [0, 0]; return { p: [m[0], d * .24, m[1] * .5 + d], yaw: 0, pitch: -.22 }; };
     /* Names over the groups: the artist most of a group's songs are by (or the playlist, when no artist stands out). */
     function name() {
       labels.textContent = ''; st.names = []; if (!S || !S.data.group) return; const seen = new Set(), by = [];
