@@ -2802,6 +2802,21 @@ dialog.sky .pill[aria-pressed="true"] { background: var(--accent); color: var(--
 .skyb { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--text); flex: none; } .skyb:hover { background: var(--hover); } .skyb .i { width: 21px; height: 21px; }
 .skynote { position: absolute; right: 26px; bottom: 28px; max-width: 44vw; margin: 0; text-align: right; font-size: 13px; color: rgba(255, 255, 255, .66); text-shadow: 0 0 8px rgba(0, 0, 0, .9); pointer-events: none; }
 .skysay { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* cut to the music */
+dialog.fan, dialog.fan::backdrop { background: #000; }
+dialog.fan .skytop, dialog.fan .skynow, dialog.fan .skynote { transition: opacity .5s; }
+dialog.fan.quiet { cursor: none; }
+dialog.fan.quiet .skytop:not(:focus-within), dialog.fan.quiet .skynow:not(:focus-within), dialog.fan.quiet .skynote { opacity: 0; pointer-events: none; }
+dialog.fan.quiet .skytop:not(:focus-within) > * { pointer-events: none; }
+.fanname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: rgba(255, 255, 255, .86); text-shadow: 0 0 10px rgba(0, 0, 0, .9), 0 0 2px rgba(0, 0, 0, .8); }
+.fannow { cursor: default; }
+dialog.fan .skyview:focus-visible::after { display: none; }
+#fanPick { width: min(900px, calc(100vw - 48px)); overflow: hidden; } #fanPick[open] { display: flex; flex-direction: column; } #fanPick > * { flex: none; }
+.fanhead { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; } .fanhead h2 { margin: 0; flex: 1; min-width: 0; } .fanhead .iconbtn { background: none; }
+#fanQ { width: 100%; height: 40px; margin: 4px 0 10px; padding: 0 14px; border-radius: calc(20px * var(--r)); border: 1px solid var(--line); background: var(--night); color: var(--text); font: inherit; outline: 0; } #fanQ:focus { box-shadow: 0 0 0 2px var(--accent); }
+#fanList { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 4px; margin: 0 -8px -6px; padding-bottom: 6px; align-content: start; }
+#fanList .vcard:hover, #fanList .vcard:focus-visible { background: var(--night); } #fanList .vdur, #fanList .vbadge.done { color: #F3EEE7; } #fanList .hint { grid-column: 1 / -1; margin: 8px; }
+.vsec h2 .xb { margin-left: auto; align-self: center; font-weight: 400; }
 </style>
 <script>
 'use strict';
@@ -3140,6 +3155,7 @@ applyLook();
   <symbol id="i-chap" viewBox="0 0 24 24"><path d="M4 6.5h10M4 12h10M4 17.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17 5h3.5v14l-1.75-1.6L17 19z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3.2L9 6h6l1.8 2.5H20v10H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
   <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-cut" viewBox="0 0 24 24"><path d="M4.2 10.6h15.6v7.8a1.8 1.8 0 0 1-1.8 1.8H6a1.8 1.8 0 0 1-1.8-1.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4.2 10.4L3.5 7.1l15.2-3.3.7 3.3zM8.3 6.1l1.9 3M13.2 5l1.9 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
   <symbol id="i-sky" viewBox="0 0 24 24"><path d="M5 16.5l5-9 5.5 4.5 3.5-6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".55"/><circle cx="5" cy="16.5" r="2"/><circle cx="10" cy="7.5" r="2.4"/><circle cx="15.5" cy="12" r="1.7"/><circle cx="19" cy="6" r="1.9"/><circle cx="18.5" cy="18.5" r="1.1"/></symbol>
   <symbol id="i-alike" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><path d="M7.4 7.6a6.4 6.4 0 0 0 0 8.8M16.6 7.6a6.4 6.4 0 0 1 0 8.8M4.3 5a10.4 10.4 0 0 0 0 14M19.7 5a10.4 10.4 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
@@ -3165,6 +3181,7 @@ applyLook();
     <button id="gxBtn" class="iconbtn" title="Games" aria-label="Games"><svg class="i"><use href="#i-pad"/></svg></button>
     <button id="radioBtn" class="iconbtn" aria-pressed="false" title="Radio Loudwater: a host between your songs (U)" aria-label="Radio Loudwater" hidden><svg class="i"><use href="#i-air"/></svg></button>
     <button id="skyBtn" class="iconbtn" title="The sky: your music as stars (O)" aria-label="The sky" hidden><svg class="i"><use href="#i-sky"/></svg></button>
+    <button id="fanBtn" class="iconbtn" title="Cut a show or a film to the music (T)" aria-label="Cut a show or a film to the music" hidden><svg class="i"><use href="#i-cut"/></svg></button>
     <button id="clipBtn" class="iconbtn" aria-pressed="false" title="Clips: save what just happened (G)" aria-label="Clips" hidden><svg class="i"><use href="#i-clip"/></svg></button>
     <button id="phoneBtn" class="iconbtn" title="Phones: your music on yours, and parties with friends" aria-label="Phones and party" hidden><svg class="i"><use href="#i-phone"/></svg></button>
     <button id="keysBtn" class="iconbtn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">?</button>
@@ -3409,6 +3426,7 @@ applyLook();
     <dt><kbd>H</kbd></dt><dd>Hide the controls and show the whole background, until you press H again (play, skip and volume keys still work)</dd>
     <dt><kbd>A</kbd></dt><dd>Songs like the playing one, lined up so they flow</dd>
     <dt><kbd>O</kbd></dt><dd>The sky: your music as stars to fly through</dd>
+    <dt><kbd>T</kbd></dt><dd>Cut a show or a film to the music: the playing song gets its own video</dd>
     <dt><kbd>Y</kbd></dt><dd>Lyrics to sing along</dd>
     <dt><kbd>V</kbd></dt><dd>Karaoke: vocals off or back on</dd>
     <dt><kbd>G</kbd></dt><dd>Save the last 30 seconds as a clip</dd>
@@ -3635,6 +3653,24 @@ applyLook();
   <p id="skyNote" class="skynote"></p><p id="skySay" class="skysay" aria-live="polite"></p>
 </dialog>
 
+<dialog id="fanDlg" class="sky fan" aria-label="Cut to the music">
+  <div class="skyview" tabindex="0" role="img" aria-label="Your video, cut to the playing song. Space pauses, N is the next song, R cuts it another way, F fills the screen, G saves a clip, Escape leaves."></div>
+  <div class="skytop"><b id="fanShow" class="fanname"></b><span class="spacer"></span>
+    <button id="fanAgain" class="pill" type="button" title="Cut this song another way (R)">New cut</button>
+    <button id="fanOther" class="pill" type="button" title="Another show or film (T)">Pick another…</button>
+    <button id="fanClose" class="iconbtn" type="button" title="Back to the music (Esc)" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="skynow fannow"><span id="fanArt"></span><span><b id="fanT"></b><small id="fanA"></small></span>
+    <button id="fanPlay" class="skyb" type="button" aria-label="Pause"><svg class="i"><use href="#i-pause"/></svg></button><button id="fanNext" class="skyb" type="button" title="Next song (N)" aria-label="Next song"><svg class="i"><use href="#i-next"/></svg></button></div>
+  <p id="fanNote" class="skynote" aria-live="polite"></p>
+</dialog>
+<dialog id="fanPick" aria-labelledby="fanPickT">
+  <div class="fanhead"><h2 id="fanPickT">Cut it to the music</h2><button id="fanPickX" class="iconbtn" type="button" title="Close (Esc)" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
+  <p class="hint">Pick a show or a film. It becomes the video for the song that’s playing.</p>
+  <input id="fanQ" type="search" placeholder="Find a show or a film" aria-label="Find a show or a film" autocomplete="off" spellcheck="false" hidden>
+  <div id="fanList"></div>
+</dialog>
+
 <div id="ctx" class="ctx" role="menu" aria-label="Song options" hidden></div>
 
 <dialog id="openDlg" aria-labelledby="openTitle">
@@ -3845,6 +3881,7 @@ const defaults = {
   updLook: true, updTests: null, seenVer: '',   // ask GitHub for a newer version once a day; offer test versions too (null: only if this is one); the version this window last ran
   wall: false,   // the scene is the desktop background too
   wakeUp: { on: false, at: '07:00', days: 'once', music: 'last', scene: '', mins: 10, vol: 60, due: 0 },   // wake up with music: when, what, which scene, how slowly, how loud
+  fanLast: '',   // the show or film that was cut to the music last
   clips: false, clipSecs: 30, clipSmall: true, clipCopy: true,   // keep the last seconds ready for a clip; how long; under 10 MB; on the clipboard when it's done
   mix: [100, 100, 100, 100], partsFollow: true,   // how loud the vocals, drums, bass and the rest are; split songs so scenes can follow each part
   smart: true, night: 'off', trim: true, hp: '', boost: 100, volKeys: true,   // volKeys: double-press a volume button to skip   // boost: % on top of full volume (100–300) 
@@ -5556,7 +5593,7 @@ function renderHeader() {
   const vids = ui.view === 'videos';
   document.querySelector('.views [data-view="videos"]').hidden = !HELPER;
   $('addBtn').hidden = !HELPER;
-  $('vfBtn').hidden = $('wlBtn').hidden = !HELPER || !vids;
+  $('vfBtn').hidden = $('wlBtn').hidden = !HELPER || !vids; $('fanBtn').hidden = !fanCan() || vids;
   $('updateBtn').hidden = !HELPER || vids;
   $('addBtn').lastChild.textContent = vids ? 'Add videos' : 'Add music';
   const tabs = $('tabs');
@@ -7937,8 +7974,8 @@ function vcardHTML(v, k) {
     + (p > .02 && !done ? `<span class="vprog" aria-hidden="true"><i style="width:${(p * 100).toFixed(1)}%"></i></span>` : '')
     + `</span><span class="cn">${esc(videoTitle(v))}</span><span class="cm">${esc(videoNote(v, store.vsort !== 'folder' || !!query))}</span></button>`;
 }
-function vsection(title, note, list) {
-  return `<section class="vsec">${title ? `<h2>${esc(title)}${note ? ` <small>${esc(note)}</small>` : ''}</h2>` : ''}<div class="vgrid" data-vlist="${list.join(',')}">${list.map(k => vcardHTML(videos[k], k)).join('')}</div></section>`;
+function vsection(title, note, list, cut) {   // cut: the show's key, for "Cut it to the music"
+  return `<section class="vsec">${title ? `<h2>${esc(title)}${note ? ` <small>${esc(note)}</small>` : ''}${cut && fanCan() ? `<button type="button" class="xb" data-vfan="${esc(cut)}" title="${esc(title)} becomes the video for the playing song"><svg class="i"><use href="#i-cut"/></svg>Cut it to the music</button>` : ''}</h2>` : ''}<div class="vgrid" data-vlist="${list.join(',')}">${list.map(k => vcardHTML(videos[k], k)).join('')}</div></section>`;
 }
 function renderVideos() {
   if (!videos) {
@@ -7965,7 +8002,7 @@ function renderVideos() {
   if (store.vsort === 'show' && !query) {
     const by = new Map(), rest = [];
     for (const k of ks) { const p = epOf(videos[k]); if (!p) { rest.push(k); continue; } const id = p.show || showKey(p.name); if (!by.has(id)) by.set(id, { name: p.name, list: [] }); by.get(id).list.push(k); }
-    for (const g of [...by.values()].sort((a, b) => collator.compare(a.name, b.name))) html += vsection(g.name, plural(g.list.length, 'episode', 'episodes'), g.list.sort(byEpisode));
+    for (const [id, g] of [...by.entries()].sort((a, b) => collator.compare(a[1].name, b[1].name))) html += vsection(g.name, plural(g.list.length, 'episode', 'episodes'), g.list.sort(byEpisode), 's:' + id);
     if (rest.length) html += vsection(html ? 'Other videos' : '', plural(rest.length, 'video', 'videos'), rest.sort(newest));
   } else if (store.vsort === 'folder' && !query) {
     const groups = new Map();
@@ -9477,7 +9514,7 @@ const beat = { level: 0, bass: 0, mid: 0, high: 0, pulse: 0, hit: false, big: fa
 let beatAn = null;
 let wallRest = false;   // the desktop can't be seen: its scene rests
 const pool = { up: false, g: null, f: '', busy: false, seat: null, wait: false, play: false }, poolOn = () => !!(pool.g && pool.g.mode !== 'auto');   // the game behind the set (GAMES): g its table, f which one; play: it has the window to itself
-const aliveOn = () => document.documentElement.classList.contains('alive') && !document.hidden && !wallRest && !(typeof vOpen === 'function' && vOpen());
+const aliveOn = () => document.documentElement.classList.contains('alive') && !document.hidden && !wallRest && !window.fanOn && !(typeof vOpen === 'function' && vOpen());
 function kickAlive() {
   if (pool.up && !aliveOn()) poolHide();
   if (aliveRaf) return;
@@ -18572,6 +18609,7 @@ function openCtx(t, list, x, y, from) {
   m.innerHTML = item('play', 'i-play', 'Play') + item('next', 'i-queue', 'Play next') + (HELPER && !t.guest ? item('sounds', 'i-alike', 'Songs like this') : '') + item('like', 'i-heart', liked ? 'Remove from liked songs' : 'Like')
     + '<hr>' + item('artist', 'i-person', `Go to ${t.artists[0]}`) + (hasAlbum ? item('album', 'i-disc', `Go to ${t.album}`) : '')
     + (HELPER && !t.guest ? item('sky', 'i-sky', 'Find it in the sky') : '')
+    + (fanCan() ? item('fan', 'i-cut', 'Cut a show to this song…') : '')
     + item('edit', 'i-edit', 'Edit song info…');
   m.hidden = false;
   // positions are in the page's own (zoomed) units
@@ -18597,6 +18635,7 @@ function ctxFrom(e) {   // which song was right-clicked, and the list it's in
   return null;
 }
 document.addEventListener('contextmenu', e => {
+  const vc = e.target.closest && e.target.closest('#list .vcard[data-vid]'); if (vc && fanCan()) { e.preventDefault(); fanCtx(vc, e.clientX, e.clientY); return; }
   const got = ctxFrom(e);
   if (!got || !got[0]) { closeCtx(); if (!e.target.closest('input, textarea, [contenteditable="true"]') && !String(getSelection())) e.preventDefault(); return; }
   e.preventDefault();
@@ -18606,6 +18645,7 @@ document.addEventListener('contextmenu', e => {
 });
 $('ctx').addEventListener('click', e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
+  if (b.dataset.c[0] === 'v') { closeCtx(); fanCtxDo(b.dataset.c); return; }
   const t = ctxT, c = b.dataset.c;
   closeCtx(c === 'like' || c === 'next');
   if (c === 'play') startWith(ctxList && ctxList.includes(t.i) ? ctxList : [t.i], t);
@@ -18615,6 +18655,7 @@ $('ctx').addEventListener('click', e => {
   else if (c === 'album') goDetail('album', albumKeyOf(t));
   else if (c === 'sounds') soundsLike(t);
   else if (c === 'sky') skyOpen(t, ctxBack);
+  else if (c === 'fan') { if (t !== current) startWith(ctxList && ctxList.includes(t.i) ? ctxList : [t.i], t); fanPickOpen(ctxBack); }
   else if (c === 'edit') openEdit(t);
 });
 $('ctx').addEventListener('keydown', e => {
@@ -18809,6 +18850,7 @@ function ckActions() {
   if (GRAPH && HELPER) a('Listen and tune: speakers, soundbar, TV', 'i-sliders', () => { ensureAudio(); spkOpen(); }, 'speaker soundbar tv television room microphone measure calibrate tuning correction eq loud bluetooth car');
   if (GRAPH) { a('Tune for your headphones', 'i-sliders', hpOpen, 'headphones earphones earbuds headset tuning correction eq profile sony bose airpods beats sennheiser skullcandy crusher jbl autoeq sound'); if (hpPick()) a(`Headphone tuning ${hpNow() ? 'off' : 'on'}`, 'i-sliders', () => { ensureAudio(); setHeadphones(!hpNow()); toast(hpNow() ? `Tuned for ${hpNow().n}.` : 'Headphone tuning off.'); }, 'headphones earphones sound'); }
   if (wallCan()) a(store.wall ? 'Take the scene off the desktop' : 'Put the scene on the desktop', 'i-spark', () => wallSet(!store.wall), 'wallpaper background desktop live animated screen');
+  if (fanCan()) { a('Cut a show or a film to the music', 'i-cut', () => fanPickOpen(), 'fan edit music video amv cut montage film movie episode season show beat clip tribute trailer watch t'); for (const g of fanGroups().slice(0, 80)) a(`Cut ${g.name} to the music`, 'i-cut', () => fanOpen(g), 'fan edit music video amv montage'); }
   if (clipCan()) { a(`Save the last ${store.clipSecs} seconds as a clip`, 'i-clip', clipSave, 'clip record video capture share discord replay g'); a('Clips…', 'i-clip', () => { $('clipDlg').showModal(); clipShow(); }, 'clip settings length video discord record'); }
   if (HELPER) a('Look for a new version of Loudbox', 'i-refresh', () => verLook('now').then(v => { if (v && v.latest) verOpen(); else toast((v && v.error) || 'Couldn’t look for a new version.'); }), 'update version upgrade new release whats new changelog');
   for (const k in GAMES) if (GAMES[k].hay) a(GAMES[k].play, 'i-boom', () => poolGo(k), GAMES[k].hay + ' game play friends');
@@ -18938,6 +18980,7 @@ listEl.addEventListener('click', e => {
   const range = tgt.closest('[data-range]'); if (range) { store.statRange = +range.dataset.range; save(); renderView(); return; }
   if (tgt.closest('[data-wrapped]')) { openWrap(); return; }
   const mix = tgt.closest('[data-mix]'); if (mix) { openDetail('mix', mix.dataset.mix); return; }
+  const vf = tgt.closest('[data-vfan]'); if (vf) { fanOpen(fanByKey(vf.dataset.vfan), vf); return; }
   const vc = tgt.closest('[data-vid]');
   if (vc) { openVideo(+vc.dataset.vid, vc.closest('[data-vlist]').dataset.vlist.split(',').map(Number)); return; }
   const card = tgt.closest('[data-artist],[data-album]');
@@ -19903,7 +19946,7 @@ function paintedSmash(s, C, g, toS, a, now, dt, un, W, H) {
 const wake = { lock: null, busy: false, viaHelper: !('wakeLock' in navigator), held: false, at: 0 };
 async function wakeSync() {
   if (wake.busy) return;
-  const want = document.visibilityState === 'visible' && (nap.night || !act().paused) && (nap.night || look.awake === 'play' || (look.awake === 'show' && (show.on || onStage())));
+  const want = document.visibilityState === 'visible' && (nap.night || !act().paused) && (nap.night || look.awake === 'play' || (look.awake === 'show' && (show.on || onStage() || window.fanOn)));
   if (!wake.viaHelper) {
     if (want && !wake.lock) {
       wake.busy = true;
@@ -19986,6 +20029,7 @@ document.addEventListener('keydown', e => {
       else { setShowcase(true, false, true); toast('Press H again to bring the controls back. Play, skip and volume keys still work.'); } break; }
     case 'a': case 'A': if (HELPER) alikeGo(); break;
     case 'o': case 'O': if (HELPER) skyOpen(current); break;
+    case 't': case 'T': if (fanCan()) fanPickOpen(); break;
     case 'y': case 'Y': lyrToggle(); break;
     case 'v': case 'V': if (HELPER) karaoke(); break;
     case 'g': case 'G': clipSave(); break;
@@ -20197,7 +20241,7 @@ function clipCard() {   // the song's name in the corner, and the picture behind
 function clipDraw(now, scene) {
   clipCard(); const g = clip.g, W = clip.w, H = clip.h, over = c => { if (!c.width || !c.height) return; const k = Math.max(W / c.width, H / c.height), w = c.width * k, h = c.height * k; g.drawImage(c, (W - w) / 2, (H - h) / 2, w, h); };
   g.globalAlpha = 1; g.drawImage(clip.back, 0, 0); const el = act(), u = el.duration ? el.currentTime / el.duration : 0;
-  if (scene) { for (const c of [mdCv, glCv]) if (c.classList.contains('on')) over(c); if (!aliveCv.classList.contains('thru')) over(aliveCv); if (pool.up) over(pool.g.el.firstChild); } else {
+  if (scene === 'fan') over(fan.inst.canvas); else if (scene) { for (const c of [mdCv, glCv]) if (c.classList.contains('on')) over(c); if (!aliveCv.classList.contains('thru')) over(aliveCv); if (pool.up) over(pool.g.el.firstChild); } else {
     const s = H * .50, x = W * .5 - s / 2, y = H * .15; clipCover(g, clip.pic, x, y, s, 18); if (freq && analyser) { analyser.getByteFrequencyData(freq); const N = 56, bw = W * .62 / N, hz = actx.sampleRate / analyser.fftSize; g.fillStyle = clip.accent; for (let k = 0; k < N; k++) { const a = Math.floor(40 * 300 ** (k / N) / hz), b = Math.max(a + 1, Math.ceil(40 * 300 ** ((k + 1) / N) / hz)); let v = 0; for (let i = a; i < b && i < freq.length; i++) v = Math.max(v, freq[i]); const l = 4 + Math.pow(Math.max(0, v / 255 - .25) / .75, 1.5) * H * .10; g.beginPath(); g.roundRect(W * .19 + k * bw, H * .755 - l / 2, bw * .56, l, bw * .28); g.fill(); } } }
   const tc = $('toyCv'); if (scene && tc.style.display === 'block' && tc.width) { const [ax, ay, aw, ah] = clipArea(), q = tc.width / innerWidth, k = Math.max(W / aw, H / ah); g.save(); g.drawImage(tc, ax * q, ay * q, aw * q, ah * q, (W - aw * k) / 2, (H - ah * k) / 2, aw * k, ah * k); g.restore(); }
   if (clip.card) g.drawImage(clip.card, 0, H - 190); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, H - 5, W, 5); g.fillStyle = clip.accent; g.fillRect(0, H - 5, W * u, 5);
@@ -21571,6 +21615,157 @@ void main(){
   col *= .96 + .06*level;
   O = vec4(finish(col, uv, .30), 1.); }`;
 /* /radio */
+
+/* ================= cut to the music =================
+   A film, an episode or a whole show becomes the video for the playing song, cut as it plays: the cuts on the beat, long quiet shots
+   where the song is calm, faster and faster towards a drop. fanedit.js is the director and draws the picture (loaded when this is
+   first opened); the helper finds the shots of each video ("cut to the music" in server.js). Here: what can be picked, the window,
+   and telling the director about the song. The sound is only the song. */
+const fan = { on: false, busy: false, loaded: false, inst: null, g: null, vids: [], data: new Map(), have: {}, left: 0, share: 0, key: '', src: '', mapped: false, poll: 0, askAt: 0, asking: false, back: null, quietT: 0, sayT: 0, said: '', skipAt: 0, skipBusy: false, playing: null, pickBack: null, fs: false };
+function fanCan() { return HELPER && typeof WebGLRenderingContext === 'function'; }   // a function, because the header and the Videos tab ask before this part has run
+const fanScript = () => fan.loaded ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'fanedit.js'; s.onload = () => { fan.loaded = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
+// what can be picked: every show with all its episodes, and every other video by itself
+function fanGroups() {
+  const by = new Map(), out = [];
+  (videos || []).forEach((v, k) => { if (v.opened || !(v.dur > 8) || v.folder === 'Loudbox clips') return; const p = epOf(v), key = p ? 's:' + (p.show || showKey(p.name)) : 'v:' + v.id; let g = by.get(key); if (!g) { g = { key, name: p ? p.name : videoTitle(v), show: !!p, ks: [] }; by.set(key, g); out.push(g); } g.ks.push(k); });
+  for (const g of out) { if (g.show) g.ks.sort((a, b) => { const p = epOf(videos[a]), q = epOf(videos[b]); return p.s - q.s || p.e - q.e; }); g.thumb = (g.ks.map(k => videos[k]).find(x => x.thumb) || {}).thumb || ''; g.dur = g.ks.reduce((n, k) => n + (videos[k].dur || 0), 0); }
+  return out.sort((a, b) => (b.key === store.fanLast) - (a.key === store.fanLast) || b.show - a.show || collator.compare(a.name, b.name));
+}
+const fanAlone = v => ({ key: 'v:' + v.id, name: videoTitle(v), show: false, ks: [videos.indexOf(v)], thumb: v.thumb, dur: v.dur });
+function fanByKey(key) { const g = fanGroups().find(x => x.key === key); if (g) return g; const v = /^v:/.test(key || '') && (videos || []).find(x => x.id === key.slice(2)); return v ? fanAlone(v) : null; }
+const fanSay = (text, ms) => { fan.said = text; clearTimeout(fan.sayT); fan.sayT = setTimeout(() => { fan.said = ''; }, ms || 3600); fanShowNote(); };
+function fanShowNote() {
+  const g = fan.g; let s = fan.said;
+  if (!s && g && fan.on) { const some = fan.vids.some(v => ((fan.data.get(v.id) || {}).shots || []).length); s = !some ? `Looking at ${g.name}…` : fan.left > 0 ? `Getting to know ${g.name}: ${Math.max(1, Math.min(99, Math.round(fan.share * 100)))}%` : ''; }
+  if ($('fanNote').textContent !== s) $('fanNote').textContent = s;
+}
+// the parts of a video that are never shown: recap, title sequence and credits, as far as they are known, and a guess where they aren't
+function fanSkip(v) {
+  const out = [], sp = vSpots[v.id] || vSkipChapters(v) || {}, d = v.dur || 0; for (const k of ['recap', 'intro', 'credits']) if (sp[k] && sp[k][1] > sp[k][0]) out.push([sp[k][0], sp[k][1]]);
+  if (d > 600) { if (!sp.credits) out.push([d - Math.min(d * .055, 300), d]); if (!sp.intro && !sp.recap) out.push([0, 12]); }
+  return out;
+}
+function fanPush() { if (fan.inst) fan.inst.shots(fan.vids.map(v => { const d = fan.data.get(v.id) || {}; return { id: v.id, url: v.url, needs: !!v.needs, dur: v.dur, shots: d.shots || [], talk: d.talk || [], skip: fanSkip(v) }; })); }
+async function fanAsk() {
+  if (fan.asking || !fan.on) return; fan.asking = true; const g = fan.g;
+  try { const r = await api('fanedit', { ids: fan.vids.map(v => v.id), have: fan.have }); if (fan.on && fan.g === g && r.ok) { let n = 0; for (const id in r.files) { fan.have[id] = r.files[id].sig; fan.data.set(id, r.files[id]); n++; } fan.left = r.left; fan.share = +r.share || 0; if (n) fanPush(); } } catch (e) { /* the helper is busy or gone: the edit goes on with what it has */ }
+  fan.asking = false; fan.askAt = performance.now();
+}
+async function fanPiece(id, t, d) {   // a few seconds of a video Edge can't open
+  try { const r = await fetch(`/api/fanedit/piece?id=${encodeURIComponent(id)}&t=${t.toFixed(3)}&d=${d.toFixed(3)}`, { headers: { 'x-music-player': '1' } }); if (!r.ok) return null; const b = await r.blob(); return b.size > 800 ? URL.createObjectURL(b) : null; } catch (e) { return null; }
+}
+// the song's color, for the grade: the one Loudbox knows, else the middle of its cover
+function fanMood(t) {
+  const set = c => { if (fan.inst && current === t) fan.inst.mood(c); }, hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(colOf(t) || '');
+  if (hex) return set([1, 2, 3].map(i => parseInt(hex[i], 16) / 255)); if (!t.cover) return;
+  const im = new Image(); im.onload = () => { try { const c = new OffscreenCanvas(12, 12), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 12, 12); const d = g.getImageData(0, 0, 12, 12).data, s = [0, 0, 0]; let n = 0; for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), w = (mx - Math.min(d[i], d[i + 1], d[i + 2])) / 255 + .04; s[0] += d[i] * w; s[1] += d[i + 1] * w; s[2] += d[i + 2] * w; n += w * 255; } set(s.map(v => v / n)); } catch (e) { /* the grade keeps its own color */ } }; im.src = t.cover;
+}
+function fanSong() {
+  const t = current, el = act(); if (!t || !fan.inst) return; fan.key = t.key; fan.src = el.src;
+  const m = el.src ? beatMaps.get(el.src) : null; fan.mapped = !!m;
+  fan.inst.song({ title: t.title, artist: t.now || t.artist || '', map: m || null, dur: el.duration > 0 && isFinite(el.duration) ? el.duration : t.dur || 0 }); fanMood(t);
+  $('fanArt').innerHTML = artHTML(t); $('fanT').textContent = t.title; $('fanA').textContent = t.now || t.artist || '';
+}
+function fanTick() {
+  if (!fan.on) return; const el = act(), now = performance.now(), on = !!current && !el.paused;
+  if (current && (current.key !== fan.key || el.src !== fan.src)) fanSong();
+  else if (current && !fan.mapped) { const m = beatMaps.get(fan.src); if (m) { fan.mapped = true; fan.inst.map(m, el.duration); } else if (m === undefined && !mapping && el.duration > 0 && el.duration < 3600) mapSong(fan.src); }
+  const some = fan.vids.some(v => ((fan.data.get(v.id) || {}).shots || []).length);
+  if (!fan.asking && (!some || fan.left > 0) && now - fan.askAt > (some ? 3000 : 300)) fanAsk();
+  // recaps, titles and credits of the episodes, one after the other, once the edit runs
+  if (some && !fan.skipBusy && now - fan.skipAt > 5000 && fan.vids.length > 1) { const v = fan.vids.find(x => !vSpots[x.id] && !x.noSkip && epOf(x)); if (v) { fan.skipBusy = true; v.noSkip = true; vSkipFind(v, true).then(() => { fan.skipBusy = false; fan.skipAt = performance.now(); if (fan.on && vSpots[v.id]) fanPush(); }, () => { fan.skipBusy = false; }); } }
+  if (fan.playing !== on) { fan.playing = on; $('fanPlay').firstElementChild.firstElementChild.setAttribute('href', on ? '#i-pause' : '#i-play'); $('fanPlay').setAttribute('aria-label', on ? 'Pause' : 'Play'); }
+  fanShowNote();
+}
+function fanSet(g) {
+  fan.g = g; fan.vids = g.ks.map(k => videos[k]).filter(Boolean); fan.data.clear(); fan.have = {}; fan.left = fan.vids.length; fan.askAt = 0; fan.skipAt = performance.now();
+  $('fanShow').textContent = g.name; if (store.fanLast !== g.key) { store.fanLast = g.key; save(); } fanPush(); fanAsk(); fanShowNote();
+}
+function fanWake() { const d = $('fanDlg'); d.classList.remove('quiet'); clearTimeout(fan.quietT); fan.quietT = setTimeout(() => { if (fan.on && !d.querySelector('.skytop :hover, .skynow:hover')) d.classList.add('quiet'); }, 2800); }
+async function fanOpen(g, from) {
+  if (fan.busy || !fanCan()) return; if (!g || !g.ks.length) return fanPickOpen(from);
+  if (!current && !tracks.length) { toast('Play a song first. Then this becomes its video.'); return; }
+  const was = from && from.isConnected ? from : fan.pickBack || document.activeElement;
+  fan.busy = true; try { await fanScript(); } catch (e) { fan.busy = false; toast('It couldn’t be loaded. Run the Loudbox installer again.'); return; } fan.busy = false;
+  if ($('fanPick').open) $('fanPick').close();
+  if (fan.on) { fanSet(g); fan.inst.again(); fanWake(); $('fanDlg').querySelector('.skyview').focus(); return; }
+  closeCtx(); if (vOpen()) closeVideo(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
+  const dlg = $('fanDlg'); fan.back = was && was.isConnected && was !== document.body ? was : null; dlg.showModal();
+  fan.inst = Fanedit.create({ box: dlg.querySelector('.skyview'), clock: songTime, playing: () => !!current && !act().paused, reduced: calmMQ.matches || look.motion === 'off', piece: fanPiece,
+    frame: now => { if (store.clips && clip.enc) clipFrame(now, 'fan'); }, fail: () => { if (fan.on) { $('fanDlg').close(); toast('The graphics stopped. Open it again.'); } } });
+  if (!fan.inst) { dlg.close(); toast('This computer’s graphics can’t do this.'); return; }
+  fan.on = window.fanOn = true; fan.playing = null; fan.key = fan.src = ''; kickAlive();
+  if (!current || act().paused) toggle();
+  fanSet(g); fanSong(); fan.poll = setInterval(fanTick, 250); fanWake(); wakeSync(); dlg.querySelector('.skyview').focus();
+}
+function fanClose() {
+  if (!fan.on) return; fan.on = window.fanOn = false; if (fan.fs && document.fullscreenElement) setWinFull(false); fan.fs = false; clearInterval(fan.poll); clearTimeout(fan.quietT); clearTimeout(fan.sayT); fan.said = ''; fan.inst.destroy(); fan.inst = null; fan.data.clear(); fan.have = {}; fan.vids = []; fan.g = null; $('fanArt').innerHTML = ''; $('fanNote').textContent = '';
+  api('fanedit/stop', {}).catch(() => {}); aliveIdle = performance.now(); kickAlive(); wakeSync();
+  const b = fan.back; fan.back = null; if (b && b.isConnected) { b.focus(); if (document.activeElement !== b) setTimeout(() => { if (!document.querySelector('dialog[open]') && b.isConnected) b.focus(); }, 0); }
+}
+// ---- picking one ----
+function fanPickDraw() {
+  const el = $('fanList'); if (!videos) { el.innerHTML = '<p class="hint">Looking for videos…</p>'; return; }
+  const all = fanGroups(), q = $('fanQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean), list = all.filter(g => q.every(w => g.name.toLowerCase().includes(w))); $('fanQ').hidden = all.length <= 10;
+  el.innerHTML = !all.length ? '<p class="hint">Nothing to cut yet. Films and shows in your Videos folder show up here.</p>' : !list.length ? '<p class="hint">Nothing with that name.</p>'
+    : list.map(g => `<button type="button" class="vcard" data-fan="${esc(g.key)}"><span class="vthumb">${g.thumb ? `<img src="${esc(g.thumb)}" alt="" loading="lazy" decoding="async">` : ''}${g.key === store.fanLast ? '<span class="vbadge done">Last time</span>' : ''}<span class="vdur">${g.ks.length > 1 ? plural(g.ks.length, 'episode', 'episodes') : fmt(g.dur)}</span></span><span class="cn">${esc(g.name)}</span></button>`).join('');
+}
+const fanPickFocus = () => { const b = !$('fanQ').hidden ? $('fanQ') : $('fanList').querySelector('.vcard'); if (b) b.focus(); };
+function fanPickOpen(from) {
+  if (!fanCan() || $('fanPick').open) return; const top = [...document.querySelectorAll('dialog[open]')].pop(); if (top && top !== $('fanDlg')) return;
+  closeCtx(); fan.pickBack = from && from.isConnected ? from : document.activeElement; $('fanQ').value = ''; $('fanPick').showModal(); fanPickDraw(); fanPickFocus(); if (!videos) loadVideos().then(() => { if ($('fanPick').open) { fanPickDraw(); fanPickFocus(); } });
+}
+$('fanList').addEventListener('click', e => { const b = e.target.closest('[data-fan]'); if (b) fanOpen(fanByKey(b.dataset.fan)); });
+$('fanQ').addEventListener('input', fanPickDraw);
+$('fanPickX').addEventListener('click', () => $('fanPick').close());
+$('fanPick').addEventListener('close', () => { const b = fan.pickBack; fan.pickBack = null; if (!fan.busy && !fan.on && b && b.isConnected) b.focus(); });
+// ---- a video's own menu: play it, or cut it ----
+let fanCtxV = null;
+function fanCtx(card, x, y) {
+  const k = +card.dataset.vid, v = videos[k]; if (!v) return; const g = fanGroups().find(q => q.ks.includes(k)), m = $('ctx'); fanCtxV = { k, card, g }; ctxBack = card;
+  const item = (c, icon, label) => `<button type="button" role="menuitem" tabindex="-1" data-c="${c}"><svg class="i"><use href="#${icon}"/></svg><span>${esc(label)}</span></button>`;
+  m.innerHTML = item('vplay', 'i-play', 'Play') + (v.dur > 8 ? '<hr>' + item('vcut', 'i-cut', 'Cut it to the music') + (g && g.show && g.ks.length > 1 ? item('vcutall', 'i-cut', `Cut all of ${g.name} to the music`) : '') : '');
+  m.hidden = false; if (!x && !y) { const r = card.getBoundingClientRect(); x = r.left + 40; y = r.top + 60; }
+  const z = document.documentElement.currentCSSZoom || 1, vw = innerWidth / z, vh = innerHeight / z; m.style.left = Math.max(6, Math.min(vw - m.offsetWidth - 6, x / z)) + 'px'; m.style.top = Math.max(6, Math.min(vh - m.offsetHeight - 6, y / z)) + 'px'; m.querySelector('button').focus();
+}
+function fanCtxDo(c) {
+  const q = fanCtxV; fanCtxV = null; if (!q || !videos[q.k]) return;
+  if (c === 'vplay') { const l = q.card.isConnected && q.card.closest('[data-vlist]'); openVideo(q.k, l ? l.dataset.vlist.split(',').map(Number) : [q.k]); }
+  else fanOpen(c === 'vcutall' && q.g ? q.g : fanAlone(videos[q.k]), q.card);
+}
+// ---- the window ----
+$('fanDlg').addEventListener('close', fanClose);
+function fanFull() { if (document.fullscreenElement) { setWinFull(false); fan.fs = false; } else { setWinFull(true); fan.fs = true; } }   // the whole window, like F11: a dialog itself can't go full screen
+$('fanDlg').addEventListener('pointermove', fanWake); $('fanDlg').addEventListener('pointerdown', fanWake);
+$('fanDlg').addEventListener('keydown', e => {
+  if (!fan.on) return; const tag = e.target.tagName;
+  if (e.key === 'Tab') { fanWake(); const all = [...$('fanDlg').querySelectorAll('.skyview, button')].filter(x => !x.disabled && x.getClientRects().length), k = all.indexOf(document.activeElement); e.preventDefault(); all[(k + (e.shiftKey ? all.length - 1 : 1)) % all.length].focus(); return; }   // Tab stays in here
+  if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; if (e.ctrlKey || e.altKey || e.metaKey) return;
+  switch (e.key) {
+    case ' ': case 'k': case 'K': e.preventDefault(); toggle(); break;
+    case 'n': case 'N': next(false); break;
+    case 'p': case 'P': prev(); break;
+    case 'ArrowRight': case 'ArrowLeft': e.preventDefault(); mJump((e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 3 : 10)); break;
+    case 'ArrowUp': case 'ArrowDown': e.preventDefault(); volStep(e.key === 'ArrowUp' ? 1 : -1); break;
+    case '+': case '=': volStep(1); break;
+    case '-': case '_': volStep(-1); break;
+    case 'm': case 'M': store.muted = !store.muted; applyVolume(); save(); break;
+    case 'l': case 'L': if (current) { toggleLike(current); fanSay(store.likes[current.key] ? `Liked “${current.title}”` : `Removed “${current.title}” from liked songs`); fanWake(); } break;
+    case 'r': case 'R': fan.inst.again(); fanSay('A new cut.'); fanWake(); break;
+    case 'g': case 'G': clipSave(); break;
+    case 't': case 'T': fanPickOpen($('fanOther')); break;
+    case 'f': case 'F': fanFull(); break;
+  }
+});
+$('fanDlg').querySelector('.skyview').addEventListener('dblclick', fanFull);
+$('fanClose').addEventListener('click', () => $('fanDlg').close());
+$('fanAgain').addEventListener('click', () => { if (fan.inst) { fan.inst.again(); fanSay('A new cut.'); } });
+$('fanOther').addEventListener('click', () => fanPickOpen($('fanOther')));
+$('fanPlay').addEventListener('click', toggle); $('fanNext').addEventListener('click', () => next(false));
+$('fanBtn').addEventListener('click', () => fanPickOpen($('fanBtn')));
+// what the player says while this is open (a clip was saved, …) is said in here, where it can be seen
+new MutationObserver(() => { const el = $('toast'); if (fan.on && el.classList.contains('show') && el.textContent !== fan.said) { fanSay(el.textContent); fanWake(); } }).observe($('toast'), { attributes: true, attributeFilter: ['class'], childList: true });
+
 /* ================= start ================= */
 if (WALL) wallStart();
 else {
