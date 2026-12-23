@@ -76,8 +76,9 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
 - **Skip recap, intro and credits (new in 2.1):** a button in the corner of an episode, or by itself if you like. Loudbox finds them by comparing
   the sound of a show’s episodes, on your PC. The first time takes about ten seconds an episode.
 - **What did they say? (new in 2.1):** press `W` in a video. It goes back ten seconds with the subtitles on, and they go away again by themselves.
-- **Watch lists:** in the Videos tab. Crossovers between Chicago Fire, Chicago Med, Chicago P.D. and Law & Order: SVU, played in
-  the right order across shows, and every Marvel film and series in release or story order, ticked off as you watch.
+- **Watch lists:** in the Videos tab. Shows that cross over (85 lists, from Chicago Fire, Chicago Med, Chicago P.D. and Law & Order: SVU to
+  The Flash, NCIS and Doctor Who), in the order to watch them, and every Marvel film and series in release or story order. Ticked off as you
+  watch, and you can add a crossover of your own.
 - **Mixes, Smart shuffle and Wrapped:** listening stats, made-for-you mixes, and a yearly recap.
 - **Controls:** media keys and headphone buttons, double-press a volume button to skip songs,
   a sleep timer, a mini player, full screen, and keyboard shortcuts (press `?` in the player).

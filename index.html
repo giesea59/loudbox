@@ -213,7 +213,11 @@ body.playing .eq i { animation: eq .9s ease-in-out infinite alternate; }
 .vskip button:hover, .vskip button:focus-visible { background: #fff; color: #0B0916; } .vskip button small { font-size: 12.5px; font-weight: 400; opacity: .75; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vskip .al { padding: 0 14px; font-size: 14px; font-weight: 400; border-color: rgba(255, 255, 255, .2); } .vskip svg { width: 18px; height: 18px; }
 .vahead[hidden] { display: none; } .vahead small, .vahead span { color: var(--muted); font-size: 13.5px; } .vahead b { font-size: 19px; line-height: 1.25; } .vahead .dlgbtns { margin-top: 12px; flex-wrap: wrap; }
-#wlDlg { width: min(720px, calc(100vw - 48px)); max-height: calc(100vh - 40px); overflow: hidden; } #wlDlg[open] { display: flex; flex-direction: column; } #wlDlg > * { flex: none; } #wlHint { margin: 12px 0; } .wlpick { display: flex; flex-wrap: wrap; gap: 8px; } .wlbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; } #wlPick + .wlbar { margin-top: 12px; } #wlSum { margin: 0; } #wlOrder[hidden] { display: none; } dialog .wlpick .chip:not([aria-pressed="true"]) { background: var(--night); }
+#wlDlg { width: min(720px, calc(100vw - 48px)); max-height: calc(100vh - 40px); overflow: hidden; } #wlDlg[open] { display: flex; flex-direction: column; } #wlDlg > * { flex: none; } #wlHint { margin: 12px 0; } .wlhead { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; } .wlhead h2 { margin: 0; flex: 1; min-width: 0; } #wlTitle { outline: 0; } #wlBack svg { width: 20px; height: 20px; } #wlDlg .search { flex: none; min-width: 0; width: 100%; max-width: none; background: var(--night); margin: 0; }
+#wlDlg.home #wlBack, #wlDlg.home .wlbar, #wlDlg.home #wlPick, #wlDlg.home #wlHint, #wlDlg:not(.home) .wlfind, #wlDlg:not(.home) #wlAdd { display: none; } #wlPick:empty { display: none; } #wlOrder { margin-bottom: 0; }
+.wlhome h3 { margin: 18px 0 8px; color: var(--text); } .wlhome h3:first-child { margin-top: 8px; } .wlcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 8px; }
+.wlcard { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; justify-content: flex-start; min-width: 0; padding: 12px 14px; border-radius: calc(12px * var(--r)); background: var(--night); color: var(--text); text-align: left; line-height: 1.3; } .wlcard b { font-weight: 600; } .wlcard small { color: var(--muted); font-size: 13px; } .wlcard .wls { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } @media (hover: hover) { .wlcard:hover { background: var(--raise); } }
+#wlNew { width: min(560px, calc(100vw - 48px)); } .wnr { display: grid; grid-template-columns: 1.4em minmax(0, 1fr) 84px 84px 36px; gap: 8px; align-items: center; margin-bottom: 8px; } .wnr > span { color: var(--muted); font-variant-numeric: tabular-nums; } .wnr .iconbtn { background: none; } .wnh { color: var(--muted); font-size: 13px; margin-bottom: 4px; } #wnErr { margin: 8px 0 0; min-height: 1.4em; } @media (max-width: 600px) { #wlPick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -14px; padding-right: 14px; } #wlPick .chip { flex: none; } } @media (max-width: 480px) { .wnr { grid-template-columns: 1.2em minmax(0, 1fr) 62px 62px 32px; gap: 6px; } } .wlpick { display: flex; flex-wrap: wrap; gap: 8px; } .wlbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; } #wlPick + .wlbar { margin-top: 12px; } #wlSum { margin: 0; } #wlOrder[hidden] { display: none; } dialog .wlpick .chip:not([aria-pressed="true"]) { background: var(--night); }
 #wlList { margin: 8px -6px 14px 0; flex: 0 1 620px; min-height: 0; overflow-y: auto; padding-right: 6px; } .wlev { padding: 4px 10px 10px; border-radius: calc(12px * var(--r)); } .wlev.here { background: var(--night); }
 .wlev h3 { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 4px; color: var(--text); } .wlev h3 small { color: var(--muted); font-weight: 400; font-size: 13px; } .wlev.done .wt { opacity: .6; }
 .wlp { display: flex; align-items: center; gap: 12px; min-height: 50px; } .wlp label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; cursor: pointer; } .wlp input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); }
@@ -2938,7 +2942,7 @@ applyLook();
     <span class="spacer"></span>
     <button id="newVer" class="pill accent" type="button" hidden></button>
     <button id="updateBtn" class="pill" hidden title="Download new songs from your synced playlists and rescan your Music folder"><svg class="i"><use href="#i-refresh"/></svg>Update library</button>
-    <button id="wlBtn" class="pill" hidden title="Crossover episodes and everything Marvel, in order, with what you’ve watched"><svg class="i"><use href="#i-list"/></svg>Watch lists</button>
+    <button id="wlBtn" class="pill" hidden title="Shows that cross over and everything Marvel, in order, with what you’ve watched"><svg class="i"><use href="#i-list"/></svg>Watch lists</button>
     <button id="vfBtn" class="pill" hidden title="Choose which folders the Videos tab shows"><svg class="i"><use href="#i-folder"/></svg>Folders</button>
     <button id="openBtn" class="pill" title="Open files, folders, web addresses, internet radio, podcasts and playlist files"><svg class="i"><use href="#i-folder"/></svg>Open</button>
     <button id="addBtn" class="pill" hidden><svg class="i"><use href="#i-plus"/></svg>Add music</button>
@@ -3089,13 +3093,25 @@ applyLook();
 </div>
 
 <dialog id="wlDlg" aria-labelledby="wlTitle">
-  <h2 id="wlTitle">Watch lists</h2>
-  <div class="wlbar"><div id="wlTabs" class="wlpick" role="tablist" aria-label="Lists"></div><div id="wlOrder" class="seg" role="radiogroup" aria-label="Order" hidden><button type="button" role="radio" data-word="release">Release order</button><button type="button" role="radio" data-word="story">Story order</button></div></div>
+  <div class="wlhead"><button id="wlBack" class="iconbtn" type="button" title="All lists" aria-label="All lists"><svg class="i"><use href="#i-back"/></svg></button><h2 id="wlTitle" tabindex="-1">Watch lists</h2></div>
+  <label class="search wlfind"><svg class="i"><use href="#i-search"/></svg><input id="wlFind" type="search" placeholder="Find a show" aria-label="Find a show" autocomplete="off" spellcheck="false"></label>
+  <div class="wlbar"><div id="wlOrder" class="seg" role="radiogroup" aria-label="What to show"></div></div>
   <p id="wlHint" class="hint"></p>
   <div id="wlPick" class="wlpick"></div>
   <div class="wlbar"><p id="wlSum" class="lk-note" aria-live="polite"></p><div id="wlOpt" class="wlpick"></div></div>
   <div id="wlList"></div>
-  <div class="dlgbtns"><span class="spacer"></span><button id="wlDone" class="pill accent" type="button">Done</button></div>
+  <div class="dlgbtns"><button id="wlAdd" class="pill" type="button"><svg class="i"><use href="#i-plus"/></svg>Add a crossover</button><span class="spacer"></span><button id="wlDone" class="pill accent" type="button">Done</button></div>
+</dialog>
+
+<dialog id="wlNew" aria-labelledby="wnTitle">
+  <h2 id="wnTitle">Add a crossover</h2>
+  <p class="hint">Put the episodes in the order to watch them. Any show works, also one Loudbox doesn’t know.</p>
+  <div class="wnr wnh" aria-hidden="true"><span></span><span>Show</span><span>Season</span><span>Episode</span><span></span></div>
+  <div id="wnRows"></div>
+  <datalist id="wnShows"></datalist>
+  <button id="wnMore" class="pill" type="button"><svg class="i"><use href="#i-plus"/></svg>Another part</button>
+  <p id="wnErr" class="lk-note" role="alert"></p>
+  <div class="dlgbtns"><span class="spacer"></span><button id="wnNo" class="pill" type="button">Cancel</button><button id="wnSave" class="pill accent" type="button">Save</button></div>
 </dialog>
 
 <dialog id="vfDlg" aria-labelledby="vfTitle">
@@ -5501,11 +5517,13 @@ function loadVideos(force) {
   }).finally(() => { videosLoading = null; if (ui.view === 'videos' && !vOpen()) renderView(); });
   return videosLoading;
 }
-/* ================= watch lists: crossovers between shows, and everything Marvel ================= */
+/* ================= watch lists: shows that cross over, and everything Marvel ================= */
 // Which show each episode belongs to is read from the file's name (or its folder's). The lists were checked
 // against each network's episode numbering. A part is "<show><season>x<episode> <title>". Marvel rows are
 // "date|groups|film" or "date|groups|show|season|episodes" (0: not known), in the order they came out. A show's
 // number is the year it began: several share a name, so a file has to say which one it is.
+// "~flash" at the end of a crossover: people from that show visit, and there's no episode of it to go with.
+// "+1996 " before a part: it came out in that year, long after the one before, so it's listed but not played straight on.
 // The story order is "when it's set|line|line…"; a line is a film, a season, or the part of a season between two
 // films ("vshields1e1-7"). For the MCU it's Marvel's own order from Disney+; "+" marks shows Marvel leaves out of it,
 // placed by the dates of their episodes.
@@ -5535,8 +5553,10 @@ const SHOWS = {
   vzombies: ['Marvel Zombies', 2025], vjsm: ['Spider-Man (Japan)', 1978], vaim: ['Marvel Anime: Iron Man', 2010], vawo: ['Marvel Anime: Wolverine', 2011], vaxm: ['Marvel Anime: X-Men', 2011],
   vabl: ['Marvel Anime: Blade', 2011], vgroot: ['I Am Groot', 2022],
 };
-const WLISTS = [{ id: 'chi', name: 'Crossovers', shows: ['fire', 'med', 'pd', 'svu'],
-  note: 'Stories that start in one show and finish in another, in the order to watch them.', rows: [
+const WLISTS = [{ id: 'chi', name: 'Chicago and Law & Order', shows: ['fire', 'med', 'pd', 'svu', 'lo', 'oc', 'justice', 'tbj', 'homicide', 'fbi'], rows: [
+    '1996-02-07|lo6x13 Charm City|homicide4x12 For God and Country',
+    '1997-11-12|lo8x6 Baby, It’s You|homicide6x5 Baby It’s You',
+    '1999-02-17|lo9x14 Sideshow|homicide7x15 Sideshow',
     '2000-02-18|svu1x15 Entitled|lo10x14 Entitled',
     '2005-05-03|svu6x20 Night|tbj1x11 Day',
     '2005-09-27|svu7x2 Design|lo16x2 Flaw',
@@ -5554,8 +5574,11 @@ const WLISTS = [{ id: 'chi', name: 'Crossovers', shows: ['fire', 'med', 'pd', 's
     '2019-02-20|fire7x15 What I Saw|pd6x15 Good Men',
     '2019-10-16|fire8x4 Infection|med5x4 Infection|pd7x4 Infection',
     '2020-02-26|fire8x15 Off the Grid|pd7x15 Burden of Truth',
+    '2020-03-31|fbi2x19 Emotional Rescue|~pd',
     '2021-04-01|svu22x9 Return of the Prodigal Son|oc1x1 What Happens in Puglia',
     '2021-05-13|svu22x13 Trick-Rolled at the Moulin’|oc1x5 An Inferior Product',
+    '2021-09-30|svu23x3 I Thought You Were on My Side|oc2x2 New World Order|oc2x3 The Outlaw Eddie Wagner',
+    '2021-10-14|svu23x5 Fast Times @TheWheelhouse|oc2x5 The Good, the Bad, and the Lovely',
     '2021-12-09|svu23x9 People vs Richard Wheatley|oc2x9 The Christmas Episode',
     '2022-05-05|svu23x20 Did You Believe in Miracles?|oc2x20 Lost One',
     '2022-09-22|oc3x1 Gimme Shelter|svu24x1 Gimme Shelter|lo22x1 Gimme Shelter',
@@ -5906,6 +5929,998 @@ const WLISTS = [{ id: 'chi', name: 'Crossovers', shows: ['fire', 'med', 'pd', 's
       'Venom and the other villains|f2024madameweb|f2018venom|f2021venomlettherebecarnage|f2022morbius|f2024venomthelastdance|f2024kraventhehunter',
     ],
   } }];
+// Every other set of shows that cross over, checked against TVmaze and Wikipedia (loudbox-2/watchlists/all makes these).
+// A show is "key|name|the year it began|other names", a list "@ id|name|its shows" with its stories under it,
+// and a season "number@the day it began x its episodes" (0: still running).
+const XSHOWS = `
+homicide|Homicide: Life on the Street|1993|Homicide
+fbi|FBI|2018
+fbiwanted|FBI: Most Wanted|2020|FBI Most Wanted
+fbiint|FBI: International|2021|FBI International
+arrow|Arrow|2012
+flash|The Flash|2014
+supergirl|Supergirl|2015
+legends|DC’s Legends of Tomorrow|2016|Legends of Tomorrow|DCs Legends of Tomorrow
+batwoman|Batwoman|2019
+blightning|Black Lightning|2018
+constantine|Constantine|2014
+loislane|Superman & Lois|2021|Superman and Lois
+stargirl|DC’s Stargirl|2020|Stargirl
+ncis|NCIS|2003|NCIS Naval Criminal Investigative Service
+ncisla|NCIS: Los Angeles|2009|NCIS LA
+ncisno|NCIS: New Orleans|2014|NCIS NOLA
+ncishi|NCIS: Hawai’i|2021|NCIS Hawaii
+ncisor|NCIS: Origins|2024
+ncissyd|NCIS: Sydney|2023
+tonyziva|NCIS: Tony & Ziva|2025
+jag|JAG|1995
+hfive|Hawaii Five-0|2010|Hawaii Five 0
+scorpion|Scorpion|2014
+magnum|Magnum P.I.|2018|Magnum PI
+macgyver|MacGyver|2016
+csi|CSI|2000
+csimiami|CSI: Miami|2002
+csiny|CSI: NY|2004|CSI New York
+csicyber|CSI: Cyber|2015
+trace|Without a Trace|2002
+coldcase|Cold Case|2003
+greys|Grey’s Anatomy|2005
+practicepp|Private Practice|2007
+station|Station 19|2018
+nineoneone|9-1-1|2018|911
+lonestar|9-1-1: Lone Star|2020|911 Lone Star
+nashville|9-1-1: Nashville|2025|911 Nashville
+odyssey|Doctor Odyssey|2024
+rookie|The Rookie|2018
+rookiefeds|The Rookie: Feds|2022
+firecountry|Fire Country|2022
+sheriff|Sheriff Country|2025
+tvd|The Vampire Diaries|2009
+originals|The Originals|2013
+legacies|Legacies|2018
+buffy|Buffy the Vampire Slayer|1997|Buffy
+angel|Angel|1999
+tos|Star Trek: The Original Series|1966|Star Trek TOS|Star Trek
+tng|Star Trek: The Next Generation|1987|Star Trek TNG
+dsn|Star Trek: Deep Space Nine|1993|Star Trek DS9
+voy|Star Trek: Voyager|1995|Star Trek VOY
+ent|Star Trek: Enterprise|2001|Star Trek ENT|Enterprise
+lowerdecks|Star Trek: Lower Decks|2020|Lower Decks
+animtrek|Star Trek: The Animated Series|1973
+picard|Star Trek: Picard|2020
+prodigy|Star Trek: Prodigy|2021
+academy|Star Trek: Starfleet Academy|2026
+snw|Star Trek: Strange New Worlds|2022|Strange New Worlds
+disco|Star Trek: Discovery|2017
+sg|Stargate SG-1|1997|Stargate SG1|SG-1
+atlantis|Stargate Atlantis|2004|Atlantis
+sgu|Stargate Universe|2009|SGU Stargate Universe
+who|Doctor Who|2005
+torchwood|Torchwood|2006
+sja|The Sarah Jane Adventures|2007|Sarah Jane Adventures
+classwho|Class|2016
+warehouse|Warehouse 13|2009
+eureka|Eureka|2006|A Town Called Eureka
+alphas|Alphas|2011
+hercules|Hercules: The Legendary Journeys|1994|Hercules
+xena|Xena: Warrior Princess|1995|Xena
+raven|That’s So Raven|2003
+suite|The Suite Life of Zack & Cody|2005|Suite Life of Zack and Cody
+suitedeck|The Suite Life on Deck|2008|Suite Life on Deck
+hannah|Hannah Montana|2006
+cory|Cory in the House|2007
+wizards|Wizards of Waverly Place|2007
+luck|Good Luck Charlie|2010
+shake|Shake It Up|2010
+jessie|Jessie|2011
+austin|Austin & Ally|2011
+kickin|Kickin’ It|2011
+livmaddie|Liv and Maddie|2013
+labrats|Lab Rats|2012
+mightymed|Mighty Med|2013
+bunkd|BUNK’D|2015|Bunkd
+ravenhome|Raven’s Home|2017
+inband|I’m in the Band|2009
+icarly|iCarly|2007
+victorious|Victorious|2010
+samcat|Sam & Cat|2013|Sam and Cat
+thundermans|The Thundermans|2013
+hathaways|The Haunted Hathaways|2013
+henry|Henry Danger|2014
+shakers|Game Shakers|2015
+drakejosh|Drake & Josh|2004|Drake and Josh
+witchway|Every Witch Way|2014
+talia|Talia in the Kitchen|2015
+fairly|The Fairly OddParents|2001|Fairly OddParents
+jimmy|The Adventures of Jimmy Neutron: Boy Genius|2002|Jimmy Neutron|The Adventures of Jimmy Neutron
+bunsen|Bunsen Is a Beast|2017
+sponge|SpongeBob SquarePants|1999|SpongeBob
+patrick|The Patrick Star Show|2021
+koral|Kamp Koral: SpongeBob’s Under Years|2021|Kamp Koral
+lilo|Lilo & Stitch: The Series|2003|Lilo and Stitch
+jake|American Dragon: Jake Long|2005|American Dragon
+proud|The Proud Family|2001
+kim|Kim Possible|2002
+recess|Recess|1997
+phineas|Phineas and Ferb|2007
+milo|Milo Murphy’s Law|2016
+steven|Steven Universe|2013
+grandpa|Uncle Grandpa|2013
+okko|OK K.O.! Let’s Be Heroes|2017|OK KO Lets Be Heroes
+bentenua|Ben 10: Ultimate Alien|2010
+bentenom|Ben 10: Omniverse|2012
+rex|Generator Rex|2010
+saturdays|The Secret Saturdays|2008
+ttgo|Teen Titans Go!|2013
+ppg|The Powerpuff Girls|2016
+dcgirls|DC Super Hero Girls|2019
+dexter|Dexter’s Laboratory|1996
+captain|Captain Planet and the Planeteers|1990|Captain Planet
+scooby|Scooby-Doo, Where Are You!|1969|Scooby Doo Where Are You
+btas|Batman: The Animated Series|1992
+stas|Superman: The Animated Series|1996
+tnba|The New Batman Adventures|1997
+beyond|Batman Beyond|1999|Batman of the Future
+static|Static Shock|2000
+zeta|The Zeta Project|2001
+jl|Justice League|2001
+jlu|Justice League Unlimited|2004
+simpsons|The Simpsons|1989|Simpsons
+familyguy|Family Guy|1999
+amdad|American Dad!|2005
+cleveland|The Cleveland Show|2009
+futurama|Futurama|1999
+critic|The Critic|1994
+xfiles|The X-Files|1993|X-Files
+bobs|Bob’s Burgers|2011
+archer|Archer|2009
+twentyfour|24|2001
+sabrina|Sabrina, the Teenage Witch|1996|Sabrina the Teenage Witch
+boyworld|Boy Meets World|1993
+youwish|You Wish|1997
+teenangel|Teen Angel|1997
+fullhouse|Full House|1987
+familymatters|Family Matters|1989
+stepbystep|Step by Step|1991
+friends|Friends|1994
+madabout|Mad About You|1992
+madman|Madman of the People|1994
+cheers|Cheers|1982
+frasier|Frasier|1993
+wings|Wings|1990
+elsewhere|St. Elsewhere|1982
+golden|The Golden Girls|1985|Golden Girls
+emptynest|Empty Nest|1988
+nurses|Nurses|1991
+happydays|Happy Days|1974
+laverne|Laverne & Shirley|1976|Laverne and Shirley
+mork|Mork & Mindy|1978|Mork and Mindy
+strokes|Diff’rent Strokes|1978|Different Strokes
+larry|Hello, Larry|1979
+facts|The Facts of Life|1979|Facts of Life
+raymond|Everybody Loves Raymond|1996
+queens|The King of Queens|1998|King of Queens
+cosby|Cosby|1996
+nanny|The Nanny|1993
+bones|Bones|2005
+sleepy|Sleepy Hollow|2013
+scandal|Scandal|2012
+murder|How to Get Away with Murder|2014
+jordan|Crossing Jordan|2001
+vegas|Las Vegas|2003
+practice|The Practice|1997
+ally|Ally McBeal|1997
+bostonpublic|Boston Public|2000
+gideon|Gideon’s Crossing|2000
+picket|Picket Fences|1992
+hope|Chicago Hope|1994
+pretender|The Pretender|1996
+profiler|Profiler|1996
+er|ER|1994
+thirdwatch|Third Watch|1999
+medinv|Medical Investigation|2004
+district|The District|2000
+agency|The Agency|2001
+martial|Martial Law|1998
+walker|Walker, Texas Ranger|1993
+early|Early Edition|1996
+promised|Promised Land|1996
+diagnosis|Diagnosis: Murder|1992|Diagnosis Murder
+magnumold|Magnum, P.I. (1980)|1980|Magnum PI
+simon|Simon & Simon|1981|Simon and Simon
+shewrote|Murder, She Wrote|1984
+whizkids|Whiz Kids|1983
+sixmil|The Six Million Dollar Man|1973|Six Million Dollar Man
+bionic|The Bionic Woman|1976|Bionic Woman
+dallas|Dallas|1978
+knots|Knots Landing|1979
+millennium|Millennium|1996
+gunmen|The Lone Gunmen|2001|Lone Gunmen
+twd|The Walking Dead|2010|Walking Dead
+fear|Fear the Walking Dead|2015
+worldbeyond|The Walking Dead: World Beyond|2020
+deadtales|Tales of the Walking Dead|2022
+deadcity|The Walking Dead: Dead City|2023
+daryl|The Walking Dead: Daryl Dixon|2023
+oneswholive|The Walking Dead: The Ones Who Live|2024
+riverdale|Riverdale|2017
+caos|Chilling Adventures of Sabrina|2018
+katy|Katy Keene|2020
+newgirl|New Girl|2011
+brooklyn|Brooklyn Nine-Nine|2013
+abbott|Abbott Elementary|2021
+sunny|It’s Always Sunny in Philadelphia|2005|Always Sunny in Philadelphia
+supernatural|Supernatural|2005
+lopez|George Lopez|2002
+freddie|Freddie|2005
+mask|The Mask: Animated Series|1995|The Mask
+ace|Ace Ventura: Pet Detective|1995|Ace Ventura
+spies|Totally Spies!|2001
+mystery|Martin Mystery|2003
+hillbillies|The Beverly Hillbillies|1962|Beverly Hillbillies
+petticoat|Petticoat Junction|1963
+adam|Adam-12|1968
+emergency|Emergency!|1972
+dashow|The D.A.|1971
+ironside|Ironside|1967
+boldones|The Bold Ones: The New Doctors|1969|The New Doctors
+bjbear|B.J. and the Bear|1979|BJ and the Bear
+lobo|The Misadventures of Sheriff Lobo|1979|Lobo
+fallguy|The Fall Guy|1981
+trauma|Trauma Center|1983
+batmansixty|Batman (1966)|1966|Batman 1966
+hornet|The Green Hornet|1966|Green Hornet
+fighter|Street Fighter|1995|Street Fighter The Animated Series
+dragon|The Savage Dragon|1995|Savage Dragon
+kombat|Mortal Kombat: Defenders of the Realm|1996
+wing|Wing Commander Academy|1996
+onepiece|One Piece|1999
+toriko|Toriko|2011
+dbz|Dragon Ball Z|1989|Dragonball Z
+casualty|Casualty|1986
+holby|Holby City|1999
+minds|Criminal Minds|2005
+suspect|Criminal Minds: Suspect Behavior|2011
+borders|Criminal Minds: Beyond Borders|2016
+prison|Prison Break|2005
+kings|Breakout Kings|2011
+moesha|Moesha|1996
+parkers|The Parkers|1999
+bang|The Big Bang Theory|2007|Big Bang Theory
+sheldon|Young Sheldon|2017
+georgie|Georgie & Mandy’s First Marriage|2024
+breaking|Breaking Bad|2008
+saul|Better Call Saul|2015
+boys|The Boys|2019
+genv|Gen V|2023
+clonewars|Star Wars: The Clone Wars|2008|The Clone Wars
+rebels|Star Wars Rebels|2014
+resistance|Star Wars Resistance|2018
+mando|The Mandalorian|2019|Star Wars The Mandalorian
+badbatch|Star Wars: The Bad Batch|2021|The Bad Batch
+bobafett|The Book of Boba Fett|2021
+obiwan|Obi-Wan Kenobi|2022
+andor|Andor|2022|Star Wars Andor
+ahsoka|Ahsoka|2023|Star Wars Ahsoka
+acolyte|The Acolyte|2024|Star Wars The Acolyte
+skeleton|Star Wars: Skeleton Crew|2024|Skeleton Crew
+yellowstone|Yellowstone|2018
+eighteen|1883|2021
+nineteen|1923|2022
+power|Power|2014
+ghost|Power Book II: Ghost|2020
+kanan|Power Book III: Raising Kanan|2021
+force|Power Book IV: Force|2022
+thrones|Game of Thrones|2011
+dragonhouse|House of the Dragon|2022
+hedge|A Knight of the Seven Kingdoms|2026
+dextershow|Dexter|2006
+newblood|Dexter: New Blood|2021
+originalsin|Dexter: Original Sin|2024
+resurrection|Dexter: Resurrection|2025
+suits|Suits|2011
+pearson|Pearson|2019
+suitsla|Suits LA|2025
+bosch|Bosch|2015
+legacybosch|Bosch: Legacy|2022
+ballard|Ballard|2025
+himym|How I Met Your Mother|2005
+himyf|How I Met Your Father|2022
+seventies|That ’70s Show|1998|That 70s Show
+nineties|That ’90s Show|2023|That 90s Show
+goodwife|The Good Wife|2009
+goodfight|The Good Fight|2017
+elsbeth|Elsbeth|2024
+bluebloods|Blue Bloods|2010
+bostonblue|Boston Blue|2025
+allamerican|All American|2018
+homecoming|All American: Homecoming|2022
+once|Once Upon a Time|2011
+wonderland|Once Upon a Time in Wonderland|2013
+beverly|Beverly Hills, 90210|1990|Beverly Hills 90210
+melrose|Melrose Place|1992
+bunker|All in the Family|1971
+maude|Maude|1972
+jeffersons|The Jeffersons|1975
+rangers|Power Rangers|1993|Mighty Morphin Power Rangers`, XLISTS = `
+@ fbi|FBI|fbi|fbiwanted|fbiint|pd
+2020-03-24|fbi2x18 American Dreams|fbiwanted1x9 Reveille
+2020-03-31|fbi2x19 Emotional Rescue|~pd
+2021-09-21|fbi4x1 All That Glitters|fbiwanted3x1 Exposed|fbiint1x1 Pilot
+2023-04-04|fbiint2x16 Imminent Threat – Part One|fbi5x17 Imminent Threat – Part Two|fbiwanted4x16 Imminent Threat – Part Three
+@ arrow|Arrow, The Flash and Supergirl|arrow|flash|supergirl|legends|batwoman|blightning|constantine|loislane|stargirl
+2014-12-02|flash1x8 Flash vs. Arrow|arrow3x8 The Brave and the Bold
+2015-11-04|arrow4x5 Haunted|~constantine
+2015-12-01|flash2x8 Legends of Today|arrow4x8 Legends of Yesterday
+2016-03-28|supergirl1x18 Worlds Finest|~flash
+2016-11-28|supergirl2x8 Medusa|flash3x8 Invasion!|arrow5x8 Invasion!|legends2x7 Invasion!
+2017-03-20|supergirl2x16 Star-Crossed|flash3x17 Duet
+2017-11-27|supergirl3x8 Crisis on Earth-X, Part 1|arrow6x8 Crisis on Earth-X, Part 2|flash4x8 Crisis on Earth-X, Part 3|legends3x8 Crisis on Earth-X, Part 4
+2018-12-09|flash5x9 Elseworlds, Part 1|arrow7x9 Elseworlds, Part 2|supergirl4x9 Elseworlds, Part 3
+2019-12-08|supergirl5x9 Crisis on Infinite Earths: Part One|batwoman1x9 Crisis on Infinite Earths: Part Two|blightning3x9 The Book of Resistance: Chapter Four: Earth Crisis|flash6x9 Crisis on Infinite Earths: Part Three|arrow8x8 Crisis on Infinite Earths: Part Four|legends5x1 Crisis on Infinite Earths: Part Five
+@ ncis|NCIS and JAG|ncis|ncisla|ncisno|ncishi|ncisor|ncissyd|tonyziva|jag|hfive|scorpion
+2003-04-22|jag8x20 Ice Queen|jag8x21 Meltdown|~ncis
+2009-04-28|ncis6x22 Legend (Part I)|ncis6x23 Legend (Part II)|~ncisla
+2009-10-20|ncisla1x5 Killshot|ncis7x7 Endgame
+2012-04-30|hfive2x21 Pa Make Loa|ncisla3x21 Touch of Death
+2014-03-25|ncis11x18 Crescent City (Part I)|ncis11x19 Crescent City (Part II)|~ncisno
+2014-10-27|scorpion1x6 True Colors|~ncisla
+2016-01-05|ncis13x12 Sister City (Part I)|ncisno2x12 Sister City, Part II
+2017-02-14|ncis14x15 Pandora’s Box (Part I)|ncisno3x14 Pandora’s Box, Part II
+2022-03-28|ncis19x17 Starting Over|ncishi1x18 T’N’T
+2022-09-19|ncis20x1 A Family Matter|ncishi2x1 Prisoner’s Dilemma
+2023-01-09|ncis20x10 Too Many Cooks|ncishi2x10 Deep Fake|ncisla14x10 A Long Time Coming
+2025-11-11|ncisor2x5 Funny How Time Slips Away|ncis23x5 Now and Then
+@ hawaii|Hawaii Five-0, Magnum P.I. and MacGyver|hfive|magnum|macgyver|ncisla
+2012-04-30|hfive2x21 Pa Make Loa|ncisla3x21 Touch of Death
+2017-03-10|macgyver1x18 Flashlight|~hfive
+2020-01-03|hfive10x12 Ihea ‘oe i ka wa a ka ua e loku ana?|magnum2x12 Desperate Measures
+@ csi|CSI, Without a Trace and Cold Case|csi|csimiami|csiny|csicyber|trace|coldcase
+2002-05-09|csi2x22 Cross-Jurisdictions|~csimiami
+2004-05-17|csimiami2x23 MIA/NYC - NonStop|~csiny
+2005-11-07|csimiami4x7 Felony Flight|csiny2x7 Manhattan Manhunt
+2007-05-02|csiny3x22 Cold Reveal|~coldcase
+2007-11-08|csi8x6 Who & What|trace6x6 Where & Why
+2009-11-09|csimiami8x7 Bone Voyage|csiny6x7 Hammer Down|csi10x7 The Lost Girls
+2013-02-06|csi13x13 In Vino Veritas|csiny9x15 Seth and Apep
+2014-04-30|csi14x21 Kitty|~csicyber
+@ greys|Grey’s Anatomy, Private Practice and Station 19|greys|practicepp|station
+2007-05-03|greys3x22 The Other Side of This Life|greys3x23 The Other Side of This Life|~practicepp
+2009-02-05|practicepp2x15 Acceptance|greys5x15 Before and After|practicepp2x16 Ex-Life|greys5x16 An Honest Mistake
+2009-10-15|greys6x5 Invasion|practicepp3x3 Right Here, Right Now
+2010-01-14|greys6x11 Blink|practicepp3x11 Another Second Chance
+2010-09-30|practicepp4x2 Short Cuts|greys7x3 Superfreak
+2012-02-16|greys8x15 Have You Seen Me Lately?|practicepp5x15 You Break My Heart
+2018-03-01|greys14x13 You Really Got a Hold on Me|~station
+2018-10-11|greys15x4 Momma Knows Best|station2x2 Under the Surface
+2019-05-02|greys15x23 What I Did for Love|station2x15 Always Ready
+2020-01-23|station3x1 I Know This Bar|greys16x10 Help Me Through the Night
+2020-11-12|station4x1 Nothing Seems the Same|greys17x1 All Tomorrow’s Parties|greys17x2 The Center Won’t Hold
+2020-12-17|station4x5 Out of Control|greys17x6 No Time for Despair
+2021-03-11|station4x6 Train in Vain|greys17x7 Helplessly Hoping
+2021-04-08|station4x10 Save Yourself|greys17x11 Sorry Doesn’t Always Make It Right
+2021-09-30|station5x1 Phoenix from the Flame|greys18x1 Here Comes the Sun
+2021-11-11|station5x5 Things We Lost in the Fire|greys18x5 Bottle Up and Explode!
+2022-02-24|station5x9 Started from the Bottom|greys18x9 No Time to Die
+2022-11-10|station6x6 Everybody Says Don’t|greys19x6 Thunderstruck
+2024-05-23|station7x9 How Am I Supposed To Live Without You|greys20x10 Burn It Down|station7x10 One Last Time
+@ nineoneone|9-1-1|nineoneone|lonestar|nashville|odyssey
+2021-02-01|nineoneone4x3 Future Tense|lonestar2x3 Hold the Line
+2025-03-20|nineoneone8x11 Holy Mother of God|odyssey1x11 Casino Week
+2026-01-08|nineoneone9x7 Secrets|nashville1x7 You’ve Been Boarded
+2026-03-05|nineoneone9x12 Dads and Cads|nashville1x12 Spirit of the Games
+@ rookie|The Rookie|rookie|rookiefeds
+2022-04-24|rookie4x19 Simone|rookie4x20 Enervo|~rookiefeds
+2022-10-16|rookie5x4 The Choice|rookiefeds1x4 To Die For
+2023-01-03|rookie5x10 The List|rookiefeds1x10 The Silent Prisoner
+2023-02-28|rookie5x17 The Enemy Within|rookiefeds1x17 Payback
+2023-04-25|rookie5x21 Going Under|rookiefeds1x21 Bloodline
+@ country|Fire Country and Sheriff Country|firecountry|sheriff
+2024-04-12|firecountry2x6 Alert the Sheriff|~sheriff
+2026-04-03|sheriff1x13 The Finest|firecountry4x13 The Bravest
+2026-11-06|sheriff2x5 No Way In|firecountry5x5 No Way Out
+@ vampire|The Vampire Diaries, The Originals and Legacies|tvd|originals|legacies
+2013-04-25|tvd4x20 The Originals|~originals
+2016-02-26|tvd7x14 Moonlight on the Bayou|originals3x14 A Streetcar Named Desire
+@ buffy|Buffy and Angel|buffy|angel
+1999-10-19|buffy4x3 The Harsh Light of Day|angel1x3 In the Dark
+1999-11-23|buffy4x8 Pangs|angel1x8 I Will Remember You
+2000-02-22|buffy4x15 This Year’s Girl|buffy4x16 Who Are You?|angel1x18 Five by Five|angel1x19 Sanctuary|buffy4x20 The Yoko Factor
+2000-11-14|buffy5x7 Fool for Love|angel2x7 Darla
+2001-02-13|buffy5x14 Crush|+2001 angel2x17 Disharmony
+2003-03-05|angel4x13 Salvage|angel4x14 Release|angel4x15 Orpheus|buffy7x18 Dirty Girls
+2003-05-07|angel4x22 Home|buffy7x21 End of Days|buffy7x22 Chosen|+2003 angel5x1 Conviction
+@ trek|Star Trek|tos|tng|dsn|voy|ent|lowerdecks|animtrek|picard|prodigy|academy|snw|disco
+1966-11-17|tos1x11 The Menagerie Part I|tos1x12 The Menagerie Part II|+2019 disco2x8 If Memory Serves
+1967-10-06|tos2x4 Mirror, Mirror|+1994 dsn2x23 Crossover|+1995 dsn3x19 Through the Looking Glass|+1996 dsn4x20 Shattered Mirror|+1997 dsn6x8 Resurrection|+1999 dsn7x12 The Emperor’s New Cloak|+2005 ent4x18 In a Mirror, Darkly|ent4x19 In a Mirror, Darkly
+1967-12-29|tos2x15 The Trouble with Tribbles|+1996 dsn5x6 Trials and Tribble-ations
+1990-05-14|tng3x23 Sarek|+1991 tng5x7 Unification I|tng5x8 Unification II
+1992-10-12|tng6x4 Relics|~tos
+1993-02-22|tng6x16 Birthright, Part I|tng6x17 Birthright, Part II|~dsn
+1993-05-24|tng6x24 Second Chances|+1994 dsn3x9 Defiant
+1994-01-10|tng7x12 The Pegasus|+2005 ent4x22 These Are the Voyages...
+1994-03-28|tng7x20 Journey’s End|dsn2x20 The Maquis, Part I|dsn2x21 The Maquis, Part II|tng7x24 Preemptive Strike|+1995 voy1x1 Caretaker, Part I
+1996-09-11|voy3x2 Flashback|~tos
+1997-02-24|dsn5x16 Doctor Bashir, I Presume|~voy
+1999-12-01|voy6x10 Pathfinder|+2000 voy6x24 Life Line|~tng
+2023-07-22|snw2x7 Those Old Scientists|~lowerdecks
+@ stargate|Stargate|sg|atlantis|sgu
+2004-03-12|sg7x21 Lost City|sg7x22 Lost City Part 2|+2004 sg8x1 New Order|sg8x2 New Order Part 2|atlantis1x1 Rising, Part 1
+2006-07-28|sg10x3 The Pegasus Project|~atlantis
+2006-09-22|atlantis3x10 The Return, Part 1|+2007 atlantis3x11 The Return, Part 2|~sg
+2009-10-02|sgu1x1 Air: Part 1|~sg
+2011-04-04|sgu2x15 Seizure|~atlantis
+@ who|Doctor Who, Torchwood and The Sarah Jane Adventures|who|torchwood|sja|classwho
+2006-04-29|who2x3 School Reunion|~sja
+2007-01-05|torchwood1x13 End of Days|+2007 who3x11 Utopia|who3x12 The Sound of Drums|who3x13 Last of the Time Lords
+2008-02-13|torchwood2x6 Reset|torchwood2x7 Dead Man Walking|torchwood2x8 A Day in the Death|~who
+2008-06-28|who4x12 The Stolen Earth|who4x13 Journey’s End|~torchwood|~sja
+2009-10-29|sja3x5 The Wedding of Sarah Jane Smith Part One|sja3x6 The Wedding of Sarah Jane Smith Part Two|~who
+2010-10-25|sja4x5 Death of the Doctor Part One|sja4x6 Death of the Doctor Part Two|~who
+2016-10-22|classwho1x1 For Tonight We Might Die|~who
+@ eureka|Warehouse 13, Eureka and Alphas|warehouse|eureka|alphas
+2010-08-03|warehouse2x5 13.1|eureka4x5 Crossing Over
+2011-08-08|alphas1x5 Never Let Me Go|~warehouse
+2011-08-15|warehouse3x6 Don’t Hate the Player|~eureka
+@ xena|Hercules and Xena|hercules|xena
+1995-03-26|hercules1x9 The Warrior Princess|hercules1x12 The Gauntlet|hercules1x13 Unchained Heart|+1995 xena1x1 Sins of the Past
+1995-11-06|xena1x8 Prometheus|~hercules
+1996-11-18|xena2x7 Intimate Stranger|+1997 hercules3x12 Surprise
+1998-02-21|hercules4x13 Armageddon Now|hercules4x14 Armageddon Now|~xena
+2000-02-07|xena5x12 God Fearing Child|~hercules
+@ disney|Disney Channel|raven|suite|suitedeck|hannah|cory|wizards|luck|shake|jessie|austin|kickin|livmaddie|labrats|mightymed|bunkd|ravenhome|inband
+2006-07-28|raven4x11 Checkin’ Out|suite2x20 That’s So Suite Life of Hannah Montana|hannah1x12 On the Road Again
+2007-06-16|hannah2x8 Take This Job and Love It|~cory
+2009-07-17|wizards2x25 Cast-Away (To Another Show)|suitedeck1x21 Double-Crossed|hannah3x19 Super(stitious) Girl
+2010-10-11|inband1x17 Weasels On Deck|~suitedeck
+2011-06-05|luck2x13 Charlie Shakes It Up|~shake
+2012-12-07|jessie2x6 Austin & Jessie & Ally All Star New Year|~austin
+2013-11-29|luck4x17 Good Luck Jessie: NYC Christmas|~jessie
+2014-11-28|jessie3x26 Jessie’s Aloha-Holidays with Parker and Joey|~livmaddie
+2015-03-27|jessie4x5 Karate Kid-tastrophe|~kickin
+2015-07-22|labrats4x0 Bionic Island: Lab Rats vs. Mighty Med|mightymed2x17 Lab Rats vs. Mighty Med
+2020-07-24|ravenhome4x0 Raven About Bunk’d – Part One|bunkd4x0 Raven About Bunk’d: Part 2
+@ nick|Nickelodeon|icarly|victorious|samcat|thundermans|hathaways|henry|shakers|drakejosh|witchway|talia
+2011-06-11|icarly4x10 iParty with Victorious|~victorious
+2014-01-18|samcat1x23 #TheKillerTunaJump: #Freddie #Jade #Robbie|~icarly|~victorious
+2014-10-11|thundermans2x5 Haunted Thundermans Pt I|hathaways2x9 Haunted Thundermans Pt II
+2015-07-14|witchway4x7 Lunch At Lola’s|talia1x7 Every Witch Lola’s
+2016-06-18|henry2x17 Danger & Thunder|~thundermans
+2017-11-25|henry4x4 Danger Games|~shakers
+2019-06-08|shakers3x18 He’s Back|~drakejosh
+@ nicktoons|Nicktoons|fairly|jimmy|bunsen|sponge|patrick|koral
+2004-05-07|fairly4x0 The Jimmy Timmy Power Hour|~jimmy
+2006-01-16|fairly5x0 The Jimmy Timmy Power Hour 2: When Nerds Collide|~jimmy
+2006-07-21|fairly5x0 The Jimmy Timmy Power Hour 3: The Jerkinators|~jimmy
+2017-03-04|bunsen1x12 Beast of Friends|~fairly
+@ lilo|Lilo & Stitch|lilo|jake|proud|kim|recess
+2005-07-01|lilo2x13 Morpholomew|~jake
+2005-08-12|lilo2x14 Spats|~proud
+2005-08-26|lilo2x20 Rufus|~kim
+2006-01-16|lilo2x21 Lax|~recess
+@ phineas|Phineas and Ferb and Milo Murphy’s Law|phineas|milo
+2018-09-10|milo2x1 The Phineas and Ferb Effect|~phineas
+@ cartoon|Cartoon Network|steven|grandpa|okko|bentenua|bentenom|rex|saturdays|ttgo|ppg|dcgirls|dexter|captain|scooby
+2011-11-25|rex3x3 Heroes United|rex3x4 Heroes United|~bentenua
+2013-10-03|bentenom4x1 T.G.I.S.|~saturdays
+2015-04-02|steven2x1 Say Uncle|~grandpa
+2016-06-30|ttgo3x40 TTG VS. PPG|~ppg
+2017-10-09|okko1x33 The Power is Yours!|~captain
+2018-10-08|okko2x18 Crossover Nexus|~steven
+2019-10-04|ttgo5x47 Cartoon Feud|~scooby
+2020-12-19|ttgo6x36 Superhero Feud|~dcgirls
+@ dcau|Batman, Superman and Justice League cartoons|btas|stas|tnba|beyond|static|zeta|jl|jlu
+1997-10-04|stas2x16 World’s Finest|stas2x17 World’s Finest Part II|stas2x18 World’s Finest Part III|~btas
+1998-10-10|stas3x2 Knight Time|~tnba
+1999-09-18|stas3x11 The Demon Reborn|~tnba
+2000-04-08|beyond2x20 Zeta|+2001 zeta1x1 The Accomplice
+2000-11-11|beyond3x7 The Call|beyond3x8 The Call|~jl
+2001-04-07|zeta1x8 Shadows|~beyond
+2001-04-07|beyond3x12 Countdown|~zeta
+2002-01-26|static2x1 The Big Leagues|~tnba
+2003-01-25|static3x1 Hard as Nails|~tnba
+2003-03-01|static3x6 A League of Their Own|static3x7 A League of Their Own|~jl
+2003-05-03|static3x12 Toys in the Hood|~stas
+2004-01-17|static4x1 Future Shock|~beyond
+2004-02-07|static4x4 Fallen Hero|~jl
+2005-01-22|jlu1x12 The Once and Future Thing (1): Weird Western Tales|jlu1x13 The Once and Future Thing (2): Time, Warped|~beyond|~static
+2005-07-23|jlu2x13 Epilogue|~beyond
+@ simpsons|The Simpsons, Family Guy and Futurama|simpsons|familyguy|amdad|cleveland|futurama|critic|xfiles|bobs|archer|twentyfour
+1995-03-05|simpsons6x18 A Star is Burns|~critic
+1997-01-12|simpsons8x10 The Springfield Files|~xfiles
+2007-05-20|simpsons18x21 24 Minutes|~twentyfour
+2011-10-02|cleveland3x2 The Hurricane|familyguy10x2 Seahorse Seashell Party|amdad7x2 Hurricane!
+2013-01-17|archer4x1 Fugue and Riffs|~bobs
+2014-09-28|familyguy13x1 The Simpsons Guy|~simpsons
+2014-11-09|simpsons26x6 Simpsorama|~futurama
+@ tgif|Sabrina, Boy Meets World and Full House|sabrina|boyworld|youwish|teenangel|fullhouse|familymatters|stepbystep
+1991-01-25|fullhouse4x16 Stephanie Gets Framed|~familymatters
+1997-11-07|sabrina2x8 Inna-Gadda-Sabrina|boyworld5x6 No Guts, No Cory|youwish1x7 Genie Without a Cause|teenangel1x7 One Dog Night
+@ friends|Friends and Mad About You|friends|madabout|madman
+1994-11-03|madabout3x6 Pandora’s Box|friends1x7 The One With the Blackout|madman1x7 Birthday in the Big House
+@ cheers|Cheers, Frasier and Wings|cheers|frasier|wings|elsewhere
+1985-03-27|elsewhere3x24 Cheers|~cheers
+1992-02-13|cheers10x18 License to Hill|wings3x16 Planes, Trains and Visiting Cranes
+1994-02-03|frasier1x16 The Show Where Lilith Comes Back|~cheers
+1995-02-21|frasier2x16 The Show Where Sam Shows Up|~cheers
+1996-02-13|frasier3x14 The Show Where Diane Comes Back|~cheers
+1999-02-04|frasier6x13 The Show Where Woody Shows Up|~cheers
+2002-04-30|frasier9x21 Cheerful Goodbyes|~cheers
+@ golden|The Golden Girls, Empty Nest and Nurses|golden|emptynest|nurses
+1988-11-05|golden4x4 Yokel Hero|emptynest1x4 Fatal Attraction
+1989-11-11|golden5x7 Not Another Monday|emptynest2x6 Rambo of Neiman Marcus
+1991-11-09|golden7x8 The Monkey Show|golden7x9 The Monkey Show|emptynest4x8 Windy|nurses1x9 Begone with the Wind
+1992-02-08|golden7x17 Questions and Answers|~emptynest
+1992-02-29|golden7x20 A Midwinter Night’s Dream|golden7x21 A Midwinter Night’s Dream Part Two|emptynest4x20 Dr. Weston and Mr. Hyde|nurses1x20 Moon Over Miami
+@ happy|Happy Days, Laverne & Shirley and Mork & Mindy|happydays|laverne|mork
+1975-11-11|happydays3x10 A Date with Fonzie|~laverne
+1978-02-28|happydays5x22 My Favorite Orkan|~mork
+1979-09-11|happydays7x1 Shotgun Wedding|laverne5x1 Shotgun Wedding
+@ strokes|Diff’rent Strokes and Hello, Larry|strokes|larry|facts
+1979-03-30|strokes1x20 The Trip|larry1x11 The Trip
+1979-05-04|strokes1x24 The Girls’ School|~facts
+1979-09-28|strokes2x3 Feudin’ and Fussin’|larry2x5 Feudin’ and Fussin’
+1979-11-28|strokes2x11 Thanksgiving Crossover|larry2x12 Thanksgiving Crossover
+@ raymond|Everybody Loves Raymond, The King of Queens and Cosby|raymond|queens|cosby|nanny
+1997-11-17|cosby2x10 Lucas Raymondicus|~raymond
+1998-11-16|queens1x9 Road Rayge|~raymond
+@ bones|Bones and Sleepy Hollow|bones|sleepy
+2015-10-29|bones11x5 The Resurrection in the Remains|sleepy3x5 Dead Men Tell No Tales
+@ scandal|Scandal and How to Get Away with Murder|scandal|murder
+2018-03-01|scandal7x12 Allow Me to Reintroduce Myself|murder4x13 Lahey v. Commonwealth of Pennsylvania
+@ vegas|Crossing Jordan and Las Vegas|jordan|vegas
+2004-11-07|jordan4x7 What Happens in Vegas Dies in Boston|vegas2x8 Two of a Kind
+2005-10-02|jordan5x2 Luck Be a Lady|vegas3x3 Double Down, Triple Threat
+@ practice|The Practice, Ally McBeal and Boston Public|practice|ally|bostonpublic|gideon|picket|hope
+1994-11-11|picket3x7 Rebels with Causes|~hope
+1995-01-23|hope1x13 Small Sacrifices|~picket
+1998-04-27|ally1x20 The Inmates|practice2x26 Axe Murderer
+2001-02-11|practice5x14 The Day After|bostonpublic1x13 Chapter Thirteen
+2001-03-11|practice5x16 Gideon’s Crossover|gideon1x17 Flashpoint
+@ pretender|The Pretender and Profiler|pretender|profiler
+1999-05-08|pretender3x19 End Game|profiler3x19 Grand Master
+2000-02-05|pretender4x10 Spin Doctor|profiler4x10 Clean Sweep
+@ er|ER, Third Watch and Medical Investigation|er|thirdwatch|medinv
+2002-04-25|er8x19 Brothers & Sisters|thirdwatch3x19 Unleashed
+2005-02-18|thirdwatch6x16 In the Family Way|medinv1x17 Half Life
+@ agency|The District and The Agency|district|agency
+2002-04-27|district2x19 Shell Game|agency1x21 Doublecrossover
+@ walker|Martial Law, Walker, Texas Ranger and Early Edition|martial|walker|early
+1999-05-08|early3x22 Play It Again Sammo|~martial
+2000-02-19|martial2x16 Honor Among Strangers|walker8x17 The Day of Cleansing
+@ angelpl|Promised Land and Diagnosis: Murder|promised|diagnosis
+1998-04-23|promised2x20 Total Security|diagnosis5x22 Promises to Keep
+@ magnumold|Magnum, P.I., Simon & Simon and Murder, She Wrote|magnumold|simon|shewrote|whizkids
+1982-10-07|magnumold3x3 Ki’i’s Don’t Lie|simon2x1 Emeralds Are Not a Girl’s Best Friend
+1983-10-26|whizkids1x3 Deadly Access|simon3x5 Fly the Alibi Skies
+1986-11-19|magnumold7x9 Novel Connection|shewrote3x8 Magnum On Ice
+@ bionic|The Six Million Dollar Man and The Bionic Woman|sixmil|bionic
+1975-03-16|sixmil2x19 The Bionic Woman|sixmil2x20 The Bionic Woman|+1975 sixmil3x1 The Return of the Bionic Woman|sixmil3x2 The Return of the Bionic Woman|~bionic
+1976-01-11|sixmil3x16 Welcome Home, Jaime|bionic1x1 Welcome Home, Jaime
+1976-10-27|bionic2x5 Kill Oscar: Part 1|sixmil4x7 Kill Oscar: Part 2|bionic2x6 Kill Oscar: Part 3
+@ dallas|Dallas and Knots Landing|dallas|knots
+1982-10-29|dallas6x5 Jock’s Will|knots4x6 New Beginnings
+@ xfiles|The X-Files, Millennium and The Lone Gunmen|xfiles|millennium|gunmen
+1997-11-16|xfiles5x3 Unusual Suspects|~homicide
+1999-11-28|xfiles7x4 Millennium|~millennium
+2001-05-11|gunmen1x13 All About Yves|+2002 xfiles9x15 Jump the Shark
+@ dead|The Walking Dead|twd|fear|worldbeyond|deadtales|deadcity|daryl|oneswholive
+2018-04-15|twd8x16 Wrath|fear4x1 What’s Your Story?
+@ riverdale|Riverdale, Sabrina and Katy Keene|riverdale|caos|katy
+2020-02-05|riverdale4x12 Chapter Sixty-Nine: Men of Honor|~katy
+2021-12-07|riverdale6x4 Chapter Ninety-Nine: The Witching Hour(s)|~caos
+2022-07-10|riverdale6x19 Chapter One Hundred and Fourteen: The Witches of Riverdale|~caos
+@ newgirl|New Girl and Brooklyn Nine-Nine|newgirl|brooklyn
+2016-10-11|brooklyn4x4 The Night Shift|newgirl6x4 Homecoming
+@ sunny|Abbott Elementary and It’s Always Sunny in Philadelphia|abbott|sunny
+2025-01-08|abbott4x9 Volunteers|+2025 sunny17x1 The Gang F***s Up Abbott Elementary
+@ scooby|Supernatural and Scooby-Doo|supernatural|scooby
+2018-03-29|supernatural13x16 Scoobynatural|~scooby
+@ lopez|George Lopez and Freddie|lopez|freddie
+2006-03-22|lopez5x19 George Gets Cross Over Freddie|freddie1x18 Freddie Gets Cross Over George
+@ mask|The Mask and Ace Ventura cartoons|mask|ace
+1997-08-30|mask3x9 The Aceman Cometh|ace2x13 Have Mask, Will Travel
+@ spies|Totally Spies! and Martin Mystery|spies|mystery
+2010-05-13|spies5x14 Totally Mystery Much?|~mystery
+@ sixties|The Beverly Hillbillies and Petticoat Junction|hillbillies|petticoat
+1968-10-30|hillbillies7x6 Granny Goes to Hooterville|petticoat6x5 Granny, the Baby Expert
+@ adamtwelve|Adam-12, Emergency! and The D.A.|adam|emergency|dashow
+1971-10-06|adam4x4 The Radical|dashow1x4 The People vs. Saydo
+1972-10-04|adam5x4 Lost And Found|~emergency
+@ ironside|Ironside and The Bold Ones|ironside|boldones
+1972-09-14|ironside6x1 Five Days in the Death of Sgt. Brown|boldones4x1 Five Days in the Death of Sgt. Brown
+@ lobo|B.J. and the Bear and Sheriff Lobo|bjbear|lobo
+1979-11-03|bjbear2x6 Run for the Money, Part 1|lobo1x6 Run for the Money: Part 3|lobo1x7 Buttercup, Birdie, and Buried Bucks
+@ fallguy|The Fall Guy and Trauma Center|fallguy|trauma
+1983-09-28|fallguy3x2 Trauma|trauma1x2 Notes About Courage
+@ batman|Batman and The Green Hornet|batmansixty|hornet
+1967-03-01|batmansixty2x51 A Piece of the Action|batmansixty2x52 Batman’s Satisfaction|~hornet
+@ usa|Street Fighter, Savage Dragon and Mortal Kombat cartoons|fighter|dragon|kombat|wing
+1997-01-04|fighter2x9 The Warrior King|dragon2x8 Endgame|kombat1x9 Resurrection|wing1x8 Recreation
+@ onepiece|One Piece, Toriko and Dragon Ball Z|onepiece|toriko|dbz
+2011-04-03|toriko0x1 Arrival on Gourmet Island! The Gourmet Hunter Toriko Appears!|onepiece0x492 The Strongest Tag-Team! Luffy and Toriko’s Hard Struggle!
+2012-04-08|toriko0x51 The Reunion of Toriko and Luffy! Find the Seafood Fruit!|onepiece0x542 Toriko x One Piece Special: Team Formation! Save Chopper!
+2013-04-07|toriko0x99 Run, Strongest Team! Toriko, Luffy, Goku!|onepiece0x590 History’s Strongest Collaboration! Vs. Glutton of the Sea!|~dbz
+@ holby|Casualty and Holby City|casualty|holby
+2005-12-24|casualty20x17 Casualty at Holby City: Deny Thy Father - Part One|holby8x11 Deny Thy Father
+2010-02-13|casualty24x24 Love Is A Battlefield|holby12x19 Downstairs, Upstairs
+@ minds|Criminal Minds|minds|suspect|borders
+2010-04-07|minds5x18 The Fight|~suspect
+2015-04-08|minds10x19 Beyond Borders|~borders
+@ prison|Prison Break and Breakout Kings|prison|kings
+2011-03-20|kings1x3 The Bag Man|~prison
+@ moesha|Moesha and The Parkers|moesha|parkers
+2000-10-30|parkers2x7 Scary Kim|~moesha
+@ bang|The Big Bang Theory and Young Sheldon|bang|sheldon|georgie
+2018-12-06|bang12x10 The VCR Illumination|~sheldon
+@ breaking|Breaking Bad and Better Call Saul|breaking|saul
+2009-04-26|breaking2x8 Better Call Saul|+2022 saul6x11 Breaking Bad
+@ boys|The Boys and Gen V|boys|genv
+2023-11-03|genv1x8 Guardians of Godolkin|+2024 boys4x1 Department of Dirty Tricks
+@ starwars|Star Wars|clonewars|rebels|resistance|mando|badbatch|bobafett|obiwan|andor|ahsoka|acolyte|skeleton
+2022-01-26|bobafett1x5 Chapter 5: Return of the Mandalorian|bobafett1x6 Chapter 6: From the Desert Comes a Stranger|bobafett1x7 Chapter 7: In the Name of Honor|~mando
+@ yellowstone|Yellowstone|yellowstone|eighteen|nineteen
+
+@ power|Power|power|ghost|kanan|force
+
+@ thrones|Game of Thrones|thrones|dragonhouse|hedge
+
+@ dexter|Dexter|dextershow|newblood|originalsin|resurrection
+
+@ suits|Suits|suits|pearson|suitsla
+2018-04-25|suits7x16 Good-Bye|~pearson
+@ bosch|Bosch|bosch|legacybosch|ballard
+
+@ mother|How I Met Your Mother and How I Met Your Father|himym|himyf
+2022-03-15|himyf1x10 Timing Is Everything|~himym
+2023-03-28|himyf2x11 Daddy|~himym
+@ seventies|That ’70s Show and That ’90s Show|seventies|nineties
+
+@ goodwife|The Good Wife, The Good Fight and Elsbeth|goodwife|goodfight|elsbeth
+
+@ blue|Blue Bloods and Boston Blue|bluebloods|bostonblue
+
+@ american|All American|allamerican|homecoming
+2021-07-05|allamerican3x17 All American: Homecoming|~homecoming
+@ once|Once Upon a Time|once|wonderland
+
+@ zip|Beverly Hills, 90210 and Melrose Place|beverly|melrose
+1992-04-30|beverly2x27 Mexican Standoff|beverly2x28 Wedding Bell Blues|~melrose
+@ bunker|All in the Family, Maude and The Jeffersons|bunker|maude|jeffersons
+1971-12-11|bunker2x12 Cousin Maude’s Visit|~maude
+1972-03-11|bunker2x24 Maude|~maude
+1975-01-11|bunker5x18 The Jeffersons Move Up|~jeffersons
+@ rangers|Power Rangers team-ups|rangers
+1998-02-27|rangers6x4 Shell Shocked
+1999-11-04|rangers7x30 To the Tenth Power|rangers7x31 The Power of Pink
+2000-11-06|rangers8x29 Trakeena’s Revenge|rangers8x30 Trakeena’s Revenge
+2001-09-29|rangers9x33 Time for Lightspeed
+2002-07-27|rangers10x24 Reinforcements from the Future|rangers10x25 Reinforcements from the Future
+2002-10-05|rangers10x34 Forever Red
+2004-10-02|rangers12x31 Thunder Storm|rangers12x32 Thunder Storm
+2005-10-11|rangers13x32 History
+2006-02-02|rangers13x38 Wormhole
+2007-07-23|rangers15x20 Once a Ranger|rangers15x21 Once a Ranger
+2011-11-26|rangers18x22 Clash of the Red Rangers Part 1|rangers18x23 Clash of the Red Rangers Part 2
+2014-11-15|rangers21x19 The Wrath|rangers21x20 Legendary Battle
+2018-08-28|rangers25x10 Dimensions in Danger`, XSEASONS = `
+fire 1@2012-10-10x24 2@2013-09-24x22 3@2014-09-23x23 4@2015-10-13x23 5@2016-10-11x22 6@2017-09-28x23 7@2018-09-26x22 8@2019-09-25x20 9@2020-11-11x16 10@2021-09-22x22 11@2022-09-21x22 12@2024-01-17x13 13@2024-09-25x22 14@2025-10-01x21 15@2026-10-07x0
+med 1@2015-11-17x18 2@2016-09-22x23 3@2017-11-21x20 4@2018-09-26x22 5@2019-09-25x20 6@2020-11-11x16 7@2021-09-22x22 8@2022-09-21x22 9@2024-01-17x13 10@2024-09-25x22 11@2025-10-01x21 12@2026-10-07x0
+pd 1@2014-01-08x15 2@2014-09-24x23 3@2015-09-30x23 4@2016-09-21x23 5@2017-09-27x22 6@2018-09-26x22 7@2019-09-25x20 8@2020-11-11x16 9@2021-09-22x22 10@2022-09-21x22 11@2024-01-17x13 12@2024-09-25x22 13@2025-10-01x21 14@2026-10-07x0
+svu 1@1999-09-20x22 2@2000-10-20x21 3@2001-09-28x23 4@2002-09-27x25 5@2003-09-23x25 6@2004-09-21x23 7@2005-09-20x22 8@2006-09-19x22 9@2007-09-25x19 10@2008-09-23x22 11@2009-09-23x24 12@2010-09-22x24 13@2011-09-21x23 14@2012-09-26x24 15@2013-09-25x24 16@2014-09-24x23 17@2015-09-23x23 18@2016-09-21x21 19@2017-09-27x24 20@2018-09-27x24 21@2019-09-26x20 22@2020-11-12x16 23@2021-09-23x22 24@2022-09-22x22 25@2024-01-18x13 26@2024-10-03x22 27@2025-09-25x21 28@2026-10-08x0
+lo 1@1990-09-13x22 2@1991-09-17x22 3@1992-09-23x22 4@1993-09-15x22 5@1994-09-21x23 6@1995-09-20x23 7@1996-09-18x23 8@1997-09-24x24 9@1998-09-23x24 10@1999-09-22x24 11@2000-10-18x24 12@2001-09-26x24 13@2002-10-02x24 14@2003-09-24x24 15@2004-09-22x24 16@2005-09-21x22 17@2006-09-22x22 18@2008-01-02x18 19@2008-11-05x22 20@2009-09-25x23 21@2022-02-24x10 22@2022-09-22x22 23@2024-01-18x13 24@2024-10-03x22 25@2025-09-25x21 26@2026-10-08x0
+oc 1@2021-04-01x8 2@2021-09-23x22 3@2022-09-22x22 4@2024-01-18x13 5@2025-04-17x10
+justice 1@2017-03-01x13
+tbj 1@2005-03-03x13
+homicide 1@1993-01-31x9 2@1994-01-06x4 3@1994-10-14x20 4@1995-10-20x22 5@1996-09-20x22 6@1997-10-17x23 7@1998-09-25x22
+fbi 1@2018-09-25x22 2@2019-09-24x19 3@2020-11-17x15 4@2021-09-21x21 5@2022-09-20x23 6@2024-02-13x13 7@2024-10-15x22 8@2025-10-13x22 9@2026-10-05x0
+fbiwanted 1@2020-01-07x14 2@2020-11-17x15 3@2021-09-21x22 4@2022-09-20x22 5@2024-02-13x13 6@2024-10-15x22
+fbiint 1@2021-09-21x21 2@2022-09-20x22 3@2024-02-13x13 4@2024-10-15x22
+arrow 1@2012-10-10x23 2@2013-10-09x23 3@2014-10-08x23 4@2015-10-07x23 5@2016-10-05x23 6@2017-10-12x23 7@2018-10-15x22 8@2019-10-15x10
+flash 1@2014-10-07x23 2@2015-10-06x23 3@2016-10-04x23 4@2017-10-10x23 5@2018-10-09x22 6@2019-10-08x19 7@2021-03-02x18 8@2021-11-16x20 9@2023-02-08x13
+supergirl 1@2015-10-26x20 2@2016-10-10x22 3@2017-10-09x23 4@2018-10-14x22 5@2019-10-06x19 6@2021-03-30x20
+legends 1@2016-01-21x16 2@2016-10-13x17 3@2017-10-10x18 4@2018-10-22x16 5@2020-01-14x15 6@2021-05-02x15 7@2021-10-13x13
+batwoman 1@2019-10-06x20 2@2021-01-17x18 3@2021-10-13x13
+blightning 1@2018-01-16x13 2@2018-10-09x16 3@2019-10-07x16 4@2021-02-08x13
+constantine 1@2014-10-24x13
+loislane 1@2021-02-23x15 2@2022-01-11x15 3@2023-03-14x13 4@2024-10-07x10
+stargirl 1@2020-05-18x13 2@2021-08-10x13 3@2022-08-31x13
+ncis 1@2003-09-23x23 2@2004-09-28x23 3@2005-09-20x24 4@2006-09-19x24 5@2007-09-25x19 6@2008-09-23x25 7@2009-09-22x24 8@2010-09-21x24 9@2011-09-20x24 10@2012-09-25x24 11@2013-09-24x24 12@2014-09-23x24 13@2015-09-22x24 14@2016-09-20x24 15@2017-09-26x24 16@2018-09-25x24 17@2019-09-24x20 18@2020-11-17x16 19@2021-09-20x21 20@2022-09-19x22 21@2024-02-12x10 22@2024-10-14x20 23@2025-10-14x20 24@2026-10-06x0
+ncisla 1@2009-09-22x24 2@2010-09-21x24 3@2011-09-20x24 4@2012-09-25x24 5@2013-09-24x24 6@2014-09-29x24 7@2015-09-21x24 8@2016-09-25x24 9@2017-10-01x24 10@2018-09-30x24 11@2019-09-29x22 12@2020-11-08x18 13@2021-10-10x22 14@2022-10-09x21
+ncisno 1@2014-09-23x23 2@2015-09-22x24 3@2016-09-20x24 4@2017-09-26x24 5@2018-09-25x24 6@2019-09-24x20 7@2020-11-08x16
+ncishi 1@2021-09-20x22 2@2022-09-19x22 3@2024-02-12x10
+ncisor 1@2024-10-14x18 2@2025-10-14x18 3@2026-10-06x0
+ncissyd 1@2023-11-10x8 2@2025-02-07x10 3@2025-10-14x20 4@2027-01-26x0
+tonyziva 1@2025-09-04x10
+jag 1@1995-09-23x22 2@1997-01-03x15 3@1997-09-23x24 4@1998-09-22x24 5@1999-09-21x25 6@2000-10-03x24 7@2001-09-25x24 8@2002-09-24x24 9@2003-09-26x23 10@2004-09-24x22
+hfive 1@2010-09-20x24 2@2011-09-19x23 3@2012-09-24x24 4@2013-09-27x22 5@2014-09-26x25 6@2015-09-25x25 7@2016-09-23x25 8@2017-09-29x25 9@2018-09-28x25 10@2019-09-27x22
+scorpion 1@2014-09-22x22 2@2015-09-21x24 3@2016-10-03x25 4@2017-09-25x22
+magnum 1@2018-09-24x20 2@2019-09-27x20 3@2020-12-04x16 4@2021-10-01x20 5@2023-02-19x20
+macgyver 1@2016-09-23x21 2@2017-09-29x23 3@2018-09-28x22 4@2020-02-07x13 5@2020-12-04x15
+csi 1@2000-10-06x23 2@2001-09-27x23 3@2002-09-26x23 4@2003-09-25x23 5@2004-09-23x25 6@2005-09-22x24 7@2006-09-21x24 8@2007-09-27x17 9@2008-10-09x24 10@2009-09-24x23 11@2010-09-23x22 12@2011-09-21x22 13@2012-09-26x22 14@2013-09-25x22 15@2014-09-28x18 16@2015-09-27x2
+csimiami 1@2002-09-23x24 2@2003-09-22x24 3@2004-09-20x24 4@2005-09-19x25 5@2006-09-18x24 6@2007-09-24x21 7@2008-09-22x25 8@2009-09-21x24 9@2010-10-03x22 10@2011-09-25x19
+csiny 1@2004-09-22x23 2@2005-09-28x24 3@2006-09-20x24 4@2007-09-26x21 5@2008-09-24x25 6@2009-09-23x23 7@2010-09-24x22 8@2011-09-23x18 9@2012-09-28x17
+csicyber 1@2015-03-04x13 2@2015-10-04x18
+trace 1@2002-09-26x23 2@2003-09-25x24 3@2004-09-23x23 4@2005-09-29x24 5@2006-09-24x24 6@2007-09-27x18 7@2008-09-23x24
+coldcase 1@2003-09-28x23 2@2004-10-03x23 3@2005-09-25x23 4@2006-09-24x24 5@2007-09-23x18 6@2008-09-28x23 7@2009-09-27x22
+greys 1@2005-03-27x9 2@2005-09-25x27 3@2006-09-21x25 4@2007-09-27x17 5@2008-09-25x24 6@2009-09-24x24 7@2010-09-23x22 8@2011-09-22x24 9@2012-09-27x24 10@2013-09-26x24 11@2014-09-25x25 12@2015-09-24x24 13@2016-09-22x24 14@2017-09-28x24 15@2018-09-27x25 16@2019-09-26x21 17@2020-11-12x17 18@2021-09-30x20 19@2022-10-06x20 20@2024-03-14x10 21@2024-09-26x18 22@2025-10-09x18 23@2026-10-15x0
+practicepp 1@2007-09-26x9 2@2008-10-01x22 3@2009-10-01x23 4@2010-09-23x22 5@2011-09-29x22 6@2012-09-25x13
+station 1@2018-03-22x10 2@2018-10-04x17 3@2020-01-23x16 4@2020-11-12x16 5@2021-09-30x18 6@2022-10-06x18 7@2024-03-14x10
+nineoneone 1@2018-01-03x10 2@2018-09-23x18 3@2019-09-23x18 4@2021-01-18x14 5@2021-09-20x18 6@2022-09-19x18 7@2024-03-14x10 8@2024-09-26x18 9@2025-10-09x18 10@2026-10-15x0
+lonestar 1@2020-01-19x10 2@2021-01-18x14 3@2022-01-03x18 4@2023-01-24x18 5@2024-09-23x12
+nashville 1@2025-10-09x18 2@2026-10-15x0
+odyssey 1@2024-09-26x18
+rookie 1@2018-10-16x20 2@2019-09-29x20 3@2021-01-03x14 4@2021-09-26x22 5@2022-09-25x22 6@2024-02-20x10 7@2025-01-07x18 8@2026-01-06x18 9@2027-01-06x0
+rookiefeds 1@2022-09-27x22
+firecountry 1@2022-10-07x22 2@2024-02-16x10 3@2024-10-18x20 4@2025-10-17x20 5@2026-10-09x0
+sheriff 1@2025-10-17x20 2@2026-10-09x0
+tvd 1@2009-09-10x22 2@2010-09-09x22 3@2011-09-15x22 4@2012-10-11x23 5@2013-10-03x22 6@2014-10-02x22 7@2015-10-08x22 8@2016-10-21x16
+originals 1@2013-10-03x22 2@2014-10-06x22 3@2015-10-08x22 4@2017-03-17x13 5@2018-04-18x13
+legacies 1@2018-10-25x16 2@2019-10-10x16 3@2021-01-21x16 4@2021-10-14x20
+buffy 1@1997-03-10x12 2@1997-09-15x22 3@1998-09-29x22 4@1999-10-05x22 5@2000-09-26x22 6@2001-10-02x22 7@2002-09-24x22
+angel 1@1999-10-05x22 2@2000-09-26x22 3@2001-09-24x22 4@2002-10-06x22 5@2003-10-01x22
+tos 1@1966-09-08x29 2@1967-09-15x26 3@1968-09-20x24
+tng 1@1987-09-28x26 2@1988-11-21x22 3@1989-09-25x26 4@1990-09-24x26 5@1991-09-23x26 6@1992-09-21x26 7@1993-09-20x26
+dsn 1@1993-01-03x20 2@1993-09-26x26 3@1994-09-26x26 4@1995-10-02x26 5@1996-09-30x26 6@1997-09-29x26 7@1998-09-30x26
+voy 1@1995-01-16x16 2@1995-08-28x26 3@1996-09-04x26 4@1997-09-03x26 5@1998-10-14x26 6@1999-09-22x26 7@2000-10-04x26
+ent 1@2001-09-26x26 2@2002-09-18x26 3@2003-09-10x24 4@2004-10-08x22
+lowerdecks 1@2020-08-06x10 2@2021-08-12x10 3@2022-08-25x10 4@2023-09-07x10 5@2024-10-24x10
+animtrek 1@1973-09-08x16 2@1974-09-07x6
+picard 1@2020-01-23x10 2@2022-03-03x10 3@2023-02-16x10
+prodigy 1@2021-10-28x19 2@2024-07-01x20
+academy 1@2026-01-15x10
+snw 1@2022-05-05x10 2@2023-06-15x10 3@2025-07-17x10 4@2026-07-23x10
+disco 1@2017-09-24x15 2@2019-01-17x14 3@2020-10-15x13 4@2021-11-18x13 5@2024-04-04x10
+sg 1@1997-07-27x21 2@1998-06-26x22 3@1999-06-25x22 4@2000-06-30x22 5@2001-06-29x22 6@2002-06-07x22 7@2003-06-13x22 8@2004-07-09x20 9@2005-07-15x20 10@2006-07-14x20
+atlantis 1@2004-07-16x20 2@2005-07-15x20 3@2006-07-14x20 4@2007-09-28x20 5@2008-07-11x20
+sgu 1@2009-10-02x20 2@2010-09-28x20
+who 1@2005-03-26x13 2@2006-04-15x13 3@2007-03-31x13 4@2008-04-05x13 5@2010-04-03x13 6@2011-04-23x13 7@2012-09-01x13 8@2014-08-23x12 9@2015-09-19x12 10@2017-04-15x12 11@2018-10-07x10 12@2020-01-01x10 13@2021-10-31x6
+torchwood 1@2006-10-22x13 2@2008-01-16x13 3@2009-07-06x5 4@2011-07-08x10
+sja 1@2007-09-24x10 2@2008-09-29x12 3@2009-10-15x12 4@2010-10-11x12 5@2011-10-03x6
+classwho 1@2016-10-22x8
+warehouse 1@2009-07-07x12 2@2010-07-06x13 3@2011-07-11x13 4@2012-07-23x20 5@2014-04-14x6
+eureka 1@2006-07-18x12 2@2007-07-10x13 3@2008-07-29x18 4@2010-07-09x20 5@2012-04-16x13
+alphas 1@2011-07-11x11 2@2012-07-23x13
+hercules 1@1995-01-29x13 2@1995-09-15x24 3@1996-10-12x22 4@1997-10-11x22 5@1998-10-03x22 6@1999-10-02x8
+xena 1@1995-09-04x24 2@1996-09-30x22 3@1997-09-29x22 4@1998-10-03x22 5@1999-09-27x22 6@2000-10-02x22
+raven 1@2003-01-17x21 2@2003-10-03x22 3@2004-10-01x35 4@2006-02-20x22
+suite 1@2005-03-18x26 2@2006-02-03x39 3@2007-06-23x22
+suitedeck 1@2008-09-26x21 2@2009-08-07x28 3@2010-07-02x22
+hannah 1@2006-03-24x26 2@2007-04-23x29 3@2008-11-02x30 4@2010-07-11x14
+cory 1@2007-01-12x21 2@2007-11-17x13
+wizards 1@2007-10-12x21 2@2008-09-12x30 3@2009-10-09x28 4@2010-11-12x27
+luck 1@2010-04-04x26 2@2011-02-20x30 3@2012-05-06x23 4@2013-04-28x21
+shake 1@2010-11-07x21 2@2011-09-18x31 3@2012-10-14x26
+jessie 1@2011-09-30x26 2@2012-10-05x27 3@2013-10-05x26 4@2015-01-09x20
+austin 1@2011-12-02x19 2@2012-10-07x26 3@2013-10-27x22 4@2015-01-18x20
+kickin 1@2011-06-13x21 2@2012-04-02x24 3@2013-04-01x22 4@2014-02-17x18
+livmaddie 1@2013-07-19x21 2@2014-09-21x24 3@2015-09-13x20 4@2016-09-23x15
+labrats 1@2012-02-27x20 2@2013-02-25x26 3@2014-02-17x24 4@2015-03-18x20
+mightymed 1@2013-10-07x26 2@2014-10-20x21
+bunkd 1@2015-07-31x21 2@2016-08-23x21 3@2018-06-18x16 4@2019-06-20x29 5@2021-01-15x21 6@2022-06-10x30 7@2023-07-23x22
+ravenhome 1@2017-07-21x13 2@2018-06-25x21 3@2019-06-17x26 4@2020-10-09x18 5@2022-03-11x25 6@2023-04-09x18
+inband 1@2009-11-27x21 2@2011-01-17x21
+icarly 1@2007-09-08x25 2@2008-09-27x21 3@2009-09-12x18 4@2010-07-30x10 5@2011-08-13x10 6@2012-03-24x13
+victorious 1@2010-03-27x19 2@2011-04-02x12 3@2012-01-28x12 4@2012-09-22x13
+samcat 1@2013-06-08x35
+thundermans 1@2013-10-14x20 2@2014-09-13x24 3@2015-06-27x26 4@2016-10-22x32
+hathaways 1@2013-07-13x26 2@2014-06-28x21
+henry 1@2014-07-26x25 2@2015-09-12x18 3@2016-09-17x19 4@2017-10-21x17 5@2018-10-08x43
+shakers 1@2015-09-12x19 2@2016-09-17x24 3@2018-02-10x18
+drakejosh 1@2004-01-11x6 2@2004-03-14x14 3@2005-04-02x17 4@2006-09-24x18
+witchway 1@2014-01-01x20 2@2004-08-08x24 3@2015-01-05x19 4@2015-07-06x18
+talia 1@2015-07-06x40
+fairly 1@2001-03-30x13 2@2002-03-01x29 3@2003-01-20x29 4@2004-02-16x21 5@2005-02-14x34 6@2008-03-10x20 7@2009-07-06x27 8@2011-02-12x18 9@2013-03-23x43 10@2016-01-15x36
+jimmy 1@2002-07-20x32 2@2003-09-19x21 3@2004-11-27x23
+bunsen 1@2017-01-16x47
+sponge 1@1999-05-01x41 2@2000-10-26x36 3@2002-01-21x37 4@2005-05-06x33 5@2007-02-19x39 6@2008-03-03x34 7@2009-06-01x35 8@2010-07-08x26 9@2011-04-03x42 10@2012-07-21x71 11@2017-06-24x55 12@2019-01-13x34 13@2020-10-22x61 14@2023-11-02x20 15@2024-10-10x27 16@2025-09-12x21 17@2026-06-12x26 18@2026-11-27x0
+patrick 1@2021-07-09x50 2@2023-07-26x25 3@2024-07-29x23 4@2025-03-21x25 5@2026-07-17x27 6@2026-10-30x0
+koral 1@2021-03-04x49 2@2024-07-10x25
+lilo 1@2003-09-20x39 2@2004-11-05x28
+jake 1@2005-01-21x21 2@2006-06-10x31
+proud 1@2001-09-15x21 2@2002-09-27x22 3@2003-10-10x12
+kim 1@2002-06-07x21 2@2003-07-18x30 3@2004-09-25x14 4@2007-02-10x22
+recess 1@1997-08-31x26 2@1998-09-12x25 3@1999-09-11x16 4@1999-09-12x46 5@2000-09-09x9 6@2001-10-31x5
+phineas 1@2007-08-17x47 2@2009-01-23x65 3@2011-03-04x62 4@2012-12-07x48 5@2025-06-06x38 6@2026-10-06x0
+milo 1@2016-10-03x35 2@2018-09-10x37
+steven 1@2013-11-04x52 2@2015-04-02x26 3@2016-05-12x24 4@2016-08-11x24 5@2017-05-29x28
+grandpa 1@2013-09-02x52 2@2015-03-05x26 3@2015-12-16x26 4@2016-06-18x26 5@2016-12-16x23
+okko 1@2017-08-01x52 2@2018-05-05x37 3@2019-07-07x19
+bentenua 1@2010-04-23x20 2@2011-02-04x32
+bentenom 1@2012-08-01x10 2@2012-11-24x10 3@2013-02-09x10 4@2013-10-03x10 5@2014-02-15x10 6@2014-10-06x10 7@2014-10-20x10 8@2014-11-03x10
+rex 1@2010-04-23x21 2@2011-02-04x19 3@2011-11-11x20
+saturdays 1@2008-10-03x13 2@2009-04-07x13 3@2009-11-07x10
+ttgo 1@2013-04-23x52 2@2014-06-12x52 3@2015-07-31x53 4@2016-10-20x52 5@2018-06-25x52 6@2019-11-27x50 7@2021-04-17x48 8@2022-10-07x39 9@2025-03-01x0
+ppg 1@2016-04-04x39 2@2017-03-03x41 3@2018-05-13x39
+dcgirls 1@2019-03-08x52 2@2021-06-06x26
+dexter 1@1996-04-28x13 2@1997-07-16x39 3@2001-11-16x13 4@2002-11-22x13
+captain 1@1990-09-15x26 2@1991-09-14x26 3@1992-09-12x13 4@1993-09-11x22 5@1994-09-10x13 6@1995-09-09x13
+btas 1@1992-09-05x60 2@1993-09-13x10 3@1994-09-10x10 4@1995-09-11x5
+stas 1@1996-09-06x13 2@1997-09-08x28 3@1998-09-19x13
+tnba 1@1997-09-13x13 2@1998-09-14x11
+beyond 1@1999-01-10x13 2@1999-09-17x26 3@2000-09-16x13
+static 1@2000-09-23x13 2@2002-01-26x11 3@2003-01-25x15 4@2004-01-17x13
+zeta 1@2001-01-27x12 2@2002-03-23x14
+jl 1@2001-11-17x26 2@2003-07-05x26
+jlu 1@2004-07-31x13 2@2005-02-05x13 3@2005-09-17x13
+simpsons 1@1989-12-17x13 2@1990-10-11x22 3@1991-09-19x24 4@1992-09-24x22 5@1993-09-30x22 6@1994-09-04x25 7@1995-09-17x25 8@1996-10-27x25 9@1997-09-21x25 10@1998-08-23x23 11@1999-09-26x22 12@2000-11-01x21 13@2001-11-06x22 14@2002-11-03x22 15@2003-11-02x22 16@2004-11-07x21 17@2005-09-11x22 18@2006-09-10x22 19@2007-09-23x20 20@2008-09-28x21 21@2009-09-27x23 22@2010-09-26x22 23@2011-09-25x22 24@2012-09-30x22 25@2013-09-29x22 26@2014-09-28x22 27@2015-09-27x22 28@2016-09-25x22 29@2017-10-01x21 30@2018-09-30x23 31@2019-09-29x22 32@2020-09-27x22 33@2021-09-26x22 34@2022-09-25x22 35@2023-10-01x18 36@2024-09-29x18 37@2025-09-28x15 38@2026-09-27x0
+familyguy 1@1999-01-31x7 2@1999-09-23x21 3@2001-07-11x22 4@2005-05-01x30 5@2006-09-10x18 6@2007-09-23x12 7@2008-09-28x16 8@2009-09-27x21 9@2010-09-26x18 10@2011-09-25x23 11@2012-09-30x22 12@2013-09-29x21 13@2014-09-28x18 14@2015-09-27x20 15@2016-09-25x20 16@2017-10-01x20 17@2018-09-30x20 18@2019-09-29x20 19@2020-09-27x20 20@2021-09-26x20 21@2022-09-25x20 22@2023-10-01x15 23@2025-02-16x18 24@2026-02-15x15 25@2027-02-21x0
+amdad 1@2005-02-06x23 2@2006-09-10x19 3@2007-09-30x16 4@2008-09-28x20 5@2009-09-27x18 6@2010-10-03x19 7@2011-09-25x18 8@2012-09-30x19 9@2013-09-29x20 10@2014-09-14x3 11@2014-10-20x15 12@2016-01-25x22 13@2016-11-07x22 14@2017-12-25x22 15@2019-04-15x20 16@2020-04-13x24 17@2021-04-19x22 18@2022-01-24x22 19@2023-03-27x22 20@2024-10-28x22 21@2026-02-22x13 22@2027-02-21x0
+cleveland 1@2009-09-27x21 2@2010-09-26x22 3@2011-09-25x22 4@2012-10-07x23
+futurama 1@1999-03-28x9 2@1999-09-26x20 3@2000-11-05x15 4@2001-12-09x12 5@2002-11-10x16 6@2010-06-24x26 7@2012-06-20x26 11@2023-07-24x10 12@2024-07-29x10 13@2025-09-15x10 14@2026-08-03x10
+critic 1@1994-01-26x13 2@1995-03-05x10 3@2000-12-01x10
+xfiles 1@1993-09-10x24 2@1994-09-16x25 3@1995-09-22x24 4@1996-10-04x24 5@1997-11-02x20 6@1998-11-08x22 7@1999-11-07x22 8@2000-11-05x21 9@2001-11-11x20 10@2016-01-24x6 11@2018-01-03x10
+bobs 1@2011-01-09x13 2@2012-03-11x9 3@2012-09-30x23 4@2013-09-29x22 5@2014-10-05x21 6@2015-09-27x19 7@2016-09-25x22 8@2017-10-01x21 9@2018-09-30x22 10@2019-09-29x22 11@2020-09-27x22 12@2021-09-26x22 13@2022-09-25x22 14@2023-10-01x16 15@2024-09-29x22 16@2025-09-28x15 17@2027-02-21x0
+archer 1@2009-09-17x10 2@2011-01-27x13 3@2011-09-15x13 4@2013-01-17x13 5@2014-01-13x13 6@2015-01-08x13 7@2016-03-31x10 8@2017-04-05x8 9@2018-04-25x8 10@2019-05-29x9 11@2020-09-16x8 12@2021-08-25x8 13@2022-08-24x8 14@2023-08-30x9
+twentyfour 1@2001-11-06x24 2@2002-10-29x24 3@2003-10-28x24 4@2005-01-09x24 5@2006-01-15x24 6@2007-01-14x24 7@2009-01-11x24 8@2010-01-17x24 9@2014-05-05x12
+sabrina 1@1996-09-27x24 2@1997-09-26x26 3@1998-09-25x25 4@1999-09-24x22 5@2000-09-22x22 6@2001-10-05x22 7@2002-09-20x22
+boyworld 1@1993-09-24x22 2@1994-09-23x23 3@1995-09-22x22 4@1996-09-20x22 5@1997-10-03x24 6@1998-09-25x22 7@1999-09-24x23
+youwish 1@1997-09-26x13
+teenangel 1@1997-09-26x17
+fullhouse 1@1987-09-18x22 2@1988-10-14x22 3@1989-09-22x24 4@1990-09-21x26 5@1991-09-17x26 6@1992-09-22x24 7@1993-09-14x24 8@1994-09-27x24
+familymatters 1@1989-09-22x22 2@1990-09-21x25 3@1991-09-20x25 4@1992-09-18x24 5@1993-09-24x24 6@1994-09-23x25 7@1995-09-22x24 8@1996-09-20x24 9@1997-09-19x22
+stepbystep 1@1991-09-20x22 2@1992-09-18x24 3@1993-09-24x23 4@1994-09-23x24 5@1995-09-22x24 6@1997-03-07x24 7@1997-09-19x19
+friends 1@1994-09-22x24 2@1995-09-21x24 3@1996-09-16x25 4@1997-09-25x24 5@1998-09-24x24 6@1999-09-23x25 7@2000-10-12x24 8@2001-09-27x24 9@2002-09-26x24 10@2003-09-25x18
+madabout 1@1992-09-23x22 2@1993-09-16x25 3@1994-09-22x24 4@1995-09-24x24 5@1996-09-17x24 6@1997-09-23x23 7@1998-09-22x22 8@2019-11-20x12
+madman 1@1994-09-22x16
+cheers 1@1982-09-30x22 2@1983-09-29x22 3@1984-09-27x25 4@1985-09-26x26 5@1986-09-25x26 6@1987-09-24x25 7@1988-10-27x22 8@1989-09-21x26 9@1990-09-20x25 10@1991-09-19x26 11@1992-09-24x28
+frasier 1@1993-09-16x24 2@1994-09-20x24 3@1995-09-19x24 4@1996-09-17x24 5@1997-09-23x24 6@1998-09-24x24 7@1999-09-23x24 8@2000-10-24x24 9@2001-09-25x24 10@2002-09-24x24 11@2003-09-23x24
+wings 1@1990-04-19x6 2@1990-09-28x22 3@1991-09-19x22 4@1992-09-24x22 5@1993-09-16x24 6@1994-09-20x26 7@1995-09-19x26 8@1996-09-18x24
+elsewhere 1@1982-10-26x22 2@1983-10-26x22 3@1984-09-19x24 4@1985-09-18x24 5@1986-09-24x23 6@1987-09-16x22
+golden 1@1985-09-14x25 2@1986-09-27x26 3@1987-09-19x25 4@1988-10-08x26 5@1989-09-23x26 6@1990-09-22x26 7@1991-09-21x26
+emptynest 1@1988-10-08x22 2@1989-09-30x24 3@1990-09-22x24 4@1991-09-21x24 5@1992-09-19x26 6@1993-09-25x26 7@1994-09-24x24
+nurses 1@1991-09-14x22 2@1992-09-16x24 3@1993-09-25x22
+happydays 1@1974-01-15x16 2@1974-09-10x23 3@1975-09-09x24 4@1976-09-21x25 5@1977-09-13x27 6@1978-09-12x27 7@1979-09-11x25 8@1980-11-11x22 9@1981-10-06x22 10@1982-09-28x22 11@1983-09-27x22
+laverne 1@1976-01-27x15 2@1976-09-28x23 3@1977-09-20x24 4@1978-09-05x24 5@1979-09-13x26 6@1980-11-18x22 7@1981-10-13x22 8@1982-09-28x22
+mork 1@1978-09-14x25 2@1979-09-16x26 3@1980-11-13x22 4@1981-10-08x22
+strokes 1@1978-11-03x24 2@1979-09-21x26 3@1980-11-12x22 4@1981-10-29x26 5@1982-10-02x24 6@1983-10-01x24 7@1984-09-29x24 8@1985-09-27x19
+larry 1@1979-01-26x15 2@1979-09-28x26
+facts 1@1979-08-24x13 2@1980-11-19x16 3@1981-10-28x24 4@1982-09-29x23 5@1983-09-21x26 6@1984-09-26x26 7@1985-09-14x24 8@1986-09-27x24 9@1987-09-26x24
+raymond 1@1996-09-13x22 2@1997-09-22x25 3@1998-09-21x26 4@1999-09-20x24 5@2000-10-02x25 6@2001-09-24x24 7@2002-09-23x24 8@2003-09-22x23 9@2004-09-20x16
+queens 1@1998-09-21x25 2@1999-09-20x25 3@2000-10-02x25 4@2001-09-24x25 5@2002-09-23x25 6@2003-10-01x24 7@2004-10-27x22 8@2005-09-19x23 9@2006-12-06x13
+cosby 1@1996-09-16x25 2@1997-09-15x24 3@1998-09-21x25 4@1999-09-29x22
+nanny 1@1993-11-03x22 2@1994-09-12x26 3@1995-09-11x27 4@1996-09-18x26 5@1997-10-01x23 6@1998-09-30x22
+bones 1@2005-09-13x22 2@2006-08-30x21 3@2007-09-25x15 4@2008-09-03x26 5@2009-09-17x22 6@2010-09-23x23 7@2011-11-03x13 8@2012-09-17x24 9@2013-09-16x24 10@2014-09-25x22 11@2015-10-01x22 12@2017-01-03x12
+sleepy 1@2013-09-16x13 2@2014-09-22x18 3@2015-10-01x18 4@2017-01-06x13
+scandal 1@2012-04-05x7 2@2012-09-27x22 3@2013-10-03x18 4@2014-09-25x22 5@2015-09-24x21 6@2017-01-26x16 7@2017-10-05x18
+murder 1@2014-09-25x15 2@2015-09-24x15 3@2016-09-22x15 4@2017-09-28x15 5@2018-09-27x15 6@2019-09-26x15
+jordan 1@2001-09-24x23 2@2002-09-23x22 3@2004-03-07x13 4@2004-09-26x21 5@2005-09-25x21 6@2007-01-14x17
+vegas 1@2003-09-22x23 2@2004-09-13x24 3@2005-09-19x23 4@2006-10-27x17 5@2007-09-28x19
+practice 1@1997-03-04x6 2@1997-09-20x28 3@1998-09-27x23 4@1999-09-26x22 5@2000-10-08x22 6@2001-09-23x22 7@2002-09-29x22 8@2003-09-28x22
+ally 1@1997-09-08x23 2@1998-09-14x23 3@1999-10-25x21 4@2000-10-23x23 5@2001-10-29x22
+bostonpublic 1@2000-10-23x22 2@2001-10-29x22 3@2002-10-21x22 4@2003-09-19x0
+gideon 1@2000-10-10x0
+picket 1@1992-09-18x22 2@1993-10-22x22 3@1994-09-23x22 4@1995-09-22x22
+hope 1@1994-09-18x22 2@1995-09-18x23 3@1996-09-16x26 4@1997-10-01x24 5@1998-09-30x24 6@1999-09-23x22
+pretender 1@1996-09-19x22 2@1997-11-01x22 3@1998-10-17x22 4@1999-09-25x20
+profiler 1@1996-09-21x22 2@1997-11-01x20 3@1998-10-17x21 4@1999-09-25x20
+er 1@1994-09-19x25 2@1995-09-21x22 3@1996-09-26x22 4@1997-09-25x22 5@1998-09-24x22 6@1999-09-30x22 7@2000-10-12x22 8@2001-09-27x22 9@2002-09-26x22 10@2003-09-25x22 11@2004-09-23x22 12@2005-09-22x22 13@2006-09-21x23 14@2007-09-27x19 15@2008-09-25x22
+thirdwatch 1@1999-09-23x22 2@2000-10-02x22 3@2001-10-22x21 4@2002-09-30x22 5@2003-09-29x22 6@2004-09-17x22
+medinv 1@2004-09-09x20
+district 1@2000-10-07x23 2@2001-09-29x22 3@2002-09-28x22 4@2003-09-27x22
+agency 1@2001-09-27x22 2@2002-09-28x22
+martial 1@1998-09-26x22 2@1999-09-25x22
+walker 1@1993-04-21x3 2@1993-09-25x24 3@1994-09-24x25 4@1995-09-23x26 5@1996-09-21x27 6@1997-09-27x25 7@1998-09-26x23 8@1999-09-25x25 9@2000-10-07x24
+early 1@1996-09-28x23 2@1997-09-27x22 3@1998-09-26x23 4@1999-09-25x22
+promised 1@1996-09-17x24 2@1997-09-25x23 3@1998-10-01x23
+diagnosis 1@1993-10-29x19 2@1994-09-16x22 3@1995-12-08x18 4@1996-09-19x26 5@1997-09-18x25 6@1998-09-24x22 7@1999-09-23x24 8@2000-10-12x22
+magnumold 1@1980-12-11x18 2@1981-10-08x22 3@1982-09-30x23 4@1983-09-29x21 5@1984-09-27x22 6@1985-09-26x21 7@1986-10-01x22 8@1987-10-07x13
+simon 1@1981-11-24x13 2@1982-10-07x23 3@1983-09-29x23 4@1984-09-27x22 5@1985-10-03x24 6@1986-09-25x22 7@1987-12-03x16 8@1988-10-08x13
+shewrote 1@1984-09-30x22 2@1985-09-29x22 3@1986-09-28x22 4@1987-09-20x22 5@1988-10-23x22 6@1989-09-24x22 7@1990-09-16x22 8@1991-09-15x22 9@1992-09-20x22 10@1993-09-12x21 11@1994-09-25x21 12@1995-09-21x24
+whizkids 1@1983-10-05x18
+sixmil 1@1974-01-18x13 2@1974-09-13x22 3@1975-09-14x23 4@1976-09-19x23 5@1977-09-11x21
+bionic 1@1976-01-14x14 2@1976-09-22x22 3@1977-09-10x22
+dallas 1@1978-04-02x5 2@1978-09-23x24 3@1979-09-21x25 4@1980-11-07x23 5@1981-10-09x26 6@1982-10-01x28 7@1983-09-30x30 8@1984-09-28x30 9@1985-09-27x31 10@1986-09-26x29 11@1987-09-25x30 12@1988-10-28x26 13@1989-09-22x27 14@1990-11-02x22
+knots 1@1979-12-27x13 2@1980-11-20x18 3@1981-11-12x22 4@1982-09-30x22 5@1983-09-29x25 6@1984-10-04x30 7@1985-09-26x30 8@1986-09-18x30 9@1987-09-24x29 10@1988-10-27x28 11@1989-09-28x29 12@1990-09-13x27 13@1991-09-12x22 14@1992-10-29x18
+millennium 1@1996-10-25x22 2@1997-09-19x23 3@1998-10-02x22
+gunmen 1@2001-03-04x13
+twd 1@2010-10-31x6 2@2011-10-16x13 3@2012-10-14x16 4@2013-10-13x16 5@2014-10-12x16 6@2015-10-11x16 7@2016-10-23x16 8@2017-10-22x16 9@2018-10-07x16 10@2019-10-06x22 11@2021-08-15x24
+fear 1@2015-08-23x6 2@2016-04-10x15 3@2017-06-04x16 4@2018-04-15x16 5@2019-06-02x16 6@2020-10-11x16 7@2021-10-10x16 8@2023-05-11x12
+worldbeyond 1@2020-10-04x10 2@2021-10-03x10
+deadtales 1@2022-08-11x6
+deadcity 1@2023-06-15x6 2@2025-05-04x8 3@2026-07-26x8
+daryl 1@2023-09-10x6 2@2024-09-29x6 3@2025-09-07x7 4@2027-02-21x0
+oneswholive 1@2024-02-25x6
+riverdale 1@2017-01-26x13 2@2017-10-11x22 3@2018-10-10x22 4@2019-10-09x19 5@2021-01-20x19 6@2021-11-16x22 7@2023-03-29x20
+caos 1@2018-10-26x11 2@2019-04-05x9 3@2020-01-24x8 4@2020-12-31x8
+katy 1@2020-02-06x13
+newgirl 1@2011-09-20x24 2@2012-09-25x25 3@2013-09-17x23 4@2014-09-16x22 5@2016-01-05x22 6@2016-09-20x22 7@2018-04-10x8
+brooklyn 1@2013-09-17x22 2@2014-09-28x23 3@2015-09-27x23 4@2016-09-20x22 5@2017-09-26x22 6@2019-01-10x18 7@2020-02-06x13 8@2021-08-12x10
+abbott 1@2021-12-07x13 2@2022-09-21x22 3@2024-02-07x14 4@2024-10-09x22 5@2025-10-01x22 6@2026-10-07x0
+sunny 1@2005-08-04x7 2@2006-06-29x10 3@2007-09-13x15 4@2008-09-18x13 5@2009-09-17x12 6@2010-09-16x13 7@2011-09-15x13 8@2012-10-11x10 9@2013-09-04x10 10@2015-01-14x10 11@2016-01-06x10 12@2017-01-04x10 13@2018-09-05x10 14@2019-09-25x10 15@2021-12-01x8 16@2023-06-07x8 17@2025-07-09x8 18@2026-08-17x10
+supernatural 1@2005-09-13x22 2@2006-09-28x22 3@2007-10-04x16 4@2008-09-18x22 5@2009-09-10x22 6@2010-09-24x22 7@2011-09-23x23 8@2012-10-03x23 9@2013-10-08x23 10@2014-10-07x23 11@2015-10-07x23 12@2016-10-13x23 13@2017-10-12x23 14@2018-10-11x20 15@2019-10-10x20
+lopez 1@2002-03-27x4 2@2002-10-02x24 3@2003-09-26x28 4@2004-09-28x24 5@2005-10-05x22 6@2007-01-24x18
+freddie 1@2005-10-12x22
+mask 1@1995-08-12x15 2@1996-09-03x30 3@1997-07-05x9
+ace 1@1995-12-09x13 2@1996-09-06x13 3@1999-10-29x15
+spies 1@2001-11-03x26 2@2002-09-19x26 3@2004-10-03x26 4@2006-04-03x26 5@2010-04-26x26 6@2014-09-07x26 7@2024-05-12x26 8@2026-08-26x0
+mystery 1@2003-10-01x26 2@2004-09-06x14 3@2005-09-05x26
+hillbillies 1@1962-09-26x36 2@1963-09-25x36 3@1964-09-23x34 4@1965-09-15x32 5@1966-09-14x30 6@1967-09-06x30 7@1968-09-25x26 8@1969-09-24x26 9@1970-09-15x24
+petticoat 1@1963-09-24x38 2@1964-09-22x36 3@1965-09-14x34 4@1966-09-13x32 5@1967-09-09x30 6@1968-09-28x26 7@1969-09-27x26
+adam 1@1968-09-21x26 2@1969-09-20x26 3@1970-09-19x26 4@1971-09-15x24 5@1972-09-13x24 6@1973-09-12x24 7@1974-09-24x24
+emergency 1@1972-01-22x11 2@1972-09-16x21 3@1973-09-22x22 4@1974-09-14x22 5@1975-09-13x22 6@1976-09-25x24 7@1978-01-07x6
+dashow 1@1971-09-17x15
+ironside 1@1967-09-14x28 2@1968-09-19x25 3@1969-09-18x25 4@1970-09-17x26 5@1971-09-14x24 6@1972-09-14x23 7@1973-09-13x23 8@1974-09-12x0
+boldones 1@1969-09-14x10 2@1970-09-20x8 3@1971-09-19x11 4@1972-09-19x16
+bjbear 1@1979-02-10x10 2@1979-09-29x21 3@1981-01-13x15
+lobo 1@1979-09-25x22 2@1980-12-30x15
+fallguy 1@1981-11-04x22 2@1982-10-27x23 3@1983-09-21x22 4@1984-09-19x22 5@1985-09-26x22
+trauma 1@1983-09-22x0
+batmansixty 1@1966-01-12x34 2@1966-09-07x60 3@1967-09-14x26
+hornet 1@1966-09-09x27
+fighter 1@1995-10-21x13 2@1996-09-21x13
+dragon 1@1995-10-21x13 2@1996-09-18x13
+kombat 1@1996-09-21x13
+wing 1@1996-09-21x13
+casualty 1@1986-09-06x15 2@1987-09-12x15 3@1988-09-09x10 4@1989-09-08x12 5@1990-09-07x13 6@1991-09-06x15 7@1992-09-12x24 8@1993-09-18x24 9@1994-09-17x24 10@1995-09-16x24 11@1996-09-14x24 12@1997-09-11x26 13@1998-09-05x28 14@1999-09-18x30 15@2000-09-16x36 16@2001-09-15x40 17@2002-09-14x40 18@2003-09-13x46 19@2004-09-11x48 20@2005-09-10x47 21@2006-09-23x48 22@2007-09-08x48 23@2008-09-13x48 24@2009-09-12x48 25@2010-09-04x47 26@2011-08-13x42 27@2012-08-18x44 28@2013-08-03x48 29@2014-08-30x46 30@2015-08-29x43 31@2016-08-27x44 32@2017-08-19x44 33@2018-08-11x46 34@2019-08-17x43 35@2021-01-02x30 36@2021-08-14x44 37@2022-08-20x12 38@2023-01-07x13 39@2023-04-08x13 40@2023-07-22x11 41@2023-12-30x12 42@2024-03-23x12 43@2024-06-15x12 44@2024-12-28x11 45@2025-03-15x12 46@2025-06-14x12 47@2026-01-10x12 48@2026-04-25x12 49@2026-09-05x2
+holby 1@1999-01-12x9 2@1999-11-25x16 3@2000-10-05x30 4@2001-10-09x52 5@2002-10-08x52 6@2003-10-07x52 7@2004-10-19x52 8@2005-10-18x52 9@2006-10-24x52 10@2007-10-16x53 11@2008-10-21x52 12@2009-10-20x55 13@2010-10-19x52 14@2011-10-18x52 15@2012-10-16x52 16@2013-10-15x52 17@2014-10-14x52 18@2015-10-13x52 19@2016-10-11x64 20@2018-01-02x52 21@2019-01-02x53 22@2020-01-07x44 23@2021-04-06x50
+minds 1@2005-09-22x22 2@2006-09-20x23 3@2007-09-26x20 4@2008-09-24x26 5@2009-09-23x23 6@2010-09-22x24 7@2011-09-21x24 8@2012-09-26x24 9@2013-09-25x24 10@2014-10-01x23 11@2015-09-30x22 12@2016-09-28x22 13@2017-09-27x22 14@2018-10-03x15 15@2020-01-08x10 16@2022-11-24x10 17@2024-06-06x10 18@2025-05-08x10 19@2026-05-28x10
+suspect 1@2011-02-16x13
+borders 1@2016-03-16x13 2@2017-03-08x13
+prison 1@2005-08-29x22 2@2006-08-21x22 3@2007-09-17x13 4@2008-09-01x22 5@2017-04-04x9
+kings 1@2011-03-06x13 2@2012-03-04x10
+moesha 1@1996-01-23x14 2@1996-08-27x24 3@1997-08-26x23 4@1998-10-06x22 5@1999-08-23x22 6@2000-09-04x22
+parkers 1@1999-08-30x22 2@2000-09-04x22 3@2001-09-10x22 4@2002-09-23x25 5@2003-09-15x19
+bang 1@2007-09-24x17 2@2008-09-22x23 3@2009-09-21x23 4@2010-09-23x24 5@2011-09-22x24 6@2012-09-27x24 7@2013-09-26x24 8@2014-09-22x24 9@2015-09-21x24 10@2016-09-19x24 11@2017-09-25x24 12@2018-09-24x24
+sheldon 1@2017-09-25x22 2@2018-09-24x22 3@2019-09-26x21 4@2020-11-05x18 5@2021-10-07x22 6@2022-09-29x22 7@2024-02-15x14
+georgie 1@2024-10-17x22 2@2025-10-16x22 3@2026-10-08x0
+breaking 1@2008-01-20x7 2@2009-03-08x13 3@2010-03-21x13 4@2011-07-17x13 5@2012-07-15x16
+saul 1@2015-02-08x10 2@2016-02-15x10 3@2017-04-10x10 4@2018-08-06x10 5@2020-02-23x10 6@2022-04-18x13
+boys 1@2019-07-26x8 2@2020-09-04x8 3@2022-06-03x8 4@2024-06-13x8 5@2026-04-08x8
+genv 1@2023-09-29x8 2@2025-09-17x8
+clonewars 1@2008-10-03x22 2@2009-10-02x22 3@2010-09-17x22 4@2011-09-16x22 5@2012-09-29x20 6@2014-03-07x13 7@2020-02-21x12
+rebels 1@2014-10-13x13 2@2015-06-20x20 3@2016-09-24x21 4@2017-10-15x15
+resistance 1@2018-10-07x20 2@2019-10-06x18
+mando 1@2019-11-12x8 2@2020-10-30x8 3@2023-03-01x8
+badbatch 1@2021-05-04x16 2@2023-01-04x16 3@2024-02-21x15
+bobafett 1@2021-12-29x7
+obiwan 1@2022-05-27x6
+andor 1@2022-09-21x12 2@2025-04-22x12
+ahsoka 1@2023-08-22x8 2@2027-01-20x0
+acolyte 1@2024-06-04x8
+skeleton 1@2024-12-02x8
+yellowstone 1@2018-06-20x9 2@2019-06-19x10 3@2020-06-21x10 4@2021-11-07x10 5@2022-11-13x14
+eighteen 1@2021-12-19x10
+nineteen 1@2022-12-18x8 2@2025-02-23x7
+power 1@2014-06-07x8 2@2015-06-06x10 3@2016-07-17x10 4@2017-06-25x10 5@2018-07-01x10 6@2019-08-25x15
+ghost 1@2020-09-06x10 2@2021-11-21x10 3@2023-03-17x10 4@2024-06-07x10
+kanan 1@2021-07-18x10 2@2022-08-14x10 3@2023-12-01x10 4@2025-03-07x10 5@2026-06-12x8
+force 1@2022-02-06x10 2@2023-09-01x10 3@2025-11-07x10
+thrones 1@2011-04-17x10 2@2012-04-01x10 3@2013-03-31x10 4@2014-04-06x10 5@2015-04-12x10 6@2016-04-24x10 7@2017-07-16x7 8@2019-04-14x6
+dragonhouse 1@2022-08-21x10 2@2024-06-16x8 3@2026-06-21x8
+hedge 1@2026-01-18x6 2@2027-02-21x0
+dextershow 1@2006-10-01x12 2@2007-09-30x12 3@2008-09-28x12 4@2009-09-27x12 5@2010-09-26x12 6@2011-10-02x12 7@2012-09-30x12 8@2013-06-30x12
+newblood 1@2021-11-07x10
+originalsin 1@2024-12-13x10
+resurrection 1@2025-07-11x10 2@2026-10-30x0
+suits 1@2011-06-23x12 2@2012-06-14x16 3@2013-07-16x16 4@2014-06-11x16 5@2015-06-24x16 6@2016-07-13x16 7@2017-07-12x16 8@2018-07-18x16 9@2019-07-17x10
+pearson 1@2019-07-17x10
+suitsla 1@2025-02-23x13
+bosch 1@2015-02-13x10 2@2016-03-11x10 3@2017-04-21x10 4@2018-04-13x10 5@2019-04-19x10 6@2020-04-17x10 7@2021-06-25x8
+legacybosch 1@2022-05-06x10 2@2023-10-20x10 3@2025-03-27x10
+ballard 1@2025-07-09x10 2@2027-02-24x0
+himym 1@2005-09-19x22 2@2006-09-18x22 3@2007-09-24x20 4@2008-09-22x24 5@2009-09-21x24 6@2010-09-20x24 7@2011-09-19x24 8@2012-09-24x24 9@2013-09-23x24
+himyf 1@2022-01-18x10 2@2023-01-24x20
+seventies 1@1998-08-23x25 2@1999-09-28x26 3@2000-10-03x25 4@2001-09-25x27 5@2002-09-17x25 6@2003-10-29x25 7@2004-09-08x25 8@2005-11-02x22
+nineties 1@2023-01-19x10 2@2024-06-27x8 3@2024-08-22x8
+goodwife 1@2009-09-22x23 2@2010-09-28x23 3@2011-09-25x22 4@2012-09-30x22 5@2013-09-29x22 6@2014-09-21x22 7@2015-10-04x22
+goodfight 1@2017-02-19x10 2@2018-03-04x13 3@2019-03-14x10 4@2020-04-09x7 5@2021-06-24x10 6@2022-09-08x10
+elsbeth 1@2024-02-29x10 2@2024-10-17x20 3@2025-10-12x20 4@2026-10-08x0
+bluebloods 1@2010-09-24x22 2@2011-09-23x22 3@2012-09-28x23 4@2013-09-27x22 5@2014-09-26x22 6@2015-09-25x22 7@2016-09-23x22 8@2017-09-29x22 9@2018-09-28x22 10@2019-09-27x19 11@2020-12-04x16 12@2021-10-01x20 13@2022-10-07x21 14@2024-02-16x18
+bostonblue 1@2025-10-17x20 2@2026-10-09x0
+allamerican 1@2018-10-10x16 2@2019-10-07x16 3@2021-01-18x19 4@2021-10-25x20 5@2022-10-10x20 6@2024-04-01x15 7@2025-01-29x13 8@2026-07-13x13
+homecoming 1@2022-02-21x13 2@2022-10-10x15 3@2024-07-08x13
+once 1@2011-10-23x22 2@2012-09-30x22 3@2013-09-29x22 4@2014-09-28x23 5@2015-09-27x23 6@2016-09-25x22 7@2017-10-06x22
+wonderland 1@2013-10-10x13
+beverly 1@1990-10-04x22 2@1991-07-11x28 3@1992-07-15x30 4@1993-09-08x32 5@1994-09-07x32 6@1995-09-13x32 7@1996-08-21x32 8@1997-09-10x32 9@1998-09-16x26 10@1999-09-08x27
+melrose 1@1992-07-08x32 2@1993-09-08x32 3@1994-09-12x32 4@1995-09-11x34 5@1996-09-09x34 6@1997-09-08x27 7@1998-07-27x35
+bunker 1@1971-01-12x13 2@1971-09-18x24 3@1972-09-16x24 4@1973-09-15x24 5@1974-09-14x25 6@1975-09-08x24 7@1976-09-22x25 8@1977-10-02x24 9@1978-09-24x27
+maude 1@1972-09-12x22 2@1973-09-11x24 3@1974-09-09x23 4@1975-09-08x24 5@1976-09-20x24 6@1977-09-12x24
+jeffersons 1@1975-01-18x13 2@1975-09-13x24 3@1976-09-25x24 4@1977-09-24x26 5@1978-09-20x24 6@1979-09-23x24 7@1980-11-02x20 8@1981-10-04x25 9@1982-09-26x27 10@1983-10-02x22 11@1984-10-14x24
+rangers 1@1993-08-28x60 2@1994-07-21x52 3@1995-09-02x43 4@1996-04-20x50 5@1997-04-19x45 6@1998-02-06x43 7@1999-02-06x45 8@2000-02-12x40 9@2001-02-03x40 10@2002-02-09x40 11@2003-02-15x38 12@2004-02-14x38 13@2005-02-05x38 14@2006-02-20x32 15@2007-02-26x32 16@2008-02-18x32 17@2009-03-07x32 18@2011-02-07x24 19@2012-02-18x22 20@2013-02-02x22 21@2014-02-15x20 22@2015-02-07x22 23@2016-01-30x22 24@2017-01-21x22 25@2018-01-27x22 26@2019-03-02x22 27@2020-02-22x22 28@2021-02-20x22 29@2022-03-03x22 30@2023-09-29x10`;
+const WL_ABS = new Set(['onepiece', 'toriko', 'dbz']);   // numbered straight through, whatever the season: "One Piece - 492.mkv"
+for (const l of XSHOWS.split('\n')) if (l) { const [k, n, y, ...more] = l.split('|'); SHOWS[k] ||= [n, ...more, +y]; }
+for (const b of XLISTS.split('\n@ ').slice(1)) { const [head, ...rows] = b.split('\n'), [id, name, ...shows] = head.split('|'); WLISTS.push({ id, name, shows, rows: rows.filter(Boolean) }); }
 const WL_AT = {};   // "svu16x7" -> where it is in the lists
 const FILM_BY = {}, FILMS = {}, SEASONS = {};
 const flat = n => n.toLowerCase().replace(/&/g, ' ').replace(/^\s*(\[[^\]]*\]\s*)+/, '').replace(/[._]/g, ' ').replace(/\band\b|^\s*the\b/g, ' ');
@@ -5925,8 +6940,19 @@ for (const L of WLISTS) L.events = L.rows.map((r, i) => {
     const key = `f${y}${showKey(name)}`; FILMS[key] = { key, film: name, y, short: g.includes('z') }; (FILM_BY[showKey(name)] ||= []).push(key);
     return { date, g, parts: [FILMS[key]] };
   }
-  return { date, parts: ps.map((p, n) => { const s = p.indexOf(' '), key = p.slice(0, s), m = /^([a-z]+)(\d+)x(\d+)$/.exec(key); WL_AT[key] = [L, i, n]; return { key, show: m[1], s: +m[2], e: +m[3], title: p.slice(s + 1) }; }) };
+  return { date, guests: ps.filter(p => p[0] === '~').map(p => p.slice(1)), parts: ps.filter(p => p[0] !== '~').map((p, n) => { const late = /^\+(\d{4}) /.exec(p); if (late) p = p.slice(6); const s = p.indexOf(' '), key = p.slice(0, s), m = /^([a-z]+)(\d+)x(\d+)$/.exec(key); WL_AT[key] ||= [L, i, n]; return { key, show: m[1], s: +m[2], e: +m[3], title: p.slice(s + 1), late: late ? +late[1] : 0 }; }) };
 });
+const X_SEAS = {};   // a show's seasons, for "Every season"
+for (const l of XSEASONS.split('\n')) if (l) { const [k, ...ss] = l.split(' '); X_SEAS[k] = ss.map(x => { const [, n, date, c] = /^(\d+)@([\d-]+)x(\d+)$/.exec(x), key = `${k}s${n}`; return { date, parts: [SEASONS[key] ||= { key, show: k, s: +n, n: +c }] }; }); }
+const wlSeasons = L => L.seasons ||= L.shows.flatMap(k => X_SEAS[k] || []).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+// ---- crossovers you've added yourself: vstore.own = [[["Show", season, episode], …], …] ----
+const WL_OWN = { id: 'own', name: 'Added by you', shows: [], rows: [], events: [] }, WL_MINE = {}, wlPos = k => WL_MINE[k] || WL_AT[k]; WLISTS.push(WL_OWN);
+function wlOwn() {
+  for (const k in WL_MINE) delete WL_MINE[k];
+  const key = n => { const k = showOf(n); if (k) return k; const q = showKey(n), mine = 'u' + q.replace(/[^a-z]/g, c => 'z' + [...String(c.codePointAt(0))].map(d => 'abcdefghij'[d]).join('')); SHOWS[mine] ||= [n]; if (!(SHOW_BY[q] ||= []).includes(mine)) SHOW_BY[q].push(mine); return mine; };
+  WL_OWN.events = (Array.isArray(vstore.own) ? vstore.own : []).map((ps, i) => ({ date: '', guests: [], parts: ps.map(([n, s, e], j) => { const show = key(n), k = `${show}${s}x${e}`; WL_MINE[k] ||= [WL_OWN, i, j]; return { key: k, show, s, e, title: '' }; }) }));
+  WL_OWN.shows = [...new Set(WL_OWN.events.flatMap(e => e.parts.map(p => p.show)))];
+}
 for (const L of WLISTS) for (const g in L.story || {}) L.story[g] = L.story[g].flatMap(r => {
   const [at, ...keys] = r.split('|');
   return keys.map(x => {
@@ -5950,7 +6976,7 @@ function filmOf(v) {
   }
   return v._film = null;
 }
-const pad2 = n => String(n).padStart(2, '0'), epNo = p => p.e ? `S${pad2(p.s)}E${pad2(p.e)}` : p.from ? `Season ${p.s}, episodes ${p.from} to ${p.from + p.n - 1}` : p.s ? `Season ${p.s}` : '', showName = k => SHOWS[k][0];
+const pad2 = n => String(n).padStart(2, '0'), epNo = p => !p.s && p.e && WL_ABS.has(p.show) ? `Episode ${p.e}` : p.e === 0 ? `Season ${p.s} special` : p.e ? `S${pad2(p.s)}E${pad2(p.e)}` : p.from ? `Season ${p.s}, episodes ${p.from} to ${p.from + p.n - 1}` : p.s ? `Season ${p.s}` : '', showName = k => SHOWS[k][0];
 const partName = p => p.film || showName(p.show), epName = p => `${partName(p)} ${epNo(p)}${p.title ? `, “${p.title}”` : ''}`.trim();
 // "Chicago.P.D.S02E07.720p.mkv", "SVU - 16x07", "Chicago Fire/Season 3/07 - Nobody Touches Anything.mkv" → { show, name, s, e, e2 }
 function epOf(v) {
@@ -5961,7 +6987,10 @@ function epOf(v) {
   if (m) { s = +m[1]; e = +m[2]; e2 = m[3] ? +m[3] : e; name = f.slice(0, m.index); }
   else {
     const d = dirs.map(x => /(?:^|[^a-z])(?:season|series|s)[ ._-]*(\d{1,2})$/i.exec(x)).find(Boolean); m = d && /^(?:episode|ep|e)?[ ._-]*(\d{1,3})(?!\d)/i.exec(f);
-    if (!m) return v._ep = null;
+    if (!m) {   // "[Group] One Piece - 492 (1080p).mkv"
+      const a = /^(?:\[[^\]]*\]\s*)?(.+?)[ ._-]+(?:e|ep|episode)?[ ._-]*(\d{1,4})(?!\d|p\b)/i.exec(f), k = a && showOf(a[1].replace(/[._]/g, ' ').replace(/[\s-]+$/, ''));
+      return v._ep = k && WL_ABS.has(k) ? { show: k, name: showName(k), s: 0, e: +a[2], e2: +a[2] } : null;
+    }
     s = +d[1]; e = e2 = +m[1];
   }
   if (e2 < e || e2 > e + 3) e2 = e;
@@ -5970,7 +6999,7 @@ function epOf(v) {
   return v._ep = show || names.length ? { show, name: show ? showName(show) : names[0], s, e, e2 } : null;
 }
 const epKeys = v => { const p = epOf(v), out = []; if (p && p.show) for (let e = p.e; e <= p.e2; e++) out.push(`${p.show}${p.s}x${e}`); return out; };
-const wlOf = v => { for (const k of v ? epKeys(v) : []) if (WL_AT[k]) return WL_AT[k]; return null; };
+const wlOf = v => { for (const k of v ? epKeys(v) : []) if (wlPos(k)) return wlPos(k); return null; };
 let wlFiles = {}, wlFor = null, wlN = 0;
 function wlFile(key) {   // the video you have for a part: the sharpest one that plays without converting
   if (wlFor !== videos || wlN !== (videos || []).length) {
@@ -6004,43 +7033,61 @@ function wlGet(key) {
 }
 const wlDay = d => new Date(d + 'T12:00:00'), wlSoon = ev => wlDay(ev.date) - Date.now() > 43200000;
 const wlDate = d => wlDay(d).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
-const wlBadge = v => { const x = wlOf(v); return x ? `<span class="vpart" title="A crossover: ${esc(x[0].events[x[1]].parts.map(p => `${showName(p.show)} ${epNo(p)}`).join(', then '))}">Part ${x[2] + 1} of ${x[0].events[x[1]].parts.length}</span>` : ''; };
+const wlWith = ev => ev.guests.length ? `with ${ev.guests.map(showName).join(' and ')}` : '';
+const wlBadge = v => { const x = wlOf(v), ev = x && x[0].events[x[1]]; return !x ? '' : ev.parts.length < 2 ? `<span class="vpart" title="${esc(`A crossover ${wlWith(ev)}`.trim())}">Crossover</span>` : `<span class="vpart" title="A crossover: ${esc(ev.parts.map(p => `${showName(p.show)} ${epNo(p)}`).join(', then '))}">Part ${x[2] + 1} of ${ev.parts.length}</span>`; };
 
 // ---- the window ----
-let wlTab = 0; const wlSels = WLISTS.map(L => ({ show: L.first || '', left: false, films: false })), wlSelNow = () => wlSels[wlTab];
-if (WLISTS.findIndex(L => L.id === vstore.wl) > 0) wlTab = WLISTS.findIndex(L => L.id === vstore.wl);
-const wlStory = () => !!WLISTS[wlTab].story && vstore.wlOrder === 'story';
+let wlTab = 0, wlHome = true; const wlSels = WLISTS.map(L => ({ show: L.first || '', left: false, films: false, all: !L.events.length })), wlSelNow = () => wlSels[wlTab];
+wlOwn();
+const wlStory = () => !!WLISTS[wlTab].story && vstore.wlOrder === 'story', wlFlat = () => !!WLISTS[wlTab].groups || wlSelNow().all;   // one line after another, or stories in parts
 function wlShown() {   // the lines of the list in front, in the order it's shown
   const L = WLISTS[wlTab], sel = wlSelNow(), g = sel.show;
-  if (!wlStory()) return L.events.filter(e => (!g || (L.groups ? e.g.includes(g) : e.parts.some(p => p.show === g))) && (!sel.films || e.parts[0].film && !e.parts[0].short));
+  if (sel.all) return wlSeasons(L).filter(e => !g || e.parts[0].show === g);
+  if (!wlStory()) return L.events.filter(e => (!g || (L.groups ? e.g.includes(g) : e.guests.includes(g) || e.parts.some(p => p.show === g))) && (!sel.films || e.parts[0].film && !e.parts[0].short));
   return L.story[g === 't' || !L.story[g] ? 'm' : g].filter(e => (g === 't' || !e.own) && (!sel.films || e.parts[0].film && !e.parts[0].short));
 }
 const wlAt = e => e.at || e.date.slice(0, 4);
-function wlRow(e, p, num) {
+function wlRow(e, p, num, own) {
   const soon = wlSoon(e), g = wlGet(p.key), q = SEASONS[p.key], got = q && q.n && !wlSeen(p.key) && g.seen;
   const out = (soon ? 'out ' : e.at ? 'came out ' : '') + wlDate(e.date), cap = s => s[0].toUpperCase() + s.slice(1);
-  const small = p.film ? cap((p.short ? 'short film, ' : '') + out) : q ? cap([q.n ? plural(q.n, 'episode', 'episodes') : '', q.from ? '' : soon ? 'starts ' + wlDate(e.date) : out, got ? `${g.seen} watched` : '', g.have && g.have < q.n ? `you have ${g.have}` : ''].filter(Boolean).join(', ')) : p.title || 'Title not announced';
-  return `<div class="wlp"><label><input type="checkbox" data-wkey="${p.key}"${wlSeen(p.key) ? ' checked' : ''}${soon ? ' disabled' : ''} aria-label="Watched ${esc(epName(p))}">${num ? `<span class="wn">${num}</span>` : ''}<span class="wt"><b>${esc(partName(p))} <i>${epNo(p)}</i></b><small>${esc(small)}</small></span></label>`
-    + (g.k != null ? `<button type="button" class="pill" data-wplay="${p.key}" aria-label="Play ${esc(epName(p))}"><svg class="i"><use href="#i-play"/></svg>Play</button>` : soon ? '<span class="wno">Not out yet</span>' : num ? '<span class="wno">Not in your videos</span>' : '') + '</div>';
+  const small = p.film ? cap((p.short ? 'short film, ' : '') + out) : q ? cap([q.n ? plural(q.n, 'episode', 'episodes') : '', q.from ? '' : soon ? 'starts ' + wlDate(e.date) : out, got ? `${g.seen} watched` : '', g.have && g.have < q.n ? `you have ${g.have}` : ''].filter(Boolean).join(', ')) : [p.title || (e.date ? 'Title not announced' : ''), p.late || ''].filter(Boolean).join(', ');
+  return `<div class="wlp"><label><input type="checkbox" data-wkey="${p.key}"${wlSeen(p.key) ? ' checked' : ''}${soon ? ' disabled' : ''} aria-label="Watched ${esc(epName(p))}">${num ? `<span class="wn">${num}</span>` : ''}<span class="wt"><b>${esc(partName(p))} <i>${epNo(p)}</i></b>${small ? `<small>${esc(small)}</small>` : ''}</span></label>`
+    + (g.k != null ? `<button type="button" class="pill" data-wplay="${p.key}" aria-label="Play ${esc(epName(p))}"><svg class="i"><use href="#i-play"/></svg>Play</button>` : soon ? '<span class="wno">Not out yet</span>' : own ? '<span class="wno">Not in your videos</span>' : '') + '</div>';
 }
+// the first page: the lists with shows you have, then all of them
+function wlCards() {
+  const q = showKey($('wlFind').value), n = {}, card = i => {
+    const L = WLISTS[i], names = L.shows ? L.shows.map(showName) : [], done = L.groups ? 0 : L.events.filter(e => e.parts.every(p => wlSeen(p.key))).length, rest = names.filter(x => !L.name.includes(x.replace(/ \(\d+\)$/, '')));
+    return `<button type="button" class="wlcard" data-wopen="${i}"><b>${esc(L.name)}</b>${rest.length ? `<small class="wls">${esc(rest.length < names.length - 1 ? 'Also ' + rest.join(', ') : names.join(', '))}</small>` : ''}<small>${L.groups ? 'Every film and series, in release or story order' : `${L.events.length ? plural(L.events.length, 'crossover', 'crossovers') : plural(wlSeasons(L).length, 'season', 'seasons') + ' in order'}${done ? `, ${done} finished` : ''}`}</small></button>`;
+  };
+  for (const v of videos || []) { const p = epOf(v), k = p && p.show || (filmOf(v) ? 'v' : ''); if (k) n[k] = (n[k] || 0) + 1; }
+  const all = WLISTS.map((L, i) => i).filter(i => WLISTS[i].events.length || wlSeasons(WLISTS[i]).length), have = i => WLISTS[i].groups ? Object.keys(n).reduce((t, k) => t + (k[0] === 'v' && (k === 'v' || L_MARVEL.has(k)) ? n[k] : 0), 0) : WLISTS[i].shows.reduce((t, k) => t + (n[k] || 0), 0);
+  const hit = i => { const L = WLISTS[i]; let r = showKey(L.name).includes(q) ? 2 : 0; for (const k of L.shows || L_MARVEL) for (const a of SHOWS[k]) if (typeof a === 'string') { const s = showKey(a); r = Math.max(r, s === q ? 4 : s.startsWith(q) ? 3 : s.includes(q) ? 1 : 0); } return r; };   // how well it fits what's typed
+  const name = (a, b) => (WLISTS[b].id === 'own') - (WLISTS[a].id === 'own') || WLISTS[a].name.replace(/^The /, '').localeCompare(WLISTS[b].name.replace(/^The /, '')), grid = (t, l) => l.length ? `${t ? `<h3>${t}</h3>` : ''}<div class="wlcards">${l.map(card).join('')}</div>` : '';
+  if (q) { const l = all.filter(hit).sort((a, b) => hit(b) - hit(a) || name(a, b)); return grid('', l) || '<p class="hint">No list has that show. Add its crossover yourself, with the button below.</p>'; }
+  const mine = all.filter(have).sort((a, b) => have(b) - have(a)); return grid('With shows you have', mine) + grid(mine.length ? 'All the others' : '', all.filter(i => !mine.includes(i)).sort(name));
+}
+const L_MARVEL = new Set(WLISTS.find(L => L.groups).events.map(e => e.parts[0].show).filter(Boolean));
 function wlRender() {
-  const L = WLISTS[wlTab], sel = wlSelNow(), story = wlStory(), show = story && !L.stories[sel.show] ? 'm' : sel.show, ev = wlShown(), full = e => e.parts.every(p => wlSeen(p.key));
+  $('wlDlg').classList.toggle('home', wlHome); $('wlTitle').textContent = wlHome ? 'Watch lists' : WLISTS[wlTab].name;
+  if (wlHome) { $('wlList').className = 'wlhome'; $('wlList').innerHTML = wlCards(); return; }
+  $('wlList').className = '';
+  const L = WLISTS[wlTab], sel = wlSelNow(), flat = wlFlat(), story = wlStory(), show = story && !L.stories[sel.show] ? 'm' : sel.show, ev = wlShown(), full = e => e.parts.every(p => wlSeen(p.key));
   const todo = ev.filter(e => !wlSoon(e)), n = todo.filter(full).length, list = sel.left ? ev.filter(e => !full(e)) : ev, chips = story ? Object.entries(L.stories) : [['', 'All'], ...(L.groups ? Object.entries(L.groups) : L.shows.map(k => [k, showName(k)]))];
-  $('wlTabs').innerHTML = WLISTS.map((x, i) => `<button type="button" role="tab" class="chip" data-wtab="${i}" aria-selected="${i === wlTab}" aria-pressed="${i === wlTab}">${esc(x.name)}</button>`).join('');
-  $('wlOrder').hidden = !L.story; for (const b of $('wlOrder').children) { const on = (b.dataset.word === 'story') === story; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
-  $('wlHint').textContent = (story ? L.notes[show] : L.note) + ' What you finish here is ticked for you; tick the rest yourself.';
-  $('wlPick').innerHTML = chips.map(([k, name]) => `<button type="button" class="chip" data-wshow="${k}" aria-pressed="${k === show}">${esc(name)}</button>`).join('');
+  $('wlOrder').hidden = L === WL_OWN || !L.events.length || !L.groups && !wlSeasons(L).length; $('wlOrder').innerHTML = (L.groups ? [['release', 'Release order', !story], ['story', 'Story order', story]] : [['cross', 'Crossovers', !sel.all], ['all', 'Every season', sel.all]]).map(([w, t, on]) => `<button type="button" role="radio" data-word="${w}" aria-checked="${on}" tabindex="${on ? 0 : -1}">${t}</button>`).join('');
+  $('wlHint').textContent = (story ? L.notes[show] : L.note || (sel.all ? 'Every season of these shows, in the order they came out.' : L === WL_OWN ? 'The crossovers you added, in the order to watch them.' : 'Stories that go from one show to another, in the order to watch them, and episodes where two shows meet.')) + ' What you finish here is ticked for you; tick the rest yourself.';
+  $('wlPick').innerHTML = chips.length < 3 ? '' : chips.map(([k, name]) => `<button type="button" class="chip" data-wshow="${k}" aria-pressed="${k === show}">${esc(name)}</button>`).join('');
   $('wlOpt').innerHTML = (L.groups ? `<button type="button" class="chip" data-wopt="films" aria-pressed="${sel.films}">Films only</button>` : '') + `<button type="button" class="chip" data-wopt="left" aria-pressed="${sel.left}">Hide watched</button>`;
-  $('wlSum').textContent = `${n} of ${todo.length} ${L.groups ? 'watched' : 'finished'}`;
+  $('wlSum').textContent = `${n} of ${todo.length} ${flat ? 'watched' : 'finished'}`;
   let html = '';
-  if (L.groups) {
+  if (flat) {
     const last = todo.map(full).lastIndexOf(true), next = last >= 0 && todo.slice(last + 1).concat(todo).find(e => !full(e));   // after the latest one you've watched
     if (next) html += `<section class="wlev here"><h3>Next for you${story ? `<small>${esc(next.at)}</small>` : ''}</h3>${wlRow(next, next.parts[0])}</section>`;
     list.forEach((e, i) => { const at = wlAt(e); if (!i || at !== wlAt(list[i - 1])) html += `${i ? '</section>' : ''}<section class="wlev"><h3>${esc(at)}</h3>`; html += wlRow(e, e.parts[0]); });
     if (list.length) html += '</section>';
   } else html = list.map(e => {
     const have = e.parts.filter(p => wlFile(p.key) != null).length, done = e.parts.filter(p => wlSeen(p.key)).length;
-    return `<section class="wlev${done === e.parts.length ? ' done' : ''}" data-wev="${L.events.indexOf(e)}"><h3>${esc(wlDate(e.date))}<small>${e.parts.length} parts${done ? `, ${done} watched` : ''}${have && have < e.parts.length ? `, you have ${have}` : ''}</small></h3>` + e.parts.map((p, k) => wlRow(e, p, k + 1)).join('') + '</section>';
+    return `<section class="wlev${done === e.parts.length ? ' done' : ''}" data-wev="${L.events.indexOf(e)}"><h3>${esc(e.date ? wlDate(e.date) : [...new Set(e.parts.map(p => showName(p.show)))].join(' and '))}<small>${esc([wlWith(e), e.parts.length > 1 ? `${e.parts.length} parts` : '', done && e.parts.length > 1 ? `${done} watched` : '', have && have < e.parts.length ? `you have ${have}` : ''].filter(Boolean).join(', '))}</small>${L === WL_OWN ? `<button type="button" class="iconbtn" style="margin-left:auto;background:none" data-wdrop="${L.events.indexOf(e)}" title="Remove this crossover" aria-label="Remove this crossover"><svg class="i"><use href="#i-close"/></svg></button>` : ''}</h3>` + e.parts.map((p, k) => wlRow(e, p, e.parts.length > 1 ? k + 1 : 0, true)).join('') + '</section>';
   }).join('');
   $('wlList').innerHTML = html || `<p class="hint">${sel.left ? 'All watched.' : 'Nothing here.'}</p>`;
 }
@@ -6052,23 +7099,53 @@ function wlThrough(key, first) {
 }
 function wlOpen(key) {
   if (vOpen()) vid.pause();
-  if (key) { wlTab = 0; wlSels[0] = { show: '', left: false, films: false }; }
+  wlHome = !key; $('wlFind').value = '';
+  if (key) { wlTab = WLISTS.indexOf(wlPos(key)[0]); wlSels[wlTab] = { show: '', left: false, films: false, all: false }; }
   const show = () => { if (!$('wlDlg').open) return; const top = $('wlList').scrollTop; wlRender(); $('wlList').scrollTop = top; };
   wlRender(); if (!$('wlDlg').open) $('wlDlg').showModal();
-  if (key) { const el = $('wlList').querySelector(`[data-wev="${WL_AT[key][1]}"]`); if (el) { el.classList.add('here'); el.scrollIntoView({ block: 'center' }); } } else $('wlList').scrollTop = 0;
+  if (key) { const el = $('wlList').querySelector(`[data-wev="${wlPos(key)[1]}"]`); if (el) { el.classList.add('here'); el.scrollIntoView({ block: 'center' }); } } else $('wlList').scrollTop = 0;
   if (!videos) loadVideos().then(show);
 }
+let wlHomeTop = 0;
 $('wlBtn').addEventListener('click', () => wlOpen());
+$('wlFind').addEventListener('input', () => { wlRender(); $('wlList').scrollTop = 0; });
+$('wlFind').addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.value) { e.preventDefault(); e.stopPropagation(); e.target.value = ''; wlRender(); } else if (e.key === 'Enter') { const b = $('wlList').querySelector('[data-wopen]'); if (b && e.target.value.trim()) b.click(); } });
+// ---- adding one yourself ----
+const wnRow = (n = '', s = '', e = '') => { const d = document.createElement('div'); d.className = 'wnr'; d.innerHTML = `<span></span><input class="field" list="wnShows" placeholder="Show" aria-label="Show" value="${esc(n)}"><input class="field" type="number" min="0" max="99" inputmode="numeric" placeholder="1" aria-label="Season" value="${s}"><input class="field" type="number" min="1" max="999" inputmode="numeric" placeholder="1" aria-label="Episode" value="${e}"><button type="button" class="iconbtn" title="Remove this part" aria-label="Remove this part"><svg class="i"><use href="#i-close"/></svg></button>`; $('wnRows').append(d); wnCount(); return d; };
+const wnCount = () => [...$('wnRows').children].forEach((d, i, l) => { d.firstChild.textContent = i + 1; d.lastChild.style.visibility = l.length > 2 ? '' : 'hidden'; });
+$('wlAdd').addEventListener('click', () => {
+  $('wnRows').textContent = ''; $('wnErr').textContent = ''; const typed = $('wlFind').value.trim();
+  const names = new Set((videos || []).map(v => epOf(v)).filter(Boolean).map(p => p.show ? showName(p.show) : p.name)); for (const k in SHOWS) names.add(showName(k));
+  $('wnShows').innerHTML = [...names].filter(Boolean).map(n => `<option value="${esc(n)}">`).join(''); wnRow(typed); wnRow(); $('wlNew').showModal(); $('wnRows').querySelector('input').focus();
+});
+$('wnMore').addEventListener('click', () => wnRow().querySelector('input').focus());
+$('wnRows').addEventListener('click', e => { const b = e.target.closest('button'); if (b && $('wnRows').children.length > 2) { b.parentNode.remove(); wnCount(); } });
+$('wnNo').addEventListener('click', () => $('wlNew').close());
+$('wnRows').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); $('wnSave').click(); } });
+$('wnSave').addEventListener('click', () => {
+  const ps = [], bad = (t, el) => { $('wnErr').textContent = t; el.focus(); };
+  for (const d of $('wnRows').children) {
+    const [n, s, e] = [...d.querySelectorAll('input')], name = n.value.trim(); if (!name && !s.value && !e.value) continue;
+    if (!showKey(name)) return bad('Which show is this part from?', n); if (!/^\d{1,2}$/.test(s.value.trim())) return bad(`Which season of ${name}?`, s); if (!/^\d{1,3}$/.test(e.value.trim()) || !+e.value) return bad(`Which episode of ${name}?`, e);
+    ps.push([name.slice(0, 80), +s.value, +e.value]);
+  }
+  if (ps.length < 2) return bad('A crossover needs at least two episodes.', $('wnRows').querySelector(`.wnr:nth-child(${ps.length + 1}) input`));
+  (Array.isArray(vstore.own) ? vstore.own : vstore.own = []).push(ps); saveV();
+  for (const v of videos || []) { delete v._ep; delete v._film; } wlFor = null; wlOwn();
+  $('wlNew').close(); wlTab = WLISTS.indexOf(WL_OWN); wlHome = false; wlSels[wlTab] = { show: '', left: false, films: false, all: false }; wlRender(); $('wlList').scrollTop = 1e6; $('wlTitle').focus();
+});
 $('wlDone').addEventListener('click', () => $('wlDlg').close());
 $('wlDlg').addEventListener('close', () => { if (ui.view === 'videos' && !vOpen()) renderView(); });
 $('wlDlg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const again = sel => { wlRender(); const x = $('wlDlg').querySelector(sel); if (x) x.focus(); };
-  if (b.dataset.wtab != null) { wlTab = +b.dataset.wtab; vstore.wl = WLISTS[wlTab].id; saveV(); again(`[data-wtab="${wlTab}"]`); $('wlList').scrollTop = 0; }
+  if (b.dataset.wopen != null) { wlTab = +b.dataset.wopen; wlHome = false; wlHomeTop = $('wlList').scrollTop; again('#wlTitle'); $('wlList').scrollTop = 0; }
+  else if (b.id === 'wlBack') { wlHome = true; again(`[data-wopen="${wlTab}"]`); $('wlList').scrollTop = wlHomeTop; }
+  else if (b.dataset.wdrop) { vstore.own.splice(+b.dataset.wdrop, 1); saveV(); wlOwn(); wlHome = !WL_OWN.events.length; again('#wlTitle'); }
   else if (b.dataset.wshow != null) { wlSelNow().show = b.dataset.wshow; again(`[data-wshow="${b.dataset.wshow}"]`); $('wlList').scrollTop = 0; }
   else if (b.dataset.wopt) { const o = b.dataset.wopt; wlSelNow()[o] = !wlSelNow()[o]; again(`[data-wopt="${o}"]`); $('wlList').scrollTop = 0; }
-  else if (b.dataset.word) { vstore.wlOrder = b.dataset.word; saveV(); again(`[data-word="${b.dataset.word}"]`); $('wlList').scrollTop = 0; }
-  else if (b.dataset.wplay) { const key = b.dataset.wplay, g = wlGet(key), x = wlTab ? null : WL_AT[key], list = x ? x[0].events[x[1]].parts.map(p => wlFile(p.key)).filter(q => q != null) : wlThrough(key, g.k); $('wlDlg').close(); if (g.k != null) openVideo(g.k, list); }
+  else if (b.dataset.word) { if (WLISTS[wlTab].groups) { vstore.wlOrder = b.dataset.word; saveV(); } else wlSelNow().all = b.dataset.word === 'all'; again(`[data-word="${b.dataset.word}"]`); $('wlList').scrollTop = 0; }
+  else if (b.dataset.wplay) { const key = b.dataset.wplay, g = wlGet(key), x = wlFlat() ? null : WLISTS[wlTab].events.find(ev => ev.parts.some(p => p.key === key)), list = x ? x.parts.map(p => wlFile(p.key)).filter(q => q != null) : wlThrough(key, g.k); $('wlDlg').close(); if (g.k != null) openVideo(g.k, list); }
 });
 $('wlOrder').addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const o = [...e.currentTarget.children].find(b => b !== document.activeElement); o.focus(); o.click(); } });
 $('wlDlg').addEventListener('change', e => {
@@ -6168,8 +7245,8 @@ function vAhead() {
   const v = vNow(); if (!v) return null;
   const x = wlOf(v), list = vctx.list, idx = list.indexOf(vctx.k);
   if (x) {
-    const ev = x[0].events[x[1]], last = Math.max(...epKeys(v).map(k => WL_AT[k] && WL_AT[k][1] === x[1] ? WL_AT[k][2] : 0)), p = ev.parts[last + 1];
-    if (p) return { part: p, n: last + 2, of: ev.parts.length, ev, k: wlFile(p.key), home: vctx.home || { list, idx } };
+    const ev = x[0].events[x[1]], last = Math.max(...epKeys(v).map(k => { const y = wlPos(k); return y && y[0] === x[0] && y[1] === x[1] ? y[2] : 0; })), p = ev.parts[last + 1];
+    if (p && !p.late) return { part: p, n: last + 2, of: ev.parts.length, ev, k: wlFile(p.key), home: vctx.home || { list, idx } };
   }
   const h = vctx.home || { list, idx }, k = h.idx < 0 ? null : h.list[h.idx + 1];
   if (k == null) return null;
@@ -6179,7 +7256,7 @@ function vAhead() {
 const wlNamed = v => { const f = filmOf(v), p = epOf(v); return f ? FILMS[f].film : p && p.show ? `${p.name} ${epNo(p)}` : videoTitle(v); };
 function vPassed() {   // Next during the credits: that one's watched
   const v = vNow(); if (!v) return; saveVideoPos();
-  if (vProgress(v) >= .75) for (const x of epKeys(v).concat(filmOf(v) || [])) if ((x[0] === 'v' || FILMS[x] || WL_AT[x]) && !wlSeen(x)) wlTick(x, true);
+  if (vProgress(v) >= .75) for (const x of epKeys(v).concat(filmOf(v) || [])) if ((x[0] === 'v' || FILMS[x] || wlPos(x)) && !wlSeen(x)) wlTick(x, true);
 }
 let vNextT = 0;
 function vNextHide() { clearInterval(vNextT); vNextT = 0; $('vAhead').hidden = true; }
@@ -6208,7 +7285,7 @@ function vAheadEnd() {   // true: this end is handled here
 function vPartNote(v) {   // under the title: which part this is, and what comes before it
   const x = wlOf(v), b = $('vPartBtn'); b.hidden = !x; if (!x) return;
   const ps = x[0].events[x[1]].parts, miss = ps.slice(0, x[2]).find(p => !wlSeen(p.key));
-  b.textContent = `Part ${x[2] + 1} of ${ps.length} in a crossover${miss ? `. Watch ${showName(miss.show)} ${epNo(miss)} first` : ''}`; b.dataset.key = ps[x[2]].key;
+  b.textContent = ps.length < 2 ? `A crossover ${wlWith(x[0].events[x[1]])}`.trim() : `Part ${x[2] + 1} of ${ps.length} in a crossover${miss ? `. Watch ${showName(miss.show)} ${epNo(miss)} first` : ''}`; b.dataset.key = ps[x[2]].key;
 }
 $('vPartBtn').addEventListener('click', e => wlOpen(e.target.dataset.key));
 
@@ -16824,7 +17901,7 @@ function ckActions() {
   a('Pitch back to normal', 'i-sliders', () => { store.pitch = 0; applyPitch(); save(); toast('Pitch: normal.'); }, 'pitch key transpose semitone');
   for (const n in EQ_PRESETS) a(`Equalizer: ${n}`, 'i-sliders', () => { store.eq = EQ_PRESETS[n].slice(); save(); if (actx) applyEq(); toast(`Equalizer: ${n}`); }, 'eq equalizer sound preset');
   for (const v of VIEWS) if (v !== 'videos' || HELPER) a(`Go to ${VIEW_NAMES[v]}`, 'i-list', () => setView(v), 'go view page open tab');
-  if (HELPER) { a('Watch lists: crossovers and Marvel', 'i-list', () => wlOpen(), 'crossover episodes order tracker chicago fire med pd law order svu shows mcu films movies story timeline chronological release'); }
+  if (HELPER) { a('Watch lists: shows that cross over, and Marvel', 'i-list', () => wlOpen(), 'crossover episodes order tracker chicago fire med pd law order svu shows mcu films movies story timeline chronological release'); }
   a('Open files, radio, podcasts…', 'i-folder', () => openOpen(), 'open file folder radio station stream podcast m3u pls playlist import export url web');
   if (HELPER) { a('Add music', 'i-plus', openAdd, 'add download youtube link new song playlist'); a('Update library', 'i-refresh', startUpdate, 'update rescan sync download refresh'); }
   a('Keyboard shortcuts', 'i-search', () => $('keys').showModal(), 'keys help hotkeys shortcuts');
