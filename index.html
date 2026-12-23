@@ -1484,7 +1484,6 @@ html.npbar.frame-anime .play { border: 0; box-shadow: none; filter: drop-shadow(
 html.npbar.frame-anime .seek input::-webkit-slider-runnable-track { height: 3px; background: linear-gradient(90deg, #FF5A3C, #FFFFFF var(--p), #2A2233 var(--p)); }
 html.npbar.frame-anime .pwr::after { content: "KI"; }
 html.frame-anime:not(.showcase) .list { background: linear-gradient(90deg, rgba(8, 6, 14, .72), rgba(8, 6, 14, .50) 18%, rgba(8, 6, 14, .12) 40%, transparent 52%); }
-html.frame-anime .row :is(.t, .a, .al, .dur, .num) { text-shadow: 0 0 3px rgba(8, 6, 14, .95), 0 1px 8px rgba(8, 6, 14, .9); }
 /* ---------- garage steel (Smash) ---------- worn steel keys, an orange play key, a strip of masking tape for a plate */
 html.frame-smash { --mt: 22px; --ms: 22px; --chin: 106px; --stat: 46px; --mr: 6px; --mr2: 10px; --legend: #B9AFA2;
   --kw: 44px; --kh: 40px; --kr: 7px; --kc: #EDE6DA; --kbg: linear-gradient(#4A4743, #24221F); --kbd: 1px solid #12100E;
@@ -2318,6 +2317,32 @@ html.tabs-terminal .shelf h1::before { content: "> "; color: var(--accent); }
 html.tabs-terminal .shelf h1::after { content: "_"; color: var(--accent); animation: blink 1.1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 html.calm .shelf h1, html.calm .shelf h1::after { animation: none !important; }
+
+
+
+
+
+
+/* ---------- words over a scene ----------
+   Words stand right on the picture there. A thin edge in the set's own night color keeps the small ones readable over a bright sky or a
+   lamp, and the quiet grays come closer to the text color. Whatever has a face of its own (pills, paper tabs, fields) does without. */
+:where(html:is(.alive, .bg-cover, .bg-image)) { --edge: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px color-mix(in srgb, var(--night) 92%, transparent), 0 0 9px color-mix(in srgb, var(--night) 72%, transparent); }
+:where(html:is(.alive, .bg-cover, .bg-image)) :where(.head, .list, .now .meta, .now .times, .now .upnext) { text-shadow: var(--edge); }
+:where(html:is(.alive, .bg-cover, .bg-image)) :where(.views button, .stats, .tabs button, .row .a, .row .al, .row .dur) { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 7px var(--night), 0 0 13px color-mix(in srgb, var(--night) 80%, transparent); }
+:where(html:is(.alive, .bg-cover, .bg-image)) :where(.pill, .chip, .iconbtn, .field, .search, select, input, .tabs button[aria-pressed="true"], .seg) { text-shadow: none; }
+:where(html:is(.tabs-scroll, .tabs-manga, .tabs-tape, .tabs-petal)) :where(.tabs button) { text-shadow: none; }
+html:is(.alive, .bg-cover, .bg-image) :is(.row .a, .row .al, .views button:not([aria-current="page"], :hover), .stats) { color: color-mix(in srgb, var(--muted) 45%, var(--text)); }
+html:is(.alive, .bg-cover, .bg-image) .row :is(.dur, .num) { color: color-mix(in srgb, var(--muted) 72%, var(--text)); }
+html:is(.alive, .bg-cover, .bg-image) .row:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--raise) 56%, transparent); }
+html:is(.alive, .bg-cover, .bg-image) .row.current { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 20%, transparent), transparent 58%), linear-gradient(90deg, color-mix(in srgb, var(--night) 52%, transparent), color-mix(in srgb, var(--night) 34%, transparent) 40%, transparent 76%); }
+html:is(.alive, .bg-cover, .bg-image) .row.current:is(:hover, :focus-visible) { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 26%, transparent), transparent 58%), color-mix(in srgb, var(--raise) 58%, transparent); }
+html:is(.alive, .bg-cover, .bg-image) .row.current .num { color: var(--accent); }
+html:is(.alive, .bg-cover, .bg-image).spill-glo .row .t { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 calc(var(--glo, 0) * 16px) var(--accent), 0 0 9px color-mix(in srgb, var(--night) 60%, transparent); }
+html:is(.alive, .bg-cover, .bg-image).tabs-neon .tabs button:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--night) 66%, transparent); }
+html.tabled.npbar.framed:not(.showcase, .stage) .now { background: linear-gradient(color-mix(in srgb, var(--deep) 66%, transparent), color-mix(in srgb, var(--deep) 86%, transparent) 55%); }
+html.tabs-petal .shelf h1 { text-shadow: none; }
+html:is(.alive, .bg-cover, .bg-image).tabs-neon .shelf h1 { text-shadow: 0 0 3px var(--night), 0 0 6px color-mix(in srgb, var(--night) 70%, transparent), 0 0 14px var(--accent), 0 0 34px var(--accent); }
+/* ---------- end of words over a scene ---------- */
 
 /* ---------- song list columns ---------- */
 html.no-num .row .num, html.no-art .row > .art, html.no-album .row .al, html.no-dur .row .dur { display: none; }
