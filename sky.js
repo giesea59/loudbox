@@ -5,7 +5,7 @@
      const s = Sky.create({ box, reduced, accent: [r, g, b], play: i => …, card: i => html, say: text => …, beat: (now, dt) => beatState, name: i => text })
      s.set(data, glide)   data: { n, D, X (n rows of D numbers: where each song is in the room of sounds), heat, lum (0 to 1 a song),
                                   tint (r, g, b a song, or -1), group (a number a song), groupName }
-     s.now(i)  s.thread(past, ahead)  s.find(indexes or null)  s.go(i)  s.drift(on)  s.destroy() */
+     s.now(i)  s.thread(past, ahead)  s.find(indexes or null)  s.go(i)  s.point(i)  s.drift(on)  s.destroy() */
 const Sky = (() => {
   'use strict';
   const LIFT = 1.4, SPREAD = 1, TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mixN = (a, b, t) => a + (b - a) * t;
@@ -308,7 +308,8 @@ void main(){float e=1.-side*side;float d=dash>0.?.5+2.2*pow(max(0.,1.-abs(fract(
     }
     size(); cv.style.cursor = 'grab'; st.raf = requestAnimationFrame(frame);
     return {
-      set, now, thread, find, go, drift, key, home() { touched(); const c = home(); cam.tp = c.p; cam.tyaw = c.yaw; cam.tpitch = c.pitch; cam.rate = calm ? 30 : 1.6; },
+      set, now, thread, find, go, drift, key, point(i) { st.focus = S && i >= 0 && i < S.n ? i : -1; st.hover = -1; st.ring = null; },   // the star the card stands on until the mouse moves: Enter plays it
+      home() { touched(); const c = home(); cam.tp = c.p; cam.tyaw = c.yaw; cam.tpitch = c.pitch; cam.rate = calm ? 30 : 1.6; },
       heard() { /* the page calls set again when it is time */ },
       state: () => ({ frames: st.frames, n: S ? S.n : 0, groups: S ? S.k : 0, puffs: nPuff, names: st.names.length, cam: cam.p.map(v => +v.toFixed(2)), drift: st.drift, now: st.now, hover: st.hover, focus: st.focus, past: nPast, ahead: nAhead, gain: st.gain, away: S ? away() : 0, ext: st.ext, W, H, gpu: (() => { const x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; })() }),
       where: i => S && i >= 0 && i < S.n && S.scr[i * 3 + 2] > 0 ? [S.scr[i * 3], S.scr[i * 3 + 1]] : null,
