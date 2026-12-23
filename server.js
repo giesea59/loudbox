@@ -1339,6 +1339,7 @@ async function findApi(path, body) {
     return json(r.error ? { ok: false } : { ok: true, groups: r.groups, total: r.total, ms: r.ms });
   }
   if (path === "/api/findline/pick") { await findUp(); const r = await findAsk("pick", { count: Math.max(1, Math.min(40, body.count | 0 || 6)) }); return json({ ok: !r.error, lines: r.lines || [] }); }
+  if (path === "/api/findline/around") { await findUp(); const r = await findAsk("around", { id: String(body.id || ""), track: String(body.track || ""), t: +body.t, text: String(body.text || "").slice(0, 400), count: Math.max(1, Math.min(8, body.count | 0 || 2)) }); return json({ ok: !r.error, lines: r.lines || [], at: r.at ?? -1 }); }
   if (path === "/api/findline/frame") return json(await findFrame(String(body.id || ""), body.t, !!body.big));
   if (path === "/api/findline/songs") {   // the player's songs, [[key, address]]: their .lrc files and looked-up lyrics are read
     const list = (Array.isArray(body.songs) ? body.songs : []).slice(0, 60000).filter((s) => Array.isArray(s) && typeof s[0] === "string" && typeof s[1] === "string");

@@ -123,9 +123,9 @@ export function build(items) {
   let tok = new Int32Array(Math.max(1024, NL * 8)), tokLine = new Int32Array(tok.length), NT = 0;
   const ids = new Map(), list = [], df = [];
   const push = (id, line) => { if (NT === tok.length) { const a = new Int32Array(NT * 2), b = new Int32Array(NT * 2); a.set(tok); b.set(tokLine); tok = a; tokLine = b; } tok[NT] = id; tokLine[NT++] = line; };
-  let L = 0;
+  let L = 0; const first = new Int32Array(items.length + 1);
   items.forEach((it, k) => {
-    let before = -1e9;
+    let before = -1e9; first[k] = L;
     for (const l of it.lines) {
       if (L && (before === -1e9 || (l[0] >= 0 && l[0] - before > 12))) push(-1, -1);
       text[L] = l[2]; st[L] = l[0]; en[L] = l[1]; lineItem[L] = k; lineTok[L] = NT; before = l[0] < 0 ? 0 : l[1];
@@ -133,12 +133,12 @@ export function build(items) {
       L++;
     }
   });
-  lineTok[NL] = NT;
+  lineTok[NL] = NT; first[items.length] = NL;
   const V = list.length, at = new Int32Array(V + 1); for (let i = 0; i < V; i++) at[i + 1] = at[i] + df[i];
   const post = new Int32Array(at[V]), fill = at.slice(0, V); for (let p = 0; p < NT; p++) { const id = tok[p]; if (id >= 0) post[fill[id]++] = p; }
   const sorted = Array.from({ length: V }, (_, i) => i).sort((a, b) => (list[a] < list[b] ? -1 : list[a] > list[b] ? 1 : 0));
   const byLen = []; for (let i = 0; i < V; i++) (byLen[list[i].length] ||= []).push(i);
-  return { items, NL, NT, V, text, st, en, lineItem, lineTok, tok: tok.subarray(0, NT), tokLine: tokLine.subarray(0, NT), ids, list, at, post, sorted, byLen, mask: new Uint32Array(V), seen: new Int32Array(NT + 64), run: 0, cache: new Map() };
+  return { items, first, NL, NT, V, text, st, en, lineItem, lineTok, tok: tok.subarray(0, NT), tokLine: tokLine.subarray(0, NT), ids, list, at, post, sorted, byLen, mask: new Uint32Array(V), seen: new Int32Array(NT + 64), run: 0, cache: new Map() };
 }
 
 // how many letters apart (a swap of two neighbours counts once), given up beyond max
@@ -177,11 +177,11 @@ function cands(X, w, open, loose) {
   let cost = 0; const idsOut = new Int32Array(got.size), wt = new Float32Array(got.size); let i = 0, top = -1, topW = 0;
   for (const [k, v] of got) { idsOut[i] = k; wt[i++] = v; const n = X.at[k + 1] - X.at[k]; cost += n; if (v > topW || (v === topW && n > X.at[top + 1] - X.at[top])) { top = k; topW = v; } }
   const seenIn = top < 0 ? 0 : X.at[top + 1] - X.at[top];
-  c = { ids: idsOut, wt, cost, rare: top < 0 ? 3 : Math.max(1, Math.min(6, Math.log2(1 + X.NL / (1 + seenIn)))), map: got };
+  c = { ids: idsOut, wt, cost, rare: top < 0 ? 2 : Math.max(1, Math.min(6, Math.log2(1 + X.NL / (1 + seenIn)))), map: got };
   if (X.cache.size > 400) X.cache.clear(); X.cache.set(key, c); return c;
 }
 
-const NEED = .6, CAP = 260000;
+const NEED = .58, CAP = 260000;
 // One pass over the places where the rarest typed words stand. Gives [score, place, …] of everything good enough, best first.
 function pass(X, q, open, loose, keep) {
   const n = q.length, C = q.map((w, i) => cands(X, w, open && i === n - 1, loose)), rare = C.map((c) => c.rare), total = rare.reduce((a, b) => a + b, 0);
@@ -275,6 +275,19 @@ export function search(X, typed, o = {}) {
   return { groups: out, total };
 }
 
+// What was said around a moment: the lines before and after it, [{ t, e, text }], and which of them is the moment itself.
+export function around(X, id, track, t, text, n = 2) {
+  if (!X) return { lines: [], at: -1 };
+  const k = X.items.findIndex((it) => it.id === id && (it.track || "") === (track || "")); if (k < 0) return { lines: [], at: -1 };
+  const a = X.first[k], b = X.first[k + 1]; let L = -1;
+  const head = String(text || "").split("\n")[0];
+  for (let i = a; i < b && L < 0; i++) if (t >= 0 ? Math.abs(X.st[i] - t) < .01 : X.text[i] === head) L = i;
+  if (L < 0) return { lines: [], at: -1 };
+  const from = Math.max(a, L - n), to = Math.min(b - 1, L + n), lines = [];
+  for (let i = from; i <= to; i++) lines.push({ t: X.st[i], e: X.en[i], text: X.text[i] });
+  return { lines, at: L - from };
+}
+
 // A few lines worth quoting, different every time: not too short, not too long, said once, each from another video if there are enough.
 export function pick(X, n = 6, rnd = Math.random) {
   if (!X || !X.NL) return [];
@@ -353,6 +366,7 @@ if (typeof self !== "undefined" && self.name === "find-line") {
       const t = performance.now(), r = search(X, m.q, m); r.ms = Math.round((performance.now() - t) * 10) / 10; r.lines = X ? X.NL : 0; return r;
     },
     pick(m) { return { lines: pick(X, m.count) }; },
+    around(m) { return around(X, m.id, m.track, m.t, m.text, m.count); },
     stats() { return { lines: X ? X.NL : 0, songs: songs.size, words: X ? X.V : 0 }; },
   };
   self.onmessage = async (e) => {
