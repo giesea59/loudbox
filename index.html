@@ -2342,18 +2342,36 @@ html.calm .shelf h1, html.calm .shelf h1::after { animation: none !important; }
 
 
 /* ---------- words over a scene ----------
-   Words stand right on the picture there. A thin edge in the set's own night color keeps the small ones readable over a bright sky or a
-   lamp, and the quiet grays come closer to the text color. Whatever has a face of its own (pills, paper tabs, fields) does without. */
+   Songs, cards and notes get a face there: a calm sheet in the set's own night color with its line around it, so no word stands right on
+   the picture. Faces never blur what's behind them (a blur per row over a moving scene is too dear). The few words that stay on the picture
+   (the big title, the tabs) keep a thin edge in the night color. Whatever has a face of its own (pills, paper tabs, fields) does without. */
+:where(html:is(.alive, .bg-cover, .bg-image)) { --face: color-mix(in srgb, var(--night) 64%, transparent); --face-up: color-mix(in srgb, var(--raise) 86%, transparent); --face-line: color-mix(in srgb, var(--line) 50%, transparent); --ink: 0 1px 2px color-mix(in srgb, var(--night) 80%, transparent); }
 :where(html:is(.alive, .bg-cover, .bg-image)) { --edge: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px color-mix(in srgb, var(--night) 92%, transparent), 0 0 9px color-mix(in srgb, var(--night) 72%, transparent); }
 :where(html:is(.alive, .bg-cover, .bg-image)) :where(.head, .list, .now .meta, .now .times, .now .upnext) { text-shadow: var(--edge); }
-:where(html:is(.alive, .bg-cover, .bg-image)) :where(.views button, .stats, .tabs button, .row .a, .row .al, .row .dur) { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 7px var(--night), 0 0 13px color-mix(in srgb, var(--night) 80%, transparent); }
+:where(html:is(.alive, .bg-cover, .bg-image)) :where(.views button, .stats, .tabs button) { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 7px var(--night), 0 0 13px color-mix(in srgb, var(--night) 80%, transparent); }
 :where(html:is(.alive, .bg-cover, .bg-image)) :where(.pill, .chip, .iconbtn, .field, .search, select, input, .tabs button[aria-pressed="true"], .seg) { text-shadow: none; }
 :where(html:is(.tabs-scroll, .tabs-manga, .tabs-tape, .tabs-petal)) :where(.tabs button) { text-shadow: none; }
 html:is(.alive, .bg-cover, .bg-image) :is(.row .a, .row .al, .views button:not([aria-current="page"], :hover), .stats) { color: color-mix(in srgb, var(--muted) 45%, var(--text)); }
 html:is(.alive, .bg-cover, .bg-image) .row :is(.dur, .num) { color: color-mix(in srgb, var(--muted) 72%, var(--text)); }
-html:is(.alive, .bg-cover, .bg-image) .row:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--raise) 56%, transparent); }
-html:is(.alive, .bg-cover, .bg-image) .row.current { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 20%, transparent), transparent 58%), linear-gradient(90deg, color-mix(in srgb, var(--night) 52%, transparent), color-mix(in srgb, var(--night) 34%, transparent) 40%, transparent 76%); }
-html:is(.alive, .bg-cover, .bg-image) .row.current:is(:hover, :focus-visible) { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 26%, transparent), transparent 58%), color-mix(in srgb, var(--raise) 58%, transparent); }
+/* song rows: every row is a slat of the same sheet. The hairline between two slats is a thinner border, so it's part of the row's own height (the list counts on equal rows) */
+html:is(.alive, .bg-cover, .bg-image) .row { border-block: 1px solid color-mix(in srgb, var(--night) 30%, transparent); padding-block: calc(var(--row-pad) - 1px); background-color: var(--face); background-clip: padding-box; text-shadow: var(--ink); }
+html.tabled:is(.alive, .bg-cover, .bg-image) .row { background-color: color-mix(in srgb, var(--night) 26%, transparent); border-block-color: transparent; }   /* a game table is calm and dark already: the felt stays felt */
+html:is(.alive, .bg-cover, .bg-image) .row:is(:hover, :focus-visible) { background-color: var(--face-up); }
+html:is(.alive, .bg-cover, .bg-image) .row.current { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 24%, transparent), transparent 58%) padding-box, color-mix(in srgb, var(--night) 78%, transparent) padding-box; }
+html:is(.alive, .bg-cover, .bg-image) .row.current:is(:hover, :focus-visible) { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 30%, transparent), transparent 58%) padding-box, var(--face-up) padding-box; }
+/* cards, notes, the head of an album's page, the blocks in Stats */
+html:is(.alive, .bg-cover, .bg-image) :is(.card, .gridnote, .lockbox, .shead, .sblock, .dhead, .back, .list .empty) { background: var(--face); box-shadow: inset 0 0 0 1px var(--face-line); text-shadow: none; }
+html:is(.alive, .bg-cover, .bg-image) :is(.card, .back):is(:hover, :focus-visible) { background: var(--face-up); }
+html:is(.alive, .bg-cover, .bg-image) :is(.cm, .gridnote, .lockh, .locked, .subline, .sblock h3, .srow .a, .srow .v, .sblock .v, .dinfo p, .back, .haxis) { color: color-mix(in srgb, var(--muted) 45%, var(--text)); }
+html:is(.alive, .bg-cover, .bg-image) :is(.gridnote, .lockbox, .shead) { width: fit-content; max-width: min(70ch, calc(100% - 12px)); padding: 9px 8px; margin: 8px 6px 2px; border-radius: calc(10px * var(--r)); }
+html:is(.alive, .bg-cover, .bg-image) .gridnote { max-width: calc(100% - 12px); } html:is(.alive, .bg-cover, .bg-image) .lockbox { margin-bottom: 30px; } html:is(.alive, .bg-cover, .bg-image) .lockbox :is(.lockh, .locked) { margin-inline: 0; } html:is(.alive, .bg-cover, .bg-image) .lockbox .lockh { margin-top: 0; } html:is(.alive, .bg-cover, .bg-image) .lockbox .locked { margin-bottom: 0; }
+html:is(.alive, .bg-cover, .bg-image) .shead { margin: 14px -8px 20px; } html:is(.alive, .bg-cover, .bg-image) .shead .headline { margin-top: 0; } html:is(.alive, .bg-cover, .bg-image) .shead .subline { margin-bottom: 0; }
+html:is(.alive, .bg-cover, .bg-image) .sblock { align-self: start; margin: -10px -8px; padding: 10px 8px; border-radius: calc(12px * var(--r)); }
+html:is(.alive, .bg-cover, .bg-image) .dhead { width: fit-content; max-width: 100%; margin: 8px 6px 14px; padding: 14px 22px 14px 14px; border-radius: calc(14px * var(--r)); } html:is(.alive, .bg-cover, .bg-image) .dhead .dinfo p { margin-bottom: 14px; }
+/* Comic Panel: the faces are caption boxes, square, inked, with the hard shadow its tabs have */
+html.frame-comic:is(.alive, .bg-cover, .bg-image) :is(.card, .gridnote, .lockbox, .shead, .sblock, .dhead, .back) { background: color-mix(in srgb, var(--night) 86%, transparent); border-radius: calc(3px * var(--r)); box-shadow: inset 0 0 0 2px #0b0d12, inset 0 0 0 3px color-mix(in srgb, var(--text) 16%, transparent), 4px 4px 0 rgba(0, 0, 0, .5); }
+html.frame-comic:is(.alive, .bg-cover, .bg-image) :is(.card, .back):is(:hover, :focus-visible) { background: var(--raise); }
+html:is(.alive, .bg-cover, .bg-image) .back { margin-left: 6px; } html:is(.alive, .bg-cover, .bg-image) .list .empty { padding: 22px 26px; border-radius: calc(14px * var(--r)); }
 html:is(.alive, .bg-cover, .bg-image) .row.current .num { color: var(--accent); }
 html:is(.alive, .bg-cover, .bg-image).spill-glo .row .t { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 calc(var(--glo, 0) * 16px) var(--accent), 0 0 9px color-mix(in srgb, var(--night) 60%, transparent); }
 html:is(.alive, .bg-cover, .bg-image).tabs-neon .tabs button:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--night) 66%, transparent); }
@@ -5698,8 +5716,8 @@ function renderStats() {
   listEl.innerHTML = `<div class="statsv">
     <div class="statbar"><div class="ranges" role="group" aria-label="Time range">${ranges}</div>
       <button class="pill accent" data-wrapped><svg class="i"><use href="#i-spark"/></svg>Your Wrapped</button></div>
-    <p class="headline condensed">You listened for ${durText(s.total)} ${when}.</p>
-    <p class="subline">${plural(s.plays, 'song', 'songs')} played, by ${plural(s.artistCount, 'artist', 'artists')}. You listen most around ${hourName(peak)}.</p>
+    <div class="shead"><p class="headline condensed">You listened for ${durText(s.total)} ${when}.</p>
+    <p class="subline">${plural(s.plays, 'song', 'songs')} played, by ${plural(s.artistCount, 'artist', 'artists')}. You listen most around ${hourName(peak)}.</p></div>
     <div class="scols">
       <section class="sblock"><h3>Top songs</h3><ol data-list>${s.topSongs.map((x, k) => `<li><button class="srow" data-si="${x.t.i}"><span class="rank">${k + 1}</span>${artHTML(x.t)}<span><span class="t">${esc(x.t.title)}</span><span class="a">${esc(x.t.artist)}</span></span><span class="v">${plural(x.plays, 'play', 'plays')}</span></button></li>`).join('') || '<li class="subline">Songs you play for 30 seconds or more show up here.</li>'}</ol></section>
       <section class="sblock"><h3>Top artists</h3><ol>${s.topArtists.map((a, k) => `<li class="artist-row"><span class="rank">${k + 1}</span><span class="aname"><button class="alink" data-artist="${esc(a.key)}">${esc(a.name)}</button><span class="share" aria-hidden="true"><i style="width:${Math.max(3, a.sec / maxA * 100)}%"></i></span></span><span class="v">${durText(a.sec)}</span></li>`).join('')}</ol></section>
@@ -5789,7 +5807,7 @@ function renderMixes() {
   const mixes = buildMixes(), open = mixes.filter(m => m.tracks.length >= m.min), locked = mixes.filter(m => m.tracks.length < m.min && m.need);
   listEl.innerHTML = `<p class="gridnote">Made from what you play, right here on your laptop. The picks change every day.</p>`
     + `<div class="grid">${open.map(m => `<button class="card mix" data-mix="${esc(m.key)}">${mixArtHTML(m, 'cart')}<span class="cm">${esc(m.desc)}</span><span class="cm">${plural(m.tracks.length, 'song', 'songs')}</span></button>`).join('')}</div>`
-    + (locked.length ? `<h3 class="lockh">Unlocks as you listen</h3><ul class="locked">${locked.map(m => `<li><b>${esc(m.name)}.</b> ${esc(m.need)}</li>`).join('')}</ul>` : '');
+    + (locked.length ? `<div class="lockbox"><h3 class="lockh">Unlocks as you listen</h3><ul class="locked">${locked.map(m => `<li><b>${esc(m.name)}.</b> ${esc(m.need)}</li>`).join('')}</ul></div>` : '');
 }
 function goDetail(type, key) {
   ui.view = { artist: 'artists', album: 'albums', mix: 'mixes' }[type]; store.view = ui.view; save();
