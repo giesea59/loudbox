@@ -2410,6 +2410,7 @@ html.frame-comic:is(.alive, .bg-cover, .bg-image) :is(.card, .back):is(:hover, :
 html:is(.alive, .bg-cover, .bg-image) .back { margin-left: 6px; } html:is(.alive, .bg-cover, .bg-image) .list .empty { padding: 22px 26px; border-radius: calc(14px * var(--r)); }
 html:is(.alive, .bg-cover, .bg-image) .row.current .num { color: var(--accent); }
 html:is(.alive, .bg-cover, .bg-image).spill-glo .row .t { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 calc(var(--glo, 0) * 16px) var(--accent), 0 0 9px color-mix(in srgb, var(--night) 60%, transparent); }
+html:is(.alive, .bg-cover, .bg-image).spill-glo .row.current .t { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 9px color-mix(in srgb, var(--night) 60%, transparent); }   /* the song that's playing is written in the glow's own color: around it the glow would eat it */
 html:is(.alive, .bg-cover, .bg-image).tabs-neon .tabs button:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--night) 66%, transparent); }
 html.tabled.npbar.framed:not(.showcase, .stage) .now { background: linear-gradient(color-mix(in srgb, var(--deep) 66%, transparent), color-mix(in srgb, var(--deep) 86%, transparent) 55%); }
 html.tabs-petal .shelf h1 { text-shadow: none; }
@@ -16779,7 +16780,7 @@ function drawAlive(now) {
    Customize, Effects, Scene over the music turns it all off. */
 const SPILL = { abyss: 'bubbles', pond: 'ripple', meadow: 'flies', glitch: 'glitch', volcano: 'quake', titan: 'quake', forge: 'quake', hoard: 'quake', firefight: 'quake', anime: 'quake', casino: 'croupier', sunken: 'wash', alley: 'wash', pirate: 'wash', streamroom: 'wash', haunt: 'wash', starship: 'wash', lantern: 'wash', nightradio: 'wash', wizard: 'wash', northern: 'wash', arena: 'wash', airship: 'wash', tomb: 'wash', lab: 'wash', jungle: 'wash', west: 'wash', dojo: 'wash', comicpage: 'wash', rainp: 'drops', rain: 'drops', smoke: 'smoke', ink: 'ink', metal: 'metal', ooze: 'ooze', lava: 'wax', caustic: 'light' };
 const SPILL_BLEND = { bubbles: 'screen', ripple: 'screen', flies: 'screen', smoke: 'screen', ink: 'lighter', light: 'screen', ooze: 'screen', quake: 'screen', croupier: 'screen', wash: 'screen' };
-const SPILL_ROWS = { bubbles: 'spill-wob', ripple: 'spill-wob', glitch: 'spill-wob spill-gl', quake: 'spill-wob spill-glo', croupier: 'spill-wob spill-glo', wash: 'spill-wob spill-glo', metal: 'spill-wob', ooze: 'spill-wob spill-glo', wax: 'spill-wob spill-glo', ink: 'spill-wob spill-ink', light: 'spill-wob' };
+const SPILL_ROWS = { smoke: '', bubbles: 'spill-wob', ripple: 'spill-wob', glitch: 'spill-wob spill-gl', quake: 'spill-wob spill-glo', croupier: 'spill-wob spill-glo', wash: 'spill-wob spill-glo', metal: 'spill-wob', ooze: 'spill-wob spill-glo', wax: 'spill-wob spill-glo', ink: 'spill-wob spill-ink', light: 'spill-wob' };
 var spillNow = null, spillMouse = null;   // vars, so they can be asked about before this part has run
 addEventListener('pointermove', e => {
   const t = performance.now(), m = spillMouse || (spillMouse = { x: e.clientX, y: e.clientY, vx: 0, vy: 0, at: t }), d = Math.max(8, t - m.at), lim = v => Math.max(-2500, Math.min(2500, v));
@@ -16798,7 +16799,7 @@ function spillTick(dt, a, now) {
   if (!spillNow || spillNow.kind !== kind) {
     spillOff(); spillNow = { kind, st: {} };
     const cv = $('spill'); cv.classList.toggle('on', kind !== 'metal'); cv.style.mixBlendMode = kind === 'ink' ? 'plus-lighter' : kind === 'glitch' ? 'normal' : SPILL_BLEND[kind] || '';
-    if (SPILL_ROWS[kind]) spillRows(spillNow.st, SPILL_ROWS[kind]);
+    if (kind in SPILL_ROWS) spillRows(spillNow.st, SPILL_ROWS[kind]);
   }
   const st = spillNow.st;
   if (kind === 'metal' || kind === 'ooze') spillMetal(st, a, now, kind === 'ooze');
@@ -16808,6 +16809,7 @@ function spillTick(dt, a, now) {
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
   ({ bubbles: spillBubbles, ripple: spillRipple, flies: spillFlies, drops: spillDrops, smoke: spillSmoke, ink: spillSmoke, wax: spillWax, light: spillLight, ooze: spillOoze, glitch: spillGlitch, quake: spillQuake, croupier: spillCroupier, wash: spillWash })[kind](st, g, W, H, Math.min(50, dt), a, now, kind);
+  if (SPILL_WORDS[kind]) spillWords(st, g, W, H, now);
 }
 const rgbaOf = (c, al) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${al.toFixed(3)})`;
 const sstep = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
@@ -16903,7 +16905,7 @@ function spillRows(st, cls) {
     const np = document.querySelector('.now'); if (np) { np.style.removeProperty('--wob'); np.style.removeProperty('--gx'); }
     sw.seen = null; return;
   }
-  root.classList.add(...cls.split(' '));
+  root.classList.add(...cls.split(' ').filter(Boolean));
   sw.seen = new Set(); st.rows = new Set();
   sw.io = new IntersectionObserver(es => { for (const e of es) { if (e.isIntersecting) { st.rows.add(e.target); sw.seen.add(e.target); } else { st.rows.delete(e.target); for (const p of props) e.target.style.removeProperty(p); } } });
   const watch = () => { for (const el of $('list').querySelectorAll('.row, .artist-row')) sw.io.observe(el); for (const el of sw.seen) if (!el.isConnected) { sw.seen.delete(el); st.rows.delete(el); } };   // rows leave the page as the list moves
@@ -16913,6 +16915,65 @@ function spillRowsNow(st) {
   const out = [];
   for (const el of st.rows || []) { if (!el.isConnected) { st.rows.delete(el); continue; } const r = el.getBoundingClientRect(); out.push({ el, r, y: r.top + r.height / 2 }); }
   return out;
+}
+// The words stay in front. Smoke, ink, wax and the light on the seabed are bright enough to swallow a song's name, so
+// every letter in the list, the header and the player's bar (and a hair's breadth around it) is cut out of the
+// picture: the effect passes behind each word and in front of everything else. The letters are drawn once into a
+// small sheet for each row (and one for the header, one for the bar), so a frame only stamps them.
+const SPILL_WORDS = { smoke: 1, ink: 1, wax: 1, light: 1 }, SPILL_STRETCH = { '50%': 'ultra-condensed ', '62.5%': 'extra-condensed ', '75%': 'condensed ', '87.5%': 'semi-condensed ', '112.5%': 'semi-expanded ', '125%': 'expanded ' };
+function spillWords(st, g, W, H, now) {
+  const root = document.documentElement, list = $('list'); if (root.classList.contains('showcase') || !list) return;
+  const z = root.currentCSSZoom || 1, dpr = g.canvas.width / W, w = st.words && st.words.W === W && st.words.H === H && st.words.z === z ? st.words : (st.words = { W, H, z, rows: new WeakMap(), fix: {}, fm: {}, rg: document.createRange() }), rg = w.rg, pad = 5;
+  const read = (q, from, anchor, skipRows) => {   // where the words of one part are, seen from its corner, and their letters onto its sheet
+    const ar = anchor.getBoundingClientRect(), out = q.ws = [], tw = document.createTreeWalker(from, 5, { acceptNode: n => n.nodeType === 3 ? 1 : n.namespaceURI !== 'http://www.w3.org/1999/xhtml' || n.tagName === 'CANVAS' || skipRows && n.matches('.row, .artist-row') ? 2 : 3 });
+    for (let n; out.length < 400 && (n = tw.nextNode());) {
+      const s = n.nodeValue, a = s.search(/\S/); if (a < 0 || s.length > 400) continue;
+      const el = n.parentElement, b = s.trimEnd().length; rg.setStart(n, a); rg.setEnd(n, b);
+      const rs = rg.getClientRects(); if (!rs.length) continue;
+      let lines = [[s.slice(a, b).replace(/\s+/g, ' '), rs[0]]];
+      if (rs.length > 1) { lines = []; const re = /\S+/g; let m, cur = null; while ((m = re.exec(s))) { rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const r = rg.getBoundingClientRect(); if (cur && Math.abs(r.top - cur[1].top) < 3) cur[0] += ' ' + m[0]; else lines.push(cur = [m[0], r]); } }   // a name on two lines: word by word
+      if (lines.every(([, r]) => !r.width || r.bottom < -300 || r.top > (H + 300) * z)) continue;
+      const cs = getComputedStyle(el); if (cs.visibility !== 'visible' || el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const sz = parseFloat(cs.fontSize), f = `${cs.fontStyle} ${cs.fontWeight} ${SPILL_STRETCH[cs.fontStretch] || ''}${sz}px ${cs.fontFamily}`, up = cs.textTransform; let ls = parseFloat(cs.letterSpacing) || 0;
+      let fm = w.fm[f]; if (!fm) { g.font = f; const m = g.measureText('Hg'); fm = w.fm[f] = [m.fontBoundingBoxAscent, m.fontBoundingBoxDescent]; }
+      const box = (cs.display === 'inline' && el.parentElement || el).getBoundingClientRect();
+      for (let [t, r] of lines) {
+        if (!r.width) continue; if (up === 'uppercase') t = t.toUpperCase(); else if (up === 'lowercase') t = t.toLowerCase();
+        const cut = lines.length === 1 && (r.right > box.right + 1 || r.left < box.left - 1);   // a long name that ends in three dots
+        g.font = f; g.letterSpacing = ls + 'px'; let tw = g.measureText(t).width; const d = r.width / z - tw;
+        const y = (r.top - ar.top) / z + (r.height / z + fm[0] - fm[1]) / 2;
+        if (!cut && lines.length === 1 && t.length > 1 && Math.abs(d) > .5 && t.length < 13 && t.length === b - a) {   // figures of equal width (a song's length): each one sits in the middle of its own place
+          for (let i = 0; i < t.length; i++) { if (t[i] === ' ') continue; rg.setStart(n, a + i); rg.setEnd(n, a + i + 1); const cr = rg.getBoundingClientRect(), gw = g.measureText(t[i]).width, x = (cr.left - ar.left) / z + (cr.width / z - gw) / 2; out.push({ t: t[i], f, ls: '0px', tx: pad, dx: x - pad, dy: y - fm[0] - pad, w: Math.ceil(gw + pad * 2), h: Math.ceil(fm[0] + fm[1] + pad * 2), asc: fm[0] }); }
+          continue;
+        }
+        if (!cut && lines.length === 1 && t.length > 1 && Math.abs(d) > .5 && Math.abs(d) < r.width * .2) { ls += d / t.length; tw += d; }   // anything else the sheet would write a little wider or narrower: the page's own width counts
+        const x = (r.left - ar.left) / z;
+        out.push({ t, f, ls: ls.toFixed(2) + 'px', tx: cut ? pad + x - (box.left - ar.left) / z : pad, dx: (cut ? (box.left - ar.left) / z : x) - pad, dy: y - fm[0] - pad, w: Math.ceil((cut ? box.width / z : tw) + pad * 2), h: Math.ceil(fm[0] + fm[1] + pad * 2), asc: fm[0] });
+      }
+    }
+    let x = 0, y = 0, sh = 0, aw = 1; for (const o of out) { if (x && x + o.w > 2000) { x = 0; y += sh; sh = 0; } o.sx = x; o.sy = y; x += o.w; sh = Math.max(sh, o.h); aw = Math.max(aw, x); }
+    const cv = q.cv || (q.cv = document.createElement('canvas')), cw = Math.ceil(aw * dpr), ch = Math.max(1, Math.ceil((y + sh) * dpr)); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, aw + 1, y + sh + 1); c.lineJoin = 'round';
+    for (const o of out) { c.save(); c.beginPath(); c.rect(o.sx, o.sy, o.w, o.h); c.clip(); c.font = o.f; c.letterSpacing = o.ls; const tx = o.sx + o.tx, ty = o.sy + pad + o.asc; c.globalAlpha = .5; c.lineWidth = 7.5; c.strokeText(o.t, tx, ty); c.globalAlpha = 1; c.lineWidth = 3.6; c.strokeText(o.t, tx, ty); c.fillText(o.t, tx, ty); c.restore(); }
+    g.letterSpacing = '0px'; return q;
+  };
+  const put = (q, ox, oy) => { for (const o of q.ws) { const y = oy + o.dy; if (y > -o.h && y < H) g.drawImage(q.cv, o.sx * dpr, o.sy * dpr, o.w * dpr, o.h * dpr, ox + o.dx, y, o.w, o.h); } };
+  g.save(); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-out';
+  const sig = { head: '', now: ($('tCur') || {}).textContent + '|' + (current ? current.key : '') };
+  for (const [k, sel] of [['head', '.head'], ['now', '.now']]) {
+    const e = document.querySelector(sel), r = e && e.getBoundingClientRect(); if (!r || !r.width) continue;
+    let q = w.fix[k]; if (!q || q.e !== e || q.sig !== sig[k] || now - q.at > 900) { q = w.fix[k] = read({ e, at: now, sig: sig[k], cv: q && q.cv }, e, e); }
+    put(q, r.left / z, r.top / z);
+  }
+  const lr = list.getBoundingClientRect(); g.beginPath(); g.rect(lr.left / z, lr.top / z, lr.width / z, lr.height / z); g.clip();   // rows that have slid under the header or the bar are not there
+  for (const el of st.rows || []) {   // each row carries its words with it as it sways
+    if (!el.isConnected) continue; let q = w.rows.get(el); if (!q || now > q.till) { w.rows.set(el, q = read({ cv: q && q.cv }, el, el)); q.till = now + 1400 + Math.random() * 600; }
+    const r = el.getBoundingClientRect(); put(q, r.left / z, r.top / z);
+  }
+  let q = w.fix.list; const top = list.scrollTop, kids = list.childElementCount;   // the rest of the list: cards, headings
+  if (!q || q.kids !== kids || now - q.at > (q.top !== top ? 100 : 900)) q = w.fix.list = read({ at: now, top, kids, cv: q && q.cv }, list, list, true);
+  put(q, lr.left / z, lr.top / z + (q.top - top));
+  g.restore();
 }
 // where the song that's playing is: its cover in the list when it's on screen, otherwise its cover in the player
 function spillSource(st, now, W, H) {
