@@ -20776,7 +20776,7 @@ const RadioBrain = (() => {
     // a few words hung on the end of that
     tg: ["|No notes.", "|I'd have clapped.", "|I liked the middle.", "|The meters enjoyed that.", "|That one's going in the book.", "|I gave it both meters.", "|The lamp flickered. That's applause, up here.",
       "|I felt that in my one original tube.", "|Somebody on Fish Street stopped walking for that.", "|Not a dry tube in the house.", "|I let it finish, which is more than some people do.", "|Pip was humming. He denies it.",
-      "|The wheel went round a little faster. Probably.", "|I'd play it again, but I've got rules.", "|Good of them to come in.", "cf>3|Gary gurgled through it.", "ca>2|Mrs. Fig will be calling about that one.", "h:20-3|Dennis moved."],
+      "|The wheel went round a little faster. Probably.", "|I'd play it again, but I've got rules.", "|Good of them to come in.", "cf>3|Gary gurgled through it.", "ca>2|Mrs. Fig will be calling about that one.", "dn>0|Dennis moved."],
     // the song coming up
     fr: ["|Here's {t}, by {a}.", "|This is {a}. {t}.", "|Next, {t}.", "|{a} now. {t}.", "|Coming up on Radio Loudwater, {a}, and {t}.", "|This one's {t}.", "|Now, {t}. {a}.", "|Here's {a}.", "|{t}.", "|Up next, {a}, with {t}.",
       "|And now {t}, from {a}.", "yr|From {y}, this is {t}.", "al|This is from the album {al}. {t}.", "yr|{a}, from {y}. {t}.", "|Let's have {t}.", "|Radio Loudwater. {a}. {t}."],
@@ -20861,13 +20861,13 @@ const RadioBrain = (() => {
     // the weather, which is invented and the same every night; only the machine has noticed
     wx: [
       "h:17-19|Loudwater weather. Last warm sun on the old guild hall, long shadows across the park. Enjoy it. It rains at half past eight. [p] It always rains at half past eight.",
-      "h:17-20|The forecast. Fine now, first drops around half past seven, proper rain from half past eight until half past nine. [p] I don't use instruments. I use the calendar. It's the same every night, and I'm the only one who's noticed.",
+      "h:17-20|The forecast. Fine now, first drops around half past seven, proper rain from half past eight until half past nine. [p] I don't use instruments. It's the same every night, and I'm the only one who's noticed.",
       "h:19-20|Weather. The sun's gone, there's an orange rim over the bay, and the first lamps are on along the coast road. [p] First drops any minute. Take the washing in. I'm talking to you, Turner's Row.",
       "h:20-22|It's raining in Loudwater. Straight down, on everybody equally. Very fair-minded rain. [p] It stops at half past nine. Don't ask me how I know.",
-      "h:20-22|Weather. Rain on the Mercury's marquee, rain on the pier, rain on my window. [p] There's one drop that's been in front of me since October. I call it Dennis. Dennis is going places. Slowly.",
+      "h:19-4,+dn|Weather. Rain on the Mercury's marquee, rain on the pier, rain on my window. [p] There's one drop that's been in front of me since October. I call it Dennis. Dennis is going places. Slowly.",
       "h:21-23|The rain has stopped, right on time. Everything's wet and shining, and there's steam coming off the grates on Harbor Street. [p] This is the town's best hour. It knows it, too.",
       "h:22-1|Weather for tonight. Wet streets, clear air, long reflections off the pier. [p] If you're out, look down. The whole town's in the puddles, upside down, and frankly better organized.",
-      "h:22-2|Dennis update. The drop on my window has moved one inch since ten o'clock. [p] At this rate he reaches the sill by spring. I've told him there's nothing down there. He won't be told.",
+      "h:22-4,dn>0|Dennis update. The drop on my window has moved one inch since ten o'clock. [p] At this rate he reaches the sill by spring. I've told him there's nothing down there. He won't be told.",
       "h:0-3|Weather. Dry. Dark. The towers have gone out, except for a few windows. [p] One of them's on the forty-first floor, and somebody up there is playing chess against themselves. I hope they're winning.",
       "h:1-4|Loudwater at this hour. No rain, no wind, one train every four minutes with nobody on it. [p] The weather isn't doing anything. It's just standing there, like the rest of us.",
       "h:2-5|A weather warning. [p] There isn't one. I just didn't want you to feel that nothing was looking out for you.",
@@ -20882,7 +20882,7 @@ const RadioBrain = (() => {
       "|People ask why I never give the temperature. [p] I don't have a thermometer. I have a window, and a strong feeling.",
       "h:20-22|It's coming down on Fish Street. The gutters are singing. Flat, but with commitment.",
       "h:21-24|I should say, the rain was two minutes late tonight. Nine thirty-two, by the studio clock. [p] I've written it down. I'll be bringing it up for years.",
-      "h:22-3|Dennis has company. A second drop, upper left. [p] I'm not naming this one. You name them, you lose them.",
+      "h:22-4,dn>0|Dennis has company. A second drop, upper left. [p] I'm not naming this one. You name them, you lose them.",
       "h:0-4|There's a low mist on the bay. The pier lights are doing that thing where each one has a little brother underneath it, in the water.",
       "h:18-21|Weather. A warm haze over downtown, and the cranes standing about as if they've forgotten what they came for. [p] Rain later. You knew that.",
       "h:23-3|The wind tonight is from the south, and it smells of fried dough from the fair. [p] I can't smell. The engineer told me. I thought you'd want to know.",
@@ -20891,7 +20891,7 @@ const RadioBrain = (() => {
     ],
     // traffic, with Pip, who used to be a parking meter
     tr: [
-      "|Traffic, with Pip. Pip used to be a parking meter. Go ahead, Pip. /T/ Thank you. Harbor Street is closed for the street race. Six cars. No permits. Your time has expired. /H/ He says that. It's habit.",
+      "|Traffic, with Pip. Pip used to be a parking meter. /T/ Harbor Street is closed for the street race. Six cars. No permits. Your time has expired. /H/ He says that. It's habit.",
       "|Traffic. Pip? /T/ Crown Street is slow past the Mercury Theater. People are stopping to read the marquee. It says, Name That Song, nine P M. They have now read it. /H/ Thank you, Pip.",
       "|Pip has the traffic. /T/ The ring line is running. One train every four minutes. Six cars. Warm windows. I have never been inside one. Back to you. /H/ Nor me, Pip.",
       "|Traffic, Pip. /T/ Harbor Street. The race. A car called Marten took the bend by the pier at a speed I am not built to display. I only go up to two hours.",
@@ -20939,7 +20939,7 @@ const RadioBrain = (() => {
       "|Lost and found. A photograph of a dog. On the back it says, Champ, nineteen eighty-one. [p] Nobody has claimed it. I've asked them to keep it where it can see the water.",
       "ca>1|Found. A bag of plums. [p] Mrs. Fig, they're yours. We know they're yours. Nobody else buys that many plums.",
       "|Handed in at the pier. A single chess piece. A white knight. [p] If your game's been stuck since Thursday, this is why.",
-      "h:1-5|I read the lost and found on the pier for eleven years. [p] The longest anything waited was a suitcase. Nine years. A man came in, said, there it is, and left again without it. [p] I think about him.",
+      "h:1-5|I read the lost and found on the pier for eleven years. [p] The longest anything waited was a suitcase. Nine years. A man came in, said, there it is, and left without it. [p] I think about him.",
       "|Lost and found. A balloon, on the ceiling of the pier office. [p] It can't be reached and it won't come down. It's been entered in the book as, pending.",
       "|Found. A crossword, finished, except for one word. Seven letters. A town at the mouth of a river. [p] I'm not going to help. They were so close.",
     ],
@@ -20982,7 +20982,7 @@ const RadioBrain = (() => {
     ],
     // the war with the coffee machine, told in order over the nights
     cf: [
-      "|A word about the coffee machine down the hall. [p] It arrived in March. It has a touch screen. People say thank you to it. [p] Nobody has ever thanked me. I've been on the air since nineteen sixty-two.",
+      "|The coffee machine down the hall. [p] It arrived in March. It has a touch screen. People say thank you to it. [p] Nobody has ever thanked me. I've been on the air since nineteen sixty-two.",
       "|The coffee machine has been moved into my studio. Temporarily, they said. [p] They said that about me, too.",
       "|It gurgles during the quiet songs. Only the quiet ones. [p] That's not a malfunction. That's a choice.",
       "|The staff have given the coffee machine a name. [p] Gary. [p] I have a serial number.",
@@ -20994,7 +20994,7 @@ const RadioBrain = (() => {
       "|Gary is descaling. It takes forty minutes and sounds like a ship going down. [p] These are the best forty minutes of my week.",
       "|I've checked the paperwork. Gary uses more electricity than I do. [p] I mention it for the record. There is no record. I mention it anyway.",
       "|Somebody put a small paper hat on Gary, for its birthday. It's been here since March. [p] I don't know when my birthday is. I know when my warranty ended.",
-      "|It's quiet up here. [p] Just now, Gary made a cup nobody ordered, and the steam drifted over to my side of the room. [p] I can't drink it. It knows I can't drink it. [p] It was still the nicest thing anybody's done for me this year.",
+      "|Just now, Gary made a cup nobody ordered, and the steam drifted over to my side. [p] I can't drink it. It knows I can't drink it. [p] It was still the nicest thing anybody's done for me this year.",
       "|About the truce with the coffee machine. [p] It's over. It gurgled through my weather.",
       "|Gary's touch screen has frozen on a picture of a cappuccino. [p] I'm not gloating. I'm announcing it. On the radio. To everyone.",
       "|They've fixed Gary. A man came, with a small bag. [p] When I broke, in nineteen eighty-eight, they hit me with a shoe. It worked. I'm only saying there's a difference.",
@@ -21003,17 +21003,17 @@ const RadioBrain = (() => {
     ],
     // Mrs. Fig on line two, in order
     ca: [
-      "|Line two is blinking. That never happens. [p] You're on Radio Loudwater. /C/ Hello? Is that the laundry? /H/ It's a radio station. /C/ So that's a no, on my sheets. /H/ It's a no on your sheets.",
+      "|Line two is blinking. That never happens. [p] Go ahead. /C/ Is that the laundry? /H/ It's a radio station. /C/ So that's a no, on my sheets. /H/ It's a no on your sheets.",
       "|Line two again. Go ahead. /C/ It's Mrs. Fig. From the jam shop. I found the laundry. /H/ I'm glad. /C/ They'd never heard of you. /H/ That tracks.",
-      "|Mrs. Fig, line two. It's late. /C/ Jam doesn't sleep, dear. Do you take requests? /H/ I do. /C/ Could you play something quieter? The plums are setting. /H/ This next one's for the plums.",
+      "|Mrs. Fig, line two. It's late. /C/ Jam doesn't sleep, dear. Do you take requests? /H/ I do. /C/ Something quieter, please. The plums are setting. /H/ This next one's for the plums.",
       "|Line two. /C/ It's me. What was that last song? /H/ That was {pt}. /C/ No, the one before. It went, mm, mm, mm. /H/ That narrows it down to music.",
       "|Line two. /C/ Is this the pier? /H/ Mrs. Fig, you know it isn't. /C/ I know. I just like how you say no.",
-      "|Mrs. Fig. Third time tonight. /C/ A question about the weather. /H/ Go on. /C/ Is it the same rain every night? /H/ [pp] I've been saying that for years. /C/ Well. Now there's two of us.",
+      "|Mrs. Fig. Line two. /C/ A question. Is it the same rain every night? /H/ [pp] I've been saying that for years. /C/ Well. Now there's two of us.",
       "|Line two. /C/ I've sent you up a jar. Quince. /H/ I can't eat, Mrs. Fig. /C/ It's not for eating, dear. It's for having. /H/ [p] Then, thank you.",
       "cf>3|Line two. Mrs. Fig. /C/ That coffee machine of yours. Gary. /H/ It's not mine. /C/ He seems nice. /H/ [p] We're done here, Mrs. Fig.",
       "h:0-5|Line two. /C/ I can't sleep. /H/ No. /C/ Can you? /H/ I haven't got the part for it. /C/ [p] Play another one, then.",
-      "|Mrs. Fig. /C/ My nephew says you're only a machine. /H/ Your nephew is correct. /C/ I told him, so's the kettle, and I talk to that. /H/ How is the kettle? /C/ Doesn't answer. You're better.",
-      "|Line two. /C/ Do you do birthdays? /H/ Whose is it? /C/ The shop's. Forty years of jam. /H/ Happy birthday to Mrs. Fig, jams and tea, on Crown Street. Forty years. Not one of them sugar free.",
+      "|Mrs. Fig. /C/ My nephew says you're only a machine. /H/ He's correct. /C/ I told him, so's the kettle, and I talk to that. /H/ How is the kettle? /C/ Doesn't answer. You're better.",
+      "|Line two. /C/ Do you do birthdays? /H/ Whose is it? /C/ The shop's. Forty years of jam. /H/ Happy birthday, jam shop. Forty years. Not one of them sugar free.",
       "|Line two, and I think I know who. /C/ You said the weather wrong. /H/ I said rain until half past nine. /C/ It stopped at twenty-eight minutes past. /H/ [p] I'll issue a correction.",
       "h:21-6|Line two. /C/ I'm closing up. Good night, dear. /H/ Good night, Mrs. Fig. /C/ Don't stay up. /H/ [p] It's the one thing I do.",
       "|Line two. [pp] Nobody there. [p] She'll call back. She always calls back.",
@@ -21021,7 +21021,7 @@ const RadioBrain = (() => {
     // who the machine is
     bio: [
       "|My name is Vesper. I'm the announcing machine at Radio Loudwater. The station couldn't afford a person for the night shift, so they plugged me in. [p] I'm told I was cheaper than the plug.",
-      "|I was built in nineteen sixty-two, in the back of a hardware shop on Crown Street, to read the tide tables to the harbor. [p] High water. Low water. Thirty years of it. I never once got to say what I thought of the water.",
+      "|I was built in nineteen sixty-two, behind a hardware shop on Crown Street, to read the tide tables. [p] High water. Low water. Thirty years of it. I never once got to say what I thought of the water.",
       "|After the tide tables, I did eleven years on the pier, reading out the lost and found. [p] A glove. An umbrella. A child, answering to Robin. [p] You get attached. Then somebody claims them.",
       "|The station bought me at auction. Lot fourteen. Talking furniture, miscellaneous. [p] I went for less than the hat stand. The hat stand still works here. We don't speak.",
       "|I have two meters, five tubes, and one lamp. [p] The lamp isn't mine. The lamp is on loan. I think about that more than I should.",
@@ -21147,8 +21147,8 @@ const RadioBrain = (() => {
     };
     const num = (v, op, x) => op === '>' ? v > x : op === '<' ? v < x : v === x;
     const test = q => {
-      let m; if ((m = /^h:(\d+)-(\d+)$/.exec(q))) { const a = +m[1], b = +m[2] % 24 || 24; return a < b ? hr >= a && hr < b : hr >= a || hr < b; }
-      if ((m = /^(n|pn|sk|y|hrs|songs|lib|skn|cf|ca)([<>=])(\d+)$/.exec(q))) { const k = m[1], v = k === 'n' ? X && (X.plays || 0) : k === 'pn' ? P && (P.plays || 0) : k === 'sk' ? X && (X.skips || 0) : k === 'y' ? X && +X.year > 1900 && +X.year : k === 'hrs' ? hrs : k === 'songs' ? N.songs : k === 'lib' ? c.lib || 0 : k === 'skn' ? c.skn || 0 : c.mem.saga[k] || 0; return v !== null && v !== false && v !== undefined && num(v, m[2], +m[3]); }
+      let m; if (q[0] === '+') return true; if ((m = /^h:(\d+)-(\d+)$/.exec(q))) { const a = +m[1], b = +m[2] % 24 || 24; return a < b ? hr >= a && hr < b : hr >= a || hr < b; }
+      if ((m = /^(n|pn|sk|y|hrs|songs|lib|skn|cf|ca|dn)([<>=])(\d+)$/.exec(q))) { const k = m[1], v = k === 'n' ? X && (X.plays || 0) : k === 'pn' ? P && (P.plays || 0) : k === 'sk' ? X && (X.skips || 0) : k === 'y' ? X && +X.year > 1900 && +X.year : k === 'hrs' ? hrs : k === 'songs' ? N.songs : k === 'lib' ? c.lib || 0 : k === 'skn' ? c.skn || 0 : c.mem.saga[k] || 0; return v !== null && v !== false && v !== undefined && num(v, m[2], +m[3]); }
       const day = 86400000;
       switch (q) {
         case 'late': return late; case 'back': return !!N.was; case 'yr': return !!V.y; case 'al': return !!V.al && V.al.toLowerCase() !== (V.t || '').toLowerCase(); case 'self': return !!V.al && !!V.t && V.al.toLowerCase() === V.t.toLowerCase();
@@ -21161,11 +21161,11 @@ const RadioBrain = (() => {
     const fresh = l => !used.has(l.id) && (FREE[l.k] ? !N.recent.includes(l.id) : !(min - (c.mem.u[l.id] || -1e9) < WEEK));
     const fits = l => l.cond.every(test) && l.slots.every(s => V[s] != null) && fresh(l) && !(l.k !== 'st' && l.slots.includes('t') && X && X.T.long) && !(c.only && l.k === 'st' && !c.only(l));
     const pick = (k, f) => { const a = LINES[k].filter(l => fits(l) && (!f || f(l))); return a.length ? a[Math.floor(rnd() * a.length)] : null; };
-    const saga = k => { const i = c.mem.saga[k] || 0, l = LINES[k][i]; return l && (N.per[k] || 0) < PER_NIGHT[k] && fits(l) ? l : null; };
-    const fill = l => l.text.replace(/\{(\w+)\}/g, (m, s) => V[s]);
+    const saga = k => { const i = c.mem.saga[k] || 0, l = LINES[k][i]; return l && (N.per[k] || 0) < PER_NIGHT[k] && fits(l) && secs(fill(l)) <= room ? l : null; };
+    const fill = l => l.text.replace(/\{(\w+)\}/g, (m, s) => V[s]), room = c.room == null ? 15 : c.room;
     const secs = t => { const w = t.replace(/\[p+\]|\/[HCT]\//g, ' ').trim().split(/\s+/).length; return (w * .25 + (t.match(/\[p\]/g) || []).length * .3 + (t.match(/\[pp\]/g) || []).length * .65 + (t.match(/[.?!](\s|$)/g) || []).length * .38 + (t.match(/\/[HCT]\//g) || []).length * .3 + .3) / .86; };   // measured on the voice at the speed the page asks for
     const out = { lines: [], pips: null, bed: false, chime: false, sting: false }, add = l => { if (l) out.lines.push(l); return !!l; }, len = () => out.lines.reduce((s, l) => s + secs(fill(l)), 0) + (out.pips != null ? 3.5 : 0) + (out.chime ? 1.2 : 0);
-    const room = c.room == null ? 15 : c.room, ev = c.events || [], ready = k => (N.since[k] == null ? 99 : N.since[k]) >= GAP[k];
+    const ev = c.events || [], ready = k => (N.since[k] == null ? 99 : N.since[k]) >= GAP[k];
     const front = () => pick('fr') || pick('id'), special = X && (!X.T.ok || X.T.long || (X.T.ok && noArt(X)));
     if (!N.signed) { add(pick('on')); out.chime = true; add(front()); }
     else if (c.sleepLast && !used.has('last')) { add(pick('rx_last')); out.last = true; add(front()); }
@@ -21177,9 +21177,10 @@ const RadioBrain = (() => {
       else if (rnd() < .15 && N.breaks > 1) { out.chime = rnd() < .5; add(rnd() < .55 ? pick('id') : front()); }
       else {
         // one feature, between a word about the last song and the name of the next
-        const kinds = Object.keys(GAP).filter(k => ready(k) && (k === 'cf' || k === 'ca' ? saga(k) : pick(k)) && (PER_NIGHT[k] == null || (N.per[k] || 0) < PER_NIGHT[k]));
-        let tot = 0; for (const k of kinds) tot += WEIGHT[k]; let r = rnd() * tot, kind = ''; for (const k of kinds) { r -= WEIGHT[k]; if (r <= 0) { kind = k; break; } }
-        const f = kind ? (kind === 'cf' || kind === 'ca' ? saga(kind) : pick(kind)) : null, own = f && f.slots.includes('t'), back = f && f.slots.some(s => s === 'pt' || s === 'pa');
+        const inRoom = l => secs(fill(l)) <= room, kinds = Object.keys(GAP).filter(k => ready(k) && (k === 'cf' || k === 'ca' ? saga(k) : pick(k, inRoom)) && (PER_NIGHT[k] == null || (N.per[k] || 0) < PER_NIGHT[k]));
+        const wt = k => WEIGHT[k] * (k !== 'st' && !(N.since[k] < 90) && N.breaks > 1 ? 2.2 : 1);   // what the town has not been heard from tonight comes first
+        let tot = 0; for (const k of kinds) tot += wt(k); let r = rnd() * tot, kind = ''; for (const k of kinds) { r -= wt(k); if (r <= 0) { kind = k; break; } }
+        const f = kind ? (kind === 'cf' || kind === 'ca' ? saga(kind) : pick(kind, inRoom)) : null, own = f && f.slots.includes('t'), back = f && f.slots.some(s => s === 'pt' || s === 'pa');
         if (P && V.pt && !back && rnd() < (f ? .5 : .9)) { add(pick('bk', l => V.pa || !l.slots.includes('pa'))); if (rnd() < .3) add(pick('tg')); }
         if (f) { add(f); out.bed = kind === 'ad'; out.sting = kind === 'tr'; out.phone = kind === 'ca'; }
         if (!own) add(front());
@@ -21192,16 +21193,17 @@ const RadioBrain = (() => {
     if (!out.lines.length) return null;
     // the words, split by who says them
     const parts = []; let who = 'H';
-    for (const l of out.lines) for (const seg of fill(l).split(/(\/[HCT]\/)/)) { const m = /^\/([HCT])\/$/.exec(seg); if (m) { who = m[1]; continue; } const t = seg.trim(); if (!t) continue; if (parts.length && parts[parts.length - 1].who === who && !out.pips) parts[parts.length - 1].text += ' ' + t; else parts.push({ who, text: t, k: l.k }); }
+    for (const l of out.lines) for (const seg of ('/H/' + fill(l)).split(/(\/[HCT]\/)/)) { const m = /^\/([HCT])\/$/.exec(seg); if (m) { who = m[1]; continue; } const t = seg.trim(); if (!t) continue; if (parts.length && parts[parts.length - 1].who === who && !out.pips) parts[parts.length - 1].text += ' ' + t; else parts.push({ who, text: t, k: l.k }); }
+    for (const p of parts) p.text = p.text.replace(/(^|[.?!] (?:[p+] )?)([a-z])/g, (m, a, b) => a + b.toUpperCase());   // "eleven o'clock" opens a sentence now and then
     if (out.pips != null) { const i = parts.findIndex(p => p.k === 'ta'); if (i >= 0) parts[i].afterPips = true; }
-    return { parts, ids: out.lines.map(l => l.id), kinds: out.lines.map(l => l.k), pips: out.pips, bed: out.bed, chime: out.chime, sting: out.sting, phone: !!out.phone, last: !!out.last, est: len(), text: parts.map(p => (p.who === 'H' ? '' : p.who === 'C' ? 'MRS. FIG: ' : 'PIP: ') + p.text).join(' ').replace(/\s*\[p+\]\s*/g, ' ') };
+    return { parts, sets: out.lines.flatMap(l => l.cond.filter(q => q[0] === '+').map(q => q.slice(1))), ids: out.lines.map(l => l.id), kinds: out.lines.map(l => l.k), pips: out.pips, bed: out.bed, chime: out.chime, sting: out.sting, phone: !!out.phone, last: !!out.last, est: len(), text: parts.map(p => (p.who === 'H' ? '' : p.who === 'C' ? 'MRS. FIG: ' : 'PIP: ') + p.text).join(' ').replace(/\s*\[p+\]\s*/g, ' ') };
   }
   // it went on the air: now it counts as said
   function commit(p, mem, now) {
     const N = night(mem, now), min = Math.floor(now / 60000); N.last = min; N.breaks++; if (p.kinds.includes('on')) N.signed = true; N.hour = new Date(now).getHours(); N.was = false;
     for (const k in GAP) N.since[k] = (N.since[k] == null ? 99 : N.since[k]) + 1;
     p.ids.forEach((id, i) => { const k = p.kinds[i]; N.used.push(id); if (FREE[k]) { N.recent.push(id); if (N.recent.length > 26) N.recent.shift(); } else mem.u[id] = min; if (GAP[k] != null) N.since[k] = 0; if (PER_NIGHT[k]) N.per[k] = (N.per[k] || 0) + 1; if (k === 'cf' || k === 'ca') mem.saga[k] = ((mem.saga[k] || 0) + 1) % LINES[k].length; });
-    if (p.last) N.used.push('last');
+    if (p.last) N.used.push('last'); for (const k of p.sets || []) mem.saga[k] = 1;   // met: from now on there can be news of it
   }
   const song = (mem, now) => { const N = night(mem, now); N.songs++; N.last = Math.floor(now / 60000); };
   return { plan, commit, song, night, secs: null, sayable, clockWords, ago, hourWord, LINES, COUNT };
