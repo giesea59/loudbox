@@ -17751,7 +17751,7 @@ $('ctx').addEventListener('click', e => {
   else if (c === 'artist') goDetail('artist', t.akeys[0]);
   else if (c === 'album') goDetail('album', albumKeyOf(t));
   else if (c === 'sounds') soundsLike(t);
-  else if (c === 'sky') skyOpen(t);
+  else if (c === 'sky') skyOpen(t, ctxBack);
   else if (c === 'edit') openEdit(t);
 });
 $('ctx').addEventListener('keydown', e => {
@@ -19772,11 +19772,11 @@ function skyData() {
 const skyScript = () => sky.loaded ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'sky.js'; s.onload = () => { sky.loaded = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
 const skySay = (text, keep) => { $('skyNote').textContent = text; clearTimeout(sky.sayT); if (!keep) sky.sayT = setTimeout(skyHint, 6000); };
 const skyHint = () => { const d = sky.data; if (!d) return; skySay(d.left ? (d.left === d.n ? 'Loudbox hasn’t listened yet: the stars stand by artist for now.' : `Still listening: ${d.n - d.left} of ${d.n} songs stand where they sound.`) : sky.tips ? '' : 'Drag to turn, roll the wheel to fly, click a star to play it.', true); sky.tips = true; };
-async function skyOpen(t) {
-  if (sky.on || sky.busy) return; if (!libTracks().length) { toast('The sky needs songs. Add some music first.'); return; }
+async function skyOpen(t, from) {
+  if (sky.on || sky.busy) return; const was = from || document.activeElement; if (!libTracks().length) { toast('The sky needs songs. Add some music first.'); return; }
   sky.busy = true; try { await skyScript(); } catch (e) { sky.busy = false; toast('The sky couldn’t be loaded. Run the Loudbox installer again.'); return; } sky.busy = false;
   closeCtx(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
-  const dlg = $('skyDlg'), probe = document.createElement('i'); sky.back = document.activeElement; dlg.showModal();
+  const dlg = $('skyDlg'), probe = document.createElement('i'); sky.back = was && was.isConnected && was !== document.body ? was : document.activeElement; dlg.showModal();
   probe.style.color = 'var(--accent)'; dlg.append(probe); const acc = (getComputedStyle(probe).color.match(/[\d.]+/g) || [128, 230, 216]).slice(0, 3).map(v => v / 255); probe.remove();
   sky.inst = Sky.create({ box: dlg, reduced: calmMQ.matches || look.motion === 'off', accent: acc, play: skyPlay, say: text => { $('skySay').textContent = text; },
     name: i => { const x = sky.data.T[i]; return `${x.title}, ${x.artist}`; }, card: i => { const x = sky.data.T[i]; return `${artHTML(x)}<span><b>${esc(x.title)}</b><small>${esc(x.artist)}</small></span>`; },
@@ -19792,7 +19792,7 @@ function skySync() {
   if (!sky.on) return; const d = sky.data, at = new Map(d.T.map((t, i) => [t.key, i])), me = current ? at.get(current.key) : null, since = Date.now() / 1000 - 8 * 3600;
   const past = []; for (const [k, ts] of store.hist) { if (ts < since) continue; const i = at.get(k); if (i != null && past[past.length - 1] !== i) past.push(i); } if (me != null && past[past.length - 1] !== me) past.push(me);
   const ahead = me == null ? [] : [me, ...upcoming(12).map(u => at.get(tracks[u.i].key)).filter(i => i != null)], sig = [me, past.length, ahead.join(), d.n].join('|'), on = !!current && !act().paused;
-  if (sig !== sky.sig) { sky.sig = sig; sky.inst.thread(past.slice(-40), ahead); sky.inst.now(me == null ? -1 : me);
+  if (sig !== sky.sig) { sky.sig = sig; sky.inst.thread(past.slice(-12), ahead); sky.inst.now(me == null ? -1 : me);
     $('skyNow').hidden = !current; if (current) { $('skyArt').innerHTML = artHTML(current); $('skyT').textContent = current.title; $('skyA').textContent = current.artist; } }
   if (sky.playing !== on) { sky.playing = on; $('skyPlay').firstElementChild.firstElementChild.setAttribute('href', on ? '#i-pause' : '#i-play'); $('skyPlay').setAttribute('aria-label', on ? 'Pause' : 'Play'); }
 }
@@ -19806,13 +19806,14 @@ function skyHeard() { if (!sky.on || sky.re) return; sky.re = setTimeout(() => {
 function skyFind() { const q = $('skyQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean), d = sky.data; if (!q.length) { sky.hits = null; sky.inst.find(null); $('skyHits').textContent = ''; return; } sky.hits = []; d.T.forEach((t, i) => { if (q.every(w => t.hay.includes(w))) sky.hits.push(i); }); sky.hitAt = -1; sky.inst.find(sky.hits); $('skyHits').textContent = sky.hits.length ? plural(sky.hits.length, 'star', 'stars') : 'Nothing'; }
 function skyClose() {
   if (!sky.on) return; sky.on = false; clearInterval(sky.poll); clearTimeout(sky.re); sky.re = 0; clearTimeout(sky.sayT); sky.inst.destroy(); sky.inst = null; sky.data = null; sky.hits = null; $('skyArt').innerHTML = '';
-  aliveIdle = performance.now(); kickAlive(); if (sky.back && sky.back.isConnected) sky.back.focus(); sky.back = null;
+  aliveIdle = performance.now(); kickAlive(); const b = sky.back; sky.back = null; if (b && b.isConnected) { b.focus(); if (document.activeElement !== b) setTimeout(() => { if (!document.querySelector('dialog[open]') && b.isConnected) b.focus(); }, 0); }
 }
 $('skyDlg').addEventListener('close', skyClose);
 $('skyDlg').addEventListener('cancel', e => { if ($('skyQ').value) { e.preventDefault(); $('skyQ').value = ''; skyFind(); $('skyDlg').querySelector('.skyview').focus(); } });
 $('skyQ').addEventListener('input', skyFind);
 $('skyDlg').addEventListener('keydown', e => {
   if (!sky.on) return; const tag = e.target.tagName;
+  if (e.key === 'Tab') { const all = [...$('skyDlg').querySelectorAll('.skyview, input, button')].filter(x => !x.disabled && x.getClientRects().length), k = all.indexOf(document.activeElement); e.preventDefault(); all[(k + (e.shiftKey ? all.length - 1 : 1)) % all.length].focus(); return; }   // Tab stays in the sky: after the last button comes the first again
   if (tag === 'INPUT') { if (e.key === 'Enter' && sky.hits && sky.hits.length) { e.preventDefault(); sky.hitAt = (sky.hitAt + (e.shiftKey ? sky.hits.length - 1 : 1)) % sky.hits.length; const i = sky.hits[Math.max(0, sky.hitAt)]; sky.inst.go(i); $('skySay').textContent = `${sky.data.T[i].title}, ${sky.data.T[i].artist}`; } return; }
   if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
   if (sky.inst.key(e)) { e.preventDefault(); return; }
