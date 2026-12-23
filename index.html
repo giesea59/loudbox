@@ -2796,18 +2796,28 @@ try {
     localStorage.setItem(STAMP_KEY, String(theirs));
   }
 } catch (e) {}
-let stateSent = null, stateSeen = JSON.stringify(readState());
+let stateSent = null, stateSeen = JSON.stringify(readState()), stateUsed = false, stateTimer = 0;
+// A window nobody has touched yet doesn't count as newer, whatever a new version adds to its settings by
+// itself: it must not win over likes that another window hasn't handed over yet.
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { stateUsed = true; }, { capture: true, once: true, passive: true });
 function backupState() {
   if (WALL) return;
   const state = readState();
   if (!Object.keys(state).length) return;
   const now = JSON.stringify(state);
-  if (now !== stateSeen) { stateSeen = now; localStorage.setItem(STAMP_KEY, String(Date.now())); }
+  if (now !== stateSeen) { stateSeen = now; if (stateUsed || document.body.classList.contains('playing')) localStorage.setItem(STAMP_KEY, String(Date.now())); }
   state.savedAt = +localStorage.getItem(STAMP_KEY) || 0;
   const body = JSON.stringify({ state });
   if (body === stateSent) return;
-  fetch('/api/state', { method: 'POST', headers: { 'content-type': 'application/json', 'x-music-player': '1' }, body })
+  // keepalive: a small copy still gets there while the window is closing (browsers allow 64 KB)
+  fetch('/api/state', { method: 'POST', headers: { 'content-type': 'application/json', 'x-music-player': '1' }, body, keepalive: document.hidden && new Blob([body]).size < 60000 })
     .then(r => { if (r.ok || r.status === 409) stateSent = body; }, () => {});
+}
+// What a person just changed (a like, a setting, a set) goes to the helper within two seconds; how far a song is and what gets counted wait for the 20 seconds.
+function backupSoon() {
+  if (WALL || !stateUsed) return;
+  try { localStorage.setItem(STAMP_KEY, String(Date.now())); } catch (e) { return; }
+  if (!stateTimer) stateTimer = setTimeout(() => { stateTimer = 0; backupState(); }, 1500);
 }
 setTimeout(backupState, 3000);
 setInterval(backupState, 20000);
@@ -2974,7 +2984,7 @@ let look;
 let pictures = [], picChanged = Date.now(), picsMoved = false;   // background pictures (see Customize)
 try { look = cleanLook(JSON.parse(localStorage.getItem(LOOK_KEY) || 'null')); } catch (e) { look = cleanLook(null); }
 function saveLookNow() {
-  try { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); return true; }
+  try { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); backupSoon(); return true; }
   catch (e) { if (typeof lkSay === 'function') lkSay('Couldn’t save that: it’s too big. Try a smaller picture, or delete a saved look.'); return false; }
 }
 const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -3803,9 +3813,11 @@ if (!(store.hpAmt >= 0 && store.hpAmt <= 100)) store.hpAmt = 100;
 store.boost = Math.max(100, Math.min(300, Math.round(+store.boost / 5) * 5 || 100));
 let saveTimer = 0;
 let saveWarned = false;
+const ownPart = () => JSON.stringify({ ...store, last: 0, hist: 0, plays: 0 });   // what a person set, without what playing changes by itself
+let ownSaved = ownPart();
 function saveNow() {
   clearTimeout(saveTimer);
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); saveWarned = false; }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); saveWarned = false; const own = ownPart(); if (own !== ownSaved) { ownSaved = own; backupSoon(); } }
   catch (e) {
     // storage full: say so once, instead of quietly losing likes and history
     if (!saveWarned) { saveWarned = true; toast('Couldn’t save your likes and history: storage is full. Delete a few saved sets in Customize → Sets.'); }
@@ -5944,7 +5956,7 @@ let vstore;
 try { vstore = Object.assign({ pos: {}, vol: 1, muted: false, boost: {}, voices: false, even: false }, JSON.parse(localStorage.getItem(VSTORE_KEY) || '{}')); }
 catch (e) { vstore = { pos: {}, vol: 1, muted: false, boost: {}, voices: false, even: false }; }
 if (!vstore.boost || typeof vstore.boost !== 'object' || Array.isArray(vstore.boost)) vstore.boost = {};
-const saveV = () => { try { localStorage.setItem(VSTORE_KEY, JSON.stringify(vstore)); } catch (e) {} };
+const saveV = () => { try { localStorage.setItem(VSTORE_KEY, JSON.stringify(vstore)); if (vid.paused) backupSoon(); } catch (e) {} };   // while one plays, the place in it waits for the 20 seconds
 let videos = null, videosLoading = null, vctx = null, vSaved = 0;
 const vid = $('vid');
 const vOpen = () => !$('vplayer').hidden;
