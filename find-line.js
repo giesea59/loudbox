@@ -58,29 +58,16 @@ const stamp = (s) => { const m = /(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:[.,:](\d{1,3}
 const ENT = { amp: "&", lt: "<", gt: ">", nbsp: " ", quot: '"', apos: "'", lrm: "", rlm: "" };
 const tidy = (t) => t.replace(/<[^>\n]{0,80}>/g, "").replace(/\{\\[^}]*\}/g, "").replace(/&(amp|lt|gt|nbsp|quot|apos|lrm|rlm);/g, (_, e) => ENT[e]).replace(/&#(\d{2,6});/g, (_, c) => String.fromCodePoint(+c))
   .split("\n").map((l) => l.replace(/[\u200b-\u200f\u202a-\u202e\ufeff]/g, "").replace(/[ \t\u00a0]+/g, " ").trim()).filter(Boolean).join("\n");
-// A subtitle file's lines as [start, end, text], in order. Throws when it isn't one.
+// A subtitle file's lines (.srt or .vtt; tracks inside a video reach us as .vtt) as [start, end, text], in order. Throws when it isn't one.
 export function parseSubs(text) {
   text = String(text || "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   if (text.includes("\0")) throw new Error("not text");
-  let out = [];
-  if (/^\s*\[script info\]/i.test(text) || /\n\[events\]/i.test(text)) {
-    let fmt = null;
-    for (const l of text.slice(text.search(/\[events\]/i)).split("\n")) {
-      if (/^format:/i.test(l)) fmt = l.slice(7).split(",").map((x) => x.trim().toLowerCase());
-      else if (/^dialogue:/i.test(l) && fmt) {
-        const f = l.slice(9).split(","), ti = fmt.indexOf("text"), s = stamp(f[fmt.indexOf("start")]), e = stamp(f[fmt.indexOf("end")]);
-        const raw = f.slice(ti).join(","); if (/\{[^}]*\\p[1-9]/.test(raw)) continue;   // a drawing, not words
-        const tx = tidy(raw.replace(/\\[Nn]/g, "\n").replace(/\\h/g, " "));
-        if (tx && s < e) out.push([s, e, tx]);
-      }
-    }
-  } else {
-    for (const block of text.split(/\n[ \t]*\n/)) {
-      const lines = block.split("\n"), i = lines.findIndex((l) => l.includes("-->"));
-      if (i < 0) continue;
-      const [a, b] = lines[i].split("-->"), s = stamp(a), e = stamp(b), tx = tidy(lines.slice(i + 1).join("\n"));
-      if (tx && s < e) out.push([s, e, tx]);
-    }
+  const out = [];
+  for (const block of text.split(/\n[ \t]*\n/)) {
+    const lines = block.split("\n"), i = lines.findIndex((l) => l.includes("-->"));
+    if (i < 0) continue;
+    const [a, b] = lines[i].split("-->"), s = stamp(a), e = stamp(b), tx = tidy(lines.slice(i + 1).join("\n"));
+    if (tx && s < e) out.push([s, e, tx]);
   }
   if (!out.length) throw new Error("no lines");
   let bad = 0; for (const l of out) if (/[\ufffd\u0000-\u0008\u000e-\u001f]/.test(l[2])) bad++;
@@ -239,7 +226,7 @@ function trace(X, P, a, b) {
 
 const lineWords = (X, L) => { const a = X.lineTok[L], b = X.lineTok[L + 1]; return b - a - (b > a && X.tok[b - 1] < 0 ? 1 : 0); };
 // search(X, "what you typed", { limit: videos and songs at most, per: moments in each at most }) →
-// { groups: [{ id, kind, track, label, n, hits: [{ t, e, text, marks: [[from, to]], score }] }], total }
+// { groups: [{ id, kind, n, hits: [{ t, e, track, text, marks: [[from, to]], score }] }], total }
 export function search(X, typed, o = {}) {
   const limit = o.limit || 24, per = o.per || 6, w = words(String(typed || "").slice(0, 300)), open = !/[\s.,!?;:…"”)]$/.test(typed);
   let q = w.toks.slice(0, 24); if (!X || !X.NT || !q.length) return { groups: [], total: 0 };
@@ -256,8 +243,9 @@ export function search(X, typed, o = {}) {
     // a little more for a line that is nothing but what you typed, and for words written just like that
     const sc = raw / P.total + .04 * Math.min(1, tr.at.length / Math.max(1, said)) + .01 * tr.exact / q.length;
     const key = it.kind + it.id; let g = groups.get(key);
-    if (!g) { if (groups.size >= limit) { total++; continue; } g = { id: it.id, kind: it.kind, track: it.track, label: it.label, n: 0, best: 0, hits: [] }; groups.set(key, g); }
-    g.n++; total++; if (sc > g.best) g.best = sc; if (g.hits.length >= per) continue;
+    if (!g) { if (groups.size >= limit) { total++; continue; } g = { id: it.id, kind: it.kind, n: 0, best: 0, hits: [], at: [] }; groups.set(key, g); }
+    if (g.at.some((x) => x[1] !== it.track && Math.abs(x[0] - X.st[L1]) < 1.5)) continue;   // the same moment in the video's other subtitles
+    g.at.push([X.st[L1], it.track]); g.n++; total++; if (sc > g.best) g.best = sc; if (g.hits.length >= per) continue;
     // the text of the line (or the two it runs over), and where the typed words stand in it
     let text = "", marks = []; const base = [];
     for (let L = L1; L <= L2; L++) { base[L - L1] = text.length; text += (L > L1 ? "\n" : "") + X.text[L]; if (L > L1) base[L - L1]++; }
@@ -268,10 +256,10 @@ export function search(X, typed, o = {}) {
       if (m && (p === lastTok + 1 || f <= m[1]) && !text.slice(m[1], f).includes("\n")) m[1] = Math.max(m[1], t); else marks.push([f, t]);
       lastTok = p;
     }
-    g.hits.push({ t: X.st[L1], e: X.en[L2], text, marks, score: Math.round(sc * 1000) / 1000 });
+    g.hits.push({ t: X.st[L1], e: X.en[L2], track: it.track, text, marks, score: Math.round(sc * 1000) / 1000 });
   }
   const out = [...groups.values()].sort((x, y) => y.best - x.best);
-  for (const g of out) { g.hits.sort((x, y) => y.score - x.score || x.t - y.t); delete g.best; }
+  for (const g of out) { g.hits.sort((x, y) => y.score - x.score || x.t - y.t); delete g.best; delete g.at; }
   return { groups: out, total };
 }
 
@@ -294,7 +282,7 @@ export function pick(X, n = 6, rnd = Math.random) {
   const out = [], usedItem = new Set(), usedText = new Set();
   for (let tries = 0; tries < n * 400 && out.length < n; tries++) {
     const L = Math.floor(rnd() * X.NL), it = X.items[X.lineItem[L]], tx = X.text[L]; if (it.kind !== "v") continue;
-    const nw = lineWords(X, L); if (nw < 4 || nw > 16 || tx.length < 18 || tx.length > 110 || /[\[\]()♪♫#<>{}]|^-|\n-/.test(tx) || !/[.!?"”…]$/.test(tx) || usedText.has(tx)) continue;
+    const nw = lineWords(X, L); if (nw < 4 || nw > 16 || tx.length < 18 || tx.length > 110 || /[\[\]()♪♫#<>{}]|^-|\n-/.test(tx) || !/[.!?"”…]$/.test(tx) || !/^["“'¿¡]?[\p{Lu}\p{N}]/u.test(tx) || usedText.has(tx)) continue;
     if (usedItem.has(it.id) && tries < n * 200) continue;
     // said in other videos too? then it's no good for a guess
     const c = words(tx).toks, id = X.ids.get(c.reduce((a, b) => (X.at[X.ids.get(a) + 1] - X.at[X.ids.get(a)] <= X.at[X.ids.get(b) + 1] - X.at[X.ids.get(b)] ? a : b)));
@@ -344,10 +332,11 @@ if (typeof self !== "undefined" && self.name === "find-line") {
           tracks.push({ track: s.track, label: s.label, lines });
         } catch (e) { skipped.push(`${s.track}: ${e?.message || e}`); }
       }
-      await Deno.mkdir(`${dir}${SEP}lines`, { recursive: true });
-      const f = fileOf(m.key); await Deno.writeTextFile(f + ".part", JSON.stringify({ v: 1, id: m.id, tracks })); await Deno.rename(f + ".part", f);
-      vids.set(m.id, tracks); soon();
-      return { n: tracks.reduce((a, t) => a + t.lines.length, 0), tracks: tracks.map((t) => t.track), skipped };
+      const f = fileOf(m.key), n = tracks.reduce((a, t) => a + t.lines.length, 0);
+      if (n) { await Deno.mkdir(`${dir}${SEP}lines`, { recursive: true }); await Deno.writeTextFile(f + ".part", JSON.stringify({ v: 1, id: m.id, tracks })); await Deno.rename(f + ".part", f); vids.set(m.id, tracks); }
+      else { vids.delete(m.id); try { await Deno.remove(f); } catch { /* never written */ } }   // nothing readable in it: nothing is kept
+      soon();
+      return { n, tracks: tracks.map((t) => t.track), skipped };
     },
     async drop(m) { for (const v of m.items) { vids.delete(v.id); try { await Deno.remove(fileOf(v.key)); } catch { /* never written */ } } soon(); return {}; },
     // the songs' words: [{ key, lrc, kept }] are the files that may hold them; they're read again every time, there aren't many

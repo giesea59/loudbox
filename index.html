@@ -2452,7 +2452,7 @@ html.light #edErr { color: #A4452C; }
 
 /* ---------- quick search (Ctrl+K) ---------- */
 /* ---------- find the line ---------- */
-dialog.fl { padding: 0; width: min(1240px, calc(100vw - 48px)); height: min(800px, calc(100vh - 48px)); max-height: none; overflow: hidden; }
+dialog.fl { padding: 0; width: min(max(1240px, 62vw), calc(100vw - 48px)); height: min(max(800px, 68vh), calc(100vh - 48px)); max-width: none; max-height: none; overflow: hidden; }
 dialog.fl[open] { display: flex; flex-direction: column; }
 .flhead { display: flex; align-items: center; gap: 16px; padding: 14px 16px 14px 24px; border-bottom: 1px solid var(--line); }
 .flhead h2 { margin: 0; white-space: nowrap; }
@@ -2493,7 +2493,7 @@ dialog.fl[open] { display: flex; flex-direction: column; }
 .flscreen.song > .flnoart { position: absolute; inset: 0 0 18%; display: grid; place-items: center; color: #F3EEE7; opacity: .5; } .flnoart .i { width: 72px; height: 72px; }
 .flsub { position: absolute; left: 6%; right: 6%; bottom: 6.5%; z-index: 1; text-align: center; white-space: pre-line; font: 600 clamp(15px, 1.75vw, 23px)/1.34 "Segoe UI", system-ui, sans-serif; color: #fff; pointer-events: none; }
 .flsub span { background: rgba(0, 0, 0, .74); padding: .04em .32em; border-radius: .14em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.flsub mark { background: none; color: inherit; box-shadow: inset 0 -.16em 0 var(--accent); }
+.flsub mark { background: none; color: #FFE14D; }
 .flwhere h3 { margin: 0; color: var(--text); font: 400 27px/1.2 var(--marker); }
 .flwhere p { margin: 4px 0 0; color: var(--muted); }
 .flrow { display: flex; align-items: center; gap: 16px; } .flrow .flwhere { flex: 1; min-width: 0; } .flrow .pill { flex: none; }
@@ -2504,6 +2504,7 @@ dialog.fl[open] { display: flex; flex-direction: column; }
 .flc.on { background: var(--raise); color: var(--text); box-shadow: inset 3px 0 0 var(--accent); }
 @media (max-height: 780px) { .flc.far { display: none; } }
 .flacts { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; color: var(--dim); font-size: 13px; }
+.flacts .pill { font-size: 15px; color: var(--text); } .flacts .pill.accent { color: var(--on-accent); }
 .flacts .pill:not(.accent) { background: var(--raise); } .flacts .pill:not(.accent):hover { background: var(--raise-2); }
 .flacts .pill.no { opacity: .5; text-decoration: line-through; } .flacts .pill.yes { background: var(--accent); color: var(--on-accent); font-weight: 600; opacity: 1; }
 .flfoot { align-items: center; padding-left: 24px; } .flfoot #flNote { color: var(--muted); }
@@ -5589,7 +5590,7 @@ function loadVideos(force) {
   videosLoading = api('videos' + (vPlays ? '?plays=' + vPlays : '')).then(r => { videos = (r.videos || []).concat(openedVideos); }, () => {
     if (!videos) videos = [];
     toast('Couldn’t look through your Videos folder. Close the player and open it again.');
-  }).finally(() => { videosLoading = null; if (ui.view === 'videos' && !vOpen()) renderView(); });
+  }).finally(() => { videosLoading = null; if (ui.view === 'videos' && !vOpen()) renderView(); flWarm(); });
   return videosLoading;
 }
 /* ================= watch lists: shows that cross over, and everything Marvel ================= */
@@ -8346,7 +8347,7 @@ function showCurrentInList() {
    of its own) and finds what you typed, typos and all; it also makes the pictures, a few at a time, only for what's in view.
    Nothing here is kept: closing the window gives back its pictures, its video and its timers. */
 const flEl = $('flDlg'), flIn = $('flIn'), flList = $('flList'), flStage = $('flStage');
-const fl = { seq: 0, gen: 0, sgen: 0, busy: false, want: null, q: '', per: 5, items: [], sel: -1, st: null, io: null, got: new Map(), jobs: 0, queue: [], t1: 0, t2: 0, vid: null, poll: 0, quiz: null, ctx: null, typed: 0, ms: 0, vmap: null, smap: null, mx: -1, my: -1 };
+const fl = { seq: 0, gen: 0, sgen: 0, busy: false, want: null, q: '', per: 5, items: [], sel: -1, st: null, io: null, got: new Map(), jobs: 0, queue: [], t1: 0, t2: 0, vid: null, poll: 0, quiz: null, lastQ: '', ctx: null, typed: 0, ms: 0, vmap: null, smap: null, mx: -1, my: -1 };
 const flCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const flCut = (text, marks) => { let o = '', at = 0; for (const [a, b] of marks || []) { o += esc(text.slice(at, a)) + '<mark>' + esc(text.slice(a, b)) + '</mark>'; at = b; } return o + esc(text.slice(at)); };
 const flAt = h => Math.round((h.t + Math.min(1, Math.max(.15, (h.e - h.t) * .4))) * 10) / 10;   // the picture: a little into the line, when the one speaking is on
@@ -8403,10 +8404,11 @@ function flFill(it) {
   fl.t1 = setTimeout(() => flFrame(v.id, ft, true).then(u => { if (g !== fl.sgen || !u) return; const im = new Image(); im.onload = () => { if (g === fl.sgen) { big.src = u; big.classList.add('on'); } }; im.src = u; }), 160);
   if (!v.needs && !flCalm()) fl.t2 = setTimeout(() => {
     if (g !== fl.sgen || !flEl.open) return;
-    const el = document.createElement('video'), a = Math.max(0, it.h.t - .3), b = it.h.e + 1.2;
+    const el = document.createElement('video'), a = it.h.t, b = it.h.e + 1.5;
     el.muted = true; el.playsInline = true; el.preload = 'auto'; el.disablePictureInPicture = true; el.tabIndex = -1; el.setAttribute('aria-hidden', 'true');
     el.addEventListener('timeupdate', () => { if (el.currentTime >= b || el.ended) el.currentTime = a; else if (el.currentTime > a + .05) el.classList.add('on'); });
-    el.src = v.url + '#t=' + a.toFixed(2); scr.insertBefore(el, scr.querySelector('.flsub')); fl.vid = el;
+    el.src = v.url + '?peek#t=' + a.toFixed(2);   // "peek": the helper doesn't take this for a video somebody is watching
+    scr.insertBefore(el, scr.querySelector('.flsub')); fl.vid = el;
     const p = el.play(); if (p && p.catch) p.catch(() => {});
   }, 800);
 }
@@ -8418,7 +8420,7 @@ function flShowStage(it) {
     + `<button type="button" class="pill accent" data-flplay title="${v ? 'Starts two seconds before, with subtitles' : 'Starts two seconds before the line'}"><svg class="i"><use href="#i-play"/></svg>${v ? 'Play from here' : h.t >= 0 ? 'Play from this line' : 'Play the song'}</button></div><div class="flctx" aria-label="What was said around it"></div>`;
   flFill(it);
   // what was said before and after it: any of those lines plays from there, too
-  api('findline/around', { id: it.g.id, track: it.g.track, t: h.t, text: h.text, count: 2 }).then(r => {
+  api('findline/around', { id: it.g.id, track: h.track, t: h.t, text: h.text, count: 2 }).then(r => {
     if (g !== fl.sgen || !r || !r.ok || r.lines.length < 2) return; fl.ctx = r.lines;
     flStage.querySelector('.flctx').innerHTML = r.lines.map((l, i) => `<button type="button" class="flc${i === r.at ? ' on' : Math.abs(i - r.at) > 1 ? ' far' : ''}" data-flc="${i}"${i === r.at ? ' aria-current="true"' : ''}><span>${l.t >= 0 ? fmt(l.t) : ''}</span><span>${esc(l.text.replace(/\n/g, ' '))}</span></button>`).join('');
   }, () => {});
@@ -8437,7 +8439,7 @@ function flPlay(it) {
   if (!it) return; const h = it.h; flEl.close();
   if (it.v) {
     const f = it.v.folder, list = videos.map((v, i) => i).filter(i => !videos[i].opened && videos[i].folder === f).sort((a, b) => collator.compare(videos[a].file, videos[b].file));
-    openVideo(it.k, list.includes(it.k) ? list : [it.k], undefined, { at: Math.max(0, h.t - 2), sub: it.g.track }); return;
+    openVideo(it.k, list.includes(it.k) ? list : [it.k], undefined, { at: Math.max(0, h.t - 2), sub: h.track }); return;
   }
   const t = it.t, list = scopeTracks().sort(byOrder).map(x => x.i);
   startWith(list.includes(t.i) ? list : [t.i], t);
@@ -8497,13 +8499,14 @@ async function flEmpty() {
   const g = ++fl.seq; fl.items = []; fl.sel = -1; fl.q = ''; flStill(); flIn.removeAttribute('aria-activedescendant'); if (fl.io) fl.io.disconnect();
   let r = null; try { r = await api('findline/pick', { count: 9 }); } catch (e) {}
   if (g !== fl.seq || !flEl.open) return;
-  const lines = ((r && r.lines) || []).map(l => ({ g: { track: l.track }, h: { t: l.t, e: l.e, text: l.text, marks: [] }, k: fl.vmap.get(l.id) })).filter(x => x.k != null); lines.forEach(x => { x.v = videos[x.k]; });
+  const lines = ((r && r.lines) || []).map(l => ({ g: { id: l.id }, h: { t: l.t, e: l.e, track: l.track, text: l.text, marks: [] }, k: fl.vmap.get(l.id) })).filter(x => x.k != null); lines.forEach(x => { x.v = videos[x.k]; });
   if (!lines.length) {
     const s = fl.st; flStage.innerHTML = '';
     flList.innerHTML = !s || s.left ? '<div class="flnone"><h3>Reading the subtitles…</h3><p>The first time takes a moment. After that, only new videos are read.</p></div>' : s.subs || s.songs ? '<div class="flnone"><h3>Type a line</h3><p>A few words are enough. Typos are fine.</p></div>' : flNoSubs();
     return;
   }
-  const q = lines[0], others = []; for (const x of lines.slice(1)) if (x.k !== q.k && !others.includes(x.k) && flName(x.v) !== flName(q.v)) others.push(x.k);
+  if (lines.length > 1 && lines[0].h.text === fl.lastQ) lines.push(lines.shift());   // not the same one twice in a row
+  const q = lines[0], others = []; fl.lastQ = q.h.text; for (const x of lines.slice(1)) if (x.k !== q.k && !others.includes(x.k) && flName(x.v) !== flName(q.v)) others.push(x.k);
   const opts = [q.k, ...others.slice(0, 2)].sort(() => Math.random() - .5);
   flList.innerHTML = '<div class="flh">Said in your videos</div>' + lines.slice(1, 8).map(x => `<button type="button" class="fltry" data-fltry="${esc(x.h.text)}">“${esc(x.h.text.replace(/\n/g, ' '))}”</button>`).join('');
   flList.scrollTop = 0;
@@ -8532,12 +8535,15 @@ async function flStatus() {
   if (s.left) fl.poll = setTimeout(flStatus, 1200);
   if (was ? was.lines !== s.lines || was.songs !== s.songs || !!was.left !== !!s.left : !fl.items.length && !fl.quiz) { if (flIn.value.trim()) flType(true); else if (!fl.quiz || fl.quiz.done || !was) flEmpty(); }   // there is more to find now
 }
+// the Videos view was opened: the helper reads the subtitles of new videos now, quietly, so they're ready when you look for a line
+function flWarm() { if (HELPER && videos && videos.length && Date.now() - (fl.warm || 0) > 60000) { fl.warm = Date.now(); api('findline').catch(() => {}); } }
 async function flOpen(q) {
   if (!HELPER || flEl.open || vOpen() || pool.play) return;
   closeCtx(); if (onStage()) setStage(false);
   fl.gen++; fl.got.clear(); fl.per = 5; fl.st = null; fl.q = ''; fl.items = []; fl.sel = -1; fl.quiz = null; fl.mx = fl.my = -1;
   flIn.value = q || ''; flList.innerHTML = ''; flStage.innerHTML = ''; $('flNote').textContent = '';
   flEl.showModal(); flIn.focus();
+  if (!videos) flList.innerHTML = '<div class="flnone"><h3>One moment…</h3><p>Looking through your videos.</p></div>';
   await loadVideos(); if (!flEl.open) return;
   fl.vmap = new Map((videos || []).map((v, k) => [v.id, k])); fl.smap = new Map(tracks.map(t => [t.key, t]));
   fl.io = new IntersectionObserver(flSeen, { root: flList, rootMargin: '150px 0px' });
@@ -8571,7 +8577,7 @@ flList.addEventListener('mousemove', e => {
 });
 flStage.addEventListener('click', e => {
   const c = e.target.closest('[data-flc]'), cur = fl.items[fl.sel];
-  if (c && cur && fl.ctx) { const l = fl.ctx[+c.dataset.flc]; flPlay({ ...cur, h: { t: l.t, e: l.e, text: l.text, marks: [] } }); }
+  if (c && cur && fl.ctx) { const l = fl.ctx[+c.dataset.flc]; flPlay({ ...cur, h: { t: l.t, e: l.e, track: cur.h.track, text: l.text, marks: [] } }); }
   else if (e.target.closest('[data-flplay]')) flPlay(fl.quiz ? fl.quiz.it : fl.items[fl.sel]);
   else if (e.target.closest('[data-flnext]')) { flEmpty(); flIn.focus(); }
   else { const a = e.target.closest('[data-flans]'); if (a) flAnswer(+a.dataset.flans); }

@@ -1858,7 +1858,8 @@ async function handler(req) {
         return new Response(srtToVtt(decode(await Deno.readFile(vfile))), { headers: { "content-type": "text/vtt; charset=utf-8", "cache-control": "no-cache" } });
       } catch { return new Response("Not found", { status: 404 }); }
     }
-    return VIDEO_EXT.has(extOf(vfile)) ? watched(await serveFile(req, vfile, false)) : await serveFile(req, vfile, false);
+    // (a silent look at a moment in "Find the line" asks with ?peek and doesn't count as watching)
+    return VIDEO_EXT.has(extOf(vfile)) && !new URL(req.url).searchParams.has("peek") ? watched(await serveFile(req, vfile, false)) : await serveFile(req, vfile, false);
   }
   const file = resolvePath(path);
   if (!file) return new Response("Bad path", { status: 400 });
