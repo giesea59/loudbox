@@ -5277,7 +5277,7 @@ function artHTML(t, cls) {
 }
 function rowHTML(t, k, n) {
   const liked = !!store.likes[t.key];
-  return `<div class="row" role="button" tabindex="-1" data-i="${t.i}"${k == null ? '' : ` data-k="${k}" aria-posinset="${k + 1}" aria-setsize="${n}"`}>`
+  return `<div class="row" ${k == null ? 'role="button"' : 'role="listitem" aria-roledescription="song"'} tabindex="-1" data-i="${t.i}"${k == null ? '' : ` data-k="${k}" aria-posinset="${k + 1}" aria-setsize="${n}"`}>`
     + `<span class="num">${t.n == null ? '' : String(t.n).padStart(3, '0')}</span>${artHTML(t)}`
     + `<span class="ti"><span class="t">${esc(t.title)}</span><span class="a">${esc(t.artist)}</span></span>`
     + `<span class="al">${esc(t.album)}</span>`
@@ -5361,8 +5361,8 @@ function songList() {
 /* Only the songs in sight are in the page, and a few above and below; each stands at its place by its number in the
    list, so 15,000 songs move like 24. All rows are equally tall: a ResizeObserver says when a set or the window changes
    that. The row with the keyboard's focus stays in the page when it leaves the screen (vl.pin), so the keys go on working. */
-const vl = { host: null, win: null, list: [], h: 54, a: 0, b: 0, pin: null, seen: null, watch: null }, VL_HTML = '<div class="vrows"><div class="vwin"></div></div>';
-const vlOn = () => !!vl.host && vl.host.isConnected;
+const vl = { host: null, win: null, list: [], h: 54, a: 0, b: 0, pin: null, seen: null, watch: null }, VL_HTML = '<div class="vrows" role="list" aria-label="Songs"><div class="vwin" role="presentation"></div></div>';   // a list of items for screen readers: each row says its place ("12 of 5,000"), though only a few are in the page
+const vlOn = () => !!vl.host && vl.host.isConnected, vlTop = () => vl.host.offsetTop - listEl.scrollTop;   // where the songs begin, seen from the list's top edge, in the list's own pixels (the page's size setting scales what getBoundingClientRect says)
 const vlRows = (a, b) => { let s = ''; for (let k = a, n = vl.list.length; k < b; k++) s += rowHTML(vl.list[k], k, n); return s; };
 const vlMove = (to, el, before) => {   // moving a row must not take the focus from it, and the focus must not pull the list back to it
   const had = el.contains(document.activeElement) && document.activeElement, at = listEl.scrollTop;
@@ -5376,7 +5376,7 @@ function vlMount(list) {
 }
 function vlDraw(force) {
   if (!vlOn()) return;
-  const host = vl.host, win = vl.win, n = vl.list.length, h = vl.h, top = host.getBoundingClientRect().top - listEl.getBoundingClientRect().top, vh = listEl.clientHeight;
+  const host = vl.host, win = vl.win, n = vl.list.length, h = vl.h, top = vlTop(), vh = listEl.clientHeight;
   const va = Math.max(0, Math.min(n, Math.floor(-top / h))), vb = Math.max(va, Math.min(n, Math.ceil((vh - top) / h)));   // the rows in sight
   if (!force && va >= vl.a + (vl.a > 0 ? 3 : 0) && vb <= vl.b - (vl.b < n ? 3 : 0)) return;
   const a = Math.max(0, va - 12), b = Math.min(n, vb + 12), f = document.activeElement, fr = f && f.closest ? f.closest('.row') : null;
@@ -5398,7 +5398,7 @@ function vlDraw(force) {
 const vlTall = new ResizeObserver(es => {
   const hh = es[es.length - 1].borderBoxSize ? es[es.length - 1].borderBoxSize[0].blockSize : es[es.length - 1].contentRect.height;
   if (!vlOn() || hh < 8 || Math.abs(hh - vl.h) < .01) return;
-  const top = vl.host.getBoundingClientRect().top - listEl.getBoundingClientRect().top, at = top < 0 ? -top / vl.h : 0;   // the song at the top stays at the top
+  const top = vlTop(), at = top < 0 ? -top / vl.h : 0;   // the song at the top stays at the top
   vl.h = hh; vl.host.style.height = vl.list.length * hh + 'px'; if (vl.pin) { vl.pin.remove(); vl.pin = null; }
   if (at) listEl.scrollTop += at * hh + top;
   vlDraw(true);
@@ -5406,12 +5406,12 @@ const vlTall = new ResizeObserver(es => {
 // brings the k-th song of the list into sight (how: 'center', or just far enough) and returns its row
 function vlTo(k, how) {
   if (!vlOn() || k < 0 || k >= vl.list.length) return null;
-  const y = vl.host.getBoundingClientRect().top - listEl.getBoundingClientRect().top + k * vl.h, vh = listEl.clientHeight;
+  const y = vlTop() + k * vl.h, vh = listEl.clientHeight;
   if (how === 'center') listEl.scrollTop += y - (vh - vl.h) / 2; else if (y < 8) listEl.scrollTop += y - 8; else if (y + vl.h > vh - 8) listEl.scrollTop += y + vl.h - vh + 8;
   vlDraw();
   return vl.pin && +vl.pin.dataset.k === k ? vl.pin : vl.win.querySelector(`[data-k="${k}"]`);
 }
-const vlFirst = () => { if (!vlOn()) return null; const top = vl.host.getBoundingClientRect().top - listEl.getBoundingClientRect().top; return vl.win.querySelector(`[data-k="${Math.max(0, Math.ceil(-top / vl.h))}"]`); };   // the first song in sight
+const vlFirst = () => { if (!vlOn()) return null; const top = vlTop(); return vl.win.querySelector(`[data-k="${Math.max(0, Math.ceil(-top / vl.h))}"]`); };   // the first song in sight
 listEl.addEventListener('scroll', () => vlDraw(), { passive: true });
 new ResizeObserver(() => vlDraw()).observe(listEl);
 listEl.addEventListener('focusout', e => { const p = vl.pin; if (p && !vl.moving && p.contains(e.target) && !p.contains(e.relatedTarget)) { vl.pin = null; p.remove(); } });
@@ -8891,15 +8891,16 @@ function updatePosition() {
 
 /* ================= visualizer ================= */
 const canvas = $('viz'), g2 = canvas.getContext('2d');
-let vizRaf = 0;
-function vizOn() { return !!(store.viz && analyser && !act().paused && !document.hidden && canvas.offsetWidth); }
+let vizRaf = 0, vizW = -1, vizH = 0;   // the canvas is measured once and again when its size changes, not in every picture (asking makes the browser lay out the page)
+new ResizeObserver(() => { const was = vizW; vizW = canvas.offsetWidth; vizH = canvas.offsetHeight; if (!was !== !vizW) kickViz(); }).observe(canvas);
+function vizOn() { if (vizW < 0) { vizW = canvas.offsetWidth; vizH = canvas.offsetHeight; } return !!(store.viz && analyser && !act().paused && !document.hidden && vizW); }
 function kickViz() { if (!vizRaf && vizOn()) vizRaf = requestAnimationFrame(drawViz); if (!vizOn()) clearViz(); if (window.aliveReady) kickAlive(); }
 function clearViz() { g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, canvas.width, canvas.height); }
 function drawViz() {
   vizRaf = 0;
   if (!vizOn()) { clearViz(); return; }
   // the page's size setting (zoom) also scales the canvas, so draw at the real pixel size
-  const dpr = (window.devicePixelRatio || 1) * (document.documentElement.currentCSSZoom || 1), w = canvas.offsetWidth, h = canvas.offsetHeight;
+  const dpr = (window.devicePixelRatio || 1) * (document.documentElement.currentCSSZoom || 1), w = vizW, h = vizH;
   if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
   analyser.getByteFrequencyData(freq);
   g2.setTransform(dpr, 0, 0, dpr, 0, 0); g2.clearRect(0, 0, w, h);
@@ -18455,7 +18456,7 @@ $('upnext').addEventListener('click', e => {
 $('upnext').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('broken'); }, true);
 document.querySelector('.views').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
 let renderTimer = 0;
-$('q').addEventListener('input', e => { query = e.target.value.trim(); clearTimeout(renderTimer); renderTimer = setTimeout(renderView, 70); });
+$('q').addEventListener('input', e => { query = e.target.value.trim(); clearTimeout(renderTimer); renderTimer = setTimeout(() => { renderView(); listEl.scrollTop = 0; }, 70); });   // what was found begins at its top, wherever the list stood
 $('q').addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.target.value = ''; query = ''; renderView(); e.target.blur(); }
   if (e.key === 'Enter' && ui.view === 'songs' && shown.length) { startWith(shown, tracks[shown[0]]); e.target.blur(); }
