@@ -3222,7 +3222,7 @@ applyLook();
     <button id="vNext" class="vbtn" title="Next video (N)" aria-label="Next video"><svg class="i"><use href="#i-next"/></svg></button>
     <button id="vFsBtn" class="vbtn" title="Full screen (F)" aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
   </div>
-  <div id="vStage" class="vstage"><video id="vid" playsinline preload="metadata"></video><div id="vSubs" class="vsubs" aria-live="off"></div></div>
+  <div id="vStage" class="vstage"><video id="vid" tabindex="-1" playsinline preload="metadata"></video><div id="vSubs" class="vsubs" aria-live="off"></div></div>
   <input id="vSubFile" type="file" accept=".srt,.vtt,.ass,.ssa" hidden>
   <div id="vCtl" class="vctl">
     <div id="vSeekW" class="vseekw"><input id="vSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="Video position"><div id="vMarks" class="vmarks" aria-hidden="true"></div><div id="vHover" class="vhover" hidden></div></div>
@@ -7761,7 +7761,7 @@ function vSkipTick() {
   let kind = ''; if (sk && d && !open && !vid.ended) for (const k of ['recap', 'intro', 'credits']) if (sk[k] && t >= sk[k][0] && t < sk[k][1] - (k === 'credits' ? 1 : 2)) kind = k;
   let a = null, scene = false; if (kind === 'credits') { scene = d - sk.credits[1] > 60; if (!scene) { a = vAhead(); if (!a || a.k == null) kind = ''; } }   // a long scene after the credits: skip to that
   if (!kind) { if (vSkipKind) { if (el.contains(document.activeElement)) vid.focus({ preventScroll: true }); vSkipHide(); } return; }
-  const by = (vstore.skipAuto || {})[kind], run = !vid.paused && !vid.seeking && (was < 0 || t - was >= 0 && t - was < 2.5);
+  const by = (vstore.skipAuto || {})[kind] && !vPeeking(), run = !vid.paused && !vid.seeking && (was < 0 || t - was >= 0 && t - was < 2.5);
   if (by && run && !vSkipDid[kind]) { vSkipDid[kind] = 1; if (a) { vAheadShow(a); return; } vSkipGo(true); return; }
   if (kind !== vSkipKind) {
     vSkipKind = kind; vSkipDid[kind] = vSkipDid[kind] || by; vSkipT = Date.now(); const name = a ? (a.part ? `${showName(a.part.show)} ${epNo(a.part)}` : wlNamed(videos[a.k])) : '';
@@ -7927,7 +7927,7 @@ function openVideo(k, list, home, from) {
   if (!v) return;
   if (current && !act().paused) { endXfade(); act().pause(); }   // the music stops while a video plays
   saveVideoPos();
-  vNextHide(); vWhatEnd(); vctx = { k, list, home, peek: from ? { at: Math.max(0, +from.at || 0) } : null }; vSkipOpen(v);
+  vNextHide(); vWhatEnd(); vctx = { k, list, home, peek: from ? { sec: 0, last: -1 } : null }; vSkipOpen(v);
   vid.innerHTML = '';
   if (ab.el === vid) abClear(true);
   vMenuClose();
@@ -8110,12 +8110,13 @@ vid.addEventListener('error', () => {
   if (liveStart(v)) { live.from = t; liveNote(v); vid.play().catch(() => {}); }
 }, true);
 
+const vPeeking = () => !!(vctx && vctx.peek && !vctx.peek.stay);   // only looking at a line: nothing skips or goes on to the next one by itself
 function saveVideoPos(force) {
   if (!vctx || !vid.getAttribute('src')) return;
   const v = videos[vctx.k], d = vid.duration || v.dur || 0, t = vid.currentTime || 0;
   if (!v || (!force && t < 3)) return;
-  // looked up with Find the line: your place stays as it was until you've stayed a minute, and after that it only moves ahead; a watched one stays watched
-  const pk = vctx.peek, was = vstore.pos[v.id]; if (pk && !pk.stay && !(t - pk.at >= Math.min(60, (d || 120) / 2))) return; if (pk) { pk.stay = true; if (was && (was[0] >= t || was[0] >= (was[1] || d) * .95)) return; }
+  // looked up with Find the line: your place stays as it was until you've watched a minute of it (played, not jumped), and after that it only moves ahead; a watched one stays watched
+  const pk = vctx.peek, was = vstore.pos[v.id]; if (pk && !pk.stay && !(pk.sec >= Math.min(60, (d || 120) / 2))) return; if (pk) { pk.stay = true; if (was && (was[0] >= t || was[0] >= (was[1] || d) * .95)) return; }
   const sk = vSpots[v.id], end = sk && sk.credits && d - sk.credits[1] < 60 ? sk.credits[0] : Infinity;   // at the credits it's watched
   vstore.pos[v.id] = [Math.floor(d && (t > d * .95 || t >= end) ? d : t), Math.round(d), Math.floor(Date.now() / 1000)];
   saveV();
@@ -8323,10 +8324,11 @@ $('vSound').addEventListener('change', e => {
 });
 vid.addEventListener('play', () => { if (!vg && ensureVideoAudio()) applyVideoSound(true); });
 
-vid.addEventListener('timeupdate', () => { if (Date.now() - vSaved > 5000) { vSaved = Date.now(); saveVideoPos(); } });
+vid.addEventListener('timeupdate', () => { const pk = vctx && vctx.peek; if (pk) { const t = vid.currentTime, by = t - pk.last; if (pk.last >= 0 && by > 0 && by < 1.5 && !vid.seeking) pk.sec += by; pk.last = t; }
+  if (Date.now() - vSaved > 5000) { vSaved = Date.now(); saveVideoPos(); } });
 vid.addEventListener('pause', () => { saveVideoPos(); syncVolKeys(); });
 vid.addEventListener('play', () => { syncVolKeys(); vNextHide(); });
-vid.addEventListener('ended', () => { saveVideoPos(true); if (vctx && vAheadEnd()) return; const idx = vctx ? vctx.list.indexOf(vctx.k) : -1; if (vctx && idx >= 0 && idx < vctx.list.length - 1) vStep(1); });
+vid.addEventListener('ended', () => { saveVideoPos(true); if (vPeeking() || vctx && vAheadEnd()) return; const idx = vctx ? vctx.list.indexOf(vctx.k) : -1; if (vctx && idx >= 0 && idx < vctx.list.length - 1) vStep(1); });
 vid.addEventListener('volumechange', () => { vstore.vol = vid.volume; vstore.muted = vid.muted; saveV(); });
 vid.addEventListener('play', () => { if (current && !act().paused) { endXfade(); act().pause(); } });
 vid.addEventListener('error', () => { if (vOpen() && vid.getAttribute('src') && !live) toast('This video wouldn’t play. It may have been moved, or its format isn’t supported.'); });
