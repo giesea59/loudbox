@@ -23,6 +23,7 @@ $files = @(
     'find-line.js'
     'sky.js'
     'volume-keys.ps1'
+    'radio-voice.ps1'
     'app-identity.ps1'
     'loudbox.ico'
     'icon.png'

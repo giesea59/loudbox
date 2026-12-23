@@ -1629,6 +1629,44 @@ async function waveReal(k, ids) {
   if (/^[\w-]{11}$/.test(k)) return ids ? ids.has(k) : true;   // (the library can't be read just now: nothing is thrown away for that)
   if (k.length > 600 || k.startsWith("/_")) return false; const p = songFile(k); if (!p) return false; try { return (await Deno.stat(p)).isFile; } catch { return false; }
 }
+
+// ---------- Radio Loudwater: the announcing machine ----------
+// The computer's own offline voices speak a few lines into memory (radio-voice.ps1 on Windows, "say" on a Mac,
+// espeak-ng elsewhere); the page puts them on the air. One at a time. Nothing is sent anywhere.
+let radioBusy = Promise.resolve(), radioVoices = null;
+const b64 = (u8) => { let t = ""; for (let i = 0; i < u8.length; i += 32768) t += String.fromCharCode(...u8.subarray(i, i + 32768)); return btoa(t); };
+function wavPcm(u8) {   // a WAV file's samples as 16-bit mono
+  const v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength); let p = 12, hz = 22050, ch = 1, bits = 16;
+  while (p + 8 <= u8.length) { const id = String.fromCharCode(...u8.subarray(p, p + 4)); let n = v.getUint32(p + 4, true); if (id === "fmt ") { ch = v.getUint16(p + 10, true); hz = v.getUint32(p + 12, true); bits = v.getUint16(p + 22, true); }
+    if (id === "data") { n = Math.min(n, u8.length - p - 8); if (bits !== 16) return null; const fr = Math.floor(n / 2 / ch), o = new Int16Array(fr); for (let i = 0; i < fr; i++) o[i] = v.getInt16(p + 8 + i * 2 * ch, true); return { hz, pcm: b64(new Uint8Array(o.buffer)) }; } p += 8 + n + (n & 1); }
+  return null;
+}
+async function radioRun(cmd, args, input) {
+  const child = new Deno.Command(cmd, { args, stdin: input == null ? "null" : "piped", stdout: "piped", stderr: "null" }).spawn(), timer = setTimeout(() => { try { child.kill(); } catch { /* gone */ } }, 25000);
+  try { if (input != null) { const w = child.stdin.getWriter(); await w.write(new TextEncoder().encode(input)); await w.close(); } const r = await child.output(); return r.stdout; } finally { clearTimeout(timer); }
+}
+async function radioVoice(body) {
+  const job = radioBusy.then(async () => {
+    const say = (Array.isArray(body.say) ? body.say : []).slice(0, 8).map((p) => ({ voice: String(p.voice || "").slice(0, 80), rate: Math.max(-6, Math.min(6, Math.round(+p.rate || 0))), text: String(p.text || "").replace(/[\u0000-\u001f<>]/g, " ").slice(0, 900) })).filter((p) => p.text.trim());
+    if (WIN) {
+      const ps = (o) => radioRun("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", `${PLAYER_DIR}${SEP}radio-voice.ps1`], JSON.stringify(o)).then((b) => JSON.parse(decode(b) || "{}"));
+      if (!say.length) { if (!radioVoices) radioVoices = (await ps({ list: true })).voices || []; return { ok: true, voices: radioVoices }; }
+      const r = await ps({ say }); return r.pcm ? { ok: true, hz: r.hz, pcm: r.pcm } : { ok: false, message: r.error || "no voice" };
+    }
+    if (MAC) {
+      if (!say.length) { if (!radioVoices) radioVoices = decode(await radioRun("say", ["-v", "?"])).split("\n").map((l) => /^(.+?)\s+([a-z]{2}[_-][A-Z]{2})\s+#/.exec(l)).filter(Boolean).map((m) => ({ name: m[1].trim(), lang: m[2].replace("_", "-"), gender: "" })); return { ok: true, voices: radioVoices }; }
+      const pcm = []; let hz = 22050;
+      for (const p of say) { const tmp = await Deno.makeTempFile({ suffix: ".wav" }); try { await radioRun("say", [...(p.voice ? ["-v", p.voice] : []), "-r", String(175 + p.rate * 12), "-o", tmp, "--data-format=LEI16@22050", p.text.replaceAll("[pp]", " [[slnc 650]] ").replaceAll("[p]", " [[slnc 300]] ")]); const w = wavPcm(await Deno.readFile(tmp)); if (!w) return { ok: false, message: "no voice" }; hz = w.hz; pcm.push(w.pcm); } finally { try { Deno.removeSync(tmp); } catch { /* gone */ } } }
+      return { ok: true, hz, pcm };
+    }
+    if (!say.length) { if (!radioVoices) radioVoices = decode(await radioRun("espeak-ng", ["--version"])).trim() ? [{ name: "en-us", lang: "en-US", gender: "Male" }, { name: "en-us+f3", lang: "en-US", gender: "Female" }, { name: "en-gb", lang: "en-GB", gender: "Male" }] : []; return { ok: true, voices: radioVoices }; }
+    const pcm = []; let hz = 22050;
+    for (const p of say) { const w = wavPcm(await radioRun("espeak-ng", ["--stdout", "-v", p.voice || "en-us", "-s", String(165 + p.rate * 10), p.text.replaceAll("[pp]", " ... ").replaceAll("[p]", ", ")])); if (!w) return { ok: false, message: "no voice" }; hz = w.hz; pcm.push(w.pcm); }
+    return { ok: true, hz, pcm };
+  }).catch((e) => ({ ok: false, voices: [], message: String(e?.message || e).slice(0, 200) }));
+  radioBusy = job.then(() => {}); return await job;
+}
+
 async function api(req, path) {
   // Only the player page may call the API: other websites can't send this header without a CORS preflight, which we never answer.
   if (req.headers.get("x-music-player") !== "1") return json({ error: "forbidden" }, 403);
@@ -1706,6 +1744,7 @@ async function api(req, path) {
   if (path === "/api/version/get") { updateGet(); return json({ ok: true }); }
   if (path === "/api/version/install") return json(await updateInstall());
   if (path === "/api/clip/show") { clipReveal(body.name); return json({ ok: true }); }
+  if (path === "/api/radio") return json(await radioVoice(body));
   if (path === "/api/outputs") return json({ ok: true, list: await soundOutputs() });
   if (path === "/api/job") return json({ job: jobView() });
   if (path === "/api/phone") {
