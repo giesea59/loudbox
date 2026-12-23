@@ -3593,7 +3593,7 @@ applyLook();
   <div class="skyview" tabindex="0" role="img" aria-label="Your video, cut to the playing song. Space pauses, N is the next song, R cuts it another way, G saves a clip, Escape leaves."></div>
   <div class="skytop"><b id="fanShow" class="fanname"></b><span class="spacer"></span>
     <button id="fanAgain" class="pill" type="button" title="Cut this song another way (R)">New cut</button>
-    <button id="fanOther" class="pill" type="button" title="Pick another show or film">Another one…</button>
+    <button id="fanOther" class="pill" type="button" title="Another show or film (T)">Pick another…</button>
     <button id="fanClose" class="iconbtn" type="button" title="Back to the music (Esc)" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button>
   </div>
   <div class="skynow fannow"><span id="fanArt"></span><span><b id="fanT"></b><small id="fanA"></small></span>
@@ -20732,7 +20732,7 @@ if (HELPER) sndLoad();
    where the song is calm, faster and faster towards a drop. fanedit.js is the director and draws the picture (loaded when this is
    first opened); the helper finds the shots of each video ("cut to the music" in server.js). Here: what can be picked, the window,
    and telling the director about the song. The sound is only the song. */
-const fan = { on: false, busy: false, loaded: false, inst: null, g: null, vids: [], data: new Map(), have: {}, left: 0, key: '', src: '', mapped: false, poll: 0, askAt: 0, asking: false, back: null, quietT: 0, sayT: 0, said: '', skipAt: 0, skipBusy: false, playing: null, pickBack: null };
+const fan = { on: false, busy: false, loaded: false, inst: null, g: null, vids: [], data: new Map(), have: {}, left: 0, share: 0, key: '', src: '', mapped: false, poll: 0, askAt: 0, asking: false, back: null, quietT: 0, sayT: 0, said: '', skipAt: 0, skipBusy: false, playing: null, pickBack: null };
 function fanCan() { return HELPER && typeof WebGLRenderingContext === 'function'; }   // a function, because the header and the Videos tab ask before this part has run
 const fanScript = () => fan.loaded ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'fanedit.js'; s.onload = () => { fan.loaded = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
 // what can be picked: every show with all its episodes, and every other video by itself
@@ -20747,7 +20747,7 @@ function fanByKey(key) { const g = fanGroups().find(x => x.key === key); if (g) 
 const fanSay = (text, ms) => { fan.said = text; clearTimeout(fan.sayT); fan.sayT = setTimeout(() => { fan.said = ''; }, ms || 3600); fanShowNote(); };
 function fanShowNote() {
   const g = fan.g; let s = fan.said;
-  if (!s && g && fan.on) { const known = fan.vids.filter(v => (fan.data.get(v.id) || {}).done).length, some = fan.vids.some(v => ((fan.data.get(v.id) || {}).shots || []).length); s = !some ? `Looking at ${g.name}…` : fan.left > 0 ? (fan.vids.length > 1 ? `Getting to know ${g.name}: ${known} of ${fan.vids.length}` : `Getting to know ${g.name}`) : ''; }
+  if (!s && g && fan.on) { const some = fan.vids.some(v => ((fan.data.get(v.id) || {}).shots || []).length); s = !some ? `Looking at ${g.name}…` : fan.left > 0 ? `Getting to know ${g.name}: ${Math.max(1, Math.min(99, Math.round(fan.share * 100)))}%` : ''; }
   if ($('fanNote').textContent !== s) $('fanNote').textContent = s;
 }
 // the parts of a video that are never shown: recap, title sequence and credits, as far as they are known, and a guess where they aren't
@@ -20759,7 +20759,7 @@ function fanSkip(v) {
 function fanPush() { if (fan.inst) fan.inst.shots(fan.vids.map(v => { const d = fan.data.get(v.id) || {}; return { id: v.id, url: v.url, needs: !!v.needs, dur: v.dur, shots: d.shots || [], talk: d.talk || [], skip: fanSkip(v) }; })); }
 async function fanAsk() {
   if (fan.asking || !fan.on) return; fan.asking = true; const g = fan.g;
-  try { const r = await api('fanedit', { ids: fan.vids.map(v => v.id), have: fan.have }); if (fan.on && fan.g === g && r.ok) { let n = 0; for (const id in r.files) { fan.have[id] = r.files[id].sig; fan.data.set(id, r.files[id]); n++; } fan.left = r.left; if (n) fanPush(); } } catch (e) { /* the helper is busy or gone: the edit goes on with what it has */ }
+  try { const r = await api('fanedit', { ids: fan.vids.map(v => v.id), have: fan.have }); if (fan.on && fan.g === g && r.ok) { let n = 0; for (const id in r.files) { fan.have[id] = r.files[id].sig; fan.data.set(id, r.files[id]); n++; } fan.left = r.left; fan.share = +r.share || 0; if (n) fanPush(); } } catch (e) { /* the helper is busy or gone: the edit goes on with what it has */ }
   fan.asking = false; fan.askAt = performance.now();
 }
 async function fanPiece(id, t, d) {   // a few seconds of a video Edge can't open

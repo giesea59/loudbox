@@ -98,8 +98,9 @@ void main(){
   c = c * mix(vec3(1.), hi, smoothstep(.3, 1., l) * .55) + sh * (1. - smoothstep(0., .55, l)) * .075;
   c = c * .972 + sh * .028;
   vec2 q = (v - .5) * vec2(1., band); c *= 1. - .42 * smoothstep(.25, .78, length(q * vec2(1., asp * .62)));
-  c += burn * vec3(1., .52, .2) * (.18 + l * .9) + flash; c *= fade;
-  float ta = texture2D(T, v).a * titleA; c = mix(c, vec3(.965, .945, .9), ta);
+  // the drop: a frame or two burned by too much light (the picture stays in it), not a white card
+  c = c * (1. + burn * 2.) + burn * vec3(.2, .09, .03) + flash * vec3(.34, .31, .27); c *= fade;
+  vec4 tt = texture2D(T, v); c *= 1. - .5 * tt.a * titleA; c = mix(c, vec3(.965, .945, .9), tt.g * tt.a * titleA);
   float g = texture2D(G, gl_FragCoord.xy / (256. * gsize) + goff).r - .5; l = dot(c, LUM); c += g * grain * (.55 + .9 * (1. - abs(l * 2. - 1.)));
   float inb = smoothstep(band * .5 + 1.5 / res.y, band * .5, abs(v.y - .5));
   gl_FragColor = vec4(c * inb, 1.);
@@ -124,7 +125,7 @@ void main(){
     // ---- the videos that take turns ----
     const slots = Array.from({ length: POOL }, (_, k) => { const el = document.createElement('video'); el.muted = true; el.defaultMuted = true; el.volume = 0; el.playsInline = true; el.preload = 'auto'; el.disablePictureInPicture = true; const s = { k, el, src: '', item: null, ready: false, rolling: false, base: 0, want: 0, since: 0, tok: 0, blob: '', busy: false }; el.addEventListener('error', () => { if (s.item && el.getAttribute('src')) failed(s, 'error'); }); return s; });
     let files = [], pool = [], song = null, items = [], ix = -1, cur = null, old = null, raf = 0, last = 0, tPrev = -1, t0 = 0, seed = (Date.now() ^ Math.random() * 1e9) | 0, R = rng(seed), W = 0, H = 0, band = 1, hasPic = false, picAt = 0, pieceBusy = 0, dead = false, hidden = document.hidden, cutN = 0, drawn = 0;
-    const used = new Map(), pieces = new Map(), hist = [], st = { cuts: [], due: 0, missed: 0, frames: 0, late: 0, worst: 0, opened: 0, failed: 0, gaps: [] };
+    const used = new Map(), pieces = new Map(), bad = new Set(), hist = [], st = { cuts: [], due: 0, missed: 0, frames: 0, late: 0, worst: 0, opened: 0, failed: 0, gaps: [] };
 
     function size() {
       const w = box.clientWidth || 1, h = box.clientHeight || 1, k = Math.min(window.devicePixelRatio || 1, 1920 / w, 1.5); W = Math.max(2, Math.round(w * k)); H = Math.max(2, Math.round(h * k));
@@ -137,10 +138,16 @@ void main(){
     function titleDraw() {
       if (lost) return; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
       if (song && song.title && song.showTitle) {
-        const fam = getComputedStyle(box).fontFamily || 'sans-serif', ti = song.title.toUpperCase(), bh = H * band; let px = Math.round(bh * .082); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff';
-        const sp = px => { g.font = `600 ${px}px ${fam}`; g.letterSpacing = (px * .3).toFixed(1) + 'px'; return g.measureText(ti).width; }; while (px > 12 && sp(px) > W * .78) px -= 2;
-        g.fillText(ti, W / 2 + px * .15, H / 2 + px * .18);
-        if (song.artist) { const p2 = Math.max(11, Math.round(px * .3)); g.font = `500 ${p2}px ${fam}`; g.letterSpacing = (p2 * .42).toFixed(1) + 'px'; g.globalAlpha = .82; g.fillText(song.artist.toUpperCase(), W / 2 + p2 * .21, H / 2 + px * .18 + p2 * 2.5, W * .8); }
+        const fam = getComputedStyle(box).fontFamily || 'sans-serif', words = song.title.toUpperCase().split(/\s+/).filter(Boolean), bh = H * band, top = Math.round(bh * .082); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff';
+        const wide = (tx, px) => { g.font = `600 ${px}px ${fam}`; g.letterSpacing = (px * .3).toFixed(1) + 'px'; return g.measureText(tx).width; };
+        // a long name takes two or three lines of about the same length instead of getting tiny
+        const split = n => { const all = words.join(' ').length, out = []; let line = ''; for (const w of words) { if (line && out.length < n - 1 && (line + ' ' + w).length > all / n + 3) { out.push(line); line = w; } else line = line ? line + ' ' + w : w; } out.push(line); return out; };
+        let lines = [words.join(' ')], px = top; for (let n = 1; n <= 3; n++) { lines = split(n); px = Math.round(top * [1, .8, .62][n - 1]); while (px > 12 && Math.max(...lines.map(l => wide(l, px))) > W * .8) px -= 1; if (px >= top * [.72, .6, 0][n - 1]) break; }
+        const lh = px * 1.42, y0 = H / 2 + px * .18 - (lines.length - 1) * lh / 2, p2 = Math.max(11, Math.round(Math.max(px, top * .7) * .3));
+        // twice: first soft and red (the shader darkens the picture there, so the name can be read over anything), then the letters
+        for (const soft of [true, false]) { g.filter = soft ? `blur(${Math.round(px * .45)}px)` : 'none'; g.fillStyle = soft ? '#f00' : '#fff'; g.globalAlpha = 1; wide('', px); lines.forEach((l, i) => g.fillText(l, W / 2 + px * .15, y0 + i * lh));
+          if (song.artist) { g.font = `500 ${p2}px ${fam}`; g.letterSpacing = (p2 * .42).toFixed(1) + 'px'; g.globalAlpha = soft ? 1 : .86; g.fillText(song.artist.toUpperCase(), W / 2 + p2 * .21, y0 + (lines.length - 1) * lh + p2 * 2.7, W * .8); } }
+        g.filter = 'none';
       }
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texs[2]); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
     }
@@ -149,7 +156,7 @@ void main(){
     function setShots(list) {
       const was = new Map(files.map(f => [f.id, f])); files = list.map(f => { const w = was.get(f.id); return Object.assign(w && w.url === f.url ? w : { strikes: 0, dead: false }, f); }); pool = [];
       files.forEach((f, fi) => { if (f.dead) return; const talk = f.talk || [], skip = f.skip || [];
-        for (const s of f.shots || []) { const a = s[0], b = s[0] + s[1]; if (s[1] < .9 || skip.some(x => a < x[1] && b > x[0])) continue; let sp = 0; for (const x of talk) sp += Math.max(0, Math.min(b, x[1]) - Math.max(a, x[0]));
+        for (const s of f.shots || []) { const a = s[0], b = s[0] + s[1]; if (s[1] < .9 || bad.has(f.id + '@' + a) || skip.some(x => a < x[1] && b > x[0])) continue; let sp = 0; for (const x of talk) sp += Math.max(0, Math.min(b, x[1]) - Math.max(a, x[0]));
           pool.push({ f: fi, id: f.id + '@' + s[0], t: a, len: s[1], mv: Math.sqrt(s[2]), peak: s[3], l: s[4], r: s[5], g: s[6], b: s[7], cl: s[8], sp: clamp(sp / s[1], 0, 1) }); } });
     }
 
@@ -164,7 +171,7 @@ void main(){
       if (!pool.length) return false; it.r1 = it.r1 == null ? R() : it.r1; it.rate = rates(it); const want = need(it) + .08, target = it.drop ? 1 : it.hold ? .5 : it.tier === CALM ? .18 : it.tier === MOVING ? .42 : .7, p = prevShot, recent = hist.slice(-3), n = hist.length;
       let best = null, bs = -1e9;
       for (const s of pool) {
-        const f = files[s.f]; if (f.dead || s.bad) continue; const room = s.len - 2 * MARGIN; let k = 0, slow = 1;
+        const f = files[s.f]; if (f.dead || bad.has(s.id)) continue; const room = s.len - 2 * MARGIN; let k = 0, slow = 1;
         if (room < want) { slow = room / want; if (slow < .45) continue; k -= (1 - slow) * 5; }
         const u = used.get(s.id); if (u) { k -= u.song === cutN ? (room > want * 2.4 && u.n < 2 ? 2.2 : 7) : 1.2; k -= Math.max(0, 2 - (n - u.at) * .1); }
         k -= Math.abs(s.mv - target) * 2.2;
@@ -188,7 +195,7 @@ void main(){
     // ---- getting a shot ready ----
     function release(s) { s.tok++; s.item = null; s.ready = s.rolling = false; try { s.el.pause(); } catch (e) {} }
     function failed(s, why) {
-      const it = s.item; if (!it) return; st.failed++; const f = files[it.shot.f]; it.shot.bad = true; if (f && ++f.strikes >= 3) { f.dead = true; pool = pool.filter(x => files[x.f] !== f); }
+      const it = s.item; if (!it) return; st.failed++; const f = files[it.shot.f]; bad.add(it.shot.id); if (bad.size > 3000) bad.clear(); if (f && ++f.strikes >= 3) { f.dead = true; pool = pool.filter(x => files[x.f] !== f); }
       it.shot = null; it.slot = null; release(s); if (s.blob) { const p = pieces.get(s.blob); if (p) { URL.revokeObjectURL(p.url); pieces.delete(s.blob); } s.blob = ''; } s.src = ''; s.el.removeAttribute('src'); try { s.el.load(); } catch (e) {}
     }
     function prepare(s, it, now) {
@@ -236,7 +243,7 @@ void main(){
     function show(it, t, now, kind) {
       if (old && old.slot !== it.slot) { release(old.slot); old = null; }
       if (cur && cur.slot && cur.slot !== it.slot) { if (it.mix && kind === 'cut') old = { slot: cur.slot, item: cur, until: it.t + it.mix / 2 }; else release(cur.slot); }
-      cur = it; it.shownAt = t; const s = it.slot; if (!s.rolling && o.playing()) { s.rolling = true; const p = s.el.play(); if (p && p.catch) p.catch(() => {}); }
+      cur = it; it.shownAt = t; const s = it.slot; files[it.shot.f].strikes = 0; if (!s.rolling && o.playing()) { s.rolling = true; const p = s.el.play(); if (p && p.catch) p.catch(() => {}); }
       if (!hasPic) { hasPic = true; picAt = now; }
       if (kind === 'cut') { const m = song.map, bt = m && m.beats ? near(m.beats, it.t)[1] : null; st.cuts.push({ t: +it.t.toFixed(3), ms: +((t - it.t) * 1000).toFixed(1), beat: it.beat, off: bt == null ? null : +(bt * 1000).toFixed(1), tier: it.tier, len: +it.len.toFixed(2), kind: it.drop ? 'drop' : it.hold ? 'hold' : it.mix ? 'dissolve' : 'cut', shot: it.shot.id, ready: s.el.readyState, pos: +(s.el.currentTime + s.base - it.in).toFixed(3) }); if (st.cuts.length > 5000) st.cuts.splice(0, 1000); } else st.opened++;
     }
@@ -273,7 +280,7 @@ void main(){
         const u = clamp((t - it.t) / it.len, 0, 1), since = t - it.t;
         if (!o.reduced) {
           zoom += it.hold ? .1 * u * u : it.tier === LOUD ? .012 : (it.r1 < .5 ? u : 1 - u) * .04;
-          if (it.drop) { zoom += .15 * Math.exp(-since / .26); flash = .85 * Math.exp(-since / .075); burn = .9 * Math.exp(-since / .42); split = .02 * Math.exp(-since / .3); }
+          if (it.drop) { zoom += .15 * Math.exp(-since / .26); flash = Math.exp(-since / .07); burn = Math.exp(-since / .22); split = .02 * Math.exp(-since / .3); }
           else if (it.tier === LOUD && !it.hold) zoom += .022 * Math.exp(-since / .11);
           // a step closer on every hard snare of a loud shot
           if (m && it.tier === LOUD && !it.hold && it.len > it.per * 1.6) { let k = 0; for (let i = lastLE(m.snares, t); i >= 0 && m.snares[i] > it.t + .12 && k < 3; i--) if (m.sstr[i] > .55) { zoom += .05 + .035 * Math.exp(-(t - m.snares[i]) / .16); k++; } }
@@ -287,7 +294,7 @@ void main(){
       const nx = items[ix + 1]; if (it && nx && nx.mix && nx.slot && nx.slot.rolling && nx.slot.el.readyState >= 2 && t > nx.t - nx.mix / 2) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texs[1]); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, nx.slot.el); } catch (e) {} mixv = ease(clamp((t - (nx.t - nx.mix / 2)) / nx.mix, 0, 1)); fb = fit(nx.slot.el, o.reduced || nx.r1 < .5 ? 1 : 1.04); }
       const ta = song && song.showTitle ? ease(clamp((tt - .35) / 1.1, 0, 1)) * (1 - ease(clamp((tt - 4.6) / 1.2, 0, 1))) : 0, fade = hasPic ? ease(clamp((now - picAt) / 900, 0, 1)) : 0;
       gl.uniform4f(U.fb, fb[0], fb[1], 0, 0); gl.uniform2f(U.res, W, H); gl.uniform1f(U.band, band); gl.uniform1f(U.mixv, mixv); if (playing && now - grainAt > 41) { grainAt = now; gx = Math.random(); gy = Math.random(); } gl.uniform2f(U.goff, gx, gy); gl.uniform1f(U.gsize, Math.max(1, W / 1500)); gl.uniform1f(U.flash, flash); gl.uniform1f(U.burn, burn); gl.uniform1f(U.split, split);
-      gl.uniform1f(U.dim, dim * (1 - .34 * ta)); gl.uniform1f(U.sat, .9); gl.uniform1f(U.grain, .075); gl.uniform1f(U.hal, 1.5); gl.uniform1f(U.titleA, ta); gl.uniform1f(U.fade, fade);
+      gl.uniform1f(U.dim, dim * (1 - .3 * ta)); gl.uniform1f(U.sat, .9); gl.uniform1f(U.grain, .075); gl.uniform1f(U.hal, 1.5); gl.uniform1f(U.titleA, ta); gl.uniform1f(U.fade, fade);
       const hi = song ? song.hi : [1, 1, 1], sd = song ? song.sh : [.5, .5, .5]; gl.uniform3f(U.hi, hi[0], hi[1], hi[2]); gl.uniform3f(U.sh, sd[0], sd[1], sd[2]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }

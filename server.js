@@ -1196,7 +1196,7 @@ function convert(rel) {
 // small file a video, under its path, size and date: a video is only ever looked at once.
 const FAN_DIR = `${PLAYER_DIR}${SEP}fanedit`, FAN_W = 48, FAN_H = 27, FAN_FPS = 12, FAN_PX = FAN_W * FAN_H, FAN_CELL = 120;
 const fanDb = new Map();
-let fanUntil = 0, fanIds = [], fanQueue = [], fanQuick = 0, fanSlow = false, fanTick = 0, fanSince = 0;
+let fanUntil = 0, fanIds = [], fanQueue = [], fanQuick = 0, fanSlow = false, fanTick = 0, fanSince = 0, fanSaves = 0;
 // ffmpeg at the lowest priority: on Windows through "start /low" (the file's name goes in as a variable, so no name can break the line)
 function fanSpawn(args, file, low) {
   const o = { stdout: "piped", stderr: "null", stdin: "null" };
@@ -1258,13 +1258,17 @@ async function fanOpen(id) {
 const fanHas = (e, a, b) => e.spans.some((s) => s[0] <= a + .01 && s[1] >= b - .01), fanDone = (e) => fanHas(e, 0, e.dur - .5);
 function fanSave(e) {
   if (!e.dirty) return; e.dirty = false;
-  try { Deno.mkdirSync(FAN_DIR, { recursive: true }); const f = `${FAN_DIR}${SEP}${e.key}.json`; Deno.writeTextFileSync(f + ".tmp", JSON.stringify({ v: 1, id: e.id, dur: e.dur, spans: e.spans, shots: e.shots, talk: e.talk })); Deno.renameSync(f + ".tmp", f); } catch (x) { log(`cut to the music: ${x}`); }
+  try { Deno.mkdirSync(FAN_DIR, { recursive: true }); const f = `${FAN_DIR}${SEP}${e.key}.json`; Deno.writeTextFileSync(f + ".tmp", JSON.stringify({ v: 1, id: e.id, dur: e.dur, spans: e.spans, shots: e.shots, talk: e.talk })); Deno.renameSync(f + ".tmp", f); if (++fanSaves % 200 === 0) fanPrune(); } catch (x) { log(`cut to the music: ${x}`); }
+}
+// videos come and go: only the 4000 files used last are kept (a film's file is some ten thousand letters)
+function fanPrune() {
+  try { const all = [...Deno.readDirSync(FAN_DIR)].filter((e) => e.isFile && e.name.endsWith(".json")).map((e) => { const p = `${FAN_DIR}${SEP}${e.name}`; return { p, t: Deno.statSync(p).mtime?.getTime() || 0 }; }).sort((a, b) => b.t - a.t); for (const f of all.slice(4000)) { try { Deno.removeSync(f.p); } catch { /* in use */ } } } catch { /* none yet */ }
 }
 // looks at the video from a to b and puts what it found in the place of what was known about that stretch
 async function fanLook(e, a, b, low) {
   const tag = `${a}-${b}`; if (e.busy.has(tag)) return; e.busy.add(tag);
   try {
-    const F = fanFrames(), child = fanSpawn(["-v", "error", "-nostdin", "-threads", low ? "1" : "2", "-ss", a.toFixed(2), "-t", (b - a).toFixed(2), "-i", e.file, "-an", "-sn", "-dn", "-vf", `fps=${FAN_FPS},scale=${FAN_W}:${FAN_H}:flags=area`, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], e.file, low);
+    const F = fanFrames(), child = fanSpawn(["-v", "error", "-nostdin", "-threads", low ? "1" : "2", "-filter_threads", "1", "-ss", a.toFixed(2), "-t", (b - a).toFixed(2), "-i", e.file, "-an", "-sn", "-dn", "-vf", `fps=${FAN_FPS},scale=${FAN_W}:${FAN_H}:flags=area`, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], e.file, low);
     const limit = setTimeout(() => { try { child.kill(); } catch { /* done */ } }, 240_000);
     try { for await (const chunk of child.stdout) F.push(chunk); await child.status; } finally { clearTimeout(limit); }
     // a stretch that can't be read (a broken end) counts as looked at: there is just nothing in it
@@ -1305,9 +1309,9 @@ async function fanApi(req, path, body) {
     fanQueue.push(...cells.sort((x, y) => x.o - y.o));
   }
   fanNext(); clearTimeout(fanTick); fanTick = setTimeout(fanNext, 21_000);
-  const files = {}; let left = 0;
-  for (const e of es) { const done = fanDone(e), sig = `${e.shots.length}:${e.spans.length}:${Math.round(e.spans.reduce((s, x) => s + x[1] - x[0], 0))}`; if (!done) left++; if (have[e.id] !== sig) files[e.id] = { sig, dur: e.dur, done, shots: e.shots, talk: e.talk }; }
-  return json({ ok: true, files, left, looking: fanQuick > 0 || fanSlow });
+  const files = {}; let left = 0, known = 0, all = 0;
+  for (const e of es) { all += e.dur; known += Math.min(e.dur, e.spans.reduce((s, x) => s + x[1] - x[0], 0)); const done = fanDone(e), sig = `${e.shots.length}:${e.spans.length}:${Math.round(e.spans.reduce((s, x) => s + x[1] - x[0], 0))}`; if (!done) left++; if (have[e.id] !== sig) files[e.id] = { sig, dur: e.dur, done, shots: e.shots, talk: e.talk }; }
+  return json({ ok: true, files, left, share: all ? known / all : 1, looking: fanQuick > 0 || fanSlow });
 }
 
 // ---------- find the line ----------
