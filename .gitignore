@@ -25,5 +25,6 @@
 /phone/*.apk
 /phone/Loudbox.json
 !/headphones.txt
+!/WARLOG.md
 !/.gitattributes
 /android/lib/
