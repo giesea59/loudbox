@@ -60,7 +60,7 @@ Get-CimInstance Win32_Process -Filter "Name = 'deno.exe'" -ErrorAction SilentlyC
     Where-Object { $_.CommandLine -and $_.CommandLine.ToLower().Contains($serverJs) } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Say 'Copying the player...' 'Yellow'
-foreach ($f in 'index.html', 'server.js', 'build-library.ps1', 'skip-intro.js', 'volume-keys.ps1', 'app-identity.ps1', 'loudbox.ico', 'icon.png', 'headphones.txt', 'Update library.bat') {
+foreach ($f in 'index.html', 'server.js', 'build-library.ps1', 'skip-intro.js', 'sky.js', 'volume-keys.ps1', 'app-identity.ps1', 'loudbox.ico', 'icon.png', 'headphones.txt', 'Update library.bat') {
     Copy-Item -LiteralPath (Join-Path $src $f) -Destination $player -Force
 }
 # the MilkDrop visualizer for the Acid Trip set; without it that set falls back to a simpler drawn version

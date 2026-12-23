@@ -2602,6 +2602,34 @@ html.stage .lyr-body.plain p { font-size: clamp(18px, 2.8vh, 30px); }
   html.stage .meta, html.stage .snext { text-align: center; }
   html.stage .controls { justify-content: center; }
 }
+/* ---------- the sky: the library as stars (sky.js) ---------- */
+dialog.sky { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: #03040A; color: #FFFFFF; overflow: hidden; }
+dialog.sky::backdrop { background: #03040A; }
+.skyview { position: absolute; inset: 0; outline: none; }
+.skyview canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.skyview:focus-visible::after { content: ""; position: absolute; inset: 6px; border: 2px solid var(--accent); border-radius: calc(10px * var(--r)); pointer-events: none; opacity: .7; }
+.skynames { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.skynames span { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; font-size: 11.5px; font-weight: 500; letter-spacing: .26em; text-transform: uppercase; color: rgba(255, 255, 255, .8); text-shadow: 0 0 10px rgba(0, 0, 0, .95), 0 0 2px rgba(0, 0, 0, .8); transition: opacity .6s; will-change: transform, opacity; }
+.skyring { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .75); box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); pointer-events: none; }
+.skycard { position: absolute; left: 0; top: 0; --art: 42px; display: flex; gap: 11px; align-items: center; max-width: 330px; padding: 8px 14px 8px 8px; background: var(--raise); color: var(--text); border: 1px solid var(--line); border-radius: calc(12px * var(--r)); box-shadow: 0 14px 44px rgba(0, 0, 0, .55); pointer-events: none; }
+.skycard span { min-width: 0; display: grid; }
+.skycard b, .skycard small, .skynow b, .skynow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skycard b { font-weight: 600; } .skycard small, .skynow small { color: var(--muted); font-size: 13px; }
+.skytop { position: absolute; top: 18px; left: 22px; right: 22px; display: flex; gap: 10px; align-items: center; pointer-events: none; }
+.skytop > * { pointer-events: auto; }
+.skyfind { width: min(340px, 42vw); height: 40px; display: flex; align-items: center; gap: 9px; padding: 0 14px; color: var(--muted); background: color-mix(in srgb, var(--raise) 78%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: calc(20px * var(--r)); backdrop-filter: blur(12px); }
+.skyfind:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+.skyfind input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; outline: 0; color: var(--text); font: inherit; }
+.skyfind input::placeholder { color: var(--dim); } .skyfind input::-webkit-search-cancel-button { filter: invert(.7); }
+.skyfind span { font-size: 13px; white-space: nowrap; }
+dialog.sky .pill:not(.accent), dialog.sky .iconbtn { background: color-mix(in srgb, var(--raise) 78%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); backdrop-filter: blur(12px); color: var(--text); }
+dialog.sky .pill:not(.accent):hover, dialog.sky .iconbtn:hover { background: var(--raise); }
+dialog.sky .pill[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.skynow { position: absolute; left: 22px; bottom: 20px; --art: 46px; max-width: min(560px, calc(100vw - 44px)); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 8px; color: var(--text); background: color-mix(in srgb, var(--raise) 78%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: calc(16px * var(--r)); backdrop-filter: blur(12px); cursor: pointer; }
+.skynow > span:nth-child(2) { min-width: 0; display: grid; margin-right: 6px; } .skynow b { font-weight: 600; }
+.skynow .cb { width: 38px; height: 38px; color: var(--text); flex: none; } .skynow .cb .i { width: 21px; height: 21px; }
+.skynote { position: absolute; right: 26px; bottom: 28px; max-width: 44vw; margin: 0; text-align: right; font-size: 13px; color: rgba(255, 255, 255, .66); text-shadow: 0 0 8px rgba(0, 0, 0, .9); pointer-events: none; }
+.skysay { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
 <script>
 'use strict';
@@ -2928,6 +2956,8 @@ applyLook();
   <symbol id="i-chap" viewBox="0 0 24 24"><path d="M4 6.5h10M4 12h10M4 17.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17 5h3.5v14l-1.75-1.6L17 19z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3.2L9 6h6l1.8 2.5H20v10H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
   <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-sky" viewBox="0 0 24 24"><path d="M5 16.5l5-9 5.5 4.5 3.5-6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".55"/><circle cx="5" cy="16.5" r="2"/><circle cx="10" cy="7.5" r="2.4"/><circle cx="15.5" cy="12" r="1.7"/><circle cx="19" cy="6" r="1.9"/><circle cx="18.5" cy="18.5" r="1.1"/></symbol>
+  <symbol id="i-alike" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><path d="M7.4 7.6a6.4 6.4 0 0 0 0 8.8M16.6 7.6a6.4 6.4 0 0 1 0 8.8M4.3 5a10.4 10.4 0 0 0 0 14M19.7 5a10.4 10.4 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
 </svg>
@@ -2949,6 +2979,7 @@ applyLook();
     <button id="lookBtn" class="iconbtn" title="Customize: colors, layout, text (C)" aria-label="Customize"><svg class="i"><use href="#i-palette"/></svg></button>
     <button id="toyBtn" class="iconbtn" aria-pressed="false" title="Play with this scene (X)" aria-label="Play with this scene" hidden><svg class="i"><use href="#i-boom"/></svg></button>
     <button id="gxBtn" class="iconbtn" title="Games" aria-label="Games"><svg class="i"><use href="#i-pad"/></svg></button>
+    <button id="skyBtn" class="iconbtn" title="The sky: your music as stars (O)" aria-label="The sky" hidden><svg class="i"><use href="#i-sky"/></svg></button>
     <button id="clipBtn" class="iconbtn" aria-pressed="false" title="Clips: save what just happened (G)" aria-label="Clips" hidden><svg class="i"><use href="#i-clip"/></svg></button>
     <button id="phoneBtn" class="iconbtn" title="Phones: your music on yours, and parties with friends" aria-label="Phones and party" hidden><svg class="i"><use href="#i-phone"/></svg></button>
     <button id="keysBtn" class="iconbtn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">?</button>
@@ -3007,6 +3038,7 @@ applyLook();
   </div>
   <div class="extras">
     <button id="likeBtn" data-legend="Like" class="xb like" aria-pressed="false" title="Like (L)" aria-label="Like"><svg class="i"><use href="#i-heart"/></svg></button>
+    <button id="alikeBtn" data-legend="Alike" class="xb" title="Songs like this (A)" aria-label="Songs like this" hidden><svg class="i"><use href="#i-alike"/></svg></button>
     <div class="vol">
       <button id="muteBtn" data-legend="Mute" class="xb" title="Mute (M)" aria-label="Mute"><svg class="i"><use id="volIcon" href="#i-vol"/></svg></button>
       <input id="vol" type="range" min="0" max="100" value="80" aria-label="Volume"><span class="knob" data-legend="Volume" title="Volume: drag up or down, or roll the wheel" aria-hidden="true"></span>
@@ -3188,6 +3220,8 @@ applyLook();
     <dt><kbd>F</kbd></dt><dd>The big stage: the visualizer on the whole screen (videos go full screen)</dd>
     <dt><kbd>F11</kbd></dt><dd>Make the window full screen, with everything still on it</dd>
     <dt><kbd>H</kbd></dt><dd>Hide the controls and show the whole background, until you press H again (play, skip and volume keys still work)</dd>
+    <dt><kbd>A</kbd></dt><dd>Songs like the playing one, lined up so they flow</dd>
+    <dt><kbd>O</kbd></dt><dd>The sky: your music as stars to fly through</dd>
     <dt><kbd>Y</kbd></dt><dd>Lyrics to sing along</dd>
     <dt><kbd>V</kbd></dt><dd>Karaoke: vocals off or back on</dd>
     <dt><kbd>G</kbd></dt><dd>Save the last 30 seconds as a clip</dd>
@@ -3366,6 +3400,21 @@ applyLook();
   <button class="wnav fwd" type="button" data-wgo="1" tabindex="-1" aria-label="Next"></button>
   <div id="wStage" aria-live="polite"></div>
   <p class="whint" aria-hidden="true">Click, or press → to go on</p>
+</dialog>
+
+<dialog id="skyDlg" class="sky" aria-label="The sky: your music as stars">
+  <div class="skyview" tabindex="0" role="application" aria-label="The sky. Arrow keys turn, W and S fly, comma and period step from star to star, Enter plays the star, Home goes to the playing song, D lets it drift."><div class="skynames" aria-hidden="true"></div><span class="skyring" hidden></span><div class="skycard" hidden></div></div>
+  <div class="skytop">
+    <label class="skyfind"><svg class="i"><use href="#i-search"/></svg><input id="skyQ" type="search" placeholder="Find a song or an artist" aria-label="Find in the sky" autocomplete="off" spellcheck="false"><span id="skyHits" aria-live="polite"></span></label>
+    <span class="spacer"></span>
+    <button id="skyHome" class="pill" type="button" title="See all of it (Home goes to the playing song)">All of it</button>
+    <button id="skyDrift" class="pill" type="button" aria-pressed="false" title="Travel by itself (D, or double-click the empty sky)">Drift</button>
+    <button id="skyClose" class="iconbtn" type="button" title="Back to the music (Esc)" aria-label="Close the sky"><svg class="i"><use href="#i-close"/></svg></button>
+  </div>
+  <div id="skyNow" class="skynow" hidden><span id="skyArt"></span><span><b id="skyT"></b><small id="skyA"></small></span>
+    <button id="skyPlay" class="cb" type="button" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button><button id="skyNext" class="cb" type="button" title="Next (N)" aria-label="Next"><svg class="i"><use href="#i-next"/></svg></button>
+    <button id="skyAlike" class="pill" type="button" title="Line up songs like the playing one (A)"><svg class="i"><use href="#i-alike"/></svg>Songs like this</button></div>
+  <p id="skyNote" class="skynote"></p><p id="skySay" class="skysay" aria-live="polite"></p>
 </dialog>
 
 <div id="ctx" class="ctx" role="menu" aria-label="Song options" hidden></div>
@@ -15805,7 +15854,7 @@ function drawAlive(now) {
   if (gap > 2 && gap < 40) aliveFrame += (gap - aliveFrame) * .05;
   if (++aliveSkip < Math.max(1, Math.round(15 / aliveFrame))) { aliveRaf = requestAnimationFrame(drawAlive); return; }
   aliveSkip = 0;
-  if (gx.on) { aliveRaf = requestAnimationFrame(drawAlive); return; }   // a game from the Games window is in front: the set waits
+  if (gx.on || sky.on) { aliveRaf = requestAnimationFrame(drawAlive); return; }   // a game from the Games window or the sky is in front: the set waits
   const playing = fxPlaying();
   if (playing) aliveIdle = now;
   // paused, it keeps drifting gently for a while (at half the frame rate), then rests until music plays
@@ -17656,8 +17705,9 @@ function openCtx(t, list, x, y, from) {
   ctxT = t; ctxList = list; ctxBack = from;
   const liked = !!store.likes[t.key], m = $('ctx'), hasAlbum = t.album && t.album !== t.pl;
   const item = (c, icon, label) => `<button type="button" role="menuitem" tabindex="-1" data-c="${c}"><svg class="i"><use href="#${icon}"/></svg><span>${esc(label)}</span></button>`;
-  m.innerHTML = item('play', 'i-play', 'Play') + item('next', 'i-queue', 'Play next') + item('like', 'i-heart', liked ? 'Remove from liked songs' : 'Like')
+  m.innerHTML = item('play', 'i-play', 'Play') + item('next', 'i-queue', 'Play next') + (HELPER && !t.guest ? item('sounds', 'i-alike', 'Songs like this') : '') + item('like', 'i-heart', liked ? 'Remove from liked songs' : 'Like')
     + '<hr>' + item('artist', 'i-person', `Go to ${t.artists[0]}`) + (hasAlbum ? item('album', 'i-disc', `Go to ${t.album}`) : '')
+    + (HELPER && !t.guest ? item('sky', 'i-sky', 'Find it in the sky') : '')
     + item('edit', 'i-edit', 'Edit song info…');
   m.hidden = false;
   // positions are in the page's own (zoomed) units
@@ -17699,6 +17749,8 @@ $('ctx').addEventListener('click', e => {
   else if (c === 'like') { toggleLike(t); toast(store.likes[t.key] ? `Liked “${t.title}”` : `Removed “${t.title}” from liked songs`); }
   else if (c === 'artist') goDetail('artist', t.akeys[0]);
   else if (c === 'album') goDetail('album', albumKeyOf(t));
+  else if (c === 'sounds') soundsLike(t);
+  else if (c === 'sky') skyOpen(t);
   else if (c === 'edit') openEdit(t);
 });
 $('ctx').addEventListener('keydown', e => {
@@ -17884,6 +17936,7 @@ function ckActions() {
   a('Stop after this song', 'i-moon', () => setSleep(SLEEP_STEPS.indexOf('end')), 'sleep timer end stop');
   a(store.wakeUp.on ? `Wake-up: ${napClock(store.wakeUp.at)}` : 'Wake up with music…', 'i-moon', napOpen, 'alarm clock wake up morning sleep timer sunrise'); if (store.wakeUp.on) a('Good night: dark screen with a clock', 'i-moon', napNight, 'alarm wake sleep dark black screen clock bed');
   if (sleep.mode) a('Turn the sleep timer off', 'i-moon', () => { setSleep(0); toast('Sleep timer off.'); }, 'sleep cancel');
+  if (HELPER) { if (current && !current.guest) a('Songs like this one', 'i-alike', () => soundsLike(current), 'similar alike sounds like more same mood vibe energy tempo radio station mix fits flow queue'); a('The sky: your music as stars', 'i-sky', () => skyOpen(current), 'sky map stars galaxy universe space night similar alike explore fly constellation library'); }
   a('Your Wrapped', 'i-spark', openWrap, 'wrapped recap year review stats top');
   a('Customize colors, layout and text', 'i-palette', openLook, 'customize theme look style font colors layout settings appearance');
   for (const id in THEMES) a(`Theme: ${THEMES[id].name}`, 'i-palette', () => setTheme(id), 'theme color look dark light');
@@ -19060,6 +19113,8 @@ document.addEventListener('keydown', e => {
     case 'c': case 'C': if (onStage()) setStage(false); openLook(); break;
     case 'f': case 'F': setStage(!onStage()); break;
     case 'h': case 'H': if (!onStage()) { setShowcase(true, false, true); toast('Press H again to bring the controls back. Play, skip and volume keys still work.'); } break;
+    case 'a': case 'A': if (HELPER && current) soundsLike(current); break;
+    case 'o': case 'O': if (HELPER) skyOpen(current); break;
     case 'y': case 'Y': lyrToggle(); break;
     case 'v': case 'V': if (HELPER) karaoke(); break;
     case 'g': case 'G': clipSave(); break;
@@ -19560,6 +19615,225 @@ setInterval(() => { if (!party.on) return; partyPush(); partyAims(); if (party.s
 setInterval(() => { party.look = party.on; }, 1300);   // taken right after the scene was drawn (see drawAlive)
 $('upnext').addEventListener('click', e => { const b = e.target.closest('[data-party]'); if (!b) return; e.stopImmediatePropagation(); const i = tracks.findIndex(t => t.key === b.dataset.party); party.songs = party.songs.filter(s => s.key !== b.dataset.party); if (i >= 0) load(tracks[i], true); partyPush(); }, true);
 partyLive = true;
+
+/* ================= songs like this, and the sky =================
+   Loudbox listens to every song once: a minute of it, in a worker, one song at a time with a breath in between, and never while a game,
+   a video, a download or a crossfade runs. What it hears is 74 small numbers per song (pace, key, how bright, how busy, the color of the
+   sound), kept by the helper in sound-map.json. From those, "Songs like this" lines up the songs that fit, and the sky (sky.js) draws
+   the whole library as stars: songs that sound alike stand close together. */
+// What a song sounds like, from one channel at 22 kHz (about a minute of it): 74 numbers from 0 to 255.
+// 0 tempo, 1 key (0 C … 11 B, +12 minor), 2 how sure the key is, 3 version, 4 brightness, 5 hits a second, 6 loudness, 7 how much it moves,
+// 8 bass share, 9 treble share, 10 noisiness, 11 change, 12 brightness swing, 13 roll-off, 14 how tight the rhythm is, 15-17 kicks, snares, hats a beat,
+// 18-33 where kicks and snares fall in two beats, 34-37 hats in one, 38-49 the color of the sound, 50-61 how much that color moves, 62-73 the twelve notes.
+function soundPrint(x, SR, beatMap) {
+  const n = x.length, out = new Uint8Array(74), put = (i, v, lo, hi) => { out[i] = Math.max(0, Math.min(255, Math.round((v - lo) / (hi - lo) * 255))) || 0; };
+  const band = (type, f, q) => { const w = 2 * Math.PI * f / SR, c = Math.cos(w), al = Math.sin(w) / (2 * q), a0 = 1 + al, a1 = -2 * c / a0, a2 = (1 - al) / a0, b0 = (type === 'lp' ? (1 - c) / 2 : type === 'hp' ? (1 + c) / 2 : al) / a0, b1 = (type === 'lp' ? 1 - c : type === 'hp' ? -1 - c : 0) / a0, b2 = type === 'bp' ? -b0 : b0, y = new Float32Array(n); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < n; i++) { const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; } return y; };
+  // the beat, heard the way the scenes hear it: kick and bass, snare and voice, hi-hats
+  const m = beatMap([band('lp', 120, .7), band('bp', 1800, .8), band('hp', 7000, .7)], SR), secs = n / SR, B = m.beats, nb = Math.max(1, B.length - 1);
+  const bpm = B.length > 8 ? 60 / [...B].slice(1).map((t, i) => t - B[i]).sort((a, b) => a - b)[nb >> 1] : m.bpm;
+  out[0] = Math.max(0, Math.min(255, Math.round(bpm) - 40)); out[3] = 1;
+  // where the hits fall: kicks and snares over two beats (the pair starts on the beat with more kick than snare), hats within one
+  const ph = new Float32Array(40); let grid = 0, hits = 0;
+  [[m.kicks, m.kstr], [m.snares, m.sstr], [m.hats, m.hstr]].forEach(([T, S], k) => { let j = 0; for (let i = 0; i < T.length; i++) { while (j + 1 < B.length && B[j + 1] <= T[i]) j++; if (j + 1 >= B.length || T[i] < B[j]) continue; const p = (T[i] - B[j]) / (B[j + 1] - B[j]), q = Math.round(p * 4) % 4, jj = (j + (Math.round(p * 4) > 3 ? 1 : 0)) & 1; ph[k < 2 ? k * 16 + jj * 4 + q : 32 + q] += S[i]; if (k < 2) { ph[k * 16 + 8 + jj * 4 + q] += S[i]; hits += S[i]; if (Math.abs(p * 4 - Math.round(p * 4)) < .16) grid += S[i]; } } });
+  const odd = ph[4] - ph[20] > ph[0] - ph[16] ? 4 : 0, nb2 = nb / 2;
+  put(5, (m.kicks.length + m.snares.length + m.hats.length) / secs, 0, 20); put(14, hits ? grid / hits : 0, .3, 1);
+  for (let k = 0; k < 3; k++) { const a = k < 2 ? k * 16 : 32; let s = 0; for (let q = 0; q < (k < 2 ? 8 : 4); q++) s += ph[a + q]; put(15 + k, s / nb, 0, k === 2 ? 4 : 2.5); if (k < 2) for (let q = 0; q < 8; q++) put(18 + k * 8 + q, ph[a + odd + q] / nb2, 0, 1.5); else for (let q = 0; q < 4; q++) put(34 + q, ph[32 + q] / nb, 0, 2); }
+  // the spectrum, 2048 samples at a time
+  const N = 2048, H = 1024, half = N / 2, hz = SR / N, win = new Float32Array(N), re = new Float32Array(N), im = new Float32Array(N), rev = new Uint16Array(N), cs = new Float32Array(half), sn = new Float32Array(half);
+  for (let i = 0; i < N; i++) { win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / N); let r = 0; for (let b = 0; b < 11; b++) r |= ((i >> b) & 1) << (10 - b); rev[i] = r; } for (let i = 0; i < half; i++) { cs[i] = Math.cos(2 * Math.PI * i / N); sn[i] = -Math.sin(2 * Math.PI * i / N); }
+  const MEL = 24, mel = f => 2595 * Math.log10(1 + f / 700), edge = Array.from({ length: MEL + 2 }, (_, i) => 700 * (10 ** ((mel(50) + (mel(10500) - mel(50)) * i / (MEL + 1)) / 2595) - 1) / hz);
+  const pc = new Int8Array(half).fill(-1); for (let k = Math.ceil(190 / hz); k < 2100 / hz; k++) pc[k] = ((Math.round(12 * Math.log2(k * hz / 440)) + 9) % 12 + 12) % 12;
+  const dct = Array.from({ length: 12 }, (_, c) => Float32Array.from({ length: MEL }, (_, b) => Math.cos(Math.PI * (c + 1) * (b + .5) / MEL)));
+  const frames = Math.max(1, Math.floor((n - N) / H)), mf = new Float64Array(12), mf2 = new Float64Array(12), chroma = new Float64Array(12), pw = new Float32Array(half), prev = new Float32Array(MEL), lm = new Float32Array(MEL);
+  let cen = 0, cen2 = 0, roll = 0, flat = 0, flux = 0, low = 0, high = 0, tot = 0, used = 0, db = 0, db2 = 0;
+  for (let f = 0; f < frames; f++) {
+    const o = f * H; for (let i = 0; i < N; i++) { re[rev[i]] = x[o + i] * win[i]; im[i] = 0; }
+    for (let size = 2; size <= N; size <<= 1) { const h = size >> 1, st = N / size; for (let i = 0; i < N; i += size) for (let j = 0, k = 0; j < h; j++, k += st) { const a = i + j, b = a + h, tr = re[b] * cs[k] - im[b] * sn[k], ti = re[b] * sn[k] + im[b] * cs[k]; re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti; } }
+    let e = 0, ce = 0; for (let k = 1; k < half; k++) { const p = re[k] * re[k] + im[k] * im[k]; pw[k] = p; e += p; ce += p * k; }
+    const d = 10 * Math.log10(e / N / N * 8 + 1e-10); if (d < -62) continue;   // silence says nothing
+    used++; db += d; db2 += d * d; tot += e; const c = Math.log2(ce / e * hz); cen += c; cen2 += c * c;
+    let acc = 0, r = 1, lg = 0, lo = 0, hi = 0; for (let k = 1; k < half; k++) { acc += pw[k]; if (acc < .85 * e) r = k; if (k * hz < 150) lo += pw[k]; else if (k * hz > 5000) hi += pw[k]; if (pc[k] >= 0) chroma[pc[k]] += Math.sqrt(pw[k]); }
+    roll += Math.log2(r * hz); low += lo / e; high += hi / e;
+    let fl = 0, gm = 0; for (let b = 0; b < MEL; b++) { let s = 0; const a = edge[b], mid = edge[b + 1], z = edge[b + 2]; for (let k = Math.max(1, Math.ceil(a)); k < z && k < half; k++) s += pw[k] * (k < mid ? (k - a) / (mid - a) : (z - k) / (z - mid)); const L = Math.log(s / e + 1e-9); lm[b] = L; gm += L; lg += s / e; if (used > 1) fl += Math.max(0, L - prev[b]); prev[b] = L; }
+    flat += Math.exp(gm / MEL) / (lg / MEL + 1e-12); flux += fl / MEL;
+    for (let q = 0; q < 12; q++) { let s = 0; const D = dct[q]; for (let b = 0; b < MEL; b++) s += lm[b] * D[b]; mf[q] += s; mf2[q] += s * s; }
+  }
+  const u = Math.max(1, used), sd = (a, b) => Math.sqrt(Math.max(0, b / u - (a / u) ** 2));
+  put(4, cen / u, 6.5, 12); put(12, sd(cen, cen2), 0, 1.6); put(13, roll / u, 6.5, 13.2); put(6, db / u, -45, -5); put(7, sd(db, db2), 0, 12); put(8, low / u, 0, .8); put(9, high / u, 0, .25); put(10, Math.log10(flat / u + 1e-6), -3, 0); put(11, flux / u, 0, 1.2);
+  for (let q = 0; q < 12; q++) { const w = q === 0 ? 60 : q === 1 ? 32 : 20; put(38 + q, mf[q] / u, -w, w); put(50 + q, sd(mf[q], mf2[q]), 0, w * .45); }
+  // the key: which of the 24 fits the notes best
+  const MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], MIN = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17], cm = Math.max(1e-9, ...chroma);
+  const fit = (P, k) => { let a = 0, b = 0, ab = 0, aa = 0, bb = 0; for (let i = 0; i < 12; i++) { a += chroma[(i + k) % 12]; b += P[i]; } a /= 12; b /= 12; for (let i = 0; i < 12; i++) { const p = chroma[(i + k) % 12] - a, q = P[i] - b; ab += p * q; aa += p * p; bb += q * q; } return ab / Math.sqrt(aa * bb + 1e-12); };
+  let best = -2, second = -2, key = 0; for (let k = 0; k < 24; k++) { const v = fit(k < 12 ? MAJ : MIN, k % 12); if (v > best) { second = best; best = v; key = k; } else if (v > second) second = v; }
+  out[1] = key; put(2, best - second, 0, .35); for (let i = 0; i < 12; i++) put(62 + i, chroma[i] / cm, 0, 1);
+  return out;
+}
+// Every heard song as a point in one room: the color of the sound counts most, then rhythm and pace, then energy; each number is
+// measured against the library's own spread, so a library of one kind of music still has near and far.
+const SOUND_W = [['color', 1, 38, 12], ['move', .5, 50, 12], ['tone', .8, [4, 8, 9, 10, 12, 13]], ['rhythm', 1, [5, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37]], ['energy', .7, [6, 7, 11]], ['notes', .25, 62, 12]];
+function soundSpace(P) {
+  const n = P.length, cols = SOUND_W.flatMap(([, w, a, c]) => { const ix = Array.isArray(a) ? a : Array.from({ length: c }, (_, i) => a + i); return ix.map(i => [i, w / Math.sqrt(ix.length)]); }), D = cols.length + 4, X = new Float32Array(n * D);
+  cols.forEach(([c, w], d) => { let m = 0, s = 0; for (const v of P) m += v[c]; m /= n || 1; for (const v of P) s += (v[c] - m) ** 2; s = w / Math.max(7, Math.sqrt(s / (n || 1))); for (let i = 0; i < n; i++) X[i * D + d] = (P[i][c] - m) * s; });
+  // pace: twice or half as fast feels close (a circle), but not the same (a slope); major or minor, as far as the song is sure of it
+  for (let i = 0, d = cols.length; i < n; i++) { const v = P[i], lt = Math.log2(v[0] + 40), o = i * D + d; X[o] = .55 * Math.cos(2 * Math.PI * lt); X[o + 1] = .55 * Math.sin(2 * Math.PI * lt); X[o + 2] = (lt - 6.9) * .9; X[o + 3] = (v[1] > 11 ? -.2 : .2) * Math.min(1, v[2] / 60); }
+  return { n, D, X };
+}
+// the songs nearest to one, nearest first: [index, distance]
+function soundNear(S, i, k, skip) { const { n, D, X } = S, o = i * D, out = []; for (let j = 0; j < n; j++) { if (j === i || (skip && skip(j))) continue; let d = 0; for (let q = 0, p = j * D; q < D; q++) { const e = X[o + q] - X[p + q]; d += e * e; } out.push([j, d]); } out.sort((a, b) => a[1] - b[1]); return k ? out.slice(0, k) : out; }
+const snd = { P: new Map(), w: null, url: '', done: null, chain: Promise.resolve(), timer: 0, add: {}, addN: 0, bad: new Set(), S: null, loaded: false, ms: 0 };
+const sky = { on: false, inst: null, busy: false, back: null };
+async function sndLoad() {
+  try { const r = await api('soundmap'); for (const f in r.songs || {}) { const v = Uint8Array.from(atob(r.songs[f]), c => c.charCodeAt(0)); if (v.length === 74 && v[3] === 1) snd.P.set(f, v); } } catch (e) { /* the helper is away: everything is heard again, later */ }
+  snd.loaded = true; snd.S = null; snd.timer = setTimeout(sndStep, 5000);
+}
+const sndWants = t => !!t && !t.guest && !snd.P.has(t.src) && !snd.bad.has(t.src);
+const sndBusy = () => helperUp === false || gx.on || pool.play || (vOpen() && !vid.paused) || !$('jobBar').hidden || !!spl.job || !!xf || !!mapping || scanTimer === -1;
+// one song through the worker; true when it has been heard
+function sndHear(t) {
+  return snd.chain = snd.chain.then(() => new Promise(done => {
+    if (!sndWants(t)) return done(snd.P.has(t.src));
+    if (!snd.w) {
+      snd.url = URL.createObjectURL(new Blob([`${buildBeatMap}\n${soundPrint}\nonmessage = async e => { const { src, url } = e.data; try { const r = await fetch(url, { headers: { 'x-music-player': '1' } }); if (!r.ok) throw 0; const b = await r.arrayBuffer(), x = new Float32Array(b, 0, b.byteLength >> 2); if (x.length < 22050 * 5) throw 0; const t0 = performance.now(), v = soundPrint(x, 22050, buildBeatMap); postMessage({ src, v, ms: performance.now() - t0 }); } catch (err) { postMessage({ src }); } };`], { type: 'text/javascript' }));
+      snd.w = new Worker(snd.url);
+      snd.w.onmessage = e => { const { src, v, ms } = e.data, f = snd.done; snd.done = null; clearTimeout(snd.late); if (v) { snd.P.set(src, v); snd.add[src] = btoa(String.fromCharCode(...v)); snd.addN++; snd.ms = ms; snd.S = null; skyHeard(); } else snd.bad.add(src); if (f) f(!!v); };
+      snd.w.onerror = () => { const f = snd.done; snd.done = null; sndRest(); if (f) f(false); };
+    }
+    snd.done = done; snd.late = setTimeout(() => { snd.bad.add(t.src); snd.done = null; sndRest(); done(false); }, 20000);
+    snd.w.postMessage({ src: t.src, url: `${location.origin}/api/pcm?lite=1&secs=${Math.round(t.dur || 0)}&f=${encodeURIComponent(t.src)}` });
+  }));
+}
+function sndRest() { if (snd.w) { snd.w.terminate(); snd.w = null; URL.revokeObjectURL(snd.url); } }
+function sndKeep() { if (!snd.addN) return; const add = snd.add; snd.add = {}; snd.addN = 0; fetch('/api/soundmap', { method: 'POST', keepalive: true, headers: { 'x-music-player': '1', 'content-type': 'application/json' }, body: JSON.stringify({ add }) }).catch(() => { for (const k in add) if (!snd.add[k]) { snd.add[k] = add[k]; snd.addN++; } }); }
+function sndStep() {
+  clearTimeout(snd.timer); if (!snd.loaded) return;
+  if (sndBusy()) { snd.timer = setTimeout(sndStep, 4000); return; }
+  const t = sndWants(current) ? current : tracks.find(sndWants);
+  if (!t) { sndKeep(); if (!snd.done) sndRest(); snd.timer = setTimeout(sndStep, 60000); return; }   // all heard: the worker goes, and new songs are noticed within a minute
+  sndHear(t).then(() => { if (snd.addN >= 8) sndKeep(); snd.timer = setTimeout(sndStep, act().paused ? 600 : 1400); });
+}
+addEventListener('pagehide', sndKeep);
+// the heard songs of the library as points, made again when a song was heard or the library changed
+function sndSpace() {
+  if (snd.S && snd.S.of === tracks) return snd.S;
+  const T = tracks.filter(t => !t.guest && snd.P.has(t.src)), S = soundSpace(T.map(t => snd.P.get(t.src)));
+  S.T = T; S.at = new Map(T.map((t, k) => [t.i, k])); S.of = tracks; S.all = libTracks().length; return snd.S = S;
+}
+const sndNote = S => S.n < S.all ? ` Still listening: ${S.n} of ${S.all} songs heard.` : '';
+/* Songs like this: the nearest songs, lined up so they flow. Each next one is close to the one before and to the song it began with,
+   pace and key move in small steps, an artist doesn't come twice in a row unless nobody else is left, and what played in the last hour stays out. */
+async function soundsLike(t, quiet) {
+  if (!t || t.guest) { toast('That works for the songs in your library.'); return null; }
+  if (sndWants(t)) await Promise.race([sndHear(t), new Promise(r => setTimeout(r, 2500))]);
+  const S = sndSpace(), me = S.at.get(t.i), same = (a, b) => a.title.toLowerCase() === b.title.toLowerCase() && a.akeys[0] === b.akeys[0];
+  const hour = Date.now() / 1000 - 3600, late = new Set(); for (let k = store.hist.length - 1; k >= 0 && store.hist[k][1] > hour; k--) late.add(store.hist[k][0]);
+  let list;
+  if (me == null || S.n < 6) {   // nothing heard yet: the same artist, then the same album and folder
+    list = libTracks().filter(x => x !== t && !same(x, t) && (x.akeys.some(k => t.akeys.includes(k)) || (x.album && x.album === t.album) || x.pl === t.pl)).sort((a, b) => (b.akeys[0] === t.akeys[0]) - (a.akeys[0] === t.akeys[0]) || byOrder(a, b)).slice(0, 30);
+  } else {
+    const want = Math.min(30, Math.max(8, Math.ceil(S.n * .3))), near = [];
+    for (const [j, d] of soundNear(S, me, 0, j => late.has(S.T[j].key))) { const x = S.T[j]; if (same(x, t) || near.some(q => same(S.T[q[0]], x))) continue; near.push([j, Math.sqrt(d)]); if (near.length >= want) break; }
+    const { D, X } = S, P = j => snd.P.get(S.T[j].src), dist = (a, b) => { let s = 0; for (let q = 0, p = a * D, o = b * D; q < D; q++) { const e = X[p + q] - X[o + q]; s += e * e; } return Math.sqrt(s); };
+    const pace = (a, b) => { const x = Math.abs(Math.log2((P(a)[0] + 40) / (P(b)[0] + 40))); return Math.min(x, Math.abs(x - 1) + .12); }, fifths = v => ((v[1] % 12 + (v[1] > 11 ? 3 : 0)) * 7) % 12;
+    const key = (a, b) => { const x = Math.abs(fifths(P(a)) - fifths(P(b))); return Math.min(x, 12 - x) * Math.min(P(a)[2], P(b)[2], 80) / 80; };
+    list = []; let at = me, before = -1; const left = near.slice();
+    while (left.length) {
+      let best = 0, bc = Infinity;
+      left.forEach(([j, d0], k) => { const c = dist(at, j) + .5 * d0 + 2.2 * pace(at, j) + .1 * key(at, j) + (S.T[j].akeys[0] === S.T[at].akeys[0] ? 4 : 0) + (before >= 0 && S.T[j].akeys[0] === S.T[before].akeys[0] ? .35 : 0); if (c < bc) { bc = c; best = k; } });
+      before = at; at = left.splice(best, 1)[0][0]; list.push(S.T[at]);
+    }
+  }
+  if (!list.length) { if (!quiet) toast(`Nothing like “${t.title}” yet.${sndNote(S)}`); return []; }
+  base = [t.i, ...list.map(x => x.i)]; order = base.slice(); pos = 0;
+  if (current !== t) load(t, true); else renderUpNext();
+  if (!quiet) toast(`${plural(list.length, 'song', 'songs')} like “${t.title}” lined up.${sndNote(S)}`);
+  return list;
+}
+/* The sky. The heard songs stand where they sound; a song not heard yet waits near its artist, its album or its playlist, dimmer.
+   A star's color comes from how bright the song sounds (and a little from its cover), its size from how much you play it. */
+function skyData() {
+  const T = libTracks(), n = T.length, S = sndSpace(), D = S.n ? S.D : 6, X = new Float32Array(n * D), heard = new Uint8Array(n), heat = new Float32Array(n).fill(.5), lum = new Float32Array(n), tint = new Float32Array(n * 3).fill(-1), group = new Int32Array(n), folder = new Int32Array(n), gN = [], fN = [], gi = new Map(), fi = new Map(), sums = new Map();
+  const num = (m, list, k, name) => { let v = m.get(k); if (v == null) { m.set(k, v = list.length); list.push(name); } return v; }, rnd = seededRandom('sky'), keys = t => ['a:' + t.akeys[0], 'l:' + albumKeyOf(t), 'p:' + t.pl, '*'];
+  const bright = []; T.forEach((t, i) => { const r = S.at.get(t.i); if (r != null) { heard[i] = 1; const o = r * S.D; for (let d = 0; d < D; d++) X[i * D + d] = S.X[o + d]; for (const k of keys(t)) { let s = sums.get(k); if (!s) sums.set(k, s = new Float64Array(D + 1)); for (let d = 0; d < D; d++) s[d] += X[i * D + d]; s[D]++; } const v = snd.P.get(t.src); bright.push([v[4] + .6 * v[13] + .5 * v[9], i]); } });
+  bright.sort((a, b) => a[0] - b[0]).forEach(([, i], k) => { heat[i] = bright.length > 1 ? .06 + .88 * k / (bright.length - 1) : .5; });
+  T.forEach((t, i) => {
+    group[i] = num(gi, gN, t.akeys[0], t.artists[0]); folder[i] = num(fi, fN, t.pl, t.pl);
+    lum[i] = Math.min(1, Math.log1p(playsOf(t)) / 3.4) * .7 + (store.likes[t.key] ? .3 : 0);
+    const c = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(t.col || ''); if (c) for (let q = 0; q < 3; q++) tint[i * 3 + q] = parseInt(c[q + 1], 16) / 255;
+    if (heard[i]) return;
+    const r = seededRandom(t.key), g = () => Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(6.2832 * r());
+    if (!S.n) { const a = seededRandom('p:' + t.pl), b = seededRandom('a:' + t.akeys[0]); for (let d = 0; d < D; d++) X[i * D + d] = (a() - .5) * 2.4 + (b() - .5) * 1.1 + g() * .16; return; }
+    const s = keys(t).map(k => sums.get(k)).find(Boolean), near = s !== sums.get('*'); for (let d = 0; d < D; d++) X[i * D + d] = s[d] / s[D] + g() * (near ? .07 : .2);
+  });
+  rnd();
+  return { n, D, X, heard, heat, lum, tint, group, groupName: gN, folder, folderName: fN, id: T.map(t => t.key), T, left: n - S.n };
+}
+const skyScript = () => sky.loaded ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'sky.js'; s.onload = () => { sky.loaded = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
+const skySay = (text, keep) => { $('skyNote').textContent = text; clearTimeout(sky.sayT); if (!keep) sky.sayT = setTimeout(skyHint, 6000); };
+const skyHint = () => { const d = sky.data; if (!d) return; skySay(d.left ? (d.left === d.n ? 'Loudbox hasn’t listened yet: the stars stand by artist for now.' : `Still listening: ${d.n - d.left} of ${d.n} songs stand where they sound.`) : sky.tips ? '' : 'Drag to turn, roll the wheel to fly, click a star to play it.', true); sky.tips = true; };
+async function skyOpen(t) {
+  if (sky.on || sky.busy) return; if (!libTracks().length) { toast('The sky needs songs. Add some music first.'); return; }
+  sky.busy = true; try { await skyScript(); } catch (e) { sky.busy = false; toast('The sky couldn’t be loaded. Run the Loudbox installer again.'); return; } sky.busy = false;
+  closeCtx(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
+  const dlg = $('skyDlg'), probe = document.createElement('i'); sky.back = document.activeElement; dlg.showModal();
+  probe.style.color = 'var(--accent)'; dlg.append(probe); const acc = (getComputedStyle(probe).color.match(/[\d.]+/g) || [128, 230, 216]).slice(0, 3).map(v => v / 255); probe.remove();
+  sky.inst = Sky.create({ box: dlg, reduced: calmMQ.matches || look.motion === 'off', accent: acc, play: skyPlay, say: text => { $('skySay').textContent = text; },
+    name: i => { const x = sky.data.T[i]; return `${x.title}, ${x.artist}`; }, card: i => { const x = sky.data.T[i]; return `${artHTML(x)}<span><b>${esc(x.title)}</b><small>${esc(x.artist)}</small></span>`; },
+    beat: (now, dt) => { const on = fxPlaying(), a = beatState(now, dt, on); a.playing = on; return a; }, drifting: v => $('skyDrift').setAttribute('aria-pressed', v) });
+  if (!sky.inst) { dlg.close(); toast('This computer’s graphics can’t draw the sky.'); return; }
+  sky.on = true; sky.sig = ''; sky.tips = false; $('skyQ').value = ''; $('skyHits').textContent = ''; $('skyDrift').setAttribute('aria-pressed', 'false');
+  sky.inst.set(sky.data = skyData()); skySync(); skyHint(); sky.poll = setInterval(skySync, 300);
+  if (t && !t.guest) { const i = sky.data.T.indexOf(t); if (i >= 0) sky.inst.go(i); }
+  dlg.querySelector('.skyview').focus();
+}
+// the playing song, the way it came tonight and the way the queue goes: looked at three times a second, drawn when something changed
+function skySync() {
+  if (!sky.on) return; const d = sky.data, at = new Map(d.T.map((t, i) => [t.key, i])), me = current ? at.get(current.key) : null, since = Date.now() / 1000 - 8 * 3600;
+  const past = []; for (const [k, ts] of store.hist) { if (ts < since) continue; const i = at.get(k); if (i != null && past[past.length - 1] !== i) past.push(i); } if (me != null && past[past.length - 1] !== me) past.push(me);
+  const ahead = me == null ? [] : [me, ...upcoming(12).map(u => at.get(tracks[u.i].key)).filter(i => i != null)], sig = [me, past.length, ahead.join(), d.n].join('|'), on = !!current && !act().paused;
+  if (sig !== sky.sig) { sky.sig = sig; sky.inst.thread(past.slice(-40), ahead); sky.inst.now(me == null ? -1 : me);
+    $('skyNow').hidden = !current; if (current) { $('skyArt').innerHTML = artHTML(current); $('skyT').textContent = current.title; $('skyA').textContent = current.artist; } }
+  if (sky.playing !== on) { sky.playing = on; $('skyPlay').firstElementChild.firstElementChild.setAttribute('href', on ? '#i-pause' : '#i-play'); $('skyPlay').setAttribute('aria-label', on ? 'Pause' : 'Play'); }
+}
+// a click on a star: it plays. If it is on the way already, the way stays; otherwise songs like it follow
+async function skyPlay(i) {
+  const t = sky.data.T[i]; if (!t) return; if (t === current) { if (act().paused) playActive(); return; }
+  const k = order.indexOf(t.i, pos + 1); if (k > 0 && k - pos <= 12 && !queue.length) { pos = k; load(t, true); skySay(`“${t.title}”`); return; }
+  const list = await soundsLike(t, true); if (list) skySay(list.length ? `“${t.title}”, then ${plural(list.length, 'song', 'songs')} like it.` : `“${t.title}”`);
+}
+function skyHeard() { if (!sky.on || sky.re) return; sky.re = setTimeout(() => { sky.re = 0; if (!sky.on) return; sky.inst.set(sky.data = skyData(), true); sky.sig = ''; skySync(); skyFind(); if ($('skyNote').textContent.startsWith('Still') || $('skyNote').textContent.startsWith('Loudbox')) { sky.tips = true; skyHint(); } }, Math.max(4000, Math.min(30000, libTracks().length * 10))); }
+function skyFind() { const q = $('skyQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean), d = sky.data; if (!q.length) { sky.hits = null; sky.inst.find(null); $('skyHits').textContent = ''; return; } sky.hits = []; d.T.forEach((t, i) => { if (q.every(w => t.hay.includes(w))) sky.hits.push(i); }); sky.hitAt = -1; sky.inst.find(sky.hits); $('skyHits').textContent = sky.hits.length ? plural(sky.hits.length, 'star', 'stars') : 'Nothing'; }
+function skyClose() {
+  if (!sky.on) return; sky.on = false; clearInterval(sky.poll); clearTimeout(sky.re); sky.re = 0; clearTimeout(sky.sayT); sky.inst.destroy(); sky.inst = null; sky.data = null; sky.hits = null; $('skyArt').innerHTML = '';
+  aliveIdle = performance.now(); kickAlive(); if (sky.back && sky.back.isConnected) sky.back.focus(); sky.back = null;
+}
+$('skyDlg').addEventListener('close', skyClose);
+$('skyDlg').addEventListener('cancel', e => { if ($('skyQ').value) { e.preventDefault(); $('skyQ').value = ''; skyFind(); $('skyDlg').querySelector('.skyview').focus(); } });
+$('skyQ').addEventListener('input', skyFind);
+$('skyDlg').addEventListener('keydown', e => {
+  if (!sky.on) return; const tag = e.target.tagName;
+  if (tag === 'INPUT') { if (e.key === 'Enter' && sky.hits && sky.hits.length) { e.preventDefault(); sky.hitAt = (sky.hitAt + (e.shiftKey ? sky.hits.length - 1 : 1)) % sky.hits.length; const i = sky.hits[Math.max(0, sky.hitAt)]; sky.inst.go(i); $('skySay').textContent = `${sky.data.T[i].title}, ${sky.data.T[i].artist}`; } return; }
+  if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+  if (sky.inst.key(e)) { e.preventDefault(); return; }
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  switch (e.key) {
+    case ' ': case 'k': case 'K': e.preventDefault(); toggle(); break;
+    case 'n': case 'N': next(false); break;
+    case 'p': case 'P': prev(); break;
+    case 'l': case 'L': if (current) { toggleLike(current); skySay(store.likes[current.key] ? `Liked “${current.title}”` : `Removed “${current.title}” from liked songs`); } break;
+    case 'a': case 'A': if (current) $('skyAlike').click(); break;
+    case '/': e.preventDefault(); $('skyQ').focus(); break;
+  }
+});
+$('skyClose').addEventListener('click', () => $('skyDlg').close());
+$('skyHome').addEventListener('click', () => { if (sky.inst) sky.inst.home(); });
+$('skyDrift').addEventListener('click', () => { if (sky.inst) sky.inst.drift($('skyDrift').getAttribute('aria-pressed') !== 'true'); });
+$('skyPlay').addEventListener('click', toggle); $('skyNext').addEventListener('click', () => next(false));
+$('skyAlike').addEventListener('click', async () => { if (!current) return; const t = current, list = await soundsLike(t, true); if (list) skySay(list.length ? `${plural(list.length, 'song', 'songs')} like “${t.title}” lined up.` : `Nothing like “${t.title}” yet.`); });
+$('skyNow').addEventListener('click', e => { if (!e.target.closest('button') && sky.inst && current) { const i = sky.data.T.indexOf(current); if (i >= 0) sky.inst.go(i); } });
+$('skyBtn').addEventListener('click', () => skyOpen(current));
+$('alikeBtn').addEventListener('click', () => { if (current) soundsLike(current); else toast('Play a song first.'); });
+if (HELPER) { $('skyBtn').hidden = false; $('alikeBtn').hidden = false; }
+if (HELPER) sndLoad();
 
 /* ================= start ================= */
 if (WALL) wallStart();

@@ -41,7 +41,7 @@ mkdir -p "$player" "$tools" "$videos"
 # an update stops the old helper first, so the new one starts with the new files
 pkill -f "$player/server.js" 2>/dev/null || true
 say "Copying the player..."
-for f in index.html server.js scan-library.js skip-intro.js icon.png headphones.txt; do cp -f "$src/$f" "$player/"; done
+for f in index.html server.js scan-library.js skip-intro.js sky.js icon.png headphones.txt; do cp -f "$src/$f" "$player/"; done
 [ -d "$src/vendor" ] && cp -Rf "$src/vendor" "$player/"
 [ -d "$src/scenes" ] && cp -Rf "$src/scenes" "$player/"
 [ -d "$src/games" ] && cp -Rf "$src/games" "$player/"
