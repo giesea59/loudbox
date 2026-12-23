@@ -4887,7 +4887,7 @@ $('spkGo').addEventListener('click', spkGo); $('spkKeep').addEventListener('clic
 
 /* crossfade */
 let xf = null, xfTimer = 0;
-const bl = { cards: new Map(), bad: new Map(), jobs: new Map(), busy: '', id: 0, w: null, wurl: '', plan: null, st: null, timer: 0, hist: [], n: 0, fx: false, routed: false, echo: null, noSync: '' };   // Blend, further down
+const bl = { cards: new Map(), bad: new Map(), jobs: new Map(), busy: '', id: 0, w: null, wurl: '', plan: null, st: null, timer: 0, hist: [], log: [], n: 0, fx: false, routed: false, echo: null, noSync: '' };   // Blend, further down
 function stepXfade() {
   if (!xf) return;
   const p = Math.min(1, (performance.now() - xf.start) / xf.dur);
@@ -5002,6 +5002,7 @@ const blKnobs = x => [[x.lo.gain, 0], [x.mid.gain, 0], [x.hi.gain, 0], [x.dry.ga
 function blendNeutral(d, at, soft) {   // a deck's knobs back to the middle: at once, or gently when it's sounding
   if (!d.bx) return; for (const [p, v] of blKnobs(d.bx)) { if (soft) { p.cancelAndHoldAtTime(at); p.setTargetAtTime(v, at, soft); } else { p.cancelScheduledValues(at); p.setValueAtTime(v, at); } } }
 function blendFree(d) { d.rate = 1; if (d.el.preservesPitch === false) d.el.preservesPitch = true; }
+const blSay = (...m) => { bl.log.push([+(actx ? actx.currentTime : 0).toFixed(2), ...m]); if (bl.log.length > 60) bl.log.shift(); };   // what Blend did and why, for whoever asks (bl.log)
 const blLvl = (c, t0, t1) => { let s = 0, n = 0; for (let i = Math.max(0, Math.floor(t0 * 4)); i < Math.min(c.length, Math.ceil(t1 * 4)); i++) { s += c[i]; n++; } return n ? s / n : 0; };
 // the beat a song's first solid run of kicks starts on (after s0), or -1
 const blFirst = (c, s0) => { const k = c.k, T = c.head.T; for (let i = 0; i < k.length && k[i] < s0 + 60; i++) { if (k[i] < s0) continue; let n = 0; for (let j = i; j < k.length && k[j] <= k[i] + 8 * T; j++) n++; if (n >= 5) return c.head.ph + Math.round((k[i] - c.head.ph) / T) * T; } return -1; };
@@ -5013,12 +5014,16 @@ function blendPlan(a, b, pos, endA) {
   if (a.album && a.album === b.album && a.pl === b.pl && a.n != null && b.n === a.n + 1 && a.key !== b.key) { p.move = 'none'; return p; }
   if (lenA < 45 || durB < 30 || !ca) return p;
   const ta = ca.tail, Tb = ta.q >= .6 ? ta.T : 0, T = Tb || .5, parts = !!(decks[A].p && decks[A].p.want) || !!(partsOn() && (partsOf(b) || {}).ready), canSync = mSpeed === 1 && !parts && !podResume(b);
-  // where the old song breathes: the bar line after its last run of kicks; if the drums play to the end, a bar line a little before it
+  // where the old song breathes: the bar line where it turns clearly quieter for good (its outro); if it plays on to the end, a bar line a little before it
   let S = endA - 1, M = 0, X = endA - 1;
   if (Tb) {
     const k = Array.from(ca.k).filter(t => t < endA - .05), snap = t => ta.ph + Math.round((t - ta.ph) / Tb) * Tb; let j = k.length - 1; while (j > 0 && k[j] - k[j - 1] <= 2.6 * Tb) j--;
     if (k.length - j >= 8 && k[k.length - 1] > endA - 90) {
-      const rs = snap(k[j]), S0 = rs + 4 * Tb * Math.ceil((k[k.length - 1] - rs + .25 * Tb) / (4 * Tb)), outro = endA - S0;
+      const rs = snap(k[j]), lv = ca.lv, f1 = Math.min(lv.length - 3, Math.floor(endA * 4) - 3), f0 = Math.max(0, f1 - 360), ref = Array.from(lv.subarray(f0, f1 + 3)).sort((u, v) => u - v)[Math.floor((f1 + 3 - f0) * .75)] || 1, sm = i => (lv[i] + lv[i + 1] + lv[i + 2] + lv[i + 3]) / 4;
+      let q = f1; while (q > f0 && sm(q - 1) < .6 * ref) q--;
+      let S0 = rs + 4 * Tb * Math.round((q / 4 + .4 - rs) / (4 * Tb)); const kEnd = rs + 4 * Tb * Math.ceil((k[k.length - 1] - rs + .25 * Tb) / (4 * Tb));
+      if (q === f0 || q === f1 || endA - S0 < 4 * Tb + .3) S0 = kEnd;
+      const outro = endA - S0;
       if (outro >= 4 * Tb + .3) { S = X = S0; M = Math.min(16, 4 * Math.floor((outro - .3) / Tb / 4)); }
       else {   // on a count of eight if there is one, and where the middle (the voice) is calm
         let best = 1e9; for (let q = 1; q <= 8; q++) { const s = S0 - 4 * q * Tb, room = endA - s - .3; if (room < 8 * Tb) continue; if (room > 21 * Tb) break; const bars = Math.round((s - rs) / Tb / 4), c = (bars % 4 ? bars % 2 ? .3 : .12 : 0) + blLvl(ca.mid, s - 4 * Tb, s + 4 * Tb) * .4 + room / Tb * .004; if (c < best) { best = c; S = s; M = Math.min(16, 4 * Math.floor(room / Tb / 4)); } }
@@ -5043,12 +5048,15 @@ function blendPlan(a, b, pos, endA) {
   }
   // the tempos don't fit, or there is no clear beat: another way out, and not the one from last time
   const loud = blLvl(ca.lv, X - 1.5, X) >= .35, f = cb && canSync && hb.q >= .6 && bl.noSync !== pair ? blFirst(cb, s0) : -1, W = Math.max(3, Math.min(6, 8 * T)), opts = [];
-  if (loud) { if (Tb && f >= s0 + BL.PREP + 1 && f - s0 <= 45 && X - (f - s0) > pos + .6) opts.push('cut'); if (X > pos + 1.5 * T + .3) opts.push('echo'); if (X - W > pos + .6) opts.push('wash'); }
+  const open = !!cb && blLvl(cb.lv, s0, s0 + 2.5) >= .4;   // the new song starts loud enough to stand alone at once (a quiet start wants to lie under the old song)
+  if (loud) { if (Tb && f >= s0 + BL.PREP + 1 && f - s0 <= 45 && X - (f - s0) > pos + .6) opts.push('cut'); if (open && X > pos + 1.5 * T + .3) opts.push('echo'); if (open && X - W > pos + .6) opts.push('wash'); }
   opts.push('fade'); const last = m => bl.hist.lastIndexOf(m), move = opts.sort((u, v) => last(u) - last(v))[0];
   if (move === 'cut') return { ...p, move, sync: true, vinyl: true, S: X, P: X, Tb: T, bS: f, xStart: X - (f - s0), xGo: Math.max(X - 8 * T, X - (f - s0) + BL.PREP), xLast: X - .8, pair };
   if (move === 'echo') return { ...p, move, S: X, Tb: T, xStart: X - .06 };
   if (move === 'wash') return { ...p, move, S: X, Tb: T, W, xStart: X - W };
-  if (Tb && M >= 4 && endA - X >= 3) { p.L = Math.min(10, endA - X, lenA / 3, durB / 3); p.S = X + p.L; p.xStart = X; if (p.xStart < pos + .3) { p.L = L; p.S = endA; p.xStart = endA - L; } }   // the fade lies over the outro
+  if (Tb && M >= 4 && endA - X >= 3 && X > pos + .3) { p.L = Math.min(open ? 10 : 16, endA - X, lenA / 3, durB / 3); p.S = X + p.L; p.xStart = X; }   // the fade lies over the outro
+  // a new song that starts quietly starts earlier, under the old one, so that it has arrived when the old one is gone
+  if (cb && !open) { let i = Math.floor(s0 * 4); while (i < cb.lv.length && i < (s0 + 25) * 4 && cb.lv[i] < .4) i++; const lead = Math.min(i / 4 - s0 + .5, durB / 3, p.S - pos - .3); if (lead > p.L) p.xStart = p.S - lead; }
   return p;
 }
 function blendWatch(el) {   // the playing deck asks four times a second; true: Blend looks after the next change of songs
@@ -5066,7 +5074,7 @@ function blendWatch(el) {   // the playing deck asks four times a second; true: 
   if (end - pos > 200) return true;
   blendHear(b);
   const key = [current.key, b.key, end, bl.cards.has(current.key), bl.cards.has(b.key), mSpeed, bl.noSync].join('|');
-  if (!bl.plan || bl.plan.key !== key) { bl.plan = blendPlan(current, b, pos, end); bl.plan.key = key; blendMark(bl.plan, d); }
+  if (!bl.plan || bl.plan.key !== key) { const p = bl.plan = blendPlan(current, b, pos, end); p.key = key; blSay('plan', p.move, p.exit || '', b.title, 'at', +p.xStart.toFixed(1), 'S', +p.S.toFixed(1), 'r', +p.r.toFixed(4)); blendMark(p, d); }
   if (bl.plan.move !== 'none' && pos >= bl.plan.xStart - 4 * mSpeed) blendCue(bl.plan);
   return true;
 }
@@ -5085,19 +5093,19 @@ function blendTick() {
   const p = st.p, a = decks[st.from], b = decks[st.to], pa = a.el.currentTime, pb = b.el.currentTime, now = actx.currentTime;
   if (st.phase !== 'mix') {
     // the queue changed, somebody moved in the song, paused it or switched Blend off: the waiting song goes back, and a new plan is made
-    const nx = upcoming(1)[0]; if ((st.i == null && (!nx || nx.i !== p.bi)) || !store.blend || mSpeed !== st.speed || Math.abs(pa - st.pa) > .6 || !current || current.i !== st.ai || a.el.paused) return blendStop();
+    const nx = upcoming(1)[0]; if ((st.i == null && (!nx || nx.i !== p.bi)) || !store.blend || mSpeed !== st.speed || Math.abs(pa - st.pa) > .6 || !current || current.i !== st.ai || a.el.paused) { blSay('back', !nx || nx.i !== p.bi ? 'the next song changed' : Math.abs(pa - st.pa) > .6 ? 'moved in the song' : 'paused or switched off'); return blendStop(); }
     st.pa = pa;
     if (p.move === 'echo' && !st.pre && pa >= p.S - p.Tb - .25) { st.pre = true; const T = p.Tb / mSpeed, S = now + (p.S - pa) / mSpeed, e = bl.echo; e.dl.delayTime.setValueAtTime(Math.min(1.9, .75 * T), now); e.fb.gain.setValueAtTime(.58, now); e.out.gain.cancelScheduledValues(now); e.out.gain.setValueAtTime(1, now); blLine(a.bx.send.gain, [Math.max(now, S - T), 0], [S - .1 * T, 1]); }
     if (st.phase === 'cue') {
       if (pa < p.xStart - .03 * mSpeed) return;
-      if (b.el.readyState < 3) { if (p.sync && pa > p.xStart + .15) blendStop(); return; }   // too late to land on the beat: plan again
+      if (b.el.readyState < 3) { if (p.sync && pa > p.xStart + .15) { blSay('back', 'not loaded in time'); blendStop(); } return; }   // too late to land on the beat: plan again
       b.el.play().catch(() => {}); st.phase = 'run'; if (!p.sync) blendGo(st); return;
     }
     const err = (pb - (p.bS + (pa - p.P) * p.r)) / p.r - st.bias;   // how far ahead of the old song's beat the new one is, in seconds
     if (Math.abs(err) > .5 && !b.el.seeking && b.el.readyState >= 3) { b.el.currentTime = Math.max(0, pb - err * p.r + .06 * p.r); st.ok = 0; return; }
     b.rate = p.r * (1 - Math.max(-.08, Math.min(.08, 2.5 * err))); b.el.playbackRate = b.rate; st.ok = Math.abs(err) < .006 ? st.ok + 1 : 0; st.e = err;
     if (pa >= p.xGo && st.ok >= 8) return blendGo(st);
-    if (pa >= p.xLast) { bl.noSync = p.pair; blendStop(); }   // it never settled on the beat: another move
+    if (pa >= p.xLast) { bl.noSync = p.pair; blSay('back', 'never settled on the beat', +(err * 1000).toFixed(1)); blendStop(); }   // it never settled on the beat: another move
     return;
   }
   if (p.sync && b.el.paused && !b.el.ended) return endXfade();
@@ -5116,7 +5124,7 @@ function blendGo(st) {   // from here on the new song is heard, and it is the cu
   const p = st.p, a = decks[st.from], b = decks[st.to], i = st.i != null ? st.i : advance(true), t = tracks[i];
   if (i !== p.bi) { blendStop(); if (i != null) load(t, true); return; }
   st.phase = 'mix'; st.c0 = actx.currentTime; st.a0 = a.el.currentTime; st.key = t.key; A = st.to; xf = { from: st.from, to: st.to, blend: true };
-  blendWrite(st); bl.hist.push(p.move); if (bl.hist.length > 40) bl.hist.shift(); if (p.move === 'blend') bl.n++;
+  blendWrite(st); blSay('go', p.move, p.exit || '', t.title, 'rate', +(b.rate || 1).toFixed(4), 'off by ms', +(st.e * 1000).toFixed(1)); bl.hist.push(p.move); if (bl.hist.length > 40) bl.hist.shift(); if (p.move === 'blend') bl.n++;
   setCurrent(t); $('tDur').textContent = isFinite(b.el.duration) ? fmt(b.el.duration) : 'Live'; updatePosition(); syncMiniPlay(); blendShow(st, st.c0);
 }
 function blendWrite(st) {   // the whole move, written on the audio clock
@@ -5126,16 +5134,16 @@ function blendWrite(st) {   // the whole move, written on the audio clock
   if (p.move === 'blend') {
     const P = Math.max(at(p.P), now + 2 * T), sw0 = S - .5 * T, sw1 = S - .08 * T;
     // the new song: up under the old one without its bass, the highs a little later; at S the basses swap within half a beat
-    blBend(b.fad.gain, now, P, 0, .55, ease); b.fad.gain.linearRampToValueAtTime(.8, S - T); b.fad.gain.linearRampToValueAtTime(1, S - .02);
+    blBend(b.fad.gain, now, P, 0, .5, ease); b.fad.gain.linearRampToValueAtTime(.62, sw0); b.fad.gain.linearRampToValueAtTime(1, S - .02);
     blLine(b.lo.gain, [now, LOW], [sw0, LOW], [sw1, 0]); blLine(b.hi.gain, [now, -8], [P + (S - P) / 2, 0]); blLine(b.mid.gain, [now, -5], [S - 4 * T, -5], [S, 0]);
-    blLine(a.fad.gain, [now, 1], [P, 1], [S, .9]); blLine(a.lo.gain, [now, 0], [sw0, 0], [sw1, LOW]);
+    blLine(a.fad.gain, [now, 1], [Math.max(now, P - 2 * T), 1], [P + 4 * T, .84], [S, .84]); blLine(a.lo.gain, [now, 0], [sw0, 0], [sw1, LOW]);   // the old song gives a little, so two kicks at once are never louder than one was
     if (p.exit === 'echo') {   // the old song plays four more beats without its bass, then leaves as an echo
-      const X = S + 4 * T; echo(.75, .55); a.fad.gain.linearRampToValueAtTime(.8, X - .03); a.fad.gain.linearRampToValueAtTime(0, X + .02); blLine(a.send.gain, [X - T, 0], [X - .1 * T, .9], [X + .03, .9], [X + .12, 0]); st.tE = X + .2;
+      const X = S + 4 * T; echo(.75, .55); a.fad.gain.linearRampToValueAtTime(.78, X - .03); a.fad.gain.linearRampToValueAtTime(0, X + .02); blLine(a.send.gain, [X - T, 0], [X - .1 * T, .9], [X + .03, .9], [X + .12, 0]); st.tE = X + .2;
     } else if (p.exit === 'wash') {   // or thins out from below until only a hiss is left
       const E = S + p.M * T; blLine(a.dry.gain, [S - .03, 1], [S, 0]); blLine(a.wet.gain, [S - .03, 0], [S, 1]); a.hp.frequency.cancelScheduledValues(now); a.hp.frequency.setValueAtTime(30, now); a.hp.frequency.setValueAtTime(30, S); a.hp.frequency.exponentialRampToValueAtTime(4500, E);
       a.fad.gain.linearRampToValueAtTime(.5, E - T); a.fad.gain.linearRampToValueAtTime(0, E); st.tE = E + .05;
     } else {   // or simply fades, the highs first
-      const E = S + p.M * T; for (let i = 1; i <= 12; i++) a.fad.gain.linearRampToValueAtTime(.9 * Math.cos(i / 12 * Math.PI / 2), S + (E - S) * i / 12); blLine(a.hi.gain, [S, 0], [E, -10]); blLine(a.mid.gain, [S, 0], [E, -4]); st.tE = E + .05;
+      const E = S + p.M * T; for (let i = 1; i <= 12; i++) a.fad.gain.linearRampToValueAtTime(.84 * Math.cos(i / 12 * Math.PI / 2), S + (E - S) * i / 12); blLine(a.hi.gain, [S, 0], [E, -10]); blLine(a.mid.gain, [S, 0], [E, -4]); st.tE = E + .05;
     }
     st.tFree = st.tE;
   } else if (p.move === 'cut') {   // the new song's start plays softly underneath; on its first kick the old song is gone, with one echo thrown after it
@@ -5147,7 +5155,9 @@ function blendWrite(st) {   // the whole move, written on the audio clock
     blLine(a.dry.gain, [now, 1], [now + .03, 0]); blLine(a.wet.gain, [now, 0], [now + .03, 1]); a.hp.frequency.cancelScheduledValues(now); a.hp.frequency.setValueAtTime(30, now); a.hp.frequency.exponentialRampToValueAtTime(3800, S);
     blLine(a.fad.gain, [now, 1], [S - T, .6], [S + .15, 0]); blBend(b.fad.gain, now, S, 0, 1, up); blLine(b.lo.gain, [now, -14], [now + (S - now) / 2, -14], [S, 0]); st.tE = S + .2;
   } else {   // a fade, as long as the ending allows
-    const L = Math.max(.3, Math.min(p.L, (p.S - st.a0) / mSpeed)); blBend(a.fad.gain, now, now + L, 1, 0, down); blBend(b.fad.gain, now, now + L, 0, 1, up); blLine(a.hi.gain, [now, 0], [now + L, -6]); st.tS = now + L / 2; st.tE = now + L;
+    const E = Math.max(now + .3, at(p.S)), L = Math.min(p.L / mSpeed, E - now), t0 = E - L; blBend(a.fad.gain, t0, E, 1, 0, down); blLine(a.hi.gain, [t0, 0], [E, -6]);
+    if (t0 > now + .5) { blLine(b.fad.gain, [now, 0], [t0, .3]); for (let i = 1; i <= 12; i++) b.fad.gain.linearRampToValueAtTime(.3 + .7 * up(i / 12), t0 + L * i / 12); } else blBend(b.fad.gain, now, E, 0, 1, up);
+    st.tS = E - L / 2; st.tE = E;
   }
 }
 function blendStop(done) {   // a blend ends: finished, or cut short by a skip, a pause, a seek. endXfade() does the rest.
