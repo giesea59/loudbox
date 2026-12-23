@@ -3575,7 +3575,7 @@ const defaults = {
   bal: 0, mono: false, pitch: 0, syncVideo: false,   // balance (−100 left … 100 right), pitch in semitones, Bluetooth delay in videos too
   hist: [], statRange: 7, merge: {},
   partySongs: true, partyTools: true, partyCode: true,   // at a party: friends pick songs, use the tool, see the code on the screen
-  updLook: true, seenVer: '',   // ask GitHub for a newer version once a day; the version this window last ran
+  updLook: true, updTests: null, seenVer: '',   // ask GitHub for a newer version once a day; offer test versions too (null: only if this is one); the version this window last ran
   wall: false,   // the scene is the desktop background too
   wakeUp: { on: false, at: '07:00', days: 'once', music: 'last', scene: '', mins: 10, vol: 60, due: 0 },   // wake up with music: when, what, which scene, how slowly, how loud
   clips: false, clipSecs: 30, clipSmall: true, clipCopy: true,   // keep the last seconds ready for a clip; how long; under 10 MB; on the clipboard when it's done
@@ -19356,16 +19356,17 @@ $('lookBody').addEventListener('change', e => { if (e.target.id === 'wallChk') w
    Once a day Loudbox asks GitHub whether a newer version is out (you can turn that off). Nothing is downloaded until you say so; the
    helper checks what it got and the installer inside it does the rest, so this window closes and opens again as the new one. */
 const ver = { info: null, timer: 0 };
+const verName = v => String(v).replace('-beta.', ' beta '), verTests = () => store.updTests == null ? !!ver.info && / beta /.test(verName(ver.info.version)) : store.updTests;
 const verNotes = s => esc(s || '').split(/\n{2,}/).map(p => { const l = p.split('\n').filter(x => x.trim()), li = l.filter(x => /^\s*[-*] /.test(x)), f = x => x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/^#+\s*/, ''); return li.length && li.length === l.length ? `<ul>${li.map(x => `<li>${f(x.replace(/^\s*[-*] /, ''))}</li>`).join('')}</ul>` : l.length ? `<p>${l.map(f).join('<br>')}</p>` : ''; }).join('');
 async function verLook(how) {
-  try { ver.info = await api('version' + (how ? '?look=' + how : '')); } catch (e) { return null; } const v = ver.info, l = v && v.latest;
+  try { ver.info = await api('version' + (how ? `?look=${how}&tests=${verTests() ? 1 : 0}` : '')); } catch (e) { return null; } const v = ver.info, l = v && v.latest;
   if (!v || !v.version) { ver.info = null; toast('Loudbox was updated, but its old helper is still running. Close Loudbox, wait two minutes, and open it again.'); return null; }
-  if (store.seenVer !== v.version) { if (store.seenVer) toast(`Loudbox is now ${v.version}. What’s new is in Customize › More.`); store.seenVer = v.version; save(); }
-  $('newVer').hidden = !v.newer; if (v.newer) $('newVer').textContent = `Loudbox ${l.version} is out`; verShow(); return v;
+  if (store.seenVer !== v.version) { if (store.seenVer) toast(`Loudbox is now ${verName(v.version)}. What’s new is in Customize › More.`); store.seenVer = v.version; save(); }
+  $('newVer').hidden = !v.newer; if (v.newer) $('newVer').textContent = `Loudbox ${verName(l.version)} is out`; verShow(); return v;
 }
 function verShow() {
-  const v = ver.info, l = v && v.latest, line = $('verLine'); if (line && v) line.textContent = `Loudbox ${v.version}. ` + (v.newer ? `${l.version} is out.` : v.error ? v.error : l ? 'That’s the newest version.' : '');
-  if (!$('updDlg').open || !v || !l) return; $('updTitle').textContent = v.newer ? `Loudbox ${l.version}` : `What’s new in ${l.version}`; $('updGo').hidden = !v.newer || !!v.cant || v.getting || ver.busy; if (!ver.closing) $('updWhy').textContent = v.newer ? v.cant || v.message : ''; $('updPage').href = l.page;
+  const v = ver.info, l = v && v.latest, line = $('verLine'); if (line && v) line.textContent = `Loudbox ${verName(v.version)}. ` + (v.newer ? `${verName(l.version)} is out.` : v.error ? v.error : l ? 'That’s the newest version.' : '');
+  if (!$('updDlg').open || !v || !l) return; $('updTitle').textContent = v.newer ? `Loudbox ${verName(l.version)}` : `What’s new in ${verName(l.version)}`; $('updGo').hidden = !v.newer || !!v.cant || v.getting || ver.busy; if (!ver.closing) $('updWhy').textContent = v.newer ? v.cant || v.message : ''; $('updPage').href = l.page;
   $('updBar').hidden = !v.getting; if (v.getting) { $('updBar').querySelector('output').textContent = v.have >= l.size ? 'Checking it…' : `${mb(v.have)} of ${mb(l.size)}`; $('updBar').querySelector('i').style.width = `${l.size ? v.have / l.size * 100 : 0}%`; } $('updGo').textContent = `Update now (${mb(l.size)})`;
 }
 function verOpen() { if (!ver.info || !ver.info.latest) return; $('updNotes').innerHTML = verNotes(ver.info.latest.notes); if (!$('updDlg').open) $('updDlg').showModal(); $('updNotes').scrollTop = 0; verShow(); }
@@ -19374,9 +19375,9 @@ async function verGet() {
   for (;;) { await new Promise(r => setTimeout(r, 500)); const v = await verLook(); if (!v) break; if (v.getting) continue; if (v.ready) { ver.closing = true; $('updWhy').textContent = 'Loudbox closes now and opens again by itself in a few seconds.'; saveNow(); await new Promise(r => setTimeout(r, 1800)); const r = await api('version/install', {}).catch(() => null); if (r && !r.ok) { ver.closing = false; $('updWhy').textContent = r.message; } else if (!IN_APP) setTimeout(() => window.close(), 1500); } break; }
   ver.busy = false; if (!ver.info || !ver.info.ready) verShow();
 }
-const verTabHTML = () => HELPER ? `<h3>Loudbox</h3><p id="verLine" class="lk-note" role="status"></p><div class="dlgbtns" style="justify-content:flex-start;margin-top:8px"><button type="button" class="pill" data-act="verCheck">Look for a new version</button><button type="button" class="pill" data-act="verNews">What’s new</button></div><label class="switch"><input id="verAuto" type="checkbox"${store.updLook !== false ? ' checked' : ''}><span>Tell me about new versions</span><small>Asks GitHub once a day. Nothing is downloaded by itself.</small></label>` : '';
+const verTabHTML = () => HELPER ? `<h3>Loudbox</h3><p id="verLine" class="lk-note" role="status"></p><div class="dlgbtns" style="justify-content:flex-start;margin-top:8px"><button type="button" class="pill" data-act="verCheck">Look for a new version</button><button type="button" class="pill" data-act="verNews">What’s new</button></div><label class="switch"><input id="verAuto" type="checkbox"${store.updLook !== false ? ' checked' : ''}><span>Tell me about new versions</span><small>Asks GitHub once a day. Nothing is downloaded by itself.</small></label><label class="switch"><input id="verTests" type="checkbox"${verTests() ? ' checked' : ''}><span>Test versions too</span><small>New things first, before they’re finished. Some of it may break.</small></label>` : '';
 $('newVer').addEventListener('click', verOpen); $('updGo').addEventListener('click', verGet);
-$('lookBody').addEventListener('change', e => { if (e.target.id === 'verAuto') { store.updLook = e.target.checked; save(); } });
+$('lookBody').addEventListener('change', e => { if (e.target.id === 'verAuto') { store.updLook = e.target.checked; save(); } if (e.target.id === 'verTests') { store.updTests = e.target.checked; save(); const l = $('verLine'); if (l) l.textContent = 'Asking GitHub…'; verLook('now'); } });
 if (HELPER) { setTimeout(() => verLook(), 1500); setTimeout(() => { if (store.updLook !== false) verLook('day'); }, 9000); setInterval(() => { if (store.updLook !== false) verLook('day'); }, 4 * 3600e3); }
 
 /* ================= phones =================
