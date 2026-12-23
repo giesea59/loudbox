@@ -64,6 +64,10 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
   is a full game, with raiders that shoot back, power rocks and a giant rock every third sector.
 - **Game night (new in 2.1):** five short games and one scoreboard, for two of you or you against the computer. The later games are worth more.
   On the PC and in the Android app.
+- **Eight more games (new in 2.2), all in one town:** street race, downhill, chess, checkers, brick breaker, tug of war, name that song (with
+  snippets of your own songs) and fastest finger. That makes 42.
+- **Songs like this, and the sky (new in 2.2):** Loudbox listens to your songs in the background, on your PC, and finds the ones that sound
+  alike. Right-click a song for a queue in the same mood, or press `O` and fly through your library as a night sky.
 - **Wake up with music (new in 2.1):** at the time you set, a song and its scene fade in slowly. On the PC, Loudbox has to stay open (press
   Good night for a dark clock that keeps the PC awake); the Android app rings with the phone locked. Under Sleep.
 - **Android app (new in 2.0, early):** copies the playlists you pick from your PC to your phone, so they play anywhere, with the
@@ -75,6 +79,8 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
   say), remembers where you stopped, and can convert formats the player can't play.
 - **Skip recap, intro and credits (new in 2.1):** a button in the corner of an episode, or by itself if you like. Loudbox finds them by comparing
   the sound of a show’s episodes, on your PC. The first time takes about ten seconds an episode.
+- **Find the line (new in 2.2):** press `Q` and type what somebody said or sang. Loudbox looks through the subtitles and lyrics you have, typos
+  and all, and jumps to that second.
 - **What did they say? (new in 2.1):** press `W` in a video. It goes back ten seconds with the subtitles on, and they go away again by themselves.
 - **Watch lists:** in the Videos tab. Shows that cross over (85 lists, from Chicago Fire, Chicago Med, Chicago P.D. and Law & Order: SVU to
   The Flash, NCIS and Doctor Who), in the order to watch them, and every Marvel film and series in release or story order. Ticked off as you
@@ -116,12 +122,13 @@ Please only download music and videos you have the right to download.
 | `index.html` | The whole player: one page of HTML, CSS and JavaScript. |
 | `server.js` | A small helper run by [deno](https://deno.com). It serves the player and your Music and Videos folders to this PC only (`127.0.0.1:43117`), and runs downloads, conversions and library updates. It closes itself a minute after the player closes. |
 | `phone/` | The phone version and the party. While one of them is on, `phone-server.js` runs as its own program on port 43118 and is the only part that listens on your network: it can read the Music folder and nothing else, and only answers phones you paired and friends who have the party's code. The connection isn't encrypted (plain `http`), so use it on Wi-Fi you trust. |
-| `games/` | The 34 games, a file each, with what they share: menus, how-to cards and controls (`parlor.js`), the athletes (`people.js`, `people.bin`, `ice.bin`) and the made-up league (`teams.js`, `teams.webp`). The same files on the PC, the party page and the app. |
+| `games/` | The 42 games, a file each, with what they share: menus, how-to cards and controls (`parlor.js`), the athletes (`people.js`, `people.bin`, `ice.bin`) and the made-up league (`teams.js`, `teams.webp`). The same files on the PC, the party page and the app. |
 | `android/` | The Android app: the player (`src/`), its pages (`www/`) and `build.js`, which builds it with Google's command line tools. It takes the scenes and the sound sums from `index.html`, and has taller versions of the paintings for upright screens (`tall/`, made with `dev/tall.js`). `dev/links-lib.js` takes Python and yt-dlp for the playlist links out of youtubedl-android's library into `lib/` (not in the repo). |
 | `headphones.txt` | The corrections for 6,000 headphones, made from [AutoEq](https://github.com/jaakkopasanen/AutoEq)'s results. |
 | `build-library.ps1` | Reads your songs' tags, fetches cover art, measures loudness and writes `library.js`. |
 | `scan-library.js` | The same library scan in JavaScript, used on macOS and Linux. |
 | `find-line.js` | Find the line: searches every subtitle line of your videos and every line of your songs' lyrics for what you typed, typos and all. |
+| `sky.js` | Songs like this and the sky: listens to every song once, and puts the ones that sound alike next to each other. |
 | `skip-intro.js` | Finds the recap, the title sequence and the credits of an episode by comparing its sound with other episodes of the show. |
 | `volume-keys.ps1` | Watches the Windows volume for a quick double press of a volume button. |
 | `app-identity.ps1` | Gives the player its own taskbar button when it runs in an Edge window (the fallback). |
