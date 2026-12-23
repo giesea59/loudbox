@@ -1622,6 +1622,13 @@ function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 }
 
+// a name in waves.json is a song's file in the music folder, or the id of a downloaded song that is in the library
+const wave = { checked: 0, busy: false, ids: null, idsAt: -1 };
+function waveIds() { try { const f = `${PLAYER_DIR}${SEP}library.js`, at = Deno.statSync(f).mtime?.getTime() || 0; if (at !== wave.idsAt) { wave.ids = new Set(Array.from(Deno.readTextFileSync(f).matchAll(/"id":"([\w-]{11})"/g), (m) => m[1])); wave.idsAt = at; } } catch { wave.ids = null; wave.idsAt = -1; } return wave.ids; }
+async function waveReal(k, ids) {
+  if (/^[\w-]{11}$/.test(k)) return ids ? ids.has(k) : true;   // (the library can't be read just now: nothing is thrown away for that)
+  if (k.length > 600 || k.startsWith("/_")) return false; const p = songFile(k); if (!p) return false; try { return (await Deno.stat(p)).isFile; } catch { return false; }
+}
 async function api(req, path) {
   // Only the player page may call the API: other websites can't send this header without a CORS preflight, which we never answer.
   if (req.headers.get("x-music-player") !== "1") return json({ error: "forbidden" }, 403);
@@ -1658,13 +1665,18 @@ async function api(req, path) {
   }
   // How loud each song is from start to end, in 32 letters a song, for the sleeves the player draws
   // for songs without a cover. The player works them out while it listens; they're kept here.
+  // Only songs that exist are kept (waveReal), 2,000 a time; the ones that are gone are dropped a while after the player asked.
   if (path === "/api/waves") {
-    const file = `${PLAYER_DIR}${SEP}waves.json`;
-    let waves = {}; try { waves = JSON.parse(Deno.readTextFileSync(file)); } catch { /* none yet */ }
-    if (req.method !== "POST") return json({ ok: true, waves });
-    let n = 0;
-    for (const [k, v] of Object.entries(body.add && typeof body.add === "object" ? body.add : {})) if (typeof v === "string" && /^[0-9a-z]{32}$/.test(v) && k.length < 600 && waves[k] !== v) { waves[k] = v; n++; }
-    if (n) { Deno.writeTextFileSync(`${file}.tmp`, JSON.stringify(waves)); Deno.renameSync(`${file}.tmp`, file); }
+    const file = `${PLAYER_DIR}${SEP}waves.json`, put = (w) => { Deno.writeTextFileSync(`${file}.tmp`, JSON.stringify(w)); Deno.renameSync(`${file}.tmp`, file); };
+    let waves = {}; try { const j = JSON.parse(Deno.readTextFileSync(file)); if (j && typeof j === "object" && !Array.isArray(j)) waves = j; } catch { /* none yet */ }
+    if (req.method !== "POST") {
+      if (!wave.busy && Date.now() - wave.checked > 600_000) { wave.busy = true; (async () => { try { const ids = waveIds(), gone = []; for (const k of Object.keys(waves)) if (typeof waves[k] !== "string" || !await waveReal(k, ids)) gone.push(k);
+        if (gone.length) { let w = {}; try { w = JSON.parse(Deno.readTextFileSync(file)); } catch { /* gone itself */ } for (const k of gone) delete w[k]; put(w); log(`waves: ${gone.length} songs that are gone were dropped`); } wave.checked = Date.now(); } catch { /* next time */ } wave.busy = false; })(); }
+      return json({ ok: true, waves });
+    }
+    let n = 0; const ids = waveIds();
+    for (const [k, v] of Object.entries(body.add && typeof body.add === "object" ? body.add : {}).slice(0, 2000)) if (typeof v === "string" && /^[0-9a-z]{32}$/.test(v) && waves[k] !== v && await waveReal(k, ids)) { waves[k] = v; n++; }
+    if (n) put(waves);
     return json({ ok: true });
   }
   if (path === "/api/alive") return aliveStream(new URL(req.url).searchParams.get("id") || crypto.randomUUID());
