@@ -25,7 +25,7 @@ A fresh session can carry on from this file alone. Nothing private belongs in he
 
 | Wave | What | State |
 |---|---|---|
-| 1 | Eight new games, "Sounds like this" and the sky map, "Find the line", covers and drawn sleeves, the sleep bug, big libraries, test versions in the updater, readable words over every scene, new menus for all 42 games, the big stage | all merged here, step by step, each step with a health check; first test round done (11 faults, all mended), second one running; becomes 2.2.0-beta.1 |
+| 1 | Eight new games, "Sounds like this" and the sky map, "Find the line", covers and drawn sleeves, the sleep bug, big libraries, test versions in the updater, readable words over every scene, new menus for all 42 games, the big stage | all merged here, step by step, each step with a health check; two test rounds done (11 and 2 faults, all mended); out as 2.2.0-beta.1 |
 | 2 | Radio Loudwater, Blend, Fan edit, the worst bug | Radio is built (branch `warlord/radio`, 9c5a8ef; its voice was measured, never heard); Blend and Fan edit are being built |
 | 3 | bugs, speed, memory, consistency only, then the first stable 2.2.0 if all five gates hold | list in "Known bugs" |
 | 4 | Tug of war with people from photographs, Bass Hills from photographs, brick breaker in a hall with stained glass, the scene maker | briefs written |
@@ -79,6 +79,9 @@ Points from 1 to 10. Risk: 10 is dangerous. Checked against the code of 2.1.0 on
 | B5 | Small words over bright or busy scenes can't be read (225 kinds of words in 63 sets under a contrast of 3, many invisible) | 2.0 | mended, wave 1: songs 32 to 5 kinds, albums 78 to 1, mixes 45 to 2; the rest are four sets that draw their effect in front of the words (B8) |
 | B7 | Two windows with storages of their own (a browser and Loudbox.exe) could lose the last likes and settings: the copy went to the helper every 20 seconds, and a window that was only opened counted as newer | 1.4 | mended, wave 1; found by the update rehearsal. Left: both open and both changed at the same time, then the later one wins as a whole |
 | B8 | Smoke, ink, lava lamp and caustics draw their effect in front of the words | 2.0 | wave 3 |
+| B11 | Over heavy moving scenes the song list draws fewer pictures a second than 2.1.0 when something else uses the graphics card too (Alley: 90 against 170 to 200 at rest, 50 against 75 to 84 while scrolling; 10 to 35 % in the others). Alone on the card it stays over 200 at rest. Cause not found; it is not the faces under the words | 2.2 beta 1 | the worst known bug: wave 2 |
+| B12 | Older games hold the page for 0.3 to 0.65 seconds the first time they open (pool, coin pusher, bowling, air hockey, boxing, gallery) | 2.0 | wave 3 |
+| B13 | A game controller lying on the desk can press Play in a game's menu | 2.1 | wave 3, small |
 | B9 | On windows about 1100 wide the player bar's labels touch, and with the radio the buttons at the top wrap into two rows; at 1067x667 (page size 150 %) the player bar covers the list in framed sets | 2.1 | wave 3 |
 | B10 | Memory rises once by 30 MB in the first minutes of restless use, then stays | 2.1 | wave 3, small |
 | B6 | With only the helper frozen a playing song stalls when its buffer runs out (83 s) and the notice comes after 110 s | 1.0 | open, small |
@@ -93,6 +96,7 @@ Points from 1 to 10. Risk: 10 is dangerous. Checked against the code of 2.1.0 on
 
 ## Test results
 
+- 23 Dec, second test round on the finished wave: the street race did not open a second time in one window (mended; now every game is opened twice in the same window by `tools/allgames.js`: 42 of 42), a game opened on its Options when they had been left open (mended). Everything of 2.1.0 held: 23 checks of playing, a party with two guests, share codes, settings written by 2.1.0 read value by value, the big stage in 16 sets, words in 23 looks at three sizes. Slower over heavy scenes: B11.
 - 23 Dec, the update rehearsal in the real window (Loudbox.exe of 2.1.0 on an invisible desktop, driven like a person would): likes, volume, equalizer, own titles, the set, plays and the half-watched video are all there after the update, in the same window and in a new browser; 40 media files unchanged to the byte.
 - 23 Dec, two windows against each other (`tools/two-windows.js`): two likes made half a second before closing survive another window opening in between (the version before lost them: 5 likes became 3).
 - 23 Dec, all 42 games really played for some seconds after the new menus (seen on pictures): no error, the music never stopped except where name that song does it on purpose.
