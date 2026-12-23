@@ -40,7 +40,7 @@ function create(o) {
   /** the captured stand beside the board, or before it where the screen is tall: by whom they were taken, big ones first */
   function tray(m, n, by) { const mine = by === (S.base || 0), z = BoardKit.TZ; if (vup()) return [-4.24 + (n % 12) * .771, (mine ? -1 : 1) * (5.20 + (n > 11 ? .76 : 0)), z]; const r = n % 6, c = n / 6 | 0; return [(mine ? 1 : -1) * (5.26 + c * .76), 4.2 - r * .76, z]; }
   const vup = () => G.H > G.W * 1.02, trayGo = (m, by, wait = 0, o_ = {}) => { const n = S.taken[by].length; S.taken[by].push(m); H.toTable(m); m.by = by; const [x, y, z] = tray(m, n, by); H.go(m, x, y, { z, wait, h: .95, d: .62, knock: .34, tilt: .26, ...o_ }); }, trays = () => { for (const by of [0, 1]) (S.taken ? S.taken[by] : []).forEach((m, n) => { if (m.path.length) return; const [x, y, z] = tray(m, n, by); m.x = x; m.y = y; m.z = z; }); };
-  function fit() { if (!K.set) return; const t = U.ins.t, b = U.ins.b, on_ = U.on(), n = S.taken ? Math.max(1, S.taken[0].length, S.taken[1].length) : 1; K.low = .5; K.extra = () => { const z = BoardKit.TZ; if (!on_) return []; return vup() ? [[0, -5.62, z], [0, 5.62, z]] : [[6.05, .1, z], [-6.05, .1, z]]; };
+  function fit() { if (!K.set && !K.soon) return; const t = U.ins.t, b = U.ins.b, on_ = U.on(), n = S.taken ? Math.max(1, S.taken[0].length, S.taken[1].length) : 1; K.low = .5; K.extra = () => { const z = BoardKit.TZ; if (!on_) return []; return vup() ? [[0, -5.62, z], [0, 5.62, z]] : [[6.05, .1, z], [-6.05, .1, z]]; };
     if (U.up) K.fit(on_ ? { l: 4, r: 4, t: t + 112, b: b + 74 } : { l: 6, r: 6, t: t + 60, b: b + 90 }); else if (U.side) K.fit({ l: 104 + U.ins.l, r: (U.lesson() ? 314 : 104) + U.ins.r, t: t + 4, b: b + 6 }); else K.fit(on_ ? { l: 14, r: 14, t: t + (U.lesson() ? 128 : 66), b: b + 70 } : { l: 60, r: 60, t: t + 50, b: b + 30 }); trays(); const top = t + (U.up ? 112 : U.side ? 6 : 64), far = K.at(0, 4.6, 0)[1]; U.root.style.setProperty('--sy', clamp((top + far) / 2, top + 26, top + 130) + 'px'); }
   const aim = () => { const f = U.mode === 'two' ? (opt.spin && !S.race ? B.stm : S.first) : U.mode === 'auto' ? 0 : S.solo && S.run === 'puzzle' || U.free ? S.flip0 || 0 : S.me; S.flip = f; };
   // ---- setting up
@@ -156,7 +156,7 @@ function create(o) {
   // ---- every picture
   let W = '', tick = '', kicks = [], tn = null;
   function frame(dt, m = {}) {
-    if (!U.layout()) return; dt = Math.min(dt, .1); const w = [G.W, G.H, U.up, U.side, U.on(), U.ins.t, U.ins.b, U.lesson()].join(); if (w !== W && K.ready) { W = w; fit(); moves(); if (U.on()) bars(); } if (!K.ready) return K.frame(dt);
+    if (!U.layout()) return; dt = Math.min(dt, .1); const w = [G.W, G.H, U.up, U.side, U.on(), U.ins.t, U.ins.b, U.lesson()].join(); if (w !== W && (K.ready || K.soon)) { W = w; fit(); if (K.ready) { moves(); if (U.on()) bars(); } } if (!K.ready) return K.frame(dt);   // before the board is there, the table is: seen from where the board will be
     const open = U.open(), go = !open || U.mode === 'auto', kick = m.kick || 0; K.glow = .38 + .62 * kick * (m.level == null ? 1 : clamp(.4 + m.level, 0, 1)); K.lampUp = .035 * kick * clamp(m.bass || 0, 0, 1);
     if (m.onKick) { kicks.push(performance.now() / 1000); if (kicks.length > 9) kicks.shift(); }
     // the board turns round
@@ -179,7 +179,7 @@ function create(o) {
   /** on the beat: eight bars a move, by the song's own beat where there's a map, by its kicks where there isn't, or by a steady 120 */
   function beat(dt, m) { let rate = .5; const now = performance.now() / 1000; if (m.map && m.map.bpm > 40) { rate = m.map.bpm / 240; while (rate > .75) rate /= 2; } else if (kicks.length > 5 && now - kicks[kicks.length - 1] < 2.5) { const d = kicks.slice(1).map((v, i) => v - kicks[i]).sort((a, b) => a - b); let g = d[d.length >> 1]; if (g > .1) { while (g > .75) g /= 2; while (g < .36) g *= 2; rate = 1 / (4 * g); } } const was = Math.ceil(S.bars); S.bars -= dt * rate; S.swapT += dt; if (Math.ceil(S.bars) !== was && S.bars < 3 && human(B.stm)) snd.tone(.05, S.bars < 1 ? 880 : 660, .07); if (m.onDrop) { S.drops = (S.drops || 0) + 1; if (S.swapT > 20 && S.hist.length > 3) { S.swapT = 0; return swap(); } } if (S.bars <= 0) { S.bars = 8; const c = B.stm; S.token = {}; S.due = null; S.thinking = false; if (S.prom) unpromote(); if (H.held) { P0 = null; H.letGo(); sync(.2); } const q = B.human(2.2); if (human(c)) U.say('Too late, so a move was made', 1500); play(q); } }
   const g = { T: { S, K, H, B, get opt() { return opt; }, start, play, finish, sync, leads, right, tryPuz, getPuz, attract, spot, sqAt, fit }, frame, ready: () => K.ready, gone() { brain.end(); K.gone(); } };
-  attract(); K.use(S.set).then(() => { fit(); }); const api = U.api(g), end = api.destroy; api.destroy = () => { brain.end(); end(); }; return api;
+  attract(); K.use(S.set).then(() => { W = ''; fit(); }); const api = U.api(g), end = api.destroy; api.destroy = () => { brain.end(); end(); }; return api;
 }
 return { create };
 })();
