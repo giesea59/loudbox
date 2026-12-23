@@ -1187,6 +1187,175 @@ function convert(rel) {
   });
 }
 
+// ---------- find the line ----------
+// What somebody said, found by typing it: every subtitle line of every video and every line of the songs' lyrics, searched by a worker
+// of its own (find-line.js). The lines are kept in findline\lines, one file a video; findline\index.json says which videos were read
+// (by size, date and subtitle files), so only new and changed ones are read again. Reading is quiet: one video at a time, and never
+// while a video is being played or converted or something is being downloaded. findline\frames holds the small pictures of the moments
+// that were found (the newest 60 MB of them).
+const FIND_DIR = `${PLAYER_DIR}${SEP}findline`, FIND_FILE = `${FIND_DIR}${SEP}index.json`, FRAME_DIR = `${FIND_DIR}${SEP}frames`;
+const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+let findDb = null, findWorker = null, findN = 0, findRest = 0, findLoaded = null, findRun = null, findPlan = null, findAt = 0, findLeft = 0, findTotal = -1;
+let findSongList = null, findSongSig = "", findSongSent = "", findSongAt = 0, findSongN = 0, videoBytesAt = 0;
+const findWait = new Map();
+// a video that is being read right now (playing, or converted as it plays): the reading of subtitles waits for it
+function watched(res) {
+  videoBytesAt = Date.now();
+  if (!res.body || res.status >= 300) return res;
+  return new Response(res.body.pipeThrough(new TransformStream({ transform(chunk, ctl) { videoBytesAt = Date.now(); ctl.enqueue(chunk); } })), { status: res.status, headers: res.headers });
+}
+const findBusy = () => (job && job.state === "running") || !!skipBusy || trackJobs.size > 0 || Date.now() - videoBytesAt < 20_000;
+function findRead() {
+  if (!findDb) { try { findDb = JSON.parse(Deno.readTextFileSync(FIND_FILE)); } catch { findDb = null; } if (!findDb || findDb.ver !== 1 || !findDb.v || typeof findDb.v !== "object") findDb = { ver: 1, v: {} }; }
+  return findDb;
+}
+function findSave() {
+  try { Deno.mkdirSync(FIND_DIR, { recursive: true }); Deno.writeTextFileSync(FIND_FILE + ".part", JSON.stringify(findDb)); Deno.renameSync(FIND_FILE + ".part", FIND_FILE); } catch (e) { log(`find the line: ${e}`); }
+}
+function findStop() { clearTimeout(findRest); findWorker?.terminate(); findWorker = null; findLoaded = null; findSongSent = ""; for (const w of findWait.values()) w({ error: "stopped" }); findWait.clear(); }
+// the worker goes away again ten minutes after it was last asked something
+function findAsk(op, m = {}) {
+  if (!findWorker) {
+    findWorker = new Worker(new URL("./find-line.js", import.meta.url).href, { type: "module", name: "find-line" });
+    findWorker.onmessage = (e) => { const w = findWait.get(e.data.re); findWait.delete(e.data.re); if (w) w(e.data); };
+    findWorker.onerror = (e) => { e.preventDefault(); log(`find the line: ${e.message}`); findStop(); };
+    findLoaded = null;
+  }
+  clearTimeout(findRest); const rest = () => { if (findRun || findWait.size) findRest = setTimeout(rest, 60_000); else findStop(); }; findRest = setTimeout(rest, 600_000);
+  return new Promise((r) => { const n = ++findN; findWait.set(n, r); findWorker.postMessage({ n, op, ...m }); });
+}
+// the worker, with everything that was read before and the songs' words
+async function findUp() {
+  await (findLoaded ||= (async () => {
+    findRead();
+    const r = await findAsk("load", { dir: FIND_DIR, items: Object.entries(findDb.v).filter(([, x]) => x.n > 0).map(([id, x]) => ({ id, key: x.key })) });
+    for (const id of r.lost || []) delete findDb.v[id];   // its file is gone or broken: it's read again
+    if ((r.lost || []).length) findAt = 0;
+  })());
+  if (findSongList && findSongSent !== findSongSig) { const sig = findSongSig; findSongSent = sig; const r = await findAsk("songs", { list: findSongList }); if (!r.error) findSongN = r.songs | 0; else findSongSent = ""; }
+}
+// which subtitles of a video are read: the files next to it, then the tracks inside it; one for each language, three at most
+async function findSources(v) {
+  const c = vcache?.[v.id]; if (!c) return null;
+  const all = [];
+  for (let i = 0; i < (v.subs || []).length; i++) {
+    let rel; try { rel = decodeURIComponent(v.subs[i].url.slice(VIDEO_URL.length).replace(/\?vtt$/, "")); } catch { continue; }
+    const file = videoPath(rel); if (!file) continue;
+    try { const st = await Deno.stat(file); all.push({ track: "f" + i, label: v.subs[i].label, file, sig: `${baseName(rel)}:${st.size}:${st.mtime?.getTime() || 0}` }); } catch { /* gone */ }
+  }
+  (v.esubs || []).forEach((s, i) => all.push({ track: "e" + i, label: s.label, n: i, sig: `e${i}:${s.label}` }));
+  const plain = all.filter((x) => !/forced|sign|song|comment/i.test(x.label)), langs = new Set(), use = [];
+  for (const x of plain.length ? plain : all) { const l = x.label.split(" (")[0].toLowerCase(); if (!langs.has(l) && use.length < 3) { langs.add(l); use.push(x); } }
+  return { use, sig: `${c.size}|${c.mtime}|${all.map((x) => x.sig).join(",")}` };
+}
+function findSync() {
+  if (findRun) return findRun;
+  let planned; findPlan = new Promise((r) => planned = r);
+  findRun = (async () => {
+    const { videos } = await scanVideos(); findRead();
+    const todo = [], live = new Set();
+    for (const v of videos) {
+      const src = await findSources(v); if (!src) continue; live.add(v.id);
+      const was = findDb.v[v.id]; if (!was || was.sig !== src.sig) todo.push({ id: v.id, ...src });
+    }
+    const gone = Object.keys(findDb.v).filter((id) => !live.has(id));
+    findTotal = videos.length; findLeft = todo.length; planned();
+    if (gone.length) {
+      const had = gone.filter((id) => findDb.v[id].n > 0).map((id) => ({ id, key: findDb.v[id].key }));
+      if (had.length) { await findUp(); await findAsk("drop", { items: had }); }
+      for (const id of gone) delete findDb.v[id]; findSave();
+    }
+    let unsaved = 0;
+    for (const j of todo) {
+      const was = findDb.v[j.id];
+      if (!j.use.length) {   // no subtitles that are text: it simply isn't searched
+        if (was && was.n > 0) { await findUp(); await findAsk("drop", { items: [{ id: j.id, key: was.key }] }); }
+        findDb.v[j.id] = { sig: j.sig, key: "", n: 0 }; findLeft--; unsaved++; continue;
+      }
+      while (findBusy()) await nap(3000);
+      await findUp();
+      const sources = [];
+      for (const u of j.use) {
+        if (u.file) sources.push({ track: u.track, label: u.label, file: u.file });
+        else { const r = await extractTrack(j.id, "sub", u.n); if (r.ok) sources.push({ track: u.track, label: u.label, file: r.file }); }
+      }
+      const h = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(j.id)), key = Array.from(new Uint8Array(h).slice(0, 10), (b) => b.toString(16).padStart(2, "0")).join("");
+      const r = await findAsk("add", { id: j.id, key, sources });
+      findLeft--;
+      if (r.error) { log(`find the line, ${j.id}: ${r.error}`); continue; }
+      if (r.skipped?.length) log(`find the line, ${j.id}: passed over ${r.skipped.join("; ")}`);
+      findDb.v[j.id] = { sig: j.sig, key, n: r.n | 0 };
+      if (++unsaved >= 12) { findSave(); unsaved = 0; }
+      await nap(60);
+    }
+    if (unsaved) findSave();
+  })().catch((e) => log(`find the line: ${e?.stack || e}`)).finally(() => { planned(); findRun = null; findLeft = 0; findAt = Date.now(); });
+  return findRun;
+}
+// A small picture of one moment of a video, made once. Two at a time; the one asked for last comes first.
+const frameJobs = new Map(), frameQueue = [];
+let frameBusy = 0, frameMade = 0;
+async function findFrame(id, t, big) {
+  if (!vcache) await scanVideos();
+  const full = videoPath(id), c = vcache?.[id];
+  if (!full || !c || !c.vcodec || !exists(full)) return { ok: false };
+  t = Math.max(0, Math.min(+t || 0, (c.dur || 1e9) - .3)); const w = big ? 960 : 384;
+  const name = `${(await thumbName(id, c)).replace(/\.jpg$/, "")}-${Math.round(t * 10)}-${w}.jpg`, out = `${FRAME_DIR}${SEP}${name}`, url = `/Player/findline/frames/${name}`;
+  if (exists(out)) return { ok: true, url };
+  if (!frameJobs.has(name)) {
+    frameJobs.set(name, new Promise((done) => { frameQueue.push({ full, t, w, out, done }); while (frameQueue.length > 30) frameQueue.shift().done(false); frameNext(); }).finally(() => frameJobs.delete(name)));
+  }
+  return (await frameJobs.get(name)) ? { ok: true, url } : { ok: false };
+}
+function frameNext() {
+  while (frameBusy < 2 && frameQueue.length) {
+    const j = frameQueue.pop(); frameBusy++;
+    (async () => {
+      Deno.mkdirSync(FRAME_DIR, { recursive: true });
+      const tmp = j.out + ".part";
+      const r = await new Deno.Command(tool("ffmpeg.exe"), { args: ["-v", "error", "-nostdin", "-y", "-threads", "1", "-ss", j.t.toFixed(3), "-i", j.full, "-frames:v", "1", "-an", "-sn", "-vf", `scale=${j.w}:-2`, "-q:v", "4", "-f", "mjpeg", tmp], stdout: "null", stderr: "null", stdin: "null" }).output();
+      if (!r.success || !exists(tmp)) { try { Deno.removeSync(tmp); } catch { /* none */ } return false; }
+      Deno.renameSync(tmp, j.out); if (++frameMade % 40 === 0) framePrune();
+      return true;
+    })().then(j.done, () => j.done(false)).finally(() => { frameBusy--; frameNext(); });
+  }
+}
+function framePrune() {
+  try {
+    const all = [...Deno.readDirSync(FRAME_DIR)].filter((e) => e.isFile).map((e) => { const p = `${FRAME_DIR}${SEP}${e.name}`, st = Deno.statSync(p); return { p, size: st.size, t: st.mtime?.getTime() || 0 }; }).sort((a, b) => b.t - a.t);
+    let sum = 0; for (const f of all) { sum += f.size; if (sum > 60e6) { try { Deno.removeSync(f.p); } catch { /* in use */ } } }
+  } catch { /* none yet */ }
+}
+async function findApi(path, body) {
+  if (path === "/api/findline") {   // how much can be searched; asking also has new videos read
+    if (!findRun && Date.now() - findAt > 30_000) findSync();
+    if (findRun && findTotal < 0) await Promise.race([findPlan, nap(4000)]);
+    const all = Object.values(findRead().v);
+    return json({ ok: true, videos: Math.max(findTotal, 0), read: all.length, subs: all.filter((x) => x.n > 0).length, lines: all.reduce((a, x) => a + (x.n | 0), 0), left: findLeft, waiting: !!findRun && findLeft > 0 && findBusy(), songs: findSongN });
+  }
+  if (path === "/api/findline/search") {
+    await findUp();
+    const r = await findAsk("search", { q: String(body.q || "").slice(0, 300), limit: Math.max(1, Math.min(2000, body.limit | 0 || 24)), per: Math.max(1, Math.min(2000, body.per | 0 || 6)) });
+    return json(r.error ? { ok: false } : { ok: true, groups: r.groups, total: r.total, ms: r.ms });
+  }
+  if (path === "/api/findline/pick") { await findUp(); const r = await findAsk("pick", { count: Math.max(1, Math.min(40, body.count | 0 || 6)) }); return json({ ok: !r.error, lines: r.lines || [] }); }
+  if (path === "/api/findline/around") { await findUp(); const r = await findAsk("around", { id: String(body.id || ""), track: String(body.track || ""), t: +body.t, text: String(body.text || "").slice(0, 400), count: Math.max(1, Math.min(8, body.count | 0 || 2)) }); return json({ ok: !r.error, lines: r.lines || [], at: r.at ?? -1 }); }
+  if (path === "/api/findline/frame") return json(await findFrame(String(body.id || ""), body.t, !!body.big));
+  if (path === "/api/findline/songs") {   // the player's songs, [[key, address]]: their .lrc files and looked-up lyrics are read
+    const list = (Array.isArray(body.songs) ? body.songs : []).slice(0, 60000).filter((s) => Array.isArray(s) && typeof s[0] === "string" && typeof s[1] === "string");
+    let dirAt = 0; try { dirAt = Deno.statSync(LYR_DIR).mtime?.getTime() || 0; } catch { /* nothing looked up yet */ }
+    const sig = `${list.length}|${dirAt}|${list.length ? list[0][0] + list[list.length - 1][0] : ""}`;
+    if (sig !== findSongSig.split("#")[0] || Date.now() - findSongAt > 600_000) {
+      const out = [];
+      for (const [key, src] of list) { const f = songFile(src); out.push({ key, lrc: f && /\.[a-z0-9]{2,5}$/i.test(f) ? f.replace(/\.[^.\\/]+$/, ".lrc") : "", kept: await lyrFile(key) }); }
+      findSongList = out; findSongAt = Date.now(); findSongSig = `${sig}#${findSongAt}`;
+    }
+    await findUp();
+    return json({ ok: true, songs: findSongN });
+  }
+  return json({ error: "not found" }, 404);
+}
+
 // ---------- splitting songs ----------
 // A song comes apart into voice, drums, bass and the rest. The page does the work, on the graphics card (see "the parts of a song" in
 // index.html); the helper gets it what it needs. It fetches the network once (HTDemucs by Meta, as htdemucs-web-onnx by monteslu, and
@@ -1525,6 +1694,7 @@ async function api(req, path) {
     try { kept = JSON.parse(Deno.readTextFileSync(await lyrFile(q.get("key")))); } catch { /* not looked up yet */ }
     return json({ ok: true, lrc, kept });
   }
+  if (path === "/api/findline" || path.startsWith("/api/findline/")) return await findApi(path, body);
   if (req.method !== "POST") return json({ error: "not found" }, 404);
 
   if (path === "/api/open") return json(await openFile(body.path));
@@ -1669,7 +1839,7 @@ async function handler(req) {
   if (path.startsWith("/_live/")) {
     if (path.slice(7) !== NET_TOKEN) return new Response("Not found", { status: 404 });
     const sp = new URL(req.url).searchParams;
-    return sp.has("audio") ? liveAudio(sp) : await liveVideo(req, sp);
+    return sp.has("audio") ? liveAudio(sp) : watched(await liveVideo(req, sp));
   }
   if (path.startsWith("/_net/")) {
     if (path.slice(6) !== NET_TOKEN) return new Response("Not found", { status: 404 });
@@ -1678,7 +1848,7 @@ async function handler(req) {
   }
   if (path.startsWith("/_open/")) {
     const file = opened.get(path.split("/")[2]);
-    return file ? await serveFile(req, file, false) : new Response("Not found", { status: 404 });
+    return file ? (VIDEO_EXT.has(extOf(file)) ? watched(await serveFile(req, file, false)) : await serveFile(req, file, false)) : new Response("Not found", { status: 404 });
   }
   if (path.startsWith(VIDEO_URL)) {
     const rest = path.slice(VIDEO_URL.length), xm = /^(?:@|%40)([0-9a-f]{8})\/(.+)$/i.exec(rest);
@@ -1691,7 +1861,8 @@ async function handler(req) {
         return new Response(srtToVtt(decode(await Deno.readFile(vfile))), { headers: { "content-type": "text/vtt; charset=utf-8", "cache-control": "no-cache" } });
       } catch { return new Response("Not found", { status: 404 }); }
     }
-    return await serveFile(req, vfile, false);
+    // (a silent look at a moment in "Find the line" asks with ?peek and doesn't count as watching)
+    return VIDEO_EXT.has(extOf(vfile)) && !new URL(req.url).searchParams.has("peek") ? watched(await serveFile(req, vfile, false)) : await serveFile(req, vfile, false);
   }
   const file = resolvePath(path);
   if (!file) return new Response("Bad path", { status: 400 });
