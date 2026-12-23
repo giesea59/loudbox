@@ -3222,7 +3222,7 @@ applyLook();
     <button id="vNext" class="vbtn" title="Next video (N)" aria-label="Next video"><svg class="i"><use href="#i-next"/></svg></button>
     <button id="vFsBtn" class="vbtn" title="Full screen (F)" aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
   </div>
-  <div id="vStage" class="vstage"><video id="vid" playsinline preload="metadata"></video><div id="vSubs" class="vsubs" aria-live="off"></div></div>
+  <div id="vStage" class="vstage"><video id="vid" tabindex="-1" playsinline preload="metadata"></video><div id="vSubs" class="vsubs" aria-live="off"></div></div>
   <input id="vSubFile" type="file" accept=".srt,.vtt,.ass,.ssa" hidden>
   <div id="vCtl" class="vctl">
     <div id="vSeekW" class="vseekw"><input id="vSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="Video position"><div id="vMarks" class="vmarks" aria-hidden="true"></div><div id="vHover" class="vhover" hidden></div></div>
@@ -7761,7 +7761,7 @@ function vSkipTick() {
   let kind = ''; if (sk && d && !open && !vid.ended) for (const k of ['recap', 'intro', 'credits']) if (sk[k] && t >= sk[k][0] && t < sk[k][1] - (k === 'credits' ? 1 : 2)) kind = k;
   let a = null, scene = false; if (kind === 'credits') { scene = d - sk.credits[1] > 60; if (!scene) { a = vAhead(); if (!a || a.k == null) kind = ''; } }   // a long scene after the credits: skip to that
   if (!kind) { if (vSkipKind) { if (el.contains(document.activeElement)) vid.focus({ preventScroll: true }); vSkipHide(); } return; }
-  const by = (vstore.skipAuto || {})[kind], run = !vid.paused && !vid.seeking && (was < 0 || t - was >= 0 && t - was < 2.5);
+  const by = (vstore.skipAuto || {})[kind] && !vPeeking(), run = !vid.paused && !vid.seeking && (was < 0 || t - was >= 0 && t - was < 2.5);
   if (by && run && !vSkipDid[kind]) { vSkipDid[kind] = 1; if (a) { vAheadShow(a); return; } vSkipGo(true); return; }
   if (kind !== vSkipKind) {
     vSkipKind = kind; vSkipDid[kind] = vSkipDid[kind] || by; vSkipT = Date.now(); const name = a ? (a.part ? `${showName(a.part.show)} ${epNo(a.part)}` : wlNamed(videos[a.k])) : '';
@@ -7927,7 +7927,7 @@ function openVideo(k, list, home, from) {
   if (!v) return;
   if (current && !act().paused) { endXfade(); act().pause(); }   // the music stops while a video plays
   saveVideoPos();
-  vNextHide(); vWhatEnd(); vctx = { k, list, home }; vSkipOpen(v);
+  vNextHide(); vWhatEnd(); vctx = { k, list, home, peek: from ? { sec: 0, last: -1 } : null }; vSkipOpen(v);
   vid.innerHTML = '';
   if (ab.el === vid) abClear(true);
   vMenuClose();
@@ -8110,10 +8110,13 @@ vid.addEventListener('error', () => {
   if (liveStart(v)) { live.from = t; liveNote(v); vid.play().catch(() => {}); }
 }, true);
 
+const vPeeking = () => !!(vctx && vctx.peek && !vctx.peek.stay);   // only looking at a line: nothing skips or goes on to the next one by itself
 function saveVideoPos(force) {
   if (!vctx || !vid.getAttribute('src')) return;
   const v = videos[vctx.k], d = vid.duration || v.dur || 0, t = vid.currentTime || 0;
   if (!v || (!force && t < 3)) return;
+  // looked up with Find the line: your place stays as it was until you've watched a minute of it (played, not jumped), and after that it only moves ahead; a watched one stays watched
+  const pk = vctx.peek, was = vstore.pos[v.id]; if (pk && !pk.stay && !(pk.sec >= Math.min(60, (d || 120) / 2))) return; if (pk) { pk.stay = true; if (was && (was[0] >= t || was[0] >= (was[1] || d) * .95)) return; }
   const sk = vSpots[v.id], end = sk && sk.credits && d - sk.credits[1] < 60 ? sk.credits[0] : Infinity;   // at the credits it's watched
   vstore.pos[v.id] = [Math.floor(d && (t > d * .95 || t >= end) ? d : t), Math.round(d), Math.floor(Date.now() / 1000)];
   saveV();
@@ -8321,10 +8324,11 @@ $('vSound').addEventListener('change', e => {
 });
 vid.addEventListener('play', () => { if (!vg && ensureVideoAudio()) applyVideoSound(true); });
 
-vid.addEventListener('timeupdate', () => { if (Date.now() - vSaved > 5000) { vSaved = Date.now(); saveVideoPos(); } });
+vid.addEventListener('timeupdate', () => { const pk = vctx && vctx.peek; if (pk) { const t = vid.currentTime, by = t - pk.last; if (pk.last >= 0 && by > 0 && by < 1.5 && !vid.seeking) pk.sec += by; pk.last = t; }
+  if (Date.now() - vSaved > 5000) { vSaved = Date.now(); saveVideoPos(); } });
 vid.addEventListener('pause', () => { saveVideoPos(); syncVolKeys(); });
 vid.addEventListener('play', () => { syncVolKeys(); vNextHide(); });
-vid.addEventListener('ended', () => { saveVideoPos(true); if (vctx && vAheadEnd()) return; const idx = vctx ? vctx.list.indexOf(vctx.k) : -1; if (vctx && idx >= 0 && idx < vctx.list.length - 1) vStep(1); });
+vid.addEventListener('ended', () => { saveVideoPos(true); if (vPeeking() || vctx && vAheadEnd()) return; const idx = vctx ? vctx.list.indexOf(vctx.k) : -1; if (vctx && idx >= 0 && idx < vctx.list.length - 1) vStep(1); });
 vid.addEventListener('volumechange', () => { vstore.vol = vid.volume; vstore.muted = vid.muted; saveV(); });
 vid.addEventListener('play', () => { if (current && !act().paused) { endXfade(); act().pause(); } });
 vid.addEventListener('error', () => { if (vOpen() && vid.getAttribute('src') && !live) toast('This video wouldn’t play. It may have been moved, or its format isn’t supported.'); });
@@ -8966,8 +8970,9 @@ function flResults(r, t0) {
   fl.items = items; fl.sel = -1; flIn.removeAttribute('aria-activedescendant');
   if (!items.length) {
     const none = fl.st && !fl.st.left && !fl.st.subs && !fl.st.songs;
-    flList.innerHTML = none ? flNoSubs() : '<div class="flnone"><h3>Nobody said that</h3><p>Try fewer words, or just the ones you’re sure of.</p></div>'; flStage.innerHTML = ''; flList.scrollTop = 0; return;
+    flList.innerHTML = none ? flNoSubs() : FL_MISS; flStage.innerHTML = ''; flList.scrollTop = 0; if (!none) flEmpty(true); return;   // the other half isn't left bare: lines that were said, and one to guess
   }
+  fl.miss = false;
   const places = vids + songs, more = r.total > moments;
   flList.innerHTML = `<div class="flh">${more ? `The best ${moments} of ${r.total} moments` : plural(moments, 'moment', 'moments')}${places > 1 ? ` in ${places} ${!songs ? 'videos' : !vids ? 'songs' : 'videos and songs'}` : ''}</div>` + out.join('');
   flList.scrollTop = 0;
@@ -8975,6 +8980,10 @@ function flResults(r, t0) {
   flPick(0);
   requestAnimationFrame(() => requestAnimationFrame(() => { fl.ms = Math.round(performance.now() - t0); }));   // from the key to the list on the screen
 }
+// the helper doesn't answer: say so instead of "nobody said that", and look again every two seconds; when it's back the box is asked again
+function flGone() { if (!flEl.open) return; fl.gone = true; fl.items = []; fl.sel = -1; fl.q = ''; fl.quiz = null; flStill(); flIn.removeAttribute('aria-activedescendant'); flStage.innerHTML = ''; $('flNote').textContent = '';
+  flList.innerHTML = '<div class="flnone"><h3>The helper isn’t responding</h3><p>Close the player and open it again from the Loudbox shortcut.</p></div>'; clearTimeout(fl.poll); fl.poll = setTimeout(flStatus, 2000); }
+const FL_MISS = '<div class="flnone"><h3>Nobody said that</h3><p>Try fewer words, or just the ones you’re sure of.</p></div>';
 const flNoSubs = () => '<div class="flnone"><h3>Nothing to read yet</h3><p>None of your videos has subtitles Loudbox can read.</p><p>Put a subtitle file (.srt) next to a video, with the same name, and every line in it can be found here.</p></div>';
 // what you type is looked up at once; while an answer is on its way, only the newest thing typed waits for its turn
 function flType(again) {
@@ -8989,25 +8998,25 @@ async function flAsk() {
     const q = fl.want, g = ++fl.seq, t0 = fl.typed; fl.want = null; let r = null;
     try { r = await api('findline/search', { q, limit: 30, per: fl.per }); } catch (e) {}
     if (g !== fl.seq || !flEl.open || fl.want != null) continue;
-    fl.q = q; flResults(r, t0);
+    if (!r) { flGone(); continue; } fl.q = q; flResults(r, t0);
   }
   fl.busy = false;
 }
 // The empty box: lines from your own videos, different every time. On the big screen one of them, and the question where it's from.
-async function flEmpty() {
-  const g = ++fl.seq; fl.items = []; fl.sel = -1; fl.q = ''; flStill(); flIn.removeAttribute('aria-activedescendant'); if (fl.io) fl.io.disconnect();
+async function flEmpty(miss) {
+  const g = ++fl.seq; fl.items = []; fl.sel = -1; if (!miss) fl.q = ''; fl.miss = !!miss; flStill(); flIn.removeAttribute('aria-activedescendant'); if (fl.io) fl.io.disconnect();
   let r = null; try { r = await api('findline/pick', { count: 9 }); } catch (e) {}
-  if (g !== fl.seq || !flEl.open) return;
+  if (g !== fl.seq || !flEl.open) return; if (!r) { flGone(); return; }
   const lines = ((r && r.lines) || []).map(l => ({ g: { id: l.id }, h: { t: l.t, e: l.e, track: l.track, text: l.text, marks: [] }, k: fl.vmap.get(l.id) })).filter(x => x.k != null); lines.forEach(x => { x.v = videos[x.k]; });
   if (!lines.length) {
-    const s = fl.st; flStage.innerHTML = '';
+    if (miss) return; const s = fl.st; flStage.innerHTML = '';
     flList.innerHTML = !s || s.left ? '<div class="flnone"><h3>Reading the subtitles…</h3><p>The first time takes a moment. After that, only new videos are read.</p></div>' : s.subs || s.songs ? '<div class="flnone"><h3>Type a line</h3><p>A few words are enough. Typos are fine.</p></div>' : flNoSubs();
     return;
   }
   if (lines.length > 1 && lines[0].h.text === fl.lastQ) lines.push(lines.shift());   // not the same one twice in a row
   const q = lines[0], others = []; fl.lastQ = q.h.text; for (const x of lines.slice(1)) if (x.k !== q.k && !others.includes(x.k) && flName(x.v) !== flName(q.v)) others.push(x.k);
   const opts = [q.k, ...others.slice(0, 2)].sort(() => Math.random() - .5);
-  flList.innerHTML = '<div class="flh">Said in your videos</div>' + lines.slice(1, 8).map(x => `<button type="button" class="fltry" data-fltry="${esc(x.h.text)}">“${esc(x.h.text.replace(/\n/g, ' '))}”</button>`).join('');
+  flList.innerHTML = (miss ? FL_MISS : '') + '<div class="flh">Said in your videos</div>' + lines.slice(1, 8).map(x => `<button type="button" class="fltry" data-fltry="${esc(x.h.text)}">“${esc(x.h.text.replace(/\n/g, ' '))}”</button>`).join('');
   flList.scrollTop = 0;
   fl.quiz = { it: q, done: opts.length < 2 };
   const w = flWhere(q.v);
@@ -9026,8 +9035,8 @@ function flAnswer(k) {
 }
 // how much can be searched, in the corner; while subtitles are still being read it counts along
 async function flStatus() {
-  clearTimeout(fl.poll); let s = null; try { s = await api('findline'); } catch (e) {} if (!flEl.open || !s || !s.ok) return;
-  const was = fl.st; fl.st = s;
+  clearTimeout(fl.poll); const g = fl.gen; let s = null; try { s = await api('findline'); } catch (e) {} if (!flEl.open || g !== fl.gen) return; if (!s) { flGone(); return; } if (!s.ok) return;
+  const was = fl.gone ? null : fl.st; fl.st = s; if (fl.gone) { fl.gone = false; flList.innerHTML = ''; if (!videos || !videos.length) { await loadVideos(true); if (!flEl.open || g !== fl.gen) return; fl.vmap = new Map((videos || []).map((v, k) => [v.id, k])); } }
   $('flNote').textContent = !s.videos ? (s.songs ? `${plural(s.songs, 'song', 'songs')} with lyrics` : 'No videos yet')
     : s.left ? `Reading subtitles: ${s.videos - s.left} of ${s.videos} videos${s.waiting ? ', waiting while a video plays' : ''}…`
     : `${s.subs} of ${plural(s.videos, 'video', 'videos')} ${s.subs === 1 ? 'has' : 'have'} subtitles${s.songs ? ` · ${plural(s.songs, 'song', 'songs')} with lyrics` : ''}`;
@@ -9039,7 +9048,7 @@ function flWarm() { if (HELPER && videos && videos.length && Date.now() - (fl.wa
 async function flOpen(q) {
   if (!HELPER || flEl.open || vOpen() || pool.play) return;
   closeCtx(); if (onStage()) setStage(false);
-  fl.gen++; fl.got.clear(); fl.per = 5; fl.st = null; fl.q = ''; fl.items = []; fl.sel = -1; fl.quiz = null; fl.mx = fl.my = -1;
+  fl.gen++; fl.got.clear(); fl.per = 5; fl.st = null; fl.gone = false; fl.q = ''; fl.items = []; fl.sel = -1; fl.quiz = null; fl.mx = fl.my = -1;
   flIn.value = q || ''; flList.innerHTML = ''; flStage.innerHTML = ''; $('flNote').textContent = '';
   flEl.showModal(); flIn.focus();
   if (!videos) flList.innerHTML = '<div class="flnone"><h3>One moment…</h3><p>Looking through your videos.</p></div>';
@@ -9078,7 +9087,7 @@ flStage.addEventListener('click', e => {
   const c = e.target.closest('[data-flc]'), cur = fl.items[fl.sel];
   if (c && cur && fl.ctx) { const l = fl.ctx[+c.dataset.flc]; flPlay({ ...cur, h: { t: l.t, e: l.e, track: cur.h.track, text: l.text, marks: [] } }); }
   else if (e.target.closest('[data-flplay]')) flPlay(fl.quiz ? fl.quiz.it : fl.items[fl.sel]);
-  else if (e.target.closest('[data-flnext]')) { flEmpty(); flIn.focus(); }
+  else if (e.target.closest('[data-flnext]')) { flEmpty(fl.miss); flIn.focus(); }
   else { const a = e.target.closest('[data-flans]'); if (a) flAnswer(+a.dataset.flans); }
 });
 $('flChip').addEventListener('click', () => flOpen(query));
@@ -18209,7 +18218,7 @@ function renderLook(keepScroll) {
   document.querySelectorAll('.lk-tabs [data-tab]').forEach(b => { const on = b.dataset.tab === lookTab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
   body.innerHTML = lookTabHTML();
   body.querySelectorAll('input[type=range]').forEach(el => setRange(el, +el.value));
-  syncLookIfs(); if (lookTab === 'saved' && HELPER) { if (ver.info) verShow(); else verLook(''); }
+  syncLookIfs(); if (lookTab === 'saved' && HELPER) { if (ver.info) verShow(); if (!ver.info || !ver.info.looked) verLook(store.updLook !== false ? 'day' : ''); }
   body.scrollTop = keepScroll ? top : 0;
 }
 function openLook() {
@@ -19906,7 +19915,7 @@ document.addEventListener('keydown', e => {
       if (onStage()) { if (stageH) setStage(false); }
       else if (!hasScene()) { setStage(true); stageH = true; if (!act().paused) { clearTimeout(idleTimer); cl.add('idle'); } toast('Press H again to come back.'); }   // no scene to show: the song takes the window
       else { setShowcase(true, false, true); toast('Press H again to bring the controls back. Play, skip and volume keys still work.'); } break; }
-    case 'a': case 'A': if (HELPER && current) soundsLike(current); break;
+    case 'a': case 'A': if (HELPER) alikeGo(); break;
     case 'o': case 'O': if (HELPER) skyOpen(current); break;
     case 'y': case 'Y': lyrToggle(); break;
     case 'v': case 'V': if (HELPER) karaoke(); break;
@@ -20208,13 +20217,14 @@ const ver = { info: null, timer: 0 };
 const verName = v => String(v).replace('-beta.', ' beta '), verTests = () => store.updTests == null ? !!ver.info && / beta /.test(verName(ver.info.version)) : store.updTests;
 const verNotes = s => esc(s || '').split(/\n{2,}/).map(p => { const l = p.split('\n').filter(x => x.trim()), li = l.filter(x => /^\s*[-*] /.test(x)), f = x => x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/^#+\s*/, ''); return li.length && li.length === l.length ? `<ul>${li.map(x => `<li>${f(x.replace(/^\s*[-*] /, ''))}</li>`).join('')}</ul>` : l.length ? `<p>${l.map(f).join('<br>')}</p>` : ''; }).join('');
 async function verLook(how) {
-  try { ver.info = await api('version' + (how ? `?look=${how}&tests=${verTests() ? 1 : 0}` : '')); } catch (e) { return null; } const v = ver.info, l = v && v.latest;
+  const n = ver.n = (ver.n || 0) + 1; let got; try { got = await api('version' + (how ? `?look=${how}&tests=${verTests() ? 1 : 0}` : '')); } catch (e) { return null; } if (n !== ver.n) return ver.info;   // an older answer that came late
+  ver.info = got; const v = ver.info, l = v && v.latest;
   if (!v || !v.version) { ver.info = null; toast('Loudbox was updated, but its old helper is still running. Close Loudbox, wait two minutes, and open it again.'); return null; }
   if (store.seenVer !== v.version) { if (store.seenVer) toast(`Loudbox is now ${verName(v.version)}. What’s new is in Customize › More.`); store.seenVer = v.version; save(); }
   $('newVer').hidden = !v.newer; if (v.newer) $('newVer').textContent = `Loudbox ${verName(l.version)} is out`; verShow(); return v;
 }
 function verShow() {
-  const v = ver.info, l = v && v.latest, line = $('verLine'); if (line && v) line.textContent = `Loudbox ${verName(v.version)}. ` + (v.newer ? `${verName(l.version)} is out.` : v.error ? v.error : l ? 'That’s the newest version.' : '');
+  const v = ver.info, l = v && v.latest, line = $('verLine'); if (line && v) line.textContent = [`Loudbox ${verName(v.version)}.`, v.newer ? `${verName(l.version)} is out.` : !v.error && l ? 'That’s the newest version.' : '', v.error].filter(Boolean).join(' ');
   if (!$('updDlg').open || !v || !l) return; $('updTitle').textContent = v.newer ? `Loudbox ${verName(l.version)}` : `What’s new in ${verName(l.version)}`; $('updGo').hidden = !v.newer || !!v.cant || v.getting || ver.busy; if (!ver.closing) $('updWhy').textContent = v.newer ? v.cant || v.message : ''; $('updPage').href = l.page;
   $('updBar').hidden = !v.getting; if (v.getting) { $('updBar').querySelector('output').textContent = v.have >= l.size ? 'Checking it…' : `${mb(v.have)} of ${mb(l.size)}`; $('updBar').querySelector('i').style.width = `${l.size ? v.have / l.size * 100 : 0}%`; } $('updGo').textContent = `Update now (${mb(l.size)})`;
 }
@@ -20622,7 +20632,7 @@ const skySay = (text, keep) => { $('skyNote').textContent = text; clearTimeout(s
 const skyHint = () => { const d = sky.data; if (!d) return; skySay(d.left ? (d.left === d.n ? 'Loudbox hasn’t listened yet: the stars stand by artist for now.' : `Still listening: ${d.n - d.left} of ${d.n} songs stand where they sound.`) : sky.tips ? '' : 'Drag to turn, roll the wheel to fly, click a star to play it.', true); sky.tips = true; };
 async function skyOpen(t, from) {
   if (sky.on || sky.busy) return; const was = from || document.activeElement; if (!libTracks().length) { toast('The sky needs songs. Add some music first.'); return; }
-  sky.busy = true; try { await skyScript(); } catch (e) { sky.busy = false; toast('The sky couldn’t be loaded. Run the Loudbox installer again.'); return; } sky.busy = false;
+  sky.busy = true; try { await skyScript(); } catch (e) { const up = await api('ping').then(() => true, () => false); sky.busy = false; toast(up ? 'The sky couldn’t be loaded. Run the Loudbox installer again.' : 'The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'); return; } sky.busy = false;
   closeCtx(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
   const dlg = $('skyDlg'), probe = document.createElement('i'); sky.back = was && was.isConnected && was !== document.body ? was : document.activeElement; dlg.showModal();
   probe.style.color = 'var(--accent)'; dlg.append(probe); const acc = (getComputedStyle(probe).color.match(/[\d.]+/g) || [128, 230, 216]).slice(0, 3).map(v => v / 255); probe.remove();
@@ -20646,12 +20656,14 @@ function skySync() {
 }
 // a click on a star: it plays. If it is on the way already, the way stays; otherwise songs like it follow
 async function skyPlay(i) {
-  const t = sky.data.T[i]; if (!t) return; if (t === current) { if (act().paused) playActive(); return; }
+  const t = sky.data.T[i]; if (!t) return; if (t === current) { if (act().paused) playActive(); skySay(`“${t.title}” is playing.`); return; }
   const k = order.indexOf(t.i, pos + 1); if (k > 0 && k - pos <= 12 && !queue.length) { pos = k; load(t, true); skySay(`“${t.title}”`); return; }
   const list = await soundsLike(t, true); if (list) skySay(list.length ? `“${t.title}”, then ${plural(list.length, 'song', 'songs')} like it.` : `“${t.title}”`);
 }
 function skyHeard() { if (!sky.on || sky.re) return; sky.re = setTimeout(() => { sky.re = 0; if (!sky.on) return; sky.inst.set(sky.data = skyData(), true); sky.sig = ''; skySync(); skyFind(); if ($('skyNote').textContent.startsWith('Still') || $('skyNote').textContent.startsWith('Loudbox')) { sky.tips = true; skyHint(); } }, Math.max(4000, Math.min(30000, libTracks().length * 10))); }
-function skyFind() { const q = $('skyQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean), d = sky.data; if (!q.length) { sky.hits = null; sky.inst.find(null); $('skyHits').textContent = ''; return; } sky.hits = []; d.T.forEach((t, i) => { if (q.every(w => t.hay.includes(w))) sky.hits.push(i); }); sky.hitAt = -1; sky.inst.find(sky.hits); $('skyHits').textContent = sky.hits.length ? plural(sky.hits.length, 'star', 'stars') : 'Nothing'; }
+function skyFind(e) { const q = $('skyQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean), d = sky.data, was = sky.hits; if (!q.length) { sky.hits = null; sky.hitAt = -1; sky.inst.find(null); $('skyHits').textContent = ''; if (e && $('skyNote').textContent.startsWith('Enter')) skyHint(); return; } sky.hits = []; d.T.forEach((t, i) => { if (q.every(w => t.hay.includes(w))) sky.hits.push(i); });
+  if (was && sky.hitAt >= 0 && was.join() === sky.hits.join()) { sky.inst.find(sky.hits, true); return; }   // the same stars (the sky was only laid out again): the one you stand on stays
+  sky.hitAt = -1; if (e) sky.inst.point(-1); sky.inst.find(sky.hits); $('skyHits').textContent = sky.hits.length ? plural(sky.hits.length, 'star', 'stars') : 'Nothing'; }
 function skyClose() {
   if (!sky.on) return; sky.on = false; clearInterval(sky.poll); clearTimeout(sky.re); sky.re = 0; clearTimeout(sky.sayT); sky.inst.destroy(); sky.inst = null; sky.data = null; sky.hits = null; $('skyArt').innerHTML = '';
   aliveIdle = performance.now(); kickAlive(); const b = sky.back; sky.back = null; if (b && b.isConnected) { b.focus(); if (document.activeElement !== b) setTimeout(() => { if (!document.querySelector('dialog[open]') && b.isConnected) b.focus(); }, 0); }
@@ -20662,7 +20674,11 @@ $('skyQ').addEventListener('input', skyFind);
 $('skyDlg').addEventListener('keydown', e => {
   if (!sky.on) return; const tag = e.target.tagName;
   if (e.key === 'Tab') { const all = [...$('skyDlg').querySelectorAll('.skyview, input, button')].filter(x => !x.disabled && x.getClientRects().length), k = all.indexOf(document.activeElement); e.preventDefault(); all[(k + (e.shiftKey ? all.length - 1 : 1)) % all.length].focus(); return; }   // Tab stays in the sky: after the last button comes the first again
-  if (tag === 'INPUT') { if (e.key === 'Enter' && sky.hits && sky.hits.length) { e.preventDefault(); sky.hitAt = (sky.hitAt + (e.shiftKey ? sky.hits.length - 1 : 1)) % sky.hits.length; const i = sky.hits[Math.max(0, sky.hitAt)]; sky.inst.go(i); $('skySay').textContent = `${sky.data.T[i].title}, ${sky.data.T[i].artist}`; } return; }
+  // in the box: Enter flies to the first star found and names it, Enter again plays it; the arrow keys (or Shift+Enter) go on to the others
+  if (tag === 'INPUT') { const h = sky.hits, n = h && h.length, up = e.key === 'ArrowUp' || e.shiftKey; if (n && (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault();
+    if (e.key === 'Enter' && !up && sky.hitAt >= 0) { skyPlay(h[sky.hitAt]); return; }
+    sky.hitAt = sky.hitAt < 0 ? (up ? n - 1 : 0) : (sky.hitAt + (up ? n - 1 : 1)) % n; const i = h[sky.hitAt]; sky.inst.go(i); sky.inst.point(i); $('skySay').textContent = `${sky.data.T[i].title}, ${sky.data.T[i].artist}`;
+    $('skyHits').textContent = n > 1 ? `${sky.hitAt + 1} of ${n}` : '1 star'; skySay(n > 1 ? 'Enter plays it. The arrow keys go to the next one.' : 'Enter plays it.'); } return; }
   if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
   if (sky.inst.key(e)) { e.preventDefault(); return; }
   if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -20671,7 +20687,7 @@ $('skyDlg').addEventListener('keydown', e => {
     case 'n': case 'N': next(false); break;
     case 'p': case 'P': prev(); break;
     case 'l': case 'L': if (current) { toggleLike(current); skySay(store.likes[current.key] ? `Liked “${current.title}”` : `Removed “${current.title}” from liked songs`); } break;
-    case 'a': case 'A': if (current) $('skyAlike').click(); break;
+    case 'a': case 'A': if (current) $('skyAlike').click(); else skySay('Play a song first.'); break;
     case '/': e.preventDefault(); $('skyQ').focus(); break;
   }
 });
@@ -20682,7 +20698,8 @@ $('skyPlay').addEventListener('click', toggle); $('skyNext').addEventListener('c
 $('skyAlike').addEventListener('click', async () => { if (!current) return; const t = current, list = await soundsLike(t, true); if (list) skySay(list.length ? `${plural(list.length, 'song', 'songs')} like “${t.title}” lined up.` : `Nothing like “${t.title}” yet.`); });
 $('skyNow').addEventListener('click', e => { if (!e.target.closest('button') && sky.inst && current) { const i = sky.data.T.indexOf(current); if (i >= 0) sky.inst.go(i); } });
 $('skyBtn').addEventListener('click', () => skyOpen(current));
-for (const id of ['alikeBtn', 'alikeBtn2']) { $(id).addEventListener('click', () => { if (current) soundsLike(current); else toast('Play a song first.'); }); $(id).hidden = !HELPER; }
+const alikeGo = () => { if (current) soundsLike(current); else toast(libTracks().length ? 'Play a song first.' : 'Add some music first.'); };
+for (const id of ['alikeBtn', 'alikeBtn2']) { $(id).addEventListener('click', alikeGo); $(id).hidden = !HELPER; }
 $('skyBtn').hidden = !HELPER;
 if (HELPER) sndLoad();
 

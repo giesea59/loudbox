@@ -202,9 +202,9 @@ function Keep-Picture([string]$Base) {
     return $name
 }
 function Picture-Args([string]$File, [string]$Map, [string]$Base) {
-    # center square, 360 px like the other covers, a 1-pixel average for the color, and the hash
+    # center square, 360 px like the other covers (a see-through picture is laid on black), a 1-pixel average for the color, and the hash
     $m = "-map `"$Map`" -frames:v 1"
-    return "-v error -nostdin -y -i `"$File`" $m -vf `"crop='min(iw,ih)':'min(iw,ih)',scale=360:360`" -q:v 4 `"$Base.jpg`" $m -vf `"crop='min(iw,ih)':'min(iw,ih)',scale=1:1:flags=area`" -f rawvideo -pix_fmt rgb24 `"$Base.rgb`" $m -c copy -f md5 `"$Base.txt`""
+    return "-v error -nostdin -y -i `"$File`" $m -vf `"crop='min(iw,ih)':'min(iw,ih)',scale=360:360:alphablend=uniform_color`" -q:v 4 `"$Base.jpg`" $m -vf `"crop='min(iw,ih)':'min(iw,ih)',scale=1:1:flags=area:alphablend=uniform_color`" -f rawvideo -pix_fmt rgb24 `"$Base.rgb`" $m -c copy -f md5 `"$Base.txt`""
 }
 $needPic = @($entries | Where-Object { -not $_.meta.PSObject.Properties['pic'] -or ($_.meta.pic -and -not (Test-Path (Join-Path $coverDir "$($_.meta.pic).jpg"))) })
 if ($needPic.Count -gt 0) {
