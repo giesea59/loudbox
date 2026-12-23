@@ -148,10 +148,10 @@ await eachLimited(ids.filter((id) => !colors[id] && exists(`${COVERS}${SEP}${id}
 // new and changed songs are read. The name is made from the picture's own bytes: an album stores one.
 let rawN = 0;
 async function picture(file, map) {
-  // center square, 360 px like the other covers, a 1-pixel average for the color, and the hash
+  // center square, 360 px like the other covers (a see-through picture is laid on black), a 1-pixel average for the color, and the hash
   Deno.mkdirSync(RAW, { recursive: true });
   const jpg = `${RAW}${SEP}${++rawN}.jpg`, m = ["-map", map, "-frames:v", "1"];
-  const out = await run(FFMPEG, ["-v", "error", "-nostdin", "-y", "-i", file, ...m, "-vf", "crop='min(iw,ih)':'min(iw,ih)',scale=360:360", "-q:v", "4", jpg, ...m, "-c", "copy", "-f", "md5", "-"]);
+  const out = await run(FFMPEG, ["-v", "error", "-nostdin", "-y", "-i", file, ...m, "-vf", "crop='min(iw,ih)':'min(iw,ih)',scale=360:360:alphablend=uniform_color", "-q:v", "4", jpg, ...m, "-c", "copy", "-f", "md5", "-"]);
   let name = "";
   try {
     const h = /=([0-9a-f]{16})/i.exec(dec(out.stdout))?.[1].toLowerCase();
