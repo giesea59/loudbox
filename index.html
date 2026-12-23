@@ -20354,10 +20354,13 @@ function bitState(now, dt) {
 }
 async function gxOpen(k, night) {
   if (gx.busy || !GX[k]) return false; if (gx.on && gx.g) { gx.swap = !!night; gx.g.stop(); gx.swap = false; } if (!night && gx.n) gx.n.hide(); gxClear(); gx.busy = true;
-  const [files, make] = GX[k];
-  try { for (const f of ['parlor', ...files]) await gxScript(f); } catch (e) { gx.busy = false; toast('The game couldn\u2019t be loaded. Run the Loudbox installer again.'); return false; }
-  gx.busy = false; if (gx.g && gx.k !== k) { gx.g.destroy(); gx.g = null; } gx.k = k; if (!gx.g) gx.g = make({ root: $('gxLayer'), base: 'games/', scenes: 'scenes/', sharp: 2, songs: bitSongs, audio: () => { ensureAudio(); return actx; }, onMode: m => { if (m === 'auto' && !gx.swap) gxClose(); } });
-  if (!gx.g) { toast('This computer\u2019s graphics can\u2019t draw the game.'); return false; } gxFront(); if (night) gx.g.night(night); else gx.g.menu(); return true;
+  const [files, make] = GX[k], rest = () => new Promise(r => setTimeout(r));
+  /* the first drawing surface of a session wakes the graphics card, and the page would stand still for a tenth of a second or more: so a helper beside the page asks first */
+  if (!gx.woke) { gx.woke = true; try { const u = URL.createObjectURL(new Blob(['try{const g=new OffscreenCanvas(1,1).getContext("webgl2");g&&g.getParameter(g.VERSION)}catch(e){}postMessage(1);setTimeout(close,4000)'])), w = new Worker(u); await new Promise(r => { w.onmessage = w.onerror = r; setTimeout(r, 1500); }); URL.revokeObjectURL(u); } catch (e) { /* then the game wakes it */ } }
+  try { for (const f of ['parlor', ...files]) await gxScript(f); await rest(); } catch (e) { gx.busy = false; toast('The game couldn\u2019t be loaded. Run the Loudbox installer again.'); return false; }
+  gx.busy = false; if (gx.g && gx.k !== k) { gx.g.destroy(); gx.g = null; } gx.k = k; const was = gx.on; if (!was) { document.documentElement.classList.add('gaming', 'gx'); gxFit(); }   /* the layer has its place before the game is made: a canvas that changes its size afterwards waits an eighth of a second for the graphics card */
+  if (!gx.g) gx.g = make({ root: $('gxLayer'), base: 'games/', scenes: 'scenes/', sharp: 2, songs: bitSongs, audio: () => { ensureAudio(); return actx; }, onMode: m => { if (m === 'auto' && !gx.swap) gxClose(); } });
+  if (!gx.g) { if (!was) document.documentElement.classList.remove('gaming', 'gx'); toast('This computer\u2019s graphics can\u2019t draw the game.'); return false; } gxFront(); if (night) gx.g.night(night); else gx.g.menu(); return true;
 }
 function gxFit() { const b = document.querySelector('.now').getBoundingClientRect(), low = b.top > innerHeight * .5, s = $('gxLayer').style, k = [0, !low && b.left > innerWidth * .4 ? innerWidth - b.left : 0, low ? innerHeight - b.top : 0, !low && b.right < innerWidth * .6 ? b.right : 0].map(v => Math.max(0, Math.round(v)) + 'px').join(' '); if (gx.fit !== k) { gx.fit = k; s.inset = k; } if (gx.g) gx.g.insets({ t: 0, r: 0, b: 0, l: 0 }); }   // the layer is as big as what the player's own panel leaves free
 function gxFrame(now) { if (!gx.on) return; gx.raf = requestAnimationFrame(gxFrame); const dt = Math.max(0, Math.min(50, now - gx.last)); gx.last = now; if (!pal || now - palAt > 400) { palAt = now; readPalette(); } gxFit(); if (!gx.g || gx.n && gx.n.up() && ++gx.skip % 4) return; gx.g.frame(dt / 1000, bit.on ? bitState(now, dt) : beatState(now, dt, fxPlaying()), pal && pal.acc ? pal.acc.map(v => v / 255) : null); }

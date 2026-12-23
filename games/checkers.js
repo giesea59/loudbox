@@ -84,7 +84,7 @@ function create(o) {
   /** what's taken stands beside the board in piles of four */
   function tray(n, by) { const mine = by === (S.base || 0), p = n >> 2, z = BoardKit.TZ + (n & 3) * dh(), st = .92 * Math.max(K.q, .85); return vup() ? [-4.2 + p * st, (mine ? -1 : 1) * 5.14, z] : [(mine ? 1 : -1) * 5.16, 4.1 - p * st, z]; }
   const toTray = (m, by, wait = 0) => { const n = S.taken[by].length; S.taken[by].push(m); fly(m); H.toTable(m); m.by = by; const [x, y, z] = tray(n, by); H.go(m, x, y, { z, wait, h: .75, d: .50, knock: .45, tilt: .3 }); }, trays = () => { for (const by of [0, 1]) S.taken[by].forEach((m, n) => { if (!m.path.length) [m.x, m.y, m.z] = tray(n, by); }); };
-  function fit() { if (!K.set) return; const t = U.ins.t, b = U.ins.b, on_ = U.on(), z = BoardKit.TZ; K.low = .5; K.tall = B.v === 'stack' ? 1.1 : .5; K.extra = () => !on_ ? [] : vup() ? [[0, -5.6, z], [0, 5.6, z]] : [[5.6, .1, z], [-5.6, .1, z]];
+  function fit() { if (!K.set && !K.soon) return; const t = U.ins.t, b = U.ins.b, on_ = U.on(), z = BoardKit.TZ; K.low = .5; K.tall = B.v === 'stack' ? 1.1 : .5; K.extra = () => !on_ ? [] : vup() ? [[0, -5.6, z], [0, 5.6, z]] : [[5.6, .1, z], [-5.6, .1, z]];
     if (U.up) K.fit(on_ ? { l: 4, r: 4, t: t + 112, b: b + 74 } : { l: 6, r: 6, t: t + 60, b: b + 90 }); else if (U.side) K.fit({ l: 104 + U.ins.l, r: (U.lesson() ? 314 : 104) + U.ins.r, t: t + 6, b: b + 6 }); else K.fit(on_ ? { l: 14, r: 14, t: t + (U.lesson() ? 152 : 72), b: b + 70 } : { l: 60, r: 60, t: t + 50, b: b + 30 }); trays(); const top = t + (U.up ? 112 : U.side ? 6 : 64), far = K.at(0, 4.6, 0)[1]; U.root.style.setProperty('--sy', clamp((top + far) / 2, top + 26, top + 130) + 'px'); }
   const human = s => U.mode !== 'auto' && (U.free || U.mode === 'two' || s === S.me), who = s => U.mode === 'two' ? (s === S.first ? 0 : 1) : s === S.me ? 0 : 1, SN = s => K.set ? K.set.names[s] : ['Light', 'Dark'][s], aim = () => { S.flip = U.mode === 'two' ? (opt.spin ? B.stm : S.first) : U.mode === 'auto' ? 0 : U.free ? S.flip0 || 0 : S.me; };
   const help = () => U.free ? { ...HELP[0], danger: false } : HELP[U.ch()], bestKey = r => `loudbox-checkers-best-${r}-${U.challenge}`;
@@ -152,7 +152,7 @@ function create(o) {
   // ---- every picture
   let W = '', tick = '', tn = null;
   function frame(dt, m = {}) {
-    if (!U.layout()) return; dt = Math.min(dt, .1); const w = [G.W, G.H, U.up, U.side, U.on(), U.ins.t, U.ins.b, U.lesson(), B.N].join(); if (w !== W && K.ready) { W = w; fit(); if (U.on()) bars(); } if (!K.ready) return K.frame(dt);
+    if (!U.layout()) return; dt = Math.min(dt, .1); const w = [G.W, G.H, U.up, U.side, U.on(), U.ins.t, U.ins.b, U.lesson(), B.N].join(); if (w !== W && (K.ready || K.soon)) { W = w; fit(); if (K.ready && U.on()) bars(); } if (!K.ready) return K.frame(dt);   // before the board is there, the table is: seen from where the board will be
     const open = U.open(), run = !open || U.mode === 'auto', kick = m.kick || 0; K.glow = .38 + .62 * kick * (m.level == null ? 1 : clamp(.4 + m.level, 0, 1)); K.lampUp = .035 * kick * clamp(m.bass || 0, 0, 1);
     const goal = S.flip * Math.PI; if (!tn && Math.abs(goal - K.turn) > .001) { tn = { a: K.turn, b: goal, t: 0 }; snd.noise(.06, 420, .8, { type: 'lowpass', atk: .2 }); } if (tn) { tn.t = Math.min(1, tn.t + dt / .95); K.turn = tn.a + (tn.b - tn.a) * ease(tn.t); if (tn.t >= 1) { K.turn = tn.b; tn = null; } }
     if (run) {
