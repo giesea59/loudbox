@@ -219,7 +219,7 @@ void main(){float e=1.-side*side;float d=dash>0.?.5+2.2*pow(max(0.,1.-abs(fract(
         for (let k = 0; k < N; k++) { const p0 = pts[Math.max(0, k - 1)], p1 = pts[k], p2 = pts[k + 1], p3 = pts[Math.min(N, k + 2)]; let prev = p1;
           for (let s = 1; s <= 14; s++) { const x = s / 14, x2 = x * x, x3 = x2 * x, h1 = 2 * x3 - 3 * x2 + 1, h2 = x3 - 2 * x2 + x, h3 = -2 * x3 + 3 * x2, h4 = x3 - x2, q = [0, 1, 2].map(c => h1 * p1[c] + h2 * .28 * (p2[c] - p0[c]) + h3 * p2[c] + h4 * .28 * (p3[c] - p1[c])); const len = Math.hypot(q[0] - prev[0], q[1] - prev[1], q[2] - prev[2]);
             const a0 = fade((k + (s - 1) / 14) / N), a1 = fade((k + x) / N); rows.push(prev[0], prev[1], prev[2], u, q[0], q[1], q[2], u + len, a0, a1); u += len; prev = q; made++; } } return made; };
-      nPast = run(past, x => .41 * Math.pow(x, 2.2));   // the oldest end fades to nothing nAhead = run(ahead, x => .34 * (1 - x) * (1 - x) + .05);
+      nPast = run(past, x => .41 * Math.pow(x, 2.2)); /* the oldest end fades to nothing */ nAhead = run(ahead, x => .34 * (1 - x) * (1 - x) + .05);
       if (lineB) { gl.deleteBuffer(lineB); bufs.splice(bufs.indexOf(lineB), 1); gl.deleteVertexArray(vLine); } lineB = buf(new Float32Array(rows.length ? rows : 10)); vLine = vao([seg, [0, 2, 0, 0]], [lineB, [1, 4, 10, 0, 1], [2, 4, 10, 4, 1], [3, 2, 10, 8, 1]]);
     }
     function find(ids, quiet) { st.foundIds = ids; st.found = ids ? new Set(ids) : null; if (!S) return; const fx = new Float32Array(S.n * 4); if (st.found) for (const i of st.found) if (i < S.n) fx[i * 4] = 1; const star = S.star; for (let i = 0; i < S.n; i++) star[i * 14 + 12] = fx[i * 4]; gl.bindBuffer(gl.ARRAY_BUFFER, starB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, star); if (!quiet) st.flareAt = st.t; }
