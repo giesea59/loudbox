@@ -1345,10 +1345,37 @@ function partsUsed(trim) {
   return { used: n, songs: all.length };
 }
 // the song as stereo samples at 44.1 kHz, as fast as the page reads them
-function songSamples(f) {
+// For listening only (lite, see "songs like this" in index.html): one channel at 22 kHz, two half-minute stretches of a long song,
+// read on a single core so the music never notices.
+function songSamples(f, lite, secs) {
   const p = splitSong(f); if (!p || !exists(p)) return new Response("Not found", { status: 404 });
-  const child = new Deno.Command(tool("ffmpeg.exe"), { args: ["-v", "error", "-i", p, "-map", "0:a:0", "-ac", "2", "-ar", "44100", "-f", "f32le", "-"], stdin: "null", stdout: "piped", stderr: "null" }).spawn(), r = child.stdout.getReader(), stop = () => { try { child.kill(); } catch { /* done */ } };
+  const two = lite && secs > 80 && secs < 36000, cut = (a) => ["-ss", String(Math.round(secs * a)), "-t", "30", "-i", p];
+  const args = !lite ? ["-v", "error", "-i", p, "-map", "0:a:0", "-ac", "2", "-ar", "44100", "-f", "f32le", "-"]
+    : ["-v", "error", "-threads", "1", ...(two ? [...cut(.25), ...cut(.58), "-filter_complex", "[0:a:0][1:a:0]concat=n=2:v=0:a=1[a]", "-map", "[a]"] : ["-t", "70", "-i", p, "-map", "0:a:0"]), "-ac", "1", "-ar", "22050", "-f", "f32le", "-"];
+  const child = new Deno.Command(tool("ffmpeg.exe"), { args, stdin: "null", stdout: "piped", stderr: "null" }).spawn(), r = child.stdout.getReader(), stop = () => { try { child.kill(); } catch { /* done */ } };
   return new Response(new ReadableStream({ async pull(c) { const { value, done } = await r.read(); if (done) c.close(); else c.enqueue(value); }, cancel: stop }), { headers: { "content-type": "application/octet-stream", "cache-control": "no-store" } });
+}
+// What every song sounds like: a short line per song that the page worked out by listening once, kept in a file of its own under the
+// song's address with the file's size and date. A changed file is heard again, a removed one is forgotten.
+const SOUND_FILE = `${PLAYER_DIR}${SEP}sound-map.json`, sound = { map: null, checked: 0, busy: null };
+function soundSave() { Deno.writeTextFileSync(SOUND_FILE + ".tmp", JSON.stringify({ v: 1, songs: sound.map })); Deno.renameSync(SOUND_FILE + ".tmp", SOUND_FILE); }
+async function soundApi(req, body) {
+  if (!sound.map) { try { const j = JSON.parse(Deno.readTextFileSync(SOUND_FILE)); sound.map = j && j.v === 1 && j.songs && typeof j.songs === "object" ? j.songs : {}; } catch { sound.map = {}; } }
+  const stat = async (f) => { const p = songFile(f); if (!p) return null; try { const st = await Deno.stat(p); return st.isFile ? [st.size, st.mtime?.getTime() || 0] : null; } catch { return null; } };
+  if (req.method === "POST") {
+    let n = 0;
+    for (const [f, v] of Object.entries(body.add && typeof body.add === "object" ? body.add : {}).slice(0, 2000)) {
+      if (typeof v !== "string" || v.length > 400 || !/^[A-Za-z0-9+/=]+$/.test(v) || f.length > 2000 || f.startsWith("/_")) continue;
+      const st = await stat(f); if (st) { sound.map[f] = [st[0], st[1], v]; n++; }
+    }
+    if (n) soundSave(); return json({ ok: true, kept: n });
+  }
+  // every ten minutes at most: is each song still the file that was heard?
+  if (Date.now() - sound.checked > 600_000) {
+    await (sound.busy ||= (async () => { let gone = 0; for (const f of Object.keys(sound.map)) { const e = sound.map[f], st = await stat(f); if (!st || !Array.isArray(e) || st[0] !== e[0] || st[1] !== e[1]) { delete sound.map[f]; gone++; } } if (gone) try { soundSave(); } catch { /* next time */ } sound.checked = Date.now(); sound.busy = null; })());
+  }
+  const songs = {}; for (const f in sound.map) songs[f] = sound.map[f][2];
+  return json({ ok: true, songs });
 }
 const partsIn = new Map();   // songs being packed: id -> { child, w, key }
 async function partsPush(req) {
@@ -1436,7 +1463,8 @@ async function api(req, path) {
   if (path === "/api/ping") return json({ ok: true, windows: aliveConns, job: jobView() });
   if (path === "/api/split") return json({ ok: true, ready: splitReady(), getting: splitGet.on, have: splitHave(), total: SPLIT_TOTAL, message: splitGet.message, ...partsUsed() });
   if (path === "/api/parts") return await partsOf(new URL(req.url).searchParams.get("f"));
-  if (path === "/api/pcm") return songSamples(new URL(req.url).searchParams.get("f"));
+  if (path === "/api/pcm") { const q = new URL(req.url).searchParams; return songSamples(q.get("f"), q.get("lite") === "1", +q.get("secs") || 0); }
+  if (path === "/api/soundmap") return await soundApi(req, body);
   if (req.method === "POST" && (path.startsWith("/api/split/") || path.startsWith("/api/parts/"))) return await partsApi(path, body);
   // a copy of the window's settings, likes and stats (see the top of index.html)
   if (path === "/api/state") {
