@@ -1313,7 +1313,7 @@ html.npbar.frame-lantern .pwr::after { content: "MOON"; }
 html.calm .radiocap b::before { animation: none; }
 html.stage .radiocap, html.gaming .radiocap { display: none; }
 #radioDlg { width: min(440px, 92vw); padding-top: 0; overflow: hidden auto; }
-.radiosign { height: 132px; margin: 0 -24px 18px; background: #0d0a08 url(scenes/radio-sign.jpg) 50% 0 / 100% 200% no-repeat; transition: background-position 0s; }
+.radiosign { height: 150px; margin: 0 -24px 18px; background: #0d0a08 url(scenes/radio-sign.jpg) 50% 0 / 100% 200% no-repeat; transition: background-position 0s; }
 .radiosign.lit { background-position: 50% 100%; }
 .radiolast { margin: 16px 0 0; padding: 10px 14px; border-radius: calc(10px * var(--r)); background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--muted); font-size: 13.5px; line-height: 1.45; font-style: italic; }
 #radioVoiceRow { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; margin-top: 16px; }
@@ -21411,7 +21411,8 @@ async function radioFirst(t) {   // no song before this one: the words go over i
 // ---------- the switch, the little window, and the words on the screen
 function radioShow() {
   const on = store.onair.on && radio.ok, live = !!radio.live, b = $('radioBtn'), c = $('radioCap'); b.hidden = !radio.ok; b.setAttribute('aria-pressed', on); b.classList.toggle('live', live); document.documentElement.classList.toggle('onair', live);
-  if (live && store.onair.cap) { $('radioCapT').textContent = radio.live.plan.words; const bar = document.querySelector('.now').getBoundingClientRect(), low = bar.top > innerHeight * .5, side = !low && bar.left > innerWidth * .4; c.style.bottom = (low ? innerHeight - bar.top + 14 : 22) + 'px'; c.style.left = ((side ? bar.left : innerWidth) / 2) + 'px'; c.style.maxWidth = Math.min(760, (side ? bar.left : innerWidth) - 48) + 'px'; }
+  if (live && store.onair.cap) { $('radioCapT').textContent = radio.live.plan.words; const bar = document.querySelector('.now').getBoundingClientRect(), low = bar.top > innerHeight * .5, side = !low && bar.left > innerWidth * .4; const show = document.documentElement.classList.contains('showcase') && low, strip = show && $('showStrip') ? $('showStrip').getBoundingClientRect().right + 28 : 24;   // with the list away the words sit low, beside the song's card: the meters stay in sight
+    c.style.bottom = (show ? innerHeight - document.querySelector('.now .play').getBoundingClientRect().top + 16 : low ? innerHeight - bar.top + 14 : 22) + 'px'; c.style.left = ((side ? bar.left : innerWidth) / 2) + 'px'; c.style.maxWidth = Math.max(320, Math.min(760, (side ? bar.left : innerWidth) - 2 * strip)) + 'px'; }
   c.classList.toggle('on', live && store.onair.cap);
   if ($('radioDlg').open) { $('radioOn').checked = store.onair.on; $('radioCapOn').checked = store.onair.cap; $('radioSign').classList.toggle('lit', on); $('radioMore').hidden = !store.onair.on; $('radioLast').textContent = radio.said ? `“${radio.said}”` : ''; $('radioLast').hidden = !radio.said || !store.onair.on;
     $('radioTalk').querySelectorAll('button').forEach((x, i) => { x.setAttribute('aria-checked', i === store.onair.talk); x.tabIndex = i === store.onair.talk ? 0 : -1; }); }
