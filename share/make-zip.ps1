@@ -22,6 +22,7 @@ $files = @(
     'skip-intro.js'
     'find-line.js'
     'sky.js'
+    'fanedit.js'
     'volume-keys.ps1'
     'app-identity.ps1'
     'loudbox.ico'

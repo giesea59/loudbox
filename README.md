@@ -122,6 +122,7 @@ Please only download music and videos you have the right to download.
 | `build-library.ps1` | Reads your songs' tags, fetches cover art, measures loudness and writes `library.js`. |
 | `scan-library.js` | The same library scan in JavaScript, used on macOS and Linux. |
 | `find-line.js` | Find the line: searches every subtitle line of your videos and every line of your songs' lyrics for what you typed, typos and all. |
+| `fanedit.js` | Cut it to the music: cuts a film or a show to the playing song, on the beat, as it plays. Loaded when it is opened. |
 | `skip-intro.js` | Finds the recap, the title sequence and the credits of an episode by comparing its sound with other episodes of the show. |
 | `volume-keys.ps1` | Watches the Windows volume for a quick double press of a volume button. |
 | `app-identity.ps1` | Gives the player its own taskbar button when it runs in an Edge window (the fallback). |
