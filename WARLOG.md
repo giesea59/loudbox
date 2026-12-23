@@ -25,9 +25,9 @@ A fresh session can carry on from this file alone. Nothing private belongs in he
 
 | Wave | What | State |
 |---|---|---|
-| 1 | Eight new games, "Sounds like this" and the sky map, "Find the line", covers and drawn sleeves, the sleep bug, big libraries, test versions in the updater, readable words over every scene, new menus for all 42 games, the big stage | all merged here, step by step, each step with a health check; two test rounds done (11 and 2 faults, all mended); out as 2.2.0-beta.1 |
-| 2 | Radio Loudwater, Blend, Fan edit, the worst bug | Radio is built (branch `warlord/radio`, 9c5a8ef; its voice was measured, never heard); Blend and Fan edit are being built |
-| 3 | bugs, speed, memory, consistency only, then the first stable 2.2.0 if all five gates hold | list in "Known bugs" |
+| 1 | Eight new games, "Sounds like this" and the sky map, "Find the line", covers and drawn sleeves, the sleep bug, big libraries, test versions in the updater, readable words over every scene, new menus for all 42 games, the big stage | all merged here, step by step, each step with a health check; two test rounds done (11 and 2 faults, all mended); **out since 23 Dec, 14:04 as [2.2.0-beta.1](https://github.com/giesea59/loudbox/releases/tag/v2.2.0-beta.1)**, a test version, "latest" stayed v2.1.0 |
+| 2 | Radio Loudwater, Blend, Fan edit, the worst bug (B11, speed of the list) | Radio is merged in the arena (its voice was measured, never heard); Blend, Fan edit and the speed are being built |
+| 3 | bugs, speed, memory, consistency only, then the first stable 2.2.0 if all five gates hold | started beside wave 2 (`briefs/bugs.md`, ten points) |
 | 4 | Tug of war with people from photographs, Bass Hills from photographs, brick breaker in a hall with stained glass, the scene maker | briefs written |
 | 5 | The band, Sing for points, Song court or Channels | |
 
@@ -88,6 +88,7 @@ Points from 1 to 10. Risk: 10 is dangerous. Checked against the code of 2.1.0 on
 
 ## Decisions
 
+- 23 Dec: a test version is cut with `node tools/publish.js <version> <notes> "<title>" --really`: final zip, clean install, update rehearsal in the real window, tag, upload, checksum, "latest" unchanged. It stops at the first thing that isn't right.
 - 23 Dec: at most four builders and two testers at once. The week's usage limit is the wall, not the computer; more agents also spoil each other's speed measurements and pile up merges.
 - 23 Dec: a wave's testers get a frozen copy of the arena, so merging can go on beside them. Finishing the open wave goes before starting the next one's builders when the usage window runs low.
 - 23 Dec: `warlord/main` starts at `v2.1.0`, not at `main`.
