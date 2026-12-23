@@ -8,7 +8,7 @@
      s.now(i)  s.thread(past, ahead)  s.find(indexes or null)  s.go(i)  s.drift(on)  s.destroy() */
 const Sky = (() => {
   'use strict';
-  const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mixN = (a, b, t) => a + (b - a) * t;
+  const LIFT = 1.4, SPREAD = 1, TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mixN = (a, b, t) => a + (b - a) * t;
   const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const gauss = R => Math.sqrt(-2 * Math.log(R() + 1e-9)) * Math.cos(TAU * R());
 
@@ -87,9 +87,9 @@ void main(){float r=dot(uv,uv);if(r>1.)discard;float f=exp(-r*3.2)*(1.-r)*(1.-r)
     skyV: `#version 300 es
 layout(location=0) in vec2 q; out vec2 v; void main(){v=q;gl_Position=vec4(q,0.,1.);}`,
     skyF: `#version 300 es
-precision highp float; in vec2 v; uniform samplerCube dust; uniform sampler2D glow; uniform vec3 R,U,F,accent,deep; uniform vec2 tanH; uniform float t,expo; out vec4 o;
+precision highp float; in vec2 v; uniform samplerCube dust; uniform sampler2D glow; uniform vec3 R,U,F,accent,deep; uniform vec2 tanH; uniform float t,expo,gain; out vec4 o;
 float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
-void main(){vec3 d=normalize(R*v.x*tanH.x+U*v.y*tanH.y+F);vec4 n=texture(dust,d);vec3 g=texture(glow,v*.5+.5).rgb;
+void main(){vec3 d=normalize(R*v.x*tanH.x+U*v.y*tanH.y+F);vec4 n=texture(dust,d);vec3 g=texture(glow,v*.5+.5).rgb*gain;
 g*=1.75/pow(1.+.95*max(g.r,max(g.g,g.b)),.9);float l=dot(g,vec3(.3,.5,.2));float cloud=smoothstep(.28,.74,n.r);float lane=smoothstep(.62,.9,n.g)*smoothstep(.3,.62,n.a);
 float wisp=smoothstep(.3,.72,n.b);vec3 c=g*(.23+1.5*cloud*cloud+.9*n.b*cloud)*(.5+1.05*wisp);c*=mix(1.,.16,lane);
 c+=accent*l*l*smoothstep(.45,.8,n.b)*.16;c+=g.bgr*l*.25*smoothstep(.5,.85,n.a)*cloud;
@@ -184,8 +184,9 @@ void main(){float e=1.-side*side;float d=dash>0.?.5+2.2*pow(max(0.,1.-abs(fract(
       for (let c = 0; c < L.k; c++) { const cnt = L.cnt[c]; if (!cnt) continue; const mine = []; for (let i = 0; i < n && mine.length < 4000; i++) if (L.cl[i] === c) mine.push(i);
         const col = [0, 0, 0]; let heat = 0; for (const i of mine) heat += data.heat[i] / mine.length; heatColor(clamp(.5 + (heat - .5) * 1.5 + (PR() - .5) * .16, 0, 1), col, 0, NEB); for (let q = 0; q < 3; q++) col[q] = mixN(col[q], accent[q], .08);
         const rad = L.cen[c * 4 + 3], m = clamp(Math.round(3 + Math.sqrt(cnt) * 1.6), 4, 22), dens = Math.min(1.05, Math.pow(cnt / tot * L.k, .5)) * thin * clamp(rad / 1.7, .32, 1);
-        puffs.push(L.cen[c * 4], L.cen[c * 4 + 1], L.cen[c * 4 + 2], rad * 3.4 + 1.2, col[0], col[1], col[2], .2 * dens);
-        for (let j = 0; j < m; j++) { const i = mine[Math.floor(PR() * mine.length)], r = rad * (.9 + PR() * 1.3) + .5; const hc = [0, 0, 0]; heatColor(clamp(.5 + (data.heat[i] - .5) * 1.5, 0, 1), hc, 0, NEB); puffs.push(L.pos[i * 3] + gauss(PR) * rad * .5, L.pos[i * 3 + 1] + gauss(PR) * rad * .3, L.pos[i * 3 + 2] + gauss(PR) * rad * .5, r, mixN(col[0], hc[0], .5), mixN(col[1], hc[1], .5), mixN(col[2], hc[2], .5), (.66 + .5 * PR()) * dens * Math.pow(3.2 / m, .9)); } }
+        const sp = Math.max(rad, SPREAD), ang = PR() * TAU, ax = [Math.cos(ang), (PR() - .5) * .5, Math.sin(ang)], tight = clamp(1.7 - rad, .2, 1), R0 = rad * 3.4 + 1.2;   // a tight group gets its clouds laid along a line of its own: a wisp, not a ball
+        for (const [along, size, a] of [[-1.25, .62, .6], [.15, .82, .7], [1.5, .5, .55]]) { const w = along * sp * tight * (.7 + PR() * .6); puffs.push(L.cen[c * 4] + ax[0] * w + gauss(PR) * sp * .3 * tight, L.cen[c * 4 + 1] + ax[1] * w + gauss(PR) * sp * .15 * tight, L.cen[c * 4 + 2] + ax[2] * w + gauss(PR) * sp * .3 * tight, R0 * size, col[0], col[1], col[2], .2 * dens * a); }
+        for (let j = 0; j < m; j++) { const i = mine[Math.floor(PR() * mine.length)], r = rad * (.9 + PR() * 1.3) + .5, w = gauss(PR) * sp * .85 * tight * (rad < SPREAD ? 1 : .35); const hc = [0, 0, 0]; heatColor(clamp(.5 + (data.heat[i] - .5) * 1.5, 0, 1), hc, 0, NEB); puffs.push(L.pos[i * 3] + gauss(PR) * rad * .5 + ax[0] * w, L.pos[i * 3 + 1] + gauss(PR) * rad * .3 + ax[1] * w, L.pos[i * 3 + 2] + gauss(PR) * rad * .5 + ax[2] * w, r * (rad < SPREAD ? .75 + PR() * .7 : 1), mixN(col[0], hc[0], .5), mixN(col[1], hc[1], .5), mixN(col[2], hc[2], .5), (.66 + .5 * PR()) * dens * Math.pow(3.2 / m, .9)); } }
       // and a thin haze over the whole band, so the gaps between the groups are dark but not empty
       { let ex = 0, ez = 0; for (let i = 0; i < n; i++) { ex += L.pos[i * 3] ** 2; ez += L.pos[i * 3 + 2] ** 2; } ex = Math.sqrt(ex / tot) + 2; ez = Math.sqrt(ez / tot) + 2; for (let j = 0; j < 26; j++) puffs.push(gauss(PR) * ex * .9, gauss(PR) * .6, gauss(PR) * ez * .9, 4 + PR() * 5, .5 + accent[0] * .3, .55 + accent[1] * .3, .7 + accent[2] * .3, .055); const far = Float32Array.from({ length: n }, (_, i) => Math.max(Math.abs(L.pos[i * 3]), Math.abs(L.pos[i * 3 + 2]) * 1.5)).sort(); st.ext = Math.max(ex, ez, n ? far[Math.floor((n - 1) * .97)] * .8 : 0); let x0 = 0, x1 = 0, z0 = 0, z1 = 0; for (let i = 0; i < n; i++) { const x = L.pos[i * 3], z = L.pos[i * 3 + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } st.mid = [(x0 + x1) / 2, (z0 + z1) / 2]; st.ext = Math.max(st.ext, (x1 - x0) * .44); }
       // faint stars between the songs, so the space has depth when you fly
@@ -198,9 +199,10 @@ void main(){float e=1.-side*side;float d=dash>0.?.5+2.2*pow(max(0.,1.-abs(fract(
       vStar = vao([quad, [0, 2, 0, 0]], [starB, [1, 3, 14, 0, 1], [2, 3, 14, 3, 1], [3, 4, 14, 6, 1], [4, 4, 14, 10, 1]]); vPuff = vao([quad, [0, 2, 0, 0]], [puffB, [1, 4, 8, 0, 1], [2, 4, 8, 4, 1]]);
       const sizes = new Float32Array(n); for (let i = 0; i < n; i++) sizes[i] = star[i * 14 + 9];
       S = { n, pos: L.pos, cl: L.cl, k: L.k, cen: L.cen, cnt: L.cnt, star, lum: sizes, col: colr, data, at: data.id ? new Map(Array.from(data.id, (v, i) => [v, i])) : null, scr: new Float32Array(n * 3) };
-      st.fall = .0006 * (1 + Math.min(n, 12000) / 700); st.expo = 1.3 * clamp(1.24 - n / 9000, .8, 1.24); st.mixT = glide && old ? 0 : 1; st.mixAt = performance.now(); if (st.found) find(st.foundIds, true); name(); thread(st.pastIds || [], st.aheadIds || []);
+      st.lift = LIFT * clamp(1.15 - n / 400, 0, 1); st.fall = .0006 * (1 + Math.min(n, 12000) / 700); st.expo = 1.3 * clamp(1.24 - n / 9000, .8, 1.24); st.mixT = glide && old ? 0 : 1; st.mixAt = performance.now(); if (st.found) find(st.foundIds, true); name(); thread(st.pastIds || [], st.aheadIds || []);
       if (!old) { const c = home(); cam.tp = c.p; cam.tyaw = c.yaw; cam.tpitch = c.pitch; if (calm) { cam.p = c.p.slice(); cam.yaw = c.yaw; cam.pitch = c.pitch; } else { cam.p = [c.p[0] * 1.9, c.p[1] * 1.9 + 10, c.p[2] * 1.9 + 16]; cam.yaw = c.yaw; cam.pitch = c.pitch - .22; cam.rate = .75; } }
     }
+    const away = () => { let b = 1e9; for (let c = 0; c < S.k; c++) if (S.cnt[c]) b = Math.min(b, Math.hypot(cam.p[0] - S.cen[c * 4], cam.p[1] - S.cen[c * 4 + 1], cam.p[2] - S.cen[c * 4 + 2])); return b; };   // how far the nearest group of songs is
     // the view of everything: from outside the band, a little above it
     const home = () => { const d = (st.ext || 9) * 1.36 + 4.5, m = st.mid || [0, 0]; return { p: [m[0], d * .24, m[1] * .5 + d], yaw: 0, pitch: -.22 }; };
     /* Names over the groups: the artist most of a group's songs are by (or the playlist, when no artist stands out). */
@@ -217,7 +219,7 @@ void main(){float e=1.-side*side;float d=dash>0.?.5+2.2*pow(max(0.,1.-abs(fract(
         for (let k = 0; k < N; k++) { const p0 = pts[Math.max(0, k - 1)], p1 = pts[k], p2 = pts[k + 1], p3 = pts[Math.min(N, k + 2)]; let prev = p1;
           for (let s = 1; s <= 14; s++) { const x = s / 14, x2 = x * x, x3 = x2 * x, h1 = 2 * x3 - 3 * x2 + 1, h2 = x3 - 2 * x2 + x, h3 = -2 * x3 + 3 * x2, h4 = x3 - x2, q = [0, 1, 2].map(c => h1 * p1[c] + h2 * .28 * (p2[c] - p0[c]) + h3 * p2[c] + h4 * .28 * (p3[c] - p1[c])); const len = Math.hypot(q[0] - prev[0], q[1] - prev[1], q[2] - prev[2]);
             const a0 = fade((k + (s - 1) / 14) / N), a1 = fade((k + x) / N); rows.push(prev[0], prev[1], prev[2], u, q[0], q[1], q[2], u + len, a0, a1); u += len; prev = q; made++; } } return made; };
-      nPast = run(past, x => .05 + .36 * x * x * x); nAhead = run(ahead, x => .34 * (1 - x) * (1 - x) + .05);
+      nPast = run(past, x => .41 * Math.pow(x, 2.2)); /* the oldest end fades to nothing */ nAhead = run(ahead, x => .34 * (1 - x) * (1 - x) + .05);
       if (lineB) { gl.deleteBuffer(lineB); bufs.splice(bufs.indexOf(lineB), 1); gl.deleteVertexArray(vLine); } lineB = buf(new Float32Array(rows.length ? rows : 10)); vLine = vao([seg, [0, 2, 0, 0]], [lineB, [1, 4, 10, 0, 1], [2, 4, 10, 4, 1], [3, 2, 10, 8, 1]]);
     }
     function find(ids, quiet) { st.foundIds = ids; st.found = ids ? new Set(ids) : null; if (!S) return; const fx = new Float32Array(S.n * 4); if (st.found) for (const i of st.found) if (i < S.n) fx[i * 4] = 1; const star = S.star; for (let i = 0; i < S.n; i++) star[i * 14 + 12] = fx[i * 4]; gl.bindBuffer(gl.ARRAY_BUFFER, starB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, star); if (!quiet) st.flareAt = st.t; }
@@ -288,9 +290,9 @@ void main(){float e=1.-side*side;float d=dash>0.?.5+2.2*pow(max(0.,1.-abs(fract(
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, glowTex, 0); gl.viewport(0, 0, GW, GH); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
       gl.useProgram(P.puff.p); gl.uniformMatrix4fv(P.puff.u.vp, false, vpM); gl.uniform3fv(P.puff.u.cam, cam.p); gl.uniform2f(P.puff.u.res, GW, GH); gl.uniform1f(P.puff.u.foc, GH / 2 / th); gl.bindVertexArray(vPuff); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nPuff);
       if (np) { const c = S.col, b = st.now * 3; gl.bindBuffer(gl.ARRAY_BUFFER, nowB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array([nw[0], nw[1], nw[2], 2.6 + st.pulse * .9, c[b], c[b + 1], c[b + 2], .1 + st.pulse * .5])); gl.bindVertexArray(vNow); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1); }
-      // 2. the picture
+      // 2. the picture (a small library seen from far away would be a faint smudge: its glow is lifted there)
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.useProgram(P.sky.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, glowTex); gl.uniform1i(P.sky.u.dust, 0); gl.uniform1i(P.sky.u.glow, 1);
-      gl.uniform3fv(P.sky.u.R, r); gl.uniform3fv(P.sky.u.U, u); gl.uniform3fv(P.sky.u.F, f); gl.uniform3fv(P.sky.u.accent, accent); gl.uniform3f(P.sky.u.deep, .012, .016, .034); gl.uniform2f(P.sky.u.tanH, th * asp, th); gl.uniform1f(P.sky.u.t, st.t); gl.uniform1f(P.sky.u.expo, st.expo); gl.bindVertexArray(vFull); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.uniform3fv(P.sky.u.R, r); gl.uniform3fv(P.sky.u.U, u); gl.uniform3fv(P.sky.u.F, f); gl.uniform3fv(P.sky.u.accent, accent); gl.uniform3f(P.sky.u.deep, .012, .016, .034); gl.uniform2f(P.sky.u.tanH, th * asp, th); gl.uniform1f(P.sky.u.t, st.t); gl.uniform1f(P.sky.u.expo, st.expo); gl.uniform1f(P.sky.u.gain, st.gain = 1 + (st.lift || 0) * clamp((away() - 6) / 8, 0, 1)); gl.bindVertexArray(vFull); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       // 3. far stars, the thread, the songs
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.far.p); gl.uniformMatrix4fv(P.far.u.rot, false, rotM); gl.uniform1f(P.far.u.t, st.t); gl.uniform1f(P.far.u.dpr, dpr); gl.uniform1f(P.far.u.tw, calm ? 0 : 1); gl.bindVertexArray(vFar); gl.drawArrays(gl.POINTS, 0, FAR);
       if (nPast + nAhead) { gl.useProgram(P.line.p); gl.uniformMatrix4fv(P.line.u.vp, false, vpM); gl.uniform2f(P.line.u.res, W / 2, H / 2); gl.uniform1f(P.line.u.w, 1.25 * dpr); gl.bindVertexArray(vLine);
@@ -308,7 +310,7 @@ void main(){float e=1.-side*side;float d=dash>0.?.5+2.2*pow(max(0.,1.-abs(fract(
     return {
       set, now, thread, find, go, drift, key, home() { touched(); const c = home(); cam.tp = c.p; cam.tyaw = c.yaw; cam.tpitch = c.pitch; cam.rate = calm ? 30 : 1.6; },
       heard() { /* the page calls set again when it is time */ },
-      state: () => ({ frames: st.frames, n: S ? S.n : 0, groups: S ? S.k : 0, puffs: nPuff, names: st.names.length, cam: cam.p.map(v => +v.toFixed(2)), drift: st.drift, now: st.now, hover: st.hover, focus: st.focus, past: nPast, ahead: nAhead, W, H, gpu: (() => { const x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; })() }),
+      state: () => ({ frames: st.frames, n: S ? S.n : 0, groups: S ? S.k : 0, puffs: nPuff, names: st.names.length, cam: cam.p.map(v => +v.toFixed(2)), drift: st.drift, now: st.now, hover: st.hover, focus: st.focus, past: nPast, ahead: nAhead, gain: st.gain, away: S ? away() : 0, ext: st.ext, W, H, gpu: (() => { const x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; })() }),
       where: i => S && i >= 0 && i < S.n && S.scr[i * 3 + 2] > 0 ? [S.scr[i * 3], S.scr[i * 3 + 1]] : null,
       destroy() { st.dead = true; cancelAnimationFrame(st.raf); for (const f of off) f(); held.clear(); for (const b of bufs) gl.deleteBuffer(b); for (const k in P) gl.deleteProgram(P[k].p); gl.deleteTexture(cube); gl.deleteTexture(glowTex); gl.deleteFramebuffer(fb); const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); cv.width = cv.height = 1; cv.remove(); labels.textContent = ''; card.hidden = true; ring.hidden = true; card.innerHTML = ''; delete card.dataset.i; S = null; },
     };
