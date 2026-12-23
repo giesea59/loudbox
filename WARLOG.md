@@ -11,7 +11,10 @@ A fresh session can carry on from this file alone. Nothing private belongs in he
 - **The war room** is a folder of its own, `%USERPROFILE%\Loudbox-War` (not in the repo):
   - `repo` this clone, always on `warlord/main`. Only the Warlord merges.
   - `wt/<name>` one worktree per builder with its own made-up songs, videos, data and port. `node tools/war.js` makes, starts, stops and removes them.
+  - `wt/arena` (branch `warlord/arena`, local, port 43300) is where finished work meets first: merge, health check, then the two testers. Builders of the next wave start from it, so nobody waits for the slowest one. `warlord/main` gets the branches one by one after the testers.
   - `tools/smoke.js <port> <outdir>` the health check (17 checks, 20 s). `tools/drive.js` a real browser with real clicks, and `guard()`, which writes down every stop, stall or jump of the music.
+  - `tools/rehearse.js` a release tried out without GitHub: `zip` makes it and searches every file (songs, keys, names, paths), `clean` installs it into an empty sandbox, `update` lets a filled 2.1.0 update itself and compares likes, settings and every song to the byte.
+  - `tools/test-updates.js` the updater against a pretend GitHub, `tools/contrast.js` how readable every word is over every scene, `tools/desk.ps1` an invisible desktop: test copies run there, so no window ever opens on the owner's screen.
   - `GOBLIN.md` the rules every builder and tester gets. `MISSION.md` the owner's orders, word for word.
   - `lab` the games' workshop: `next/` (games being raised, WORLD.md, BAR.md), `games3d/` (Blender scripts), `art/`, `parts8/<game>/LOG.md` (where each game stands).
 - **Every wave:** pick, build (at most four builders, own worktrees), break (two testers who didn't build it), fix (two rounds, then shelve), merge one branch at a time with a health check after each, polish what a critic finds cheap, write this file, commit, push, beta, report, next wave.
@@ -20,7 +23,8 @@ A fresh session can carry on from this file alone. Nothing private belongs in he
 
 | Wave | What | State |
 |---|---|---|
-| 1 | Eight new games, "Sounds like this" and the sky map, "Find the line", covers from the files, the sleep bug | building |
+| 1 | Eight new games, "Sounds like this" and the sky map, "Find the line", covers and drawn sleeves, the sleep bug, big libraries, test versions in the updater, readable words over every scene | building: find the line and the last two stand in the arena, the rest is close |
+| 2 | Radio Loudwater, Blend, Fan edit | Radio is being built |
 
 ## Backlog
 
@@ -55,6 +59,8 @@ Points from 1 to 10. Risk: 10 is dangerous. Checked against the code of 2.1.0 on
 | 25 | **Train:** a workout whose hard parts start on the drops | sound | 6 | 5 | 4 | |
 | 26 | **Dust** (u): songs you haven't played for months gather dust; blow into the microphone to clean them | library | 7 | 3 | 2 | |
 | 27 | **Crate:** flip through your records in a wooden box with the mouse | library | 7 | 5 | 5 | |
+| 29 | **Test versions:** a switch in Customize, More; whoever wants gets the betas | updates | 3 | 6 | 3 | wave 1 |
+| 30 | **Tug of war with people like in a photo**, brick breaker with stained glass windows as walls (pictures are there) | games | 7 | 3 | 4 | |
 | 28 | **Play along:** the chords of the song run past while it plays | karaoke | 6 | 4 | 6 | |
 
 ## Known bugs
@@ -63,7 +69,10 @@ Points from 1 to 10. Risk: 10 is dangerous. Checked against the code of 2.1.0 on
 |---|---|---|---|
 | B1 | The helper closes itself when the computer wakes from sleep: the player goes dead until it's opened again | 1.0 | fix written and tested, wave 1 |
 | B2 | Pictures inside song files are never read: a library of your own files shows only grey discs | 1.0 | wave 1 |
-| B3 | A plain grey scroll bar in the "now playing" panel on lower windows | ? | open |
+| B3 | A plain grey scroll bar in the "now playing" panel on lower windows | ? | wave 1; the Sound and the watch-list windows still have one |
+| B4 | Big libraries: with 5,000 songs the list runs at 14 pictures a second and every song change stalls for a second | 1.0 | wave 1 |
+| B5 | Small words over bright or busy scenes can't be read (225 kinds of words in 63 sets under a contrast of 3, many invisible) | 2.0 | mended in the arena: about 25 kinds left, none invisible |
+| B6 | With only the helper frozen a playing song stalls when its buffer runs out (83 s) and the notice comes after 110 s | 1.0 | open, small |
 
 ## Decisions
 
@@ -73,6 +82,8 @@ Points from 1 to 10. Risk: 10 is dangerous. Checked against the code of 2.1.0 on
 
 ## Test results
 
+- 23 Dec, all 63 sets of 2.1.0 with music on: 172 to 177 pictures a second each, no errors, no missing files, the music never stopped.
+- 23 Dec, updating 2.1.0 to the arena's version in a sandbox: 6 seconds, likes, volume, equalizer, own titles, the set, half-watched videos and 40 media files unchanged, in the old window and in a new one.
 - 23 Dec, 2.1.0 untouched, test copy, Edge 159: 17 of 17 checks pass; song list 176 pictures a second, slowest one 24 ms; memory after a reload 2.8 MB; nothing asked from the internet.
 
 ## Not tested, and why
