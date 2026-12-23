@@ -155,6 +155,7 @@ public final class MainActivity extends Activity {
       case "overlock": overLock = m.optBoolean("on"); front(); break;
       case "log": CrashLog.note("page: " + m.optString("text"), null); break;
       case "pickpic": try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), 3); } catch (Exception e) { tell("toast", obj("text", "This phone has no app to choose a picture with.")); } break;
+      case "bit": switch (m.optString("how")) { case "play": final int n = m.optInt("n"); player.bit(m.optString("k"), (int) (m.optDouble("at", 0) * 1000), (int) (m.optDouble("secs", 0) * 1000), ok -> { JSONObject o = obj("n", n); try { o.put("ok", ok); } catch (Exception e) { return; } tell("bit", o); }); break; case "stop": player.bitStop(); break; case "rate": player.bitRate((float) m.optDouble("r", 1)); break; case "done": player.bitDone(); break; default: break; } break;
       case "awake": if (m.optBoolean("on")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); break;
       case "pair": pair(m.optString("where"), m.optString("code")); break;
       case "forget": sync.forget(); tell("sync", sync.state()); break;

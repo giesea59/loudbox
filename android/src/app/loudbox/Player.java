@@ -96,7 +96,7 @@ final class Player {
   }
   private void begin(Deck d) { begin(d, 8); }
   private void begin(final Deck d, final int tries) {   // from the lock screen, Android only lets us play once the service has come up: ask again for a moment
-    if (d != deck || !playing || d.mp == null) return; if (!gain()) { if (tries > 0) { main.postDelayed(() -> begin(d, tries - 1), 250); return; } playing = false; changed(); return; }
+    if (d != deck || !playing || d.mp == null) return; bitHeld = false; bitStop(); if (!gain()) { if (tries > 0) { main.postDelayed(() -> begin(d, tries - 1), 250); return; } playing = false; changed(); return; }
     try { d.mp.start(); } catch (IllegalStateException e) { failed(d); return; } tick(); }
   private void volume(Deck d) {
     if (d == null || d.mp == null) return; float v = d.level * rise(); Library.Song s = lib.song(d.key);
@@ -113,14 +113,40 @@ final class Player {
   void settle() { if (riseMs == 0) return; float u = Math.min(1, (System.currentTimeMillis() - riseAt) / (float) riseMs); riseMs = 3000; riseAt = System.currentTimeMillis() - (long) (u * riseMs); }   // you're up: the rest of the way in a moment
   boolean heard() { try { return deck != null && deck.ready && deck.mp != null && deck.mp.isPlaying(); } catch (IllegalStateException e) { return false; } }
 
+  // ---------- a few seconds of any song (Name that song): on a player of its own; what was on waits where it is, and comes back with bitDone ----------
+  interface Heard { void is(boolean ok); }
+  private MediaPlayer bit; private String bitKey = ""; private boolean bitReady, bitHeld; private int bitRun; private final Runnable bitEnd = this::bitStop;
+  void bit(String key, final int at, final int ms, final Heard heard) {
+    final Library.Song s = lib.song(key); if (s == null) { heard.is(false); return; }
+    boolean was = playing || bitHeld; if (playing) hold(); else bitStop(); bitHeld = was; final int run = ++bitRun; if (!gain()) { heard.is(false); return; }
+    if (bit != null && bitReady && bitKey.equals(key)) { bitFrom(s, at, ms, run, heard); return; } bitDrop(); bitKey = key; final MediaPlayer mp = bit = new MediaPlayer();
+    try {
+      mp.setAudioAttributes(attrs); mp.setAudioSessionId(sessionId); if (s.uri != null) mp.setDataSource(app, s.uri); else mp.setDataSource(s.file.getPath());
+      mp.setOnPreparedListener(m -> { if (bit != m) return; bitReady = true; if (run == bitRun) bitFrom(s, at, ms, run, heard); else heard.is(false); });
+      mp.setOnErrorListener((m, a, b) -> { if (bit == m) { boolean starting = !bitReady; bitDrop(); if (starting) heard.is(false); } return true; }); mp.prepareAsync();
+    } catch (Exception e) { bitDrop(); heard.is(false); }
+  }
+  private void bitFrom(final Library.Song s, final int at, final int ms, final int run, final Heard heard) {
+    try {
+      bit.setOnSeekCompleteListener(m -> {
+        if (bit != m) return; m.setOnSeekCompleteListener(null); if (run != bitRun) { heard.is(false); return; } float v = even && s.loud < 0 ? (float) Math.min(1, Math.pow(10, (-14 - s.loud) / 20)) : 1;
+        try { m.setVolume(v, v); m.start(); } catch (IllegalStateException e) { heard.is(false); return; } if (ms > 0) main.postDelayed(bitEnd, ms); heard.is(true); });
+      bit.seekTo(Math.max(0, Math.min(at, bit.getDuration() - 500)), MediaPlayer.SEEK_CLOSEST);
+    } catch (IllegalStateException e) { bitDrop(); heard.is(false); }
+  }
+  void bitStop() { bitRun++; main.removeCallbacks(bitEnd); if (bit != null && bitReady) try { if (bit.isPlaying()) bit.pause(); } catch (IllegalStateException e) { /* between states */ } }
+  void bitRate(float r) { r = Math.max(.25f, Math.min(4, r)); try { if (bit != null && bitReady && bit.isPlaying()) bit.setPlaybackParams(bit.getPlaybackParams().setSpeed(r).setPitch(r)); } catch (Exception e) { /* it stays at its own speed */ } }
+  private void bitDrop() { main.removeCallbacks(bitEnd); MediaPlayer m = bit; bit = null; bitReady = false; bitKey = ""; if (m != null) { try { m.reset(); } catch (Exception e) { /* already gone */ } m.release(); } }
+  void bitDone() { bitStop(); bitDrop(); boolean was = bitHeld; bitHeld = false; if (was && !playing) play(); }
+
   // ---------- buttons ----------
   void toggle() { if (playing) pause(); else play(); }
   void play() {
     if (deck == null) { if (!order.isEmpty()) open(order.get(Math.min(pos, order.size() - 1)), true, 0); return; }
     playing = true; deck.wantPlay = true; Service.start(app); if (deck.ready) begin(deck); changed();
   }
-  void pause() { resumeOnFocus = false; hold(); if (riseMs != 0) { riseMs = 0; volume(deck); } Wake.paused(app); if (focus != null) audio.abandonAudioFocusRequest(focus); }
-  private void hold() { playing = false; endFade(); if (deck != null) { deck.wantPlay = false; if (deck.ready && deck.mp != null) try { deck.mp.pause(); } catch (IllegalStateException e) { /* not started */ } } remember(); changed(); }
+  void pause() { resumeOnFocus = false; bitHeld = false; hold(); if (riseMs != 0) { riseMs = 0; volume(deck); } Wake.paused(app); if (focus != null) audio.abandonAudioFocusRequest(focus); }
+  private void hold() { bitStop(); playing = false; endFade(); if (deck != null) { deck.wantPlay = false; if (deck.ready && deck.mp != null) try { deck.mp.pause(); } catch (IllegalStateException e) { /* not started */ } } remember(); changed(); }
   void seek(int ms) { if (deck == null || !deck.ready) return; endFade(); dropNext(); try { deck.mp.seekTo(Math.max(0, ms), MediaPlayer.SEEK_CLOSEST); } catch (IllegalStateException e) { return; } main.postDelayed(this::changed, 120); }
   int at() { try { return deck == null || deck.mp == null ? 0 : deck.ready ? deck.mp.getCurrentPosition() : deck.startAt; } catch (IllegalStateException e) { return 0; } }
   int duration() { try { if (deck != null && deck.ready && deck.mp != null) return deck.mp.getDuration(); } catch (IllegalStateException e) { /* below */ } Library.Song s = deck == null ? null : lib.song(deck.key); return s == null ? 0 : s.seconds * 1000; }
