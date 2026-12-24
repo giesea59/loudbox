@@ -1859,10 +1859,11 @@ async function radioBetterSay(door, items) {   // null: it can't, the computer's
   return done;
 }
 async function radioVoice(body) {
+  // which voices there are: answered at once, also while a story is being spoken for somebody else (and asked again when the computer named none)
+  if (!(Array.isArray(body.say) && body.say.length)) { if (!radioVoices || !radioVoices.length) radioVoices = await radioOwn(null).catch(() => []); radioDoor = await radioBetter(); return { ok: true, voices: radioVoices, better: voiceState() }; }
   const job = radioBusy.then(async () => {
     const say = (Array.isArray(body.say) ? body.say : []).slice(0, 8).map((p) => ({ host: Object.hasOwn(RADIO_HOSTS, p.host) ? p.host : "vesper", mood: p.mood === "low" || p.mood === "bright" ? p.mood : "plain", text: String(p.text || "").replace(/[\u0000-\u001f<>]/g, " ").slice(0, 1600) })).filter((p) => p.text.replace(/\[p+\]/g, "").trim());
-    if (!radioVoices) radioVoices = await radioOwn(null).catch(() => []);
-    if (!say.length) { radioDoor = await radioBetter(); return { ok: true, voices: radioVoices, better: voiceState() }; }
+    if (!radioVoices || !radioVoices.length) radioVoices = await radioOwn(null).catch(() => []); if (!say.length) return { ok: false, message: "no words" };
     if (radioDoor === undefined) radioDoor = await radioBetter();
     const door = body.engine === "own" ? null : radioDoor, desk = Object.hasOwn(RADIO_HOSTS, body.desk) ? body.desk : say[0].host, key = JSON.stringify([door ? door.name : "", desk, say]), had = radioSaid.get(key); if (had) { radioSaid.delete(key); radioSaid.set(key, had); return had; }
     const done = (engine, parts) => { const r = { ok: true, engine, hzs: parts.map((p) => p.hz), pcm: parts.map((p) => i16b64(p.i16)) }; radioSaid.set(key, r); while (radioSaid.size > 12) radioSaid.delete(radioSaid.keys().next().value); return r; };

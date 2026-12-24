@@ -1312,7 +1312,7 @@ html.npbar.frame-lantern .pwr::after { content: "MOON"; }
 #radioBtn[aria-pressed="true"] { color: var(--air); }
 #radioBtn.live { box-shadow: inset 0 0 0 1.5px var(--air); }
 .radiocap { position: fixed; z-index: 59; left: 50%; bottom: 22px; translate: -50% 10px; display: flex; gap: 12px; align-items: baseline; width: max-content; padding: 10px 18px 11px; border-radius: calc(14px * var(--r));
-  background: color-mix(in srgb, var(--night) 84%, transparent); backdrop-filter: blur(16px); color: var(--text); font-size: 15px; line-height: 1.42; text-wrap: balance;
+  background: color-mix(in srgb, var(--night) 84%, transparent); backdrop-filter: blur(16px); color: var(--text); font-size: 15px; line-height: 1.42; text-wrap: pretty;
   box-shadow: 0 8px 28px rgba(0, 0, 0, .4), inset 0 0 0 1px color-mix(in srgb, var(--text) 11%, transparent); opacity: 0; pointer-events: none; transition: opacity .4s, translate .4s; }
 .radiocap.on { opacity: 1; translate: -50% 0; }
 .radiocap b { flex: none; text-transform: uppercase; font: 700 10px/1 Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .16em; color: var(--air); white-space: nowrap; translate: 0 -1px; }
@@ -9932,7 +9932,7 @@ function vizOn() { if (vizW < 0) { vizW = canvas.offsetWidth; vizH = canvas.offs
 // How often a loop really draws. A fast screen calls it 120, 144 or 240 times a second, which nobody can see in a scene and which makes a laptop hot:
 // 60 pictures a second for what nobody touches, 120 for what your hand moves, 30 behind a menu. Always every second, third or fourth refresh, so it stays even, and all of them in the same one, so the screen is put together only that often
 const refresh = { at: 0, f: 16.7, n: 0 };
-function due(now, rate) { if (now !== refresh.at) { const g = now - refresh.at; refresh.at = now; refresh.n++; if (g > 2 && g < 40) refresh.f += (g - refresh.f) * .05; } return refresh.n % Math.max(1, Math.round(1000 / rate / refresh.f - .1)) === 0; }
+function due(now, rate) { if (now !== refresh.at) { const g = now - refresh.at; refresh.at = now; refresh.n++; if (g > .9 && g < 40) refresh.f += (g - refresh.f) * .05; } return refresh.n % Math.max(1, Math.round(1000 / rate / refresh.f - .1)) === 0; }
 const hand = { at: -1e4, keys: new Set() }; for (const n of ['pointermove', 'pointerdown', 'wheel']) addEventListener(n, () => { hand.at = performance.now(); }, { capture: true, passive: true });
 addEventListener('keydown', e => { hand.keys.add(e.code); hand.at = performance.now(); }, true); addEventListener('keyup', e => { hand.keys.delete(e.code); }, true); addEventListener('blur', () => hand.keys.clear());
 const handRate = () => hand.keys.size || performance.now() - hand.at < 1200 ? 120 : 60;
@@ -23242,7 +23242,8 @@ for (const [id, k, names] of [['radioTalk', 'talk', RADIO_TALK.map(x => x[0])], 
 $('radioStudio').addEventListener('click', () => { $('radioDlg').close(); if (look.set !== 'nightradio') pickSet('nightradio'); });
 addEventListener('resize', () => { if (radio.live) radioShow(); });
 // is there a voice on this computer? Only then is there a radio
-if (HELPER) setTimeout(() => api('radio', {}).then(r => { radio.voices = (r && r.voices) || []; radio.better = (r && r.better) || null; radio.ok = radio.voices.some(v => /^en/i.test(v.lang)); if (radio.ok && store.onair.on) radioSet(true); else radioShow(); }, () => {}), 1500);
+async function radioAsk(n) { try { const r = await api('radio', {}); radio.voices = (r && r.voices) || []; radio.better = (r && r.better) || null; } catch (e) { /* asked once more */ } radio.ok = radio.voices.some(v => /^en/i.test(v.lang)) || !!(radio.better && radio.better.have); if (radio.ok && store.onair.on) radioSet(true); else radioShow(); if (!radio.ok && n) setTimeout(radioAsk, 9000, n - 1); }
+if (HELPER) setTimeout(radioAsk, 1500, 2);
 // ---------- Night Radio, the studio: a photograph that lives. The page works out what the two meters read (from the real left and
 // right of the sound, with a meter's own slowness), whether the ON AIR lamp burns, how far the desk lamp sags on a heavy kick, how
 // far the wheel has turned and how hard it rains (by the town's clock: from half past eight until half past nine); the picture is
