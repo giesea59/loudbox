@@ -515,7 +515,7 @@ const onDown = e => { if (e.button > 0 || !chart) return; const p = under(e.clie
 const onMove = e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.in = true; ptr.t = performance.now(); if (!grab || !R.drag || !chart) return; const p = under(e.clientX, e.clientY); if (!p) return; const n = performance.now(); cam.tx = cam.x + grab.p[0] - p[0]; cam.ty = cam.y + grab.p[1] - p[1]; bound();
   const dt = Math.max(.004, (n - grab.t) / 1000); grab.vx = mix(grab.vx, (cam.tx - grab.lx) / dt, .4); grab.vy = mix(grab.vy, (cam.ty - grab.ly) / dt, .4); grab.lx = cam.tx; grab.ly = cam.ty; grab.t = n; cam.touched = n; leanTo = -1; };
 const last = { k: -1, part: '', x: 0, y: 0 }, held = { k: -1, part: '', x: 0, y: 0, t: 0 };
-const onUp = () => { if (held.t) held.t = Math.min(held.t, performance.now() - 560);   /* (the room asks once more, right now) */  if (grab && R.drag && performance.now() - grab.t < 90) fling = { vx: grab.vx, vy: grab.vy }; grab = null; };
+const onUp = () => { if (held.t) held.t = performance.now() + 60;   /* (the room asks once more, right now) */  if (grab && R.drag && performance.now() - grab.t < 90) fling = { vx: grab.vx, vy: grab.vy }; grab = null; };
 const onLeave = () => { ptr.in = false; };
 let pressAt = 0;
 
@@ -685,7 +685,7 @@ return {
   ends() { return [0, Math.max(0, R.n - 1)]; }, see(k) { return k; }, page() { return 12; }, wheel() { return 0; }, perPx() { return 0; }, mid() { return midK; },
   paint() {},
   // the eye may still glide while you press: what you pressed is what you get when you let go
-  hit(x, y) { const now = performance.now(); if (held.t && now - held.t < 600 && Math.hypot(x - held.x, y - held.y) < 7.5) return { k: held.k, part: held.part }; held.t = 0; const h = this.find(x, y); last.k = h ? h.k : -1; last.part = h ? h.part : ''; last.x = x; last.y = y; return h; },
+  hit(x, y) { const now = performance.now(); if (now < held.t && Math.hypot(x - held.x, y - held.y) < 7.5) return { k: held.k, part: held.part }; held.t = 0; const h = this.find(x, y); last.k = h ? h.k : -1; last.part = h ? h.part : ''; last.x = x; last.y = y; return h; },
   find(x, y) { if (!chart || !cells) return null; const p = under(x, y); if (!p) return null; const L = cells.m.get(Math.floor(p[0] / cells.c) * 4096 + Math.floor(p[1] / cells.c)); if (!L) return null; const g = chart.geo, du = chart.du; let best = -1, bd = 1e9, part = '';
     for (const i of L) { const k = kOf[i]; if (k < 0) continue; const o = i * 8, dd = Math.hypot(p[0] - g[o], p[1] - g[o + 1]); if (dd < du * 5 && dd < bd) { bd = dd * .5; best = k; part = ''; }
       const c = Math.cos(g[o + 6]), s = Math.sin(g[o + 6]), rx = p[0] - g[o + 2], ry = p[1] - g[o + 3], lx = (rx * c + ry * s) * g[o + 7], ly = -rx * s + ry * c; if (lx > -du * 5 && lx < g[o + 4] + du * 3 && Math.abs(ly) < g[o + 5] / 2 + du * 1.5) { const q = Math.abs(ly); if (q < bd) { bd = q; best = k; part = ''; } } }
@@ -731,7 +731,7 @@ return {
       } else if (chart) { for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) ask(0, i, j, 0); pump(); }
     return [view]; },
   test(what, v) { if (what === 'fine') { sheetU[3] = v; fineSet = true; } if (what === 'dive') { cam.touched = -1e9; ptr.t = 0; dive.last = -1e9; ptr.in = false; } if (what === 'drop') sea.want = 1, strike = { t: 0, x: 2, z: 2, n: 3, gap: .12, big: 1.6 }; if (what === 'sea') sea.hold = v; if (what === 'skip') shot(v); if (what === 'bird') { bird.next = performance.now() + 1; bird.asked = bird.asked || false; } if (what === 'alike') current(R.list[v], R.list.slice(v + 1, v + 15)); },
-  on(what, t, k, more) { if (what === 'press' && last.k === k) Object.assign(held, last, { t: performance.now() }); if (what === 'alike') current(t, more); if (what === 'skip' && t && chart) { const i = libAt.get(t.key); if (i != null) shot(i); }
+  on(what, t, k, more) { if (what === 'press' && last.k === k) Object.assign(held, last, { t: Infinity }); if (what === 'alike') current(t, more); if (what === 'skip' && t && chart) { const i = libAt.get(t.key); if (i != null) shot(i); }
     if (what === 'play') { const i = t ? libAt.get(t.key) : null; sailTo(i == null ? -1 : i); if (chart && i != null && performance.now() - cam.touched > 5000 && kOf[i] >= 0) { const [x, y] = spotOf(i); cam.tx = x; cam.ty = y; bound(); } } },
   libOfK(k) { return libOf[k]; },
   geoOf(k) { const i = libOf[k]; return chart && i >= 0 ? Array.from(chart.geo.subarray(i * 8, i * 8 + 8)) : null; },
