@@ -114,15 +114,15 @@ const Sky = (() => {
         const ringed = new Set(keep.filter(v => lenOf(v) >= 3600 || v[1].length >= 16).sort((x, y) => lenOf(y) - lenOf(x)).slice(0, Math.max(1, Math.ceil(nk / 4))));
         for (const [alb, ids] of keep) { let ld = 0, ht = 0, bp = 0, nb = 0, pl = 0, secs = 0; const tint = [0, 0, 0]; let nt = 0; for (const i of ids) { ld += data.loud ? data.loud[i] : .5; ht += data.heat[i]; if (data.bpm && data.bpm[i]) { bp += data.bpm[i]; nb++; } pl += data.plays ? plays[i] : 3; secs += data.secs ? data.secs[i] : 210; if (data.tint && data.tint[i * 3] >= 0) { nt++; for (let c = 0; c < 3; c++) tint[c] += data.tint[i * 3 + c]; } }
           const m = ids.length; ld /= m; ht /= m; const fast = nb ? bp / nb : 115, frozen = data.plays && !pl ? 1 : 0;
-          const kind = kindOf.get(keep.find(v => v[0] === alb)), big = clamp((m - 2) / 12, 0, 1), rad = Math.min(s.rad * .46, (.017 + .019 * big) * (kind === 0 ? 1.3 : 1)), ring = ringed.has(keep.find(v => v[0] === alb)) ? 1.95 + .65 * Q() : 0, base = nt ? [tint[0] / nt, tint[1] / nt, tint[2] / nt] : hsv(Q(), .45 + .3 * Q(), .8), hv = toHsv(base), hue = hv[0], sat = Math.max(.25, hv[1]);
+          const kind = kindOf.get(keep.find(v => v[0] === alb)), big = clamp((m - 2) / 12, 0, 1), rad = Math.min(s.rad * .5, (.02 + .021 * big) * (kind === 0 ? 1.3 : 1)), ring = ringed.has(keep.find(v => v[0] === alb)) ? 1.95 + .65 * Q() : 0, base = nt ? [tint[0] / nt, tint[1] / nt, tint[2] / nt] : hsv(Q(), .45 + .3 * Q(), .8), hv = toHsv(base), hue = hv[0], sat = Math.max(.25, hv[1]);
           const pal = kind === 0 ? [hsv(hue, sat * .75, .78), hsv(hue + .03, sat * .35, .95), hsv(hue + (Q() < .5 ? .08 : -.1), Math.min(1, sat * 1.1), .55)] : kind === 1 ? [mix3([.03, .16, .42], hsv(hue, .8, .5), .4), mix3([.2, .36, .14], hsv(hue + .1, .6, .5), .45), mix3([.5, .42, .3], hsv(hue, .4, .7), .35)]
             : kind === 2 ? [mix3([.46, .43, .4], hsv(hue, sat, .6), .4), mix3([.25, .23, .22], hsv(hue + .05, sat, .35), .4), hsv(hue, .3, .8)] : kind === 3 ? [hsv(hue, sat * .5, .95), mix3([.08, .25, .45], hsv(hue, .8, .5), .4), hsv(hue + .1, .3, .9)] : [mix3([.25, .12, .1], hsv(hue, sat, .4), .35), mix3([1, .4, .08], hsv(hue, 1, 1), .2), [1, .8, .4]];
           const air = kind === 0 ? [mix3(pal[1], [1, 1, 1], .3), .55] : kind === 1 ? [mix3([.3, .56, 1], hsv(hue, .5, 1), .25), 1] : kind === 2 ? [[.7, .75, .85], Q() < .4 ? .22 : 0] : kind === 3 ? [[.6, .82, 1], .4] : [[1, .42, .2], .45];
           const ta = R() * TAU, tl = ring ? .32 + .4 * Q() : Q() * .5, ax0 = norm([s.ax[0] + Math.sin(tl) * Math.cos(ta), s.ax[1] * Math.cos(tl), s.ax[2] + Math.sin(tl) * Math.sin(ta)]), ex = norm(cross(ax0, [Math.cos(ta + 2), .1, Math.sin(ta + 2)]));
-          a += rad * (ring || 1.3) + .018 + .024 * Q(); const inc = gauss(Q) * .05, pk = U.planets.length, free = ids.filter(i => !role[i]), ms = rad * (.075 + .03 * Q());
+          a += rad * (ring || 1.3) + .012 + .016 * Q(); const inc = gauss(Q) * .05, pk = U.planets.length, free = ids.filter(i => !role[i]), ms = rad * (.075 + .03 * Q());
           const pl2 = { kind: 'planet', sun: s, al: alb, name: data.albumName ? data.albumName[alb] : '', ids, k: kind, a, ph: Q() * TAU, T: 150 * Math.pow(a / .25, 1.5), inc, rad, ring, pal, air: air[0], airK: frozen ? .12 : air[1], seed: Q(), ax: ax0, ex, ez: cross(ax0, ex), spin: (18 + 40 * Q()) * (kind === 0 ? .6 : 1), bands: 9 + Math.floor(Q() * 14), clouds: .35 + .3 * Q(), sea: .44 + .12 * Q(), frozen, cities: frozen || kind === 0 || kind === 4 ? 0 : clamp((pl / m - 2) / 8, 0, 1), fast, p: [0, 0, 0], sx: 0, sy: 0, rpx: 0, d: 1e9,
             moons: free.map((i, j) => { role[i] = 1; host[i] = pk; slot[i] = j; return { i, a: rad * ((ring ? ring + .45 : 2.3) + j * .62 + .2 * Q()), ph: Q() * TAU, T: 26 + 9 * j + 20 * Q(), inc: gauss(Q) * .12, rad: ms * (.8 + .5 * Q()), seed: Q(), p: [0, 0, 0], rpx: 0 }; }) };
-          a += rad * (ring || 1.3) + (pl2.moons.length ? Math.min(pl2.moons.length, 6) * rad * .3 : 0); s.planets.push(pl2); U.planets.push(pl2); }
+          a += rad * (ring || 1.3) + (pl2.moons.length ? Math.min(pl2.moons.length, 6) * rad * .22 : 0); s.planets.push(pl2); U.planets.push(pl2); }
         s.ext = a + .08; } }
     for (const s of U.suns) if (!s.ext) s.ext = s.rad * 3 + .3;
     for (let i = 0; i < n; i++) if (role[i]) U.dyn.push(i);
@@ -242,7 +242,7 @@ layout(location=0) in vec2 q; uniform vec4 rect; void main(){gl_Position=vec4(re
        A: seed, time, detail, pulse of the music   B: flare (0 to 1, below 0: none), fade, heat, how near (0 a point, 1 a surface) */
     sunF: `#version 300 es
 precision highp float; ${EYE} ${NOISE}
-uniform vec3 ctr; uniform float rad; uniform mat3 rot; uniform vec4 A,B; out vec4 o;
+uniform vec3 ctr; uniform float rad,gain; uniform mat3 rot; uniform vec4 A,B; out vec4 o;   // gain: the disc never burns out flat, its middle goes white and its rim keeps the star's colour, whatever the lens is set to
 float h1(float x){return fract(sin(x*127.1)*43758.5453);}
 uniform vec4 rect;
 vec3 rayB(){vec3 e=ray();if(rect.w>.99)return e;vec2 dv=(gl_FragCoord.xy/res*2.-1.-rect.xy)*tanH;vec3 c=normalize(ctr);float k=dot(c,F);vec3 r1=normalize(R-c*dot(R,c)),u1=normalize(U-c*dot(U,c));u1=normalize(u1-r1*dot(u1,r1)*.5);r1=normalize(r1-u1*dot(u1,r1));
@@ -275,7 +275,7 @@ if(A.z>=4.&&k1>0.)gr=mix(1.,(.9+.27*grain(q*54.,t))*mix(1.,.93+.14*vn(q*190.+vec
 if(A.z>=3.){float nn=1.-abs(2.*fb(q*5.5+vec3(sd,t*.012,0.))-1.);net=pow(nn,7.)*k3;}
 float sup=fb(nl*2.6+vec3(0.,t*.02,sd));um=pen=pl=fbr=fdk=0.;ry=1.;if(A.z>=3.){regions(nl,sd,t);um*=k3;pen*=k3;pl*=k3;fbr*=k1;fdk*=k3*smoothstep(.12,.4,mu);}
 float I=gr*(.9+.2*sup)*(1.+.2*net);I+=pl*(.17+.45*(1.-mu))+fbr*.34;I*=1.-min(.62,fdk*.7);I=mix(I,(.36+.42*ry)*(.8+.2*gr),pen);I=mix(I,.035+.03*ry,um);
-float ld=.33+.67*pow(mu,.72);al=clamp((1.-rr)/max(ew,1e-5),0.,1.);c=fam(I*ld)*7.5*(1.+.3*A.w)*al;}
+float ld=.33+.67*pow(mu,.72);al=clamp((1.-rr)/max(ew,1e-5),0.,1.);c=fam(I*ld)*gain*(1.+.3*A.w)*al;}
 if(rr>.97&&nr>0.){vec3 pc=normalize(d*b-ctr),pl=rot*pc;/*corona*/float hg=max(rr-1.,0.);
 // the corona: a few long streamers of different length that taper and bend, short fine plumes between them, far fainter than the disc
 vec3 bend=vec3(vn(pl*1.6+sd),vn(pl*1.6+sd+9.),vn(pl*1.6+sd+19.))-.5;vec3 ps=normalize(pl+bend*hg*.3);
@@ -341,7 +341,7 @@ emi=(mix(vec3(1.,.14,.02),vec3(1.,.6,.16),clamp(gl*1.5,0.,1.))*gl*2.1+vec3(.8,.1
 if(B.z>0.){alb=mix(alb,vec3(.2,.23,.31)*(.45+.9*fb(nl*4.+sd)),B.z*.86);emi*=1.-B.z;spec*=.3;}
 float day=clamp(ndl+bump,0.,1.);day=mix(day,smoothstep(-.14,.62,ndl+bump)*.82,.45*C.z);day=pow(day,.52);float open=max(sunC.r,max(sunC.g,sunC.b))/1.3;
 float sh=1.;if(A.w>0.){float da=dot(sunD,ax);if(abs(da)>1e-4){float ts=-dot(p,ax)/da;if(ts>0.)sh=exp(-thick(length(p+sunD*ts)/rad,.004)/max(abs(da),.12));}}
-vec3 c=alb*sunC*day*sh+emi+alb*(vec3(.062,.07,.1)*(.5+pow(1.-mu,2.)*1.5)*open+(A.w>0.?sunC*.13*pow(max(dot(n,ax)*sign(dot(sunD,ax))*.92+.08,0.),.8)*(.35+.65*smoothstep(-.95,.1,ndl)):vec3(0.)));vec3 hv=normalize(sunD-d);c+=sunC*(pow(max(dot(n,hv),0.),420.)*1.1*(.35+.65*vn(nl*140.+sd))+pow(max(dot(n,hv),0.),24.)*.06)*spec*step(0.,ndl)*sh;
+vec3 c=alb*sunC*day*sh+emi+alb*(vec3(.1,.105,.15)*(.55+pow(1.-mu,2.)*1.5)*open+(A.w>0.?sunC*.13*pow(max(dot(n,ax)*sign(dot(sunD,ax))*.92+.08,0.),.8)*(.35+.65*smoothstep(-.95,.1,ndl)):vec3(0.)));vec3 hv=normalize(sunD-d);c+=sunC*(pow(max(dot(n,hv),0.),420.)*1.1*(.35+.65*vn(nl*140.+sd))+pow(max(dot(n,hv),0.),24.)*.06)*spec*step(0.,ndl)*sh;
 float fr=pow(1.-mu,3.);c=c*(1.-.4*C.z*fr)+mix(vec3(1.,.4,.14),air,smoothstep(-.12,.4,ndl))*sunC*fr*smoothstep(-.28,.3,ndl)*C.z*.6+air*sunC*day*C.z*.045;
 al=clamp((1.-rr)/max(ew,1e-5),0.,1.);col=c*al;}
 if(C.z>0.&&rr>1.-2.*ew&&rr<1.6&&b>0.){vec3 pc=normalize(d*b-ctr);float ndl=dot(pc,sunD),fwd=pow(max(dot(d,sunD),0.),5.);float g=exp(-max(rr-1.,0.)/(.01+.018*C.z));
@@ -534,7 +534,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
     }
     // to a sun: far enough to see all its planets, from a little above the plane they lie in, on the side you came from
     function goSun(s, slow) {
-      const v = sub(cam.p, s.p), up = dot(v, s.ax), pl = norm(sub(v, s.ax.map(x => x * up))), el = .5, dir = norm([0, 1, 2].map(c => pl[c] * Math.cos(el) + s.ax[c] * Math.sin(el) * (up < 0 ? -1 : 1))), d = Math.max(s.ext * 1.5, s.rad * 9) * Math.max(1, 1.25 * st.ch / st.cw);
+      const v = sub(cam.p, s.p), up = dot(v, s.ax), pl = norm(sub(v, s.ax.map(x => x * up))), el = .92, dir = norm([0, 1, 2].map(c => pl[c] * Math.cos(el) + s.ax[c] * Math.sin(el) * (up < 0 ? -1 : 1))), d = Math.max(s.ext * 1.5, s.rad * 9) * Math.max(1, 1.25 * st.ch / st.cw);
       st.follow = null; st.rise = null; cam.tp = [0, 1, 2].map(c => s.p[c] + dir[c] * d); st.look = () => s.p; cam.rate = calm ? 30 : slow ? .7 : 1.7; st.anchor = s.p.slice();
     }
     // into orbit round a planet: on its night side, the sun still behind the edge; then round, slowly, until it has risen
@@ -716,7 +716,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       gl.bindVertexArray(vFull);
       for (const b of bodies) { const c = b.c;
         if (b.k === 'sun') { const s = b.o, pr = P.sun, q = pr.u; gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(pr.p); eye(pr); gl.uniform4fv(q.rect, b.rect); gl.uniform3f(q.ctr, c[0], c[1], c[2]); gl.uniform3fv(q.col, s.col); gl.uniform1f(q.rad, s.rad); gl.uniformMatrix3fv(q.rot, false, spinM(s.ax, s.e1, s.e2, st.tu / s.spin * TAU));
-          const fl = s.flare >= 0 ? (st.t - s.flare) / 3.2 : -1; if (fl > 1) s.flare = -1; gl.uniform4f(q.A, s.seed, st.tu, detail(b.r * dpr), s === nowSun ? st.pulse : 0); gl.uniform4f(q.B, fl > 1 ? -1 : fl, b.fade, s.heat, smooth(15, 30, b.r)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+          const fl = s.flare >= 0 ? (st.t - s.flare) / 3.2 : -1; if (fl > 1) s.flare = -1; gl.uniform4f(q.A, s.seed, st.tu, detail(b.r * dpr), s === nowSun ? st.pulse : 0); gl.uniform4f(q.B, fl > 1 ? -1 : fl, b.fade, s.heat, smooth(15, 30, b.r)); gl.uniform1f(q.gain, Math.min(7.5, 2.7 / st.ex)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
         else if (b.k === 'planet' || b.k === 'moon') { const moon = b.k === 'moon', p = moon ? b.pl : b.o, m = b.o, s = p.sun, pr = P.planet, q = pr.u, sd = norm(sub(s.p, moon ? m.p : p.p)); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(pr.p); eye(pr); gl.uniform4fv(q.rect, b.rect); gl.uniform3f(q.ctr, c[0], c[1], c[2]); gl.uniform3fv(q.sunD, sd); { const lk = 1.3 * Math.pow(1 / st.ex, .84); gl.uniform3f(q.sunC, mixN(s.col[0], 1, .5) * lk, mixN(s.col[1], 1, .5) * lk, mixN(s.col[2], 1, .5) * lk); }
           if (moon) { const ci = m.i * 3, g = .3 + .25 * m.seed; gl.uniform1f(q.sunS, s.rad / dist(s.p, p.p)); gl.uniform1f(q.rad, m.rad * b.grow); gl.uniform1f(q.lit, b.lit); gl.uniformMatrix3fv(q.rot, false, spinM(p.ax, p.ex, p.ez, m.seed * 40 + st.tu / 90)); gl.uniform3f(q.c1, mixN(g, S.col[ci], .3), mixN(g, S.col[ci + 1], .3), mixN(g, S.col[ci + 2], .3)); gl.uniform3f(q.c2, g * .45, g * .43, g * .42); gl.uniform3f(q.c3, .8, .8, .8); gl.uniform3f(q.air, 0, 0, 0); gl.uniform4f(q.A, 2, m.seed + .37, Math.min(4, detail(b.r * dpr)), 0); gl.uniform4f(q.B, st.tu, 0, U.cold[m.i] ? .8 : 0, 0); gl.uniform4f(q.C, 0, 0, 0, b.fade); }
           else { gl.uniform1f(q.sunS, s.rad / dist(s.p, p.p)); gl.uniform1f(q.rad, p.rad * b.grow); gl.uniform1f(q.lit, b.lit); gl.uniformMatrix3fv(q.rot, false, spinM(p.ax, p.ex, p.ez, st.tu / p.spin * TAU)); gl.uniform3fv(q.c1, p.pal[0]); gl.uniform3fv(q.c2, p.pal[1]); gl.uniform3fv(q.c3, p.pal[2]); gl.uniform3fv(q.air, p.air); gl.uniform4f(q.A, p.k, p.seed, detail(b.r * dpr), p.ring); gl.uniform4f(q.B, st.tu, p.cities, p.frozen, p.bands); gl.uniform4f(q.C, p.clouds, p.sea, p.airK, b.fade); }
