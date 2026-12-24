@@ -354,10 +354,10 @@ void main(){
       const fits = ph.map(g => { const T = g.open ? 0 : g.last ? 1 : where(g.t), peak = g.big || g.drop, want = g.big ? 1 : g.drop ? .95 : g.tier === LOUD ? .35 + .55 * hard : g.build ? .5 + .35 * hard : g.tier === MOVING ? .2 + .35 * hard : .08 + .2 * hard; return Float64Array.from(list, c => {
         const h = peak ? c.top * .6 + c.hot * .4 : c.hot; let k = -Math.abs(c.pos - T) * (short ? 2 : rich ? g.tier === CALM ? 5 : 3 : g.tier === LOUD ? 6.5 : 9); k -= (h < want ? (want - h) * (g.tier === LOUD ? 6 : 2.8) : (h - want) * (g.tier === LOUD ? 2.4 * Math.max(0, .7 - hard) : g.tier === CALM ? 2.2 : 1.2 + 3 * (1 - hard))) + c.old * .5 + Math.max(0, Math.min(4, g.n) - c.looks) * (g.tier === LOUD ? .55 : .3) + c.tk * (g.tier === LOUD ? 2.6 : 1.8); k += c.pp * (g.tier === LOUD ? .5 : 1);
         // the story isn't run through ahead of the song, least of all while what lies between isn't known yet
-        if (!g.big && !g.last && c.pos > T + .1) k -= (c.pos - T - .1) * (rich ? more ? 6 : 9 : 14); if (c.l < darkAt) k -= g.tier === LOUD ? 1.4 : g.tier === MOVING ? .7 : -.2;
+        if (!g.big && !g.last && c.pos > T + .1) k -= (c.pos - T - .1) * 14; if (c.l < darkAt) k -= g.tier === LOUD ? 1.4 : g.tier === MOVING ? .7 : -.2;
         if (peak) k += (c.pw - 3) * (.6 + hard); if (g.big) k += c === story.climax ? 6 : 0; if (g.open) k -= c.first.sk * 6 + c.first.cl * .4 + c.pos * 5 - (c.first.len > 5 ? .5 : 0); if (g.last) k += c.shots.some(s => s.len > 6 && s.tk < .35) ? 1.6 : 0; if (g.pin && g.pin !== c) k -= 1e4;
         // long enough in one place: a hard song goes on after a quarter of a minute, a calm one stays twice as long
-        if (!g.pin && !g.last && here(c)) k -= clamp((g.t - story.since - mixN(34, 15, hard)) / 5, 0, 5); return k + (R() - .5) * .3; }); });
+        if (!g.pin && !g.last && here(c)) k -= clamp((g.t - story.since - mixN(34, 15, hard)) / 7, 0, 3.5); return k + (R() - .5) * .3; }); });
       // f[i][j]: the best way to give phrases 0 to i a scene, i being the last one in scene j. A scene can carry several phrases in a row
       // (the way up to a drop belongs to its scene), as long as it has shots enough for all of them together
       const f = ph.map(() => new Float64Array(M).fill(-1e9)), way = ph.map(() => new Array(M));
@@ -430,7 +430,7 @@ void main(){
         // a shot of a scene close by that wasn't used in it
         for (let d = 1; d < 9 && !best; d++) for (const c of [i + d <= to ? scenes[i + d] : null, scenes[i - d]]) if (c && !best && !files[c.f].dead && files[c.f].off + c.t > story.front - 90) { fitScene(c, false); if (best) { P.sc = c; P.at = -1e9; } }
         // all of that is used up: the story goes on ahead of its plan, up to the next scene that is planned after that
-        if (!best && !it.last) { let up = 1e9; for (const c of story.plan.values()) if (c.i > to && c.i < up) up = c.i; for (let j = Math.max(i, Math.min(to, scenes.length)) + 1; j <= up && j < i + 20 && scenes[j] && scenes[j].pos < where(it.t) + .07; j++) go(scenes[j]); } }
+        if (!best && !it.last) { let up = 1e9; for (const c of story.plan.values()) if (c.i > to && c.i < up) up = c.i; for (let j = Math.max(i, Math.min(to, scenes.length)) + 1; j <= up && j < i + 20 && scenes[j] && scenes[j].pos < where(it.t) + .04; j++) go(scenes[j]); } }
       if (!best) fitScene(P.sc, true);
       // (the nearest scenes first: the story doesn't jump)
       // (and when nothing new is left at all, what was seen longest ago)
@@ -517,6 +517,8 @@ void main(){
         if (items.indexOf(it) < 0) continue;   // it became part of the shot before it
         if (it.early && it.shot) { it.early = false; const s = it.shot, c = s.sc; story.front = Math.max(story.front, files[s.f].off + c.t); story.n.set(c.id, seenN(c) + 1); if (story.seen[story.seen.length - 1] !== c) story.seen.push(c); if (!here(c)) story.since = it.t; story.at = s; story.recent.push({ s, t: it.t }); }
         if (!it.shot && !choose(it, prev)) break;
+        // the story has gone further than the shot that waits for the next drop: the drop looks again, in the place the story is in now
+        if (drop && drop.early && drop.shot && it !== drop && drop.t - t > 3.5 && files[drop.shot.f].off + drop.shot.sc.place.end < story.front) { const s = drop.slot; used.delete(drop.shot.id); story.keep.delete(drop.shot.id); story.phr.delete(drop.ph); drop.slot = drop.shot = null; drop.early = false; if (s) release(s); plot(); }
         if (!it.slot && !fill(it, now)) break;
         prev = it.shot;
       }
