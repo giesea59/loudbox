@@ -9222,7 +9222,7 @@ function vSubDraw(force) {
   }
   if (h !== vSubShown || force) { vSubShown = h; $('vSubs').innerHTML = h; }
 }
-(function subLoop() { if (vSubCues && vOpen()) vSubDraw(); requestAnimationFrame(subLoop); })();
+(function subLoop() { if (!vOpen()) return void setTimeout(subLoop, 200); if (vSubCues) vSubDraw(); requestAnimationFrame(subLoop); })();   // no film, no asking for pictures
 // also on these, for when the window is in the background and animation frames slow down
 for (const ev of ['seeked', 'timeupdate']) vid.addEventListener(ev, () => { if (vSubCues) vSubDraw(); });
 // their size follows the window: a share of a 16:9 picture's height
@@ -9930,20 +9930,19 @@ let vizRaf = 0, vizW = -1, vizH = 0;   // the canvas is measured once and again 
 new ResizeObserver(() => { const was = vizW; vizW = canvas.offsetWidth; vizH = canvas.offsetHeight; if (!was !== !vizW) kickViz(); }).observe(canvas);
 function vizOn() { if (vizW < 0) { vizW = canvas.offsetWidth; vizH = canvas.offsetHeight; } return !!(store.viz && analyser && !act().paused && !document.hidden && vizW); }
 // How often a loop really draws. A fast screen calls it 120, 144 or 240 times a second, which nobody can see in a scene and which makes a laptop hot:
-// 60 pictures a second for what nobody touches, 120 for what your hand moves, 30 behind a menu. Always every second, third or fourth refresh, so it stays even
-const pace = () => ({ f: 16.7, at: 0, n: 0 });
-function due(o, now, rate) { const g = now - o.at; o.at = now; if (g > 2 && g < 40) o.f += (g - o.f) * .05; if (++o.n < Math.max(1, Math.round(1000 / rate / o.f - .1))) return false; o.n = 0; return true; }
+// 60 pictures a second for what nobody touches, 120 for what your hand moves, 30 behind a menu. Always every second, third or fourth refresh, so it stays even, and all of them in the same one, so the screen is put together only that often
+const refresh = { at: 0, f: 16.7, n: 0 };
+function due(now, rate) { if (now !== refresh.at) { const g = now - refresh.at; refresh.at = now; refresh.n++; if (g > 2 && g < 40) refresh.f += (g - refresh.f) * .05; } return refresh.n % Math.max(1, Math.round(1000 / rate / refresh.f - .1)) === 0; }
 const hand = { at: -1e4, keys: new Set() }; for (const n of ['pointermove', 'pointerdown', 'wheel']) addEventListener(n, () => { hand.at = performance.now(); }, { capture: true, passive: true });
 addEventListener('keydown', e => { hand.keys.add(e.code); hand.at = performance.now(); }, true); addEventListener('keyup', e => { hand.keys.delete(e.code); }, true); addEventListener('blur', () => hand.keys.clear());
 const handRate = () => hand.keys.size || performance.now() - hand.at < 1200 ? 120 : 60;
 const padBusy = () => { try { for (const p of navigator.getGamepads()) if (p && (p.buttons.some(b => b.pressed) || p.axes.slice(0, 4).some(a => Math.abs(a) > .2))) return true; } catch (e) { /* none */ } return false; };
-const vizPace = pace();
 function kickViz() { if (!vizRaf && vizOn()) vizRaf = requestAnimationFrame(drawViz); if (!vizOn()) clearViz(); if (window.aliveReady) kickAlive(); }
 function clearViz() { g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, canvas.width, canvas.height); }
 function drawViz(now) {
   vizRaf = 0;
   if (!vizOn()) { clearViz(); return; }
-  if (!due(vizPace, now, 60)) { vizRaf = requestAnimationFrame(drawViz); return; }
+  if (!due(now, 60)) { vizRaf = requestAnimationFrame(drawViz); return; }
   // the page's size setting (zoom) also scales the canvas, so draw at the real pixel size
   const dpr = (window.devicePixelRatio || 1) * (document.documentElement.currentCSSZoom || 1), w = vizW, h = vizH;
   if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
@@ -17229,7 +17228,7 @@ function arcadePic(name = 'arcade') {
   return o.ok ? o.im : null;
 }
 
-let aliveQuiet = false; const alivePace = pace();
+let aliveQuiet = false;
 // In a frame the background is drawn on its screen only, at the screen's size, and the frame's light (and its
 // rev counter, its marquee) move with the kicks
 let glassBox = null;
@@ -17238,7 +17237,7 @@ new ResizeObserver(() => { const r = $('glass').getBoundingClientRect(); glassBo
 function drawAlive(now) {
   aliveRaf = 0;
   if (!aliveOn()) { kickAlive(); return; }
-  if (!due(alivePace, now, 60)) { aliveRaf = requestAnimationFrame(drawAlive); return; }
+  if (!due(now, 60)) { aliveRaf = requestAnimationFrame(drawAlive); return; }
   if (gx.on || sky.on || room.on) { aliveRaf = requestAnimationFrame(drawAlive); return; }   // a game from the Games window or the sky is in front: the set waits
   const playing = fxPlaying();
   if (playing) aliveIdle = now;
@@ -19927,7 +19926,7 @@ function smashStep(h) {
 }
 function smashPlace(b) { const s = (b.sc != null && b.sc < 1 ? ` scale(${b.sc.toFixed(3)})` : '') + (b.sy ? ` scaleY(${b.sy.toFixed(3)})` : '') + (b.flip ? ' scaleX(-1)' : ''), t = b.part ? [b.x - (b.x0 == null ? b.x : b.x0), b.y - (b.y0 == null ? b.y : b.y0)] : [b.x - (b.ox == null ? b.bw / 2 : b.ox), b.y - (b.oy == null ? b.bh / 2 : b.oy)]; b.el.style.transform = `translate(${t[0].toFixed(1)}px, ${t[1].toFixed(1)}px) rotate(${b.a.toFixed(4)}rad)${s}`; }
 function smashTick(now) {
-  smash.raf = 0; if (!smash.on) return; if (!due(smashPace, now, handRate())) { smash.raf = requestAnimationFrame(smashTick); return; } if (smash.wait && !smashAway()) { smash.wait = false; clearTimeout(smash.rz); smash.rz = setTimeout(() => smash.on && !smash.loose && smashCollect(), 600); } const dt = Math.max(0, Math.min(.034, (now - smash.at) / 1000)); smash.at = now;
+  smash.raf = 0; if (!smash.on) return; if (!due(now, handRate())) { smash.raf = requestAnimationFrame(smashTick); return; } if (smash.wait && !smashAway()) { smash.wait = false; clearTimeout(smash.rz); smash.rz = setTimeout(() => smash.on && !smash.loose && smashCollect(), 600); } const dt = Math.max(0, Math.min(.034, (now - smash.at) / 1000)); smash.at = now;
   if ((smash.loose || smash.drag) && !smashAway()) { const n = Math.max(1, Math.ceil(dt / .0056)); for (let i = 0; i < n; i++) smashStep(dt / n); }
   for (const b of smash.b) if (b.el && (!b.stuck || b.letter)) smashPlace(b);
   for (const p of smash.dust) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.l -= dt * (p.p ? .8 : 1.5); } smash.dust = smash.dust.filter(p => p.l > 0 && p.y < innerHeight + 10);
@@ -20500,9 +20499,8 @@ function toyArm(on) {
 function toySync() { const T = toyNow(), b = $('toyBtn'), M = GAMES[look.pattern], pl = M && !M.over; if (M) $('gamePlay').textContent = M.play; b.hidden = !T && !pl; if (pl) { b.title = M.play + ' (X)'; b.setAttribute('aria-label', M.play); } if (T) { b.title = `${T.name} (X)`; b.setAttribute('aria-label', T.name); } if (toy.kind && toy.kind !== look.pattern) { toyArm(false); toy.kind = ''; toy.fx = []; toy.p = []; toy.marks = []; toy.st = {}; toyWipe(); } }
 const toyWipe = () => { const c = $('toyCv'); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.style.display = 'none'; };
 function toyRun() { if (!toy.raf) { toy.at = performance.now(); toy.raf = requestAnimationFrame(toyTick); } }
-const toyPace = pace(), smashPace = pace();
 function toyTick(now) {
-  toy.raf = 0; const T = TOYS[toy.kind]; if (!T) return toyWipe(); if (!due(toyPace, now, handRate())) { toy.raf = requestAnimationFrame(toyTick); return; } const dt = Math.max(0, Math.min(.034, (now - toy.at) / 1000)); toy.at = now; const cv = $('toyCv'), dpr = Math.min(1.5, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, g = cv.getContext('2d'), S = toy.st, away = smashAway();
+  toy.raf = 0; const T = TOYS[toy.kind]; if (!T) return toyWipe(); if (!due(now, handRate())) { toy.raf = requestAnimationFrame(toyTick); return; } const dt = Math.max(0, Math.min(.034, (now - toy.at) / 1000)); toy.at = now; const cv = $('toyCv'), dpr = Math.min(1.5, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, g = cv.getContext('2d'), S = toy.st, away = smashAway();
   cv.style.display = 'block'; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   if (toyOn() && T.step) T.step(S, dt, now); if (T.always) T.always(S, dt, now); if (smash.on && smash.toy) for (const b of toyBodies()) { if (b.far) { b.sc = (b.sc == null ? 1 : b.sc) * Math.exp(-b.far * dt); if (b.sc < .07) b.off = true; } if (b.off) toyGone(b); } { const r = $('smashReset'), hid = !(smash.on || toy.armed || S.busy || toy.marks.length); if (r.hidden !== hid) r.hidden = hid; }
   if (!away) for (const m of toy.marks) m(g); if (T.draw) T.draw(g, S, now); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; toyParts(g, dt);
@@ -21135,8 +21133,7 @@ async function gxOpen(k, night) {
 function gxCover(k) { gxUncover(true); const pb = $('gxLayer').querySelector('.pb'); if (!pb || gx.g.ready()) return; const c = gx.cover = document.createElement('div'); c.className = 'gxcover'; c.innerHTML = `<i style="background-image:url(games/thumbs/${k}.webp)"></i>`; pb.parentNode.insertBefore(c, pb); gx.coverN = 0; }   // before the players' bar: the menu and everything else of the game stays in front
 function gxUncover(now) { const c = gx.cover; if (!c) return; gx.cover = null; if (now) c.remove(); else { c.classList.add('gone'); setTimeout(() => c.remove(), 700); } }
 function gxFit() { const b = document.querySelector('.now').getBoundingClientRect(), low = b.top > innerHeight * .5, s = $('gxLayer').style, k = [0, !low && b.left > innerWidth * .4 ? innerWidth - b.left : 0, low ? innerHeight - b.top : 0, !low && b.right < innerWidth * .6 ? b.right : 0].map(v => Math.max(0, Math.round(v)) + 'px').join(' '); if (gx.fit !== k) { gx.fit = k; s.inset = k; } if (gx.g) gx.g.insets({ t: 0, r: 0, b: 0, l: 0 }); }   // the layer is as big as what the player's own panel leaves free
-const gxPace = pace();
-function gxFrame(now) { if (!gx.on) return; gx.raf = requestAnimationFrame(gxFrame); if (!due(gxPace, now, gx.g && gx.g.open || gx.n && gx.n.up() ? 30 : handRate())) return; if (padBusy()) hand.at = now; const dt = Math.max(0, Math.min(50, now - gx.last)); gx.last = now; if (!pal || now - palAt > 400) { palAt = now; readPalette(); } gxFit(); if (gx.cover && gx.g && gx.g.ready() && ++gx.coverN > 3) gxUncover(); if (!gx.g) return; gx.g.frame(dt / 1000, bit.on ? bitState(now, dt) : beatState(now, dt, fxPlaying()), pal && pal.acc ? pal.acc.map(v => v / 255) : null); }
+function gxFrame(now) { if (!gx.on) return; gx.raf = requestAnimationFrame(gxFrame); if (!due(now, gx.g && gx.g.open || gx.n && gx.n.up() ? 30 : handRate())) return; if (padBusy()) hand.at = now; const dt = Math.max(0, Math.min(50, now - gx.last)); gx.last = now; if (!pal || now - palAt > 400) { palAt = now; readPalette(); } gxFit(); if (gx.cover && gx.g && gx.g.ready() && ++gx.coverN > 3) gxUncover(); if (!gx.g) return; gx.g.frame(dt / 1000, bit.on ? bitState(now, dt) : beatState(now, dt, fxPlaying()), pal && pal.acc ? pal.acc.map(v => v / 255) : null); }
 function gxClose() { if (!gx.on) return; gx.on = false; gxUncover(true); bitSongs.done(); if (gx.n && gx.n.up()) gx.n.hide(); if (gx.g && gx.g.night) gx.g.night(null); pool.play = false; cancelAnimationFrame(gx.raf); document.documentElement.classList.remove('gaming', 'gx'); aliveIdle = performance.now(); kickAlive(); }
 
 /* ================= the party =================
