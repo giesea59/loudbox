@@ -115,7 +115,7 @@ function create(o) {
   function tell(i) { const s = S.q; if (s.told) { return on_(); } const ok = s.opts[i] && s.opts[i][1]; if (!s.opts[i]) return; s.told = true; if (ok) { S.right++; snd.tone(.12, 659, .16, { type: 'triangle' }); snd.tone(.12, 988, .3, { type: 'triangle', at: .09 }); } else { snd.tone(.10, 196, .3, { type: 'triangle' }); } qz.querySelectorAll('[data-a]').forEach((b, j) => { b.disabled = true; if (s.opts[j][1]) b.className = 'y'; else if (j === i) b.className = 'n'; }); const p = qz.querySelector('p'); p.hidden = false; p.textContent = (ok ? 'Right. ' : 'Not quite. ') + s.l[s.i].w; const b = el('button', 'go', s.i < 2 ? 'Next question' : 'Done'); b.type = 'button'; b.dataset.n = 1; qz.querySelector('div').append(b); p.after(b); b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
   function on_() { S.q.i++; if (S.q.i < 3) return ask(); qz.hidden = true; finish(); }
   qz.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S || S.phase !== 'quiz') return; e.stopPropagation(); b.dataset.n ? on_() : tell(+b.dataset.a); });
-  function finish() { const few = S.miss <= 2, all = S.right === 3, n = 1 + few + all, id = S.lab.id, c = U.challenge, d = done[id] || (done[id] = {}), was = d[c] || 0, left = LABS.filter(l => !starsOf(l.id)); if (n > was) { d[c] = n; keep.set('lab-stars', JSON.stringify(done)); }
+  function finish() { const few = S.miss <= 2, all = S.right === 3, n = 1 + few + all, id = S.lab.id, c = U.challenge, d = done[id] || (done[id] = {}), was = d[c] || 0; if (n > was) { d[c] = n; keep.set('lab-stars', JSON.stringify(done)); } const left = LABS.filter(l => !starsOf(l.id));
     S.phase = 'over'; S.say = `${n === 3 ? 'All three stars.' : `${n} of 3 stars.`} ${S.right === 3 ? 'Every question right' : S.right ? `${S.right} of 3 questions right` : 'None of the questions right yet'}${few ? S.miss ? `, and only ${S.miss === 1 ? 'one miss' : 'two misses'}.` : ', and not one miss.' : `, with ${S.miss} misses. Two or fewer earn a star.`}${left.length && left[0].id !== id ? ` Next up: ${left[0].name}.` : ''}`; if (left.length && left[0].id !== id) { U.mod = left[0].id; } [523, 659, 784].forEach((f, i) => snd.tone(.10, f, .5, { type: 'triangle', at: i * .1 })); setTimeout(() => { if (S && S.phase === 'over' && U.on()) U.menu('again'); }, 350); }
 
   /* ---- hands: a finger or the mouse on the thing itself, or the keys */
@@ -132,7 +132,7 @@ function create(o) {
     if (k === ' ') { if (h && h.tap && !e.repeat) { h.tap(); acts(); } else if (!e.repeat && h && !h.tap) { const a = S.acts.find(q => q.go); if (a && !a.off) a.run(); } return true; }
     if (ARR[k]) { if (h && h.nudge) { if (h.step) { h.nudge(...ARR[k]); acts(); } else held.add(k); } else if (h && h.xy) { const [dx, dy] = ARR[k]; let b = null, bd = 1e9; for (const q of list) { if (q === h || !q.xy) continue; const X_ = q.xy[0] - h.xy[0], Y_ = h.xy[1] - q.xy[1], al = X_ * dx + Y_ * dy, off = Math.abs(X_ * dy) + Math.abs(Y_ * dx); if (al < 5) continue; const v = al + off * 2.2; if (v < bd) { bd = v; b = q; } } if (b) S.sel = b.id; } return true; } return false; }
   function up(e) { held.delete(e.key); }
-  addEventListener('blur', () => held.clear());
+  const rest = () => held.clear(); addEventListener('blur', rest);
 
   /* ---- one picture ---- */
   const FT = []; function frame(dt, m) {
@@ -149,7 +149,7 @@ function create(o) {
     FT.push(performance.now() - t0); if (FT.length > 200) FT.shift(); } const dots = [];
   idle(); W.settle && W.plan && setTimeout(() => { try { W.plan(); } catch (e) { /* it's made when it's needed */ } }, 60);
   const T = { get S() { return S; }, get W() { return W; }, get HS() { return HS; }, get view() { return view; }, x, FT, next, tell, on: on_, LABS };
-  return U.api({ frame, ready: () => !!S, T });
+  const api = U.api({ frame, ready: () => !!S, T }), gone = api.destroy; api.destroy = () => { removeEventListener('blur', rest); gone(); }; return api;
 }
 return { create, SECS, LABS: [], QUIZ: {} };
 })();

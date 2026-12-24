@@ -135,7 +135,7 @@ function create(o) {
   const touch = {};
   function key(e) { if (!on() || U.open() || !S) return false; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (!/^(Arrow(Left|Right|Up|Down)| |[wasdq])$/.test(k)) return false; held.add(k); return true; }
   function up(e) { held.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); }
-  addEventListener('blur', () => held.clear());
+  const rest = () => held.clear(); addEventListener('blur', rest);
   U.cv.addEventListener('pointerdown', e => { if (!on() || U.open() || e.pointerType === 'mouse' && e.button) return; snd.wake(); U.touch = e.pointerType !== 'mouse'; const [x, y] = U.spot(e), half = U.who.length > 1 && U.mode === 'two' ? (x > G.W / 2 ? 1 : 0) : 0, lead = !Object.values(touch).some(q => q.half === half && q.lead); touch[e.pointerId] = { x0: x, y0: y, x, y, half, lead, t: performance.now(), lx: x, ly: y }; try { U.cv.setPointerCapture(e.pointerId); } catch (x) { /* a made-up pointer */ } if (S && S.phase === 'run' && S.t > 2) U.hint(''); e.preventDefault(); });
   U.cv.addEventListener('pointermove', e => { const q = touch[e.pointerId]; if (!q) return; [q.x, q.y] = U.spot(e); const r = Math.max(46, Math.min(92, G.W * .17)); if (q.x - q.x0 > r) q.x0 = q.x - r; if (q.x - q.x0 < -r) q.x0 = q.x + r; q.r = r; });
   for (const n of ['pointerup', 'pointercancel']) U.cv.addEventListener(n, e => { delete touch[e.pointerId]; });
@@ -169,6 +169,8 @@ function create(o) {
   function wall(k, then) { const far_ = P.clothAt(k.s, k.d) ? .15 : k.tum ? 1.05 : 1.3; if (Math.abs(k.d) < L.wide(k.s) + far_ || !P.netAt || !P.netAt(k.s, k.d)) return; const H = L.head(k.s), e = Math.sign(k.d), vo = (k.v[0] * Math.cos(H) - k.v[1] * Math.sin(H)) * e; if (vo <= 0) return; const new_ = k.tum || !(k.clk - (k.netT ?? -9) < .5), lose = k.tum ? .8 : new_ ? clamp(1 - vo * .035, .6, 1) : 1; k.netT = k.clk; k.v[0] -= Math.cos(H) * e * vo * (new_ ? 1.3 : 1.05); k.v[1] += Math.sin(H) * e * vo * (new_ ? 1.3 : 1.05); k.v[0] *= lose; k.v[1] *= lose; const [x, y] = L.at(k.s, e * (L.wide(k.s) + far_ - .02)); k.p[0] = x; k.p[1] = y; if (P.push && (new_ || vo > 2)) P.push(k.s, k.d, vo); if (new_ || vo > 4) then(vo); }
   function rules(k, dt) {
     k.clk = (k.clk || 0) + dt;
+    /* well beside the run and getting nowhere for eight seconds: back onto the line, as after a fall */
+    if (Math.abs(k.d) < L.wide(k.s) + 12 || k.s > (k.top ?? -9) + 3) { k.top = Math.max(k.top ?? -9, k.s); k.lost = 0; } else if (!k.done && !k.tum && !k.air && (k.lost = (k.lost || 0) + dt) > 8) { k.lost = 0; again(k); return; }
     if (k.tum) { const q = k.tum; if (q.rub > .5) { q.rub = 0; if (k.sp > 2.5) X.burst([q.c[0], q.c[1], q.c[2] - .3], [q.v[0] * .55, q.v[1] * .55, 0], 2 + k.sp * .22, .7 + k.sp * .05, .6 + k.sp * .05, .8 + k.sp * .012); }
       wall(k, vo => { q.v[0] = k.v[0]; q.v[1] = k.v[1]; q.c[0] = k.p[0]; q.c[1] = k.p[1]; q.v[2] += Math.min(3, vo * .15); q.w = q.w.map(w => w * .5); if (me(k)) snd.noise(.14, 420, .3, { type: 'lowpass' }); }); for (const i of Math.abs(k.d) > L.wide(k.s) + 1.5 ? L.treesNear(q.c[0], q.c[1], .7) : []) { const t = L.trees[i], dx = q.c[0] - t[0], dy = q.c[1] - t[1], l = Math.hypot(dx, dy) || 1, vn = (q.v[0] * dx + q.v[1] * dy) / l; if (vn < 0) { q.v[0] = (q.v[0] - dx / l * vn * 1.2) * .45; q.v[1] = (q.v[1] - dy / l * vn * 1.2) * .45; if (vn < -3) { X.shake(i, 1); puff(q.c, q.v, 4); } } }
       if (!k.caught && (q.t > 3.4 || q.t > 1.7 && k.sp < .9)) again(k); return; }
@@ -239,7 +241,7 @@ function create(o) {
     const tall = shaped(), two = on() && U.mode === 'two' && S.k.length > 1, views = two ? S.k.map((k, i) => { const v = follow(k, i, run ? dt : 1e-4, tall, true); v.rect = [i * .5, 0, .5, 1]; return v; }) : [on() ? S.av && S.phase === 'count' && S.count > .75 ? uphill(tall) : follow(S.k[0], 0, run ? dt : 1e-4, tall) : film(S.k[0], dt, tall)]; cut.hidden = !two; if (!two) views[0].rect = null; if (g_.view) { views[0] = g_.view; views[0].s = S.k[0].s; }
     L.feet.fill(0); S.k.slice(0, 4).forEach((k, i) => L.feet.set([k.p[0], k.p[1], k.p[2], k.air ? 0 : .42], i * 4)); W.clear(); L.draw(views); if (F) F.draw(views, run ? dt : 0); P.draw(views, S, dt); O.step(S.k, run ? dt : 0); O.draw(views, dt, m); X.look(views.map((v, i) => [v.eye, S.k[i].f.at.hips || S.k[i].p]), run ? dt : 0); if (run) X.drip(views[0], dt); for (const k of S.k) k.f.draw(); if (S.gh && S.gh.see) S.gh.k.f.draw({ tint: [.62, .86, 1.15] }); if (S.av) powder(run ? dt : 0); X.draw(run ? dt : 0); W.render(views, { dt }); sound(on() ? S.k[0] : null, dt); hud(); FT.push(performance.now() - t0); if (FT.length > 240) FT.shift(); }
   const g_ = { T: { get S() { return S; }, get L() { return L; }, get W() { return W; }, get C() { return C; }, get P() { return P; }, get X() { return X; }, get O() { return O; }, get F() { return F; }, get B() { return B; }, get bad() { return bad; }, FT, cams, set drive(v) { drive = v; }, set raw(v) { raw = v; }, set view(v) { g_.view = v; }, glide, pilot, step, over, get cup() { return cup; }, nohint: () => U.hint('') }, view: null, frame, ready: () => !!(L && P && S) };
-  return U.api(g_);
+  const api = U.api(g_), gone = api.destroy; api.destroy = () => { removeEventListener('blur', rest); gone(); }; return api;
 }
 return { create };
 })();

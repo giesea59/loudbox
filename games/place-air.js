@@ -59,7 +59,7 @@ return function PlaceAir(x) {
   const O = { set, wear, has, u, lit, snow: has('snow') ? 1 : 0, wet: has('rain') ? 1 : 0, noMoon,
     /* the picture has a city painted along its foot. Real towers stand there now (skyline.js), so near the ground it shows the clouds from higher up instead */
     heaven: `uniform float time, airD, airF, airK, airQ; uniform vec3 airA, airB, airC, airT, airH, airZ;
-void heaven(inout vec3 c, vec3 d){ float up = max(d.z, 0.), e_ = asin(clamp(d.z, -1., 1.)), k_ = e_ < 1.05 ? .64 + max(e_, 0.)*.39 : e_; c = sky(vec3(normalize(d.xy + 1e-5)*cos(k_), sin(k_)), 3.)*mix(vec3(1.02, .98, 1.22), vec3(.75, .85, 1.35), smoothstep(.05, .7, up)) + vec3(.050, .031, .058)*exp(-up*3.4) + vec3(.055, .026, .030)*exp(-up*9.);
+void heaven(inout vec3 c, vec3 d){ float up = max(d.z, 0.), e_ = asin(clamp(d.z, -1., 1.)), k_ = e_ < 1.05 ? .64 + max(e_, 0.)*.39 : e_; c = sky(vec3(normalize(d.xy + 1e-5)*cos(k_), sin(k_)), ${K.tier ? 2 : 3}.)*mix(vec3(1.02, .98, 1.22), vec3(.75, .85, 1.35), smoothstep(.05, .7, up)) + vec3(.050, .031, .058)*exp(-up*3.4) + vec3(.055, .026, .030)*exp(-up*9.);
   if (airQ > 0.) c = mix(c, (airZ + (airH - airZ)*exp(-up*3.5))*clamp(dot(c, vec3(.3, .6, .1))/(.050 + .25*exp(-up*8.)), .5, 1.9), airQ); c += vec3(.003, .006, .020);
   { ${STARS} }
   ${noMoon ? '' : `{ ${MOON} }`}

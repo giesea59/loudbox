@@ -72,7 +72,7 @@ Learn.QUIZ = {
     { q: 'What does y = −2x + 1 do from left to right?', a: ['It goes down', 'It goes up', 'It stays level'], w: 'The minus before the 2: with every step to the right it’s two lower.' },
     { q: 'Which line runs parallel to y = 2x + 1?', a: ['y = 2x − 7', 'y = −2x + 1', 'y = x + 2'], w: 'The same number before the x means the same climb, so they never meet.' },
     { q: 'A taxi costs 4 to get in and 2 for every kilometer. Which one is it?', a: ['y = 2x + 4', 'y = 4x + 2', 'y = 6x'], w: 'What you pay once stands alone. What you pay each time stands before the x.' },
-    { q: 'Which of these is a curve?', a: ['y = x² + 1', 'y = 5x + 1', 'y = 1 − x'], w: 'A square bends it. All the others climb by the same amount each step.' },
+    { q: 'Which of these is a curve?', a: ['y = x² + 1', 'y = 5x + 1', 'y = 1 − x'], w: 'A square bends it. All the others change by the same amount each step.' },
   ],
   parts: [
     { q: 'Which is bigger?', a: ['1/3', '1/4', 'They’re the same'], w: 'Share a cake with three and you get more than with four.' },

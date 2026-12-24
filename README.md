@@ -72,7 +72,7 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
 - **Songs like this, and the sky (new in 2.2):** Loudbox listens to your songs in the background, on your PC, and finds the ones that sound
   alike. Right-click a song for a queue in the same mood, or press `O` and fly through your library as a night sky. Round the stars there are
   a sun, six planets and two moons you can fly up to, and another galaxy.
-- **The town under the sky:** press `W` and walk through your music. In the arcade every artist has a machine of their own; the pub has a jukebox with
+- **The town under the sky:** press `W` and walk through your music. In the arcade the artists you play most have a machine each; the pub has a jukebox with
   everything you own, darts, pool, foosball and a barkeeper to chat with; out in the yard, under lanterns with your artists on them, there are axe
   throwing, mini golf and a go-kart track you drive yourself; in the parking lot you pick a car and a race. Click something to walk up to it, play it,
   and you're back where you stood. Doors join it all, the map (`M`) takes you anywhere in one click, and the weather and the lights follow your set:
