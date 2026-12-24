@@ -277,7 +277,7 @@ void main(){
     const tint = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b), people = s => s.sk > .012 ? clamp(s.sk * 8, 0, 1) * .65 + s.cl * .35 : s.cl * .25,
     // the same view once more: light and dark in the same places (a small picture of eight by five says so; without it, color and where the people are)
     // how strong a single picture is, for a drop: much happens, something hits, people are in it, and it can be made out
-    power = (s, need) => s.hot * 2 + s.mv * .6 + s.hs * .5 + people(s) * .7 - s.tk * 2 - Math.max(0, 6.5 - s.see) * .3 - Math.max(0, .17 - s.l) * 9 - Math.max(0, need + PRE + .1 + 2 * MARGIN - s.len) * 1.5;
+    power = (s, need) => s.hot * 2 + s.mv * .6 + s.hs * .5 + people(s) * .7 - s.tk * 2 - Math.max(0, 6.5 - s.see) * .3 - Math.max(0, .21 - s.l) * 9 - Math.max(0, need + PRE + .1 + 2 * MARGIN - s.len) * 1.5;
     const alike = (a, b) => { if (!a.sg || !b.sg) return tint(a, b) < .04 && Math.abs(a.cl - b.cl) < .05 && Math.abs(a.cx - b.cx) < .07 && Math.abs(a.cy - b.cy) < .1; if (tint(a, b) > .16) return false; let ab = 0, aa = 0, bb = 0; for (let i = 0; i < 40; i++) { ab += a.sg[i] * b.sg[i]; aa += a.sg[i] * a.sg[i]; bb += b.sg[i] * b.sg[i]; } return ab > SAME * Math.sqrt(aa * bb); };
     // how much there is to see: the differences between its light and dark places (a bare wall or a black corner has none)
     const sees = h => { if (typeof h !== 'string' || h.length !== 40) return 6; const v = Array.from(h, c => parseInt(c, 36)), m = v.reduce((a, b) => a + b, 0) / 40; return Math.sqrt(v.reduce((a, b) => a + (b - m) * (b - m), 0) / 40); };
@@ -303,8 +303,8 @@ void main(){
       const ls = pool.map(s => s.l).sort((a, b) => a - b); darkAt = Math.min(.11, (ls[ls.length >> 1] || .2) * .55); thin(); { const b = bandRest, was = band; size(true); if (b !== bandRest && hasPic) band = was; }
       if (story && song) { const again = c => { const s = c && byId.get(c.id); return s ? s.sc : null; }; story.climax = again(story.climax); story.seen = story.seen.map(again).filter(Boolean); for (const [k, p] of story.phr) { const s = byId.get(p.sid); p.sc = s ? s.sc : null; if (!p.sc) story.phr.delete(k); }
         // the shot that waits for a drop far ahead: now that more is known, there may be a stronger one
-        const far = items.filter(x => x.early && x.shot && x.t - tPrev > 6), was = far.map(x => [x, story.phr.get(x.ph)]); for (const x of far) { used.delete(x.shot.id); story.phr.delete(x.ph); } plot();
-        for (const [x, p] of was) { if (p && story.keep.get(x.shot.id) === x.ph) { story.phr.set(x.ph, p); used.set(x.shot.id, { n: 1, a: x.in, song: cutN }); continue; } if (x.slot) { const s = x.slot; x.slot = null; release(s); } x.shot = null; x.early = false; } }
+        const far = items.filter(x => x.early && x.shot && x.t - tPrev > 6), was = far.map(x => [x, story.phr.get(x.ph)]); for (const x of far) { used.delete(x.shot.id); story.phr.delete(x.ph); x.early = false; } plot();
+        for (const [x, p] of was) { if (p && story.keep.get(x.shot.id) === x.ph) { x.early = true; story.phr.set(x.ph, p); used.set(x.shot.id, { n: 1, a: x.in, song: cutN }); continue; } if (x.slot) { const s = x.slot; x.slot = null; release(s); } x.shot = null; x.early = false; } }
     }
     // where the picture of a file is: inside its black bars, and without the strip that holds a logo if that costs less than a fifth
     function view(f) {
