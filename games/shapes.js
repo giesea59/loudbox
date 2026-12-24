@@ -44,8 +44,8 @@ function shapes(W) {
     once,
   }; return K;
 }
-/** where a thing stands: place, turned (about x, then y, then z), size */
-function at(p, t, s) { const [a, b, c] = t || [0, 0, 0], S = typeof s === 'number' ? [s, s, s] : s || [1, 1, 1], ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c); return new Float32Array([cc * cb * S[0], sc * cb * S[0], -sb * S[0], 0, (cc * sb * sa - sc * ca) * S[1], (sc * sb * sa + cc * ca) * S[1], cb * sa * S[1], 0, (cc * sb * ca + sc * sa) * S[2], (sc * sb * ca - cc * sa) * S[2], cb * ca * S[2], 0, p[0], p[1], p[2], 1]); }
+/** where a thing stands: place, turned (about x, then y, then z; or one number: about z), size */
+function at(p, t, s) { const [a, b, c] = typeof t === 'number' ? [0, 0, t] : t || [0, 0, 0], S = typeof s === 'number' ? [s, s, s] : s || [1, 1, 1], ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c); return new Float32Array([cc * cb * S[0], sc * cb * S[0], -sb * S[0], 0, (cc * sb * sa - sc * ca) * S[1], (sc * sb * sa + cc * ca) * S[1], cb * sa * S[1], 0, (cc * sb * ca + sc * sa) * S[2], (sc * sb * ca - cc * sa) * S[2], cb * ca * S[2], 0, p[0], p[1], p[2], 1]); }
 /** a thing whose own z goes from a to b */
 function along(a, b, r) { const d = sub(b, a), l = Math.hypot(...d) || 1e-4, z = d.map(v => v / l), x = norm(cross(Math.abs(z[2]) > .9 ? [1, 0, 0] : [0, 0, 1], z)), y = cross(z, x); return new Float32Array([x[0] * r, x[1] * r, x[2] * r, 0, y[0] * r, y[1] * r, y[2] * r, 0, z[0] * l, z[1] * l, z[2] * l, 0, a[0], a[1], a[2], 1]); }
 /** the same shapes as numbers, for join */

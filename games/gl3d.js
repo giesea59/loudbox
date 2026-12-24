@@ -10,6 +10,8 @@
    W.post.edge: 1: what stays sharp keeps its smooth outline when the world behind it is blurred.
    code: GLSL for "void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C)", vcode: "void bend(inout vec3 p, inout vec3 n, vec4 c)", u: their own uniforms;
    fixed: uniforms that never change (tables of colors), sent once and not for every thing.
+   own: true: the material brings all its light itself in s.emis (a room lit ahead of time, see place-kit.js): no sun, no lamps, no light from the sky; only what it mirrors is added, times s.ao, and here the picture round it (W.env) has a lower half too.
+   bones: 0 in W.mesh: j and w (four numbers each a corner) are free for the material's vcode. o on a mesh: it begins so many bytes into its stock of triangles (several pieces share one).
    Parlor.world(G, { plain: true }) is the same world for a phone that can't do much: everything is drawn once, straight onto the glass; no shadows, mirror, bleeding light or blur, and no lamps but what the
    materials work out by themselves. plain: a material's own cheaper "void surf(…)" for it, which puts all of its light in s.emis; vplain: the same for vcode. W.post.low: how strong the dark rim is at the bottom (1: like everywhere).
    await W.plan([[mesh, mat, many?, q], …]) makes all the programs those things need (and what W.add has put in the picture), side by side, which is several times quicker than one after the other when they're first seen. */
@@ -94,18 +96,35 @@ void main(){ if (dot(P, pl.xyz) < pl.w) discard;
 #ifdef SURF
   surf(s, P, O, U, C);
 #endif
-  s.rough = clamp(s.rough, .03, 1.); vec3 f0 = mix(vec3(.04), s.base, s.metal), col; float nv = max(dot(s.n, v), .001);
+  s.rough = clamp(s.rough, .03, 1.); vec3 f0 = mix(vec3(.04), s.base, s.metal), col = vec3(0.); float nv = max(dot(s.n, v), .001);
+#ifndef OWNL
 #ifdef LMAP
   { vec3 g = texture(lmap, U1).rgb; g *= g*lgain; col = s.base*(1. - s.metal)*g; }
 #else
   col = s.base*(1. - s.metal)*((shOn > 0. ? round9(s.n) : sky(s.n, envL - 1.)) + amb)*s.ao;
 #endif
   float sh = s.sun > 0. ? shade(P, normalize(N))*s.sun : 0.; col += lit(s, v, sunD, sunC*sh, f0) + s.spark*sunC*sh; for (int i = 0; i < NL; i++){ if (i >= nl) break; vec3 d = LP[i].xyz - P; float r = length(d); d /= r; float f = clamp(1. - pow(r/LP[i].w, 4.), 0., 1.); f = f*f/(r*r + .6); if (LD[i].w > -1.) f *= smoothstep(LD[i].w, mix(LD[i].w, 1., .45), dot(-d, LD[i].xyz)); if (f > .0004) col += lit(s, v, d, LC[i]*f, f0); }
-  vec3 r = reflect(-v, s.n); r.z = abs(r.z)*.999 + .001*r.z; vec4 kk = s.rough*vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a004 = min(kk.x*kk.x, exp2(-9.28*nv))*kk.x + kk.y; vec2 ab = vec2(-1.04, 1.04)*a004 + kk.zw; vec3 e = sky(r, sqrt(s.rough)*envL*.8);
-#ifdef MIRROR
-  if (s.mirror > 0.){ vec2 q = gl_FragCoord.xy*px + (s.n.xy - normalize(N).xy)*vec2(.12, .32); vec3 m = texture(refl, clamp(q, .002, .998)).rgb; e = mix(e, m, s.mirror); }
 #endif
+  vec3 r = reflect(-v, s.n);
+#ifndef OWNL
+  r.z = abs(r.z)*.999 + .001*r.z;
+#endif
+  vec4 kk = s.rough*vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a004 = min(kk.x*kk.x, exp2(-9.28*nv))*kk.x + kk.y; vec2 ab = vec2(-1.04, 1.04)*a004 + kk.zw; vec3 e = sky(r, sqrt(s.rough)*envL*.8);
+#ifdef MIRROR
+  vec3 mm = vec3(0.); if (s.mirror > 0.){ vec2 q = gl_FragCoord.xy*px + (s.n.xy - normalize(N).xy)*vec2(.12, .32); mm = texture(refl, clamp(q, .002, .998)).rgb;
+#ifndef OWNL
+    e = mix(e, mm, s.mirror);
+#endif
+  }
+#endif
+#ifdef OWNL
+  col += e*(f0*ab.x + ab.y)*s.ao; if (s.coat > 0.){ float f = (.04 + .55*pow(1. - nv, 5.))*s.coat; col += sky(r, .6)*f*s.ao; s.emis *= 1. - f*.6; }
+#ifdef MIRROR
+  { float f = s.mirror*(.26 + .74*pow(1. - nv, 3.)); col = col*(1. - f) + mm*f; s.emis *= 1. - f; }   /* a polished floor: the flatter you look at it, the more */
+#endif
+#else
   col += e*(f0*ab.x + ab.y)*mix(s.ao, 1., .3); if (s.coat > 0.){ float f = (.04 + .96*pow(1. - nv, 5.))*s.coat; col = mix(col, sky(r, .6), f*s.ao); }
+#endif
   col += s.emis;
 #ifndef NOFOG
   { float hz = exp(-max(0., P.z - fogP.z)*fogP.w), f = 1. - exp(-pow(max(0., dist - fogP.y)*fogP.x, 1.35)*mix(1., hz, .85)); vec3 fc = fogC*mix(vec3(1.), sky(vec3(-v.xy, max(-v.z, .02)), envL - 2.), .6); fc += sunC*pow(max(dot(-v, sunD), 0.), 12.)*.08; col = mix(col, fc, clamp(f, 0., 1.)); }
@@ -235,7 +254,7 @@ Parlor.world = (G, opt = {}) => {
   /** A thing whose program the card is still building is left out of the picture: the page never stands still for it. settle() waits (without blocking) until all that were asked for are there: draw once behind the loading sign, settle, and nothing pops in later. */
   W.idle = G.idle; W.settle = async () => { for (let i = 0; i < 1500 && par && !gl.isContextLost() && [...brewing].some(p => !p.u && !gl.getProgramParameter(p.p, par.COMPLETION_STATUS_KHR)); i++) await new Promise(r => setTimeout(r, 8)); for (const p of [...brewing]) { brewing.delete(p); if (!p.u && !gl.isContextLost()) { finish(p); await new Promise(r => setTimeout(r)); } } };   /* looking up a program's uniforms takes some ms each: one at a time, with a breath between */
   const progFor = (m, inst, skin, pass, later) => {   // pass: '' the picture, 'd' only depth (shadows, the mask), 'r' the mirror's cheaper picture
-    const code = codeOf(m), d = SIMPLE ? [m.map && 'MAP', m.light && 'LMAP', m.emisMap && 'EMAP', m.vcol && 'VCOL', m.cut && 'CUT', m.cut && m.soft && !m.blend && 'SOFT', (m.blend || m.decal) && 'BLEND', m.glow && 'GLOW', m.noFog && 'NOFOG', code && 'SURF', m.plain && 'OWN'].filter(Boolean).join(' ') : pass === 'd' ? '' : [m.map && 'MAP', pass !== 'r' && m.normal && 'NRM', m.orm && 'ORM', m.light && 'LMAP', m.emisMap && 'EMAP', m.vcol && 'VCOL', m.cut && 'CUT', m.cut && m.soft && !m.blend && 'SOFT', (m.blend || m.decal) && 'BLEND', m.glow && 'GLOW', pass !== 'r' && m.mirror != null && 'MIRROR', (pass === 'r' || m.noShadow || !W.shadow.on) && 'NOSH', m.noFog && 'NOFOG', code && 'SURF'].filter(Boolean).join(' '), k = [pass, d, inst ? 'I' : '', skin || '', code || '', vertOf(m)].join('|'); let p = cache.get(k); if (p) return later ? p : finish(p);
+    const code = codeOf(m), d = SIMPLE ? [m.map && 'MAP', m.light && 'LMAP', m.emisMap && 'EMAP', m.vcol && 'VCOL', m.cut && 'CUT', m.cut && m.soft && !m.blend && 'SOFT', (m.blend || m.decal) && 'BLEND', m.glow && 'GLOW', m.noFog && 'NOFOG', code && 'SURF', m.plain && 'OWN'].filter(Boolean).join(' ') : pass === 'd' ? '' : [m.map && 'MAP', pass !== 'r' && m.normal && 'NRM', m.orm && 'ORM', m.light && 'LMAP', m.emisMap && 'EMAP', m.vcol && 'VCOL', m.cut && 'CUT', m.cut && m.soft && !m.blend && 'SOFT', (m.blend || m.decal) && 'BLEND', m.glow && 'GLOW', pass !== 'r' && m.mirror != null && 'MIRROR', (pass === 'r' || m.noShadow || !W.shadow.on) && 'NOSH', m.noFog && 'NOFOG', m.own && 'OWNL', code && 'SURF'].filter(Boolean).join(' '), k = [pass, d, inst ? 'I' : '', skin || '', code || '', vertOf(m)].join('|'); let p = cache.get(k); if (p) return later ? p : finish(p);
     const head = d.split(' ').filter(Boolean).map(x => `#define ${x}\n`).join('') + (inst ? '#define INST\n' : '') + (skin ? `#define SKIN ${skin}\n` : '') + (vertOf(m) ? '#define BEND\n' : '') + (pass === 'r' ? '#define LOW\n' : '') + `#define NL ${pass === 'r' ? 1 : NL}\n`, pre = 'precision highp float;\n';
     p = begin(head + pre + VS.replace('VCODE', () => vertOf(m)), pass === 'd' ? DEPTH_FS : head + ENC + (SIMPLE ? PLAIN_FS : FS).replace('SCODE', () => code || ''), m.name || 'mat'); cache.set(k, p); return later ? p : finish(p); };
   W.plan = async (also = []) => { wish = also; const best = want < 0 ? false : await Promise.race([want === 0 ? start3() : new Promise(ok => { const t = () => want === 1 || want === 2 ? setTimeout(t, 10) : ok(want > 0); t(); }), new Promise(ok => setTimeout(ok, 6000, false))]); const L = [], ask = (...a) => { const p = progFor(...a, true); if (!p.u) L.push(p); }, wet = TIER > 0 && !SIMPLE && items.some(e => e.mat && e.mat.mirror); for (const e of items) { const q = e.q, inst = !!(e.f || e.inst); for (const [me, ma] of e.f ? e.f.lods.flatMap(l => Array.isArray(l[0]) ? l.slice(0, -1) : [l]) : [[e.mesh, e.mat]]) { const thin = ma.blend || ma.decal; if (!q.only) ask(ma, inst, me.skin, ''); if (SIMPLE) continue; if (q.still || W.shadow.on && q.cast !== false && !thin && q.only !== 'mirror') ask(ma, inst, me.skin, 'd'); if (wet && q.mirror !== false && ma.mirror == null && !thin && q.only !== 'shadow') ask(ma, inst, me.skin, 'r'); } } for (const [me, ma, inst, q = NOQ] of also) { const thin = ma.blend || ma.decal; ask(ma, inst, me.skin, ''); if (SIMPLE) continue; if (W.shadow.on && q.cast !== false && !thin) ask(ma, inst, me.skin, 'd'); if (ma.mirror == null && q.mirror !== false && !thin && TIER > 0) ask(ma, inst, me.skin, 'r'); }
@@ -251,7 +270,7 @@ Parlor.world = (G, opt = {}) => {
   /* ---------- meshes ---------- */
   const LOCS = [['a', 3], ['n', 3], ['u', 2], ['u1', 2], ['c', 4], ['j', 4], ['w', 4]];
   /** from plain lists: a places, n normals, u and u1 picture places, c colors (rgb, a: how much sky it sees), i corners. m.set({ a, … }) changes one that moves (dyn: true) */
-  W.mesh = (d, dyn) => { const vao = gl.createVertexArray(), m = { vao, n: d.i.length, type: gl.UNSIGNED_INT, q0: [0, 0, 0], q1: [1, 1, 1], buf: {}, skin: d.j ? d.bones || 32 : 0 }; gl.bindVertexArray(vao); LOCS.forEach(([k, s], l) => { if (!d[k]) { gl.vertexAttrib4f(l, 1, 1, 1, 1); return; } m.buf[k] = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.buf[k]); gl.bufferData(gl.ARRAY_BUFFER, d[k] instanceof Float32Array ? d[k] : new Float32Array(d[k]), dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, gl.FLOAT, false, 0, 0); }); m.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, d.i instanceof Uint32Array ? d.i : new Uint32Array(d.i), dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.bindVertexArray(null);
+  W.mesh = (d, dyn) => { const vao = gl.createVertexArray(), m = { vao, n: d.i.length, type: gl.UNSIGNED_INT, q0: [0, 0, 0], q1: [1, 1, 1], buf: {}, skin: d.j && d.bones !== 0 ? d.bones || 32 : 0 }; gl.bindVertexArray(vao); LOCS.forEach(([k, s], l) => { if (!d[k]) { gl.vertexAttrib4f(l, 1, 1, 1, 1); return; } m.buf[k] = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.buf[k]); gl.bufferData(gl.ARRAY_BUFFER, d[k] instanceof Float32Array ? d[k] : new Float32Array(d[k]), dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, gl.FLOAT, false, 0, 0); }); m.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, d.i instanceof Uint32Array ? d.i : new Uint32Array(d.i), dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.bindVertexArray(null);
     m.set = e => { for (const [k] of LOCS) if (e[k]) { gl.bindBuffer(gl.ARRAY_BUFFER, m.buf[k]); if (e.at != null) gl.bufferSubData(gl.ARRAY_BUFFER, e.at * 4 * (k === 'c' || k === 'j' || k === 'w' ? 4 : k[0] === 'u' ? 2 : 3), e[k]); else gl.bufferData(gl.ARRAY_BUFFER, e[k], gl.DYNAMIC_DRAW); } if (e.i) { gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, e.i, gl.DYNAMIC_DRAW); } if (e.count != null) m.n = e.count; if (e.a && e.box !== false && !dyn) bound(m, e.a); }; bound(m, d.a); if (dyn) m.r = Infinity; return m; };
   const bound = (m, a) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < a.length; i++) { const k = i % 3; if (a[i] < lo[k]) lo[k] = a[i]; if (a[i] > hi[k]) hi[k] = a[i]; } m.mid = lo.map((v, k) => (v + hi[k]) / 2); m.r = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 || 1; m.lo = lo; m.hi = hi; };
   /** a file written by glexport.py: { mesh: { name: mesh }, place: { name: [matrices] }, bones, clips, data } */
@@ -299,7 +318,7 @@ Parlor.world = (G, opt = {}) => {
       if (mat.pics) for (const k in mat.pics) pic(P, k, mat.pics[k].t, mat.pics[k].kind); if (mat.fixed && P.fixed !== mat.fixed) { P.fixed = mat.fixed; for (const k in mat.fixed) put(P, k, mat.fixed[k]); } if (mat.u) for (const k in mat.u) put(P, k, mat.u[k]); if (mat.two) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE); if (mat.soft && mat.cut && R.pass === '') gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); if (mat.decal || mat.push) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(mat.push || -2, mat.push || -4); } else gl.disable(gl.POLYGON_OFFSET_FILL); }
     if (R.pass !== 'd') { put(P, 'tint', q.tint ? mat.color ? [q.tint[0] * mat.color[0], q.tint[1] * mat.color[1], q.tint[2] * mat.color[2]] : q.tint : mat.color || [1, 1, 1]); put(P, 'emis', q.emis || mat.emis || [0, 0, 0]); } if (q.u) { for (const k in q.u) put(P, k, q.u[k]); }
     put(P, 'q0', mesh.q0); put(P, 'q1', mesh.q1); if (!inst) put(P, 'M', M); if (mesh.skin && q.bones) put(P, 'B', q.bones); gl.bindVertexArray(mesh.vao);
-    if (inst) { gl.bindBuffer(gl.ARRAY_BUFFER, inst); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(7 + i); gl.vertexAttribPointer(7 + i, 4, gl.FLOAT, false, 64, first * 64 + i * 16); gl.vertexAttribDivisor(7 + i, 1); } gl.drawElementsInstanced(gl.TRIANGLES, mesh.n, mesh.type, 0, n); W.stats.tris += mesh.n / 3 * n; } else { gl.drawElements(gl.TRIANGLES, mesh.n, mesh.type, 0); W.stats.tris += mesh.n / 3; } W.stats.draws++;
+    if (inst) { gl.bindBuffer(gl.ARRAY_BUFFER, inst); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(7 + i); gl.vertexAttribPointer(7 + i, 4, gl.FLOAT, false, 64, first * 64 + i * 16); gl.vertexAttribDivisor(7 + i, 1); } gl.drawElementsInstanced(gl.TRIANGLES, mesh.n, mesh.type, mesh.o || 0, n); W.stats.tris += mesh.n / 3 * n; } else { gl.drawElements(gl.TRIANGLES, mesh.n, mesh.type, mesh.o || 0); W.stats.tris += mesh.n / 3; } W.stats.draws++;
   }
   const list = []; function gather(R, want) {   // what this pass sees, near things first
     list.length = 0; const pl = planes(R.VP); for (const e of items) { const q = e.q; if (q.only && q.only !== want || want === 'shadow' && q.cast === false || want === 'mirror' && q.mirror === false || want === 'still' && !q.still) continue;
