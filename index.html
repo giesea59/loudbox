@@ -9980,7 +9980,7 @@ function drawFighter(x, y, sc, pose, dir, look, seed, al) {
    every frame with the beat map's kicks, snares, hi-hats and drops and the levels of bass, mids and highs.
    #aliveMD runs the real MilkDrop visualizer (Butterchurn, MIT, in vendor/), which listens to the sound itself.
    If the graphics card can't do it, each set falls back to its drawn version. */
-const glCv = $('aliveGL'), mdCv = $('aliveMD');
+const glCv = $('aliveGL'); let mdCv = $('aliveMD');
 let gl = null;
 const glS = { fail: false, prog: {}, buf: null, kickAt: -1e9, dropAt: -1e9, snareAt: -1e9, kickN: 0, snareN: 0, flow: 0 };
 const GL_UNI = ['R', 'T', 'F', 'kick', 'snare', 'hat', 'drop', 'bass', 'mid', 'high', 'level', 'energy', 'kickT', 'kickN', 'dropT', 'acc', 'night', 'light', 'c1', 'c2', 'c3', 'snareT', 'snareN', 'img', 'imgA', 'scr', 'P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'FL', 'V', 'SW', 'SV', 'SK', 'SN', 'X', 'aux', 'auxA', 'born', 'L1', 'L2', 'FX1', 'FX2'];
@@ -12681,7 +12681,17 @@ function drawShader(name, a, now, dt, W, H) {
   return true;
 }
 // MilkDrop: loaded the first time the Acid Trip set runs with music
-const md = { viz: null, state: '', presets: null, names: [], cur: '', at: -1e9, w: 0, h: 0 };
+const md = { viz: null, state: '', presets: null, names: [], cur: '', at: -1e9, w: 0, h: 0, keep: 60000, last: 0, timer: 0 };
+// A minute after the set was left the visualizer gives back what it holds (tens of MB: its drawing surface, programs and the presets it had made ready).
+// Within the minute coming back costs nothing; later it is built again as it was the first time.
+function mdFree() {
+  if (!md.viz) return;
+  try { md.viz.disconnectAudio(analyser); } catch (e) { /* an older build without it */ }
+  try { const x = (mdCv.getContext('webgl2') || mdCv.getContext('webgl')).getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { /* then the browser takes it with the canvas */ }
+  const c = mdCv.cloneNode(false); c.classList.remove('on'); c.removeAttribute('style'); c.width = c.height = 2; mdCv.replaceWith(c); mdCv = c;   // a canvas can't get a second drawing surface: the next visit starts on a new one
+  md.viz = null; md.presets = null; md.names = []; md.cur = ''; md.w = md.h = 0; md.at = -1e9;
+}
+function mdWatch() { if (md.timer) return; md.timer = setInterval(() => { const now = performance.now(); if (look.pattern === 'swirl' && look.fx !== 'plain') md.last = now; else if (now - md.last > md.keep) { clearInterval(md.timer); md.timer = 0; mdFree(); } }, 2000); }
 function mdLoad() {
   if (md.state) return; md.state = 'loading';
   const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
@@ -12697,6 +12707,7 @@ function mdRender(W, H, a, now) {
       mdCv.width = w; mdCv.height = h; md.viz = B.createVisualizer(actx, mdCv, { width: w, height: h, pixelRatio: 1 }); md.viz.connectAudio(analyser);
       md.presets = BP.getPresets(); md.names = Object.keys(md.presets).sort(); md.w = w; md.h = h; md.at = -1e9; md.cur = '';
     }
+    md.last = performance.now(); mdWatch();
     if (w !== md.w || h !== md.h) { mdCv.width = w; mdCv.height = h; md.viz.setRendererSize(w, h); md.w = w; md.h = h; }
     // a chosen preset stays; otherwise a new one blends in every 45 seconds and on each drop
     const want = look.mdPreset && md.presets[look.mdPreset] ? look.mdPreset : '';
