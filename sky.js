@@ -168,8 +168,8 @@ float wisp=smoothstep(.3,.72,n.b);vec3 c=g*(.23+1.5*cloud*cloud+.9*n.b*cloud)*(.
 c+=accent*l*l*smoothstep(.45,.8,n.b)*.16;c+=g.bgr*l*.25*smoothstep(.5,.85,n.a)*cloud;
 float band=exp(-d.y*d.y/.045);c+=(vec3(.085,.082,.1)*(.2+1.6*n.r*n.a)+vec3(.09,.06,.05)*n.b*n.b*n.r)*band*(1.-.9*lane)+vec3(.022,.018,.034)*exp(-d.y*d.y/.4)*n.a;
 c+=deep*(.5+.9*n.a*n.r)+deep*l*2.;
-if(wk>0.){float b=dot(wave.xyz,d),cc=dot(wave.xyz,wave.xyz),q2=cc-b*b,r1=wave.w,r0=wave.w*.9;float L=sqrt(max(r1*r1-q2,0.))-sqrt(max(r0*r0-q2,0.));L*=cc<r0*r0?1.:2.*step(0.,b);
-float e=min(L/max(r1-r0,1e-3),4.)*wk;c+=(c*3.2+g*1.1+vec3(.012,.015,.024)*(.3+n.r*n.b*2.))*e*(.35+.65*smoothstep(.3,.7,n.b));}
+if(wk>0.){float b=dot(wave.xyz,d),q2=dot(wave.xyz,wave.xyz)-b*b,r1=wave.w;if(r1*r1>q2){float h=sqrt(r1*r1-q2),dn=4.+13.*n.a*n.a+3.*n.r,w=.35+.05*dn,e=0.;
+float s1=b+h,s0=b-h;if(s1>0.)e+=exp(-(s1-dn)*(s1-dn)/(w*w));if(s0>0.)e+=exp(-(s0-dn)*(s0-dn)/(w*w));e*=wk*(.25+.75*wisp)*(.4+.6*cloud);c+=(c*2.6+g*.9+vec3(.01,.012,.02)*n.b)*e;}}
 float top=max(c.r,max(c.g,c.b))+1e-5;float tm=1.-exp(-top*expo);c=c/top*tm;c=mix(c,vec3(tm),smoothstep(.86,1.,tm)*.3);c=mix(c,c*c*(3.-2.*c),.35);c*=1.-.22*dot(v,v);
 o=vec4(c,1.);}`,
     // the photograph: what is brighter than white spreads a little in the lens (so a covered sun loses its glare), then one exposure
@@ -315,7 +315,7 @@ emi=(mix(vec3(1.,.14,.02),vec3(1.,.6,.16),clamp(gl*1.5,0.,1.))*gl*2.1+vec3(.8,.1
 if(B.z>0.){alb=mix(alb,vec3(.2,.23,.31)*(.45+.9*fb(nl*4.+sd)),B.z*.86);emi*=1.-B.z;spec*=.3;}
 float day=clamp(ndl+bump,0.,1.);day=mix(day,smoothstep(-.14,.62,ndl+bump)*.82,.45*C.z);
 float sh=1.;if(A.w>0.){float da=dot(sunD,ax);if(abs(da)>1e-4){float ts=-dot(p,ax)/da;if(ts>0.)sh=1.-.85*ring(length(p+sunD*ts)/rad,.004);}}
-vec3 c=alb*sunC*day*sh+emi+alb*vec3(.02,.024,.036)*(.45+pow(1.-mu,2.)*1.6);vec3 hv=normalize(sunD-d);c+=sunC*(pow(max(dot(n,hv),0.),260.)*1.3+pow(max(dot(n,hv),0.),22.)*.05)*spec*step(0.,ndl)*sh;
+vec3 c=alb*sunC*day*sh+emi+alb*vec3(.045,.05,.075)*(.4+pow(1.-mu,2.)*1.7);vec3 hv=normalize(sunD-d);c+=sunC*(pow(max(dot(n,hv),0.),260.)*1.3+pow(max(dot(n,hv),0.),22.)*.05)*spec*step(0.,ndl)*sh;
 float fr=pow(1.-mu,3.);c=c*(1.-.4*C.z*fr)+mix(vec3(1.,.4,.14),air,smoothstep(-.12,.4,ndl))*sunC*fr*smoothstep(-.28,.3,ndl)*C.z*.6+air*sunC*day*C.z*.045;
 al=clamp((1.-rr)/max(ew,1e-5),0.,1.);col=c*al;}
 if(C.z>0.&&rr>1.-2.*ew&&rr<1.6&&b>0.){vec3 pc=normalize(d*b-ctr);float ndl=dot(pc,sunD),fwd=pow(max(dot(d,sunD),0.),5.);float g=exp(-max(rr-1.,0.)/(.01+.018*C.z));
@@ -364,6 +364,26 @@ void main(){vec3 d=ray();float ang=acos(clamp(dot(d,c),-1.,1.))/A.x;if(ang>1.5){
 if(abs(dn)>1e-4){float t=dot(c,nrm)/dn;if(t>0.){vec3 p=(d*t-c)/A.x;float x=dot(p,e1),y=dot(p,e2),r=length(vec2(x,y));if(r<1.3){float th=atan(y,x)+log(r+.05)*A.y-B.x;float n1=vn(vec3(x,y,A.z)*9.),n2=vn(vec3(x,y,A.z)*27.);
 float arm=pow(.5+.5*cos(th*2.+n1*1.4),2.4);float dust=1.-.65*smoothstep(.4,.75,vn(vec3(x*6.,y*6.,A.z+3.)))*arm;col+=(c2*exp(-r*3.1)*(.22+arm*(.7+.9*n1))*dust+vec3(1.,.45,.55)*pow(n2,6.)*arm*exp(-r*2.)*2.5)*smoothstep(1.3,.75,r)*min(1.,abs(dn)*5.+.35);}}}
 o=vec4(col*A.w,1.);}`,
+    /* The night radio's old satellite: a foil-wrapped box, two wings of solar cells, a dish, a mast with a red lamp. Found by
+       walking along the line of sight until it touches. A: time, lamp, fade */
+    satF: `#version 300 es
+precision highp float; ${EYE} ${NOISE}
+uniform vec3 ctr,sunD,sunC; uniform float rad; uniform mat3 rot; uniform vec4 A; out vec4 o;
+float box(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
+float cyl(vec3 p,float r,float h){vec2 d=abs(vec2(length(p.xz),p.y))-vec2(r,h);return min(max(d.x,d.y),0.)+length(max(d,0.));}
+vec2 map(vec3 p){vec2 r=vec2(box(p,vec3(.15,.19,.15))-.014,0.);vec3 q=p;q.x=abs(q.x)-.64;float pn=box(q,vec3(.4,.007,.17));if(pn<r.x)r=vec2(pn,1.);float st=cyl(vec3(p.y,abs(p.x)-.2,p.z),.011,.06);if(st<r.x)r=vec2(st,3.);
+vec3 dp=p-vec3(0.,.25,0.);float ds=max(abs(length(dp-vec3(0.,.27,0.))-.3)-.006,dp.y-.1);if(ds<r.x)r=vec2(ds,2.);float fd=cyl(dp-vec3(0.,.1,0.),.008,.1);if(fd<r.x)r=vec2(fd,3.);
+float ms=cyl(p-vec3(.06,-.36,.05),.007,.17);if(ms<r.x)r=vec2(ms,3.);float lp=length(p-vec3(.06,-.55,.05))-.028;if(lp<r.x)r=vec2(lp,4.);return r;}
+void main(){vec3 d=ray();float b=dot(ctr,d),q2=dot(ctr,ctr)-b*b;if(q2>rad*rad*1.25||b<0.){o=vec4(0.);return;}vec3 ro=rot*(-ctr)/rad,rd=rot*d;float t=max(0.,b/rad-1.15),m=-1.;
+for(int i=0;i<56;i++){vec2 h=map(ro+rd*t);if(h.x<.0015){m=h.y;break;}t+=h.x*.9;if(t>b/rad+1.2)break;}if(m<0.){o=vec4(0.);return;}
+vec3 p=ro+rd*t;vec2 e=vec2(.003,0.);vec3 n=normalize(vec3(map(p+e.xyy).x-map(p-e.xyy).x,map(p+e.yxy).x-map(p-e.yxy).x,map(p+e.yyx).x-map(p-e.yyx).x)),l=rot*sunD;vec3 alb=vec3(.6),emi=vec3(0.);float sp=.2,sh=24.;
+if(m<.5){n=normalize(n+.35*(vec3(vn(p*38.),vn(p*38.+7.),vn(p*38.+13.))-.5));alb=vec3(.82,.6,.24)*(.55+.5*vn(p*9.));sp=1.1;sh=30.;}
+else if(m<1.5){vec2 g=abs(fract(vec2(p.x*9.,p.z*6.))-.5);float ln=smoothstep(.44,.48,max(g.x,g.y));alb=mix(vec3(.03,.05,.16),vec3(.5,.52,.55),ln)*(.8+.4*h3(floor(vec3(p.x*9.,p.z*6.,1.))));sp=mix(1.4,.3,ln);sh=90.;}
+else if(m<2.5){alb=vec3(.78,.77,.74)*(.7+.3*vn(p*14.));}
+else if(m<3.5){alb=vec3(.4,.41,.44);sp=.6;}
+else{alb=vec3(.25,.02,.02);emi=vec3(1.,.07,.04)*(.12+A.y*7.);}
+float nl=max(dot(n,l),0.);vec3 hv=normalize(l-rd);vec3 c=alb*sunC*nl+sunC*pow(max(dot(n,hv),0.),sh)*sp*step(0.,dot(n,l))+alb*vec3(.1,.115,.16)*(.55+.45*n.y)+alb*vec3(.16,.15,.14)*pow(max(dot(n,-rd),0.),2.)+emi;
+c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,normalize(vec3(.06,-.55,.05)-p)),0.);o=vec4(c,1.)*A.z;}`,
   };
 
   function create(o) {
@@ -489,8 +509,8 @@ o=vec4(col*A.w,1.);}`,
     }
     function goHole(h) { const v = norm(sub(cam.p, h.p)), d = h.rs * 30; st.follow = null; st.rise = null; cam.tp = [h.p[0] + v[0] * d, h.p[1] + Math.abs(v[1]) * d * .4 + d * .16, h.p[2] + v[2] * d]; st.look = () => h.p; cam.rate = calm ? 30 : 1.5; st.anchor = h.p.slice(); }
     function now(i, jump) { const was = st.now; st.now = i; if (i >= 0 && S && i < S.n && (was !== i || jump) && !st.down) { const U = S.U, pl = U.role[i] === 1 ? U.planets[U.host[i]] : null; if (st.drift && st.trip) st.trip.song = true; else if (!(pl && !jump && (cam.ref === pl || st.rise && st.rise.p === pl))) go(i, !jump); st.idle = Math.min(st.idle, performance.now() - 2000); } }
-    const touched = () => { st.idle = performance.now(); if (st.drift) { st.drift = false; if (o.drifting) o.drifting(false); } st.follow = null; st.rise = null; cam.rate = 9; };
-    function drift(v) { st.drift = v; if (v) { st.orbit = Math.atan2(cam.p[0] - st.anchor[0], cam.p[2] - st.anchor[2]); st.tour = st.t; st.follow = null; st.rise = null; st.look = null; } else st.idle = performance.now(); if (o.drifting) o.drifting(v); }
+    const touched = () => { st.idle = performance.now(); if (st.drift) { st.drift = false; st.trip = null; if (o.drifting) o.drifting(false); } st.follow = null; st.rise = null; cam.rate = 9; };
+    function drift(v) { st.drift = v; if (v) { st.trip = { seen: new Set(), n: 0, kind: '', o: null, t: 0, dur: 0, song: st.now >= 0 }; st.follow = null; st.rise = null; } else { st.trip = null; st.idle = performance.now(); } if (o.drifting) o.drifting(v); }
     // one step back: from a planet to its sun, from a sun to everything. false when there is nowhere further back
     function back() { touched(); const a = st.at; if (a && a.k === 'planet') { cam.ref = null; goSun(a.o.sun); return true; } if (a && (a.k === 'sun' || a.k === 'hole') || S && away() < 3.5 && dist(cam.tp, home().p) > 6) { goHome(); return true; } return false; }
     function goHome() { const c = home(); st.look = null; st.follow = null; st.rise = null; cam.ref = null; cam.tp = c.p; cam.tyaw = c.yaw; cam.tpitch = c.pitch; cam.rate = calm ? 30 : 1.6; }
@@ -520,13 +540,13 @@ o=vec4(col*A.w,1.);}`,
     function what(th) {   // one short line about a thing: [title, line, the song whose cover stands for it]
       const d = S.data, U = S.U; if (th.k === 'sun') { const s = th.o; return [s.name, many(s.ids.length, 'song', 'songs') + (s.planets.length ? ', ' + many(s.planets.length, 'album', 'albums') : ''), -1]; }
       if (th.k === 'planet') { const p = th.o; return [p.name, 'Album by ' + p.sun.name + '. ' + many(p.ids.length, 'song', 'songs') + (p.frozen ? ', never played' : ''), p.ids[0]]; }
-      if (th.k === 'hole') return ['Black hole', many(th.o.ids.length, 'song', 'songs') + ' you always skip', -1];
+      if (th.k === 'hole') return ['Black hole', many(th.o.ids.length, 'song', 'songs') + ' you always skip', -1]; if (th.k === 'sat') return ['Old satellite', 'The night radio is on the air', -1];
       const i = th.i, r = U.role[i]; return [null, r === 2 ? 'Always skipped' : r === 3 ? 'New: added ' + (d.age[i] < 1 ? 'today' : many(Math.floor(d.age[i]), 'day', 'days') + ' ago') : r === 4 ? 'Two versions of one song' : U.cold[i] ? 'Never played' : S.star[i * 11 + 8] >= 2 ? Math.round(d.bpm[i]) + ' beats a minute' : '', i];
     }
     const where = th => { if (th.k === 'star') return S.scr[th.i * 3 + 2] > 0 ? [S.scr[th.i * 3], S.scr[th.i * 3 + 1], 14] : null; const b = st.bodies.find(b => b.o === th.o); return b ? [b.x, b.y, Math.max(14, b.r + 5)] : null; };
     function show(th) {
       const w = th && where(th); if (!w) { card.hidden = true; ring.hidden = true; cv.style.cursor = st.down ? 'grabbing' : 'grab'; return; } cv.style.cursor = 'pointer';
-      const id = th.k + (th.k === 'star' ? th.i : th.o.name || ''); if (card.dataset.i !== id) { card.dataset.i = id; const [title, line, i] = what(th); card.innerHTML = title == null ? o.card(i, line) : o.info(title, line, i); } card.hidden = false; ring.hidden = false;
+      const id = th.k + (th.k === 'star' ? th.i : th.o.name || '') + (th.k === 'planet' ? th.o.al : ''); if (card.dataset.i !== id) { card.dataset.i = id; const [title, line, i] = what(th); card.innerHTML = title == null ? o.card(i, line) : o.info(title, line, i); } card.hidden = false; ring.hidden = false;
       const [x, y, r] = w, cw = card.offsetWidth, ch = card.offsetHeight, g = Math.min(r, 90) + 8; card.style.transform = `translate(${Math.round(clamp(x + g, 8, st.cw - cw - 8))}px,${Math.round(clamp(y + g * .8 + ch > st.ch - 8 ? y - ch - g * .8 : y + g * .8, 8, st.ch - ch - 8))}px)`;
       const rr = clamp(r, 14, 400); ring.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(rr / 14).toFixed(3)})`; ring.style.borderWidth = (14 / rr).toFixed(3) + 'px'; ring.hidden = rr > 60;
     }
@@ -611,8 +631,11 @@ o=vec4(col*A.w,1.);}`,
         if (s.open > .01) for (const p of s.planets) { const R = p.rad * Math.max(1.6, p.ring || 0); let pf = 0; if (frameOf(p.p, R, sc)) { const rpx = p.rad * sc[2] * dpr; pf = smooth(.5, 1.4, rpx) * smooth(.05, .7, s.open); if (pf > 0) bodies.push({ k: 'planet', o: p, d: sc[3], x: sc[0], y: sc[1], r: p.rad * sc[2], fade: pf, rect: rect.slice(), c: tmp.slice() }); }
           for (const m of p.moons) { let mf = 0; if (pf > 0 && frameOf(m.p, m.rad, sc)) { const rpx = m.rad * sc[2] * dpr; mf = smooth(1.3, 2.6, rpx) * smooth(.9, 1, s.open); if (mf > 0) bodies.push({ k: 'moon', o: m, pl: p, d: sc[3], x: sc[0], y: sc[1], r: m.rad * sc[2], fade: mf, rect: rect.slice(), c: tmp.slice() }); } const kq = 1 - mf; if (S.dyn[m.i * 4 + 3] !== kq) { S.dyn[m.i * 4 + 3] = kq; dynDirty = true; } } } });
       if (U.hole && frameOf(U.hole.p, U.hole.rs * 30, sc)) { const rpx = U.hole.rs * sc[2] * dpr; if (rpx > 1.5) hot = true; if (rpx > .35) bodies.push({ k: 'hole', o: U.hole, d: sc[3], x: sc[0], y: sc[1], r: U.hole.rs * 3 * sc[2], fade: smooth(.35, 1.2, rpx), rect: rect.slice(), c: tmp.slice() }); }
+      if (S.data.radio && !calm) { let sa = st.sat; if (!sa) sa = st.sat = { next: 9, on: false, p: [0, 0, 0], rel: [0, 0, 0], v: [0, 0, 0], rad: .0058, ax: [0, 1, 0], e1: [1, 0, 0], e2: [0, 0, 1], t: 0 }; if (!sa.on) { sa.next -= dt; if (sa.next < 0 && !st.down) { const sd = Math.random() < .5 ? -1 : 1, hgt = (Math.random() - .5) * .05; sa.on = true; sa.t = 0; sa.dur = 30; for (let c = 0; c < 3; c++) { sa.rel[c] = bas.f[c] * .1 - bas.r[c] * .21 * sd + bas.u[c] * hgt; sa.v[c] = bas.r[c] * .0125 * sd - bas.f[c] * .0012 + bas.u[c] * .0008; }
+            sa.ax = norm([gauss(Math.random) * .5, 1, gauss(Math.random) * .5]); sa.e1 = norm(cross(sa.ax, [.2, .1, 1])); sa.e2 = cross(sa.ax, sa.e1); } }
+        else { sa.t += dt; for (let c = 0; c < 3; c++) { sa.rel[c] += sa.v[c] * dt; sa.p[c] = cam.p[c] + sa.rel[c]; } if (sa.t > sa.dur) { sa.on = false; sa.next = 45 + 50 * Math.random(); } else if (frameOf(sa.p, sa.rad * 1.2, sc)) { const lamp = (sa.t % 1.7) < .11 ? 1 : 0; bodies.push({ k: 'sat', o: sa, d: sc[3], x: sc[0], y: sc[1], r: sa.rad * sc[2] * .8, fade: smooth(0, 1.5, sa.t) * smooth(sa.dur, sa.dur - 2, sa.t), rect: rect.slice(), c: tmp.slice(), lamp }); if (lamp) hot = true; } } }
       bodies.sort((a, b) => b.d - a.d); st.hot = hot; for (let j = 0; j < bodies.length; j++) { const b = bodies[j]; if (b.k !== 'sun') continue; let see = 1; for (let q = j + 1; q < bodies.length; q++) { const c = bodies[q]; if (c.k !== 'planet' && c.k !== 'moon') continue; const dd = Math.hypot(b.x - c.x, b.y - c.y), ov = clamp((b.r + c.r - dd) / (2 * Math.min(b.r, c.r) + 1e-6), 0, 1); see *= 1 - ov * Math.min(1, (c.r / b.r) ** 2); } cov += b.cov * see; }
-      const exT = 1 / (1 + 3.8 * (1 - Math.exp(-cov / .03))); st.ex += (exT - st.ex) * (1 - Math.exp(-dt * (exT < st.ex ? 3 : 1.4))); if (calm) st.ex = exT;
+      const exT = 1 / (1 + 3.8 * (1 - Math.exp(-Math.pow(cov / .09, 1.5)))); st.ex += (exT - st.ex) * (1 - Math.exp(-dt * (exT < st.ex ? 3 : 1.4))); if (calm) st.ex = exT;
       if (dynDirty) { gl.bindBuffer(gl.ARRAY_BUFFER, dynB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, S.dyn); if ((st.frames & 7) === 0 && nPast + nAhead) thread(st.pastIds, st.aheadIds); } if (st.sunDirty) { st.sunDirty = false; gl.bindBuffer(gl.ARRAY_BUFFER, sunD); gl.bufferSubData(gl.ARRAY_BUFFER, 0, S.sunDy); }
       // where every star is on the window (for the mouse, the names and the ring)
       { const scr = S.scr, pos = S.pos, hw = st.cw / 2, hh = st.ch / 2, m = st.mixT, sb = S.star, dy = S.dyn, moving = m < 1, e2 = m * m * (3 - 2 * m); for (let i = 0; i < S.n; i++) { let x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (moving) { const b = i * 11; x = sb[b] + (x - sb[b]) * e2; y = sb[b + 1] + (y - sb[b + 1]) * e2; z = sb[b + 2] + (z - sb[b + 2]) * e2; }
@@ -645,7 +668,8 @@ o=vec4(col*A.w,1.);}`,
           if (moon) { const ci = m.i * 3, g = .3 + .25 * m.seed; gl.uniform1f(q.rad, m.rad); gl.uniformMatrix3fv(q.rot, false, spinM(p.ax, p.ex, p.ez, m.seed * 40 + st.tu / 90)); gl.uniform3f(q.c1, mixN(g, S.col[ci], .3), mixN(g, S.col[ci + 1], .3), mixN(g, S.col[ci + 2], .3)); gl.uniform3f(q.c2, g * .45, g * .43, g * .42); gl.uniform3f(q.c3, .8, .8, .8); gl.uniform3f(q.air, 0, 0, 0); gl.uniform4f(q.A, 2, m.seed + .37, Math.min(4, detail(b.r * dpr)), 0); gl.uniform4f(q.B, st.tu, 0, U.cold[m.i] ? .8 : 0, 0); gl.uniform4f(q.C, 0, 0, 0, b.fade); }
           else { gl.uniform1f(q.rad, p.rad); gl.uniformMatrix3fv(q.rot, false, spinM(p.ax, p.ex, p.ez, st.tu / p.spin * TAU)); gl.uniform3fv(q.c1, p.pal[0]); gl.uniform3fv(q.c2, p.pal[1]); gl.uniform3fv(q.c3, p.pal[2]); gl.uniform3fv(q.air, p.air); gl.uniform4f(q.A, p.k, p.seed, detail(b.r * dpr), p.ring); gl.uniform4f(q.B, st.tu, p.cities, p.frozen, p.bands); gl.uniform4f(q.C, p.clouds, p.sea, p.airK, b.fade); }
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
-        else if (b.k === 'hole') holeDraw(b); }
+        else if (b.k === 'hole') holeDraw(b);
+        else if (b.k === 'sat') { const sa = b.o, pr = P.sat, q = pr.u; let ns = null, nd = 1e9; for (const s of U.suns) if (s.d < nd) { nd = s.d; ns = s; } const sd = ns ? norm(sub(ns.p, sa.p)) : [.5, .6, .62]; gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(pr.p); eye(pr); gl.uniform4fv(q.rect, b.rect); gl.uniform3f(q.ctr, c[0], c[1], c[2]); gl.uniform3fv(q.sunD, sd); gl.uniform3f(q.sunC, 1.15, 1.08, .98); gl.uniform1f(q.rad, sa.rad); gl.uniformMatrix3fv(q.rot, false, spinM(sa.ax, sa.e1, sa.e2, .6 + sa.t * .05)); gl.uniform4f(q.A, st.tu, b.lamp, b.fade, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }
       extras(dt);
       // 5. the lens and the exposure
       gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0);
@@ -692,9 +716,19 @@ o=vec4(col*A.w,1.);}`,
         for (const i of pick) { const p = P3(i); for (let k = 0; k < 3; k++) c[k] += p[k] / pick.length; } c[1] -= .35; st.cons.push({ name: L.name, p: c }); } return rows; }
     lines2 = () => { if (!st.linesOn || !nCons) return; gl.useProgram(P.line.p); gl.uniformMatrix4fv(P.line.u.vp, false, vpM); gl.uniform2f(P.line.u.res, W / 2, H / 2); gl.uniform1f(P.line.u.w, 1 * dpr); gl.uniform3f(P.line.u.tint, .72, .82, 1); gl.uniform1f(P.line.u.dash, 0); gl.uniform1f(P.line.u.t, 0); gl.bindVertexArray(vCons); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nCons); };
     /* The journey: with nobody at the wheel the view goes from sight to sight. */
+    function nextShot() { const U = S.U, tr = st.trip, seen = tr.seen; let kind = 'wide', o2 = null;
+      if (tr.song && st.now >= 0) { const i = st.now, pl = U.role[i] === 1 ? U.planets[U.host[i]] : null; if (pl) { kind = 'planet'; o2 = pl; } else { kind = 'star'; o2 = i; } }
+      else if (tr.kind === 'sun' && tr.o.planets.length) { const ps = tr.o.planets; kind = 'planet'; o2 = ps.find(p => p.ring && !seen.has(p)) || ps.find(p => !seen.has(p)) || ps[0]; }
+      else { const r = ++tr.n % 6; if (r === 3 && U.hole) { kind = 'hole'; o2 = U.hole; } else if (r === 5 && U.comets.length) { kind = 'comet'; o2 = U.comets[tr.n % U.comets.length]; } else if (r === 0 && tr.n > 1 || !U.suns.length) kind = st.now >= 0 && !U.suns.length ? 'star' : 'wide';
+        else { let bd = 1e9; for (const s of U.suns) { if (seen.has(s)) continue; const d = dist(cam.p, s.p) * (s.planets.length ? 1 : 3); if (d < bd) { bd = d; o2 = s; } } if (!o2) { seen.clear(); o2 = U.suns[0]; } kind = 'sun'; } if (kind === 'star') o2 = st.now; }
+      tr.song = false; if (o2 && typeof o2 === 'object') seen.add(o2); tr.kind = kind; tr.o = o2; tr.t = 0; tr.dur = { star: 32, planet: 36, sun: 26, hole: 30, comet: 22, wide: 16 }[kind]; st.follow = null; st.rise = null;
+      const c = kind === 'star' ? posOf(o2, [0, 0, 0]) : kind === 'wide' ? cam.p : kind === 'comet' ? o2.p : o2.p; tr.a0 = Math.atan2(cam.p[0] - c[0], cam.p[2] - c[2]); tr.up = cam.p[1] < c[1] ? -1 : 1;
+      if (kind === 'planet') goPlanet(o2, true); else if (kind === 'wide') goHome(); else if (kind === 'comet') { st.follow = { i: o2.i, off: [.34 * Math.sin(tr.a0), .1, .34 * Math.cos(tr.a0)] }; st.look = () => posOf(o2.i, tmp2); } cam.rate = .55; }
     function journey(dt) {
-      if (st.now < 0 && st.t - st.tour > 26 && S.k) { st.tour = st.t; const c = Math.floor(st.t * 7.3) % S.k; st.anchor = [S.cen[c * 4], S.cen[c * 4 + 1], S.cen[c * 4 + 2]]; } else if (st.now >= 0) posOf(st.now, st.anchor);
-      st.orbit += dt * .045; const rad = 5.2 + 1.8 * Math.sin(st.t * .05), a = st.anchor; cam.tp = [a[0] + Math.sin(st.orbit) * rad, a[1] + 1.1 + .7 * Math.sin(st.t * .037), a[2] + Math.cos(st.orbit) * rad]; look(a, cam.tp); cam.rate = .45;
+      const tr = st.trip; if (!tr) return; tr.t += dt; if (tr.song || tr.t > tr.dur) nextShot(); const x = clamp(tr.t / tr.dur, 0, 1), e = x * x * (3 - 2 * x), k = tr.kind, o2 = tr.o; cam.rate = k === 'planet' ? Math.max(cam.rate, .8) : .55;
+      if (k === 'star') { const c = posOf(o2, [0, 0, 0]), a = tr.a0 + tr.t * .05, rad = (S.U.role[o2] === 2 ? .9 : 3.3) * (1 - .3 * e); cam.tp = [c[0] + Math.sin(a) * rad, c[1] + rad * (.22 + .1 * Math.sin(tr.t * .11)), c[2] + Math.cos(a) * rad]; st.look = () => posOf(o2, tmp2); }
+      else if (k === 'sun') { const s = o2, a = tr.a0 + tr.t * .045, rad = mixN(s.ext * 1.5, Math.max(s.rad * 6, s.ext * .7), e), el = .42 - .14 * e, ca = Math.cos(a) * Math.cos(el), sa = Math.sin(a) * Math.cos(el), up = Math.sin(el) * tr.up; cam.tp = [0, 1, 2].map(c => s.p[c] + (s.e1[c] * sa + s.e2[c] * ca + s.ax[c] * up) * rad); st.look = () => s.p; }
+      else if (k === 'hole') { const h = o2, a = tr.a0 + tr.t * .05, rad = h.rs * mixN(38, 15, e), el = .3 - .12 * e, ca = Math.cos(a) * Math.cos(el), sa = Math.sin(a) * Math.cos(el); cam.tp = [0, 1, 2].map(c => h.p[c] + (h.e1[c] * sa + h.e2[c] * ca + h.ax[c] * Math.sin(el)) * rad); st.look = () => h.p; }
     }
     size(); cv.style.cursor = 'grab'; st.raf = requestAnimationFrame(frame);
     return {
@@ -703,13 +737,15 @@ o=vec4(col*A.w,1.);}`,
       home() { touched(); if (!back()) goHome(); },
       heard() { /* the page calls set again when it is time */ },
       state: () => ({ frames: st.frames, n: S ? S.n : 0, groups: S ? S.k : 0, puffs: nPuff, names: st.names.length, cam: cam.p.map(v => +v.toFixed(3)), drift: st.drift, now: st.now, hover: st.hover && st.hover.k === 'star' ? st.hover.i : -1, focus: st.focus && st.focus.k === 'star' ? st.focus.i : -1, hoverKind: st.hover ? st.hover.k : '', focusKind: st.focus ? st.focus.k : '', at: st.at ? st.at.k : '', past: nPast, ahead: nAhead, gain: st.gain, away: S ? away() : 0, ext: st.ext, W, H, ex: +st.ex.toFixed(3), ms: +st.ms.toFixed(2), det: st.det,
-        suns: S ? S.U.suns.length : 0, planets: S ? S.U.planets.length : 0, comets: S ? S.U.comets.length : 0, pairs: S ? S.U.pairs.length : 0, hole: S && S.U.hole ? S.U.hole.ids.length : 0, bodies: st.bodies.reduce((a, b) => { a[b.k] = (a[b.k] || 0) + 1; return a; }, {}), gpu: (() => { const x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; })() }),
+        sat: st.sat ? { on: st.sat.on, t: +st.sat.t.toFixed(1), next: +st.sat.next.toFixed(1) } : null, trip: st.trip ? st.trip.kind : '', suns: S ? S.U.suns.length : 0, planets: S ? S.U.planets.length : 0, comets: S ? S.U.comets.length : 0, pairs: S ? S.U.pairs.length : 0, hole: S && S.U.hole ? S.U.hole.ids.length : 0, bodies: st.bodies.reduce((a, b) => { a[b.k] = (a[b.k] || 0) + 1; return a; }, {}), gpu: (() => { const x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; })() }),
       where: i => S && i >= 0 && i < S.n && S.scr[i * 3 + 2] > 0 ? [S.scr[i * 3], S.scr[i * 3 + 1]] : null,
       // for tests and for the page: the sights by name, and a way to stand somewhere
       sights: () => S ? { suns: S.U.suns.map(s => ({ name: s.name, n: s.ids.length, planets: s.planets.map(p => ({ name: p.name, kind: KINDS[p.k], ring: !!p.ring, n: p.ids.length, frozen: p.frozen })) })), hole: S.U.hole ? S.U.hole.ids.slice() : [], comets: S.U.comets.map(c => c.i), pairs: S.U.pairs.map(p => [p.i, p.j]) } : null,
       visit(kind, a, b) { if (!S) return false; const U = S.U; touched(); if (kind === 'sun' && U.suns[a]) goSun(U.suns[a]); else if (kind === 'planet' && U.suns[a] && U.suns[a].planets[b]) { U.suns[a].open = 1; goPlanet(U.suns[a].planets[b]); } else if (kind === 'hole' && U.hole) goHole(U.hole); else if (kind === 'star') go(a); else return false; return true; },
       stand(p, target) { touched(); st.at = null; cam.ref = null; cam.tp = p.slice(); cam.p = p.slice(); cam.v = [0, 0, 0]; st.look = () => target; look(target, p); cam.yaw = cam.tyaw; cam.pitch = cam.tpitch; cam.vyaw = cam.vpitch = 0; },
       pos(kind, a, b) { const U = S.U, o2 = kind === 'sun' ? U.suns[a] : kind === 'planet' ? U.suns[a].planets[b] : kind === 'star' ? { p: posOf(a, [0, 0, 0]) } : U.hole; return o2 ? { p: Array.from(o2.p), rad: o2.rad || o2.rs || 0, sun: o2.sun ? Array.from(o2.sun.p) : null, ax: o2.ax || null } : null; },
+      sat() { if (S) S.data.radio = true; if (st.sat) st.sat.next = 0; else st.sat = { next: 0, on: false, p: [0, 0, 0], rel: [0, 0, 0], v: [0, 0, 0], rad: .0058, ax: [0, 1, 0], e1: [1, 0, 0], e2: [0, 0, 1], t: 0 }; },
+      bodiesNow: () => st.bodies.map(b => ({ k: b.k, x: b.x, y: b.y, r: b.r, d: b.d })),
       hurry() { cam.p = cam.tp.slice(); cam.v = [0, 0, 0]; cam.yaw = cam.tyaw; cam.pitch = cam.tpitch; cam.vyaw = cam.vpitch = 0; if (st.rise) st.rise.t = 99; },
       whereIs(kind, a, b) { const U = S.U, o2 = kind === 'sun' ? U.suns[a] : kind === 'planet' ? U.suns[a].planets[b] : U.hole, q = st.bodies.find(x => x.o === o2); return q ? [q.x, q.y, q.r] : null; },
       destroy() { st.dead = true; cancelAnimationFrame(st.raf); for (const f of off) f(); held.clear(); for (const b of bufs) gl.deleteBuffer(b); for (const k in P) gl.deleteProgram(P[k].p); for (const t of [cube, glowTex, hdrTex, copyTex, ...BL.map(b => b.t)]) gl.deleteTexture(t); gl.deleteFramebuffer(fb); gl.deleteFramebuffer(fb2); const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); cv.width = cv.height = 1; cv.remove(); labels.textContent = ''; card.hidden = true; ring.hidden = true; card.innerHTML = ''; delete card.dataset.i; S = null; },
