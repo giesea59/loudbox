@@ -69,7 +69,7 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ float seed = TI.w, fl =
     vec3 fire = mix(vec3(1., .36, .08), vec3(1., .72, .36), min(hot*1.15, 1.)); pr = mix(pr, vec3(1.), prn*.22);
     s.emis = fire*tint*pr*sqrt(pr + .02)*glow*amt*(scroll ? 1.45 : 2.1); s.base = tint*pr*.6*(.85 + .3*(fib - .5)); s.rough = .92; s.sss = .5;
     s.n = normalize(s.n + vec3(dFdx(cloud), dFdy(cloud), 0.)*5.); s.ao = C.a;
-    s.emis += s.base*(river(P, n0)*.45 + vec3(.085, .11, .19)*(.6 + .4*n0.z));
+    s.emis += s.base*(river(P, n0)*.45 + vec3(.12, .15, .25)*(.6 + .4*n0.z));
   } else if (role > .2){   // bamboo: green gone to straw, knots, wet where the water laps
     float id = floor(C.g*16. + .5), along = O.x + O.y*.3, kn = smoothstep(.02, .0, abs(fract(along*3.1 + ih(ivec2(int(id), int(seed*99.)))) - .5)*.33), str = vn(vec2(along*7., id*5. + seed*31.)), fine = vn(vec2(along*160., id*7. + O.z*300.));
     vec3 col = mix(vec3(.16, .13, .06), vec3(.30, .25, .13), str)*(.8 + .3*fine); col = mix(col, vec3(.14, .10, .05), kn*.8); float wet = smoothstep(.04, .0, O.z); col *= mix(1., .4, wet);
@@ -85,7 +85,13 @@ float wv(vec2 q, float t){ return vn(q*vec2(.9, 2.3) + vec2(t*.22, t*.05))*.55 +
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec2 q = P.xy; float d = length(eye - P), far = 1./(1. + d*.06), e = .03;
   float h = wv(q, time), hx = wv(q + vec2(e, 0.), time), hy = wv(q + vec2(0., e), time); vec2 g = vec2(hx - h, hy - h)/e*.045*mix(.35, 1., far);
   s.n = normalize(vec3(-g, 1.)); s.base = vec3(.004, .009, .016); s.rough = .06; s.mirror = 1.; s.ao = 1.;
-  s.emis = vec3(.02, .028, .034)*river(P, vec3(0., 0., 1.))*.5;
+  // koi under the surface, seen where the lanterns light the water
+  vec3 koiC = vec3(0.); float koiM = 0.; if (q.y < 8. && q.y > -3.) for (int i = 0; i < 2; i++){ vec2 cs = vec2(6.5, 3.2), off = float(i)*vec2(.5, .37), c = q/cs + off; ivec2 ci = ivec2(floor(c)); float hh = ih(ci + ivec2(i*31, 5)); if (hh > .45) continue;
+    float tt = time*(.16 + hh*.2) + hh*40.; vec2 pos = (vec2(ci) + .5 - off)*cs + vec2(sin(tt)*2.2, sin(tt*1.7 + hh*9.)*.8), dir = normalize(vec2(cos(tt)*2.2, cos(tt*1.7 + hh*9.)*1.36)), l = vec2(dot(q - pos, dir), dot(q - pos, vec2(-dir.y, dir.x)));
+    l.y += sin(l.x*13. - time*5. + hh*20.)*.02*smoothstep(.1, -.25, l.x); float wd = .055*smoothstep(-.3, -.05, l.x)*smoothstep(.22, .0, l.x) + .034*smoothstep(-.2, -.3, l.x)*smoothstep(-.37, -.3, l.x), m = smoothstep(.014, -.014, abs(l.y) - wd)*step(-.37, l.x)*step(l.x, .22);
+    koiC = mix(koiC, mix(vec3(.95, .30, .05), vec3(.9, .85, .75), step(.5, vn(l*vec2(9., 14.) + hh*30.))), m); koiM = max(koiM, m); }
+  s.base = mix(s.base, koiC*.22, koiM*.8); s.mirror = 1. - koiM*.4;
+  s.emis = vec3(.02, .028, .034)*river(P, vec3(0., 0., 1.))*.5 + koiC*koiM*(river(P, vec3(0., 0., 1.))*.1 + vec3(.004, .006, .01)) + vec3(.010, .016, .032)*(.3 + .7*h)*(1.25 - far);   // the night sky lies on the water even where no light does
   float fx = (P.x - fw.x)/7.; s.emis += fwc*fw.y*exp(-fx*fx)*smoothstep(.45, .8, h + .25*vn(q*vec2(3., 11.)))*smoothstep(4., 14., P.y)*.9; }`;   // fireworks, the second time: in the river
 const QUAY = `${NZ}${RIVER}
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec2 q = abs(N.z) > .5 ? P.xy : vec2(P.x, P.z); float row = floor(q.y/.42), bx = q.x/.9 + ih(ivec2(int(row), 3))*.7, id = floor(bx), r = ih(ivec2(int(id), int(row))); vec2 f = vec2(fract(bx)*.9, fract(q.y/.42)*.42);
@@ -99,8 +105,9 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ float w = TI.x, h = TI.
     float post = step(min(fx, bay - fx), .07), beam = step(st - fy, .2) + step(fy, .12);
     col = mix(vec3(.10, .095, .085), vec3(.19, .175, .15), fine); if (post + beam > .5) col = mix(vec3(.035, .022, .016), vec3(.075, .045, .03), fine);
     float lit = ih(ivec2(int(bid) + int(seed*977.), int(sid) + 5)), win = step(.22, fx)*step(fx, bay - .22)*step(.55, fy)*step(fy, st - .45);
-    if (win > .5){ float lat = step(abs(fract((fx - .22)/.19) - .5), .1) + step(abs(fract((fy - .55)/.24) - .5), .09); col = vec3(.02, .014, .01);
-      if (lit < .68 && lat < .5){ float gl = .55 + .6*ih(ivec2(int(bid), int(seed*313.) + int(sid))); em = mix(vec3(1., .46, .13), vec3(1., .66, .3), gl)*gl*(.85 + .15*vn(vec2(time*(1. + lit*3.), lit*40.)))*(.75 + .25*fb(q*3.))*1.35; } else if (lat < .5) col = vec3(.05, .055, .07); }
+    if (win > .5){ float lat = step(abs(fract((fx - .22)/mix(.15, .34, fract(seed*7.3))) - .5), .1) + step(abs(fract((fy - .55)/mix(.2, .5, fract(seed*3.7))) - .5), .09); col = vec3(.02, .014, .01);
+      float blind = step(fract(lit*17.3), .35)*step(fy, .55 + (st - 1.)*(.3 + .4*fract(lit*5.1)));
+      if (lit < .5 && lat < .5 && blind < .5){ float gl = .35 + .6*ih(ivec2(int(bid), int(seed*313.) + int(sid))); em = mix(vec3(1., .46, .13), vec3(1., .66, .3), gl)*gl*(.85 + .15*vn(vec2(time*(1. + lit*3.), lit*40.)))*(.75 + .25*fb(q*3.))*1.35; } else if (lat < .5) col = vec3(.05, .055, .07); }
     // a red paper lantern hangs under the eave in every bay
     vec2 lp = vec2(fx - bay*.5, (q.y - (h - .62))*.8); float ld = length(lp/vec2(.17, .17)); if (ld < 1. && sid > .5 - step(h, 5.6)){ col = vec3(.2, .02, .01); em = vec3(1.9, .32, .07)*(1.15 - ld*.7)*(.85 + .15*sin(time*(2. + lit*3.) + bid*7.))*(1. - .3*step(abs(fract(lp.y/.07) - .5), .12)); }
     em += col*vec3(1., .5, .2)*.5*smoothstep(2.4, .0, q.y);
@@ -228,8 +235,9 @@ return {
   frame(f) {
     const now = R.t, cx = f.pos * PX, calm = f.calm, a = f.a, LG = mat.LG; for (const k in cnt) cnt[k] = 0; let nCharm = 0;
     // the rafts in sight, and the light they throw along the river
-    lightBuf.fill(0); const x0 = cx - 32, c0 = Math.max(0, Math.floor(f.pos - L.half * 2.4 - 3)), c1 = Math.min(L.cols - 1, Math.ceil(f.pos + L.half * 2.4 + 3));
-    for (let c = c0; c <= c1; c++) for (let r = 0; r < L.rows; r++) { const k = c * L.rows + r, t = R.list[k]; if (!t) break; const s = R.card(k, Math.abs(c - f.pos) + (L.rows - 1 - r) * .3), p = at(k, t), key = t.key, info = R.info(t), liked = R.ctx.liked(t);
+    lightBuf.fill(0); const rush = Math.abs(f.vel) > 16, x0 = cx - 32,   // (in a rush no paper is painted: nothing can be read then anyway)
+       c0 = Math.max(0, Math.floor(f.pos - L.half * 2.4 - 3)), c1 = Math.min(L.cols - 1, Math.ceil(f.pos + L.half * 2.4 + 3));
+    for (let c = c0; c <= c1; c++) for (let r = 0; r < L.rows; r++) { const k = c * L.rows + r, t = R.list[k]; if (!t) break; const s = rush ? R.cards.by.get(t.key) || null : R.card(k, Math.abs(c - f.pos) + (L.rows - 1 - r) * .3), p = at(k, t), key = t.key, info = R.info(t), liked = R.ctx.liked(t);
       let v = live.get(key); if (!v) live.set(key, v = { fl: info.plays > 0 ? .8 : 0, up: 0 }); v.seen = now;
       const up = fly && fly.key === key, lit = (info.plays > 0 || k === f.cur) && !v.out, hov = k === f.hover || k === f.sel, flick = calm ? 1 : .88 + .12 * Math.sin(now * (5.1 + p[2] * 3) + p[2] * 40) * Math.sin(now * (1.7 + p[2]) + p[2] * 9), want = (lit ? .66 + .26 * hash(key, 4) + a.kick * .1 : 0) + (hov ? .32 : 0);
       v.fl += (want - v.fl) * Math.min(1, f.dt * 7); v.up += ((hov ? 1 : 0) - v.up) * Math.min(1, f.dt * 14);
