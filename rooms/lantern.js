@@ -9,6 +9,7 @@ const PX = .8, GAP = 1.25, D = 3.4, BANK = 58, LOT = 9.5, XL = -.215, RL = .125,
 const MOON = (() => { const a = -.27, e = .15; return [Math.sin(a) * Math.cos(e), Math.cos(a) * Math.cos(e), Math.sin(e)]; })();
 const L = { rows: 3, cols: 0, EZ: 1.28, f: 1390, pitch: .13, fov: .63, half: 3, ppm: 380 }, KINDS = ['square', 'round', 'hex', 'lotus'];
 let mesh = {}, mat = {}, lightTex = null, lightPx = null, lightBuf = null, inst = {}, cnt = {}, lanMats = {};
+let fly = null, gone = [], tilt = 0, tiltT = 9, gather = -9, booms = [], lastHover = -1, puffsOut = [];
 const live = new Map();   // what a lantern is doing just now, by the song's key: flame, lift
 const F4 = n => new Float32Array(16 * n), buf = { house: F4(64), roof: F4(64), tree: F4(400), trunk: F4(64), ball: F4(900), far: F4(700), charm: F4(120) };
 
@@ -48,7 +49,7 @@ void heaven(inout vec3 c, vec3 d){ float el = d.z, az = atan(d.x, d.y), up = cla
 /* One lantern with its raft and scroll. What a corner is, is written into its color: r 1 the scroll's paper, .8 the lantern's paper with flat sides, .7 round with ribs, .6 petals,
    .3 bamboo, 0 wood; g: how much the cover is printed there (petals: how pink), b: across a flat side from fold to fold, a: how much of the open air it sees. */
 const LANTERN = `${NZ}${RIVER}${Rooms.CARD}
-void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ float seed = TI.w, fl = TI.y, liked = step(1., TI.z), wear = fract(TI.z), role = C.r; vec3 n0 = s.n;
+void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ float seed = TI.w, fl = TI.y, liked = step(1., mod(TI.z, 2.)), wear = fract(TI.z), role = C.r; vec3 n0 = s.n; if (TI.z >= 2. && O.x < -.075 && O.z > .035) discard;   // its lantern has gone up: the raft keeps the scroll
   float lit = min(fl, 1.), low = mix(.5, 1., lit) + max(fl - 1., 0.);                                                                          // the tea light behind the scroll burns even when the lantern was never lit
   if (role > .45){   // paper, lit from inside: bright where the flame is near, dark at the frame and the folds; what is printed on it stains the light
     bool scroll = role > .9, petal = role < .65; vec3 pr = vec3(1.); float prn = 0.;
@@ -65,7 +66,7 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ float seed = TI.w, fl =
     if (!scroll && !petal && wear > .34){ vec2 pc = vec2(.2 + .6*fract(seed*7.7), .3 + .5*fract(seed*3.3)), pd = abs((scroll ? U : vec2(q.x*.5 + .5, U.y)) - pc) - vec2(.11 + .08*fract(seed*5.1), .1); float pt = smoothstep(.012, .0, max(pd.x, pd.y)), rim = pt*smoothstep(.03, .005, -max(pd.x, pd.y)); glow *= 1. - pt*.28 - rim*.25; soot *= 1. - pt; }   // a patch: paper twice
     if (!scroll && !petal && fract(seed*13.7) < .07){ vec2 mp = vec2(q.x*.5 + .5, U.y) - vec2(.5 + .3*sin(time*.7 + seed*9.), .45 + .25*sin(time*1.1 + seed*4.)); mp.x = abs(mp.x); float flap = .55 + .45*abs(sin(time*17. + seed*30.)); float m = smoothstep(.012, .0, length(vec2(mp.x/flap - .05, mp.y*1.3)) - .045) + smoothstep(.006, .0, length(vec2(mp.x*3., mp.y)) - .03); glow *= 1. - .7*min(m, 1.)*lit; }   // a moth got in
     vec3 paper = petal ? mix(vec3(1., .86, .80), vec3(1., .42, .50), C.g) : scroll ? vec3(1., .93, .80) : mix(vec3(1., .88, .70), vec3(1., .13, .05), liked), tint = mix(paper, paper*vec3(.66, .42, .25), min(soot, 1.));
-    vec3 fire = mix(vec3(1., .36, .08), vec3(1., .72, .36), min(hot*1.15, 1.)); pr = mix(pr, vec3(dot(pr, vec3(.33))), prn*.12);
+    vec3 fire = mix(vec3(1., .36, .08), vec3(1., .72, .36), min(hot*1.15, 1.)); pr = mix(pr, vec3(1.), prn*.22);
     s.emis = fire*tint*pr*sqrt(pr + .02)*glow*amt*(scroll ? 1.45 : 2.1); s.base = tint*pr*.6*(.85 + .3*(fib - .5)); s.rough = .92; s.sss = .5;
     s.n = normalize(s.n + vec3(dFdx(cloud), dFdy(cloud), 0.)*5.); s.ao = C.a;
     s.emis += s.base*(river(P, n0)*.45 + vec3(.085, .11, .19)*(.6 + .4*n0.z));
@@ -79,15 +80,17 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ float seed = TI.w, fl =
 }`;
 const CHARM = `void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ float t = fract(O.z*260. + O.x*400.); s.base = mix(vec3(.5, .03, .02), vec3(.75, .5, .12), step(.5, C.g))*(.7 + .3*t); s.rough = .6; s.emis = s.base*vec3(1., .55, .25)*TI.y*.9; }`;
 const WATER = `${NZ}${RIVER}
+uniform vec4 fw; uniform vec3 fwc;
 float wv(vec2 q, float t){ return vn(q*vec2(.9, 2.3) + vec2(t*.22, t*.05))*.55 + vn(q*vec2(2.7, 6.1) + vec2(-t*.4, t*.21))*.3 + vn(q*vec2(8., 17.) + vec2(t*.7, -t*.5))*.15; }
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec2 q = P.xy; float d = length(eye - P), far = 1./(1. + d*.06), e = .03;
   float h = wv(q, time), hx = wv(q + vec2(e, 0.), time), hy = wv(q + vec2(0., e), time); vec2 g = vec2(hx - h, hy - h)/e*.045*mix(.35, 1., far);
   s.n = normalize(vec3(-g, 1.)); s.base = vec3(.004, .009, .016); s.rough = .06; s.mirror = 1.; s.ao = 1.;
-  s.emis = vec3(.02, .028, .034)*river(P, vec3(0., 0., 1.))*.5; }`;
+  s.emis = vec3(.02, .028, .034)*river(P, vec3(0., 0., 1.))*.5;
+  float fx = (P.x - fw.x)/7.; s.emis += fwc*fw.y*exp(-fx*fx)*smoothstep(.45, .8, h + .25*vn(q*vec2(3., 11.)))*smoothstep(4., 14., P.y)*.9; }`;   // fireworks, the second time: in the river
 const QUAY = `${NZ}${RIVER}
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec2 q = abs(N.z) > .5 ? P.xy : vec2(P.x, P.z); float row = floor(q.y/.42), bx = q.x/.9 + ih(ivec2(int(row), 3))*.7, id = floor(bx), r = ih(ivec2(int(id), int(row))); vec2 f = vec2(fract(bx)*.9, fract(q.y/.42)*.42);
   float j = smoothstep(.0, .03, min(min(f.x, .9 - f.x), min(f.y, .42 - f.y))); vec3 col = mix(vec3(.06, .062, .07), vec3(.15, .145, .14), r)*(.7 + .5*fb(q*3.)); col = mix(col, vec3(.03, .05, .035), smoothstep(.7, .0, P.z)*.7*fb(q*1.3));
-  s.base = col*mix(.3, 1., j); s.rough = .9; s.emis = s.base*(river(P, s.n)*3. + vec3(.9, .42, .15)*(.05 + .25*smoothstep(1., 2.2, P.z))); }`;
+  s.base = col*mix(.3, 1., j); s.rough = .9; s.emis = s.base*(river(P, s.n)*3. + vec3(.9, .42, .15)*(.5 + 1.2*smoothstep(.4, 2.2, P.z)) + vec3(.16, .22, .36)); }`;
 const RAIL = `${NZ}void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ float x = fract(P.x/1.6), post = step(abs(x - .5), .045), z = O.z, bar = step(abs(z - .9), .06) + step(abs(z - .45), .04) + step(z, .08), sl = step(abs(fract(P.x/.2) - .5), .12)*step(z, .9); if (post + bar + sl < .5) discard;
   s.base = vec3(.09, .045, .028)*(.6 + .8*vn(P.xz*vec2(3., 30.))); s.rough = .8; s.emis = s.base*vec3(1., .5, .2)*.9; }`;
 const HOUSE = `${NZ}
@@ -112,6 +115,10 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ float seed = TI.w; vec3
   if (nv < .22 + .5*n1*n2 + .15*n3) discard; float gapd = smoothstep(.34, .2, n2*.6 + n3*.4)*.7;
   vec3 pink = mix(vec3(.62, .30, .40), vec3(.95, .72, .78), n1*.6 + n3*.4); float below = smoothstep(.5, -.7, n.z), above = max(n.z, 0.);
   s.base = pink*(1. - gapd)*.5; s.rough = .9; s.sss = .6; s.emis = pink*(1. - gapd)*(vec3(1., .5, .22)*below*.55*TI.y + vec3(.05, .07, .12)*above + .012); }`;
+const BRIDGE = `${NZ}${RIVER}
+void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec2 q = abs(N.x) > .5 ? P.yz : P.xy; float pl = q.x/.22, id = floor(pl), r = ih(ivec2(int(id), 9)), gap = smoothstep(.0, .06, min(fract(pl), 1. - fract(pl))), gr = fb(vec2(q.x*3. + r*9., q.y*30.));
+  s.base = mix(vec3(.10, .035, .022), vec3(.24, .09, .05), gr)*(.6 + .6*r)*mix(.25, 1., gap); s.rough = .7; float under = smoothstep(.2, -.6, N.z);
+  s.emis = s.base*(river(P, vec3(0., 0., -1.))*(2. + 9.*under) + vec3(1., .4, .12)*(.35 + .5*(1. - under)) + vec3(.05, .07, .12)); }`;
 const GLOW = `void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ s.base = vec3(0.); s.rough = 1.; s.emis = TI.rgb*(1.25 - O.z*.5)*(.86 + .14*sin(time*(2.3 + TI.w*5.) + TI.w*70.)); }`;
 const TRUNK = `${NZ}void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ s.base = vec3(.035, .024, .02)*(.6 + .8*vn(P.xz*vec2(20., 4.))); s.rough = .9; s.emis = s.base*vec3(1., .5, .2)*.7; }`;
 
@@ -156,6 +163,9 @@ function lanternOf(kind, key) { const S = Shape(), z0 = ZL, z1 = ZL + HL, T = .0
   return S.mesh(); }
 // a knotted charm: a cord, a knot, a tassel
 function charmMesh() { const S = Shape(); S.stick([0, 0, 0], [0, 0, -.035], .0025, [0, 0, 0, 1], 4); S.stick([0, 0, -.03], [0, 0, -.052], .011, [0, 0, 0, 1], 6, true, .011); S.stick([-.012, 0, -.041], [.012, 0, -.041], .006, [0, 1, 0, 1], 5, true); S.stick([0, 0, -.052], [0, 0, -.064], .005, [0, 1, 0, 1], 5); S.stick([0, 0, -.062], [0, 0, -.12], .007, [0, 0, 0, 1], 6, true, .013); return S.mesh(); }
+// the lantern as it flies: paper wider at the top, open below
+function skyMesh() { const S = Shape(); S.prism(XL, 0, 14, 0, [[.085, ZL], [.125, ZL + .17], [.135, ZL + .27], [.11, ZL + .31], [.0, ZL + .325]], .12, .7); return S.mesh(); }
+function dots() { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(32, 32, 9, 20, 0, 0, 7); g.fill(); for (let i = 0; i < 30; i++) { g.globalAlpha = .12; g.beginPath(); g.arc(96 + (hash('d', i) - .5) * 30, 32 + (hash('e', i) - .5) * 30, 5 + hash('f', i) * 10, 0, 7); g.fill(); } return c; }
 const flatQuad = () => Shape().quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]).mesh();
 // a roof that sweeps down and turns up at its corners; unit footprint (x -.5….5, y 0…1, z 0…1) with eaves beyond it
 function roofMesh() { const S = Shape(), nx = 14, ny = 10, ov = .09, f = (h, v) => { const x = (h - .5) * (1 + ov * 2), yy = v * 2 - 1, t = Math.abs(yy), ex = clamp((.5 + ov - Math.abs(x)) / .24, 0, 1), z = Math.pow(1 - t, 1.55) * Math.sqrt(ex) + .16 * t * t * t * Math.pow(Math.abs(x) / (.5 + ov), 4) + .03 * t * t; return [x, .5 + yy * (.5 + ov * 1.4), z]; };
@@ -191,11 +201,11 @@ const put = (I, o, x, y, z, yaw, sx, sy, sz, t0, t1, t2, t3) => { const c = Math
 return {
   L,
   async open() {
-    KINDS.forEach((k, i) => { mesh[k] = lanternOf(k, 'raft' + i); }); mesh.flat = flatQuad(); mesh.box = Shape().box(-.5, .5, 0, 1, 0, 1).mesh(); mesh.cube = Shape().box(-.5, .5, -.5, .5, 0, 1).mesh(); mesh.roof = roofMesh(); mesh.ball = ballMesh(5, 8); mesh.blossom = ballMesh(7, 10); mesh.trunk = trunkMesh(); mesh.charm = charmMesh();
+    KINDS.forEach((k, i) => { mesh[k] = lanternOf(k, 'raft' + i); }); mesh.flat = flatQuad(); mesh.box = Shape().box(-.5, .5, 0, 1, 0, 1).mesh(); mesh.cube = Shape().box(-.5, .5, -.5, .5, 0, 1).mesh(); mesh.roof = roofMesh(); mesh.ball = ballMesh(5, 8); mesh.blossom = ballMesh(7, 10); mesh.trunk = trunkMesh(); mesh.charm = charmMesh(); mesh.sky = skyMesh(); W.sheet = { tex: W.tex(dots(), { noFlip: true }), cells: 2 };
     lightPx = new Uint8Array(256 * 4); lightBuf = new Float32Array(256 * 3); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, lightPx); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.generateMipmap(gl.TEXTURE_2D); gl.bindTexture(gl.TEXTURE_2D, null); lightTex = { t, ready: true, w: 256, h: 1 };
-    const LG = mat.LG = { lg: [0, 1 / 64, GAP, 1] };
+    const LG = mat.LG = { lg: [0, 1 / 64, GAP, 1], fw: [0, 0, 0, 0], fwc: [1, .6, .3] };
     mat.water = { code: WATER, map: lightTex, mirror: 1, rough: .06, name: 'water', u: LG }; mat.quay = { code: QUAY, map: lightTex, rough: .9, two: true, name: 'quay', u: LG }; mat.rail = { code: RAIL, two: true, rough: .8, name: 'rail' };
-    mat.house = { code: HOUSE, rough: .85, two: true, name: 'house' }; mat.roof = { code: ROOF, rough: .5, two: true, name: 'roof' }; mat.blossom = { code: BLOSSOM, rough: .9, two: true, name: 'blossom' }; mat.glow = { code: GLOW, rough: 1, two: true, name: 'glow' }; mat.trunk = { code: TRUNK, rough: .9, two: true, name: 'trunk' }; mat.charm = { code: CHARM, rough: .6, two: true, name: 'charm' };
+    mat.house = { code: HOUSE, rough: .85, two: true, name: 'house' }; mat.roof = { code: ROOF, rough: .5, two: true, name: 'roof' }; mat.blossom = { code: BLOSSOM, rough: .9, two: true, name: 'blossom' }; mat.glow = { code: GLOW, rough: 1, two: true, name: 'glow' }; mat.trunk = { code: TRUNK, rough: .9, two: true, name: 'trunk' }; mat.bridge = { code: BRIDGE, map: lightTex, rough: .7, two: true, name: 'bridge', u: LG }; mat.charm = { code: CHARM, rough: .6, two: true, name: 'charm' };
     W.env = W.tex(env(), { env: true }); W.envGain = 0; W.envTint = [1, 1, 1]; W.amb = [0, 0, 0]; W.shadow.on = false; W.heaven = SKY; W.heavenU = { moonD: MOON };
     W.sh = new Float32Array([.045, .058, .10, .006, .004, .0, .020, .028, .052, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     W.sun.dir = MOON; W.sun.color = [.30, .37, .52]; W.sun.disc = 0; W.fog = { color: [.03, .042, .08], density: .0035, near: 14, z: 0, fall: .02 };
@@ -206,7 +216,7 @@ return {
     let lo = .001, hi = pn - .001; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (Math.tan(pn - m) / Math.tan(m) > want) lo = m; else hi = m; } const th = (lo + hi) / 2, f = (cy - yh) / Math.tan(th);
     const changed = rows !== L.rows; L.rows = rows; L.EZ = EZ; L.pitch = th; L.f = f; L.fov = 2 * Math.atan(cy / f); L.ppm = f / (Math.hypot(D, EZ) * Math.cos(pn - th)); L.half = R.w / 2 / (L.ppm * PX);
     if (!R.cards) lanMats = {}; R.sheets(CW, CH, 7, { mips: true }); if (changed) this.lay(R.n); },
-  lay(n) { L.cols = Math.ceil(n / L.rows); },
+  lay(n, o) { L.cols = Math.ceil(n / L.rows); if (o && o.search && !R.ctx.calm()) gather = R.t; },
   ends() { const a = Math.min(L.half - .75, (L.cols - 1) / 2), b = Math.max(a, L.cols - L.half - .25); return [a, b]; },
   see(k) { return Math.floor(k / L.rows); }, mid() { return clamp(Math.round(R.pos) * L.rows + (L.rows >> 1), 0, Math.max(0, R.n - 1)); }, page() { return Math.max(L.rows, Math.floor(L.half * 1.6) * L.rows); }, wheel() { return 1.3; }, perPx() { return 1 / (PX * L.ppm); },
   step(k, key) { return key === 'ArrowRight' ? Math.min(R.n - 1, k + L.rows) : key === 'ArrowLeft' ? (k >= L.rows ? k - L.rows : k) : key === 'ArrowDown' ? k + 1 : k - 1; },
@@ -221,12 +231,13 @@ return {
     lightBuf.fill(0); const x0 = cx - 32, c0 = Math.max(0, Math.floor(f.pos - L.half * 2.4 - 3)), c1 = Math.min(L.cols - 1, Math.ceil(f.pos + L.half * 2.4 + 3));
     for (let c = c0; c <= c1; c++) for (let r = 0; r < L.rows; r++) { const k = c * L.rows + r, t = R.list[k]; if (!t) break; const s = R.card(k, Math.abs(c - f.pos) + (L.rows - 1 - r) * .3), p = at(k, t), key = t.key, info = R.info(t), liked = R.ctx.liked(t);
       let v = live.get(key); if (!v) live.set(key, v = { fl: info.plays > 0 ? .8 : 0, up: 0 }); v.seen = now;
-      const lit = info.plays > 0 || k === f.cur, hov = k === f.hover || k === f.sel, flick = calm ? 1 : .88 + .12 * Math.sin(now * (5.1 + p[2] * 3) + p[2] * 40) * Math.sin(now * (1.7 + p[2]) + p[2] * 9), want = (lit ? .66 + .26 * hash(key, 4) + a.kick * .1 : 0) + (hov ? .32 : 0);
+      const up = fly && fly.key === key, lit = (info.plays > 0 || k === f.cur) && !v.out, hov = k === f.hover || k === f.sel, flick = calm ? 1 : .88 + .12 * Math.sin(now * (5.1 + p[2] * 3) + p[2] * 40) * Math.sin(now * (1.7 + p[2]) + p[2] * 9), want = (lit ? .66 + .26 * hash(key, 4) + a.kick * .1 : 0) + (hov ? .32 : 0);
       v.fl += (want - v.fl) * Math.min(1, f.dt * 7); v.up += ((hov ? 1 : 0) - v.up) * Math.min(1, f.dt * 14);
-      const fl = v.fl * flick, yaw = calm ? 0 : (Math.sin(now * (.13 + p[2] * .1) + p[2] * 50) * .16 + Math.sin(now * .41 + p[2] * 20) * .04) * (1 - v.up), bob = calm ? 0 : Math.sin(now * (.8 + p[2] * .5) + p[2] * 30) * .006, sc = (.94 + .1 * hash(key, 5)) * (1 + v.up * .04);
+      const gt = now - gather, slide = gt < 1.4 ? (1 - ss(0, 1.4, gt)) : 0; if (slide) { p[0] += (hash(key, 8) - .5) * 9 * slide; p[1] += (hash(key, 9) - .3) * 2.5 * slide; }
+      const fl = v.fl * flick * (1 - slide * .8), yaw = calm ? 0 : (Math.sin(now * (.13 + p[2] * .1) + p[2] * 50) * .16 + Math.sin(now * .41 + p[2] * 20) * .04) * (1 - v.up), bob = calm ? 0 : Math.sin(now * (.8 + p[2] * .5) + p[2] * 30) * .006, sc = (.94 + .1 * hash(key, 5)) * (1 + v.up * .04);
       const id = KINDS[kindOf(t)] + (s ? s.page : 0), I = inst[id] || (inst[id] = F4(96)), o = (cnt[id] || 0) * 16; if (o >= I.length) continue;
-      put(I, o, p[0], p[1], bob + v.up * .012, yaw, sc, sc, sc, s ? s.cell : -1, fl, (liked ? 1 : 0) + clamp(Math.log2(1 + info.plays) / 11, 0, .95), p[2]); cnt[id] = o / 16 + 1;
-      if (liked && nCharm < 120) { const co = Math.cos(yaw), si = Math.sin(yaw), hx = HOOK[0] * sc, hy = HOOK[1] * sc, sw = calm ? 0 : Math.sin(now * 1.7 + p[2] * 60) * .15; put(buf.charm, nCharm++ * 16, p[0] + co * hx - si * hy, p[1] + si * hx + co * hy, HOOK[2] * sc + bob + v.up * .012, yaw + sw, sc, sc, sc, 0, .3 + fl, 0, p[2]); }
+      put(I, o, p[0], p[1], bob + v.up * .012, yaw, sc, sc, sc, s ? s.cell : -1, fl, (liked ? 1 : 0) + (up ? 2 : 0) + clamp(Math.log2(1 + info.plays) / 11, 0, .95), p[2]); cnt[id] = o / 16 + 1; if (up && !fly.set) { fly.set = 1; fly.x = p[0]; fly.y = p[1]; fly.seed = p[2]; }
+      if (liked && !up && nCharm < 120) { const co = Math.cos(yaw), si = Math.sin(yaw), hx = HOOK[0] * sc, hy = HOOK[1] * sc, sw = calm ? 0 : Math.sin(now * 1.7 + p[2] * 60) * .15; put(buf.charm, nCharm++ * 16, p[0] + co * hx - si * hy, p[1] + si * hx + co * hy, HOOK[2] * sc + bob + v.up * .012, yaw + sw, sc, sc, sc, 0, .3 + fl, 0, p[2]); }
       const li = (p[0] - x0) * 4, i0 = Math.floor(li), w1 = li - i0, col = liked ? [1, .2, .08] : [1, .58, .24], e = .25 + fl * .75; for (const [i, w] of [[i0, 1 - w1], [i0 + 1, w1]]) if (i >= 0 && i < 256) { lightBuf[i * 3] += col[0] * e * w; lightBuf[i * 3 + 1] += col[1] * e * w; lightBuf[i * 3 + 2] += col[2] * e * w; } }
     for (let i = 0; i < 256; i++) { lightPx[i * 4] = Math.min(255, lightBuf[i * 3] * 48); lightPx[i * 4 + 1] = Math.min(255, lightBuf[i * 3 + 1] * 48); lightPx[i * 4 + 2] = Math.min(255, lightBuf[i * 3 + 2] * 48); lightPx[i * 4 + 3] = 255; }
     gl.bindTexture(gl.TEXTURE_2D, lightTex.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 1, gl.RGBA, gl.UNSIGNED_BYTE, lightPx); gl.generateMipmap(gl.TEXTURE_2D); gl.bindTexture(gl.TEXTURE_2D, null);
@@ -242,12 +253,36 @@ return {
       if (nh < 60) { put(buf.house, nh * 16, x, y, 2, 0, wd, dp, ht, wd, ht, 0, seed); put(buf.roof, nh * 16, x, y, 2 + ht - .05, 0, wd, dp, 1.6 + h(8) * 1.2, wd, ht, 0, seed); nh++; }
       if (h(9) < .55 && nk < 60) { const tx = x + wd * .5 + 1 + h(10) * 1.5, ty = BANK + 1.6 + h(11) * 1.4, s = .9 + h(12) * .5; put(buf.trunk, nk++ * 16, tx, ty, 2, h(13) * 6, s, s, s, 0, 0, 0, seed); for (let j = 0; j < 6 && nt < 400; j++) { const g = n => hash('bl' + i, j * 7 + n), r = (1.1 + g(1) * .9) * s; put(buf.tree, nt++ * 16, tx + (g(2) - .5) * 3 * s, ty + (g(3) - .5) * 2 * s, 2 + (2.4 + g(4) * 1.6) * s, g(5) * 6, r * 1.25, r, r * .72, 0, .6 + .5 * g(6), 0, g(7)); } }
       for (let j = 0; j < 9 && nb < 900; j++) { const q = j / 9, sag = 4 * q * (1 - q); put(buf.ball, nb++ * 16, i * LOT + q * LOT, BANK + .9, 4.9 - sag * .7, 0, .13, .13, .16, 2.2, j % 3 === 1 ? .5 : .95, j % 3 === 1 ? .12 : .3, hash('sl' + i, j)); } }
+    // a bridge every so often: an arch of dark red wood from bank to bank, lamps along it; you pass under it and the lanterns light its belly
+    for (let b = Math.floor((cx - 90) / 96); b <= Math.ceil((cx + 90) / 96); b++) { const bx = b * 96 + 41 + hash('br', b) * 20, N2 = 22, y0 = -9, y1 = BANK + 1, zc = t => 2.3 + 3.6 * Math.sin(Math.PI * clamp(t, 0, 1)) ** .8; if (Math.abs(bx - cx) > 140) continue;
+      for (let j = 0; j < N2; j++) { const ta = j / N2, tb = (j + 1) / N2, ya = mix(y0, y1, ta), yb = mix(y0, y1, tb), za = zc(ta), zb = zc(tb), dy = yb - ya, dz = zb - za, len = Math.hypot(dy, dz); W.add(mesh.box, mat.bridge, new Float32Array([3.4, 0, 0, 0, 0, dy, dz, 0, 0, -dz / len * .28, dy / len * .28, 0, bx, ya, za, 1]), { cast: false });
+        for (const sx of [-1.7, 1.7]) { W.add(mesh.box, mat.bridge, new Float32Array([.09, 0, 0, 0, 0, dy, dz, 0, 0, -dz / len * .08, dy / len * .08, 0, bx + sx, ya, za + 1, 1]), { cast: false }); W.add(mesh.box, mat.bridge, new Float32Array([.1, 0, 0, 0, 0, .1, 0, 0, 0, 0, 1.05, 0, bx + sx, ya, za, 1]), { cast: false });
+          if (nb < 900) put(buf.ball, nb++ * 16, bx + sx, ya + dy / 2, (za + zb) / 2 + .62 + (calm ? 0 : Math.sin(now * 1.3 + j * 2 + sx) * .015), 0, .15, .15, .19, 2.4, (j + (sx > 0 ? 1 : 0)) % 3 ? .42 : 1.1, (j + (sx > 0 ? 1 : 0)) % 3 ? .1 : .34, hash('bl' + b, j + sx)); } }
+      for (const t of [.3, .64]) W.add(mesh.box, mat.bridge, new Float32Array([.5, 0, 0, 0, 0, .5, 0, 0, 0, 0, zc(t) + .3, 0, bx - 1.2, mix(y0, y1, t), -.3, 1]), { cast: false }), W.add(mesh.box, mat.bridge, new Float32Array([.5, 0, 0, 0, 0, .5, 0, 0, 0, 0, zc(t) + .3, 0, bx + 1.2, mix(y0, y1, t), -.3, 1]), { cast: false }); }
+    // blossoms come down and are carried along
+    if (!calm) for (let j = 0; j < 46; j++) { const g = n => hash('pt', j * 4 + n), T = 9 + g(0) * 8, ph = (now / T + g(1)) % 1, x = cx + ((g(2) * 16 + now * (.12 + g(3) * .2) - cx) % 16 + 16) % 16 - 8, y = -2.2 + g(3) * 9, z = 3.4 * (1 - ph) + .02, sw = Math.sin(now * (1 + g(1) * 2) + j) * .2; W.puff([x + sw, y, z], .016 + g(1) * .012, now * (1 + g(2) * 3) + j, 0, .03, 0, [.95, .62, .68, .85 * Math.min(1, ph * 8) * Math.min(1, (1 - ph) * 12)]); }
     // lanterns other people set on the water, far out
     for (let i = Math.floor((cx - 110) / 2.6); i <= Math.ceil((cx + 110) / 2.6) && nf < 700; i++) for (let j = 0; j < 7; j++) { const h = n => hash('far' + i, j * 5 + n); if (h(1) > .42) continue; const y = 7 + j * 6.5 + h(2) * 6, x = i * 2.6 + h(3) * 2.6 + Math.sin(now * .05 + h(4) * 9) * .6, s = .16 + h(4) * .1; put(buf.far, nf++ * 16, x, y, calm ? 0 : Math.sin(now + h(4) * 40) * .01, h(5) * 3, s, s, s * 1.15, 2.1, 1 * (.6 + .6 * h(5)), .32, h(4)); }
     W.many(mesh.box, mat.house, buf.house, nh, { cast: false }, 'house'); W.many(mesh.roof, mat.roof, buf.roof, nh, { cast: false }, 'roof'); W.many(mesh.trunk, mat.trunk, buf.trunk, nk, { cast: false }, 'trunk'); W.many(mesh.blossom, mat.blossom, buf.tree, nt, { cast: false }, 'tree'); W.many(mesh.ball, mat.glow, buf.ball, nb, { cast: false }, 'ball'); W.many(mesh.cube, mat.glow, buf.far, nf, { cast: false }, 'far');
-    const lean = calm ? 0 : clamp(f.vel * .02, -.12, .12), eye = [cx - lean * .6 + (calm ? 0 : Math.sin(now * .23) * .02), -D, L.EZ + (calm ? 0 : Math.sin(now * .61) * .012)], yaw = lean * .35, cp = Math.cos(L.pitch);
-    return [{ eye, at: [eye[0] + Math.sin(yaw) * cp, eye[1] + Math.cos(yaw) * cp, eye[2] - Math.sin(L.pitch)], fov: L.fov, plane: [0, 0, 1, 0], near: .2, far: 900 }]; },
-  on(what, t, k) { if (what === 'like') R.fresh(t); },
-  close() { live.clear(); lanMats = {}; inst = {}; cnt = {}; mesh = {}; mat = {}; W.heaven = ''; W.lights = []; if (lightTex) gl.deleteTexture(lightTex.t); lightTex = null; },
+    // the playing song's lantern lifts off its raft, dripping, and rises; the picture tilts up after it and comes back. Those that played before sail away
+    W.lights = []; const flyOne = (q, i, leaving) => { if (!q.set) return; const u = now - q.t0, z = leaving ? q.z0 + (now - q.t1) * (1.2 + (now - q.t1) * .5) : 5.2 * ss(.3, 7, u) + .25 * ss(0, 1.2, u) + Math.sin(now * .5 + q.seed * 9) * .06 * ss(2, 6, u), dx = Math.sin(now * .31 + q.seed * 20) * .12 * ss(1, 6, u) + (leaving ? (now - q.t1) * .4 : 0); q.z = z; const s = R.cards.by.get(q.key), pg = s ? s.page : 0, m = lanMats[pg]; if (!m) return; const I = q.I || (q.I = F4(1)), fl = 1.15 + a.kick * .25 + .1 * Math.sin(now * 9 + q.seed * 30);
+      put(I, 0, q.x - XL * 0 + dx, q.y, z, Math.sin(now * .4 + q.seed * 5) * .25, 1.15, 1.15, 1.15, s ? s.cell : -1, fl, q.liked ? 1 : 0, q.seed); W.many(mesh.sky, m, I, 1, { cast: false }, 'sky' + i); if (W.lights.length < 6) W.lights.push({ p: [q.x + XL + dx, q.y - .1, z + .05], c: [3.2 * fl, 1.6 * fl, .5 * fl], r: 5 });
+      if (!leaving && u < 2.6 && !calm) for (let j = 0; j < 9; j++) { const ph = (u * 1.3 + hash('dr', j)) % 1, a0 = hash('da', j) * 6.28; W.puff([q.x + XL + dx + Math.cos(a0) * .09, q.y + Math.sin(a0) * .09, Math.max(.01, z + ZL - ph * ph * 1.6)], .008, 0, 0, .02, .6, [1.6, .9, .4, .8 * (1 - ph) * (1 - u / 2.6)]); } };
+    if (fly) flyOne(fly, 0, false); gone = gone.filter(q => now - q.t1 < 7); gone.forEach((q, i) => flyOne(q, i + 1, true));
+    const moved = Math.abs(f.vel) > .5 || f.hover !== lastHover && f.hover >= 0 || R.drag; lastHover = f.hover; if (moved && tiltT > .8) tiltT = Math.max(tiltT, 4.2); tiltT += f.dt; const tw = calm ? 0 : ss(.5, 2.2, tiltT) * (1 - ss(4.2, 6.4, tiltT)); tilt += (tw - tilt) * Math.min(1, f.dt * 5);
+    // a breath of wind put a flame out: a thread of smoke
+    puffsOut = puffsOut.filter(s => now - s.t < 3.5); for (const s of puffsOut) { const u = now - s.t; for (let j = 0; j < 7; j++) { const ph = u * .5 - j * .09; if (ph < 0 || ph > 1) continue; W.puff([s.x + Math.sin(ph * 7 + j) * .03 * ph + ph * ph * .25, s.y, s.z + ph * .8], .03 + ph * .09, j, 1, .05, 0, [.5, .5, .56, .32 * (1 - ph)]); } }
+    // the drop: fireworks over the town, and once more in the river
+    if (a.onDrop && !calm && booms.length < 4) for (let j = 0; j < 2; j++) booms.push({ t: now + j * .35, x: cx + (hash('bx', now * 10 + j | 0) - .5) * 30, z: 15 + hash('bz', now * 10 + j | 0) * 7, hue: hash('bh', now + j | 0), id: now * 100 + j | 0 });
+    booms = booms.filter(b => now - b.t < 2.6); let fwS = 0, fwX = cx, fwC = [1, .6, .3]; for (const b of booms) { const u = now - b.t; if (u < 0) continue; const hc = h6 => { const k = (h6 + b.hue * 6) % 6; return 1.2 * clamp(Math.abs(k - 3) - 1, 0, 1) + .25; }, col = [hc(0), hc(4), hc(2)], fade = (1 - u / 2.6) ** 2, r = 9 * (1 - Math.exp(-u * 2.6)); fwS = Math.max(fwS, fade * 1.6); fwX = b.x; fwC = col;
+      for (let j = 0; j < 70; j++) { const g = n => hash('fw' + b.id, j * 3 + n), th = Math.acos(2 * g(0) - 1), ph = g(1) * 6.283, rr = r * (.75 + .25 * g(2)); W.puff([b.x + Math.sin(th) * Math.cos(ph) * rr, BANK + 12 + Math.sin(th) * Math.sin(ph) * rr * .3, b.z + Math.cos(th) * rr - u * u * 1.1], .16 + .1 * g(2), 0, 0, .5, 1, [col[0] * 5 * fade, col[1] * 5 * fade, col[2] * 5 * fade, fade * (g(2) < u / 2.6 ? .2 : 1)]); } }
+    LG.fw = [fwX, fwS, 0, 0]; LG.fwc = fwC;
+    const lean = calm ? 0 : clamp(f.vel * .02, -.12, .12), eye = [cx - lean * .6 + (calm ? 0 : Math.sin(now * .23) * .02), -D, L.EZ + (calm ? 0 : Math.sin(now * .61) * .012)], yaw = lean * .35, pitch = L.pitch - tilt * .31, cp = Math.cos(pitch);
+    return [{ eye, at: [eye[0] + Math.sin(yaw) * cp, eye[1] + Math.cos(yaw) * cp, eye[2] - Math.sin(pitch)], fov: L.fov, plane: [0, 0, 1, 0], near: .2, far: 900 }]; },
+  on(what, t, k) { const now = R.t;
+    if (what === 'play') { if (fly) { fly.t1 = now; fly.z0 = fly.z || 0; if (fly.set) gone.push(fly); fly = null; } if (t && k >= 0) { fly = { key: t.key, t0: now, liked: R.ctx.liked(t), seed: hash(t.key, 3) }; const v = live.get(t.key); if (v) v.out = false; tiltT = 0; } }
+    else if (what === 'skip' && t) { const v = live.get(t.key); if (v) v.out = true; if (fly && fly.key === t.key && fly.set) { puffsOut.push({ t: now, x: fly.x + XL, y: fly.y, z: (fly.z || 0) + .3 }); fly.set = 0; fly = null; } else if (k >= 0) { const p = at(k, t); puffsOut.push({ t: now, x: p[0] + XL, y: p[1], z: .36 }); } }
+    else if (what === 'like') R.fresh(t); },
+  close() { fly = null; gone = []; booms = []; puffsOut = []; live.clear(); lanMats = {}; inst = {}; cnt = {}; mesh = {}; mat = {}; W.heaven = ''; W.lights = []; if (lightTex) gl.deleteTexture(lightTex.t); lightTex = null; },
 };
 });
