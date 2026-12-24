@@ -1413,7 +1413,7 @@ async function fanLook(e, a, b, low) {
   const tag = `${a}-${b}`; if (e.busy.has(tag)) return; e.busy.add(tag); const began = performance.now(); fanStat.files.add(e.id); fanStat.runs++;
   try {
     if (!e.st && e.edgeN < 6000) e.st = { n: 0, hist: new Uint32Array(FAN_PX * 8) };
-    const F = fanFrames(e.st), child = fanSpawn(["-v", "error", "-nostdin", "-threads", low ? "1" : "2", "-filter_threads", "1", "-skip_loop_filter", "all", "-ss", a.toFixed(2), "-t", (b - a).toFixed(2), "-i", e.file, "-an", "-sn", "-dn", "-vf", FAN_VF, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], e.file, low);
+    const F = fanFrames(e.st), child = fanSpawn(["-v", "error", "-nostdin", "-threads", low ? low === "below" && e.heavy ? "2" : "1" : "4", "-filter_threads", "1", "-skip_loop_filter", "all", "-ss", a.toFixed(2), "-t", (b - a).toFixed(2), "-i", e.file, "-an", "-sn", "-dn", "-vf", FAN_VF, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], e.file, low);
     const limit = setTimeout(() => { try { child.kill(); } catch { /* done */ } }, 240_000);
     try { for await (const chunk of child.stdout) F.push(chunk); await child.status; } finally { clearTimeout(limit); }
     // a stretch that can't be read (a broken end) counts as looked at: there is just nothing in it
@@ -1430,7 +1430,7 @@ async function fanLook(e, a, b, low) {
 // other), then a little more around each of them
 function fanNext() {
   if (Date.now() > fanUntil) { if (!fanQuick && !fanSlow) for (const e of fanDb.values()) fanSave(e); return; }
-  while (fanQuick < (fanQueue[0]?.e.shots.length > 12 ? 2 : 3) && fanQueue.length && fanQueue[0].quick) { const j = fanQueue.shift(); if (fanHas(j.e, j.a, j.b)) continue; fanQuick++; fanLook(j.e, j.a, j.b, j.e.shots.length > 0 && "below").finally(() => { fanQuick--; fanSave(j.e); fanNext(); }); }
+  while (fanQuick < (fanQueue[0]?.e.shots.length > 12 ? 2 : fanQueue[0]?.e.heavy && !fanQueue[0].e.shots.length ? 1 : 3) && fanQueue.length && fanQueue[0].quick) { const j = fanQueue.shift(); if (fanHas(j.e, j.a, j.b)) continue; fanQuick++; fanLook(j.e, j.a, j.b, j.e.shots.length > 0 && "below").finally(() => { fanQuick--; fanSave(j.e); fanNext(); }); }
   if (fanQuick || fanSlow || !fanQueue.length || fanQueue[0].quick) return;
   const j = fanQueue.shift(); if (fanHas(j.e, j.a, j.b)) return fanNext();
   fanSlow = true; fanLook(j.e, j.a, j.b, true).finally(() => { fanSlow = false; if (fanDone(j.e) || ++fanSince >= 6) { fanSince = 0; for (const e of fanDb.values()) fanSave(e); } fanNext(); });
@@ -1439,15 +1439,14 @@ function fanNext() {
 // where most is going on, those half minutes; then some of everything in between, so that the story has a way from one to the next.
 function fanPlan(e, more, calm) {
   fanQueue = fanQueue.filter((j) => j.e !== e); if (fanDone(e)) return; const add = (a, b, quick) => { a = Math.max(0, a); b = Math.min(e.dur, b); if (b - a > .5 && !fanHas(e, a, b) && !fanQueue.some((j) => j.e === e && Math.min(j.b, b) - Math.max(j.a, a) > (b - a) * .5)) fanQueue.push({ e, a, b, quick }); };
-  if (e.dur <= 300) { for (let a = 0; a < e.dur - .5; a += 60) add(a, a + 60, true); return; }
-  if (e.dur <= 900) {   // a third of every minute: the beginning, the end, then spread wide; after that the rest from the beginning
+  if (e.dur <= 900) { const s = e.heavy ? 8 : 20;   // a third of every minute (of a 4K video less, it takes long): the beginning, the end, then spread wide; after that the rest from the beginning
     const n = Math.ceil((e.dur - 2) / 60), ord = [...new Set([0, 1, n - 1, 2])].filter((k) => k < n); while (ord.length < n) { let bk = 0, bd = -1; for (let k = 0; k < n; k++) { const d = Math.min(...ord.map((o) => Math.abs(o - k))); if (d > bd) { bd = d; bk = k; } } ord.push(bk); }
-    for (const k of ord) add(k * 60, k * 60 + 20, true); for (let k = 0; k < n; k++) if (!fanHas(e, k * 60 + 20, Math.min(e.dur, k * 60 + 60))) fanQueue.push({ e, a: k * 60 + 20, b: Math.min(e.dur, k * 60 + 60) }); return; }
+    for (const k of ord) add(k * 60, k * 60 + s, true); for (let k = 0; k < n; k++) for (let a = k * 60 + s, z = Math.min(e.dur, k * 60 + 60); a < z - .5; a += 40) add(a, Math.min(z, a + 40), e.dur <= 300); return; }
   const a0 = Math.min(40, e.dur * .03), a1 = e.dur * .94 - 60, at = (k, l) => Math.floor(a0 + (a1 - a0) * (k + [0, .5, .25, .75, .12, .62][l]) / 11);
   add(at(0, 0), at(0, 0) + 20, true); if (!e.act && !e.heard) { add(at(0, 0) + 20, at(0, 0) + 40, true); return; }
   // the next place of the story first (the song gets there within seconds), then the two strongest (a drop may be close), then the others in
   // the order of the story, which is the order they are shown in
-  { const all = fanBest(e, (calm ? 5 : e.heavy ? 7 : 12) + more * 5); const next = Math.min(...all.filter((t) => t > at(0, 0) + 90)), two = all.slice(0, 2).filter((t) => t !== next); [...new Set([...(next < 1e9 ? [next] : []), ...two, ...all.slice(2).sort((a, b) => a - b)])].forEach((t, i) => add(t, t + 30, i < 8)); }
+  { const all = fanBest(e, (calm ? 5 : e.heavy ? 7 : 12) + more * 5); const next = Math.min(...all.filter((t) => t > at(0, 0) + 90)), two = all.slice(0, 2).filter((t) => t !== next); [...new Set([...(next < 1e9 ? [next] : []), ...two, ...all.slice(2).sort((a, b) => a - b)])].forEach((t, i) => add(t, t + 30, i < 5)); }
   for (const k of e.act ? [] : [1, 11, 5, 2, 8, 3, 4, 6, 7, 9, 10]) add(at(k, 0), at(k, 0) + 20, true);
   const len = e.act ? calm ? 40 : 26 : 60; for (let l = 0; l <= more; l++) for (let k = 0; k < (l ? 11 : 12); k++) if (!e.heavy || !(k & 1)) add(at(k, l), at(k, l) + len, false);
 }
