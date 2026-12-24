@@ -1,0 +1,331 @@
+'use strict';
+/* Pirate Storm: the songs are a sea chart on the table of the captain's cabin (rooms/HOW.md says what a room is).
+   Artists are island groups, their albums the islands, the songs the places on them; a song's loudness curve is its stretch of shore.
+   The whole library is on the chart: what the list shows is inked, the rest is pale. The chart is drawn by a worker (CHART below) into
+   square sheets of ink, finer ones as you lean in; the paper, the lamp and the table are worked out for every dot of the picture. */
+Rooms.add('pirate', R => {
+const W = R.W, gl = R.gl, { clamp, hash } = Rooms, mix = (a, b, t) => a + (b - a) * t, smooth = t => t * t * (3 - 2 * t), FOV = .6, TS = 512, GUT = 2;
+
+/* ---------- the worker: lays the chart out and inks its sheets ---------- */
+const CHART = () => {
+  const hash = (s, salt = 0) => { let h = 2166136261 ^ salt * 374761393; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; h = Math.imul(h, 3266489917); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  const rng = seed => { let s = Math.floor(seed * 4294967296) | 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TS = 512, GUT = 2, IN = TS - GUT * 2;
+  const cv = new OffscreenCanvas(TS, TS), g = cv.getContext('2d', { willReadFrequently: true }), mk = new OffscreenCanvas(TS, TS), gm = mk.getContext('2d'), mk2 = new OffscreenCanvas(TS, TS), gm2 = mk2.getContext('2d', { willReadFrequently: true });
+  const FACE = '"Palatino Linotype", "Book Antiqua", Palatino, "URW Palladio L", Georgia, serif', F_PLACE = `italic 600 10px ${FACE}`, F_CAPS = `600 10px ${FACE}`;
+  // every length inside an island is in tenths of a line of writing ("du"); the chart says how many metres that is (S.du)
+  const wide = new Map(), width = (font, s) => { const k = font + s; let w = wide.get(k); if (w == null) { g.setTransform(1, 0, 0, 1, 0, 0); g.font = font.replace('10px', '100px'); w = g.measureText(s).width / 10; if (wide.size > 60000) wide.clear(); wide.set(k, w); } return w; };
+  const plainText = s => /^[\u0020-\u024F\u0370-\u052F\u1E00-\u1EFF\u2010-\u2027\u3040-\u30FF\u4E00-\u9FFF\uFF00-\uFFEF]*$/.test(s);
+  const INK = '#2b1a0c', PIG = ['#8a6a2c', '#5d7a4a', '#9a4a3c', '#4a6878', '#86602e', '#6a5a7a'], SEA = '#3f6f72', RED = '#a02818';
+  const BE = ['Here be songs unsung', 'None have sailed here', 'Here the needle never fell', 'Unheard shoals', 'Here be sleeping choruses', 'Silence, uncharted', 'No wake crosses here', 'Waters without an echo', 'Here be a first time', 'Here be quiet teeth', 'Unsounded deeps', 'Here be verses in the dark', 'Not one ear has landed', 'Here the wind hums alone', 'Here be the patient ones', 'A coast still guessing', 'Here be drums asleep', 'Fog keeps this one', 'Here be what you skipped past', 'Nobody rowed this far'];
+  let S = null;
+
+  /* ----- one island: an album. Songs sit round its shore, the right half read downward, the left half upward, names out to sea ----- */
+  function curve(song) {   // 64 heights of the shore, 0…1: the song's own loudness if Loudbox has heard it, otherwise a shape made from its name
+    const out = new Float32Array(64), w = song.wave;
+    if (w && w.length >= 32) { for (let i = 0; i < 64; i++) { const v = parseInt(w[Math.min(w.length - 1, Math.floor(i / 64 * w.length))], 36); out[i] = (v || 0) / 35; } }
+    else { const r = rng(hash(song.key, 7)), a = [r(), r(), r(), r(), r(), r()]; for (let i = 0; i < 64; i++) { const t = i / 64; out[i] = clamp(.5 + .26 * Math.sin(t * 6.283 * (1 + a[0] * 2) + a[1] * 6) + .17 * Math.sin(t * 6.283 * (3 + a[2] * 4) + a[3] * 6) + .1 * Math.sin(t * 6.283 * (8 + a[4] * 9) + a[5] * 6), 0, 1); } }
+    for (let k = 0; k < 2; k++) { let p = out[0]; for (let i = 0; i < 64; i++) { const v = out[i]; out[i] = (p + v * 2 + out[Math.min(63, i + 1)]) / 4; p = v; } }
+    let lo = 1, hi = 0; for (const v of out) { lo = Math.min(lo, v); hi = Math.max(hi, v); } const sp = Math.max(.25, hi - lo); for (let i = 0; i < 64; i++) out[i] = clamp((out[i] - (lo + hi) / 2) / sp + .5, 0, 1); return out; }
+  function wrap(title) {   // a name in one to three lines, broken at its spaces, never inside a word
+    const w1 = width(F_PLACE, title); if (w1 <= 150 || !/\s/.test(title.trim())) return [title.trim()];
+    const words = title.trim().split(/\s+/), m = w1 > 300 ? 3 : 2; let best = null, bw = 1e9;
+    const tryCut = cuts => { const L = []; let a = 0; for (const c of [...cuts, words.length]) { L.push(words.slice(a, c).join(' ')); a = c; } const w = Math.max(...L.map(l => width(F_PLACE, l))); if (w < bw) { bw = w; best = L; } };
+    for (let i = 1; i < words.length; i++) { if (m === 2) tryCut([i]); else for (let j = i + 1; j < words.length; j++) tryCut([i, j]); } if (m === 3 && !best) for (let i = 1; i < words.length; i++) tryCut([i]);
+    return best || [title.trim()]; }
+  function island(al) {
+    const sg = al.songs, m = sg.length, r = rng(hash(al.key, 3)), GAP = 4.5, LH = 10.5;
+    for (const s of sg) { s.lines = wrap(s.title); s.lw = Math.max(...s.lines.map(l => width(F_PLACE, l))); s.lh = s.lines.length * LH; }
+    const nR = m <= 2 ? m : Math.ceil(m / 2), right = sg.slice(0, nR), left = sg.slice(nR).reverse(), tall = L => L.reduce((a, s) => a + s.lh + GAP, 0), H = Math.max(tall(right), tall(left), m === 1 ? 14 : 30);
+    const b = H / 2 + (m === 1 ? 2 : 5), a = m === 1 ? 10 + r() * 4 : clamp(b * (.62 + r() * .3), 15, 75);
+    // where each song sits: its height on its side, and from that its bearing from the middle
+    const put = (L, side) => { let y = -tall(L) / 2; for (const s of L) { s.side = side; s.y0 = y + (s.lh + GAP) / 2; y += s.lh + GAP; const ph = Math.asin(clamp(s.y0 / b, -.94, .94)); s.th = Math.atan2(b * Math.sin(ph), side * a * Math.cos(ph)); } }; put(right, 1); put(left, -1);
+    const by = sg.slice().sort((p, q) => p.th - q.th), n = by.length, edge = by.map((s, i) => .35 + .3 * hash(al.key, 50 + i));
+    const lim = by.map((s, i) => { const nx = by[(i + 1) % n], d = ((nx.th - s.th) + 6.2832) % 6.2832 || 6.2832; return s.th + d / 2; });   // the far end of each song's stretch of shore
+    // a short stretch of shore can't hold every wave of a song: its curve is evened out until a bay is wide enough to see
+    const cur = by.map((s, i) => { const c = curve(s), span = n > 1 ? ((lim[i] - lim[(i + n - 1) % n]) % 6.2832 + 6.2832) % 6.2832 || 6.2832 : 6.2832, keep = clamp(Math.round(span * (a + b) / 2 / 3.2), 3, 64), w = Math.round(32 / keep); if (w < 1) return c; const o = new Float32Array(64); for (let j = 0; j < 64; j++) { let sum = 0, cnt = 0; for (let q = -w; q <= w; q++) { const x = j + q; if (x >= 0 && x < 64) { const wt = w + 1 - Math.abs(q); sum += c[x] * wt; cnt += wt; } } o[j] = sum / cnt; } return o; });
+    const k1 = 2 + Math.floor(r() * 3), k2 = 5 + Math.floor(r() * 5), p1 = r() * 6.28, p2 = r() * 6.28, amp = m === 1 ? .3 : .2;
+    const rad = th => { let i = 0; if (n > 1) { let t = ((th - lim[n - 1]) % 6.2832 + 6.2832) % 6.2832; for (i = 0; i < n; i++) { const span = ((lim[i] - lim[(i + n - 1) % n]) % 6.2832 + 6.2832) % 6.2832 || 6.2832; if (t <= span || i === n - 1) { t /= span; break; } t -= span; } var tt = clamp(t, 0, 1); } else tt = ((th - by[0].th + 3.1416) % 6.2832 + 6.2832) % 6.2832 / 6.2832;
+      const c = cur[i], x = tt * 63, j = Math.floor(x), v = c[j] + (c[Math.min(63, j + 1)] - c[j]) * (x - j), e0 = edge[(i + n - 1) % n], e1 = edge[i], fix = v - (c[0] + (c[63] - c[0]) * tt) + (e0 + (e1 - e0) * tt);   // the ends of two neighbours meet
+      const re = a * b / Math.hypot(b * Math.cos(th), a * Math.sin(th)); return re * (1 + .05 * Math.sin(th * k1 + p1) + .028 * Math.sin(th * k2 + p2)) + clamp(re * amp, 2.2, 6.5) * (fix - .5) * 2; };
+    const N = Math.min(420, 72 + m * 14), coast = new Float32Array(N * 2); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i < N; i++) { const th = i / N * 6.2832, q = rad(th), wob = 1 + .012 * Math.sin(i * 2.7 + p1) + .009 * Math.sin(i * 7.1 + p2); coast[i * 2] = Math.cos(th) * q * wob; coast[i * 2 + 1] = Math.sin(th) * q * wob; }
+    // names start beyond the furthest shore of their own row, and fan out a little like the lines round a compass
+    for (const s of sg) { const q = rad(s.th), cx = Math.cos(s.th) * q, cy = Math.sin(s.th) * q, l = Math.hypot(cx, cy) || 1, inn = Math.min(4.2, l * .3); s.dx = cx - cx / l * inn; s.dy = cy - cy / l * inn; let far = 0; for (let i = 0; i < N; i++) if (Math.abs(coast[i * 2 + 1] - s.y0) < s.lh / 2 + 2 && coast[i * 2] * s.side > far) far = coast[i * 2] * s.side;
+      s.ax = s.side * (far + 5); s.ay = s.y0; s.tilt = clamp(s.y0 / Math.max(30, H / 2), -1, 1) * .06 * s.side; const ex = s.ax + s.side * s.lw * Math.cos(s.tilt), ey = s.ay + s.side * s.lw * Math.sin(s.tilt);
+      x0 = Math.min(x0, s.ax, ex); x1 = Math.max(x1, s.ax, ex); y0 = Math.min(y0, s.ay - s.lh / 2 - 1, ey - s.lh / 2 - 1); y1 = Math.max(y1, s.ay + s.lh / 2 + 1, ey + s.lh / 2 + 1); }
+    for (let i = 0; i < N; i++) { x0 = Math.min(x0, coast[i * 2]); x1 = Math.max(x1, coast[i * 2]); y0 = Math.min(y0, coast[i * 2 + 1]); y1 = Math.max(y1, coast[i * 2 + 1]); }
+    al.a = a; al.b = b; al.coast = coast; al.N = N; al.plays = sg.reduce((p, s) => p + s.plays, 0); al.seed = hash(al.key, 11);
+    // the album's own name: across the land when there is room, otherwise above a small one (not when it only repeats its one song)
+    al.cap = null; const nm = (al.name || '').trim(); if (nm && !(m === 1 && nm.toLowerCase() === sg[0].title.trim().toLowerCase())) { const up = nm.toUpperCase(), w = width(F_CAPS, up) * 1.18;
+      if (m >= 3 && w * .55 <= a * 1.25) { const f = clamp(a * 1.25 / w, .55, 1.1); al.cap = { text: up, f, x: 0, y: 0, in: true }; } else { const f = .62; al.cap = { text: up, f, x: 0, y: y0 - 5, in: false }; y0 -= 12; x0 = Math.min(x0, -w * f / 2); x1 = Math.max(x1, w * f / 2); } }
+    al.unheard = al.plays === 0; if (al.unheard && (m >= 2 || hash(al.key, 9) < .3)) { al.be = BE[Math.floor(hash(al.key, 5) * BE.length)]; const w = width(F_PLACE, al.be) * .8; y1 += 26; x0 = Math.min(x0, -w / 2 - 14); x1 = Math.max(x1, w / 2 + 14); al.beY = y1 - 6; }
+    al.box = [x0 - 6, y0 - 6, x1 + 6, y1 + 6]; }
+
+  /* ----- the whole chart ----- */
+  const spiral = (ok, step, turn = 0) => { for (let i = 0; i < 4000; i++) { const t = Math.sqrt(i) * 1.9, rr = step * Math.sqrt(i) * .9, x = Math.cos(t + turn) * rr * 1.25, y = Math.sin(t + turn) * rr * .8; if (ok(x, y)) return [x, y]; } return [0, 0]; };
+  function lay(m) {
+    const t0 = performance.now(), n = m.title.length, songs = [], arts = new Map();
+    for (let i = 0; i < n; i++) { const s = { i, key: m.key[i], title: m.title[i] || '?', plays: m.plays[i], liked: m.liked[i], wave: m.wave[i], no: m.no[i], on: 1, ord: -1 }; songs.push(s);
+      let A = arts.get(m.artist[i]); if (!A) arts.set(m.artist[i], A = { key: m.artist[i], name: m.artistName[i] || '', albums: new Map(), n: 0 }); A.n++; let al = A.albums.get(m.album[i]); if (!al) A.albums.set(m.album[i], al = { key: m.album[i], name: m.albumName[i] || '', songs: [], A }); al.songs.push(s); s.al = al; }
+    const groups = [...arts.values()], isles = [];
+    for (const A of groups) { A.isles = [...A.albums.values()]; for (const al of A.isles) { al.songs.sort((p, q) => (p.no || 999) - (q.no || 999)); island(al); isles.push(al); }
+      // the islands of one artist stand together, the biggest in the middle
+      const L = A.isles.slice().sort((p, q) => (q.box[2] - q.box[0]) * (q.box[3] - q.box[1]) - (p.box[2] - p.box[0]) * (p.box[3] - p.box[1])), done = []; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (const al of L) { const bx = al.box, w = bx[2] - bx[0], h = bx[3] - bx[1], [px, py] = spiral((x, y) => done.every(d => x - w / 2 > d[2] + 8 || x + w / 2 < d[0] - 8 || y - h / 2 > d[3] + 8 || y + h / 2 < d[1] - 8), Math.max(12, Math.min(w, h) * .3), hash(A.key, 2) * 6.28);
+        al.gx = px - (bx[0] + bx[2]) / 2; al.gy = py - (bx[1] + bx[3]) / 2; done.push([px - w / 2, py - h / 2, px + w / 2, py + h / 2]); x0 = Math.min(x0, px - w / 2); y0 = Math.min(y0, py - h / 2); x1 = Math.max(x1, px + w / 2); y1 = Math.max(y1, py + h / 2); }
+      // the artist's name over the group, in capitals set wide, bigger for more songs
+      const up = A.name.toUpperCase(), f = clamp(1.25 + .42 * Math.log2(A.n), 1.25, 4.6), sp = f * 3.2, w = (width(F_CAPS, up) + [...up].length * 3.2) * f; A.cap = { text: up, f, w, sp }; const lw = w + 20, top = y0 - 14 * f - 6;
+      x0 = Math.min(x0, -lw / 2 + (x0 + x1) / 2); x1 = Math.max(x1, lw / 2 + (x0 + x1) / 2); A.cap.x = (x0 + x1) / 2; A.cap.y = y0 - 5 - 3 * f; A.box = [x0 - 14, top - 8, x1 + 14, y1 + 14]; A.plays = A.isles.reduce((p, al) => p + al.plays, 0); }
+    // the groups on the sea: near where they sound (when Loudbox has listened), never on top of each other
+    let area = 0; for (const A of groups) area += (A.box[2] - A.box[0]) * (A.box[3] - A.box[1]); const WB = Math.sqrt(area / .52 * 5 / 3), HB = WB * 3 / 5, want = m.want || {};
+    const rank = k => { const v = groups.map(A => want[A.key] ? want[A.key][k] : null).filter(x => x != null).sort((p, q) => p - q); return x => { let lo = 0, hi = v.length; while (lo < hi) { const md = lo + hi >> 1; if (v[md] < x) lo = md + 1; else hi = md; } return v.length > 1 ? lo / (v.length - 1) : .5; }; }, rx = rank(0), ry = rank(1);
+    const cell = 160, grid = new Map(), near = (bx, f) => { for (let i = Math.floor(bx[0] / cell); i <= Math.floor(bx[2] / cell); i++) for (let j = Math.floor(bx[1] / cell); j <= Math.floor(bx[3] / cell); j++) { const c = grid.get(i * 65536 + j); if (c) for (const d of c) if (f(d)) return true; } return false; }, add = bx => { for (let i = Math.floor(bx[0] / cell); i <= Math.floor(bx[2] / cell); i++) for (let j = Math.floor(bx[1] / cell); j <= Math.floor(bx[3] / cell); j++) { const k = i * 65536 + j; let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(bx); } };
+    let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9;
+    for (const A of groups.slice().sort((p, q) => (q.box[2] - q.box[0]) * (q.box[3] - q.box[1]) - (p.box[2] - p.box[0]) * (p.box[3] - p.box[1]))) { const bx = A.box, w = bx[2] - bx[0], h = bx[3] - bx[1], wt = want[A.key], dx = ((wt ? rx(wt[0]) : hash(A.key, 21)) - .5) * WB * .92, dy = ((wt ? ry(wt[1]) : hash(A.key, 22)) - .5) * HB * .92;
+      const [px, py] = spiral((x, y) => { const q = [dx + x - w / 2 - 10, dy + y - h / 2 - 10, dx + x + w / 2 + 10, dy + y + h / 2 + 10]; return !near(q, d => !(q[0] > d[2] || q[2] < d[0] || q[1] > d[3] || q[3] < d[1])); }, Math.max(20, Math.min(w, h) * .22), hash(A.key, 23) * 6.28);
+      const cx = dx + px, cy = dy + py; add([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2]); A.cx = cx - (bx[0] + bx[2]) / 2; A.cy = cy - (bx[1] + bx[3]) / 2; X0 = Math.min(X0, cx - w / 2); Y0 = Math.min(Y0, cy - h / 2); X1 = Math.max(X1, cx + w / 2); Y1 = Math.max(Y1, cy + h / 2); }
+    // how big the sheet is and how much paper a line of writing takes: a small library gets a small chart with open sea, a big one fine writing
+    const mx = (X0 + X1) / 2, my = (Y0 + Y1) / 2, need = Math.max(X1 - X0, (Y1 - Y0) * 5 / 3) * 1.04, CAP = .00052; let PW = need * CAP / .9, du = CAP, spread = 1;
+    if (PW > 2.2) { PW = 2.2; du = PW * .9 / need; } else if (PW < .78) { spread = Math.min(2.2, .78 / PW); PW = .78; } const PH = PW * 3 / 5;
+    for (const A of groups) { const ox = (A.cx + (A.box[0] + A.box[2]) / 2 - mx) * (spread - 1), oy = (A.cy + (A.box[1] + A.box[3]) / 2 - my) * (spread - 1); A.X = (A.cx - mx + ox) * du; A.Y = (A.cy - my + oy) * du; A.rect = [A.X + A.box[0] * du, A.Y + A.box[1] * du, A.X + A.box[2] * du, A.Y + A.box[3] * du];
+      for (const al of A.isles) { al.X = A.X + al.gx * du; al.Y = A.Y + al.gy * du; al.rect = [al.X + al.box[0] * du, al.Y + al.box[1] * du, al.X + al.box[2] * du, al.Y + al.box[3] * du]; } }
+    // what is played most burns: towns, harbors, lighthouses
+    const pl = songs.map(s => s.plays).filter(p => p > 0).sort((p, q) => p - q), at = f => pl.length ? pl[Math.min(pl.length - 1, Math.floor(pl.length * f))] : 1e9, q50 = at(.5), q80 = at(.8), q96 = Math.max(3, at(.96));
+    const geo = new Float32Array(n * 8), rk = new Uint8Array(n), lights = [];
+    for (const al of isles) for (const s of al.songs) { s.rank = !s.plays ? 0 : s.plays >= q96 ? 4 : s.plays >= q80 ? 3 : s.plays >= q50 ? 2 : 1; rk[s.i] = s.rank; const o = s.i * 8; geo[o] = al.X + s.dx * du; geo[o + 1] = al.Y + s.dy * du; geo[o + 2] = al.X + s.ax * du; geo[o + 3] = al.Y + s.ay * du; geo[o + 4] = s.lw * du; geo[o + 5] = s.lh * du; geo[o + 6] = s.tilt; geo[o + 7] = s.side; if (s.rank === 4) lights.push(geo[o], geo[o + 1]); }
+    // a wind rose where the sea is widest
+    let best = null; for (let i = 0; i < 400; i++) { const x = (hash('rose', i) - .5) * PW * .8, y = (hash('rose', i + 999) - .5) * PH * .8; let d = Math.min(PW / 2 - Math.abs(x), PH / 2 - Math.abs(y)) * 1.2; for (const A of groups) { const q = A.rect, ddx = Math.max(q[0] - x, 0, x - q[2]), ddy = Math.max(q[1] - y, 0, y - q[3]); d = Math.min(d, Math.hypot(ddx, ddy)); if (d < (best ? best[2] : 0)) break; } if (!best || d > best[2]) best = [x, y, d]; }
+    const bins = new Map(), bc = PW / 40, bin = (o, kind) => { const q = o.rect; for (let i = Math.floor(q[0] / bc); i <= Math.floor(q[2] / bc); i++) for (let j = Math.floor(q[1] / bc); j <= Math.floor(q[3] / bc); j++) { const k = kind + (i * 4096 + j); let c = bins.get(k); if (!c) bins.set(k, c = []); c.push(o); } }; for (const al of isles) bin(al, 'i'); for (const A of groups) bin(A, 'g');
+    S = { n, songs, groups, isles, du, PW, PH, bins, bc, rose: best && best[2] > du * 60 ? { x: best[0], y: best[1], r: Math.min(best[2] * .8, PW * .075) } : null, route: null, ver: 0 };
+    flags(m); return { op: 'laid', id: m.id, du, PW, PH, geo, rank: rk, lights: new Float32Array(lights), rose: S.rose, groups: groups.map(A => ({ name: A.name, rect: A.rect, n: A.n })), ms: Math.round(performance.now() - t0) }; }
+  function flags(m) { if (!S) return; const f = m.flags, o = m.ord; for (const s of S.songs) { s.on = f ? f[s.i] : 1; s.ord = o ? o[s.i] : -1; } for (const al of S.isles) al.on = al.songs.some(s => s.on); for (const A of S.groups) A.on = A.isles.some(al => al.on);
+    S.route = null; if (m.route && o) { const L = S.songs.filter(s => s.ord >= 0).sort((p, q) => p.ord - q.ord); if (L.length > 1 && L.length <= 600) S.route = L; } S.ver = m.ver; }
+
+  /* ----- the pen ----- */
+  // writing by hand: every letter a hair off its line, lighter and darker as the quill runs dry
+  function write(text, font, x, y, o = {}) { const sp = o.sp || 0, seed = o.seed || 0, f = o.f || 1, tilt = o.tilt || 0, bow = o.bow || 0, loose = o.loose !== false && plainText(text);
+    g.save(); g.translate(x, y); g.rotate(tilt); g.scale(f, f); g.font = font; g.textBaseline = 'alphabetic'; const w = loose ? [...text].reduce((a, c) => a + width(font, c) + sp, 0) - sp : width(font, text); let px = o.align === 'right' ? -w : o.align === 'center' ? -w / 2 : 0; const a0 = g.globalAlpha;
+    if (!loose || o.px * f < 9) { if ('letterSpacing' in g) g.letterSpacing = sp + 'px'; g.fillText(text, px, 0); if ('letterSpacing' in g) g.letterSpacing = '0px'; } else { let i = 0; for (const c of text) { const cw = width(font, c), h1 = hash(c, seed + i * 13), h2 = hash(c, seed + i * 29 + 5), t = w ? (px + cw / 2) / w : 0; g.save(); g.translate(px + cw / 2, (h1 - .5) * .55 + bow * (o.align === 'center' ? (t * t * 4) : (t - .5) * (t - .5) * 4)); g.rotate((h2 - .5) * .07); g.globalAlpha = a0 * (.8 + .2 * hash(c, seed + i * 7 + 1)); g.fillText(c, -cw / 2, 0); g.restore(); px += cw + sp; i++; } }
+    g.restore(); return w * f; }
+  const shore = (al, grow = 0) => { const c = al.coast, N = al.N; g.beginPath(); for (let i = 0; i < N; i++) { const x = c[i * 2], y = c[i * 2 + 1], l = grow ? 1 + grow / (Math.hypot(x, y) || 1) : 1; if (i) g.lineTo(x * l, y * l); else g.moveTo(x * l, y * l); } g.closePath(); };
+  function mark(s, px, pale) {   // what stands at a song's place: a ring, a dot, a town, a harbor with its anchor, a lighthouse
+    const l = Math.hypot(s.dx, s.dy) || 1, ix = -s.dx / l, iy = -s.dy / l; g.save(); g.translate(s.dx, s.dy); g.lineWidth = .7; g.strokeStyle = g.fillStyle = INK; g.lineJoin = 'round';
+    if (s.ord >= 0 && S.route) { g.beginPath(); g.arc(0, 0, 3.6, 0, 7); g.fillStyle = '#efe2c0'; g.fill(); g.stroke(); g.fillStyle = RED; g.font = `600 ${s.ord > 98 ? 3.4 : 4.6}px ${FACE}`; g.textAlign = 'center'; g.fillText(String(s.ord + 1), 0, 1.6); g.textAlign = 'left'; }
+    else if (s.rank === 0) { g.beginPath(); g.arc(0, 0, 1.5, 0, 7); g.stroke(); }
+    else if (s.rank === 1) { g.beginPath(); g.arc(0, 0, 1.5, 0, 7); g.fill(); }
+    else { g.beginPath(); g.arc(0, 0, 2.3, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fillStyle = s.rank > 2 ? RED : INK; g.fill(); g.fillStyle = INK; }
+    if (px > 5 && s.rank >= 2 && !(s.ord >= 0 && S.route)) { g.translate(ix * 6.5, iy * 6.5 + 1);
+      if (s.rank === 2) { const r = rng(hash(s.key, 4)); for (let k = 0; k < 3; k++) { const hx = (k - 1) * 3 + (r() - .5), hy = (r() - .5) * 2.4, hw = 1.2 + r() * .5; g.beginPath(); g.moveTo(hx - hw, hy + 1.5); g.lineTo(hx - hw, hy - .3); g.lineTo(hx, hy - 1.9); g.lineTo(hx + hw, hy - .3); g.lineTo(hx + hw, hy + 1.5); g.closePath(); g.stroke(); } }
+      else if (s.rank === 3) { g.lineWidth = .8; g.beginPath(); g.moveTo(0, -3.6); g.lineTo(0, 3); g.moveTo(-1.6, -2.2); g.lineTo(1.6, -2.2); g.moveTo(-2.8, .8); g.quadraticCurveTo(-2.4, 3.2, 0, 3.4); g.quadraticCurveTo(2.4, 3.2, 2.8, .8); g.stroke(); g.beginPath(); g.arc(0, -4.3, .8, 0, 7); g.stroke(); }
+      else { g.beginPath(); g.moveTo(-1.5, 3); g.lineTo(-.9, -3); g.lineTo(.9, -3); g.lineTo(1.5, 3); g.closePath(); g.fillStyle = '#efe2c0'; g.fill(); g.stroke(); g.fillStyle = RED; g.fillRect(-1.1, -.6, 2.2, 1.3); g.beginPath(); g.moveTo(-1.5, -3); g.lineTo(0, -5.2); g.lineTo(1.5, -3); g.closePath(); g.fillStyle = INK; g.fill(); g.lineWidth = .45; for (let k = 0; k < 7; k++) { const an = -3.14 + k * .52; g.beginPath(); g.moveTo(Math.cos(an) * 2.6, -4 + Math.sin(an) * 2.6); g.lineTo(Math.cos(an) * 4.6, -4 + Math.sin(an) * 4.6); g.stroke(); } } }
+    g.restore();
+    if (s.liked && px > 3) { g.save(); g.translate(s.dx + ix * (s.rank >= 2 ? 13.5 : 6.5), s.dy + iy * (s.rank >= 2 ? 13.5 : 6.5)); g.strokeStyle = RED; g.lineWidth = 1.05; g.lineCap = 'round'; g.beginPath(); g.moveTo(-2.2, -2.3); g.quadraticCurveTo(0, .3, 2.4, 2.2); g.moveTo(2.1, -2.4); g.quadraticCurveTo(-.2, .2, -2.3, 2.3); g.stroke();
+      if (px > 6) { g.translate(ix * 5.4, iy * 5.4 - .4); g.strokeStyle = INK; g.lineWidth = .5; g.fillStyle = '#b08a3a'; g.beginPath(); g.rect(-2.1, -.6, 4.2, 2.4); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-2.1, -.6); g.quadraticCurveTo(0, -3.2, 2.1, -.6); g.closePath(); g.fill(); g.stroke(); g.fillStyle = INK; g.fillRect(-.35, -.2, .7, .9); } g.restore(); } }
+  function beast(seed, x, y, f) {   // what lives where nobody has listened: a coil of sea serpent, different every time
+    const r = rng(seed), humps = 2 + Math.floor(r() * 3), dir = r() < .5 ? -1 : 1; g.save(); g.translate(x, y); g.scale(f * dir, f); g.strokeStyle = INK; g.fillStyle = INK; g.lineWidth = .8; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let k = 0; k < humps; k++) { const cx = k * 9, hh = 5.5 - k * 1.1 + r(); g.beginPath(); g.moveTo(cx - 4, 0); g.bezierCurveTo(cx - 3.4, -hh * 1.35, cx + 3.4, -hh * 1.35, cx + 4, 0); g.stroke(); g.lineWidth = .45; for (let q = 0; q < 4; q++) { const t = .25 + q * .17, sx = cx - 4 + 8 * t, sy = -hh * 4 * t * (1 - t) * 1.02; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + .5, sy + 1.5); g.stroke(); } g.lineWidth = .8; }
+    g.beginPath(); g.moveTo(-9, 0); g.bezierCurveTo(-9.5, -7, -14, -9.5, -15.5, -6.5); g.bezierCurveTo(-16.5, -4.3, -13.6, -4.4, -12.4, -5.6); g.stroke(); g.beginPath(); g.arc(-13.9, -7.1, .45, 0, 7); g.fill(); g.lineWidth = .5; g.beginPath(); g.moveTo(-15.5, -6.5); g.lineTo(-17.6, -5.6); g.moveTo(-15.5, -6.5); g.lineTo(-17.3, -7.5); g.stroke();
+    const tx = humps * 9 - 3; g.lineWidth = .8; g.beginPath(); g.moveTo(tx, 0); g.bezierCurveTo(tx + 1, -4.5, tx + 4, -5.5, tx + 5.5, -2.5); g.stroke();
+    g.lineWidth = .45; for (let k = 0; k < humps * 2 + 3; k++) { const wx = -12 + k * 5.2 + r() * 2, wy = 1 + r() * 1.6; g.beginPath(); g.moveTo(wx, wy); g.quadraticCurveTo(wx + 1.3, wy - 1.2, wx + 2.6, wy); g.stroke(); } g.restore(); }
+  function drawIsle(al, scale, mask) {   // scale: picture dots for one metre
+    const px = scale * S.du * 10, pale = al.on ? 1 : .26, tint = PIG[Math.floor(hash(al.A.key, 31) * PIG.length)];
+    if (mask) { gm.save(); gm.translate(al.X * scale, al.Y * scale); gm.scale(S.du * scale, S.du * scale); const c = al.coast; gm.beginPath(); for (let i = 0; i < al.N; i++) gm.lineTo(c[i * 2], c[i * 2 + 1]); gm.closePath(); gm.fill(); gm.restore(); return; }
+    g.save(); g.translate(al.X * scale, al.Y * scale); g.scale(S.du * scale, S.du * scale); g.globalAlpha = pale; const thin = Math.max(.75, .95 / (S.du * scale));
+    if (al.unheard) {   // never played: a dotted shore in a bank of fog
+      shore(al); g.strokeStyle = INK; g.lineWidth = thin; g.setLineDash([1.6, 2.6]); g.stroke(); g.setLineDash([]);
+      if (px > 2.4) { const r = rng(al.seed); g.lineWidth = .55; g.globalAlpha = pale * .55; g.lineCap = 'round'; for (let k = 0, nf = 10 + Math.floor(al.a * al.b / 60); k < nf; k++) { const an = r() * 6.283, rr = .55 + r() * .75, fx = Math.cos(an) * al.a * rr * 1.15, fy = Math.sin(an) * al.b * rr * 1.1, l = 6 + r() * 9; g.beginPath(); g.moveTo(fx - l / 2, fy); g.bezierCurveTo(fx - l / 4, fy - 2.2, fx, fy + 1.6, fx + l / 4, fy - .4); g.bezierCurveTo(fx + l * .36, fy - 1.6, fx + l * .46, fy - .9, fx + l / 2, fy + .5); g.stroke(); } g.globalAlpha = pale; }
+      if (al.be && px > 3) { g.fillStyle = INK; g.globalAlpha = pale * .85; if (px > 6.5) write(al.be, F_PLACE, 6, al.beY, { f: .8, align: 'center', seed: 3, px, bow: 1.2 }); beast(al.seed, 2, al.beY - 9, .78); g.globalAlpha = pale; }
+    } else {
+      // the water off the shore, drawn as the engravers did: lines that thin out to seaward, a wash of blue under them
+      shore(al, 2.2); g.fillStyle = SEA; g.globalAlpha = pale * .13; g.fill(); if (px > 2) { shore(al, 5); g.globalAlpha = pale * .07; g.fill(); }
+      if (px > 4.5) { g.save(); shore(al, 6.5); g.clip(); g.strokeStyle = SEA; g.lineWidth = .32; g.globalAlpha = pale * .5; g.beginPath(); const bx = al.box; for (let y = Math.floor(-al.b * 1.5); y < al.b * 1.5; y += 1.35) { g.moveTo(-al.a * 1.6, y + .3 * Math.sin(y)); g.lineTo(al.a * 1.6, y + .3 * Math.cos(y * 1.3)); } g.stroke(); g.restore(); }
+      shore(al); g.globalAlpha = pale; g.fillStyle = '#f6ead0'; g.fill(); g.save(); g.clip(); shore(al); g.strokeStyle = tint; g.lineWidth = Math.min(9, al.a * .45); g.globalAlpha = pale * .38; g.stroke(); g.lineWidth = Math.min(3.6, al.a * .2); g.globalAlpha = pale * .34; g.stroke(); g.restore();
+      // hills inland, more of them where more was played
+      if (px > 3.2 && al.songs.length > 2) { const r = rng(al.seed), nh = Math.min(9, Math.floor(Math.log2(1 + al.plays) * 1.2)); g.strokeStyle = INK; g.lineWidth = .55; g.lineCap = 'round'; g.globalAlpha = pale * .8; for (let k = 0; k < nh; k++) { const hx = (r() - .5) * al.a * .9, hy = (r() < .5 ? -1 : 1) * (al.b * (.22 + r() * .42)), hw = 2.6 + r() * 2.2, hh = hw * (.8 + r() * .5); g.beginPath(); g.moveTo(hx - hw, hy); g.quadraticCurveTo(hx - hw * .2, hy - hh * 1.5, hx, hy - hh); g.quadraticCurveTo(hx + hw * .5, hy - hh * .55, hx + hw, hy); g.stroke(); g.lineWidth = .35; for (let q = 1; q < 4; q++) { g.beginPath(); g.moveTo(hx + hw * q * .2, hy - hh * (1 - q * .23)); g.lineTo(hx + hw * (q * .2 + .16), hy - hh * (1 - q * .23) + hh * .42); g.stroke(); } g.lineWidth = .55; } }
+      shore(al); g.globalAlpha = pale; g.strokeStyle = INK; g.lineWidth = thin; g.lineJoin = 'round'; g.stroke();
+    }
+    if (al.cap && px > (al.cap.in ? 3 : 5)) { g.fillStyle = al.cap.in ? tint : INK; g.globalAlpha = pale * (al.cap.in ? .8 : .62); write(al.cap.text, F_CAPS, al.cap.x, al.cap.y + (al.cap.in ? 3.5 * al.cap.f : 0), { f: al.cap.f, sp: 1.8, align: 'center', seed: 9, px }); }
+    g.fillStyle = INK;
+    for (const s of al.songs) { const a = pale * (s.on ? 1 : .3); g.globalAlpha = a; if (px > 2.2) mark(s, px, a);
+      if (px < 2.6) continue; g.fillStyle = INK; g.strokeStyle = INK; g.globalAlpha = a * (al.unheard ? .78 : .96);
+      if (px < 5.2) { g.lineWidth = 1.5; g.globalAlpha *= .4; g.beginPath(); g.moveTo(s.ax, s.ay); g.lineTo(s.ax + s.side * s.lw * Math.cos(s.tilt), s.ay + s.side * s.lw * Math.sin(s.tilt)); g.stroke(); continue; }
+      const L = s.lines, top = s.ay - (L.length - 1) * 5.25 + 3.3; for (let k = 0; k < L.length; k++) { const ox = -Math.sin(s.tilt) * k * 10.5 * s.side * 0, yy = top + k * 10.5; g.save(); g.translate(s.ax, s.ay); g.rotate(s.tilt * 1); g.translate(-s.ax, -s.ay); write(L[k], F_PLACE, s.ax + ox, yy, { align: s.side < 0 ? 'right' : 'left', seed: s.i, px, bow: s.side * .0 }); g.restore(); } }
+    g.restore(); }
+  function drawGroup(A, scale) { const px = scale * S.du * 10; if (px * A.cap.f < 4) return; g.save(); g.translate(A.X * scale, A.Y * scale); g.scale(S.du * scale, S.du * scale); g.fillStyle = INK; g.globalAlpha = A.on ? .74 : .22; write(A.cap.text, F_CAPS, A.cap.x, A.cap.y, { f: A.cap.f, sp: 3.2, align: 'center', seed: 5, px, bow: 2.2 }); g.restore(); }
+  function drawRose(ro, scale) { const R0 = ro.r * scale; if (R0 < 6) return; g.save(); g.translate(ro.x * scale, ro.y * scale); g.strokeStyle = INK; g.lineJoin = 'round';
+    g.globalAlpha = .7; g.lineWidth = Math.max(.6, R0 * .012); for (const q of [1, .93, .56]) { g.beginPath(); g.arc(0, 0, R0 * q, 0, 7); g.stroke(); } g.lineWidth = Math.max(.5, R0 * .007); for (let k = 0; k < 64; k++) { const an = k / 64 * 6.2832; g.beginPath(); g.moveTo(Math.cos(an) * R0 * .93, Math.sin(an) * R0 * .93); g.lineTo(Math.cos(an) * R0 * (k % 2 ? .965 : 1), Math.sin(an) * R0 * (k % 2 ? .965 : 1)); g.stroke(); }
+    const pt = (an, len, wd, c1, c2) => { const c = Math.cos(an), s = Math.sin(an), tx = c * len * R0, ty = s * len * R0, bx = -s * wd * R0, by2 = c * wd * R0; g.beginPath(); g.moveTo(0, 0); g.lineTo(bx + c * wd * R0, by2 + s * wd * R0); g.lineTo(tx, ty); g.closePath(); g.fillStyle = c1; g.fill(); g.stroke(); g.beginPath(); g.moveTo(0, 0); g.lineTo(-bx + c * wd * R0, -by2 + s * wd * R0); g.lineTo(tx, ty); g.closePath(); g.fillStyle = c2; g.fill(); g.stroke(); };
+    g.globalAlpha = .82; g.lineWidth = Math.max(.5, R0 * .006); for (let k = 0; k < 16; k++) if (k % 2) pt(k / 16 * 6.2832, .52, .045, '#efe2c0', '#5d7a4a'); for (let k = 0; k < 8; k++) if (k % 2) pt(k / 8 * 6.2832, .72, .07, '#efe2c0', '#4a6878'); for (let k = 0; k < 4; k++) pt(k / 4 * 6.2832 - 1.5708, k ? .9 : 1.12, .1, '#efe2c0', k ? INK : RED);
+    g.fillStyle = INK; g.beginPath(); g.arc(0, 0, R0 * .035, 0, 7); g.fill(); if (R0 > 40) { g.font = `600 ${R0 * .2}px ${FACE}`; g.textAlign = 'center'; g.fillText('N', 0, -R0 * 1.18); } g.restore(); }
+
+  function tile(m) {
+    const size = S.PW / 5 / (1 << m.L), X0 = -S.PW / 2 + m.i * size, Y0 = -S.PH / 2 + m.j * size, scale = IN / size, pad = GUT / scale, q = [X0 - pad, Y0 - pad, X0 + size + pad, Y0 + size + pad];
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#fff'; g.fillRect(0, 0, TS, TS); gm.setTransform(1, 0, 0, 1, 0, 0); gm.filter = 'none'; gm.fillStyle = '#000'; gm.fillRect(0, 0, TS, TS);
+    g.setTransform(1, 0, 0, 1, GUT - X0 * scale, GUT - Y0 * scale); gm.setTransform(1, 0, 0, 1, GUT - X0 * scale, GUT - Y0 * scale);
+    // the lines of the winds, from the rose to every edge
+    if (S.rose) { g.strokeStyle = INK; const ro = S.rose, far = S.PW * 1.3; for (let k = 0; k < 32; k++) { const an = k / 32 * 6.2832; g.globalAlpha = k % 8 === 0 ? .2 : k % 4 === 0 ? .15 : .09; g.strokeStyle = k % 8 === 0 ? INK : k % 4 === 0 ? '#5d7a4a' : RED; g.lineWidth = Math.max(.6, scale * .0003); g.beginPath(); g.moveTo((ro.x + Math.cos(an) * ro.r) * scale, (ro.y + Math.sin(an) * ro.r) * scale); g.lineTo((ro.x + Math.cos(an) * far) * scale, (ro.y + Math.sin(an) * far) * scale); g.stroke(); } g.globalAlpha = 1; drawRose(ro, scale); }
+    const seen = new Set(), bc = S.bc, each = (kind, f) => { for (let i = Math.floor(q[0] / bc); i <= Math.floor(q[2] / bc); i++) for (let j = Math.floor(q[1] / bc); j <= Math.floor(q[3] / bc); j++) { const c = S.bins.get(kind + (i * 4096 + j)); if (c) for (const o of c) if (!seen.has(o) && !(o.rect[0] > q[2] || o.rect[2] < q[0] || o.rect[1] > q[3] || o.rect[3] < q[1])) { seen.add(o); f(o); } } };
+    const isles = []; each('i', al => isles.push(al)); gm.fillStyle = '#fff'; for (const al of isles) drawIsle(al, scale, true); gm2.filter = `blur(${clamp(scale * S.du * 3, 1, 7).toFixed(1)}px)`; gm2.drawImage(mk, 0, 0); gm2.filter = 'none';
+    // a route: the list in its order, stop after stop
+    if (S.route) { g.strokeStyle = RED; g.globalAlpha = .8; g.lineWidth = Math.max(.9, scale * S.du * 1.1); g.setLineDash([scale * S.du * 5, scale * S.du * 4]); g.lineCap = 'round'; const L = S.route; g.beginPath(); for (let k = 0; k + 1 < L.length; k++) { const a = L[k], b = L[k + 1], ax = a.al.X + a.dx * S.du, ay = a.al.Y + a.dy * S.du, bx = b.al.X + b.dx * S.du, by = b.al.Y + b.dy * S.du; if (Math.max(ax, bx) < q[0] || Math.min(ax, bx) > q[2] || Math.max(ay, by) < q[1] || Math.min(ay, by) > q[3]) continue; const d = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / (d || 1), ny = (bx - ax) / (d || 1), sag = d * .14 * (hash(a.key, 77) > .5 ? 1 : -1); g.moveTo(ax * scale, ay * scale); g.quadraticCurveTo(((ax + bx) / 2 + nx * sag) * scale, ((ay + by) / 2 + ny * sag) * scale, bx * scale, by * scale); } g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+    for (const al of isles) drawIsle(al, scale, false); each('g', A => drawGroup(A, scale));
+    // the frame of the chart: two lines and the scale between them
+    { const fx = S.PW / 2 * .955, fy = S.PH / 2 - S.PW / 2 * .045, w = S.PW * .008; g.setTransform(scale, 0, 0, scale, GUT - X0 * scale, GUT - Y0 * scale); g.strokeStyle = INK; g.globalAlpha = .8; g.lineWidth = Math.max(1 / scale, S.PW * .0009); g.strokeRect(-fx, -fy, fx * 2, fy * 2); g.strokeRect(-fx - w, -fy - w, fx * 2 + w * 2, fy * 2 + w * 2); g.fillStyle = INK; const st = S.PW / 80; if (st * scale > 3) { for (let k = 0, x = -fx; x < fx - st * .5; x += st, k++) if (k % 2 === 0) { g.fillRect(x, -fy - w, Math.min(st, fx - x), w); g.fillRect(x, fy, Math.min(st, fx - x), w); } for (let k = 0, y = -fy; y < fy - st * .5; y += st, k++) if (k % 2 === 0) { g.fillRect(-fx - w, y, w, Math.min(st, fy - y)); g.fillRect(fx, y, w, Math.min(st, fy - y)); } } g.globalAlpha = 1; }
+    const a = g.getImageData(0, 0, TS, TS), b = gm2.getImageData(0, 0, TS, TS).data, d = a.data; for (let i = 3; i < d.length; i += 4) d[i] = b[i - 3];
+    return { op: 'tile', id: m.id, ver: m.ver, px: d.buffer }; }
+
+  onmessage = e => { const m = e.data; try { if (m.op === 'lay') { const r = lay(m); postMessage(r, [r.geo.buffer, r.rank.buffer, r.lights.buffer]); } else if (m.op === 'flags') flags(m); else if (m.op === 'like') { if (S && S.songs[m.i]) { S.songs[m.i].liked = m.liked; S.ver = m.ver; } } else if (m.op === 'tile') { if (!S) return; const r = tile(m); postMessage(r, [r.px]); } } catch (err) { postMessage({ op: 'oops', say: String(err && err.stack || err), id: m.id, was: m.op }); } };
+};
+
+/* ---------- the paper, the lamp and the table, for every dot of the picture ---------- */
+const DICE = `
+uint pU(uvec2 p){ p *= uvec2(1597334673u, 3812015801u); uint n = (p.x ^ p.y)*1597334673u; n ^= n >> 15; n *= 2246822519u; n ^= n >> 13; return n; }
+float pH(vec2 p){ return float(pU(uvec2(ivec2(floor(p)) + 65536)) >> 8)/16777216.; }
+float pN(vec2 x){ vec2 i = floor(x), f = fract(x); f = f*f*(3. - 2.*f); return mix(mix(pH(i), pH(i + vec2(1, 0)), f.x), mix(pH(i + vec2(0, 1)), pH(i + vec2(1, 1)), f.x), f.y); }
+float pF(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a*pN(p); p = p*2.03 + 17.1; a *= .5; } return s; }
+// a layer of fine things is left out once it is finer than a dot of the picture (ww: how wide a dot is, f: how many to a metre)
+float pS(float f, float ww){ return clamp(1.2 - f*ww*1.6, 0., 1.); }
+uniform vec4 lamp, sheet;   // the lamp: where, how bright; the sheet: half its width, half its height, a tenth of a line in metres
+float lampOn(vec3 P, vec3 n){ vec3 d = lamp.xyz - P; float r2 = dot(d, d); return lamp.z*lamp.z/r2*max(dot(n, d)*inversesqrt(r2), 0.)/max(dot(n, sunD), .08); }
+`;
+const PAPER = DICE + `
+uniform vec4 tr;   // this sheet of ink: left, top, one over its width, how much of it has come
+void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
+  vec2 c = vec2(P.x, -P.y), e = sheet.xy - abs(c); float ww = max(fwidth(c.x), fwidth(c.y));
+  // the torn edge
+  float rim = min(e.x, e.y) + (pF(c*38.) - .5)*.012 + (pN(c*420.) - .5)*.0016*pS(420., ww); if (rim < 0.) discard;
+  vec4 t = texture(emap, (${GUT}. + ${TS - GUT * 2}.*(c - tr.xy)*tr.z)/${TS}.); vec3 ink = mix(vec3(1.), pow(t.rgb, vec3(1.25)), tr.w);
+  // old skin: clouds of darker and lighter, foxing, fibres, a brown edge where hands and years have been
+  float big = pF(c*3.1 + 4.), mid = pF(c*17. + 9.), fib = (pN(c*vec2(900., 2600.)) - .5)*pS(2600., ww) + (pN(c.yx*vec2(1400., 5200.) + 7.) - .5)*pS(5200., ww)*.7, speck = smoothstep(.78, .92, pN(c*230. + 31.))*pS(230., ww)*smoothstep(.45, .7, pN(c*9. + 2.));
+  vec3 skin = mix(vec3(.50, .36, .19), vec3(.66, .52, .31), clamp(big*1.3 - .15 + (mid - .5)*.5, 0., 1.));
+  skin *= 1. + fib*.16; skin = mix(skin, vec3(.3, .17, .07), speck*.5); skin *= mix(.52, 1., smoothstep(0., .05, rim + (big - .5)*.03)); skin = mix(skin, vec3(.12, .06, .03), smoothstep(.006, 0., rim)*.8);
+  float land = t.a*tr.w; skin *= 1. + land*.05;
+  s.base = skin*ink; float inkk = 1. - dot(ink, vec3(.33));
+  s.rough = mix(.82, .58, inkk*.6) + fib*.1; s.n = normalize(vec3((vec2(pN(c*26. + 3.), pN(c*26. + 40.)) - .5)*.1 + vec2(dFdx(fib), dFdy(fib))*0., 1.));
+  s.sun = lampOn(P, vec3(0., 0., 1.)); s.ao = 1.;
+}`;
+const TABLE = DICE + `
+void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
+  vec2 c = P.xy; float ww = max(fwidth(c.x), fwidth(c.y)), pl = c.y/.19 + .37, id = floor(pl), fy = fract(pl), off = pH(vec2(id, 3.))*7.;
+  vec2 q = vec2(c.x + off, c.y); float grain = pF(vec2(q.x*2.2, q.y*46.) + id*13.), fine = (pN(vec2(q.x*38., q.y*1900.)) - .5)*pS(1900., ww), ring = sin((grain*9. + q.y*30.))*.5 + .5;
+  vec3 wood = mix(vec3(.050, .026, .012), vec3(.13, .072, .034), clamp(grain*.9 + ring*.25 + fine*.5, 0., 1.)); float gap = smoothstep(.0, .018, fy)*smoothstep(1., .982, fy);
+  wood *= mix(.25, 1., gap); float wear = pF(c*5. + 60.); wood *= .75 + wear*.5;
+  s.base = wood; s.rough = clamp(.34 + wear*.3 + fine*.25 + (1. - gap)*.4, .2, 1.); s.n = normalize(vec3(0., (smoothstep(.02, 0., fy) - smoothstep(.98, 1., fy))*.6 + fine*.2, 1.));
+  s.sun = lampOn(P, vec3(0., 0., 1.)); s.ao = mix(.35, 1., gap);
+}`;
+
+/* ---------- what the room holds ---------- */
+let wk = null, mesh = {}, mat = {}, lib = [], libAt = new Map(), kOf = new Int32Array(0), libOf = new Int32Array(0), chart = null, layId = 0, ver = 0, laidFor = '', cells = null, aniso = null;
+const tiles = new Map(), pool = [], asked = new Map(), cam = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, vx: 0, vy: 0, vz: 0, D: 2, tilt: .5, touched: 0 }, ptr = { x: -1, y: -1, in: false }, lampU = [0, .5, 1, 1], sheetU = [1.1, .66, .0005, 0];
+let midK = 0, grab = null, fling = null, lastSel = -1, hoverK = -1;
+const tableM = new Float32Array([3.6, 0, 0, 0, 0, 2.4, 0, 0, 0, 0, 1, 0, -1.8, -1.2, -.003, 1]);
+const env = () => { const c = document.createElement('canvas'); c.width = 64; c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#060504'; g.fillRect(0, 0, 64, 32); let gr = g.createRadialGradient(32, 3, 0, 32, 3, 12); gr.addColorStop(0, '#c07828'); gr.addColorStop(1, 'rgba(60,30,8,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 32); g.fillStyle = '#1c3438'; g.fillRect(0, 12, 5, 6); g.fillRect(59, 12, 5, 6); g.fillStyle = '#0a0705'; g.fillRect(0, 20, 64, 12); return c; };
+
+/* the songs of the whole library, as the worker wants them */
+const all = () => { try { if (typeof libTracks === 'function') { const L = libTracks(); if (L.length >= R.list.length) return L; } } catch (e) {} return R.list; };
+const want2 = L => {   // where every artist sounds: the two widest directions of the sound map (when Loudbox has listened to enough)
+  try { if (typeof sndSpace !== 'function') return null; const S = sndSpace(); if (!S || S.n < 12 || !S.X) return null; const D = S.D, sum = new Map(); for (const t of L) { const r = S.at.get(t.i); if (r == null) continue; const k = akey(t); let v = sum.get(k); if (!v) sum.set(k, v = new Float64Array(D + 1)); for (let d = 0; d < D; d++) v[d] += S.X[r * D + d]; v[D]++; }
+    if (sum.size < 4) return null; const V = [...sum.entries()].map(([k, v]) => [k, Array.from(v.subarray(0, D), x => x / v[D])]), mean = new Float64Array(D); for (const [, v] of V) for (let d = 0; d < D; d++) mean[d] += v[d] / V.length; for (const [, v] of V) for (let d = 0; d < D; d++) v[d] -= mean[d];
+    const axis = skip => { let a = Array.from({ length: D }, (_, d) => hash('ax' + d, skip ? 2 : 1) - .5); for (let it = 0; it < 24; it++) { const b = new Float64Array(D); for (const [, v] of V) { let p = 0; for (let d = 0; d < D; d++) p += v[d] * a[d]; for (let d = 0; d < D; d++) b[d] += v[d] * p; } if (skip) { let p = 0; for (let d = 0; d < D; d++) p += b[d] * skip[d]; for (let d = 0; d < D; d++) b[d] -= skip[d] * p; } const l = Math.hypot(...b) || 1; a = Array.from(b, x => x / l); } return a; }, a1 = axis(null), a2 = axis(a1), out = {};
+    for (const [k, v] of V) { let x = 0, y = 0; for (let d = 0; d < D; d++) { x += v[d] * a1[d]; y += v[d] * a2[d]; } out[k] = [x, y]; } return out; } catch (e) { return null; } };
+const akey = t => String(t.akeys && t.akeys[0] || t.artist || '').toLowerCase(), alkey = t => { try { if (typeof albumKeyOf === 'function') return albumKeyOf(t); } catch (e) {} return akey(t) + '|' + String(t.album || t.title).toLowerCase(); };
+const waveOf = t => { try { return typeof slWaves === 'object' && slWaves[t.key] || null; } catch (e) { return null; } };
+const flagsMsg = () => { const f = new Uint8Array(lib.length), o = new Int32Array(lib.length).fill(-1); kOf = new Int32Array(lib.length).fill(-1); libOf = new Int32Array(R.n).fill(-1); for (let k = 0; k < R.n; k++) { const i = libAt.get(R.list[k].key); if (i != null) { f[i] = 1; o[i] = k; kOf[i] = k; libOf[k] = i; } } let route = false; try { route = typeof ui === 'object' && !!ui.detail && R.n < lib.length && R.n <= 600; } catch (e) {} return { flags: f, ord: o, route, ver: ++ver }; };
+function send() {   // a new library or a new list: lay the chart out again, or only say what is inked now
+  const L = all(), sig = L.length + '|' + (L[0] && L[0].key) + '|' + (L[L.length - 1] && L[L.length - 1].key);
+  if (sig !== laidFor) { laidFor = sig; lib = L; libAt = new Map(); L.forEach((t, i) => libAt.set(t.key, i)); const st = R.stats, m = { op: 'lay', id: ++layId, key: L.map(t => t.key), title: L.map(t => t.title), artist: L.map(akey), artistName: L.map(t => t.artists && t.artists[0] || t.artist || ''), album: L.map(alkey), albumName: L.map(t => t.album && t.album !== t.pl ? t.album : ''), no: L.map(t => t.n || 0), plays: L.map(t => (st.get(t.key) || { plays: 0 }).plays), liked: L.map(t => R.ctx.liked(t) ? 1 : 0), wave: L.map(waveOf), want: want2(L), ...flagsMsg() }; chart = null; wk.postMessage(m); }
+  else { wk.postMessage({ op: 'flags', ...flagsMsg() }); } }
+function laid(m) { if (m.id !== layId) return; chart = m; sheetU[0] = m.PW / 2; sheetU[1] = m.PH / 2; sheetU[2] = m.du;
+  // which names lie where, to find the one under the hand
+  const c = m.PW / 48; cells = { c, m: new Map() }; for (let i = 0; i < lib.length; i++) { const o = i * 8, g = m.geo, ex = g[o + 2] + g[o + 7] * g[o + 4], x0 = Math.min(g[o], g[o + 2], ex) - m.du * 8, x1 = Math.max(g[o], g[o + 2], ex) + m.du * 8, y0 = Math.min(g[o + 1], g[o + 3]) - g[o + 5] / 2 - m.du * 8, y1 = Math.max(g[o + 1], g[o + 3]) + g[o + 5] / 2 + m.du * 8; for (let a = Math.floor(x0 / c); a <= Math.floor(x1 / c); a++) for (let b = Math.floor(y0 / c); b <= Math.floor(y1 / c); b++) { const k = a * 4096 + b; let L = cells.m.get(k); if (!L) cells.m.set(k, L = []); L.push(i); } }
+  for (const t of tiles.values()) { pool.push(t.tex); } tiles.clear(); asked.clear(); maxL = clamp(Math.ceil(Math.log2(Math.max(1, 19 * Math.min(2, R.dpr) * 1.1 / (m.du * 10 * (TS - GUT * 2) / (m.PW / 5))))), 0, 6);
+  const c0 = R.ctx.current(), i0 = c0 ? libAt.get(c0.key) : null; cam.x = cam.y = cam.tx = cam.ty = 0; cam.z = cam.tz = 0; if (i0 != null && kOf[i0] >= 0) lean(i0, 1.4); else if (R.n) lean(libOf[0], 1.4); }
+let maxL = 3, leanAt = 0, leanTo = -1;
+const lean = (i, wait) => { leanTo = i; leanAt = performance.now() + wait * 1000; };
+const spotOf = i => chart ? [chart.geo[i * 8], chart.geo[i * 8 + 1]] : [0, 0];
+
+/* the sheets of ink: a tree of squares, finer ones where the eye is close */
+const newTex = () => { const t = pool.pop() || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); if (!t.made) { gl.texStorage2D(gl.TEXTURE_2D, 10, gl.SRGB8_ALPHA8, TS, TS); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8); t.made = true; } return t; };
+function gotTile(m) { const a = asked.get(m.id); asked.delete(m.id); if (!a || !chart || a.lay !== layId) return; let t = tiles.get(m.id); if (!t) { t = { tex: newTex(), id: m.id, L: a.L, i: a.i, j: a.j, born: performance.now(), used: frameN, ver: -1, mat: null }; tiles.set(m.id, t); } else gl.bindTexture(gl.TEXTURE_2D, t.tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, TS, TS, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(m.px)); gl.generateMipmap(gl.TEXTURE_2D); gl.bindTexture(gl.TEXTURE_2D, null); t.ver = m.ver;
+  if (!t.mat) { const size = chart.PW / 5 / (1 << t.L); t.u = { tr: [-chart.PW / 2 + t.i * size, -chart.PH / 2 + t.j * size, 1 / size, 0] }; t.mat = { code: PAPER, emisMap: { t: t.tex, ready: true, w: TS, h: TS }, rough: .8, u: paperU, name: 'paper' }; t.M = new Float32Array([size, 0, 0, 0, 0, size, 0, 0, 0, 0, 1, 0, t.u.tr[0], -(t.u.tr[1] + size), 0, 1]); }
+  if (tiles.size > 120) { let old = null; for (const x of tiles.values()) if (x.L > 0 && x.used < frameN - 30 && (!old || x.used < old.used)) old = x; if (old) { tiles.delete(old.id); pool.push(old.tex); } } }
+let frameN = 0; const paperU = { lamp: lampU, sheet: sheetU }, wantT = [], blank = { t: null };
+const ask = (L, i, j, far) => { const id = L * 1048576 + i * 1024 + j, t = tiles.get(id); if (t && t.ver === ver) return; if (!asked.has(id)) wantT.push([id, L, i, j, far + L * .0 + (t ? 5 : 0)]); };
+function pump() { if (!chart) return; let busy = 0; for (const a of asked.values()) if (a.lay === layId) busy++; wantT.sort((a, b) => a[1] - b[1] && (a[1] === 0 || b[1] === 0) ? a[1] - b[1] : a[4] - b[4]); for (const [id, L, i, j] of wantT) { if (busy >= 3) break; asked.set(id, { L, i, j, lay: layId }); wk.postMessage({ op: 'tile', id, L, i, j, ver }); busy++; } wantT.length = 0; }
+function show(v, L, i, j, eye, F) {   // a square of the chart: itself, or its four finer squares when they are all here
+  const size = chart.PW / 5 / (1 << L), x0 = -chart.PW / 2 + i * size, y0 = -chart.PH / 2 + j * size; if (y0 >= chart.PH / 2 - 1e-6 || x0 >= chart.PW / 2 - 1e-6) return true;
+  // out of the picture?
+  const m = v.VP; let out = [0, 0, 0, 0, 0]; for (let k = 0; k < 4; k++) { const px = x0 + (k & 1) * size, py = -(y0 + (k >> 1) * size), w = m[3] * px + m[7] * py + m[15], x = m[0] * px + m[4] * py + m[12], y = m[1] * px + m[5] * py + m[13]; if (x < -w) out[0]++; if (x > w) out[1]++; if (y < -w) out[2]++; if (y > w) out[3]++; if (w < 0) out[4]++; } if (out.some(o => o === 4)) return true;
+  const id = L * 1048576 + i * 1024 + j, t = tiles.get(id), nx = clamp(eye[0], x0, x0 + size), ny = clamp(eye[1], -(y0 + size), -y0), d = Math.hypot(eye[0] - nx, eye[1] - ny, eye[2]), need = F / d, have = (TS - GUT * 2) / size;
+  if (!t || t.ver !== ver) ask(L, i, j, d); if (t) t.used = frameN;
+  if (have < need * .95 && L < maxL && t) { let ok = true; const kids = []; for (let k = 0; k < 4; k++) { const ci = i * 2 + (k & 1), cj = j * 2 + (k >> 1), cs = size / 2, cx = -chart.PW / 2 + ci * cs, cy = -chart.PH / 2 + cj * cs; if (cx >= chart.PW / 2 - 1e-6 || cy >= chart.PH / 2 - 1e-6) continue; kids.push([ci, cj]); } const marks = wantT.length; const drawn = items.length;
+    for (const [ci, cj] of kids) { const c = tiles.get((L + 1) * 1048576 + ci * 1024 + cj); if (!c) { const cs = size / 2, cx = -chart.PW / 2 + ci * cs, cy = -chart.PH / 2 + cj * cs; if (seen(v, cx, cy, cs)) { ok = false; ask(L + 1, ci, cj, d); } } }
+    if (ok) { for (const [ci, cj] of kids) show(v, L + 1, ci, cj, eye, F); return true; } }
+  if (t) { const age = (performance.now() - t.born) / 450; t.u.tr[3] = L === 0 ? Math.min(1, age) : 1; items.push(t); return true; }
+  items.push({ mat: mat.blank, M: new Float32Array([size, 0, 0, 0, 0, size, 0, 0, 0, 0, 1, 0, x0, -(y0 + size), 0, 1]), u: { tr: [x0, y0, 1 / size, 0] } }); return false; }
+const seen = (v, x0, y0, size) => { const m = v.VP, out = [0, 0, 0, 0, 0]; for (let k = 0; k < 4; k++) { const px = x0 + (k & 1) * size, py = -(y0 + (k >> 1) * size), w = m[3] * px + m[7] * py + m[15], x = m[0] * px + m[4] * py + m[12], y = m[1] * px + m[5] * py + m[13]; if (x < -w) out[0]++; if (x > w) out[1]++; if (y < -w) out[2]++; if (y > w) out[3]++; if (w < 0) out[4]++; } return !out.some(o => o === 4); };
+const items = [];
+
+/* the eye over the table */
+const F0 = () => R.h / (2 * Math.tan(FOV / 2));   // picture dots for a metre, one metre away
+function dist() { const PW = chart ? chart.PW : 2.2, PH = PW * .6, z = R.zone, F = F0(), tiltFar = .8, far = Math.max(PW * F / (z.w * .94), PH * Math.cos(tiltFar) * F / (z.h * .86)) * 1.05, upx = 18 * clamp(R.w / 1600, .86, 1.3), near = Math.min(far * .7, F * (chart ? chart.du * 10 : .005) / upx); return { far, near, tiltFar }; }
+function eyeOf(x, y, zz) { const d = dist(), k = smooth(clamp(zz, 0, 1)), D = d.far * Math.pow(d.near / d.far, clamp(zz, 0, 1.08)), tilt = mix(d.tiltFar, .2, k), z = R.zone, mpp = D / F0(), ox = (z.x + z.w / 2 - R.w / 2) * mpp, oy = (z.y + z.h / 2 - R.h / 2) * mpp / Math.cos(tilt), at = [x - ox, -y + oy, 0]; return { D, tilt, at, eye: [at[0], at[1] - Math.sin(tilt) * D, Math.cos(tilt) * D] }; }
+// the place on the chart under a point of the window
+const under = (x, y) => { const r = R.ray(x, y); if (!r || r[1][2] >= -1e-4) return null; const s = -r[0][2] / r[1][2]; return [r[0][0] + r[1][0] * s, -(r[0][1] + r[1][1] * s)]; };
+const bound = () => { if (!chart) return; const d = dist(), D = d.far * Math.pow(d.near / d.far, clamp(cam.tz, 0, 1)), hw = R.zone.w / 2 * D / F0(), hh = R.zone.h / 2 * D / F0(), mx = Math.max(0, chart.PW / 2 - hw * .7), my = Math.max(0, chart.PH / 2 - hh * .7); cam.tx = clamp(cam.tx, -mx, mx); cam.ty = clamp(cam.ty, -my, my); };
+
+/* the hand: dragging moves the chart, the wheel leans you over it */
+const onWheel = e => { if (!chart || e.ctrlKey) return; const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), p = under(e.clientX, e.clientY), z0 = cam.tz; cam.tz = clamp(cam.tz - d / 100 * .16, 0, 1); cam.touched = performance.now(); leanTo = -1; fling = null;
+  if (p) { const dd = dist(), k = Math.pow(dd.near / dd.far, cam.tz - z0); cam.tx = p[0] + (cam.tx - p[0]) * k; cam.ty = p[1] + (cam.ty - p[1]) * k; } bound(); };
+const onDown = e => { if (e.button > 0 || !chart) return; const p = under(e.clientX, e.clientY); grab = p ? { p, x: e.clientX, y: e.clientY, t: performance.now(), vx: 0, vy: 0, lx: cam.tx, ly: cam.ty } : null; fling = null; cam.touched = performance.now(); pressAt = performance.now(); };
+const onMove = e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.in = true; if (!grab || !R.drag || !chart) return; const p = under(e.clientX, e.clientY); if (!p) return; const n = performance.now(); cam.tx = cam.x + grab.p[0] - p[0]; cam.ty = cam.y + grab.p[1] - p[1]; bound();
+  const dt = Math.max(.004, (n - grab.t) / 1000); grab.vx = mix(grab.vx, (cam.tx - grab.lx) / dt, .4); grab.vy = mix(grab.vy, (cam.ty - grab.ly) / dt, .4); grab.lx = cam.tx; grab.ly = cam.ty; grab.t = n; cam.touched = n; leanTo = -1; };
+const onUp = () => { if (grab && R.drag && performance.now() - grab.t < 90) fling = { vx: grab.vx, vy: grab.vy }; grab = null; };
+const onLeave = () => { ptr.in = false; };
+let pressAt = 0;
+
+return {
+  get carry() { return performance.now() - pressAt > 320; },   // press a place and wait a moment: then it comes along to the player bar
+  async open() {
+    aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+    const url = URL.createObjectURL(new Blob(['(' + CHART.toString() + ')()'], { type: 'text/javascript' })); wk = new Worker(url); URL.revokeObjectURL(url);
+    wk.onmessage = e => { const m = e.data; if (m.op === 'laid') laid(m); else if (m.op === 'tile') gotTile(m); else if (m.op === 'oops') { console.warn('pirate: the chart worker', m.say); if (m.was === 'tile') asked.delete(m.id); } };
+    mesh.sq = W.mesh({ a: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], n: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], u: [0, 1, 1, 1, 1, 0, 0, 0], i: [0, 1, 2, 0, 2, 3] });
+    mat.table = { code: TABLE, rough: .5, u: paperU, name: 'table' }; mat.blank = { code: PAPER, emisMap: W.white, rough: .8, u: paperU, name: 'paper' };
+    W.env = W.tex(env(), { env: true }); W.envGain = 0; W.envTint = [1, 1, 1]; W.sun.disc = 0; W.sun.color = [4.2, 2.9, 1.45]; W.amb = [.012, .017, .02]; W.fog = { color: [0, 0, 0], density: 0, near: 100, z: 0, fall: 0 };
+    W.post = { ...W.post, bloom: .05, from: 1.2, exposure: 1.05, sat: 1.02, con: 1.04, vig: .1, blur: 0, grain: .014 };
+    const l = R.cv.parentNode && document.getElementById('list'); this.el = l; l.addEventListener('wheel', onWheel, { passive: true }); l.addEventListener('pointerdown', onDown); l.addEventListener('pointermove', onMove); l.addEventListener('pointerup', onUp); l.addEventListener('pointercancel', onUp); l.addEventListener('pointerleave', onLeave);
+  },
+  size() { R.sheets(32, 32, 1); bound(); },
+  lay() { if (wk) send(); },
+  ends() { return [0, Math.max(0, R.n - 1)]; }, see(k) { return k; }, page() { return 12; }, wheel() { return 0; }, perPx() { return 0; }, mid() { return midK; },
+  paint() {},
+  hit(x, y) { if (!chart || !cells) return null; const p = under(x, y); if (!p) return null; const L = cells.m.get(Math.floor(p[0] / cells.c) * 4096 + Math.floor(p[1] / cells.c)); if (!L) return null; const g = chart.geo, du = chart.du; let best = -1, bd = 1e9, part = '';
+    for (const i of L) { const k = kOf[i]; if (k < 0) continue; const o = i * 8, dd = Math.hypot(p[0] - g[o], p[1] - g[o + 1]); if (dd < du * 5 && dd < bd) { bd = dd * .5; best = k; part = ''; }
+      const c = Math.cos(g[o + 6]), s = Math.sin(g[o + 6]), rx = p[0] - g[o + 2], ry = p[1] - g[o + 3], lx = (rx * c + ry * s) * g[o + 7], ly = -rx * s + ry * c; if (lx > -du * 5 && lx < g[o + 4] + du * 3 && Math.abs(ly) < g[o + 5] / 2 + du * 1.5) { const q = Math.abs(ly); if (q < bd) { bd = q; best = k; part = ''; } } }
+    return best < 0 ? null : { k: best, part }; },
+  frame(f) {
+    frameN++; const now = performance.now(), dt = f.dt; if (!chart) { lampU[0] = 0; lampU[1] = .5; lampU[2] = 1; }
+    // a song chosen with the keys, or the way in: lean over its place
+    if (f.sel !== lastSel) { lastSel = f.sel; if (f.sel >= 0 && chart && libOf[f.sel] >= 0) { const [x, y] = spotOf(libOf[f.sel]); cam.tx = x; cam.ty = y; cam.tz = Math.max(cam.tz, .86); cam.touched = now; leanTo = -1; fling = null; bound(); } }
+    if (leanTo >= 0 && now > leanAt && chart) { const [x, y] = spotOf(leanTo); cam.tx = x; cam.ty = y; cam.tz = 1; leanTo = -1; bound(); }
+    if (fling && !grab) { cam.tx += fling.vx * dt; cam.ty += fling.vy * dt; const k = Math.exp(-dt * 3.2); fling.vx *= k; fling.vy *= k; if (Math.hypot(fling.vx, fling.vy) < .002) fling = null; bound(); }
+    if (f.calm) { cam.x = cam.tx; cam.y = cam.ty; cam.z = cam.tz; } else { const K = grab ? 300 : 38, Dm = 2 * Math.sqrt(K) * (grab ? 1 : .95), n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < n; i++) { cam.vx += (K * (cam.tx - cam.x) - Dm * cam.vx) * h; cam.x += cam.vx * h; cam.vy += (K * (cam.ty - cam.y) - Dm * cam.vy) * h; cam.y += cam.vy * h; cam.vz += (30 * (cam.tz - cam.z) - 2 * Math.sqrt(30) * cam.vz) * h; cam.z += cam.vz * h; } }
+    const E = eyeOf(cam.x, cam.y, cam.z), k = smooth(clamp(cam.z, 0, 1)), t = R.t, sw = f.calm ? 0 : Math.sin(t * .78) * .11 + Math.sin(t * 1.9 + 1) * .025, sw2 = f.calm ? 0 : Math.sin(t * .61 + 2) * .05;
+    // the lamp hangs over the far side of what you look at, and swings as the ship rolls
+    const lh = mix(.95, .24, k), lx = E.at[0] + sw * lh * 1.2, ly = E.at[1] + mix(.3, .06, k) + sw2 * lh, flick = f.calm ? 1 : 1 + (Math.sin(t * 11.3) * Math.sin(t * 7.1) * .035 + (f.a.kick || 0) * .05);
+    lampU[0] = lx; lampU[1] = ly; lampU[2] = lh; lampU[3] = 1; const sd = [lx - E.at[0], ly - E.at[1], lh], sl = Math.hypot(...sd); W.sun.dir = [sd[0] / sl, sd[1] / sl, sd[2] / sl]; W.sun.color = [1.5 * flick, 1.18 * flick, .78 * flick]; W.shadow.near = Math.max(.6, E.D * 1.7); W.shadow.far = Math.max(2, E.D * 4);
+    const view = { eye: E.eye, at: E.at, up: [0, 1, 0], fov: FOV, near: Math.max(.02, E.D * .08), far: 30 };
+    // the table under everything
+    W.add(mesh.sq, mat.table, tableM, { cast: false });
+    if (chart && R.view && R.view.VP) { items.length = 0; const F = F0() * Math.min(2, R.dpr) * (W.scale || 1); for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) show(R.view, 0, i, j, E.eye, F); for (const tl of items) W.add(mesh.sq, tl.mat, tl.M, { u: tl.u, cast: false }); pump();
+      // the song nearest the middle of what you see (covers and the like are fetched from there outward)
+      } else if (chart) { for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) ask(0, i, j, 0); pump(); }
+    return [view]; },
+  on(what, t, k) { if (what === 'like' && t && chart) { const i = libAt.get(t.key); if (i != null) { wk.postMessage({ op: 'like', i, liked: R.ctx.liked(t) ? 1 : 0, ver: ++ver }); } } },
+  dbg() { return { chart: chart && { du: chart.du, PW: chart.PW, ms: chart.ms, n: lib.length }, tiles: tiles.size, asked: asked.size, cam, maxL, ver }; },
+  close() { const l = this.el; if (l) { l.removeEventListener('wheel', onWheel); l.removeEventListener('pointerdown', onDown); l.removeEventListener('pointermove', onMove); l.removeEventListener('pointerup', onUp); l.removeEventListener('pointercancel', onUp); l.removeEventListener('pointerleave', onLeave); } if (wk) wk.terminate(); wk = null; for (const t of tiles.values()) gl.deleteTexture(t.tex); for (const t of pool) gl.deleteTexture(t); tiles.clear(); pool.length = 0; asked.clear(); chart = null; cells = null; lib = []; libAt = new Map(); },
+};
+});
