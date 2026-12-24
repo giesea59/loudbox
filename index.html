@@ -4066,7 +4066,8 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const clamp01 = v => Math.max(0, Math.min(1, v));
 const isHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const fileTitle = f => decodeURIComponent(String(f).split('/').pop()).replace(/\.[^.]+$/, '').replace(/^\d+\s*-\s*/, '');
+const unpct = s => { s = String(s); try { return decodeURIComponent(s); } catch (e) { return s.replace(/(?:%[0-9a-f]{2})+/gi, m => { try { return decodeURIComponent(m); } catch (x) { return m; } }); } };   // a song may be called "100% Real": a percent sign that stands for nothing stays one
+const fileTitle = f => unpct(String(f).split('/').pop()).replace(/\.[^.]+$/, '').replace(/^\d+\s*-\s*/, '');
 function fmt(sec) {
   if (!isFinite(sec) || sec < 0) sec = 0;
   sec = Math.floor(sec);
@@ -4424,7 +4425,7 @@ async function openAddress(u) {
     const name = decodeURIComponent(r.headers.get('x-icy-name') || '');
     if (/mpegurl|scpls|x-scpls/.test(type) || LIST_FILE.test(u.split('?')[0])) {
       const text = await r.text();
-      const ents = parsePlaylist(text), nm = decodeURIComponent(u.split('?')[0].split('/').pop().replace(/\.[^.]+$/, ''));
+      const ents = parsePlaylist(text), nm = unpct(u.split('?')[0].split('/').pop().replace(/\.[^.]+$/, ''));
       // a station's .m3u or .pls: one or a few addresses of the same stream
       if (ents.length && ents.length <= 3 && ents.every(x => /^https?:\/\//i.test(x.loc)) && !/#EXT-X-/.test(text)) { await addStation({ url: ents[0].loc, name: name || ents[0].title || nm || 'Station' }, true); $('openDlg').close(); return; }
       if (/#EXT-X-/.test(text)) { await openLiveAddress(u, name || nm); return; }   // HLS: a live channel, a video or a station
@@ -4437,11 +4438,11 @@ async function openAddress(u) {
     ctl.abort();
     if (/text\/html/.test(type)) { openNote('That’s a web page, not a stream or a file. Look for the station’s or file’s own address (often ending in .mp3, .aac, .m3u or .pls).'); return; }
     const live = !r.headers.get('content-length') || /icy|aacp|ogg/.test(type) || !!r.headers.get('x-icy-name');
-    if (/^video\//.test(type)) { await loadVideos(); videos.push({ id: 'url:' + u, url: netUrl(u), title: decodeURIComponent(u.split('?')[0].split('/').pop()) || 'Video', file: u, folder: 'Opened from the web', subs: [], size: 0, added: 0, dur: 0, h: 0, thumb: '', opened: true }); openVideo(videos.length - 1, [videos.length - 1]); $('openDlg').close(); return; }
+    if (/^video\//.test(type)) { await loadVideos(); videos.push({ id: 'url:' + u, url: netUrl(u), title: unpct(u.split('?')[0].split('/').pop()) || 'Video', file: u, folder: 'Opened from the web', subs: [], size: 0, added: 0, dur: 0, h: 0, thumb: '', opened: true }); openVideo(videos.length - 1, [videos.length - 1]); $('openDlg').close(); return; }
     if (live && $('openKeep').checked) { await addStation({ url: u, name: name || u.replace(/^https?:\/\//, '').split('/')[0] }, true); $('openDlg').close(); return; }
     const key = 'url:' + u;
     if (!openedItems.some(o => o.key === key)) {
-      const [artist, title] = splitArtist(name || decodeURIComponent(u.split('?')[0].split('/').pop()).replace(/\.[^.]+$/, '') || u);
+      const [artist, title] = splitArtist(name || unpct(u.split('?')[0].split('/').pop()).replace(/\.[^.]+$/, '') || u);
       openedItems.push({ key, src: netUrl(u, live), url: u, title, artist: artist || u.replace(/^https?:\/\//, '').split('/')[0], live, dur: 0 });
     }
     refreshGuests(GUEST_TABS.open); playGuests(GUEST_TABS.open, [key]); measureOpened();
@@ -4584,7 +4585,7 @@ async function importPlaylistText(text, name, from) {
   if (!entries.length) { toast('That playlist file is empty.'); return 0; }
   const byName = new Map(), byPath = new Map();
   for (const t of libTracks()) {
-    const rel = decodeURIComponent(String(t.src).replace(/^\.\.\//, '')).toLowerCase();
+    const rel = unpct(String(t.src).replace(/^\.\.\//, '')).toLowerCase();
     byPath.set(rel, t.key); const b = rel.split('/').pop(); if (!byName.has(b)) byName.set(b, t.key);
   }
   const items = [], paths = [];
@@ -4593,9 +4594,8 @@ async function importPlaylistText(text, name, from) {
     if (from && !/^[a-z]+:\/\//i.test(loc) && !/^[a-z]:[\\/]|^[\\/]/i.test(loc)) { try { loc = new URL(loc, from).href; } catch (x) {} }
     const [artist, title] = splitArtist(e.title || '');
     if (/^https?:\/\//i.test(loc)) { items.push({ url: loc, title: title || loc, artist, dur: e.dur, live: !e.dur }); continue; }
-    const p = loc.replace(/^file:\/\/\/?/i, '').replace(/\\/g, '/'), low = decodeURIComponent(p).toLowerCase();
-    const tail2 = low.split('/').slice(-2).join('/');
-    const key = byPath.get(tail2) || byName.get(low.split('/').pop());
+    const p = loc.replace(/^file:\/\/\/?/i, '').replace(/\\/g, '/'), at = q => { q = q.toLowerCase().split('/'); return byPath.get(q.slice(-2).join('/')) || byName.get(q[q.length - 1]); };
+    const key = at(p) || at(unpct(p));   // as it is written first, then with %20 and the like read as signs
     if (key) items.push({ key });
     else if (/^[a-z]:\/|^\//i.test(p)) { const it = { path: loc, title: title || fileTitle(p), artist, dur: e.dur }; items.push(it); paths.push(it); }
   }
