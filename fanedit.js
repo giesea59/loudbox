@@ -98,14 +98,16 @@ const Fanedit = (() => {
   // Slow motion over real in-between pictures: for two pictures of the video that follow each other, where did everything go? Three small
   // copies of each are compared, the smallest first; for a point halfway, the movement that makes both pictures agree there is kept,
   // then made finer and smoother. The grade then takes both pictures along that movement to where they'd be at any moment between them.
-  const HP = 'precision highp float; varying vec2 v; uniform sampler2D A, B, P; uniform vec2 px, pp;',
+  const HP = 'precision highp float; varying vec2 v; uniform sampler2D A, B, P; uniform vec2 px, pp; uniform vec4 two;',
     COST = 'float cost(vec2 x, vec2 m){ float s = 0.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = x + vec2(float(i), float(j)) * px; s += dot(abs(texture2D(A, o - m * .5).rgb - texture2D(B, o + m * .5).rgb), vec3(1.)); } return s; }',
     FLOW = {
       small: HP + 'void main(){ vec3 s = vec3(0.); for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) s += texture2D(A, v + (vec2(float(i), float(j)) - 1.5) * .25 * px).rgb; gl_FragColor = vec4(s / 16., 1.); }',
-      find: HP + COST + 'void main(){ vec2 b = vec2(0.); float c = cost(v, b) * .9 - .02; for (int j = -4; j <= 4; j++) for (int i = -6; i <= 6; i++) { vec2 m = vec2(float(i), float(j)) * px; float k = cost(v, m) + .012 * length(vec2(float(i), float(j))); if (k < c) { c = k; b = m; } } gl_FragColor = vec4(b, 0., 1.); }',
-      fine: HP + COST + 'void main(){ vec2 b = vec2(0.), g = texture2D(P, v).xy; float c = 1e9; for (int n = 0; n < 5; n++) { vec2 o = n == 1 ? vec2(1., 0.) : n == 2 ? vec2(-1., 0.) : n == 3 ? vec2(0., 1.) : n == 4 ? vec2(0., -1.) : vec2(0.); vec2 q = texture2D(P, v + o * pp).xy; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 m = q + vec2(float(i), float(j)) * px; float k = cost(v, m) + .02 * length((m - g) / pp); if (k < c) { c = k; b = m; } } } gl_FragColor = vec4(b, 0., 1.); }',
+      find: HP + COST + 'void main(){ vec2 b = vec2(0.); float c = 1e9; for (int j = -4; j <= 4; j++) for (int i = -6; i <= 6; i++) { vec2 m = vec2(float(i), float(j)) * px; float k = cost(v, m) + .6 * min(1., min(length((m - two.xy) / px), length((m - two.zw) / px)) / 1.6); if (k < c) { c = k; b = m; } } gl_FragColor = vec4(b, 0., 1.); }',
+      fine: HP + COST + 'void main(){ vec2 b = vec2(0.), g = texture2D(P, v).xy; float c = 1e9; for (int n = 0; n < 7; n++) { vec2 o = n == 1 ? vec2(1., 0.) : n == 2 ? vec2(-1., 0.) : n == 3 ? vec2(0., 1.) : n == 4 ? vec2(0., -1.) : vec2(0.); vec2 q = n == 5 ? two.xy : n == 6 ? two.zw : texture2D(P, v + o * pp).xy; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 m = q + vec2(float(i), float(j)) * px; float k = cost(v, m) + min(.16 * length((m - g) / pp), .5); if (k < c) { c = k; b = m; } } } gl_FragColor = vec4(b, 0., 1.); }',
       part: HP + COST + 'void main(){ vec2 b = texture2D(P, v).xy, g = b, h = px * .5; float c = cost(v, b); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 m = g + vec2(float(i), float(j)) * h; float k = cost(v, m) + .004; if (k < c) { c = k; b = m; } } h *= .6; float l = cost(v, b - vec2(h.x, 0.)), r = cost(v, b + vec2(h.x, 0.)), d = cost(v, b - vec2(0., h.y)), u = cost(v, b + vec2(0., h.y)); b += h * .5 * vec2(clamp((l - r) / max(l - 2. * c + r, .003), -1., 1.), clamp((d - u) / max(d - 2. * c + u, .003), -1., 1.)); gl_FragColor = vec4(b, 0., 1.); }',
-      even: HP + 'void main(){ vec2 m0 = texture2D(P, v).xy, s = vec2(0.); vec3 c0 = texture2D(A, v - m0 * .5).rgb; float n = 0.; for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { vec2 o = v + vec2(float(i), float(j)) * px, m = texture2D(P, o).xy; float w = exp(-dot(abs(texture2D(A, o - m * .5).rgb - c0), vec3(1.)) * 9. - float(i * i + j * j) * .18); s += m * w; n += w; } gl_FragColor = vec4(s / n, 0., 1.); }',
+      // of nine neighbours the one that is most like all the others: single wrong ones are gone, edges stay
+      vote: HP + 'void main(){ vec2 b = vec2(0.); float c = 1e9; for (int n = 0; n < 9; n++) { vec2 m = texture2D(P, v + (vec2(mod(float(n), 3.), floor(float(n) / 3.)) - 1.) * px).xy; float k = 0.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) k += length((texture2D(P, v + vec2(float(i), float(j)) * px).xy - m) / px); if (n == 4) k *= .9; if (k < c) { c = k; b = m; } } gl_FragColor = vec4(b, 0., 1.); }',
+      even: HP + COST + 'void main(){ vec2 m0 = texture2D(P, v).xy, s = vec2(0.); vec3 c0 = texture2D(A, v - m0 * .5).rgb; float n = 0.; for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { vec2 o = v + vec2(float(i), float(j)) * px, m = texture2D(P, o).xy; float w = exp(-dot(abs(texture2D(A, o - m * .5).rgb - c0), vec3(1.)) * 9. - float(i * i + j * j) * .18); s += m * w; n += w; } s /= n; gl_FragColor = vec4(s, cost(v, s) / 27., 1.); }',
     };
   const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -117,7 +119,8 @@ uniform float band, mixv, dim, sat, con, grain, gsize, titleA, fade, hal;
 varying vec2 v; const vec3 LUM = vec3(.299, .587, .114);
 vec3 pick(vec2 uv){ vec2 q = (uv - .5) * fa.xy + .5 + fa.zw; vec3 a;
   // between two pictures: each is carried along its movement; where they don't agree (something came out from behind something) the nearer one counts
-  if (between.y > .5) { vec2 m = texture2D(F, q).xy; a = texture2D(A, q - m * between.x).rgb; vec3 n = texture2D(N, q + m * (1. - between.x)).rgb; a = mix(a, n, mix(between.x, smoothstep(.3, .7, between.x), smoothstep(.15, .5, dot(abs(a - n), vec3(1.))))); }
+  if (between.y > .5) { vec3 m = texture2D(F, q).xyz; a = texture2D(A, q - m.xy * between.x).rgb; vec3 n = texture2D(N, q + m.xy * (1. - between.x)).rgb; a = mix(a, n, mix(between.x, smoothstep(.3, .7, between.x), smoothstep(.15, .5, dot(abs(a - n), vec3(1.)))));
+    a = mix(a, mix(texture2D(A, q).rgb, texture2D(N, q).rgb, between.x), smoothstep(.022, .06, m.z)); }   // nothing fits here (a reflection, spray): one simply melts into the other
   else a = texture2D(A, q).rgb;
   if (mixv > .002) a = mix(a, texture2D(B, (uv - .5) * fb.xy + .5 + fb.zw).rgb, mixv); return a; }
 void main(){
@@ -166,30 +169,40 @@ void main(){
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); }
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); let grainAt = 0, gx = 0, gy = 0;
     // ---- the pictures between the pictures (see FLOW): the last four pictures of one slowed-down video, small copies of them, and how things moved between two ----
-    const tw = { ok: !!gl2 && !!gl.getExtension('EXT_color_buffer_float'), made: false, slot: null, tok: 0, ring: [], n: 0, pair: '', step: .042, m: -1, cb: 0 };
+    const tw = { ok: !!gl2 && !!gl.getExtension('EXT_color_buffer_float'), made: false, slot: null, tok: 0, ring: [], n: 0, pair: '', step: .042, usual: 0, px: null, two: [0, 0, 0, 0], cb: 0 };
     function twMake() {
       if (tw.made || !tw.ok) return tw.ok; try {
-        const pg = {}; for (const k in FLOW) { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FLOW[k])); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link ' + k); gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, 'A'), 6); gl.uniform1i(gl.getUniformLocation(p, 'B'), 7); gl.uniform1i(gl.getUniformLocation(p, 'P'), 5); pg[k] = { p, px: gl.getUniformLocation(p, 'px'), pp: gl.getUniformLocation(p, 'pp') }; }
+        const pg = {}; for (const k in FLOW) { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FLOW[k])); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link ' + k); gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, 'A'), 6); gl.uniform1i(gl.getUniformLocation(p, 'B'), 7); gl.uniform1i(gl.getUniformLocation(p, 'P'), 5); pg[k] = { p, px: gl.getUniformLocation(p, 'px'), pp: gl.getUniformLocation(p, 'pp'), two: gl.getUniformLocation(p, 'two') }; }
         const plain = (w, h, half) => { const t = tex(6); gl.texImage2D(gl.TEXTURE_2D, 0, half ? gl.RGBA16F : gl.RGBA, w, h, 0, gl.RGBA, half ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null); return t; };
-        tw.lv = [[160, 90], [80, 45], [40, 23]]; tw.pg = pg; tw.fb = gl.createFramebuffer(); tw.ring = Array.from({ length: 4 }, () => ({ t: -1, tx: tex(6), sm: tw.lv.map(l => plain(l[0], l[1])) })); tw.fl = [plain(40, 23, true), plain(80, 45, true), plain(160, 90, true), plain(160, 90, true)]; tw.made = true;
+        tw.lv = [[160, 90], [80, 45], [40, 23]]; tw.pg = pg; tw.fb = gl.createFramebuffer(); tw.ring = Array.from({ length: 4 }, () => ({ t: -1, tx: tex(6), sm: tw.lv.map(l => plain(l[0], l[1])) })); tw.fl = [plain(40, 23, true), plain(80, 45, true), plain(160, 90, true), plain(160, 90, true), plain(40, 23, true), plain(80, 45, true)]; tw.px = new Uint8Array(40 * 23 * 4); tw.made = true;
       } catch (e) { console.warn('Loudbox, slow motion: ' + e.message); tw.ok = false; } gl.useProgram(prog); return tw.ok;
     }
     const twBind = (u, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); };
-    function twPass(k, out, w, h, a, b, p, pw, ph) { const g = tw.pg[k]; gl.useProgram(g.p); if (p) twBind(5, p); if (b) twBind(7, b); twBind(6, a); gl.uniform2f(g.px, 1 / w, 1 / h); if (g.pp) gl.uniform2f(g.pp, 1 / (pw || w), 1 / (ph || h)); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, out, 0); gl.viewport(0, 0, w, h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    function twPass(k, out, w, h, a, b, p, pw, ph) { const g = tw.pg[k]; gl.useProgram(g.p); if (p) twBind(5, p); if (b) twBind(7, b); twBind(6, a); gl.uniform2f(g.px, 1 / w, 1 / h); if (g.pp) gl.uniform2f(g.pp, 1 / (pw || w), 1 / (ph || h)); if (g.two) gl.uniform4f(g.two, tw.two[0], tw.two[1], tw.two[2], tw.two[3]); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, out, 0); gl.viewport(0, 0, w, h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     const twEnd = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(prog); };
     // a slowed-down shot begins to roll: from now on every picture the video shows is kept
     function twFor(s) {
       if (!s.el.requestVideoFrameCallback || !twMake()) return; tw.slot = s; tw.tok = s.tok; tw.pair = ''; tw.n = 0; for (const r of tw.ring) r.t = -1; const el = s.el, tok = s.tok;
       const got = (now, md) => { if (dead || lost || tw.slot !== s || s.tok !== tok) return; tw.cb = el.requestVideoFrameCallback(got); const r = tw.ring[tw.n++ % 4], was = tw.ring[(tw.n + 2) % 4].t; if (was >= 0 && md.mediaTime <= was) { tw.n--; return; } if (was >= 0 && md.mediaTime - was < .12) tw.step = md.mediaTime - was;
         r.t = md.mediaTime; twBind(6, r.tx); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el); } catch (e) { r.t = -1; return; }
-        gl.bindFramebuffer(gl.FRAMEBUFFER, tw.fb); let from = r.tx; tw.lv.forEach(([w, h], i) => { twPass('small', r.sm[i], w, h, from); from = r.sm[i]; }); twEnd(); };
+        gl.bindFramebuffer(gl.FRAMEBUFFER, tw.fb); let from = r.tx; tw.lv.forEach(([w, h], i) => { twPass('small', r.sm[i], w, h, from); from = r.sm[i]; });
+        // a hidden cut (the finder can miss one between two views of the same thing): nothing is ever put in between those two
+        const px = new Uint8Array(tw.px.length); gl.readPixels(0, 0, 40, 23, gl.RGBA, gl.UNSIGNED_BYTE, px); twEnd(); let d = 0; for (let i = 0; i < px.length; i += 4) d += Math.abs(px[i] - tw.px[i]) + Math.abs(px[i + 1] - tw.px[i + 1]) + Math.abs(px[i + 2] - tw.px[i + 2]); d /= px.length * .75 * 255; tw.px = r.px = px; r.d = tw.n > 1 ? d : 0; r.cut = tw.n > 3 && d > .03 && d > tw.usual * 2.6; if (!r.cut) tw.usual = tw.n > 2 ? mixN(tw.usual, d, .3) : d; };
       tw.cb = el.requestVideoFrameCallback(got);
+    }
+    // the two movements most of a picture is made of (what's behind, and who is in front of it), from the smallest copies: they keep the
+    // search from getting lost in things that look alike (trees, windows)
+    function twTwo(A, B) {
+      const W = 40, H = 23, out = [0, 0, 0, 0]; let list = null;
+      for (let k = 0; k < 2; k++) { let bs = 1e9, bx = 0, by = 0; for (let sy = -4; sy <= 4; sy++) for (let sx = -7; sx <= 7; sx++) { let e = 0, n = 0; for (let q = 0, m = list ? list.length : W * H; q < m; q++) { const i = list ? list[q] : q, x = i % W + sx, y = (i / W | 0) + sy; if (x < 0 || y < 0 || x >= W || y >= H) continue; const a = i * 4, b = (y * W + x) * 4, d = Math.abs(A[a] - B[b]) + Math.abs(A[a + 1] - B[b + 1]) + Math.abs(A[a + 2] - B[b + 2]); e += d < 70 ? d : 70; n++; } if (n < 12) continue; e = e / n + Math.hypot(sx, sy) * .25; if (e < bs) { bs = e; bx = sx; by = sy; } }
+        out[k * 2] = bx / W; out[k * 2 + 1] = by / H; if (k) break; list = []; for (let i = 0; i < W * H; i++) { const x = i % W + bx, y = (i / W | 0) + by; if (x < 0 || y < 0 || x >= W || y >= H) continue; const a = i * 4, b = (y * W + x) * 4; if (Math.abs(A[a] - B[b]) + Math.abs(A[a + 1] - B[b + 1]) + Math.abs(A[a + 2] - B[b + 2]) > 36) list.push(i); } if (list.length < 24) { out[2] = out[0]; out[3] = out[1]; break; } }
+      return out;
     }
     // the two pictures around this moment of the video, and how far it is from one to the other (0 to 1); null: just draw the video
     function twNow(s, rate) {
       if (tw.slot !== s || tw.tok !== s.tok) return null; const m = s.el.currentTime - tw.step * 1.6; let a = null, b = null, top = null; for (const r of tw.ring) { if (r.t < 0) continue; if (!top || r.t > top.t) top = r; if (r.t <= m && (!a || r.t > a.t)) a = r; if (r.t > m && (!b || r.t < b.t)) b = r; }
-      if (!top) return null; if (!a || !b || b.t - a.t > .13) return { a: a && !b ? a : b || top, b: null, u: 0 }; const k = clamp((.97 - rate) / .2, 0, 1); let u = (m - a.t) / (b.t - a.t); u = mixN(u < .5 ? 0 : 1, u, k); if (u < .02) return { a, b: null, u: 0 }; if (u > .98) return { a: b, b: null, u: 0 };
-      const key = a.t + '|' + b.t; if (tw.pair !== key) { tw.pair = key; const [L0, L1, L2] = tw.lv, f = tw.fl; gl.bindFramebuffer(gl.FRAMEBUFFER, tw.fb); twPass('find', f[0], L2[0], L2[1], a.sm[2], b.sm[2]); twPass('fine', f[1], L1[0], L1[1], a.sm[1], b.sm[1], f[0], L2[0], L2[1]); twPass('fine', f[2], L0[0], L0[1], a.sm[0], b.sm[0], f[1], L1[0], L1[1]); twPass('part', f[3], L0[0], L0[1], a.sm[0], b.sm[0], f[2]); twPass('even', f[2], L0[0], L0[1], a.sm[0], b.sm[0], f[3]); twEnd(); }
+      if (!top) return null; if (!a || !b || b.t - a.t > .13) return { a: a && !b ? a : b || top, b: null, u: 0 }; const k = clamp((.97 - rate) / .2, 0, 1); let u = (m - a.t) / (b.t - a.t); u = mixN(u < .5 ? 0 : 1, u, k); if (b.cut) return { a, b: null, u: 0 }; if (u < .02) return { a, b: null, u: 0 }; if (u > .98) return { a: b, b: null, u: 0 };
+      const key = a.t + '|' + b.t; if (tw.pair !== key) { tw.pair = key; const [L0, L1, L2] = tw.lv, f = tw.fl; tw.two = twTwo(a.px, b.px); gl.bindFramebuffer(gl.FRAMEBUFFER, tw.fb); twPass('find', f[0], L2[0], L2[1], a.sm[2], b.sm[2]); twPass('vote', f[4], L2[0], L2[1], a.sm[2], b.sm[2], f[0]); twPass('fine', f[1], L1[0], L1[1], a.sm[1], b.sm[1], f[4], L2[0], L2[1]); twPass('vote', f[5], L1[0], L1[1], a.sm[1], b.sm[1], f[1]); twPass('fine', f[2], L0[0], L0[1], a.sm[0], b.sm[0], f[5], L1[0], L1[1]); twPass('vote', f[3], L0[0], L0[1], a.sm[0], b.sm[0], f[2]); twPass('part', f[2], L0[0], L0[1], a.sm[0], b.sm[0], f[3]); twPass('even', f[3], L0[0], L0[1], a.sm[0], b.sm[0], f[2]); twEnd(); }
       return { a, b, u };
     }
     let lost = false; const onLost = e => { e.preventDefault(); lost = true; if (o.fail) o.fail(); }; cv.addEventListener('webglcontextlost', onLost);
@@ -462,7 +475,7 @@ void main(){
     function draw(now, t, playing) {
       const it = cur, s = it && it.slot, tt = (now - t0) / 1000; let zoom = 1, dim = 1, mixv = 0, fb = [1, 1], tn = null;
       if (it && s && s.el.readyState >= 2) {
-        if ((it.ramp || it.rate < .92) && (tn = twNow(s, it.now || 1))) { twBind(0, tn.a.tx); if (tn.b) { twBind(4, tn.b.tx); twBind(5, tw.fl[2]); st.tween = (st.tween || 0) + 1; } }
+        if ((it.ramp || it.rate < .92) && (tn = twNow(s, it.now || 1))) { twBind(0, tn.a.tx); if (tn.b) { twBind(4, tn.b.tx); twBind(5, tw.fl[3]); st.tween = (st.tween || 0) + 1; } }
         else { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texs[0]); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.el); } catch (e) {} }
         const u = clamp((t - it.t) / it.len, 0, 1);
         if (it.push) zoom += .16 * (u < .15 ? u * u / .3 : u - .075) / .925;   // one long slow walk in: it starts softly and never stops
