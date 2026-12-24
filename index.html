@@ -2311,7 +2311,7 @@ html.alive #alive { display: block; }
    it stays empty, and the songs themselves ride the ripples (--wob, set on each row on screen as the wave passes). */
 #spill { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 8; pointer-events: none; display: none; }
 #spill.on { display: block; }
-html.spill-wob .row, html.spill-wob .artist-row, html.spill-wob .now { translate: var(--wob, 0px) 0; }
+html.spill-wob .row, html.spill-wob .artist-row, html.spill-wob .now { translate: var(--wob, 0px) 0; } html.spill-wob .list { overflow-x: hidden; }   /* (a row pushed to the right must not bring a sideways scroll bar for a moment) */
 html.spill-glo .row { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--accent) calc(var(--glo, 0) * 16%), transparent); }
 html.spill-glo .row .t { text-shadow: 0 0 calc(var(--glo, 0) * 12px) var(--accent); }
 html.spill-gl .row { text-shadow: calc(var(--gx, 0) * 1px) 0 rgba(255, 40, 110, .85), calc(var(--gx, 0) * -1px) 0 rgba(30, 235, 255, .85); clip-path: var(--gc, none); }
