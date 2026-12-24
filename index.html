@@ -727,7 +727,7 @@ html.showcase.framed .now :is(.discwrap, .meta, .seek) { opacity: 0; pointer-eve
 html.framed #showStrip { left: calc(var(--ms) + 18px); bottom: calc(var(--chin) + 16px); }
 /* a narrow window keeps the keys and the status line */
 html.npbar.framed.narrow .now { grid-template-columns: 34px minmax(0, 1fr) auto; grid-template-areas: "disc meta seek" "controls controls controls"; }
-html.npbar.framed.narrow .now::before, html.npbar.framed.narrow .now::after, html.npbar.framed.narrow .extras { display: none; }
+html.npbar.framed.noplate .now::before, html.npbar.framed.noplate .now::after, html.npbar.framed.narrow .now::before, html.npbar.framed.narrow .now::after, html.npbar.framed.narrow .extras { display: none; }
 html.npbar.framed.narrow .seek input { width: 120px; flex: none; }
 /* less room: the small print on the name plate goes first */
 @media (max-width: 1180px) { html.npbar.framed:not(.frame-dash) .now::after { display: none; } html.npbar.framed:not(.frame-dash) .now::before { margin-top: 0; } html.npbar.framed:not(.frame-dash) .extras { gap: 12px; } }
@@ -3114,9 +3114,22 @@ function applyLook() {
   if (!css) { css = document.createElement('style'); css.id = 'userCss'; document.head.appendChild(css); }
   if (css.textContent !== L.css) css.textContent = L.css;
   if (typeof lookChanged === 'function') lookChanged();
+  requestAnimationFrame(plateFit);
 }
+/* the name plate in the player bar: where a window is too narrow for it, it goes, instead of running under the buttons */
+function plateFit() {
+  const root = document.documentElement, now = document.querySelector('.now'); root.classList.remove('noplate');
+  if (!now || !root.classList.contains('framed') || innerWidth > 1280) return;
+  const c = getComputedStyle(now, '::before'); if (c.display === 'none' || !c.content || /^(none|normal)$/.test(c.content)) return;
+  const s = document.createElement('span'); s.textContent = c.content.replace(/^"|"$/g, ''); for (const k of ['font', 'letterSpacing', 'padding', 'border', 'whiteSpace', 'textTransform']) s.style[k] = c[k];
+  s.style.position = 'absolute'; s.style.visibility = 'hidden'; document.body.append(s); const w = s.getBoundingClientRect().width; s.remove();
+  const first = Math.min(...[...now.querySelectorAll('.controls button')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect().left)), n = getComputedStyle(now);
+  root.classList.toggle('noplate', now.getBoundingClientRect().left + (parseFloat(n.borderLeftWidth) || 0) + (parseFloat(n.paddingLeft) || 0) + (parseFloat(c.marginLeft) || 0) + w > first - 8);
+}
+if (document.fonts) document.fonts.ready.then(() => plateFit());
 calmMQ.addEventListener('change', applyLook);
 addEventListener('resize', () => {
+  plateFit();
   const root = document.documentElement, narrow = isNarrow();
   if (root.classList.contains('stage') || root.classList.contains('narrow') === narrow) return;
   root.classList.toggle('narrow', narrow);
