@@ -196,14 +196,14 @@ vec3 storm(vec3 P, vec3 n){ vec3 d = normalize(vec3(flash.x, -9., flash.y) - P);
   q.x += (run - .5)*.02; float bx = abs(fract(q.x/.56 + .5) - .5)*.56, bz = abs(fract((q.z - .2)/.3 + .5) - .5)*.3, soft = .012 + s*.006, bars = smoothstep(.02, .02 + soft, bx)*smoothstep(.012, .012 + soft, bz), frame = smoothstep(1.72, 1.6, abs(q.x))*smoothstep(.16, .24, q.z)*smoothstep(1.3, 1.2, q.z);
   return (vec3(.5, .78, 1.)*flash.z + vec3(.03, .075, .07)*flash.w)*bars*frame*(.72 + .28*run)*max(dot(n, d), 0.); }
 `;
-const PAPER = DICE + `
-uniform vec4 tr;   // this sheet of ink: left, top, one over its width, how much of it has come
+const PAPER_AT = `
+uniform vec4 hotA, hotB, selA, selB, curU, lensU;   // the name under the hand and the keyboard's name (where it starts, how long and tall; its slant, its side, how strongly); the playing song's place; the loupe
 float cockle(vec2 c){ return pF3(c*7. + 3.)*.012 + pN(c*31. + 9.)*.0016; }
-void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
-  vec2 c = vec2(P.x, -P.y), e = sheet.xy - abs(c); float ww = max(fwidth(c.x), fwidth(c.y));
-  // the torn edge
-  float rim = min(e.x, e.y) + (pF(c*38.) - .5)*.014 + (pN(c*420.) - .5)*.0018*pS(420., ww); if (rim < 0.) discard;
-  vec4 t = texture(emap, (${GUT}. + ${TS - GUT * 2}.*(c - tr.xy)*tr.z)/${TS}.); vec3 ink = mix(vec3(1.), pow(t.rgb, vec3(1.25)), tr.w);
+float inName(vec2 c, vec4 A, vec4 B){ vec2 r = c - A.xy; float lx = (r.x*B.x + r.y*B.y)*B.z, ly = -r.x*B.y + r.y*B.x, m = sheet.z; return smoothstep(-m*4., -m*2., lx)*smoothstep(A.z + m*4., A.z + m*2., lx)*smoothstep(A.w + m*3., A.w + m*1.5, abs(ly)); }
+// the sheet at one place: old skin and the ink on it. t: the ink there, show: how much of it has come; nn: which way the skin faces, rough: how dull it is
+vec3 paperAt(vec2 c, float ww, vec4 t, float show, out vec3 nn, out float rough){
+  vec2 e = sheet.xy - abs(c); float rim = min(e.x, e.y) + (pF(c*38.) - .5)*.014 + (pN(c*420.) - .5)*.0018*pS(420., ww);
+  vec3 ink = mix(vec3(1.), pow(t.rgb, vec3(1.25)), show);
   // old skin: clouds of darker and lighter, pores, fibres, spots of damp, the folds it was kept in, a brown edge where hands and years have been
   float big = pF(c*3.1 + 4.), mid = pF(c*17. + 9.), fib = (pN(c*vec2(900., 2600.)) - .5)*pS(2600., ww) + (pN(c.yx*vec2(1400., 5200.) + 7.) - .5)*pS(5200., ww)*.7;
   float pore = pDots(c*2400., .5)*pS(2400., ww)*smoothstep(.4, .65, pN(c*23. + 2.)), fox = (smoothstep(0., .7, pDots(c*210. + 31., .1)) + .6*smoothstep(0., .6, pDots(c*83. + 7., .05)))*pS(210., ww)*smoothstep(.5, .78, pN(c*5. + 2.));
@@ -212,15 +212,60 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
   vec2 fold = abs(vec2(fract(c.x/(sheet.x*.667) + .5) - .5, fract(c.y/(sheet.y*1.) + .5) - .5))*vec2(sheet.x*.667, sheet.y); float fl = min(fold.x, fold.y), crease = smoothstep(.004, 0., fl)*(.6 + .4*pN(c*90.));
   skin *= 1. - crease*.22; ink = mix(ink, vec3(1.), crease*.45*step(.5, pN(c*260.)));
   skin *= mix(.5, 1., smoothstep(0., .06, rim + (big - .5)*.04)); skin = mix(skin, vec3(.10, .05, .025), smoothstep(.007, 0., rim)*.85);
-  float land = t.a*tr.w; skin *= 1. + land*.06;
-  s.base = skin*ink; float inkk = 1. - dot(ink, vec3(.33));
+  float land = t.a*show; skin *= 1. + land*.06;
+  // the bay of the playing song takes color: the water blue-green, the land warm
+  { float d = length(c - curU.xy), in_ = smoothstep(curU.z, curU.z*.55, d)*curU.w; skin = mix(skin, mix(skin*vec3(.42, .86, .92), skin*vec3(1.16, 1.02, .7), smoothstep(.25, .6, land)), in_*.8); }
+  float inkk = 1. - dot(ink, vec3(.33));
+  // the name under the hand is written again in red; the keyboard's name stands in a drawn ring
+  { float h = inName(c, hotA, hotB)*hotB.w; ink = mix(ink, mix(vec3(1.), vec3(.62, .07, .03), clamp(inkk*1.6, 0., 1.)), h);
+    vec2 r = c - selA.xy; float lx = (r.x*selB.x + r.y*selB.y)*selB.z, ly = -r.x*selB.y + r.y*selB.x, m = sheet.z; vec2 q = vec2((lx - selA.z*.5)/(selA.z*.5 + m*7.), ly/(selA.w + m*4.5)); float el = length(q), wob = (pN(vec2(atan(q.y, q.x)*3., 1.)) - .5)*.08, ring = smoothstep(.07, .0, abs(el - 1. - wob) - .012)*selB.w*step(atan(q.y, -q.x) + 3.1416, selB.w*6.4); ink = mix(ink, vec3(.5, .06, .03), ring*.85); }
   // it does not lie flat: waves in the skin, a ridge along every fold, the edge curling up
   float h0 = cockle(c), hx = cockle(c + vec2(.004, 0.)), hy = cockle(c + vec2(0., .004)); vec2 g = vec2(hx - h0, hy - h0)/.004;
   g += vec2(sign(fract(c.x/(sheet.x*.667) + .5) - .5)*smoothstep(.012, 0., fold.x), sign(fract(c.y/sheet.y + .5) - .5)*smoothstep(.012, 0., fold.y))*.35;
   g += -sign(c)*vec2(step(e.x, e.y), step(e.y, e.x))*smoothstep(.05, 0., min(e.x, e.y))*.5;
-  s.n = normalize(vec3(-g.x, g.y, 1.) + vec3(fib*.25, fib*.18, 0.));
-  s.rough = clamp(mix(.62, .5, inkk) + fib*.12 + pore*.2, .3, 1.);
+  nn = normalize(vec3(-g.x, g.y, 1.) + vec3(fib*.25, fib*.18, 0.)); rough = clamp(mix(.62, .5, inkk) + fib*.12 + pore*.2, .3, 1.);
+  return rim < 0. ? vec3(-1.) : skin*ink; }
+`;
+const PAPER = DICE + PAPER_AT + `
+uniform vec4 tr;   // this sheet of ink: left, top, one over its width, how much of it has come
+void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
+  vec2 c = vec2(P.x, -P.y); float ww = max(fwidth(c.x), fwidth(c.y)); vec4 t = texture(emap, (${GUT}. + ${TS - GUT * 2}.*(c - tr.xy)*tr.z)/${TS}.);
+  vec3 nn; float ro; vec3 col = paperAt(c, ww, t, tr.w, nn, ro); if (col.r < 0.) discard; s.base = col; s.n = nn; s.rough = ro;
   s.sun = lampOn(P, s.n)*max(dot(s.n, sunD), .08)/max(dot(vec3(0., 0., 1.), sunD), .08); s.ao = 1.; s.emis += s.base*storm(P, s.n);
+  // beside the loupe the lamp's light comes together again, a bright sickle on the side away from the lamp; right under its rim it is dark
+  { vec2 o = (P.xy - lensU.xy)/lensU.z, l = normalize(lamp.xy - lensU.xy + 1e-5); float d = length(o), a = dot(o/max(d, 1e-4), -l); s.sun *= 1. + lensU.w*1.6*smoothstep(.55, 1., a)*smoothstep(1.02, 1.12, d)*smoothstep(1.75, 1.2, d); s.sun *= mix(1., .55, lensU.w*smoothstep(1.16, 1.02, d)); }
+}`;
+const GLASS = DICE + PAPER_AT + `
+uniform vec4 r0, r1, r2, r3, dome; uniform sampler2D t0, t1, t2, t3;   // the four sheets of ink under the loupe; the dome: its rim's height, its top's height over that, the radius of its curve, how much stronger it reads than its shape gives
+vec4 inkAt(vec2 c){ vec2 q = (c - r0.xy)*r0.z; if (r0.w > 0. && q.x >= 0. && q.y >= 0. && q.x < 1. && q.y < 1.) return textureLod(t0, (${GUT}. + ${TS - GUT * 2}.*q)/${TS}., 0.);
+  q = (c - r1.xy)*r1.z; if (r1.w > 0. && q.x >= 0. && q.y >= 0. && q.x < 1. && q.y < 1.) return textureLod(t1, (${GUT}. + ${TS - GUT * 2}.*q)/${TS}., 0.);
+  q = (c - r2.xy)*r2.z; if (r2.w > 0. && q.x >= 0. && q.y >= 0. && q.x < 1. && q.y < 1.) return textureLod(t2, (${GUT}. + ${TS - GUT * 2}.*q)/${TS}., 0.);
+  q = (c - r3.xy)*r3.z; if (r3.w > 0. && q.x >= 0. && q.y >= 0. && q.x < 1. && q.y < 1.) return textureLod(t3, (${GUT}. + ${TS - GUT * 2}.*q)/${TS}., 0.); return vec4(1., 1., 1., 0.); }
+void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
+  vec3 n = normalize(O - vec3(0., 0., dome.x + dome.y - dome.z)), vi = normalize(P - eye), rr = refract(vi, n, 1./1.5); if (O.z < dome.x*.98) n = normalize(vec3(O.xy, 0.));
+  float way = P.z/max(-rr.z, .08); vec2 hit = P.xy + rr.xy*way; hit = lensU.xy + (hit - lensU.xy)/dome.w;   // through the glass down to the sheet
+  vec2 c = vec2(hit.x, -hit.y); float ww = max(fwidth(c.x), fwidth(c.y)); vec3 nn; float ro; vec3 col = paperAt(c, ww, inkAt(c), 1., nn, ro); if (col.r < 0.) col = vec3(.03, .02, .012);
+  vec3 Q = vec3(hit, 0.); float lit = lampOn(Q, nn)*max(dot(nn, sunD), .08), rim = length(O.xy);
+  vec3 thr = pow(vec3(.86, .95, .9), vec3(way/lensU.z*.9 + .15));   // old glass is a little green, more so where it is thick
+  s.base = vec3(0.); s.metal = 0.; s.rough = .03; s.n = n; s.sun = lamp.z*lamp.z/dot(lamp.xyz - P, lamp.xyz - P);
+  s.emis = (col*(sunC*lit*(1.05 + .5*smoothstep(.75, .0, rim)) + amb*2.) + col*storm(Q, nn))*thr*smoothstep(1.0, .93, rim) + vec3(.02, .03, .026)*smoothstep(.8, 1., rim);
+}`;
+const METAL = DICE + `
+uniform vec4 kind;   // 0 brass, 1 pewter, 2 gold, 3 steel; how worn; how big the thing is (for the fineness of its scratches)
+void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
+  float k = kind.x, sc = 1., w = pF3(O.xy*5. + O.z*9. + k*5.), scr = pN(vec2(dot(O.xy, vec2(.8, .6))*11., dot(O, vec3(-.6, .8, .3))*kind.z)), dirt = smoothstep(.35, .7, pF3(O.xz*7. + O.y*11. + 3.));
+  vec3 col = k < .5 ? mix(vec3(.62, .40, .14), vec3(.93, .72, .34), w) : k < 1.5 ? mix(vec3(.36, .36, .35), vec3(.62, .61, .58), w) : k < 2.5 ? mix(vec3(.85, .58, .16), vec3(1., .82, .42), w) : mix(vec3(.42, .43, .45), vec3(.75, .76, .78), w);
+  s.base = mix(col, col*vec3(.32, .26, .2), dirt*kind.y); s.metal = 1. - dirt*kind.y*.5; s.rough = clamp((k < .5 ? .24 : k < 1.5 ? .42 : k < 2.5 ? .2 : .16) + (scr - .5)*.22 + dirt*kind.y*.4, .06, 1.);
+  s.n = normalize(s.n + (scr - .5)*.05*vec3(.8, .6, 0.)); s.sun = lamp.z*lamp.z/dot(lamp.xyz - P, lamp.xyz - P);
+  if (k > 1.5 && k < 2.5) { float r = length(O.xy)/sc, a = atan(O.y, O.x), top = step(.5, abs(normalize(N).z)); float em = (sin(a*13.)*smoothstep(.5, .62, r)*smoothstep(.86, .74, r) + smoothstep(.06, .0, abs(r - .9)) - smoothstep(.34, .3, r)*sin(a*4. + r*20.)*.6)*top; s.n = normalize(s.n + vec3(cos(a), sin(a), 0.)*em*.3); s.base *= 1. - .25*smoothstep(.2, .8, abs(em)); }
+}`;
+const CARVED = DICE + `
+uniform vec4 kind;   // 0 dark turned wood, 1 a carved ship of pale wood, 2 sailcloth, 3 leather; its size
+void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
+  float k = kind.x, sc = 1., g1 = pF3(vec2(O.x*3., (O.y + O.z)*26.) + k*9.), fine = pN(vec2(O.x*12., (O.y - O.z)*kind.z));
+  vec3 col = k < .5 ? mix(vec3(.1, .04, .02), vec3(.3, .12, .05), g1) : k < 1.5 ? mix(vec3(.13, .065, .028), vec3(.34, .19, .085), g1) : k < 2.5 ? mix(vec3(.62, .56, .44), vec3(.86, .8, .66), g1) : mix(vec3(.12, .06, .03), vec3(.24, .13, .06), g1);
+  s.base = col*(.82 + fine*.36); s.rough = k < .5 ? .28 + fine*.2 : k < 1.5 ? .5 + fine*.3 : .85; s.coat = k < .5 ? .5 : k < 1.5 ? .15 : 0.; s.sun = lamp.z*lamp.z/dot(lamp.xyz - P, lamp.xyz - P);
+  if (k > 1.5 && k < 2.5) { s.sss = .6; s.base *= .85 + .15*sin(O.z*70.); }
 }`;
 const WOOD = `
 // old oak: boards with their own run of grain, pores, rays, worn pale where arms have lain, dark in the joints
@@ -274,13 +319,16 @@ function laid(m) { if (m.id !== layId) return; chart = m; sheetU[0] = m.PW / 2; 
   // which names lie where, to find the one under the hand
   const c = m.PW / 48; cells = { c, m: new Map() }; for (let i = 0; i < lib.length; i++) { const o = i * 8, g = m.geo, ex = g[o + 2] + g[o + 7] * g[o + 4], x0 = Math.min(g[o], g[o + 2], ex) - m.du * 8, x1 = Math.max(g[o], g[o + 2], ex) + m.du * 8, y0 = Math.min(g[o + 1], g[o + 3]) - g[o + 5] / 2 - m.du * 8, y1 = Math.max(g[o + 1], g[o + 3]) + g[o + 5] / 2 + m.du * 8; for (let a = Math.floor(x0 / c); a <= Math.floor(x1 / c); a++) for (let b = Math.floor(y0 / c); b <= Math.floor(y1 / c); b++) { const k = a * 4096 + b; let L = cells.m.get(k); if (!L) cells.m.set(k, L = []); L.push(i); } }
   for (const t of tiles.values()) { pool.push(t.tex); } tiles.clear(); asked.clear(); maxL = clamp(Math.ceil(Math.log2(Math.max(1, 19 * Math.min(2, R.dpr) * 1.1 / (m.du * 10 * (TS - GUT * 2) / (m.PW / 5))))), 0, 6);
-  const c0 = R.ctx.current(), i0 = c0 ? libAt.get(c0.key) : null; cam.x = cam.y = cam.tx = cam.ty = 0; cam.z = cam.tz = 0; if (i0 != null && kOf[i0] >= 0) lean(i0, 1.4); else if (R.n && R.n < lib.length) fit(); else if (R.n) lean(libOf[0], 1.4); }
+  const c0 = R.ctx.current(), i0 = c0 ? libAt.get(c0.key) : null; ship.trail = []; sailTo(i0 == null ? -1 : i0, true); cam.x = cam.y = cam.tx = cam.ty = 0; cam.z = cam.tz = 0; if (i0 != null && kOf[i0] >= 0) lean(i0, 1.4); else if (R.n && R.n < lib.length) fit(); else if (R.n) lean(libOf[0], 1.4); }
 let maxL = 3, leanAt = 0, leanTo = -1;
-const lean = (i, wait) => { leanTo = i; leanAt = performance.now() + wait * 1000; };
+const lean = (i, wait) => { leanTo = i; leanAt = performance.now() + wait * 1000; warm(...spotOf(i), 1); };
+// the sheets a place will need when the eye gets there are inked ahead of the way
+const warmT = []; function warm(x, y, z) { if (!chart) return; const E = eyeOf(x, y, z), mpp = E.D / F0(), hw = R.w / 2 * mpp, hh = R.h / 2 * mpp / Math.cos(E.tilt), need = F0() * Math.min(2, R.dpr) / E.D * .95, PW = chart.PW, PH = chart.PH, until = performance.now() + 4000; warmT.length = 0;
+  for (let L = 1; L <= maxL && warmT.length < 60; L++) { const size = PW / 5 / (1 << L); for (let i = Math.max(0, Math.floor((x - hw + PW / 2) / size)); i <= Math.min(5 * (1 << L) - 1, Math.floor((x + hw + PW / 2) / size)); i++) for (let j = Math.max(0, Math.floor((y - hh + PH / 2) / size)); j <= Math.min(3 * (1 << L) - 1, Math.floor((y + hh + PH / 2) / size)); j++) warmT.push([L, i, j, until]); if ((TS - GUT * 2) / size >= need) break; } }
 const spotOf = i => chart ? [chart.geo[i * 8], chart.geo[i * 8 + 1]] : [0, 0];
 // a list that is only part of the library: lean so far that all of it is in sight (or as near as writing can be read, over its first song)
 function fit() { const g = chart.geo; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let k = 0; k < R.n; k++) { const i = libOf[k]; if (i < 0) continue; const o = i * 8, ex = g[o + 2] + g[o + 7] * g[o + 4]; x0 = Math.min(x0, g[o], ex); x1 = Math.max(x1, g[o], ex); y0 = Math.min(y0, g[o + 1]); y1 = Math.max(y1, g[o + 1]); } if (x0 > x1) return;
-  const d = dist(), F = F0(), need = Math.max((x1 - x0) * F / (R.zone.w * .8), (y1 - y0) * F / (R.zone.h * .7)), z = clamp(Math.log(Math.max(need, d.near) / d.far) / Math.log(d.near / d.far), 0, 1); leanTo = -1; fling = null; cam.tz = z; if (z >= .999 && need > d.near * .98) { const [x, y] = spotOf(libOf[0]); cam.tx = x; cam.ty = y; } else { cam.tx = (x0 + x1) / 2; cam.ty = (y0 + y1) / 2; } bound(); }
+  const d = dist(), F = F0(), need = Math.max((x1 - x0) * F / (R.zone.w * .8), (y1 - y0) * F / (R.zone.h * .7)), z = clamp(Math.log(Math.max(need, d.near) / d.far) / Math.log(d.near / d.far), 0, 1); leanTo = -1; fling = null; cam.tz = z; if (z >= .999 && need > d.near * .98) { const [x, y] = spotOf(libOf[0]); cam.tx = x; cam.ty = y; } else { cam.tx = (x0 + x1) / 2; cam.ty = (y0 + y1) / 2; } bound(); warm(cam.tx, cam.ty, cam.tz); }
 
 /* the sheets of ink: a tree of squares, finer ones where the eye is close */
 const newTex = () => { const t = pool.pop() || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); if (!t.made) { gl.texStorage2D(gl.TEXTURE_2D, 10, gl.SRGB8_ALPHA8, TS, TS); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8); t.made = true; } return t; };
@@ -288,7 +336,7 @@ function gotTile(m) { const a = asked.get(m.id); asked.delete(m.id); if (!a || !
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, TS, TS, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(m.px)); gl.generateMipmap(gl.TEXTURE_2D); gl.bindTexture(gl.TEXTURE_2D, null); t.ver = m.ver;
   if (!t.mat) { const size = chart.PW / 5 / (1 << t.L); t.u = { tr: [-chart.PW / 2 + t.i * size, -chart.PH / 2 + t.j * size, 1 / size, 0] }; t.mat = { code: PAPER, emisMap: { t: t.tex, ready: true, w: TS, h: TS }, rough: .8, u: paperU, name: 'paper' }; t.M = new Float32Array([size, 0, 0, 0, 0, size, 0, 0, 0, 0, 1, 0, t.u.tr[0], -(t.u.tr[1] + size), 0, 1]); }
   if (tiles.size > 120) { let old = null; for (const x of tiles.values()) if (x.L > 0 && x.used < frameN - 30 && (!old || x.used < old.used)) old = x; if (old) { tiles.delete(old.id); pool.push(old.tex); } } }
-let frameN = 0; const paperU = { lamp: lampU, sheet: sheetU, flash: flashU }, wantT = [], blank = { t: null };
+let frameN = 0; const paperU = { lamp: lampU, sheet: sheetU, flash: flashU, hotA: [0, 0, 0, 0], hotB: [1, 0, 1, 0], selA: [0, 0, 0, 0], selB: [1, 0, 1, 0], curU: [0, 0, 1, 0], lensU: [0, 0, 1, 0], r0: [0, 0, 1, 0], r1: [0, 0, 1, 0], r2: [0, 0, 1, 0], r3: [0, 0, 1, 0], dome: [.1, .5, 1, 1] }, wantT = [], blank = { t: null };
 const ask = (L, i, j, far) => { const id = L * 1048576 + i * 1024 + j, t = tiles.get(id); if (t && t.ver === ver) return; if (!asked.has(id)) wantT.push([id, L, i, j, far + L * .0 + (t ? 5 : 0)]); };
 function pump() { if (!chart) return; let busy = 0; for (const a of asked.values()) if (a.lay === layId) busy++; wantT.sort((a, b) => a[1] - b[1] && (a[1] === 0 || b[1] === 0) ? a[1] - b[1] : a[4] - b[4]); for (const [id, L, i, j] of wantT) { if (busy >= 3) break; asked.set(id, { L, i, j, lay: layId }); wk.postMessage({ op: 'tile', id, L, i, j, ver }); busy++; } wantT.length = 0; }
 function show(v, L, i, j, eye, F) {   // a square of the chart: itself, or its four finer squares when they are all here
@@ -323,6 +371,86 @@ const onUp = () => { if (grab && R.drag && performance.now() - grab.t < 90) flin
 const onLeave = () => { ptr.in = false; };
 let pressAt = 0;
 
+/* ---------- the things on the table: the loupe, the little ship, coins, pins, the mug, the dagger ---------- */
+const Shape = () => { const a = [], n = [], u = [], ix = [], cr = (p, q, r) => { const e1 = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], e2 = [r[0] - p[0], r[1] - p[1], r[2] - p[2]], nn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], l = Math.hypot(...nn) || 1; return [nn[0] / l, nn[1] / l, nn[2] / l]; }; const S = { a, n, u, ix,
+  quad(p, q, r, s) { const b = a.length / 3, nn = cr(p, q, s); a.push(...p, ...q, ...r, ...s); for (let i = 0; i < 4; i++) n.push(...nn); u.push(0, 1, 1, 1, 1, 0, 0, 0); ix.push(b, b + 1, b + 2, b, b + 2, b + 3); return S; },
+  tri(p, q, r) { const b = a.length / 3, nn = cr(p, q, r); a.push(...p, ...q, ...r); for (let i = 0; i < 3; i++) n.push(...nn); u.push(0, 0, 1, 0, .5, 1); ix.push(b, b + 1, b + 2); return S; },
+  box(x0, x1, y0, y1, z0, z1) { S.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]); S.quad([x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1]); S.quad([x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1]); S.quad([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]); S.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]); S.quad([x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0]); return S; },
+  // round the z axis: prof = [[radius, z], …]; smooth round, creased where the profile bends (soft: smooth along the profile too)
+  lathe(prof, seg = 16, soft) { const nr = [], K = prof.length - 1; for (let k = 0; k < K; k++) { const dz = prof[k + 1][1] - prof[k][1], dr = prof[k + 1][0] - prof[k][0], l = Math.hypot(dz, dr) || 1; nr.push([dz / l, -dr / l]); }
+    for (let k = 0; k < K; k++) { const [r0, z0] = prof[k], [r1, z1] = prof[k + 1], b = a.length / 3; let na = nr[k], nb = nr[k]; if (soft) { const p = nr[Math.max(0, k - 1)], q = nr[Math.min(K - 1, k + 1)]; na = [(p[0] + nr[k][0]) / 2, (p[1] + nr[k][1]) / 2]; nb = [(q[0] + nr[k][0]) / 2, (q[1] + nr[k][1]) / 2]; }
+      for (let i = 0; i <= seg; i++) { const t = i / seg * 6.2832, c = Math.cos(t), s = Math.sin(t); a.push(c * r0, s * r0, z0, c * r1, s * r1, z1); n.push(c * na[0], s * na[0], na[1], c * nb[0], s * nb[0], nb[1]); u.push(i / seg, 0, i / seg, 1); } for (let i = 0; i < seg; i++) { const p = b + i * 2; ix.push(p, p + 2, p + 1, p + 1, p + 2, p + 3); } } return S; },
+  get at() { return a.length / 3; },
+  // everything from the mark on: turned (a 3x3, rows) and moved
+  put(from, T, mv = [0, 0, 0]) { for (let i = from * 3; i < a.length; i += 3) { const x = a[i], y = a[i + 1], z = a[i + 2], nx = n[i], ny = n[i + 1], nz = n[i + 2]; if (T) { a[i] = T[0] * x + T[1] * y + T[2] * z; a[i + 1] = T[3] * x + T[4] * y + T[5] * z; a[i + 2] = T[6] * x + T[7] * y + T[8] * z; n[i] = T[0] * nx + T[1] * ny + T[2] * nz; n[i + 1] = T[3] * nx + T[4] * ny + T[5] * nz; n[i + 2] = T[6] * nx + T[7] * ny + T[8] * nz; } a[i] += mv[0]; a[i + 1] += mv[1]; a[i + 2] += mv[2]; } return S; },
+  mesh() { return W.mesh({ a, n, u, i: ix }); } }; return S; };
+const alongX = [0, 0, 1, 0, 1, 0, -1, 0, 0], rotZ = t => [Math.cos(t), -Math.sin(t), 0, Math.sin(t), Math.cos(t), 0, 0, 0, 1], TE = .16, HC = .62, RC = (1 + HC * HC) / (2 * HC), HANDLE = -.72;
+// where a thing stands: place, size, turned round, heeled over (round its own length)
+const M4 = (x, y, z, s, rz = 0, heel = 0, pitch = 0) => { const c = Math.cos(rz), n = Math.sin(rz), ch = Math.cos(heel), sh = Math.sin(heel), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  // Rz * Ry(pitch) * Rx(heel)
+  const m = [cp, sp * sh, sp * ch, 0, ch, -sh, -sp, cp * sh, cp * ch], r = [c * m[0] - n * m[3], c * m[1] - n * m[4], c * m[2] - n * m[5], n * m[0] + c * m[3], n * m[1] + c * m[4], n * m[2] + c * m[5], m[6], m[7], m[8]];
+  return new Float32Array([r[0] * s, r[3] * s, r[6] * s, 0, r[1] * s, r[4] * s, r[7] * s, 0, r[2] * s, r[5] * s, r[8] * s, 0, x, y, z, 1]); };
+function things() {
+  { const p = [[1, 0], [1, TE]], th = Math.asin(1 / RC); for (let i = 1; i <= 12; i++) { const t = th * (1 - i / 12); p.push([RC * Math.sin(t), TE + HC - RC + RC * Math.cos(t)]); } mesh.dome = Shape().lathe(p, 40, true).mesh(); }
+  { const S = Shape().lathe([[1.0, 0], [1.14, 0], [1.17, .04], [1.17, .1], [1.13, .13], [1.15, .16], [1.15, .22], [1.11, .27], [1.03, .28], [.995, .2], [1.0, 0]], 48), f = S.at; S.lathe([[.0, 1.1], [.12, 1.1], [.135, 1.14], [.135, 1.42], [.15, 1.45], [.15, 1.5], [.12, 1.52]], 14); S.put(f, alongX).put(f, rotZ(HANDLE), [0, 0, .14]); mesh.ring = S.mesh();
+    const H = Shape().lathe([[.12, 1.52], [.15, 1.6], [.2, 1.85], [.225, 2.25], [.2, 2.7], [.16, 2.95], [.19, 3.03], [.19, 3.11], [.1, 3.22], [0, 3.24]], 14, true); H.put(0, alongX).put(0, rotZ(HANDLE), [0, 0, .14]); mesh.grip = H.mesh(); }
+  mesh.coin = Shape().lathe([[0, 0], [.95, 0], [1, .03], [1, .13], [.95, .16], [.87, .16], [.84, .135], [0, .135]], 28).mesh();
+  mesh.pin = Shape().lathe([[0, 0], [.012, .04], [.012, .78], [.03, .8]], 6).lathe([[.03, .8], [.1, .83], [.13, .9], [.13, .95], [.09, 1.02], [0, 1.04]], 12, true).mesh();
+  { const S = Shape(), xs = [-.5, -.43, -.25, 0, .22, .38, .5], bm = [.1, .135, .165, .17, .14, .08, .004], dk = [.2, .175, .15, .14, .15, .175, .215], sec = i => { const b = bm[i], x = xs[i]; return [[x, -b, dk[i]], [x, -b * .82, .055], [x, 0, 0], [x, b * .82, .055], [x, b, dk[i]]]; };
+    for (let i = 0; i < 6; i++) { const A = sec(i), B = sec(i + 1); for (let k = 0; k < 4; k++) S.quad(A[k], B[k], B[k + 1], A[k + 1]); S.quad(A[4], B[4], B[0], A[0]); } { const A = sec(0); S.tri(A[0], A[1], A[2]); S.tri(A[0], A[2], A[4]); S.tri(A[2], A[3], A[4]); }
+    S.box(-.34, -.3, -.14, .14, .16, .26); S.box(-.5, -.3, -.1, .1, .19, .245);   // the stern castle
+    for (const [x, h] of [[-.13, .68], [.17, .57]]) S.box(x - .011, x + .011, -.011, .011, .12, h); S.box(.4, .62, -.007, .007, .2, .214); mesh.hull = S.mesh();
+    S.box(-.011 - .36, .011 - .36, -.011, .011, .2, .5); const C = Shape(); C.tri([.42, 0, .215], [.6, 0, .215], [.19, 0, .52]); for (const [x, z0, z1, w] of [[-.13, .27, .46, .36], [-.13, .49, .64, .27], [.17, .25, .4, .32], [.17, .43, .54, .23], [-.36, .27, .46, .2]]) for (let k = 0; k < 4; k++) { const y0 = -w / 2 + w * k / 4, y1 = y0 + w / 4, bow = y => .05 * (1 - (2 * y / w) ** 2); C.quad([x + .014 + bow(y0), y0, z0], [x + .014 + bow(y1), y1, z0], [x + .014 + bow(y1) * .7, y1, z1], [x + .014 + bow(y0) * .7, y0, z1]); } mesh.sail = C.mesh(); }
+  { const S = Shape().lathe([[0, 0], [.98, 0], [1.03, .05], [1.03, .12], [.94, .18], [.9, 1.2], [.92, 2.26], [.99, 2.32], [.99, 2.4], [.87, 2.4], [.85, .2], [0, .17]], 32); for (let i = 0; i < 9; i++) { const t0 = -1.2 + i * 2.4 / 9, t1 = t0 + 2.4 / 9, r = .62, cx = .95, cz = 1.3, p = t => [cx + Math.cos(t) * r, cz + Math.sin(t) * r * 1.25]; const [xa, za] = p(t0), [xb, zb] = p(t1); S.box(Math.min(xa, xb) - .06, Math.max(xa, xb) + .06, -.11, .11, Math.min(za, zb) - .06, Math.max(za, zb) + .06); } mesh.mug = S.mesh(); mesh.ale = Shape().lathe([[.86, 1.85], [0, 1.85]], 24).mesh(); }
+  { const S = Shape(), L = .62, w = .042, t = .007, z = .012; S.quad([0, -w, z], [L * .82, -w * .8, z], [L * .82, 0, z + t], [0, 0, z + t]); S.quad([0, 0, z + t], [L * .82, 0, z + t], [L * .82, w * .8, z], [0, w, z]); S.tri([L * .82, -w * .8, z], [L, 0, z], [L * .82, 0, z + t]); S.tri([L * .82, 0, z + t], [L, 0, z], [L * .82, w * .8, z]); S.quad([0, w, z], [L * .82, w * .8, z], [L * .82, 0, z - t], [0, 0, z - t]); S.quad([0, 0, z - t], [L * .82, 0, z - t], [L * .82, -w * .8, z], [0, -w, z]); mesh.blade = S.mesh();
+    const G = Shape().box(-.03, 0, -.1, .1, 0, .026); const f = G.at; G.lathe([[.034, 0], [.05, .02], [.05, .05], [.03, .07], [0, .075]], 12, true); G.put(f, alongX).put(f, [-1, 0, 0, 0, 1, 0, 0, 0, 1], [-.315, 0, .013]); mesh.guard = G.mesh();
+    const H = Shape().lathe([[.022, 0], [.027, .05], [.031, .15], [.027, .26], [.024, .29]], 12, true); H.put(0, alongX).put(0, [-1, 0, 0, 0, 1, 0, 0, 0, 1], [-.03, 0, .013]); mesh.hilt = H.mesh(); }
+  mat.brass = { code: METAL, metal: 1, rough: .3, u: paperU, name: 'metal' }; mat.wood = { code: CARVED, rough: .5, u: paperU, name: 'carved' }; mat.cloth = { code: CARVED, rough: .9, two: true, u: paperU, name: 'cloth' };
+  mat.glass = { code: GLASS, rough: .03, u: paperU, pics: {}, name: 'glass', noShadow: true }; mat.aleM = { color: [.05, .02, .006], rough: .05, coat: 1, name: 'ale' };
+  mat.dash = { decal: true, blend: true, color: [.3, .04, .02], rough: .8, noShadow: true, name: 'dash' }; }
+const K = { brass: { kind: [0, .7, 120, 0] }, pewter: { kind: [1, .8, 90, 0] }, gold: { kind: [2, .35, 60, 0] }, steel: { kind: [3, .5, 300, 0] }, dark: { kind: [0, 0, 160, 0] }, ship: { kind: [1, 0, 110, 0] }, sail: { kind: [2, 0, 90, 0] }, hide: { kind: [3, 0, 200, 0] } };
+const lens = { x: 0, y: 0, vx: 0, vy: 0, R: .04, on: 0, swing: 0, sv: 0 }, ship = { x: 0, y: 0, hd: 0, on: false, sail: null, trail: [], heel: 0, speed: 0, here: 0 }, coinB = new Float32Array(16 * 8), pinB = new Float32Array(16 * 140), dashB = new Float32Array(16 * 700), holes = [];
+let liked = new Uint8Array(0), likeAt = 0, selAt = 0, hotAmt = 0, hotK = -1, nextK = [], nextAt = 0;
+const nameU = (i, A, B, w) => { const g = chart.geo, o = i * 8; A[0] = g[o + 2]; A[1] = g[o + 3]; A[2] = g[o + 4]; A[3] = g[o + 5] / 2; B[0] = Math.cos(g[o + 6]); B[1] = Math.sin(g[o + 6]); B[2] = g[o + 7]; B[3] = w; };
+// the sheets of ink that lie under the loupe: the finest that are all here
+function under4(cx, cy, half, wantL) { const PW = chart.PW, PH = chart.PH; for (let L = Math.min(maxL, wantL); L >= 0; L--) { const size = PW / 5 / (1 << L); if (size < half * 2 && L > 0) continue; const i0 = Math.max(0, Math.floor((cx - half + PW / 2) / size)), i1 = Math.min(5 * (1 << L) - 1, Math.floor((cx + half + PW / 2) / size)), j0 = Math.max(0, Math.floor((cy - half + PH / 2) / size)), j1 = Math.min(3 * (1 << L) - 1, Math.floor((cy + half + PH / 2) / size)), out = []; let ok = true;
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const t = tiles.get(L * 1048576 + i * 1024 + j); if (!t) { ok = false; ask(L, i, j, -1); } else { t.used = frameN; if (t.ver !== ver) ask(L, i, j, -1); out.push(t); } } if (ok && out.length <= 4) return out; } return []; }
+function sailTo(i, now) { if (!chart || i == null || i < 0) { ship.on = false; return; } const [x, y] = spotOf(i); if (!ship.on || now) { ship.x = x; ship.y = y; ship.on = true; ship.sail = null; ship.here = performance.now(); return; } if (Math.hypot(x - ship.x, y - ship.y) < chart.du) return;
+  const d = Math.hypot(x - ship.x, y - ship.y), sx = ship.x, sy = ship.y, bend = (Math.random() - .5) * .3; ship.trail.push([sx, sy]); if (ship.trail.length > 40) ship.trail.shift(); ship.sail = { sx, sy, x, y, t: 0, dur: clamp(.9 + Math.sqrt(d / (chart.du * 400)) * .9, 1, 3.2), mx: (sx + x) / 2 - (y - sy) * bend, my: (sy + y) / 2 + (x - sx) * bend }; }
+function props(f, E, k, dt, now) {
+  const du = chart.du, u = du * 10, U = paperU, viewW = R.w * E.D / F0();
+  // the name under the hand, the keyboard's name, the playing song's bay
+  if (f.hover !== hotK) { hotK = f.hover; hotAmt = 0; } hotAmt = Math.min(1, hotAmt + dt * 9); if (f.hover >= 0 && libOf[f.hover] >= 0) nameU(libOf[f.hover], U.hotA, U.hotB, hotAmt); else U.hotB[3] = 0;
+  if (f.sel >= 0 && libOf[f.sel] >= 0) { nameU(libOf[f.sel], U.selA, U.selB, f.calm ? 1 : clamp((now - selAt) / 380, 0.02, 1)); } else U.selB[3] = 0;
+  // the loupe lies where you point; it is as big on the glass however far you lean, and reads stronger from far away
+  const p = ptr.in && !R.carry ? under(ptr.x, ptr.y) : null; if (p) { if (!lens.on) { lens.x = p[0]; lens.y = p[1]; } lens.on = Math.min(1, lens.on + dt * 5); const Kp = 260, Dp = 2 * Math.sqrt(Kp) * .78, n = Math.max(1, Math.ceil(dt / .006)), h = dt / n; if (f.calm) { lens.x = p[0]; lens.y = p[1]; } else for (let i = 0; i < n; i++) { lens.vx += (Kp * (p[0] - lens.x) - Dp * lens.vx) * h; lens.x += lens.vx * h; lens.vy += (Kp * (p[1] - lens.y) - Dp * lens.vy) * h; lens.y += lens.vy * h; } }
+  lens.R = viewW * .062; { const want = clamp(-lens.vx / (viewW * 2.5), -.5, .5); lens.sv += (60 * (want - lens.swing) - 9 * lens.sv) * dt; lens.swing += lens.sv * dt; }
+  const labelPx = 18 * dist().near / E.D, power = clamp(13 / (1.5 * labelPx), 1, 9);
+  U.lensU[0] = lens.x; U.lensU[1] = -lens.y; U.lensU[2] = lens.R; U.lensU[3] = lens.on > 0 ? 1 : 0; U.dome[0] = TE * lens.R; U.dome[1] = HC * lens.R; U.dome[2] = RC * lens.R; U.dome[3] = power;
+  if (lens.on > 0) { const wantL = Math.ceil(Math.log2(Math.max(1, F0() * Math.min(2, R.dpr) / E.D * 1.5 * power / ((TS - GUT * 2) / (chart.PW / 5))))), T4 = under4(lens.x, lens.y, lens.R * 1.25 / power + du * 4, wantL), G = mat.glass;
+    for (let q = 0; q < 4; q++) { const t = T4[q], r = U['r' + q]; if (t) { G.pics['t' + q] = t.mat.emisMap; r[0] = t.u.tr[0]; r[1] = t.u.tr[1]; r[2] = t.u.tr[2]; r[3] = 1; } else { G.pics['t' + q] = W.white; r[3] = 0; } }
+    const M = M4(lens.x, -lens.y, 0, lens.R, lens.swing); W.add(mesh.ring, mat.brass, M, { u: K.brass }); W.add(mesh.grip, mat.wood, M, { u: K.dark }); W.add(mesh.dome, mat.glass, M, { cast: false }); }
+  // the little ship: it sails to the song that plays, heels in the turn, and lies at anchor there
+  if (ship.on) { let heel = 0, pitch = 0, z = 0; const s = ship.sail; if (s) { s.t += dt / s.dur; const t = Math.min(1, s.t), e = t * t * (3 - 2 * t), a = 1 - e, x = a * a * s.sx + 2 * a * e * s.mx + e * e * s.x, y = a * a * s.sy + 2 * a * e * s.my + e * e * s.y, vx = x - ship.x, vy = y - ship.y, sp = Math.hypot(vx, vy); if (sp > 1e-7) { const hd = Math.atan2(-vy, vx); let dh = hd - ship.hd; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); ship.hd += dh * Math.min(1, dt * 9); heel = clamp(dh * 2.5, -.5, .5); } ship.x = x; ship.y = y; ship.speed = sp / Math.max(dt, .001); if (t >= 1) { ship.sail = null; ship.here = now; ship.speed = 0; } }
+    const roll = f.calm ? 0 : Math.sin(R.t * 1.3) * .05 + (f.a.bass || 0) * .06, L = u * 5.6; ship.heel += (heel - ship.heel) * Math.min(1, dt * 5); const M = M4(ship.x, -ship.y, u * .05, L, ship.hd, ship.heel + roll, f.calm ? 0 : Math.sin(R.t * .9 + 1) * .03); W.add(mesh.hull, mat.cloth, M, { u: K.ship }); W.add(mesh.sail, mat.cloth, M, { u: K.sail });
+    const since = ship.sail ? 0 : (now - ship.here) / 1000; U.curU[0] = ship.x; U.curU[1] = ship.y; U.curU[2] = u * mix(3, 9.5, smooth(clamp(since / 1.6, 0, 1))); U.curU[3] = ship.sail ? 0 : clamp(since / .5, 0, 1);
+    // tonight's course behind it, dash after dash
+    let nd = 0; const T = ship.trail.concat([[ship.x, ship.y]]); for (let q = T.length - 1; q > 0 && nd < 690; q--) { const [ax, ay] = T[q - 1], [bx, by] = T[q], d = Math.hypot(bx - ax, by - ay), steps = Math.floor(d / (u * .95)), rz = Math.atan2(-(by - ay), bx - ax), c = Math.cos(rz), sn = Math.sin(rz), l = u * .5, wd = u * .11; for (let j = 1; j < steps && nd < 690; j++) { const t = j / steps, x = ax + (bx - ax) * t - c * l / 2 + sn * wd / 2, y = -(ay + (by - ay) * t) - sn * l / 2 - c * wd / 2, o = nd * 16; dashB[o] = c * l; dashB[o + 1] = -sn * wd; dashB[o + 2] = 0; dashB[o + 3] = x; dashB[o + 4] = sn * l; dashB[o + 5] = c * wd; dashB[o + 6] = 0; dashB[o + 7] = y; dashB[o + 8] = 0; dashB[o + 9] = 0; dashB[o + 10] = 1; dashB[o + 11] = .0004; dashB[o + 12] = dashB[o + 13] = dashB[o + 14] = 1; dashB[o + 15] = .8; nd++; } }
+    if (nd) W.many(mesh.sq, mat.dash, dashB, nd, { cast: false }, 'dash');
+  } else U.curU[3] = 0;
+  // a coin on each of the next songs
+  if (now - nextAt > 700) { nextAt = now; nextK = []; try { if (typeof upcoming === 'function' && R.ctx.current()) for (const q of upcoming(6)) { const t = tracks[q.i], i = t && libAt.get(t.key); if (i != null) nextK.push(i); } } catch (e) {} }
+  { let nc = 0; for (const i of nextK) { if (nc >= 8) break; const [x, y] = spotOf(i), h = hash('coin', i), M = M4(x + (h - .5) * u * .3, -y + (hash('c2', i) - .5) * u * .3, u * .012, u * .9, h * 6.28, (hash('c3', i) - .5) * .12); W.one(M, [1, 1, 1, 1], coinB, nc * 16); nc++; } if (nc) W.many(mesh.coin, mat.brass, coinB, nc, { u: K.gold }, 'coin'); }
+  // a search: a pin in every place that was found
+  if (R.query && R.n && R.n <= 140) { let np = 0; for (let q = 0; q < R.n; q++) { const i = libOf[q]; if (i < 0) continue; const [x, y] = spotOf(i), h = hash('pin', i), M = M4(x, -y, 0, u * 2.6, h * 6.28, (hash('p2', i) - .5) * .5, (hash('p3', i) - .5) * .4); W.one(M, [1, 1, 1, 1], pinB, np * 16); np++; } if (np) W.many(mesh.pin, mat.brass, pinB, np, { u: K.brass }, 'pin'); }
+  // what holds the chart down: the mug in one corner, the dagger across another; in a roll they slide a little
+  { const sl = f.calm ? 0 : Math.sin(R.t * .78), s2 = f.calm ? 0 : Math.sin(R.t * .61 + 2), mx = -chart.PW / 2 + .075 + sl * sl * sl * .012, my = chart.PH / 2 - .07 + s2 * s2 * s2 * .008, Mm = M4(mx, my, 0, .041, .6); W.add(mesh.mug, mat.brass, Mm, { u: K.pewter }); W.add(mesh.ale, mat.aleM, M4(mx, my, 0, .041, .6, sl * .05, s2 * .04));
+    const Md = M4(chart.PW / 2 - .2 + sl * sl * sl * .006, -chart.PH / 2 + .075, 0, .3, 2.75 + sl * sl * sl * .02); W.add(mesh.blade, mat.brass, Md, { u: K.steel }); W.add(mesh.guard, mat.brass, Md, { u: K.brass }); W.add(mesh.hilt, mat.wood, Md, { u: K.hide }); }
+  // somebody liked or unliked a song somewhere else: its X is drawn or scraped away
+  if (now - likeAt > 400) { likeAt = now; let ch = false; const chk = i => { const v = R.ctx.liked(lib[i]) ? 1 : 0; if (v !== liked[i]) { liked[i] = v; wk.postMessage({ op: 'like', i, liked: v, ver: ver + 1 }); ch = true; } }; if (liked.length !== lib.length) { liked = new Uint8Array(lib.length); for (let i = 0; i < lib.length; i++) liked[i] = R.ctx.liked(lib[i]) ? 1 : 0; } else { const c = R.ctx.current(), ci = c && libAt.get(c.key); if (ci != null) chk(ci); if (f.hover >= 0 && libOf[f.hover] >= 0) chk(libOf[f.hover]); if (f.sel >= 0 && libOf[f.sel] >= 0) chk(libOf[f.sel]); for (let q = 0; q < 400 && q < lib.length; q++) { likeScan = (likeScan + 1) % lib.length; chk(likeScan); } } if (ch) ver++; }
+}
+let likeScan = 0;
+
 return {
   get carry() { return performance.now() - pressAt > 320; },   // press a place and wait a moment: then it comes along to the player bar
   async open() {
@@ -330,10 +458,10 @@ return {
     const url = URL.createObjectURL(new Blob(['(' + CHART.toString() + ')()'], { type: 'text/javascript' })); wk = new Worker(url); URL.revokeObjectURL(url);
     wk.onmessage = e => { const m = e.data; if (m.op === 'laid') laid(m); else if (m.op === 'tile') gotTile(m); else if (m.op === 'oops') { console.warn('pirate: the chart worker', m.say); if (m.was === 'tile') asked.delete(m.id); } };
     mesh.sq = W.mesh({ a: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], n: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], u: [0, 1, 1, 1, 1, 0, 0, 0], i: [0, 1, 2, 0, 2, 3] });
-    mat.table = { code: TABLE, rough: .5, u: paperU, name: 'table' }; mat.wall = { code: WALL, rough: .8, u: paperU, name: 'wall', two: true };
+    things(); mat.table = { code: TABLE, rough: .5, u: paperU, name: 'table' }; mat.wall = { code: WALL, rough: .8, u: paperU, name: 'wall', two: true };
     mesh.wall = W.mesh({ a: [0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1], n: [0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0], u: [0, 1, 1, 1, 1, 0, 0, 0], i: [0, 1, 2, 0, 2, 3] }); mat.blank = { code: PAPER, emisMap: W.white, rough: .8, u: paperU, name: 'paper' };
-    W.env = W.tex(env(), { env: true }); W.envGain = 0; W.envTint = [1, 1, 1]; W.sun.disc = 0; W.sun.color = [4.2, 2.9, 1.45]; W.amb = [.03, .04, .045]; W.fog = { color: [0, 0, 0], density: 0, near: 100, z: 0, fall: 0 };
-    W.post = { ...W.post, bloom: .05, from: 1.2, exposure: 1, sat: 1.03, con: 1.05, vig: .3, low: 1.2, blur: 0, grain: .014 };
+    W.env = W.tex(env(), { env: true }); W.envGain = 0; W.envTint = [1, 1, 1]; W.sun.disc = 0; W.sun.color = [4.2, 2.9, 1.45]; W.amb = [.045, .062, .072]; W.fog = { color: [0, 0, 0], density: 0, near: 100, z: 0, fall: 0 };
+    W.post = { ...W.post, bloom: .05, from: 1.2, exposure: 1, sat: .96, con: 1.05, vig: .3, low: 1.2, blur: 0, grain: .014 };
     const l = R.cv.parentNode && document.getElementById('list'); this.el = l; l.addEventListener('wheel', onWheel, { passive: true }); l.addEventListener('pointerdown', onDown); l.addEventListener('pointermove', onMove); l.addEventListener('pointerup', onUp); l.addEventListener('pointercancel', onUp); l.addEventListener('pointerleave', onLeave);
   },
   size() { R.sheets(32, 32, 1); bound(); },
@@ -347,14 +475,14 @@ return {
   frame(f) {
     frameN++; const now = performance.now(), dt = f.dt; if (!chart) { lampU[0] = 0; lampU[1] = .5; lampU[2] = 1; }
     // a song chosen with the keys, or the way in: lean over its place
-    if (f.sel !== lastSel) { lastSel = f.sel; if (f.sel >= 0 && chart && libOf[f.sel] >= 0) { const [x, y] = spotOf(libOf[f.sel]); cam.tx = x; cam.ty = y; cam.tz = Math.max(cam.tz, .86); cam.touched = now; leanTo = -1; fling = null; bound(); } }
+    if (f.sel !== lastSel) { lastSel = f.sel; selAt = now; if (f.sel >= 0 && chart && libOf[f.sel] >= 0) { const [x, y] = spotOf(libOf[f.sel]); cam.tx = x; cam.ty = y; cam.tz = Math.max(cam.tz, .86); cam.touched = now; leanTo = -1; fling = null; bound(); warm(cam.tx, cam.ty, cam.tz); } }
     if (leanTo >= 0 && now > leanAt && chart) { const [x, y] = spotOf(leanTo); cam.tx = x; cam.ty = y; cam.tz = 1; leanTo = -1; bound(); }
     if (fling && !grab) { cam.tx += fling.vx * dt; cam.ty += fling.vy * dt; const k = Math.exp(-dt * 3.2); fling.vx *= k; fling.vy *= k; if (Math.hypot(fling.vx, fling.vy) < .002) fling = null; bound(); }
     if (f.calm) { cam.x = cam.tx; cam.y = cam.ty; cam.z = cam.tz; } else { const K = grab ? 300 : 38, Dm = 2 * Math.sqrt(K) * (grab ? 1 : .95), n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < n; i++) { cam.vx += (K * (cam.tx - cam.x) - Dm * cam.vx) * h; cam.x += cam.vx * h; cam.vy += (K * (cam.ty - cam.y) - Dm * cam.vy) * h; cam.y += cam.vy * h; cam.vz += (30 * (cam.tz - cam.z) - 2 * Math.sqrt(30) * cam.vz) * h; cam.z += cam.vz * h; } }
     const E = eyeOf(cam.x, cam.y, cam.z), k = smooth(clamp(cam.z, 0, 1)), t = R.t, sw = f.calm ? 0 : Math.sin(t * .78) * .11 + Math.sin(t * 1.9 + 1) * .025, sw2 = f.calm ? 0 : Math.sin(t * .61 + 2) * .05;
     // the lamp hangs over the far side of what you look at, and swings as the ship rolls
     const lh = E.D * mix(.36, .44, k), lx = E.at[0] - E.D * .1 + sw * lh * 1.2, ly = E.at[1] + E.D * mix(.16, .03, k) + sw2 * lh, flick = f.calm ? 1 : 1 + (Math.sin(t * 11.3) * Math.sin(t * 7.1) * .035 + (f.a.kick || 0) * .05);
-    lampU[0] = lx; lampU[1] = ly; lampU[2] = lh; lampU[3] = 1; const sd = [lx - E.at[0], ly - E.at[1], lh], sl = Math.hypot(...sd); W.sun.dir = [sd[0] / sl, sd[1] / sl, sd[2] / sl]; W.sun.color = [1.5 * flick, 1.18 * flick, .78 * flick]; W.shadow.near = Math.max(.6, E.D * 1.7); W.shadow.far = Math.max(2, E.D * 4);
+    lampU[0] = lx; lampU[1] = ly; lampU[2] = lh; lampU[3] = 1; const sd = [lx - E.at[0], ly - E.at[1], lh], sl = Math.hypot(...sd); W.sun.dir = [sd[0] / sl, sd[1] / sl, sd[2] / sl]; W.sun.color = [1.46 * flick, 1.2 * flick, .86 * flick]; W.shadow.near = Math.max(.6, E.D * 1.7); W.shadow.far = Math.max(2, E.D * 4);
     const view = { eye: E.eye, at: E.at, up: [0, 1, 0], fov: FOV, near: Math.max(.02, E.D * .08), far: 30 };
     // the table under everything
     W.add(mesh.sq, mat.table, tableM, { cast: false });
@@ -363,11 +491,13 @@ return {
     if (!f.calm) { nextStrike -= dt; if (nextStrike < 0 || f.a.onDrop) { nextStrike = 5 + Math.random() * 14; strike = { t: 0, x: (Math.random() - .5) * 9, z: 1.2 + Math.random() * 2.4, n: 2 + Math.floor(Math.random() * 2), gap: .09 + Math.random() * .1, big: f.a.onDrop ? 1.6 : .6 + Math.random() * .6 }; } }
     let fl = 0; if (strike) { strike.t += dt; for (let q = 0; q < strike.n; q++) { const u = strike.t - q * strike.gap; if (u > 0) fl += Math.exp(-u * (q === strike.n - 1 ? 5 : 26)) * (q === strike.n - 1 ? 1 : .6); } fl *= strike.big; flashU[0] = strike.x; flashU[1] = strike.z; if (strike.t > 2) strike = null; }
     flashU[2] = fl * 2.2; flashU[3] = 1 + (f.calm ? 0 : .3 * Math.sin(t * .5) + (f.a.bass || 0) * .5);
+    if (chart) props(f, E, k, dt, now);
+    for (let q = warmT.length - 1; q >= 0; q--) { const [L, i, j, until] = warmT[q], tl = tiles.get(L * 1048576 + i * 1024 + j); if (now > until) warmT.splice(q, 1); else if (tl) tl.used = frameN; else ask(L, i, j, 50 + L); }
     if (chart && R.view && R.view.VP) { items.length = 0; const F = F0() * Math.min(2, R.dpr) * (W.scale || 1); for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) show(R.view, 0, i, j, E.eye, F); for (const tl of items) W.add(mesh.sq, tl.mat, tl.M, { u: tl.u, cast: false }); pump();
       // the song nearest the middle of what you see (covers and the like are fetched from there outward)
       } else if (chart) { for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) ask(0, i, j, 0); pump(); }
     return [view]; },
-  on(what, t, k) { if (what === 'like' && t && chart) { const i = libAt.get(t.key); if (i != null) { wk.postMessage({ op: 'like', i, liked: R.ctx.liked(t) ? 1 : 0, ver: ++ver }); } } },
+  on(what, t, k) { if (what === 'play') { const i = t ? libAt.get(t.key) : null; sailTo(i == null ? -1 : i); if (chart && i != null && performance.now() - cam.touched > 5000 && kOf[i] >= 0) { const [x, y] = spotOf(i); cam.tx = x; cam.ty = y; bound(); } } },
   geoOf(k) { const i = libOf[k]; return chart && i >= 0 ? Array.from(chart.geo.subarray(i * 8, i * 8 + 8)) : null; },
   dbg() { return { chart: chart && { du: chart.du, PW: chart.PW, ms: chart.ms, n: lib.length }, tiles: tiles.size, asked: asked.size, cam, maxL, ver }; },
   close() { const l = this.el; if (l) { l.removeEventListener('wheel', onWheel); l.removeEventListener('pointerdown', onDown); l.removeEventListener('pointermove', onMove); l.removeEventListener('pointerup', onUp); l.removeEventListener('pointercancel', onUp); l.removeEventListener('pointerleave', onLeave); } if (wk) wk.terminate(); wk = null; for (const t of tiles.values()) gl.deleteTexture(t.tex); for (const t of pool) gl.deleteTexture(t); tiles.clear(); pool.length = 0; asked.clear(); chart = null; cells = null; lib = []; libAt = new Map(); },
