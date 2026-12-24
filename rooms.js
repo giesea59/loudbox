@@ -9,10 +9,10 @@ const kinds = {}, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), HERE = (docu
 let R = null, idleT = 0;
 
 /* ---------- the pictures of the songs: sheets of cards, painted when a song comes near ---------- */
-function Cards(gl, cw, ch, maxPages) {
+function Cards(gl, cw, ch, maxPages, mips) {
   const SIDE = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE)), PAD = 2, cols = Math.floor(SIDE / (cw + PAD * 2)), rows = Math.floor(SIDE / (ch + PAD * 2)), per = cols * rows, pages = [], by = new Map(), cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
   const g = cv.getContext('2d', { willReadFrequently: false }), free = [];
-  const page = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.SRGB8_ALPHA8, SIDE, SIDE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.bindTexture(gl.TEXTURE_2D, null); const p = { tex: { t, ready: true, w: SIDE, h: SIDE }, i: pages.length }; pages.push(p); for (let c = per - 1; c >= 0; c--) free.push([p.i, c]); return p; };
+  const page = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, mips ? 3 : 1, gl.SRGB8_ALPHA8, SIDE, SIDE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.bindTexture(gl.TEXTURE_2D, null); const p = { tex: { t, ready: true, w: SIDE, h: SIDE }, i: pages.length, dirty: false }; pages.push(p); for (let c = per - 1; c >= 0; c--) free.push([p.i, c]); return p; };
   const C = { cw, ch, cols, rows, per, side: SIDE, pages, by, made: 0,
     /** where a cell lies in its sheet: [u0, v0, du, dv] */
     box: c => [((c % cols) * (cw + PAD * 2) + PAD) / SIDE, (Math.floor(c / cols) * (ch + PAD * 2) + PAD) / SIDE, cw / SIDE, ch / SIDE],
@@ -21,7 +21,9 @@ function Cards(gl, cw, ch, maxPages) {
       if (!s) { if (!free.length && pages.length < maxPages) page(); let at = free.pop(); if (!at) { let worst = null; for (const x of by.values()) if (x.seen < C.now - 1 && (!worst || x.far > worst.far)) worst = x; if (!worst) return null; by.delete(worst.key); at = [worst.page, worst.cell]; } s = { key, page: at[0], cell: at[1], far: 0, seen: C.now, born: performance.now() }; by.set(key, s); }
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.filter = 'none'; g.clearRect(0, 0, cw, ch); g.save(); try { paint(g, cw, ch); } catch (e) { console.warn('rooms: a card could not be painted', e); } g.restore();
       const c = s.cell; gl.bindTexture(gl.TEXTURE_2D, pages[s.page].tex.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, (c % cols) * (cw + PAD * 2) + PAD, Math.floor(c / cols) * (ch + PAD * 2) + PAD, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.bindTexture(gl.TEXTURE_2D, null);
-      s.stamp = stamp; C.made++; return s; },
+      s.stamp = stamp; C.made++; pages[s.page].dirty = true; return s; },
+    /** smaller copies of the sheets that changed, so that a small card doesn't glitter (once a picture, after the painting) */
+    smooth() { if (mips) for (const p of pages) if (p.dirty) { p.dirty = false; gl.bindTexture(gl.TEXTURE_2D, p.tex.t); gl.generateMipmap(gl.TEXTURE_2D); gl.bindTexture(gl.TEXTURE_2D, null); } },
     drop(key) { const s = by.get(key); if (s) { by.delete(key); free.push([s.page, s.cell]); } },
     gone() { for (const p of pages) gl.deleteTexture(p.tex.t); pages.length = 0; by.clear(); free.length = 0; cv.width = cv.height = 1; }, now: 0 };
   return C;
@@ -49,7 +51,7 @@ function open(set, ctx) {
     /** where a point of the world is in the window: [x, y, in front?] */
     spot(p) { const v = r.view; if (!v || !v.VP) return [0, 0, false]; const m = v.VP, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w * .5 + .5) * r.w, (.5 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w * .5) * r.h, w > 0]; },
     /** makes the sheets for cards of this size (again after the window changed) */
-    sheets(cw, ch, pages = 6) { if (r.cards && r.cards.cw === cw && r.cards.ch === ch) return r.cards; if (r.cards) r.cards.gone(); return r.cards = Cards(gl, cw, ch, pages); },
+    sheets(cw, ch, pages = 6, o = {}) { if (r.cards && r.cards.cw === cw && r.cards.ch === ch) return r.cards; if (r.cards) r.cards.gone(); return r.cards = Cards(gl, cw, ch, pages, !!o.mips); },
     /** the card of the k-th song: { page, cell } when it's painted, null until then (it's asked for by this) */
     card(k, far) { const t = r.list[k]; if (!t) return null; const s = r.cards.by.get(t.key); if (s) { s.far = far; s.seen = r.cards.now; } want.push(k, far); return s || null; },
     /** the cover of a song as a small picture, or null: then it's on its way and the card is painted again when it's here */
@@ -73,6 +75,7 @@ function open(set, ctx) {
     // a few cards a picture: the stale ones in sight first, then the nearest that have none
     const t0 = performance.now(); let made = 0, best; const lim = r.vel * r.vel > 400 ? 5 : 2.2;
     while (made < 6 && performance.now() - t0 < lim) { best = -1; let bf = 1e9, st = false; for (let i = 0; i < want.length; i += 2) { const k = want[i], t = r.list[k], s = r.cards.by.get(t.key), isStale = !!s && stale.has(t.key); if (s && !isStale) continue; const far = want[i + 1] + (s ? 0 : 0) - (isStale && want[i + 1] < 12 ? 1000 : 0); if (far < bf) { bf = far; best = k; st = isStale; } } if (best < 0) break; const t = r.list[best]; stale.delete(t.key); const k = best; if (!r.cards.put(t.key, 0, (g, w, h) => room.paint(g, t, k, w, h))) break; made++; }
+    if (made) r.cards.smooth();
     if (stale.size > 400) stale.clear(); };
 
   /* the hand */
