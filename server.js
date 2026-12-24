@@ -1784,7 +1784,7 @@ async function radioRun(cmd, args, input, cwd, ms = 25000) {
 // silence they keep (the computer's voices stop for three quarters of a second after every sentence, which is what makes them sound like a list being read out)
 const RADIO_HOSTS = {
   vesper: { want: [/david/i, /^daniel/i, /^alex/i, /^en-gb$/], sex: "Male", rate: 2, pitch: .95, breath: .3 },
-  cora: { want: [/zira/i, /^samantha/i, /^karen/i, /^(moira|tessa|victoria|allison|ava|susan|fiona|kate)/i, /\+f/], sex: "Female", rate: 1, pitch: 1.02, breath: .45 },
+  cora: { want: [/zira/i, /^samantha/i, /^karen/i, /^(moira|tessa|victoria|allison|ava|susan|fiona|kate)/i, /\+f/], sex: "Female", rate: 1, pitch: 1.05, breath: .4 },
   hollis: { want: [/\bmark\b/i, /^fred/i, /^ralph/i, /^en-us$/], sex: "Male", rate: -1, pitch: .93, breath: .3 },
   fig: { want: [/zira/i, /^moira/i, /^samantha/i, /^(karen|tessa|victoria|allison|ava|susan|fiona|kate)/i, /\+f/], sex: "Female", rate: 1, pitch: 1, breath: .5 },
   pip: { want: [/david/i, /^fred/i, /^en-us$/], sex: "Male", rate: 0, pitch: 1.26, breath: .6 },
@@ -1860,7 +1860,7 @@ async function radioBetterSay(door, items) {   // null: it can't, the computer's
 }
 async function radioVoice(body) {
   const job = radioBusy.then(async () => {
-    const say = (Array.isArray(body.say) ? body.say : []).slice(0, 8).map((p) => ({ host: Object.hasOwn(RADIO_HOSTS, p.host) ? p.host : "vesper", mood: p.mood === "low" || p.mood === "bright" ? p.mood : "plain", text: String(p.text || "").replace(/[\u0000-\u001f<>]/g, " ").slice(0, 900) })).filter((p) => p.text.replace(/\[p+\]/g, "").trim());
+    const say = (Array.isArray(body.say) ? body.say : []).slice(0, 8).map((p) => ({ host: Object.hasOwn(RADIO_HOSTS, p.host) ? p.host : "vesper", mood: p.mood === "low" || p.mood === "bright" ? p.mood : "plain", text: String(p.text || "").replace(/[\u0000-\u001f<>]/g, " ").slice(0, 1600) })).filter((p) => p.text.replace(/\[p+\]/g, "").trim());
     if (!radioVoices) radioVoices = await radioOwn(null).catch(() => []);
     if (!say.length) { radioDoor = await radioBetter(); return { ok: true, voices: radioVoices, better: voiceState() }; }
     if (radioDoor === undefined) radioDoor = await radioBetter();
