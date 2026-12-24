@@ -1,0 +1,93 @@
+'use strict';
+/* The questions of the Lab (learn.js): three at a time, the ones you had last come last. q: the question, a: the right answer first
+   (they're mixed before you see them), w: why, whichever you picked */
+Learn.QUIZ = {
+  orbit: [
+    { q: 'Why doesn’t a satellite fall down?', a: ['It does fall, but it moves sideways so fast that it keeps missing the ground', 'There is no gravity up there', 'Its engine pushes it up all the time'], w: 'Where the space station flies, gravity is still about 90% of what you feel. It’s the speed sideways that keeps it up.' },
+    { q: 'You are in a round orbit and speed up for a moment. What happens?', a: ['The other side of the orbit moves farther out', 'The whole orbit gets smaller', 'You leave at once in a straight line'], w: 'A push here changes the height on the far side. You still come back to where you pushed.' },
+    { q: 'Which moves faster, a satellite close to Earth or one far away?', a: ['The close one', 'The far one', 'They all move at the same speed'], w: 'Close in, gravity pulls harder, so it takes more speed not to fall. Low satellites go round in 90 minutes, the Moon takes 27 days.' },
+    { q: 'What would the Moon do if Earth’s gravity were switched off?', a: ['Fly on in a straight line', 'Stop where it is', 'Fall into the Sun right away'], w: 'Nothing would bend its path any more, so it would go on straight, the way it was moving at that moment.' },
+    { q: 'Why do astronauts float in the space station?', a: ['They fall together with the station', 'There is no gravity', 'The air inside holds them up'], w: 'You and the floor fall at the same rate, so nothing presses you against it. A dropping elevator would feel the same.' },
+  ],
+  light: [
+    { q: 'A screen shows yellow. Which of its tiny lamps are on?', a: ['Red and green', 'Yellow ones', 'Blue and red'], w: 'Screens have only red, green and blue. Your eye does the rest.' },
+    { q: 'What do red, green and blue light make at full strength?', a: ['White', 'Black', 'Brown'], w: 'Light adds up. All of it together is white, none of it is black.' },
+    { q: 'Why does mixing all your paints give a dark mud, not white?', a: ['Paint takes light away, and every color takes away more', 'Paint is wet', 'Paint has less color in it'], w: 'Red paint looks red because it swallows the other colors. Mix many and nearly everything is swallowed.' },
+    { q: 'A red apple under a pure blue lamp looks…', a: ['Almost black', 'Purple', 'Just as red'], w: 'Red skin sends back red light. If there is none in the lamp, there’s nothing to send back.' },
+    { q: 'A ball blocks only the green lamp. What color is its shadow where red and blue still shine?', a: ['Magenta', 'Green', 'Black'], w: 'The shadow is what’s left: red and blue, which look magenta.' },
+  ],
+  waves: [
+    { q: 'What does a higher note have more of?', a: ['Vibrations each second', 'Loudness', 'Air'], w: 'The number of vibrations a second is called the frequency, in hertz. An A is 440 of them.' },
+    { q: 'A note is 200 Hz. What is it one octave up?', a: ['400 Hz', '201 Hz', '300 Hz'], w: 'Each octave doubles it. Two octaves up would be 800.' },
+    { q: 'You turn a song up. What happens to its waves?', a: ['They get taller', 'They get closer together', 'They get faster'], w: 'Louder means bigger vibrations. The pitch stays the same, or every song would change its tune.' },
+    { q: 'Two strings are nearly in tune. What do you hear?', a: ['A slow wobble in the loudness', 'Silence', 'An echo'], w: 'They drift in and out of step. The slower the wobble, the closer they are.' },
+    { q: 'Why is there no sound in space?', a: ['There is no air to carry the vibrations', 'It’s too cold', 'It’s too dark'], w: 'Sound needs something to shake. In water it even travels about four times as fast as in air.' },
+    { q: 'You see lightning and hear thunder three seconds later. How far away was it?', a: ['About one kilometer', 'About three kilometers', 'About 100 meters'], w: 'Sound goes about 340 meters a second, so three seconds are a good kilometer, or two thirds of a mile.' },
+  ],
+  binary: [
+    { q: 'What is 101 in binary?', a: ['5', '101', '2'], w: 'The places are worth 4, 2 and 1. There’s a 4, no 2 and a 1.' },
+    { q: 'You add one more switch. How many more numbers can you store?', a: ['Twice as many', 'One more', 'Ten more'], w: 'Everything you had works with the new switch off, and all of it again with the switch on.' },
+    { q: 'What is the biggest number with eight switches?', a: ['255', '8', '800'], w: '128 + 64 + 32 + 16 + 8 + 4 + 2 + 1. With zero that makes 256 numbers: one byte.' },
+    { q: 'Why do computers count in twos and not in tens?', a: ['On and off are easy to tell apart, ten steps are not', 'Two is a lucky number', 'It makes the numbers shorter'], w: 'The numbers get longer, but a tiny switch that’s only on or off hardly ever gets it wrong.' },
+    { q: 'What happens to a binary number if you put a 0 at its end?', a: ['It doubles', 'Nothing', 'It gets ten times bigger'], w: 'Every 1 moves one place to the left, where it’s worth twice as much. In our own numbers a 0 at the end makes it ten times as big.' },
+  ],
+  gates: [
+    { q: 'An AND gate has two inputs. When does it say yes?', a: ['Only when both are on', 'When at least one is on', 'When they are different'], w: 'AND is strict: one no and it’s a no.' },
+    { q: 'Which gate fits “tea or coffee, but not both”?', a: ['XOR', 'OR', 'AND'], w: 'OR would let you have both. XOR says yes to exactly one.' },
+    { q: 'Two inputs, on or off each. How many cases do you have to test?', a: ['4', '2', '8'], w: 'Off off, off on, on off, on on. With three inputs it would be 8.' },
+    { q: 'A search for “jazz AND NOT live” gives you…', a: ['Jazz that isn’t live', 'Everything that isn’t live', 'All jazz and all live songs'], w: 'It has to be jazz, and live has to be a no. Searches are gates too.' },
+    { q: 'What is a computer chip made of?', a: ['Billions of tiny switches that form gates', 'Tiny gears', 'One very fast gate'], w: 'Each gate takes a few switches called transistors. A phone has more than ten billion of them.' },
+  ],
+  robot: [
+    { q: 'What is a loop in a program?', a: ['Steps that run over and over', 'A mistake', 'A way to stop'], w: 'Write it once, run it a thousand times. Nearly every program has them.' },
+    { q: 'The robot does the wrong thing. What is most likely wrong?', a: ['The program', 'The robot’s mood', 'The table'], w: 'It does exactly what it’s told, and that is the hard part.' },
+    { q: 'What is debugging?', a: ['Finding and fixing mistakes in a program', 'Cleaning the computer', 'Writing the program faster'], w: 'In 1947 a team taped a real moth into their log book: it had got stuck in the computer. The word is older, the moth made it famous.' },
+    { q: 'Turn left three times. It’s the same as…', a: ['One turn to the right', 'Standing still', 'Turning all the way around'], w: 'Three quarters to the left end up one quarter to the right. Four would bring you back.' },
+    { q: 'Forward, left, four times over. Where does the robot end up?', a: ['Where it started', 'Four squares ahead', 'One square to the left'], w: 'It drives a small square: four sides, four corners.' },
+  ],
+  bridge: [
+    { q: 'Why are bridges and cranes full of triangles?', a: ['A triangle can’t change its shape without bending a side', 'They look good', 'They need the least paint'], w: 'A square of four beams folds flat. Put one beam across and it’s two triangles, and it stands.' },
+    { q: 'A truck stops in the middle of a simple bridge. Which way is the road pulled?', a: ['It’s stretched underneath', 'Nothing happens', 'It’s twisted'], w: 'It sags, so the lower side gets longer and the upper side shorter. That’s why the steel in a concrete bridge sits near the bottom.' },
+    { q: 'What is a rope good at, and a brick pillar not?', a: ['Being pulled', 'Being pushed together', 'Carrying a roof'], w: 'Ropes only pull, stone is only good at being pushed. Hanging bridges use cables, old stone bridges are arches.' },
+    { q: 'Your bridge has one beam that is about to break. What helps most?', a: ['Make that one stronger', 'Make them all a bit stronger', 'Make the longest one stronger'], w: 'It’s as strong as its weakest beam. Extra steel anywhere else is just more weight.' },
+    { q: 'Why do engineers build a bridge several times stronger than it has to be?', a: ['Because of storms, rust and loads nobody planned for', 'Because steel is cheap', 'Because they can’t work it out'], w: 'It’s called the safety factor. Elevator cables often have one of ten or more.' },
+  ],
+  gears: [
+    { q: 'A gear with 10 teeth drives one with 40. How fast does the big one turn?', a: ['A quarter as fast', 'Four times as fast', 'The same'], w: 'Ten teeth go past for each turn of the small one, and the big one needs forty.' },
+    { q: 'Two gears touch. Which way do they turn?', a: ['Opposite ways', 'The same way', 'It depends on their size'], w: 'Where they touch, both move the same way, so around their middles they go against each other.' },
+    { q: 'Why shift to an easy gear on a bike when it goes uphill?', a: ['Each push has to do less, but you pedal more often', 'The bike gets lighter', 'You go faster'], w: 'Gears trade speed for strength. You never get both for free.' },
+    { q: 'You put a third gear between two others. What changes?', a: ['Only the direction the last one turns', 'The last one gets faster', 'The last one gets slower'], w: 'It passes on every tooth it gets. Whatever its size, the speed at the end stays the same.' },
+    { q: 'An LP turns 33⅓ times a minute. How long does one turn take?', a: ['1.8 seconds', '33 seconds', 'Half a second'], w: '60 seconds divided by 33⅓. A single at 45 needs 1.33 seconds.' },
+  ],
+  crane: [
+    { q: 'A child of 20 kg sits 3 m from the middle of a seesaw. Where does a 60 kg grown-up sit to balance it?', a: ['1 m from the middle', '3 m from the middle', '6 m from the middle'], w: '20 × 3 is 60, and so is 60 × 1.' },
+    { q: 'A bolt won’t move. What helps?', a: ['A longer wrench', 'A shorter wrench', 'A heavier bolt'], w: 'Double the length doubles the turning force with the same push.' },
+    { q: 'Why is a door handle far from the hinges?', a: ['You need less force out there', 'It looks better', 'So the door closes by itself'], w: 'Try to push a door open right beside the hinge: the same door, but many times harder.' },
+    { q: 'You hold a bag with your arm stretched out. Why does it feel heavier than close to you?', a: ['The distance to your shoulder is bigger', 'The bag gets heavier', 'Your arm gets weaker'], w: 'The weight is the same. What your shoulder feels is weight times distance.' },
+    { q: 'A tower crane’s load rolls outward. What has to happen on the other side?', a: ['The counterweight’s pull has to match it, or the tower has to take it', 'Nothing', 'The crane has to get taller'], w: 'Most cranes set their counterweight for a middle load, and the tower and its base take the rest.' },
+  ],
+  beam: [
+    { q: 'In y = 3x + 2, where does the line cross the middle axis?', a: ['At 2', 'At 3', 'At 5'], w: 'On that axis x is 0, so 3x is gone and 2 is left.' },
+    { q: 'Which line is steeper?', a: ['y = 4x', 'y = x + 4', 'y = 0.5x + 9'], w: 'Only the number before the x makes it steep. The other one slides it up or down.' },
+    { q: 'What does y = −2x + 1 do from left to right?', a: ['It goes down', 'It goes up', 'It stays level'], w: 'The minus before the 2: with every step to the right it’s two lower.' },
+    { q: 'Which line runs parallel to y = 2x + 1?', a: ['y = 2x − 7', 'y = −2x + 1', 'y = x + 2'], w: 'The same number before the x means the same climb, so they never meet.' },
+    { q: 'A taxi costs 4 to get in and 2 for every kilometer. Which one is it?', a: ['y = 2x + 4', 'y = 4x + 2', 'y = 6x'], w: 'What you pay once stands alone. What you pay each time stands before the x.' },
+    { q: 'Which of these is a curve?', a: ['y = x² + 1', 'y = 5x + 1', 'y = 1 − x'], w: 'A square bends it. All the others climb by the same amount each step.' },
+  ],
+  parts: [
+    { q: 'Which is bigger?', a: ['1/3', '1/4', 'They’re the same'], w: 'Share a cake with three and you get more than with four.' },
+    { q: 'What is 1/2 + 1/4?', a: ['3/4', '2/6', '1/6'], w: 'One half is two quarters, and one more makes three. Never add the numbers at the bottom.' },
+    { q: 'What is half of 1/3?', a: ['1/6', '1/5', '2/3'], w: 'Cut each third in two and there are six pieces.' },
+    { q: 'What is the same as 6/8?', a: ['3/4', '2/3', '6/9'], w: 'Two eighths are one quarter, so six eighths are three quarters.' },
+    { q: 'A bar of music has 4 quarter notes. How many eighth notes fit into it?', a: ['8', '4', '2'], w: 'Each quarter splits into two eighths.' },
+    { q: 'A shirt is 1/4 off and costs 40 without the sale. What do you pay?', a: ['30', '10', '36'], w: 'A quarter of 40 is 10, so three quarters are left: 30.' },
+  ],
+  chance: [
+    { q: 'A coin came up heads five times in a row. What are the odds for heads now?', a: ['1 in 2, like always', 'Smaller, tails is due', 'Bigger, it’s on a streak'], w: 'The coin doesn’t remember. Thinking it does is called the gambler’s fallacy.' },
+    { q: 'Why does 7 come up most with two dice?', a: ['More pairs add up to 7 than to anything else', 'It’s in the middle of a die', 'Dice are a bit unfair'], w: 'Six of the 36 pairs make 7: 1+6, 2+5, 3+4, and the same the other way around.' },
+    { q: 'When can you trust the share you counted the most?', a: ['After 10,000 throws', 'After 10 throws', 'It makes no difference'], w: 'Luck evens out with many throws. That’s why polls ask a thousand people and not ten.' },
+    { q: 'What are the odds of two sixes with two dice?', a: ['1 in 36', '1 in 12', '1 in 6'], w: 'One in six for the first, and one in six of those for the second: 1/6 × 1/6.' },
+    { q: 'How many people do you need for a 50% chance that two share a birthday?', a: ['23', '183', '365'], w: '23 people make 253 pairs, and any one of them can match.' },
+    { q: 'There is a 30% chance of rain. What does it mean?', a: ['On 3 of 10 days like this, it rains', 'It rains for 30% of the day', 'It won’t rain'], w: 'It’s a count too, over many days that looked like this one.' },
+  ],
+};

@@ -66,8 +66,19 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
   On the PC and in the Android app.
 - **Eight more games (new in 2.2), all in one town:** street race, downhill, chess, checkers, brick breaker, tug of war, name that song (with
   snippets of your own songs) and fastest finger. That makes 42.
+- **The Lab:** science, technology, engineering and math you find out by playing, in a workshop above the same town. Launch a moon into orbit, mix
+  light, tune a note, wire up logic gates, program a robot, build a bridge for a truck, bend a beam of light with an equation: twelve experiments in
+  four labs, three rounds and three questions each, up to three stars at every level. Under Learn on the Games page of the PC.
 - **Songs like this, and the sky (new in 2.2):** Loudbox listens to your songs in the background, on your PC, and finds the ones that sound
-  alike. Right-click a song for a queue in the same mood, or press `O` and fly through your library as a night sky.
+  alike. Right-click a song for a queue in the same mood, or press `O` and fly through your library as a night sky. Round the stars there are
+  a sun, six planets and two moons you can fly up to, and another galaxy.
+- **The town under the sky:** press `T` and walk through your music. In the arcade every artist has a machine of their own; the pub has a jukebox with
+  everything you own, darts, pool, foosball and a barkeeper to chat with; out in the yard, under lanterns with your artists on them, there are axe
+  throwing, mini golf and a go-kart track you drive yourself; in the parking lot you pick a car and a race. Click something to walk up to it, play it,
+  and you're back where you stood. Doors join it all, the map (`M`) takes you anywhere in one click, and the weather and the lights follow your set:
+  snow, a storm, petals, paper lanterns. On the PC. The barkeeper needs no internet. If you'd rather talk to the real Claude there, type in a key of
+  your own from the Claude Console: from then on what you write at the bar, and what Claude needs to know about your songs, goes to Anthropic and
+  costs a little on your account. The key stays on your PC, in `Player/claude-key.json`; the Forget button at the bar deletes it.
 - **Wake up with music (new in 2.1):** at the time you set, a song and its scene fade in slowly. On the PC, Loudbox has to stay open (press
   Good night for a dark clock that keeps the PC awake); the Android app rings with the phone locked. Under Sleep.
 - **Android app (new in 2.0, early):** copies the playlists you pick from your PC to your phone, so they play anywhere, with the
@@ -122,7 +133,7 @@ Please only download music and videos you have the right to download.
 | `index.html` | The whole player: one page of HTML, CSS and JavaScript. |
 | `server.js` | A small helper run by [deno](https://deno.com). It serves the player and your Music and Videos folders to this PC only (`127.0.0.1:43117`), and runs downloads, conversions and library updates. It closes itself a minute after the player closes. |
 | `phone/` | The phone version and the party. While one of them is on, `phone-server.js` runs as its own program on port 43118 and is the only part that listens on your network: it can read the Music folder and nothing else, and only answers phones you paired and friends who have the party's code. The connection isn't encrypted (plain `http`), so use it on Wi-Fi you trust. |
-| `games/` | The 42 games, a file each, with what they share: menus, how-to cards and controls (`parlor.js`), the athletes (`people.js`, `people.bin`, `ice.bin`) and the made-up league (`teams.js`, `teams.webp`). The same files on the PC, the party page and the app. |
+| `games/` | The 42 games, a file each, the Lab (`learn*.js`) and the town you walk through (`place*.js`), with what they share: menus, how-to cards and controls (`parlor.js`), the athletes (`people.js`, `people.bin`, `ice.bin`) and the made-up league (`teams.js`, `teams.webp`). The same files on the PC, the party page and the app. |
 | `android/` | The Android app: the player (`src/`), its pages (`www/`) and `build.js`, which builds it with Google's command line tools. It takes the scenes and the sound sums from `index.html`, and has taller versions of the paintings for upright screens (`tall/`, made with `dev/tall.js`). `dev/links-lib.js` takes Python and yt-dlp for the playlist links out of youtubedl-android's library into `lib/` (not in the repo). |
 | `headphones.txt` | The corrections for 6,000 headphones, made from [AutoEq](https://github.com/jaakkopasanen/AutoEq)'s results. |
 | `build-library.ps1` | Reads your songs' tags, fetches cover art, measures loudness and writes `library.js`. |

@@ -98,8 +98,12 @@ function resolvePath(urlPath, base = MUSIC_DIR) {
   return base + SEP + parts.join(SEP);
 }
 
+// The one file nobody gets: the key for Claude (claude-key.json, see claudeApi). Judged by the file's real name, as Windows and macOS
+// also find it as CLAUDE-KEY.JSON, "claude-key.json." or CLAUDE~1.JSO, and through a link.
+const isSecret = async (path) => { const own = (p) => /^claude-key/i.test(p.split(/[\\/]/).pop()); if (own(path)) return true; try { return own(await Deno.realPath(path)); } catch { return /~\d/.test(path.split(/[\\/]/).pop()); } };
 async function serveFile(req, path, allowIndex = true) {
   let info;
+  if (await isSecret(path)) return new Response("Not found", { status: 404 });
   try { info = await Deno.stat(path); } catch { return new Response("Not found", { status: 404 }); }
   if (info.isDirectory) {
     if (!allowIndex) return new Response("Not found", { status: 404 });
@@ -1592,6 +1596,183 @@ function phoneControl() {
   }));
 }
 
+// ---------- the barkeeper, when it's really Claude ----------
+// Off until somebody types in a key of their own (from the Claude Console) at the bar in games/place-talk.js. Then the page hands over
+// what was said, and this asks Anthropic. Like everything from the web it goes through curl, because the helper itself may only talk to
+// this computer; key and words go in through curl's input, so they never stand in a list of running programs.
+//   POST /api/claude { do: "look" } → { ok, key: is there one } | "key" { key } | "forget" | "say" { chat, text, playing, library, past } → { ok, id }
+//     | "more" { id, from } → { ok, text (what came since), calls?, done, code? } | "results" { id, results } | "stop" { id }
+// The page plays the music: Claude asks for it with a tool, "more" hands that on as calls, and "results" brings back what came of it.
+// The key is kept in Player\claude-key.json and nowhere else. It is never sent to the page, never logged, and serveFile won't hand it out.
+const CLAUDE = "https://api.anthropic.com/v1/", CLAUDE_FILE = `${PLAYER_DIR}${SEP}claude-key.json`;
+const CLAUDE_SYSTEM = `You are Claude, the barkeeper of The Bull’s Eye, the pub inside a music player called Loudbox. Somebody has walked up to your bar for a chat. The music around you is their own library, kept on their computer.
+
+Be warm, dry-witted and good company, on any subject they bring up, not only music. Talk the way a person talks across a bar: plain words, usually one to three short sentences, as running text without lists, headings, markdown or emoji. Answer in the language they write in.
+
+Messages start with notes from the player: <playing> every time, <library> when it is new to you. They are there to inform you; the person didn’t write them and doesn’t see them. The notes show only a part of the library, so look things up with search_library. Speak of a song or an artist as being in the library only when the notes or a search show it. If something isn’t there, say so and offer what comes close.
+
+When they want music, search and then play it right away with play_songs instead of asking first: 10 to 30 songs that fit, or just the one they asked for. Then say in a sentence what you put on. Say that something plays, was skipped, paused or turned up only after the tool has confirmed it. You can’t see anything else on their computer. If they ask, you are an AI made by Anthropic, and proud enough of the bar.`;
+const CLAUDE_TOOLS = [
+  { name: "search_library", description: "Looks through the person’s own music. Returns up to 40 songs, one a line: number | title | artist | length | energy from 0 (calm) to 1 (wild) | how much they play it. The numbers are what play_songs needs. Leave out what doesn’t matter; without words it looks through everything.", eager_input_streaming: true,
+    input_schema: { type: "object", properties: { words: { type: "string", description: "Words from a title or an artist’s name. Small spelling mistakes are fine." }, energy: { type: "string", enum: ["calm", "middle", "wild"] }, order: { type: "string", enum: ["best match", "most played", "least played", "shuffled"] } }, additionalProperties: false } },
+  { name: "play_songs", description: "Plays songs now: the first one starts right away, the others follow. It replaces what was lined up. Use only numbers that search_library or the notes gave you in this conversation. Returns what is playing now.", eager_input_streaming: true,
+    input_schema: { type: "object", properties: { songs: { type: "array", items: { type: "integer" }, description: "Song numbers, in the order to play them, 1 to 40 of them" } }, required: ["songs"], additionalProperties: false } },
+  { name: "control_music", description: "Skips to the next song, pauses, goes on after a pause, lines up songs that sound like the one playing now, or turns the volume up or down a notch.", eager_input_streaming: true,
+    input_schema: { type: "object", properties: { action: { type: "string", enum: ["skip", "pause", "resume", "more like this", "louder", "quieter"] } }, required: ["action"], additionalProperties: false } },
+];
+const claude = { chat: "", messages: [], run: null };   // one talk at a time, and one answer at a time
+const claudeNo = (code, more = {}) => Object.assign(new Error(code), { code, ...more });
+const claudeText = (v, n) => String(v ?? "").toWellFormed().replace(/[\x00-\x09\x0b-\x1f\x7f]/g, " ").trim().slice(0, n).toWellFormed();
+/** what is kept: { key, model: the one that answered last time } */
+function claudeKept() { try { const k = JSON.parse(Deno.readTextFileSync(CLAUDE_FILE)); return typeof k?.key === "string" ? k : {}; } catch { return {}; } }
+const claudeKey = () => claudeKept().key || "";
+function claudeSave(kept) { try { Deno.removeSync(`${CLAUDE_FILE}.tmp`); } catch { /* none */ } Deno.writeTextFileSync(`${CLAUDE_FILE}.tmp`, JSON.stringify(kept), { mode: 0o600 }); Deno.renameSync(`${CLAUDE_FILE}.tmp`, CLAUDE_FILE); }
+/** one request. Answers { status, head, read() → the next piece or null when it's over, code() → curl's own number, kill } */
+async function claudeCurl(key, path, body, hold) {
+  // all of it in plain letters, so no curl on any system reads them differently; its longest line is 100 KB
+  const q = (s) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`, lines = [`url = ${q(CLAUDE + path)}`, `header = ${q("x-api-key: " + key)}`, 'header = "anthropic-version: 2026-10-21"', 'header = "Expect:"'];
+  if (body?.fallbacks) lines.push('header = "anthropic-beta: server-side-fallback-2026-07-01"');
+  if (body) lines.push('header = "content-type: application/json"', `data-binary = ${q(JSON.stringify(body).replace(/[\u007f-\uffff]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")))}`);
+  if (lines.some((l) => l.length > 99_000)) throw claudeNo("long");
+  let child;
+  try { child = new Deno.Command(CURL, { args: ["-q", "-sS", "-N", "-D", "-", "--suppress-connect-headers", "--proto", "=https", "--connect-timeout", "10", "--max-time", body ? "120" : "20", "-A", `Loudbox/${VERSION} (music player)`, "-K", "-"], stdin: "piped", stdout: "piped", stderr: "null" }).spawn(); }
+  catch { throw claudeNo("net"); }
+  const kill = () => { try { child.kill(); } catch { /* done */ } }, code = async () => (await child.status).code; if (hold) hold(kill);
+  try { const w = child.stdin.getWriter(); await w.write(new TextEncoder().encode(lines.join("\n") + "\n")); await w.close(); } catch { /* it stopped early: its number says why */ }
+  const reader = child.stdout.getReader(), next = async () => { try { const { value, done } = await reader.read(); return done ? null : value; } catch { return null; } };
+  let buf = new Uint8Array(0);
+  for (;;) {   // the headers come first
+    const end = headerEnd(buf);
+    if (end < 0) { const v = buf.length > 200_000 ? null : await next(); if (!v) { kill(); throw claudeNo(await code() === 28 ? "slow" : "net"); } buf = cat(buf, v); continue; }
+    const rows = new TextDecoder().decode(buf.subarray(0, end)).split("\r\n"), status = +(/^\S+\s+(\d{3})/.exec(rows[0])?.[1] || 0), head = {}; buf = buf.subarray(end + 4);
+    for (const l of rows.slice(1)) { const k = l.indexOf(":"); if (k > 0) head[l.slice(0, k).trim().toLowerCase()] = l.slice(k + 1).trim(); }
+    if (status >= 200) return { status, head, code, kill, read: async () => { if (buf.length) { const b = buf; buf = new Uint8Array(0); return b; } return await next(); } };
+  }
+}
+/** all of a short answer, read as JSON, or {} */
+async function claudeWhole(r, most) { let all = new Uint8Array(0); for (let v; all.length < most && (v = await r.read());) all = cat(all, v); r.kill(); try { return JSON.parse(new TextDecoder().decode(all)) || {}; } catch { return {}; } }
+/** what went wrong, in one word the page has a sentence for. Only the kind of error is logged, never what was said */
+async function claudeWrong(r) {
+  const e = (await claudeWhole(r, 60_000)).error || {};
+  const s = r.status, type = String(e.type || ""), sub = String(e.details?.error_code || ""), wait = Math.min(3600, Math.max(0, Math.ceil(+r.head["retry-after"] || 0)));
+  log(`claude: ${s} ${type.replace(/[^\w]/g, "").slice(0, 40)} ${sub.replace(/[^\w]/g, "").slice(0, 60)} ${String(r.head["request-id"] || "").replace(/[^\w]/g, "").slice(0, 60)}`);
+  const code = s === 401 ? "badkey" : s === 402 || type === "billing_error" || (s === 400 && /credit balance/i.test(e.message)) ? "credit" : s === 403 ? "noperm" : s === 404 ? "nomodel" : s === 413 ? "long" : s === 429 ? (sub === "enforced_spend_limit_reached" ? "limit" : "rate") : s >= 500 ? "crowded" : "odd";
+  return claudeNo(code, { wait, again: code === "crowded" || (code === "rate" && wait <= 6), other: code === "nomodel" || (code === "odd" && s === 400) });   // other: another model may do it
+}
+/** the models this key may use, the best one for the bar first: the newest Opus, then older ones, then Sonnet and Haiku. No model's name stands in this file, so the bar stays open when one retires.
+    Asking costs nothing, and says whether the key works */
+async function claudeModels(key) {
+  const r = await claudeCurl(key, "models?limit=100"); if (r.status !== 200) throw await claudeWrong(r);
+  const kind = (m) => ["opus", "sonnet", "haiku"].indexOf(m.id.split("-")[1]), list = (await claudeWhole(r, 2_000_000)).data;
+  return (Array.isArray(list) ? list : []).filter((m) => { const c = m?.capabilities; return /^claude-[\w.-]{1,80}$/.test(m?.id) && kind(m) >= 0 && c?.effort?.low?.supported !== false && c?.effort?.supported !== false && c?.thinking?.types?.adaptive?.supported !== false; })
+    .sort((a, b) => kind(a) - kind(b) || String(b.created_at || "").localeCompare(String(a.created_at || "")) || b.id.localeCompare(a.id, "en", { numeric: true })).map((m) => m.id);
+}
+/** one answer of Claude's, with its text put into run.out as it comes. → { content, stop } */
+async function claudeAsk(run, key) {
+  const kept = claudeKept().model, body = { model: "", max_tokens: 4096, stream: true, system: CLAUDE_SYSTEM, tools: CLAUDE_TOOLS, messages: claude.messages, output_config: { effort: "low" }, cache_control: { type: "ephemeral" } };
+  const use = (model) => { if (!model) throw claudeNo("nomodel"); body.model = model; if (/^claude-(?:opus|sonnet)-(?:[5-9]|\d\d)(?:-|$)/.test(model)) body.fallbacks = "default"; else delete body.fallbacks; };   // (if a safety check stops the first model by mistake, Anthropic lets the next one answer)
+  use(typeof kept === "string" && kept || (await claudeModels(key))[0]); let list = null;
+  if (run.round >= 6) body.tool_choice = { type: "none" };   // enough looked up: now it has to say something
+  const before = run.out;
+  for (let tries = 0; ; tries++) {
+    try { const got = await claudeOnce(run, key, body, before); if (body.model !== kept && claudeKey() === key) try { claudeSave({ key, model: body.model }); } catch { /* then it is looked up again */ } return got; } catch (e) {
+      /* this model is gone, or not for this account: the next one, three at most. What the first one thought belongs to it alone */
+      if (e.other && !run.over && run.out === before && (list?.asked ?? 0) < 3) { const was = body.model; if (!list) { list = await claudeModels(key).catch(() => []); list.asked = 0; } const next = list[list.indexOf(was) + 1]; if (next) { list.asked++; use(next); for (const m of claude.messages) if (m.role === "assistant") m.content = m.content.filter((b) => b.type === "text" || b.type === "tool_use"); tries--; continue; } }
+      if (!e.code) throw e; if (run.over || tries >= 2 || run.out !== before || !(e.again || (e.code === "net" && tries < 1))) throw e;
+      await nap(e.wait ? e.wait * 1000 : 900 * (tries + 1)); if (run.over) throw claudeNo("stopped");
+    }
+  }
+}
+async function claudeOnce(run, key, body, before) {
+  const r = await claudeCurl(key, "messages", body, (k) => { run.kill = k; if (run.over) k(); }); if (r.status !== 200) throw await claudeWrong(r);
+  const dec = new TextDecoder(), content = [], raw = []; let text = "", stop = "", over = false;
+  const line = (l) => {
+    if (!l.startsWith("data:")) return; let e; try { e = JSON.parse(l.slice(5)); } catch { return; } const b = content[e.index];
+    if (e.type === "content_block_start") { content[e.index] = { ...e.content_block }; raw[e.index] = ""; if (e.content_block.type === "text" && before && run.out === before) { run.out += "\n"; } if (e.content_block.text) run.out += e.content_block.text; }
+    else if (e.type === "content_block_delta" && b) { const d = e.delta;
+      if (d.type === "text_delta") { b.text += d.text; run.out += d.text; claudeStir(run); } else if (d.type === "input_json_delta") raw[e.index] += d.partial_json; else if (d.type === "thinking_delta") b.thinking = (b.thinking || "") + d.thinking; else if (d.type === "signature_delta") b.signature = (b.signature || "") + d.signature; }
+    else if (e.type === "message_delta" && e.delta?.stop_reason) stop = e.delta.stop_reason;
+    else if (e.type === "message_stop") over = true;
+    else if (e.type === "error") { const t = String(e.error?.type || ""); log(`claude: broke off, ${t.replace(/[^\w]/g, "").slice(0, 40)}`); throw claudeNo(t === "rate_limit_error" ? "rate" : t === "overloaded_error" || t === "api_error" ? "crowded" : "cut", { again: true }); }
+  };
+  try {
+    for (let v; !over && (v = await r.read());) { text += dec.decode(v, { stream: true }); const l = text.split("\n"); text = l.pop(); for (const x of l) line(x.trimEnd()); if (run.out.length > 40_000) throw claudeNo("cut"); }
+  } finally { r.kill(); }
+  if (!over) throw claudeNo(run.over ? "stopped" : await r.code() === 28 ? "slow" : "cut");
+  content.forEach((b, i) => { if (b?.type !== "tool_use") return; try { b.input = raw[i] ? JSON.parse(raw[i]) : b.input || {}; if (typeof b.input !== "object" || Array.isArray(b.input) || !b.input) throw 0; } catch { b.input = {}; run.bad.set(b.id, raw[i]); } });
+  return { content: content.filter(Boolean), stop };
+}
+/** an answer the way it goes back to Claude with the next question: untouched, but for what a model that was stopped halfway had begun */
+function claudeKeep(content, stop) {
+  const last = content.findLastIndex((b) => b.type === "fallback");
+  return content.filter((b, i) => !(b.type === "text" && !b.text) && !(b.type === "tool_use" && stop !== "tool_use") && !(i < last && b.type !== "text" && b.type !== "fallback"));
+}
+const claudeStir = (run) => { for (const f of run.wait.splice(0)) f(); };
+function claudeEnd(run, code = "", wait = 0) {   // an answer that didn't get to its end is taken out of the talk; what was said of it stays, as plain words
+  if (run.over) return; run.over = true; run.code = code; run.secs = wait; run.calls = null; try { run.kill(); } catch { /* done */ }
+  if (code) { const M = claude.messages; if (claude.run === run && M.length > run.mark) { M.length = run.mark; const said = run.out.trim(); if (code === "stopped" && said) M.push(run.first, { role: "assistant", content: [{ type: "text", text: said }] }); } }
+  claudeStir(run); if (run.back) run.back([]);
+}
+async function claudeTurn(run, key) {
+  try {
+    for (run.round = 1; ; run.round++) {
+      const m = await claudeAsk(run, key); if (run.over) return;
+      if (m.stop === "refusal") throw claudeNo("refusal"); if (m.stop === "schema_enforcement_failed") throw claudeNo("cut");
+      const keep = claudeKeep(m.content, m.stop), uses = keep.filter((b) => b.type === "tool_use"); if (!keep.some((b) => b.type === "text" || b.type === "tool_use")) throw claudeNo("cut");
+      claude.messages.push({ role: "assistant", content: keep }); if (!uses.length) { if (!run.out.trim()) throw claudeNo("cut"); return claudeEnd(run); }
+      const ask = uses.filter((b) => !run.bad.has(b.id)).slice(0, 8), got = new Map();
+      if (ask.length) { const back = new Promise((ok) => { run.back = ok; }); run.calls = ask.map((b) => ({ id: b.id, name: b.name, input: b.input })); claudeStir(run); const t = setTimeout(() => claudeEnd(run, "gone"), 30_000); for (const x of await back) got.set(String(x?.id), x); clearTimeout(t); run.back = null; run.calls = null; }
+      if (run.over) return;
+      claude.messages.push({ role: "user", content: uses.map((b) => { const x = got.get(b.id); return run.bad.has(b.id) ? { type: "tool_result", tool_use_id: b.id, is_error: true, content: JSON.stringify({ INVALID_JSON: claudeText(run.bad.get(b.id), 500) }) } : { type: "tool_result", tool_use_id: b.id, content: claudeText(x ? x.content : "", 6000) || "No answer.", ...(!x || x.error ? { is_error: true } : {}) }; }) });
+    }
+  } catch (e) { if (!e.code) log(`claude: ${e?.name || "error"} in the helper`); claudeEnd(run, e.code || "odd", e.wait || 0); }
+}
+/** keeps the talk short: only its last few turns once it gets long. What Claude thought in between belongs to the talk as it was, so it goes too */
+function claudeTrim() {
+  const M = claude.messages, size = () => JSON.stringify(claude.messages).length, starts = M.flatMap((m, i) => m.role === "user" && m.content[0].type === "text" ? [i] : []);
+  if (starts.length <= 24 && size() < 44_000) return; let n = Math.min(8, starts.length);
+  do claude.messages = n ? M.slice(starts[starts.length - n]) : []; while (n-- && size() > 24_000);
+  for (const m of claude.messages) if (m.role === "assistant") m.content = m.content.filter((b) => b.type === "text" || b.type === "tool_use");
+}
+async function claudeApi(req, body) {
+  if (req.method !== "POST") return json({ error: "not found" }, 404);
+  const run = claude.run, mine = run && run.id === body.id ? run : null;
+  if (run && !run.over && Date.now() - run.seen > 25_000) claudeEnd(run, "gone");   // the page that asked is gone
+  if (body.do === "look") return json({ ok: true, key: !!claudeKey() });
+  if (body.do === "forget") { if (run) claudeEnd(run, "stopped"); claude.messages = []; claude.chat = ""; for (const f of [CLAUDE_FILE, `${CLAUDE_FILE}.tmp`]) try { Deno.removeSync(f); } catch { /* there was none */ } return json({ ok: !exists(CLAUDE_FILE), key: !!claudeKey() }); }
+  if (body.do === "key") {
+    const key = String(body.key || "").trim(); if (!/^sk-ant-[\w-]{16,300}$/.test(key) || key.startsWith("sk-ant-admin")) return json({ ok: false, code: "notakey" });
+    let sure = true, model;
+    try { model = (await claudeModels(key))[0]; if (!model) throw claudeNo("nomodel"); }
+    catch (e) { if (!["net", "slow", "crowded", "rate"].includes(e.code)) return json({ ok: false, code: e.code || "odd" }); sure = false; }
+    try { claudeSave({ key, model }); } catch { return json({ ok: false, code: "nosave" }); }
+    return json({ ok: true, key: true, sure });
+  }
+  if (body.do === "say") {
+    const key = claudeKey(), text = claudeText(body.text, 2000); if (!key) return json({ ok: false, code: "nokey" }); if (!text) return json({ ok: false, code: "odd" });
+    if (text.includes("sk-ant-")) return json({ ok: false, code: "odd" });   // a key belongs in its own field, never in the talk
+    if (claude.run && !claude.run.over) return json({ ok: false, code: "busy" });
+    const chat = String(body.chat || "").slice(0, 40), lib = claudeText(body.library, 6000), note = `<library>\n${lib}\n</library>`;
+    if (chat !== claude.chat || !claude.messages.length) {   // a new talk, or the helper was started anew: it goes on from the words the page still has
+      claude.chat = chat; claude.messages = [];
+      for (const p of (Array.isArray(body.past) ? body.past : []).slice(-12)) { const role = p?.me ? "user" : "assistant", t = claudeText(p?.text, 1500), l = claude.messages.at(-1); if (!t || t.includes("sk-ant-") || (!l && role !== "user")) continue; if (l && l.role === role) l.content.push({ type: "text", text: t }); else claude.messages.push({ role, content: [{ type: "text", text: t }] }); }
+      if (claude.messages.at(-1)?.role === "user") claude.messages.pop();
+    }
+    claudeTrim(); const known = claude.messages.findLast((m) => m.role === "user" && m.content[0].text?.startsWith("<library>"));
+    const first = { role: "user", content: [...(known && known.content[0].text === note ? [] : [{ type: "text", text: note }]), { type: "text", text: `<playing>${claudeText(body.playing, 400) || "nothing"}</playing>` }, { type: "text", text }] };
+    const now = claude.run = { id: crypto.randomUUID(), out: "", calls: null, over: false, code: "", secs: 0, wait: [], bad: new Map(), back: null, kill() {}, seen: Date.now(), mark: claude.messages.length, first };
+    claude.messages.push(first); claudeTurn(now, key); return json({ ok: true, id: now.id });
+  }
+  if (!mine) return json({ ok: false, code: "gone" }); mine.seen = Date.now();
+  if (body.do === "stop") { claudeEnd(mine, "stopped"); return json({ ok: true }); }
+  if (body.do === "results") { if (mine.back) mine.back(Array.isArray(body.results) ? body.results.slice(0, 8) : []); mine.calls = null; return json({ ok: true }); }
+  if (body.do === "more") {   // waits up to 8 seconds for something new
+    const from = Math.max(0, body.from | 0), has = () => mine.over || mine.calls || mine.out.length > from; if (!has()) { await Promise.race([new Promise((ok) => mine.wait.push(ok)), nap(8000)]); if (!mine.over && !mine.calls) await nap(60); } mine.seen = Date.now();
+    return json({ ok: true, text: mine.out.slice(from), calls: mine.calls || undefined, done: mine.over, code: mine.code || undefined, wait: mine.secs || undefined });
+  }
+  return json({ ok: false, code: "odd" });
+}
+
 // ---------- API ----------
 // anims: Lottie animation files for the art layer; gif: animated stickers
 const ASSET_EXTS = { pictures: ["jpg", "png", "webp", "gif"], fonts: ["woff2", "woff", "ttf", "otf"], anims: ["json"] };
@@ -1874,6 +2055,7 @@ async function api(req, path) {
     }
     return json({ ok: true, job: jobView() });
   }
+  if (path === "/api/claude") return await claudeApi(req, body);
   return json({ error: "not found" }, 404);
 }
 
