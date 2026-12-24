@@ -114,6 +114,7 @@ const CHART = () => {
   // seen from afar: how many dots of this level fall on one dot of the screen (the names, the route and its stops are drawn that much bigger); 0 when it is a level for looking closer
   const afar = scale => { const m = scale / S.dpr / S.far; return m < 3.4 ? clamp(m / 1.25, 1, 2.2) : 0; };
   function words(L, scale) { let W = S.words.get(L); if (W) return W; S.words.set(L, W = []); const d = S.dpr, css = scale / d, done = [], tall = 1 + .85 * clamp((S.far * 2.6 - css) / (S.far * 1.6), 0, 1), fits = q => done.every(p => q[0] > p[2] || q[2] < p[0] || q[1] > p[3] || q[3] < p[1]);
+    if (afar(scale)) { const T = S.title, Q = S.rose; done.push([(T.x - T.w * .48) * scale, (T.y - T.w * .16) * scale, (T.x + T.w * .48) * scale, (T.y + T.w * .19) * scale], [(Q.x - Q.r * .8) * scale, (Q.y - Q.r * .8) * scale, (Q.x + Q.r * .8) * scale, (Q.y + Q.r * .8) * scale]); }
     for (const A of S.groups.slice().sort((p, q) => (q.on - p.on) || q.n - p.n || q.plays - p.plays)) { if (!A.name) continue; const own = 10 * A.cap.f * S.du * scale, big = A.n >= 7, M9 = afar(scale), far = M9 > 0; if (far && W.length >= 38) continue; if (own >= (far ? 26 * M9 : 13) * d) { const h = own * .9; done.push([(A.X + (A.cap.x - A.cap.w / 2) * S.du) * scale, (A.Y + A.cap.y * S.du) * scale - h, (A.X + (A.cap.x + A.cap.w / 2) * S.du) * scale, (A.Y + A.cap.y * S.du) * scale + h * .3]); continue; }
       const f = clamp((far ? 16 : 11.5) + 2 * Math.log2(A.n + 1), 14, 32) * d / 10 * (M9 || 1), air = far ? 13 * d * M9 : 7 * d, text = big ? A.cap.text : A.name, font = big ? F_CAPS : F_PLACE, sp = big ? 1.5 : .1, w = (width(font, text) + [...text].length * sp) * f, h = 10 * f * tall, b = A.body, cx = (A.X + (b[0] + b[2]) / 2 * S.du) * scale, top = (A.Y + b[1] * S.du) * scale, bot = (A.Y + b[3] * S.du) * scale, mid = (top + bot) / 2; let put = null;
       for (const y of [mid + h * .33, top + h * .2, bot + h * .8, top - h * .4, bot + h * 1.3]) for (const x0 of [cx, cx - w * .22, cx + w * .22]) { const lim = S.PW * .47 * scale - w / 2, x = far ? clamp(x0, -lim, lim) : x0, q = [x - w / 2 - air, y - h * .85 - air * .35, x + w / 2 + air, y + h * .32 + air * .35]; if (!put && fits(q)) { put = [x, y]; done.push(q); } } if (put) W.push({ A, x: put[0], y: put[1], f, text, font, sp, tall, w, h }); }
@@ -228,7 +229,7 @@ const CHART = () => {
     { const ro = S.rose, far = S.PW * 1.3; for (let k = 0; k < 32; k++) { const an = k / 32 * TAU; g.globalAlpha = k % 8 === 0 ? .26 : k % 4 === 0 ? .2 : .11; g.strokeStyle = k % 8 === 0 ? INK : k % 4 === 0 ? '#5d7a4a' : RED; g.lineWidth = Math.max(.7, scale * .0003); g.beginPath(); g.moveTo((ro.x + Math.cos(an) * ro.r) * scale, (ro.y + Math.sin(an) * ro.r) * scale); g.lineTo((ro.x + Math.cos(an) * far) * scale, (ro.y + Math.sin(an) * far) * scale); g.stroke(); } g.globalAlpha = 1; }
     const seen = new Set(), bc = S.bc, each = (kind, f) => { for (let i = Math.floor(q[0] / bc); i <= Math.floor(q[2] / bc); i++) for (let j = Math.floor(q[1] / bc); j <= Math.floor(q[3] / bc); j++) { const c = S.bins.get(kind + (i * 4096 + j)); if (c) for (const o of c) if (!seen.has(o) && !(o.rect[0] > q[2] || o.rect[2] < q[0] || o.rect[1] > q[3] || o.rect[3] < q[1])) { seen.add(o); f(o); } } };
     drawSea(q, scale); drawRose(S.rose, scale); drawTitle(S.title, scale);
-    const isles = [], farOff = px < 2.3; if (farOff) { const m = 44 * S.dpr / scale; for (const A of S.groups) { const o = A.rect; if (!(o[0] - m > q[2] || o[2] + m < q[0] || o[1] - m > q[3] || o[3] + m < q[1])) isles.push(A); } } else each('i', al => isles.push(al)); gm.fillStyle = '#fff'; for (const al of isles) (farOff ? drawFar : drawIsle)(al, scale, true); gm2.setTransform(1, 0, 0, 1, 0, 0); gm2.filter = `blur(${clamp(scale * S.du * 3, 1, 7).toFixed(1)}px)`; gm2.drawImage(mk, 0, 0); gm2.filter = 'none';
+    const isles = [], farOff = px < 3.1 * Math.max(1, S.dpr * .9) || afar(scale) > 0 && S.far * S.du * 10 < 8; if (farOff) { const m = 44 * S.dpr / scale; for (const A of S.groups) { const o = A.rect; if (!(o[0] - m > q[2] || o[2] + m < q[0] || o[1] - m > q[3] || o[3] + m < q[1])) isles.push(A); } } else each('i', al => isles.push(al)); gm.fillStyle = '#fff'; for (const al of isles) (farOff ? drawFar : drawIsle)(al, scale, true); gm2.setTransform(1, 0, 0, 1, 0, 0); gm2.filter = `blur(${clamp(scale * S.du * 3, 1, 7).toFixed(1)}px)`; gm2.drawImage(mk, 0, 0); gm2.filter = 'none';
     if (farOff) for (const A of isles) drawFar(A, scale, false); else for (const al of isles) drawIsle(al, scale, false);
     // a route: the list in its order, stop after stop
     if (S.route) { g.strokeStyle = RED; g.globalAlpha = .8; const dR = Math.max(1, S.dpr * .85) * (afar(scale) || 1); const farR = afar(scale); g.globalAlpha = farR ? clamp(34 / S.route.length, .46, .85) : .8; g.lineWidth = Math.max(farR ? 2.4 * dR : .9, scale * S.du * 1.1); g.setLineDash(farR ? [8 * dR, 7 * dR] : [scale * S.du * 5, scale * S.du * 4]); g.lineCap = 'round'; const L = S.route; g.beginPath(); for (let k = 0; k + 1 < L.length; k++) { const a = L[k], b = L[k + 1], ax = a.al.X + a.dx * S.du, ay = a.al.Y + a.dy * S.du, bx = b.al.X + b.dx * S.du, by = b.al.Y + b.dy * S.du; if (Math.max(ax, bx) < q[0] || Math.min(ax, bx) > q[2] || Math.max(ay, by) < q[1] || Math.min(ay, by) > q[3]) continue; const d = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / (d || 1), ny = (bx - ax) / (d || 1), sag = d * .14 * (hash(a.key, 77) > .5 ? 1 : -1); g.moveTo(ax * scale, ay * scale); g.quadraticCurveTo(((ax + bx) / 2 + nx * sag) * scale, ((ay + by) / 2 + ny * sag) * scale, bx * scale, by * scale); } g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
@@ -285,7 +286,7 @@ vec3 paperAt(vec2 c, float ww, vec4 t, float show, out vec3 nn, out float rough)
   skin *= mix(.55, 1., smoothstep(0., .06, rim + (big - .5)*.04)); skin = mix(skin, vec3(.10, .05, .025), smoothstep(.007, 0., rim)*.85);
   // the water has a breath of blue-green left from the mapmaker's brush, the land is warm
   skin *= mix(vec3(.84, .97, .93), vec3(1.14, 1.08, .97), smoothstep(.2, .6, land));
-  for (int i = 0; i < 6; i++){ if (wet[i].z <= 0.) continue; float d = length(c - wet[i].xy)/wet[i].z + (pN(c/wet[i].z*2.3 + float(i)*5.) - .5)*.35, age = wet[i].w, in_ = smoothstep(1., .9, d); damp = max(damp, in_*(1. - age)); skin *= 1. - in_*mix(.3, .06, age) - smoothstep(.12, 0., abs(d - .97))*.16*age; ink = mix(ink, vec3(dot(ink, vec3(.33))*.5 + .5), in_*.25); }
+  for (int i = 0; i < 6; i++){ if (wet[i].z <= 0.) continue; float d = length(c - wet[i].xy)/wet[i].z + (pN(c/wet[i].z*2.3 + float(i)*5.) - .5)*.35, age = wet[i].w, in_ = smoothstep(1., .8, d); damp = max(damp, in_*(1. - age)); skin *= 1. - in_*mix(.36, .06, age) - smoothstep(.12, 0., abs(d - .97))*.16*age; ink = mix(ink, vec3(dot(ink, vec3(.33))*.5 + .5), in_*.25); }
   skin = mix(vec3(.012, .009, .007), skin, smoothstep(1., 2.1, hd.x)); ink = mix(vec3(1.), ink, smoothstep(1.2, 2., hd.x));
   // the bay of the playing song takes color: the water blue-green, the land warm
   if (curU.w > 0.) { vec2 q = (c - curU.xy)/curU.z; float d0 = length(q*vec2(.8, 1.15)); if (d0 < 1.8) { float d = d0 + (pF3(q*2.1 + 3.) - .5)*.95 + (pN(q*11.) - .5)*.1, in_ = smoothstep(1., .93, d)*curU.w, dry = smoothstep(.13, .0, abs(d - .93))*curU.w, grain = .75 + .5*pF3(q*7. + 11.); skin = mix(skin, mix(skin*vec3(.40, .80, .86), skin*vec3(1.12, 1.03, .78), smoothstep(.25, .6, land)), clamp((in_*.62 + dry*in_*.3)*grain, 0., .9)); } }
@@ -297,7 +298,7 @@ vec3 paperAt(vec2 c, float ww, vec4 t, float show, out vec3 nn, out float rough)
   vec2 g = -(na.xy*2. - 1.)*.9 - (nb.xy*2. - 1.)*1.1 + (vec2(pN(c*7. + 3.), pN(c*7. + 40.)) - .5)*.11;
   { vec2 fs = vec2(sign(fract(c.x/(sheet.x*.667) + .5) - .5), sign(fract(c.y/sheet.y + .5) - .5)); g += fs*exp(-fold/.007)*smoothstep(0., .0011, fold)*.3 + fs*exp(-fold/.05)*.035; }
   g += -sign(c)*vec2(step(e.x, e.y), step(e.y, e.x))*smoothstep(.05, 0., min(e.x, e.y))*.5;
-  nn = normalize(vec3(-g.x, g.y, 1.)); rough = mix(clamp(na.z*1.45 - inkk*.14, .3, 1.), .3, damp);
+  nn = normalize(vec3(-g.x, g.y, 1.)); rough = clamp(na.z*1.45 - inkk*.14, .3, 1.)*(1. - .24*damp);
   return rim < 0. ? vec3(-1.) : skin*ink; }
 `;
 const PAPER = DICE + PAPER_AT + `
@@ -340,21 +341,22 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
 }`;
 // the drop: round the ship the chart becomes the sea it speaks of. One relief for the points, for the light and for the ship that rides on it
 const SEAH = `
-uniform vec4 seaU, patchU, tide;   // where it wells up, how far, how much of it is there; the ink under it: left, top, one over its width, how much bigger than life the waves are (from far above they grow with the ship); the tide: its clock, how high it runs, how the land stands out, how finely it is drawn
+uniform vec4 shipU, seaU, patchU, tide;   // where it wells up, how far, how much of it is there; the ink under it: left, top, one over its width, how much bigger than life the waves are (from far above they grow with the ship); the tide: its clock, how high it runs, how the land stands out, how finely it is drawn
 #define LINE (sheet.z*10.*patchU.w)
 float waves(vec2 x, float t, int n){ float fr = .40, w = 1., s = 0., q = 0.; for (int i = 0; i < n; i++){ float a = 2.3 + 1.2*sin(float(i)*2.4); vec2 d = vec2(cos(a), sin(a)); float ph = dot(d, x)*fr + t*2.05*sqrt(fr), e = exp(sin(ph) - 1.); x -= d*e*cos(ph)*w*.85; s += e*w; q += w; w *= .67; fr *= 1.36; } return s/q - .42; }
 #define LAND_ (1. + 1.15*log2(max(1., patchU.w)))
+// the ship has open water: the land round it lies under the sea, farther out ahead of the bow and towards you
+float berth(vec2 c, float a){ vec2 r = (c - shipU.xy)/LINE, f = vec2(cos(shipU.z), -sin(shipU.z)); float al = dot(r, f), ac = r.x*f.y - r.y*f.x; al -= 1.5; float toYou = max(0., r.y); return a*smoothstep(.72, 1.5, length(vec2(al/(al > 0. ? 11. : 8.), ac/(6. + 4.*step(.001, toYou))))); }
 float hills(vec2 q){ return .5 + .25*sin(q.x*1.7 + 1.3*sin(q.y*1.1)) + .25*sin(q.y*2.1 + 1.7*sin(q.x*.8 + 2.)); }
 vec3 seaAt(vec2 c, int n, float here){ vec2 q = (c - seaU.xy)/LINE; float d = length(q), a = atan(q.y, q.x), R = seaU.z/LINE, s = seaU.w*smoothstep(R, R*.66, d + R*(.045*sin(a*5. + 1.) + .03*sin(a*11. + 3.))), land = here;
   float w = waves(c/LINE, tide.x, n), up = smoothstep(.34, .82, land), z = s*(1.35 + w*tide.y*(1. - .86*up)), zl = s*(1.35 + up*(1.1 + 1.7*hills(c/LINE)*smoothstep(.55, 1., land))*tide.z); return vec3(max(z, zl)*LINE, s, w); }
 `;
 const SEAV = `uniform vec4 sheet; uniform sampler2D emap;` + SEAH + `
-void bend(inout vec3 p, inout vec3 n, vec4 k){ vec2 c = vec2(p.x, -p.y); float land = textureLod(emap, (c - patchU.xy)*patchU.z, LAND_).a; p.z = seaAt(c, 7, land).x; }`;
+void bend(inout vec3 p, inout vec3 n, vec4 k){ vec2 c = vec2(p.x, -p.y); float land = berth(c, textureLod(emap, (c - patchU.xy)*patchU.z, LAND_).a); p.z = seaAt(c, 7, land).x; }`;
 const SEA = DICE + PAPER_AT + SEAH + `
-uniform vec4 shipU;
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
   vec2 c = vec2(P.x, -P.y), uv = (c - patchU.xy)*patchU.z; float ww = max(fwidth(c.x), fwidth(c.y)), e = max(.07*LINE, ww); vec4 t = texture(emap, uv); int N_ = tide.w > .5 ? 13 : 9;
-  float lx = textureLod(emap, uv + vec2(e*patchU.z, 0.), LAND_).a, ly = textureLod(emap, uv + vec2(0., e*patchU.z), LAND_).a, l0 = textureLod(emap, uv, LAND_).a; vec3 h0 = seaAt(c, N_, l0), hx = seaAt(c + vec2(e, 0.), N_, lx), hy = seaAt(c + vec2(0., e), N_, ly); if (h0.y < .012) discard;
+  float lx = berth(c + vec2(e, 0.), textureLod(emap, uv + vec2(e*patchU.z, 0.), LAND_).a), ly = berth(c + vec2(0., e), textureLod(emap, uv + vec2(0., e*patchU.z), LAND_).a), l0 = berth(c, textureLod(emap, uv, LAND_).a); vec3 h0 = seaAt(c, N_, l0), hx = seaAt(c + vec2(e, 0.), N_, lx), hy = seaAt(c + vec2(0., e), N_, ly); if (h0.y < .012) discard;
   vec3 n = normalize(vec3(-(hx.x - h0.x)/e, (hy.x - h0.x)/e, 1.)), V = normalize(eye - P); float am = h0.y, land = smoothstep(.34, .42, l0 - (pF3(c/LINE*3.) - .5)*.10), hgt = h0.z*tide.y;
   // the land: the chart itself, standing up; where it falls to the sea it is rock
   vec3 nn; float ro; vec3 pap = paperAt(c, ww, t, 1., nn, ro); if (pap.r < 0.) discard; float steep = 1. - n.z; vec3 rock = mix(vec3(.17, .12, .075), vec3(.36, .28, .18), pF3(c/LINE*vec2(3., 3.)))*(.6 + .5*pN(vec2(P.z/LINE*9., dot(c, vec2(2.))/LINE))); vec3 ground = mix(pap, rock, smoothstep(.28, .55, steep)*.85);
@@ -369,7 +371,8 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
   float foam = clamp(cap_*.92 + trail_ + shore*.9*smoothstep(.2, .5, froth) + wake*.9, 0., 1.)*smoothstep(.1, .5, am);
   float hull = smoothstep(1.5, .55, length(vec2(al*.27, ac + .15))); water *= 1. - hull*.6; foam *= 1. - hull*.35;
   float fres = .02 + .98*pow(1. - max(dot(n, V), 0.), 5.); vec3 R = reflect(-V, n); R.z = abs(R.z); vec3 sky = mix(vec3(.050, .085, .085), vec3(.018, .028, .032), smoothstep(.0, .8, R.z)); if (R.y > .02) { vec3 q = (P + R*(1.35*BIG - P.y)/R.y)/BIG; if (q.z < 1.6) sky += panes(q.xz, .05)*(vec3(.16, .32, .33) + vec3(.6, .85, 1.)*flash.z*1.6); }
-  s.base = mix(mix(water, vec3(.80, .86, .82), foam), ground, land); s.n = normalize(mix(n, normalize(n + vec3(nn.xy, 0.)), land)); s.rough = mix(mix(.10, .75, foam), .85, land); s.coat = 0.; s.ao = 1.;
+  float foot = smoothstep(.235, .165, gl_FragCoord.y*px.y); foam *= 1. - .72*foot; thru *= 1. - .6*foot;   // the player's words stand on the sea's shadow side
+  s.base = mix(mix(water, vec3(.80, .86, .82), foam), ground, land)*(1. - .62*foot); s.n = normalize(mix(n, normalize(n + vec3(nn.xy, 0.)), land)); s.rough = mix(mix(.10, .75, foam), .85, land); s.coat = 0.; s.ao = 1.;
   s.emis = (sky*fres*(1. - foam) + thru*(1. - foam)*(vec3(1., .8, .55)*.55*lampOn(P, vec3(0., 0., 1.)) + vec3(.6, .9, .9)*(.10*flash.w + .9*flash.z)))*(1. - land) + s.base*(storm(P, s.n) + filled(P, s.n)) + ground*land*lit8(c); s.sun = lampOn(P, s.n)*max(dot(s.n, sunD), .08)/max(dot(vec3(0., 0., 1.), sunD), .08);
   // where it runs out over the paper there is only a film of it left
   float film = smoothstep(.02, .30, am); s.base = mix(pap*vec3(.50, .58, .54), s.base, film); s.emis = mix(s.base*(storm(P, s.n) + filled(P, s.n)), s.emis, film); s.rough = mix(.18, s.rough, film); }`;
