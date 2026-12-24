@@ -6,6 +6,7 @@ Rooms.add('west', R => {
 const W = R.W, gl = R.gl, { hash, clamp } = Rooms, mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const PW = .30, PH = .45, PX = .372, PZ = .535, FOV = .72, YAW = .13;
 const L = { rows: 2, cols: 0, slots: 0, slotOf: new Int32Array(0), songAt: new Int32Array(0), boards: [], D: 4, Hw: 2, half: 4, zTop: 2, zMid: 1.5, eyeZ: 1.5 };
+const SPAN = 3.3; let postMesh, roofMesh, braceMesh, plain;
 let wallMesh, posterMesh, shadeMesh, shadeMat, wallMat, pageMats = [], inst = [], paper = null, evening = 0;
 const sun = { az: 1.02, el: .13 };
 
@@ -57,11 +58,13 @@ const PAPER = `uniform vec4 grid; uniform vec2 pad0; uniform float eve; ${NOISE}
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
   float cell = floor(TI.x + .5); vec2 uv = pad0 + vec2(mod(cell, grid.x), floor(cell/grid.x))*(grid.zw + pad0*2.) + U*grid.zw;
   vec4 t = texture(emap, uv); if (t.a < .4) discard;
-  float tone = clamp((t.a - .6)/.3, 0., 1.), pic = smoothstep(.95, .9, t.a); vec3 paper = mix(vec3(.50, .385, .235), vec3(.86, .80, .68), tone), c = t.rgb;
-  if (pic > .01){ float l = dot(c, vec3(.3, .55, .15)), n = hh(floor(U*vec2(260., 390.))), k = smoothstep(.22, .62, l*1.1 + (n - .5)*.42);
-    vec3 ink = paper*mix(vec3(.13, .10, .08), vec3(1.), k), full = c*mix(vec3(1.), paper*1.25, .45); c = mix(c, mix(ink, full, TI.y), pic); }
+  float tone = clamp((t.a - .55)/.3, 0., 1.), pic = 1. - smoothstep(.88, .93, t.a); vec3 paper = mix(vec3(.56, .44, .28), vec3(.90, .85, .74), tone), c = t.rgb;
+  if (pic > .01){   // the portrait as the engraver cut it: black where it's dark, bare where it's light, lines of changing width between
+    float l = dot(c, vec3(.3, .55, .15)); l = smoothstep(.06, .92, l); float ph = (U.y*1.5 + U.x*.42)*54., w = fwidth(ph)*.9, line = abs(fract(ph) - .5)*2., ph2 = (U.y*1.5 - U.x*.9)*54., line2 = abs(fract(ph2) - .5)*2.;
+    float k = smoothstep(-w, w, line - (1. - l*1.25)); k *= mix(1., smoothstep(-w, w, line2 - (.55 - l*1.6)), step(l, .42)); k = mix(k, l, clamp(w*1.4 - .5, 0., 1.));   // (far away the lines melt into gray)
+    vec3 ink = paper*mix(vec3(.15, .115, .09), vec3(1.), k), full = c*mix(vec3(1.), paper*1.2, .4); c = mix(c, mix(ink, full, TI.y), pic); }
   float seed = TI.w; vec2 q = U*vec2(2., 3.) + seed*50.; float cr = fbm(q*2.3), cr2 = fbm(q*2.3 + vec2(.02, 0.)), cr3 = fbm(q*2.3 + vec2(0., .02)), fib = n2(U*vec2(700., 90.) + seed*9.);
-  s.base = c*(.93 + .07*fib)*.82; s.alpha = 1.; s.rough = .93; s.sss = .6; s.emis = vec3(0.);
+  s.base = c*(.93 + .07*fib)*.9; s.alpha = 1.; s.rough = .93; s.sss = .6; s.emis = vec3(0.);
   vec3 fx = dFdx(P), fy = dFdy(P), gn = normalize(cross(fx, fy)); if (dot(gn, eye - P) < 0.) gn = -gn;                 // the sheet as it really hangs, and its creases
   s.n = normalize(mix(s.n, gn, .85) + vec3(1., 0., 0.)*(cr2 - cr)*5. + vec3(0., 0., 1.)*(cr3 - cr)*5.);
 }`;
@@ -96,7 +99,7 @@ function fitLine(g, text, face, x, y, w, h, o = {}) {   // one line as wide as t
 function paint(g, t, k, cw, ch) {
   const key = t.key, f = R.info(t), u = cw / 100, H = n => hash(key, n), now = Date.now() / 1000, liked = R.ctx.liked(t);
   const days = f.last ? (now - f.last) / 86400 : -1, fresh = !f.plays && t.added && now - t.added < 45 * 86400, bleached = days > 365 || (!f.last && t.added && now - t.added > 2 * 365 * 86400);
-  const tone = fresh ? .96 : bleached ? .8 + H(30) * .12 : .12 + H(30) * .5, aTone = .6 + .3 * tone, pc = [mix(128, 219, tone), mix(98, 204, tone), mix(60, 173, tone)], inkA = bleached ? .5 : fresh ? .93 : .8 + H(31) * .12, ink = bleached ? `rgba(74,52,38,${inkA})` : `rgba(30,23,19,${inkA})`;
+  const tone = fresh ? .97 : bleached ? .78 + H(30) * .14 : .1 + H(30) * .55, aTone = .55 + .3 * tone, pc = [mix(143, 230, tone), mix(112, 217, tone), mix(71, 189, tone)], inkA = bleached ? .5 : fresh ? .93 : .8 + H(31) * .12, ink = bleached ? `rgba(74,52,38,${inkA})` : `rgba(30,23,19,${inkA})`;
   // the sheet: its edge is never straight, a corner may be gone
   const e = u * .9, pts = []; const edge = (x0, y0, x1, y1, n, s) => { for (let i = 0; i < n; i++) { const q = i / n, w = Math.sin(q * 13 + s * 40) * .35 + (hash(key, 100 + s * 20 + i) - .5); pts.push([x0 + (x1 - x0) * q + (y1 - y0 ? w * e : 0), y0 + (y1 - y0) * q + (x1 - x0 ? w * e : 0)]); } };
   const m = u * 1.2; edge(m, m, cw - m, m, 9, 1); edge(cw - m, m, cw - m, ch - m, 13, 2); edge(cw - m, ch - m, m, ch - m, 9, 3); edge(m, ch - m, m, m, 13, 4);
@@ -147,14 +150,19 @@ function grid(nx, nz, big = 1) { const a = [], n = [], uu = [], c = [], ix = [];
 function quad(x0, x1, z0, z1, y = 0) { return W.mesh({ a: [x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1], n: [0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0], u: [0, 1, 1, 1, 1, 0, 0, 0], c: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], i: [0, 1, 2, 0, 2, 3] }); }
 
 /* ---------- the room ---------- */
-const M16 = new Float32Array(16), TI4 = [0, 0, 0, 0], colour = new Map(), flat = new Map();
+const SHADOW = { only: 'shadow' }, M16 = new Float32Array(16), TI4 = [0, 0, 0, 0], colour = new Map(), flat = new Map();
 function env() { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), sky = g.createLinearGradient(0, 0, 0, 128); sky.addColorStop(0, '#2a2550'); sky.addColorStop(.36, '#6a4470'); sky.addColorStop(.47, '#d8825a'); sky.addColorStop(.5, '#f2a25c'); sky.addColorStop(.52, '#70452e'); sky.addColorStop(1, '#3a281c'); g.fillStyle = sky; g.fillRect(0, 0, 256, 128);
   const sx = 256 * (.5 + Math.atan2(-Math.sin(sun.az), -Math.cos(sun.az)) / 6.283), gr = g.createRadialGradient(sx, 60, 0, sx, 60, 70); gr.addColorStop(0, 'rgba(255,220,150,1)'); gr.addColorStop(.25, 'rgba(255,150,70,.6)'); gr.addColorStop(1, 'rgba(255,120,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 128); return c; }
 return {
   async open() {
     paper = makePaper(); posterMesh = grid(6, 9); shadeMesh = grid(9, 13, 1.5); wallMesh = quad(-1, 1, 0, 1); shadeMat = { code: SHADE, vcode: SHADE_V, decal: true, noShadow: true, rough: 1, u: { gust: [0, 0, 1, 0], sunS: [0, 0] } };
     wallMat = { code: WALL, rough: .9, u: { eve: 0 } };
-    W.env = W.tex(env(), { env: true }); W.envGain = 0; W.envTint = [.34, .34, .4]; W.sun.color = [2.7, 1.8, .98]; W.sun.disc = 0; W.amb = [.0, .0, .0];
+    W.env = W.tex(env(), { env: true }); W.envGain = 0; W.envTint = [.3, .3, .36]; W.sun.color = [2.5, 1.86, 1.16]; W.sun.disc = 0; W.amb = [0, 0, 0];
+    // the light from all round: violet from the evening sky, warm from the sunlit dust of the street in front of the wall and below it
+    W.sh = new Float32Array([.115, .10, .155, -.085, -.05, -.012, .03, .035, .075, -.03, -.016, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    // the porch: its roof and posts are behind you and over you; you see what they do to the light
+    const box = (x0, x1, y0, y1, z0, z1) => { const a = [], n = [], ix = [], f = (p, q, r, s, nn) => { const b = a.length / 3; a.push(...p, ...q, ...r, ...s); for (let i = 0; i < 4; i++) n.push(...nn); ix.push(b, b + 1, b + 2, b, b + 2, b + 3, b, b + 2, b + 1, b, b + 3, b + 2); }; f([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]); f([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, 1, 0]); f([x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [-1, 0, 0]); f([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [1, 0, 0]); f([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]); f([x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [0, 0, -1]); return W.mesh({ a, n, i: ix }); };
+    postMesh = box(-.055, .055, -2.46, -2.35, 0, 2.8); roofMesh = box(-SPAN / 2, SPAN / 2, -2.75, .0, 2.78, 2.9); braceMesh = box(-.5, .5, -2.44, -2.37, 2.45, 2.56); plain = { color: [.1, .08, .06], rough: .9 };
     W.fog = { color: [.9, .55, .3], density: .004, near: 6, z: 0, fall: .02 }; W.shadow.near = 7; W.shadow.far = 30;
     Object.assign(W.post, { bloom: .04, exposure: 1, vig: .3, grain: .02, sat: 1.04, con: 1.05, blur: 0 });
   },
@@ -175,6 +183,8 @@ return {
     const el = sun.el; W.sun.dir = [-Math.sin(sun.az) * Math.cos(el), -Math.cos(sun.az) * Math.cos(el), Math.sin(el)];
     // the wall, as far as you can see
     const wl = cx - L.half * PX * 2.4 - 2, wr = cx + L.half * PX * 1.6 + 2; M16.set([(wr - wl) / 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 3.2, 0, (wl + wr) / 2, 0, 0, 1]); W.add(wallMesh, wallMat, new Float32Array(M16));
+    // what stands between the sun and the wall (only its shadow is seen from here)
+    for (let i = Math.floor((cx - 9) / SPAN); i <= Math.ceil((cx + 14) / SPAN); i++) { const x = i * SPAN + .8 + (hash('post' + i) - .5) * .25, T = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1]); W.add(postMesh, plain, T, SHADOW); W.add(braceMesh, plain, T, SHADOW); W.add(roofMesh, plain, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, i * SPAN, 0, 0, 1]), SHADOW); }
     // the posters in sight, each on its sheet
     const C = R.cards, c0 = Math.max(0, Math.floor(f.pos - L.half * 1.9 - 2)), c1 = Math.min(L.cols - 1, Math.ceil(f.pos + L.half * 1.35 + 2)), counts = []; let dtc = Math.min(1, f.dt * 7);
     for (let c = c0; c <= c1; c++) for (let r = 0; r < L.rows; r++) { const k = c * L.rows + r; if (k >= R.n) break; const t = R.list[k], far = Math.abs(c - f.pos) + (c > f.pos + L.half || c < f.pos - L.half * 1.5 ? 6 : 0), s = R.card(k, far), p = place(t, k, P0);
