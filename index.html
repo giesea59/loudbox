@@ -2800,7 +2800,14 @@ dialog.sky::backdrop { background: #03040A; }
 .skycard { position: absolute; left: 0; top: 0; --art: 42px; display: flex; gap: 11px; align-items: center; max-width: 330px; padding: 8px 14px 8px 8px; background: var(--raise); color: var(--text); border: 1px solid var(--line); border-radius: calc(12px * var(--r)); box-shadow: 0 14px 44px rgba(0, 0, 0, .55); pointer-events: none; }
 .skycard span { min-width: 0; display: grid; }
 .skycard b, .skycard small, .skynow b, .skynow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.skycard b { font-weight: 600; } .skycard small, .skynow small { color: var(--muted); font-size: 13px; }
+.skycard b { font-weight: 600; } .skycard small, .skynow small { color: var(--muted); font-size: 13px; } .skycard small.what { color: var(--accent); }
+.skynames span.list { font-size: 11px; letter-spacing: .34em; font-weight: 400; color: rgba(190, 212, 255, .82); }
+.skynames span.near { font-size: 11px; letter-spacing: .08em; text-transform: none; color: rgba(255, 255, 255, .72); transition: opacity .35s; }
+.skyhole { position: absolute; right: 22px; top: 74px; width: min(380px, calc(100vw - 44px)); max-height: calc(100vh - 190px); display: flex; flex-direction: column; color: var(--text); background: color-mix(in srgb, var(--raise) 86%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: calc(16px * var(--r)); backdrop-filter: blur(16px); box-shadow: 0 18px 60px rgba(0, 0, 0, .6); }
+.skyhole[hidden] { display: none; }
+.skyhole header { display: flex; align-items: center; gap: 10px; padding: 10px 10px 8px 18px; } .skyhole header b { flex: 1; font-weight: 600; }
+.skyhole ul { list-style: none; margin: 0; padding: 0 8px 8px; overflow-y: auto; } .skyhole li { --art: 38px; display: flex; align-items: center; gap: 11px; padding: 6px 6px 6px 10px; border-radius: calc(10px * var(--r)); } .skyhole li:hover { background: var(--hover); }
+.skyhole li span { flex: 1; min-width: 0; display: grid; } .skyhole li b, .skyhole li small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .skyhole li b { font-weight: 600; } .skyhole li small { color: var(--muted); font-size: 13px; }
 .skytop { position: absolute; top: 18px; left: 22px; right: 22px; display: flex; gap: 10px; align-items: center; pointer-events: none; }
 .skytop > * { pointer-events: auto; }
 .skyfind { width: min(340px, 42vw); height: 40px; display: flex; align-items: center; gap: 9px; padding: 0 14px; color: var(--muted); background: color-mix(in srgb, var(--raise) 78%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: calc(20px * var(--r)); backdrop-filter: blur(12px); }
@@ -3501,7 +3508,7 @@ applyLook();
     <dt><kbd>F11</kbd></dt><dd>Make the window full screen, with everything still on it</dd>
     <dt><kbd>H</kbd></dt><dd>Hide the controls and show the whole background, until you press H again (play, skip and volume keys still work)</dd>
     <dt><kbd>A</kbd></dt><dd>Songs like the playing one, lined up so they flow</dd>
-    <dt><kbd>O</kbd></dt><dd>The sky: your music as stars to fly through</dd>
+    <dt><kbd>O</kbd></dt><dd>The sky: your music as stars, suns and planets to fly through</dd>
     <dt><kbd>T</kbd></dt><dd>Cut a show or a film to the music: the playing song gets its own video</dd>
     <dt><kbd>Y</kbd></dt><dd>Lyrics to sing along</dd>
     <dt><kbd>V</kbd></dt><dd>Karaoke: vocals off or back on</dd>
@@ -3716,11 +3723,13 @@ applyLook();
 </dialog>
 
 <dialog id="skyDlg" class="sky" aria-label="The sky: your music as stars">
-  <div class="skyview" tabindex="0" role="application" aria-label="The sky. Arrow keys turn, W and S fly, comma and period step from star to star, Enter plays the star, Home goes to the playing song, D lets it drift."><div class="skynames" aria-hidden="true"></div><span class="skyring" hidden></span><div class="skycard" hidden></div></div>
+  <div class="skyview" tabindex="0" role="application" aria-label="The sky. Arrow keys turn, W and S fly, comma and period step from sun to planet to star, Enter goes there or plays it, Escape goes back a step, Home goes to the playing song, D lets it drift."><div class="skynames" aria-hidden="true"></div><span class="skyring" hidden></span><div class="skycard" hidden></div></div>
+  <div id="skyHole" class="skyhole" role="group" aria-label="Songs you always skip" hidden></div>
   <div class="skytop">
     <label class="skyfind"><svg class="i"><use href="#i-search"/></svg><input id="skyQ" type="search" placeholder="Find a song or an artist" aria-label="Find in the sky. Enter goes to the first star, Enter again plays it, the arrow keys go to the next one." autocomplete="off" spellcheck="false"><span id="skyHits" aria-live="polite"></span></label>
     <span class="spacer"></span>
-    <button id="skyHome" class="pill" type="button" title="See all of it (Home goes to the playing song)">All of it</button>
+    <button id="skyLines" class="pill" type="button" aria-pressed="false" title="Your playlists as constellations (C)" hidden>Constellations</button>
+    <button id="skyHome" class="pill" type="button" title="One step back, then all of it (Esc; Home goes to the playing song)">All of it</button>
     <button id="skyDrift" class="pill" type="button" aria-pressed="false" title="Travel by itself (D, or double-click the empty sky)">Drift</button>
     <button id="skyClose" class="iconbtn" type="button" title="Back to the music (Esc)" aria-label="Close the sky"><svg class="i"><use href="#i-close"/></svg></button>
   </div>
@@ -21262,7 +21271,16 @@ function skyData() {
     const s = keys(t).map(k => sums.get(k)).find(Boolean), near = s !== sums.get('*'); for (let d = 0; d < D; d++) X[i * D + d] = s[d] / s[D] + g() * (near ? .07 : .2);
   });
   rnd();
-  return { n, D, X, heard, heat, lum, tint, group, groupName: gN, folder, folderName: fN, id: T.map(t => t.key), T, left: n - S.n };
+  // what the universe is made of: albums (planets), plays, the songs always skipped (the black hole), age (comets), pace (pulsars), loudness, length, second versions (double stars), playlists (constellations)
+  const album = new Int32Array(n).fill(-1), aN = [], ai = new Map(), plays = new Float32Array(n), skip = new Uint8Array(n), age = new Float32Array(n).fill(9999), bpm = new Float32Array(n), loud = new Float32Array(n).fill(.5), secs = new Float32Array(n), twin = new Int32Array(n).fill(-1), lists = fN.map(name => ({ name, ids: [] })), free = store.skyFree || {}, sk = new Map(), day = Date.now() / 1000;
+  for (const [k, ts, s] of store.hist) { let o = sk.get(k); if (!o) sk.set(k, o = [0, 0]); if (ts > (free[k] || 0)) o[s >= 20 ? 0 : 1]++; }
+  const lus = [], first = new Map(), mark = /\b(live|remix|mix|version|acoustic|demo|edit|remaster(ed)?|cover|unplugged|instrumental|session)\b/i;
+  T.forEach((t, i) => { if (t.album && t.album !== t.pl) album[i] = num(ai, aN, albumKeyOf(t), t.album); plays[i] = playsOf(t); const o = sk.get(t.key); if (o && o[1] >= 3 && o[1] > o[0] * 2) skip[i] = 1; if (t.added) age[i] = Math.max(0, (day - t.added) / 86400);
+    const v = snd.P.get(t.src); if (v) bpm[i] = v[0] + 40; secs[i] = t.dur || 0; if (typeof t.lu === 'number') lus.push([t.lu, i]); lists[folder[i]].ids.push(i);
+    const b = normName(String(t.title).replace(/[([{][^)\]}]*[)\]}]|\s-\s.*$/g, '')); if (b.length < 4) return; const j = first.get(b); if (j == null) first.set(b, i); else if (twin[i] < 0 && twin[j] < 0 && (t.akeys[0] === T[j].akeys[0] ? t.title !== T[j].title || t.album !== T[j].album : mark.test(t.title) || mark.test(T[j].title))) { twin[i] = j; twin[j] = i; } });
+  lus.sort((a, b) => a[0] - b[0]).forEach(([, i], k) => { loud[i] = lus.length > 1 ? k / (lus.length - 1) : .5; });
+  if (n > 40 && age.filter(a => a < 14).length > n * .25) age.fill(9999);   // a library that is new altogether has no news
+  return { n, D, X, heard, heat, lum, tint, group, groupName: gN, folder, folderName: fN, id: T.map(t => t.key), T, left: n - S.n, album, albumName: aN, plays, skip, age, bpm, loud, secs, twin, lists: lists.length > 1 ? lists : [], radio: !!(store.radio && store.radio.on) };
 }
 const skyScript = () => sky.loaded ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'sky.js'; s.onload = () => { sky.loaded = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
 const skySay = (text, keep) => { $('skyNote').textContent = text; clearTimeout(sky.sayT); if (!keep) sky.sayT = setTimeout(skyHint, 6000); };
@@ -21274,11 +21292,13 @@ async function skyOpen(t, from) {
   const dlg = $('skyDlg'), probe = document.createElement('i'); sky.back = was && was.isConnected && was !== document.body ? was : document.activeElement; dlg.showModal();
   probe.style.color = 'var(--accent)'; dlg.append(probe); const acc = (getComputedStyle(probe).color.match(/[\d.]+/g) || [128, 230, 216]).slice(0, 3).map(v => v / 255); probe.remove();
   sky.inst = Sky.create({ box: dlg, reduced: calmMQ.matches || look.motion === 'off', accent: acc, play: skyPlay, say: text => { $('skySay').textContent = text; },
-    name: i => { const x = sky.data.T[i]; return `${x.title}, ${x.artist}`; }, card: i => { const x = sky.data.T[i]; return `${artHTML(x)}<span><b>${esc(x.title)}</b><small>${esc(x.artist)}</small></span>`; },
+    name: i => { const x = sky.data.T[i]; return `${x.title}, ${x.artist}`; }, title: i => sky.data.T[i].title, playAll: skyAlbum, hole: skyHole,
+    card: (i, note) => { const x = sky.data.T[i]; return `${artHTML(x)}<span><b>${esc(x.title)}</b><small>${esc(x.artist)}</small>${note ? `<small class="what">${esc(note)}</small>` : ''}</span>`; },
+    info: (title, line, i) => `${i >= 0 && sky.data.T[i] ? artHTML(sky.data.T[i]) : ''}<span><b>${esc(title)}</b><small>${esc(line)}</small></span>`,
     beat: (now, dt) => { const on = fxPlaying(), a = beatState(now, dt, on); a.playing = on; return a; }, drifting: v => $('skyDrift').setAttribute('aria-pressed', v) });
   if (!sky.inst) { dlg.close(); toast('This computer’s graphics can’t draw the sky.'); return; }
-  sky.on = true; sky.sig = ''; sky.tips = false; $('skyQ').value = ''; $('skyHits').textContent = ''; $('skyDrift').setAttribute('aria-pressed', 'false');
-  sky.inst.set(sky.data = skyData()); skySync(); skyHint(); sky.poll = setInterval(skySync, 300);
+  sky.on = true; sky.sig = ''; sky.tips = false; $('skyQ').value = ''; $('skyHits').textContent = ''; $('skyDrift').setAttribute('aria-pressed', 'false'); $('skyDrift').hidden = calmMQ.matches || look.motion === 'off';   // no journey when motion is reduced
+  sky.inst.set(sky.data = skyData()); $('skyLines').hidden = !sky.data.lists.length; $('skyLines').setAttribute('aria-pressed', !!store.skyLines); sky.inst.lines(store.skyLines); skySync(); skyHint(); sky.poll = setInterval(skySync, 300);
   if (t && !t.guest) { const i = sky.data.T.indexOf(t); if (i >= 0) sky.inst.go(i); }
   dlg.querySelector('.skyview').focus();
 }
@@ -21289,6 +21309,7 @@ function skySync() {
   const ahead = me == null ? [] : [me, ...upcoming(12).map(u => at.get(tracks[u.i].key)).filter(i => i != null)], sig = [me, past.length, ahead.join(), d.n].join('|'), on = !!current && !act().paused;
   if (sig !== sky.sig) { sky.sig = sig; sky.inst.thread(past.slice(-12), ahead); sky.inst.now(me == null ? -1 : me);
     $('skyNow').hidden = !current; if (current) { $('skyArt').innerHTML = artHTML(current); $('skyT').textContent = current.title; $('skyA').textContent = current.artist; } }
+  if (me != null && d.plays && !d.plays[me] && playsOf(current) > 0) { d.plays[me] = playsOf(current); sky.inst.lit(me); }   // played for the first time: its cold world lights up
   if (sky.playing !== on) { sky.playing = on; $('skyPlay').firstElementChild.firstElementChild.setAttribute('href', on ? '#i-pause' : '#i-play'); $('skyPlay').setAttribute('aria-label', on ? 'Pause' : 'Play'); }
 }
 // a click on a star: it plays. If it is on the way already, the way stays; otherwise songs like it follow
@@ -21297,12 +21318,24 @@ async function skyPlay(i) {
   const k = order.indexOf(t.i, pos + 1); if (k > 0 && k - pos <= 12 && !queue.length) { pos = k; load(t, true); skySay(`“${t.title}”`); return; }
   const list = await soundsLike(t, true); if (list) skySay(list.length ? `“${t.title}”, then ${plural(list.length, 'song', 'songs')} like it.` : `“${t.title}”`);
 }
-function skyHeard() { if (!sky.on || sky.re) return; sky.re = setTimeout(() => { sky.re = 0; if (!sky.on) return; sky.inst.set(sky.data = skyData(), true); sky.sig = ''; skySync(); skyFind(); if ($('skyNote').textContent.startsWith('Still') || $('skyNote').textContent.startsWith('Loudbox')) { sky.tips = true; skyHint(); } }, Math.max(4000, Math.min(30000, libTracks().length * 10))); }
+// a click on a planet: the album plays from its first song
+function skyAlbum(ids, name) { const list = ids.map(i => sky.data.T[i]).filter(t => t && t.i >= 0 && tracks[t.i] === t); if (!list.length) return; if (list.includes(current)) { if (act().paused) playActive(); skySay(`“${name}” is playing.`); return; } startWith(list.map(t => t.i), list[0]); skySay(`“${name}”, ${plural(list.length, 'song', 'songs')}.`); }
+// a click on the black hole: who is in there, and a way out for each (its skips are forgotten; the history keeps them)
+function skyHole(ids) {
+  const el = $('skyHole'), list = ids.map(i => sky.data.T[i]).filter(Boolean); el.hidden = false;
+  el.innerHTML = `<header><b>${plural(list.length, 'song', 'songs')} you always skip</b><button class="skyb" type="button" data-x aria-label="Close the list"><svg class="i"><use href="#i-close"/></svg></button></header><ul>${list.map((t, k) => `<li>${artHTML(t)}<span><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></span><button class="pill" type="button" data-k="${k}">Let it out</button></li>`).join('')}</ul>`;
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x != null) { el.hidden = true; $('skyDlg').querySelector('.skyview').focus(); return; } const t = list[+b.dataset.k]; if (!t) return;
+    (store.skyFree || (store.skyFree = {}))[t.key] = Math.floor(Date.now() / 1000); save(); const left = ids.filter((_, k) => k !== +b.dataset.k).map(i => sky.data.T[i].key); sky.inst.set(sky.data = skyData(), true); sky.sig = ''; skySync(); skyFind(); skySay(`“${t.title}” is out. Its skips are forgotten.`);
+    const at = new Map(sky.data.T.map((x, i) => [x.key, i])), rest = left.map(k => at.get(k)).filter(i => i != null); if (rest.length) skyHole(rest); else { el.hidden = true; $('skyDlg').querySelector('.skyview').focus(); } };
+  const b = el.querySelector('li button') || el.querySelector('button'); if (b) b.focus();
+}
+function skyHeard() { if (!sky.on || sky.re) return; sky.re = setTimeout(function again() { sky.re = 0; if (!sky.on) return; if (sky.inst.busy()) { sky.re = setTimeout(again, 1500); return; }   // inside a system, in orbit or at the hole: the sky is laid out again when you are back among the stars
+  sky.inst.set(sky.data = skyData(), true); sky.sig = ''; skySync(); skyFind(); if ($('skyNote').textContent.startsWith('Still') || $('skyNote').textContent.startsWith('Loudbox')) { sky.tips = true; skyHint(); } }, Math.max(4000, Math.min(30000, libTracks().length * 10))); }
 function skyFind(e) { const q = $('skyQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean), d = sky.data, was = sky.hits; if (!q.length) { sky.hits = null; sky.hitAt = -1; sky.inst.find(null); $('skyHits').textContent = ''; if (e && $('skyNote').textContent.startsWith('Enter')) skyHint(); return; } sky.hits = []; d.T.forEach((t, i) => { if (q.every(w => t.hay.includes(w))) sky.hits.push(i); });
   if (was && sky.hitAt >= 0 && was.join() === sky.hits.join()) { sky.inst.find(sky.hits, true); return; }   // the same stars (the sky was only laid out again): the one you stand on stays
   sky.hitAt = -1; if (e) sky.inst.point(-1); sky.inst.find(sky.hits); $('skyHits').textContent = sky.hits.length ? plural(sky.hits.length, 'star', 'stars') : 'Nothing'; }
 function skyClose() {
-  if (!sky.on) return; sky.on = false; clearInterval(sky.poll); clearTimeout(sky.re); sky.re = 0; clearTimeout(sky.sayT); sky.inst.destroy(); sky.inst = null; sky.data = null; sky.hits = null; $('skyArt').innerHTML = '';
+  if (!sky.on) return; sky.on = false; clearInterval(sky.poll); clearTimeout(sky.re); sky.re = 0; clearTimeout(sky.sayT); sky.inst.destroy(); sky.inst = null; sky.data = null; sky.hits = null; $('skyArt').innerHTML = ''; $('skyHole').hidden = true; $('skyHole').innerHTML = ''; $('skyHole').onclick = null;
   aliveIdle = performance.now(); kickAlive(); const b = sky.back; sky.back = null; if (b && b.isConnected) { b.focus(); if (document.activeElement !== b) setTimeout(() => { if (!document.querySelector('dialog[open]') && b.isConnected) b.focus(); }, 0); }
 }
 $('skyDlg').addEventListener('close', skyClose);
@@ -21310,6 +21343,8 @@ $('skyDlg').addEventListener('cancel', e => { if ($('skyQ').value) { e.preventDe
 $('skyQ').addEventListener('input', skyFind);
 $('skyDlg').addEventListener('keydown', e => {
   if (!sky.on) return; const tag = e.target.tagName;
+  // Escape leads back step by step: out of the list, from a planet to its sun, from a sun to everything, and only then out of the sky
+  if (e.key === 'Escape' && !e.defaultPrevented && !(tag === 'INPUT' && $('skyQ').value)) { if (!$('skyHole').hidden) { e.preventDefault(); $('skyHole').hidden = true; $('skyDlg').querySelector('.skyview').focus(); return; } if (sky.inst.back()) { e.preventDefault(); return; } }
   if (e.key === 'Tab') { const all = [...$('skyDlg').querySelectorAll('.skyview, input, button')].filter(x => !x.disabled && x.getClientRects().length), k = all.indexOf(document.activeElement); e.preventDefault(); all[(k + (e.shiftKey ? all.length - 1 : 1)) % all.length].focus(); return; }   // Tab stays in the sky: after the last button comes the first again
   // in the box: Enter flies to the first star found and names it, Enter again plays it; the arrow keys (or Shift+Enter) go on to the others
   if (tag === 'INPUT') { const h = sky.hits, n = h && h.length, up = e.key === 'ArrowUp' || e.shiftKey; if (n && (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault();
@@ -21326,8 +21361,10 @@ $('skyDlg').addEventListener('keydown', e => {
     case 'l': case 'L': if (current) { toggleLike(current); skySay(store.likes[current.key] ? `Liked “${current.title}”` : `Removed “${current.title}” from liked songs`); } break;
     case 'a': case 'A': if (current) $('skyAlike').click(); else skySay('Play a song first.'); break;
     case '/': e.preventDefault(); $('skyQ').focus(); break;
+    case 'c': case 'C': if (!$('skyLines').hidden) $('skyLines').click(); break;
   }
 });
+$('skyLines').addEventListener('click', () => { store.skyLines = !store.skyLines; save(); $('skyLines').setAttribute('aria-pressed', !!store.skyLines); if (sky.inst) sky.inst.lines(store.skyLines); });
 $('skyClose').addEventListener('click', () => $('skyDlg').close());
 $('skyHome').addEventListener('click', () => { if (sky.inst) sky.inst.home(); });
 $('skyDrift').addEventListener('click', () => { if (sky.inst) sky.inst.drift($('skyDrift').getAttribute('aria-pressed') !== 'true'); });
