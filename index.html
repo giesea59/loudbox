@@ -5152,7 +5152,7 @@ function endXfade() {
   decks[A].level = 1; applyDeck(decks[A]); if (bl.shown) blendShow(null);
 }
 function maybeCrossfade(el) {
-  if (holds.from && current && holds.from === current.key) return;
+  if (holds.from && current && holds.from === current.key) return blendMark(null);
   if (blendWatch(el)) return;
   if (xf || !store.xfade || store.repeat === 'one' || sleep.mode === 'end' || el.paused || (ab.el === el && ab.b != null)) return;
   const d = el.duration;
@@ -21479,6 +21479,7 @@ const RadioBrain = (() => {
   const SAY = {
     // the first words of a night
     on: [
+      "@v|{s}. I'm Nine.", "@v|Nine. Good to have you.", "@h|{s}. Hollis here.", "@h|Hollis. All's well up here.",
       "@v|This is {s}. The night program. I'm Nine, I'm a machine, and I've got your whole library up here with me. [p] Let's begin.",
       "@v|{s}, from eleven floors above Fish Street. I'm Nine. I'll be with you until you stop me. [p] Nobody's ever stopped me.",
       "h:17-5,@v|Good evening. This is {s}. I'm Nine, the announcing machine. They couldn't afford a person every night. [p] So you get me, your own records, and a window. It's a good deal.",
@@ -21980,6 +21981,10 @@ const RadioBrain = (() => {
   const HERS = {
     on: [
       "cn<1|This is {s}, out of Vesper. I'm Cora. We haven't met. [p] I'm up here most nights. You play your songs, and I talk a bit in between. If I go on, turn me down. Everybody does.",
+      "cn<1|This is {s}, out of Vesper. I'm Cora. We haven't met. You play your songs, and I talk a bit in between.",
+      "cn<1|Hi. I'm Cora. We haven't met. This is {s}.",
+      "cn<1|Hello. I'm Cora.",
+      "|Hi. It's Cora.",
       "|This is {s}, out of Vesper. I'm Cora. [p] I've got your songs, half a pie, and nobody checking on me. Let's go.",
       "|{s}. I'm Cora. [p] I ran up all eleven floors. So if it sounds like I've got news, I haven't. I'm just breathing.",
       "|Hi. It's {s}, out of Vesper, and I'm Cora. [p] Nobody's told me what we're doing tonight. So it's your songs, and me.",
@@ -22826,7 +22831,8 @@ const RadioBrain = (() => {
     const ev = c.events || [], ready = k => (N.since[k] == null ? 99 : N.since[k]) >= GAP[k];
     const front = () => pick('fr') || pick('id'), special = X && (!X.T.ok || X.T.long || (X.T.ok && noArt(X)));
     if (c.quiet && (!her || !N.signed || took || owed < 1)) return null;
-    if (!N.signed || took) { out.hello = true; add((took && pick('on', l => l.cond.includes('take'))) || (her && cn < 1 && pick('on', l => l.cond.includes('cn<1'))) || pick('on', l => !l.cond.includes('take'))); out.chime = true; add(front()); }
+    if (!N.signed || took) { out.hello = true; const on = her ? MY.on.filter(l => fits(l) && !l.cond.includes('take') && (cn > 0 || l.cond.includes('cn<1')) && secs(fill(l)) <= room).sort((a, b) => secs(fill(b)) - secs(fill(a))) : null;   // Cora's are as long as the room lets her, and a stranger gets the most she can say about herself
+      if (!add((took && pick('on', l => l.cond.includes('take') && (!her || secs(fill(l)) <= room))) || (her ? on[Math.floor(rnd() * Math.min(cn > 0 ? 5 : 1, on.length))] : pick('on', l => !l.cond.includes('take') && secs(fill(l)) <= room) || pick('on', l => !l.cond.includes('take'))))) return null; out.chime = true; const said = l => l && /11:40/.test(fill(l)), f = front(); add(said(f) && out.lines.some(said) ? pick('fr', l => !said(l)) : f); }   // (the station's name once is enough)
     else if (c.sleepLast && !used.has('last')) { add(pick('rx_last')); out.last = true; add(front()); }
     else if (her && her.el !== eve && last >= -420 && last < 400 && !(last < -90 && X && X.dur > 0 && last + X.dur > -40 && last + X.dur < 200) && add(pick('el', l => l.cond.includes('at:0')) || pick('el'))) out.mine = true;   // twenty to twelve: that minute is hers (and if the next change of song falls closer to it, she waits for that)
     else {
@@ -22855,7 +22861,7 @@ const RadioBrain = (() => {
     // too long for the room there is: the extras go first, then the feature, until one word is left, or nothing
     const drop = f => { const i = out.lines.findIndex(f); if (i < 0) return false; const l = out.lines[i]; out.lines.splice(i, 1); if (l.k === 'ad') out.bed = false; if (l.k === 'tr') out.sting = false; if (l.k === 'ca') out.phone = false; if (l.k === 'ts') { out.pips = null; drop(x => x.k === 'ta'); } return true; };
     const top = out.hold ? most : room; while (len() > top) { if (drop(l => l.k === 'tg') || (out.chime && !(out.chime = false)) || (out.lines.length > 1 && drop(l => l.k === 'bk')) || (out.lines.length > 1 && drop(l => l.k === 'fr' || l.k === 'id'))) continue;
-      const l = out.lines[0]; if (!l) break; out.lines.length = 0; out.mine = out.hold = false; out.pips = null; out.bed = out.sting = out.phone = false; if (l.k === 'on' && her) return null; if (l.k !== 'on') { const s = front(); if (s && secs(fill(s)) <= room) { add(s); break; } } const w = pick('id', x => secs(fill(x)) <= room); if (w) add(w); break; }
+      const l = out.lines[0]; if (!l) break; out.lines.length = 0; out.mine = out.hold = false; out.pips = null; out.bed = out.sting = out.phone = false; if (l.k !== 'on') { const s = front(); if (s && secs(fill(s)) <= room) { add(s); break; } } const w = pick('id', x => secs(fill(x)) <= room); if (w) add(w); break; }
     if (!out.lines.length) return null;
     // the words, split by who says them
     const parts = []; let who = 'H';
@@ -23102,6 +23108,8 @@ function radioNext() { const u = upcoming(1)[0]; return u ? tracks[u.i] : null; 
 // Blend hands over at a moment of its own, earlier than the plain end, and with the new song already some seconds in
 function radioBlend() { const p = bl.routed ? bl.plan : null; return p && p.move !== 'none' && current && String(p.key).startsWith(current.key + '|') ? p : null; }
 function radioInto(next) { const p = radioBlend(); if (!p) return 0; const at = p.sync && p.xGo ? p.bS + (p.xGo - p.P) * p.r : p.s0 || 0; return isFinite(at) ? Math.max(0, at - (cutsOf(next).start || 0)) : 0; }
+// the moment in this song when a fade has taken its voice away
+function radioGone(end) { const p = radioBlend(); if (!p) return end - (store.xfade || 0) * .25; return p.move === 'blend' ? p.S + p.Tb * (p.exit === 'echo' ? 4 : p.M * .6) : p.move === 'fade' ? p.S - p.L * .25 : p.S; }
 function radioChangeAt(el) {   // the moment in this song when the next one begins
   const d = el.duration; if (!isFinite(d) || d < 20 || loopOn() || sleep.mode === 'end') return null; const hold = holds.from && current && holds.from === current.key, bp = !hold && radioBlend(); if (bp) return bp.xGo || bp.xStart; const cut = cutsOf(current), end = Math.min(d, cut.end || d);
   return end - (store.xfade && !hold ? Math.min(store.xfade, (end - cut.start) / 3) : 0);
@@ -23112,15 +23120,23 @@ async function radioFit(c, ok) {   // a plan, spoken, that fits the room; the vo
 const radioLong = () => radioHost() === 'cora' && store.onair.much === 2;
 async function radioPrepare(next, tX, sig, quietly) {
   const el = act(), my = ++radio.run, left = () => (tX - el.currentTime) / (el.playbackRate || 1), tk = RADIO_TALK[store.onair.talk] || RADIO_TALK[1], long = radioLong(), her = radioHost() === 'cora' ? 2 : 0;
+  if (radio.hold && !long) { radio.hold = null; holds.from = ''; tX = radioChangeAt(el); if (tX == null) return; sig = radio.decided = current.key + '>' + next.key + '@' + tX.toFixed(1); }
   if (long) { radio.hold = { from: current.key, next: next.key }; holds.from = current.key; tX = radioChangeAt(el); sig = radio.decided = current.key + '>' + next.key + '@' + tX.toFixed(1); }   // no crossfade into this one: it may have to wait
   const was = await radioScan(current); if (my !== radio.run || radio.decided !== sig) return; const vin = (await radioScan(next)).v; if (my !== radio.run || radio.decided !== sig) return;
-  const intro = vin == null ? 5 : Math.max(0, Math.min(18, vin - radioInto(next) - .35)), quiet = Math.max(.4, Math.min(30, was.o == null ? 3 : was.o - .3)), room = Math.min(her ? 36 : 15.5, Math.max(0, Math.min(quiet, left() - 2.2)) + intro), ev = radio.ev.slice(), g = gx.on || pool.play;   // quiet: how long nobody has been singing when this song ends
+  const end = Math.min(el.duration, cutsOf(current).end || el.duration), still = was.o == null ? 3 : Math.min(30, was.o - .3), start = into => vin == null ? 5 : Math.max(0, Math.min(18, vin - into - .35)), space = (q, i) => Math.min(her ? 36 : 15.5, Math.min(q, Math.max(0, left() - 2.2)) + i);
+  // quiet: how long nobody has been singing when the next song comes in. A fade or Blend brings it in early: then somebody may still be singing, until the end or until the fade has taken the voice away (less than nothing)
+  let quiet = Math.max(.4, still), intro = start(0), room = space(quiet, intro);
+  const pair = current.key + '>' + next.key; if (!long && (store.blend || tX < end - .5)) { const q = tX - Math.min(end - still, radioGone(end)), i = start(radioInto(next)), r = space(q, i);
+    if (radio.none !== pair && (store.blend || r < 6 && room > r + 3)) { radio.hold = { from: current.key, next: next.key }; holds.from = current.key; tX = radioChangeAt(el); sig = radio.decided = current.key + '>' + next.key + '@' + tX.toFixed(1); room = space(quiet, intro); }   // two songs into each other leave no room to talk, and Blend picks its moment late and changes it: this once the words are what joins them
+    else { quiet = q; intro = i; room = r; } }
+  const ev = radio.ev.slice(), g = gx.on || pool.play;
   const mins = typeof sleep.mode === 'number' ? Math.max(1, Math.round((sleep.until - Date.now()) / 60000)) : 0, lastOne = mins > 0 && (sleep.until - Date.now()) / 1000 < left() + (next.dur || 200) + 30;
-  const plan = await radioFit({ now: Date.now(), quiet: !!quietly, much: store.onair.much, lead: left() - Math.min(quiet, 8), hold: long ? 75 : 0, been: g ? [] : Object.keys(radio.been).filter(k => Date.now() - radio.been[k] < 36e6), mem: store.onair.mem, prev: current && !current.live ? radioSong(current, true) : null, next: radioSong(next), room, events: ev, hrs: (Date.now() - radio.t0) / 3600000, lib: tracks.length, top: radioTop(), game: radioGame(), sleepLast: lastOne, mins, skn: radio.skn }, () => my === radio.run && radio.decided === sig);
-  if (!plan || !plan.hold) { radio.hold = null; } if (!plan) { if (plan === null && !quietly) radio.gap = 0; return; }
+  const plan = await radioFit({ now: Date.now(), quiet: !!quietly, much: store.onair.much, lead: left() - Math.max(0, Math.min(quiet, 8)), hold: long ? 75 : 0, been: g ? [] : Object.keys(radio.been).filter(k => Date.now() - radio.been[k] < 36e6), mem: store.onair.mem, prev: current && !current.live ? radioSong(current, true) : null, next: radioSong(next), room, events: ev, hrs: (Date.now() - radio.t0) / 3600000, lib: tracks.length, top: radioTop(), game: radioGame(), sleepLast: lastOne, mins, skn: radio.skn }, () => my === radio.run && radio.decided === sig);
+  if (!plan && my === radio.run) { if (radio.hold && !long) radio.none = pair; radio.hold = null; }   // no words: the fade may come back
+  if (!plan) { if (plan === null && !quietly) radio.gap = 0; return; }
   // it ends where the singing starts, and begins before the change, so it carries one song into the next; one word sits on the new song's first beat
   const L = plan.len, now = el.currentTime, lf = left(); let s = Math.min(lf + intro - L, lf - Math.min(1.4, L * .5)); if (L < 2.4 && intro > L + 1) s = lf + .5; s = Math.max(s, lf - quiet); if (plan.hold) s = lf - Math.min(quiet, 9); s = Math.max(s, .35); plan.lag = lf - s;
-  const over = plan.hold ? 0 : s + L - (lf + intro); if (over > .9 && !(vin == null)) { radio.log.push({ at: Date.now(), dropped: 'late', over: +over.toFixed(2), text: plan.text }); return; }
+  const over = plan.hold ? 0 : s + L - (lf + intro); if (over > .9 && !(vin == null)) { radio.hold = null; radio.log.push({ at: Date.now(), dropped: 'late', over: +over.toFixed(2), text: plan.text }); return; }
   radio.plan = { plan, sig, tX, at: now + s * (el.playbackRate || 1), vin, intro, out: was.o, next: next.key, lag: s - lf }; radio.due = false; radio.gap = tk[1 + her] + Math.floor(Math.random() * (tk[2 + her] - tk[1 + her] + 1));
 }
 function radioTick() {
@@ -23157,12 +23173,13 @@ function radioTick() {
   if (left < 1.2 && left > -.5) radio.natural = next ? next.key : '';
   if (radio.plan && !radio.live) { const p = radio.plan, same = p.over || (next && next.key === p.next && Math.abs(p.tX - tX) <= .3); if (same && !p.over) { p.at += tX - p.tX; p.tX = tX; } const w = (p.at - el.currentTime) / (el.playbackRate || 1);
     if (!same) { radio.plan = null; radio.decided = ''; radio.due = true; } else if (w <= -1) { radio.plan = null; radio.due = true; } else if (w < .45) { radio.plan = null; radioChain(); radioAir(p.plan, actx.currentTime + Math.max(.05, w)); radio.live.for = p.next; radio.live.vin = p.vin; radio.live.id = now; radio.log.push({ id: now, at: Date.now(), host: p.plan.host, text: p.plan.text, secs: +p.plan.len.toFixed(2), est: +p.plan.est.toFixed(2), kinds: p.plan.kinds.join(' '), next: p.over ? current.title : next.title, startsBeforeChange: p.over ? 0 : +(left - w).toFixed(2), quietFor: p.out, hold: !!p.plan.hold, mine: p.plan.mine ? p.plan.mine.k : '' }); radioShow(); } }
-  if (!next || radio.live || radio.plan) return; const sig = current.key + '>' + next.key + '@' + tX.toFixed(1);
+  if (!next || radio.live || radio.plan || radio.first === current.key || bl.st) return; const sig = current.key + '>' + next.key + '@' + tX.toFixed(1);
   if (radio.decided !== sig && left < (radio.better && radio.better.have ? radioLong() ? 110 : 75 : 42) && left > 7) { const first = radio.asked !== radio.key; radio.decided = sig; radio.asked = radio.key; if ((first && radio.gap-- <= 0) || radio.due || radio.ev.length || (typeof sleep.mode === 'number' && (sleep.until - Date.now()) / 1000 < left + (next.dur || 200) + 30)) { radio.due = true; radioPrepare(next, tX, sig); } else if (first && radioHost() === 'cora' && (store.onair.mem.her ? store.onair.mem.her.debt || 0 : 0) >= .62) radioPrepare(next, tX, sig, true); }   // she has something to tell: maybe it fits here
 }
-async function radioFirst(t) {   // no song before this one: the words go over its intro, as far as there is one
+async function radioFirst(t) { radio.first = t.key; try { await radioHello(t); } finally { if (radio.first === t.key) radio.first = ''; } }
+async function radioHello(t) {   // no song before this one: the words go over its intro, as far as there is one
   const my = ++radio.run, el = act(), N = RadioBrain.night(store.onair.mem, Date.now()); if (N.signed && N.breaks && radio.t0 && Date.now() - radio.t0 > 60000 && !radio.fresh) return; radio.fresh = false;
-  const vin = (await radioScan(t)).v; if (my !== radio.run || current !== t) return; const from = cutsOf(t).start || 0, room = vin == null ? 12 : vin - (el.currentTime - from) - 1.2;
+  const vin = (await radioScan(t)).v; if (my !== radio.run || current !== t) return; const from = cutsOf(t).start || 0, gone = vin == null ? 12 : vin - (el.currentTime - from) - 1.2, room = radio.better && radio.better.have ? (gone - 2) / 1.45 : gone;
   const plan = await radioFit({ now: Date.now(), much: store.onair.much, mem: store.onair.mem, prev: null, next: radioSong(t), room: Math.min(15.5, Math.max(1.6, room)), events: [], hrs: 0, lib: tracks.length }, () => my === radio.run && current === t);
   if (!plan || (!N.signed && !plan.kinds.includes('on')) || el.paused || radio.live || (vin != null && el.currentTime - from + .25 + plan.len > vin + .6)) return;
   radioAir(plan, actx.currentTime + .25); radio.live.for = t.key; radio.live.vin = vin; const id = radio.live.id = performance.now(), into = el.currentTime - from;
