@@ -473,7 +473,8 @@ return {
     L.eyeZ = L.zMid + ((z.y + z.h / 2) - R.h / 2) / ppm; L.half = R.w / ppm / 2 / PX;
     const ph = PH * 1.34 * ppm * R.dpr, cw = ph > 620 ? 384 : ph > 430 ? 320 : ph > 330 ? 256 : 208; if (!R.cards || R.cards.cw !== cw) pageMats = []; R.sheets(cw, cw * 1.5, 7, { mips: true }); this.lay(R.n, {}); },
   lay(n, o) {
-    const snap = o && o.search && vis.length && L.n ? { cx: lastCx, list: vis.slice() } : null; layOut(n); slide = null; away.clear();
+    const snap = o && o.search && vis.length && L.n ? { cx: lastCx, list: vis.slice() } : null, g0 = L.gaps ? L.gaps.join() : ''; layOut(n); slide = null; away.clear();
+    if (L.gaps.join() !== g0 && (smash.size || shards.length || shots.some(s => s.sg))) { smash.clear(); shards = []; shots = shots.filter(s => !s.sg); }   // another list, other houses: what was shot in the old alleys is gone with them
     if (snap && !R.ctx.calm()) slide = { t0: -1, snap, from: new Map() }; },
   ends() { const a = L.half - 3.2, b = L.total / PX - L.half + 1.3, m = L.total / PX / 2; return a >= b ? [m, m] : [a, b]; },
   see(k) { return L.X[k] / PX; }, mid() { return L.nb ? L.bf[bayAt(R.pos * PX)] : 0; }, page() { return Math.max(2, Math.round(L.n / Math.max(1, L.total) * L.half * 2 * PX * .85)); }, wheel() { return 1.7; }, perPx() { return 1 / (PX * L.ppm); },

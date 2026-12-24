@@ -58,6 +58,7 @@ A press of the mouse doesn't move the keyboard's place (a click plays; only keys
 The page's own list stays in the page, unseen, so screen readers and the keyboard have a normal list: arrows, Enter, Home, End, Page,
 Shift+letter (jump), Escape. Click plays, right-click opens the song's menu, the search box and the sort order just give you a new list.
 The scene of the set waits while you draw. One minute out of sight, or leaving the set, and everything is given back.
+The first picture of a room is drawn unseen; it is shown when the graphics card has built every program in it, after 0.9 seconds at the latest. What only comes later (splinters, holes) should be drawn once, tiny, in the first pictures: a thing whose program is still being built is left out. And keep long formulas out of the shaders: a street made of formulas took the small chip five seconds to build, as two pictures it takes none.
 
 ## The bar
 `lab/next/BAR.md`: a still that could be a photo, four things alive at different speeds, one moment worth sending, under 50 ms to the hand.
