@@ -1212,7 +1212,7 @@ function fanSpawn(args, file, low) {
 // to, and whether it stands in the middle of a dissolve or a fade. st counts over the whole file how bright every place gets (for
 // black bars and a logo in a corner).
 function fanFrames(st) {
-  let prev = null, part = new Uint8Array(0); const rows = [], ring = [], N = FAN_PX;
+  let prev = null, part = new Uint8Array(0), hist0 = null; const rows = [], ring = [], N = FAN_PX, skin = new Uint8Array(N), todo = [];
   // how far the picture slid between two frames: the shift at which they fit best (-3 to 3 small pictures), sideways or up and down
   const slide = (a, b, vert) => {
     let best = 0, bv = 1e12, v0 = 0; const s = [];
@@ -1221,19 +1221,32 @@ function fanFrames(st) {
   };
   const one = (f) => {
     const y = new Uint8Array(N); let sum = 0; for (let i = 0, p = 0; i < N; i++, p += 3) sum += y[i] = (f[p] * 77 + f[p + 1] * 150 + f[p + 2] * 29) >> 8;
+    skin.fill(0);
     // black bars at the top and bottom don't count as picture
     let top = 0, bot = FAN_H; const dark = (r) => { for (let x = 0; x < FAN_W; x++) if (y[r * FAN_W + x] > 13) return false; return true; }; while (top < FAN_H && dark(top)) top++; while (bot > top && dark(bot - 1)) bot--;
-    const n = (bot - top) * FAN_W; let r = 0, g = 0, b = 0, d = 0, dc = 0, db = 0, lo = 0, sk = 0, kx = 0, ky = 0, gx = 0, gy = 0, gw = 0;
+    const n = (bot - top) * FAN_W; let r = 0, g = 0, b = 0, d = 0, dc = 0, db = 0, lo = 0, sk = 0, kx = 0, ky = 0, rim = 0, gx = 0, gy = 0, gw = 0;
     for (let i = top * FAN_W, p = i * 3; i < bot * FAN_W; i++, p += 3) { r += f[p]; g += f[p + 1]; b += f[p + 2]; if (prev) d += Math.abs(f[p] - prev[p]) + Math.abs(f[p + 1] - prev[p + 1]) + Math.abs(f[p + 2] - prev[p + 2]); if (f[p] + f[p + 1] + f[p + 2] < 60) lo++;
       // people: what has the color of skin (any skin: it's the red in it that counts, not how light it is), and where it is
-      const Y = .299 * f[p] + .587 * f[p + 1] + .114 * f[p + 2], cb = 128 - .169 * f[p] - .331 * f[p + 1] + .5 * f[p + 2], cr = 128 + .5 * f[p] - .419 * f[p + 1] - .081 * f[p + 2]; if (Y > 42 && Y < 235 && cb > 82 && cb < 124 && cr > 137 && cr < 170) { sk++; kx += i % FAN_W; ky += (i / FAN_W) | 0; } }
+      const Y = .299 * f[p] + .587 * f[p + 1] + .114 * f[p + 2], cb = 128 - .169 * f[p] - .331 * f[p + 1] + .5 * f[p + 2], cr = 128 + .5 * f[p] - .419 * f[p + 1] - .081 * f[p + 2]; if (Y > 42 && Y < 235 && cb > 82 && cb < 124 && cr > 137 && cr < 170) { skin[i] = 1; const x = i % FAN_W, yy = (i / FAN_W) | 0; if (x < 3 || x >= FAN_W - 3 || yy < top + 3) rim++; } }
+    // wood, sand and evening light have that color too. A person is a patch of it that's about as high as wide, mostly filled, not cut off
+    // on two sides, it isn't all around the picture, and it never keeps quite still. It counts for as much as it is big, and the eye goes to its upper half
+    const past = ring[ring.length - 4]; if (rim < (FAN_W * 3 + (bot - top) * 6) * .4) for (let i = top * FAN_W; i < bot * FAN_W; i++) if (skin[i]) {
+      let c = 0, sx = 0, sy = 0, mo = 0, x0 = 99, x1 = -1, y0 = 99, y1 = -1; todo.length = 0; todo.push(i); skin[i] = 0;
+      while (todo.length) { const q = todo.pop(), x = q % FAN_W, yy = (q / FAN_W) | 0; c++; sx += x; sy += yy; if (past) mo += Math.abs(y[q] - past[q]); if (x < x0) x0 = x; if (x > x1) x1 = x; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; if (x && skin[q - 1]) { skin[q - 1] = 0; todo.push(q - 1); } if (x < FAN_W - 1 && skin[q + 1]) { skin[q + 1] = 0; todo.push(q + 1); } if (yy > top && skin[q - FAN_W]) { skin[q - FAN_W] = 0; todo.push(q - FAN_W); } if (yy < bot - 1 && skin[q + FAN_W]) { skin[q + FAN_W] = 0; todo.push(q + FAN_W); } }
+      const w = x1 - x0 + 1, h = y1 - y0 + 1; if (c < 7 || c < w * h * .42 || w > h * 1.9 || h > w * 2.6 || w > FAN_W * .7 || (x0 === 0 && x1 === FAN_W - 1) || (y0 <= top && y1 >= bot - 1)) continue;
+      const k = c * (past ? Math.max(.15, Math.min(1, (mo / c - 1.2) / 3)) : .5); sk += k; kx += sx / c * k; ky += (y0 + h * .35) * k; }
     // how much is going on in the middle of the picture and around it: a close shot is sharp in the middle and soft around
     for (let yy = 0; yy < FAN_H - 1; yy++) for (let x = 0; x < FAN_W - 1; x++) { const p = (yy * FAN_W + x) * 3, v = Math.abs(f[p + 1] - f[p + 4]) + Math.abs(f[p + 1] - f[p + 1 + FAN_W * 3]); if (x >= 12 && x < 36 && yy >= 6 && yy < 21) dc += v; else db += v; if (v > 24) { gx += v * x; gy += v * yy; gw += v; } }
     // where the eye goes: to the people if there are any, else to where most is going on
     const face = sk > n * .025, ex = face ? kx / sk / (FAN_W - 1) : gw ? gx / gw / (FAN_W - 1) : .5, ey = face ? ky / sk / (FAN_H - 1) : gw ? gy / gw / (FAN_H - 1) : .5;
     let dx = 0, dy = 0; const y1 = ring[ring.length - 1], y4 = ring[ring.length - 4];
+    // how differently light and colors are spread over the picture than one picture earlier: a pan changes little there, a cut much
+    const hs = new Uint16Array(48); for (let i = 0, p = 0; i < N; i++, p += 3) { hs[y[i] >> 4]++; hs[16 + Math.max(0, Math.min(15, (f[p] - y[i] + 64) >> 3))]++; hs[32 + Math.max(0, Math.min(15, (f[p + 2] - y[i] + 64) >> 3))]++; }
+    let hd = 0; if (hist0) for (let c = 0; c < 48; c += 16) { let s = 0; for (let i = c; i < c + 16; i++) { s += hs[i] - hist0[i]; hd += Math.abs(s); } } hd /= N; hist0 = hs;
+    // and how little its shapes have to do with the shapes before (0 the same, 1 nothing): lightning changes the light, but not those
+    let odd = 0; if (y1) { let a = 0, b = 0, aa = 0, bb = 0, ab = 0; for (let i = 0; i < N; i++) { const p = y[i], q = y1[i]; a += p; b += q; aa += p * p; bb += q * q; ab += p * q; } const va = aa - a * a / N, vb = bb - b * b / N; odd = va > N && vb > N ? 1 - Math.max(0, (ab - a * b / N) / Math.sqrt(va * vb)) : va > N || vb > N ? 1 : 0; }
     if (y1) { dx = slide(y, y1, false); dy = slide(y, y1, true); if (y4) { if (!dx) dx = slide(y, y4, false) / 4; if (!dy) dy = slide(y, y4, true) / 4; } }
-    const row = n ? [r / n / 255, g / n / 255, b / n / 255, prev ? d / n / 765 : 0, dc / 360 / 510, db / 836 / 510, lo / n, dx, dy, 0, sk / n, ex, ey] : [0, 0, 0, prev ? d / N / 765 : 0, 0, 0, 1, 0, 0, 0, 0, .5, .5]; rows.push(row);
+    const row = n ? [r / n / 255, g / n / 255, b / n / 255, prev ? d / n / 765 : 0, dc / 360 / 510, db / 836 / 510, lo / n, dx, dy, 0, sk / n, ex, ey, hd, odd] : [0, 0, 0, prev ? d / N / 765 : 0, 0, 0, 1, 0, 0, 0, 0, .5, .5, hd, odd]; rows.push(row);
     // a dissolve or a fade: the picture in the middle of a short stretch is the two at its ends laid over each other, half and half
     for (const k of [6, 12]) { const A = ring[ring.length - k], M = ring[ring.length - k / 2]; if (!A) continue; let ab = 0, m = 0; for (let i = 0; i < N; i += 2) { ab += Math.abs(A[i] - y[i]); m += Math.abs(2 * M[i] - A[i] - y[i]); } ab /= N / 2 * 255; m /= N * 255; if (ab > .04) { const mid = rows[rows.length - 1 - k / 2]; mid[9] = Math.max(mid[9], 1 - m / (ab * .5)); } }
     if (st && sum / N > 22) { st.n++; const h = st.hist; for (let i = 0; i < N; i++) h[i * 8 + (y[i] >> 5)]++; }
@@ -1249,8 +1262,9 @@ function fanFrames(st) {
 function fanShots(rows, from) {
   const n = rows.length, cut = new Uint8Array(n + 1), ex = new Uint8Array(n), med = (a) => { a.sort((x, y) => x - y); return a[a.length >> 1] || 0; }; cut[0] = cut[n] = 1;
   for (let i = 1; i < n; i++) {
-    const d = rows[i][3]; if (d < .03) continue; const near = []; for (let j = Math.max(1, i - 6); j <= Math.min(n - 1, i + 6); j++) if (j !== i) near.push(rows[j][3]);
-    if (d < 3 * Math.max(.004, med(near))) continue; let top = true; for (let j = Math.max(1, i - 2); j <= Math.min(n - 1, i + 2); j++) if (rows[j][3] > d) top = false; if (top) cut[i] = 1;
+    const d = rows[i][3], h = rows[i][13]; if (d < .03 || rows[i][14] < .12) continue; const near = [], nh = [], no = []; for (let j = Math.max(1, i - 6); j <= Math.min(n - 1, i + 6); j++) if (j !== i) { near.push(rows[j][3]); nh.push(rows[j][13]); no.push(rows[j][14]); }
+    // much more changes than usual around here; in the middle of fast movement less has to change, if light and colors are suddenly spread differently or the shapes are all new
+    const k = d / Math.max(.004, med(near)); if (k < 3 && !(k > 1.6 && (h > 1 && h > 2.6 * med(nh) && rows[i][14] > .3 || rows[i][14] > .5 && rows[i][14] > 2.6 * med(no)))) continue; let top = true; for (let j = Math.max(1, i - 2); j <= Math.min(n - 1, i + 2); j++) if (rows[j][3] > d) top = false; if (top) cut[i] = 1;
   }
   for (let i = 0; i < n; i++) { const f = rows[i]; if (.299 * f[0] + .587 * f[1] + .114 * f[2] < .04 || f[6] > .97) ex[i] = 1; }
   // soft changes: two pictures or more in a row that are halfway between what was before and what comes after, and no hard cut next to them
@@ -1324,17 +1338,17 @@ async function fanEdge(e) {
 }
 async function fanOpen(id) {
   const file = videoPath(id), c = vcache?.[id]; if (!file || !c || !c.vcodec || !(c.dur > 1) || !exists(file)) return null;
-  const key = hexOf(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`fan3|${id}|${c.size}|${c.mtime}`))).slice(0, 24);
+  const key = hexOf(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`fan4|${id}|${c.size}|${c.mtime}`))).slice(0, 24);
   let e = fanDb.get(key); if (e) return e;
-  e = { id, file, key, dur: c.dur, spans: [], shots: [], talk: null, box: null, logo: null, edgeN: 0, st: null, dirty: false, busy: new Set() };
-  try { const j = JSON.parse(Deno.readTextFileSync(`${FAN_DIR}${SEP}${key}.json`)); if (j.v === 3 && Array.isArray(j.spans) && Array.isArray(j.shots)) { e.spans = j.spans; e.shots = j.shots; e.talk = j.talk || null; e.box = Array.isArray(j.box) ? j.box : null; e.logo = Array.isArray(j.logo) ? j.logo : null; e.edgeN = +j.edgeN || 0; } } catch { /* not looked at yet */ }
+  e = { id, file, key, dur: c.dur, heavy: c.w * c.h > 3e6, spans: [], shots: [], talk: null, box: null, logo: null, edgeN: 0, st: null, dirty: false, busy: new Set() };
+  try { const j = JSON.parse(Deno.readTextFileSync(`${FAN_DIR}${SEP}${key}.json`)); if (j.v === 4 && Array.isArray(j.spans) && Array.isArray(j.shots)) { e.spans = j.spans; e.shots = j.shots; e.talk = j.talk || null; e.box = Array.isArray(j.box) ? j.box : null; e.logo = Array.isArray(j.logo) ? j.logo : null; e.edgeN = +j.edgeN || 0; } } catch { /* not looked at yet */ }
   if (!e.talk) { e.talk = fanTalk(file); if (!e.talk.length && c.subs && c.subs.length) fanTalkIn(e); }
   fanDb.set(key, e); while (fanDb.size > 400) fanDb.delete(fanDb.keys().next().value); return e;
 }
 const fanHas = (e, a, b) => e.spans.some((s) => s[0] <= a + .01 && s[1] >= b - .01), fanDone = (e) => fanHas(e, 0, e.dur - .5);
 function fanSave(e) {
   if (!e.dirty) return; e.dirty = false;
-  try { Deno.mkdirSync(FAN_DIR, { recursive: true }); const f = `${FAN_DIR}${SEP}${e.key}.json`; Deno.writeTextFileSync(f + ".tmp", JSON.stringify({ v: 3, id: e.id, dur: e.dur, spans: e.spans, shots: e.shots, talk: e.talk, box: e.box, logo: e.logo, edgeN: e.edgeN })); Deno.renameSync(f + ".tmp", f); if (++fanSaves % 200 === 0) fanPrune(); } catch (x) { log(`cut to the music: ${x}`); }
+  try { Deno.mkdirSync(FAN_DIR, { recursive: true }); const f = `${FAN_DIR}${SEP}${e.key}.json`; Deno.writeTextFileSync(f + ".tmp", JSON.stringify({ v: 4, id: e.id, dur: e.dur, spans: e.spans, shots: e.shots, talk: e.talk, box: e.box, logo: e.logo, edgeN: e.edgeN })); Deno.renameSync(f + ".tmp", f); if (++fanSaves % 200 === 0) fanPrune(); } catch (x) { log(`cut to the music: ${x}`); }
 }
 // videos come and go: only the 4000 files used last are kept (a film's file is some ten thousand letters)
 function fanPrune() {
@@ -1351,7 +1365,7 @@ async function fanLook(e, a, b, low) {
   const tag = `${a}-${b}`; if (e.busy.has(tag)) return; e.busy.add(tag); const began = performance.now(); fanStat.files.add(e.id); fanStat.runs++;
   try {
     if (!e.st && e.edgeN < 6000) e.st = { n: 0, hist: new Uint32Array(FAN_PX * 8) };
-    const F = fanFrames(e.st), child = fanSpawn(["-v", "error", "-nostdin", "-threads", low ? "1" : "2", "-filter_threads", "1", "-ss", a.toFixed(2), "-t", (b - a).toFixed(2), "-i", e.file, "-an", "-sn", "-dn", "-vf", `fps=${FAN_FPS},scale=${FAN_W}:${FAN_H}:flags=area`, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], e.file, low);
+    const F = fanFrames(e.st), child = fanSpawn(["-v", "error", "-nostdin", "-threads", low ? "1" : "2", "-filter_threads", "1", "-skip_loop_filter", "all", "-ss", a.toFixed(2), "-t", (b - a).toFixed(2), "-i", e.file, "-an", "-sn", "-dn", "-vf", `fps=${FAN_FPS},scale=${FAN_W}:${FAN_H}:flags=area`, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], e.file, low);
     const limit = setTimeout(() => { try { child.kill(); } catch { /* done */ } }, 240_000);
     try { for await (const chunk of child.stdout) F.push(chunk); await child.status; } finally { clearTimeout(limit); }
     // a stretch that can't be read (a broken end) counts as looked at: there is just nothing in it
@@ -1385,7 +1399,8 @@ async function fanApi(req, path, body) {
   // { ids, have: { id: what the page already has }, more }: answers with what's new, and keeps looking for another 20 seconds.
   // A song is cut from one video, two at the very most: only the first two that are asked for are ever looked at, however many there
   // are in the list. And of a long one only what a song needs: twelve minutes, spread from its beginning to its end. more (0, 1, 2 ...)
-  // asks for twelve others between them, when another song is cut from the same video.
+  // asks for twelve others between them, when another song is cut from the same video. Of a 4K video it's half as much: it takes five times
+  // as long to read.
   const more = Math.max(0, Math.min(5, Math.floor(+body.more) || 0)), ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 2).map(String), have = body.have && typeof body.have === "object" ? body.have : {}, es = (await Promise.all(ids.map(fanOpen))).filter(Boolean);
   fanUntil = Date.now() + 20_000;
   if ([more, ...ids].join("\n") !== fanIds.join("\n")) {
@@ -1397,7 +1412,7 @@ async function fanApi(req, path, body) {
       if (e.dur <= 900) { for (let a = 0, k = 0; a < e.dur - .5; a += 60, k++) { const b = Math.min(e.dur, a + 60); if (!fanHas(e, a, b)) fanQueue.push(k % 4 ? { e, a, b } : { e, a, b, quick: true }); } fanQueue.sort((x, y) => !!y.quick - !!x.quick); continue; }
       const a0 = Math.min(40, e.dur * .03), a1 = e.dur * .94 - 60, at = (k, l) => Math.floor(a0 + (a1 - a0) * (k + [0, .5, .25, .75, .12, .62][l]) / 11);
       for (const k of [0, 11, 5, 2, 8, 1, 3, 4, 6, 7, 9, 10]) { const a = at(k, 0); if (!fanHas(e, a, a + 20)) fanQueue.push({ e, a, b: a + 20, quick: true }); }
-      for (let l = 0; l <= more; l++) for (let k = 0; k < (l ? 11 : 12); k++) { const a = at(k, l), b = a + 60; if (fanHas(e, a, b)) continue; fanQueue.push({ e, a: l ? a : a + 20, b }); } }
+      for (let l = 0; l <= more; l++) for (let k = 0; k < (l ? 11 : 12); k++) { const a = at(k, l), b = a + 60; if (e.heavy && (k & 1) || fanHas(e, a, b)) continue; fanQueue.push({ e, a: l ? a : a + 20, b }); } }
   }
   fanNext(); clearTimeout(fanTick); fanTick = setTimeout(fanNext, 21_000);
   const files = {}, left = fanQueue.length + fanQuick + fanSlow; let known = 0, all = 0;
