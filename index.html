@@ -5356,6 +5356,7 @@ function toggle() {
   if (act().paused) playActive(); else { endXfade(); act().pause(); }
 }
 function next(auto) {
+  if (bl.st && bl.st.i != null && bl.st.phase !== 'mix') blendStop();   // a song Blend had already taken from the list and not started yet goes back first, so the order stays
   const i = advance(auto);
   if (i == null) { endXfade(); act().pause(); act().currentTime = 0; return; }
   load(tracks[i], true);
