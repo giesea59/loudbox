@@ -171,7 +171,7 @@ void main(){
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); }
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); let grainAt = 0, gx = 0, gy = 0;
     // ---- the pictures between the pictures (see FLOW): the last four pictures of one slowed-down video, small copies of them, and how things moved between two ----
-    const tw = { ok: !!gl2 && !!gl.getExtension('EXT_color_buffer_float'), made: false, pg: null, todo: null, vs: null, slot: null, tok: 0, ring: [], n: 0, pair: '', step: .042, usual: 0, stepAt: 0, px: null, two: [0, 0, 0, 0], cb: 0 };
+    const tw = { ok: !!gl2 && !!gl.getExtension('EXT_color_buffer_float'), made: false, pg: null, todo: null, vs: null, slot: null, tok: 0, ring: [], n: 0, pair: '', step: .042, usual: 0, stepAt: 0, twice: false, twiceAt: -1e9, m: -1, at: 0, px: null, two: [0, 0, 0, 0], cb: 0 };
     // its programs are made while the song runs, by the browser's own helpers and one after the other, long before the drop needs them: made on the spot they would cost a third of a second
     const par = gl.getExtension('KHR_parallel_shader_compile'), twDone = p => !par || gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR);
     function twMake() {
@@ -190,12 +190,14 @@ void main(){
     const twEnd = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(prog); };
     // a slowed-down shot begins to roll: from now on every picture the video shows is kept
     function twFor(s) {
-      if (!s.el.requestVideoFrameCallback || !tw.made) return; tw.slot = s; tw.tok = s.tok; tw.pair = ''; tw.n = 0; for (const r of tw.ring) r.t = -1; const el = s.el, tok = s.tok;
+      if (!s.el.requestVideoFrameCallback || !tw.made) return; tw.slot = s; tw.tok = s.tok; tw.pair = ''; tw.n = 0; tw.usual = 0; tw.m = -1; tw.twice = false; tw.twiceAt = -1e9; for (const r of tw.ring) r.t = -1; const el = s.el, tok = s.tok;
       const got = (now, md) => { if (dead || lost || tw.slot !== s || s.tok !== tok) return; tw.cb = el.requestVideoFrameCallback(got); const r = tw.ring[tw.n++ % 4], was = tw.ring[(tw.n + 2) % 4].t; if (was >= 0 && md.mediaTime <= was) { tw.n--; return; } if (was >= 0 && md.mediaTime - was < .12) tw.step = md.mediaTime - was;
         r.t = md.mediaTime; twBind(6, r.tx); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el); } catch (e) { r.t = -1; return; }
         gl.bindFramebuffer(gl.FRAMEBUFFER, tw.fb); let from = r.tx; tw.lv.forEach(([w, h], i) => { twPass('small', r.sm[i], w, h, from); from = r.sm[i]; });
         // a hidden cut (the finder can miss one between two views of the same thing): nothing is ever put in between those two
-        const px = new Uint8Array(tw.px.length); gl.readPixels(0, 0, 40, 23, gl.RGBA, gl.UNSIGNED_BYTE, px); twEnd(); let d = 0; for (let i = 0; i < px.length; i += 4) d += Math.abs(px[i] - tw.px[i]) + Math.abs(px[i + 1] - tw.px[i + 1]) + Math.abs(px[i + 2] - tw.px[i + 2]); d /= px.length * .75 * 255; tw.px = r.px = px; r.d = tw.n > 1 ? d : 0; r.cut = tw.n > 3 && d > .03 && d > tw.usual * 2.6; if (!r.cut) tw.usual = tw.n > 2 ? mixN(tw.usual, d, .3) : d; };
+        const px = new Uint8Array(tw.px.length); gl.readPixels(0, 0, 40, 23, gl.RGBA, gl.UNSIGNED_BYTE, px); twEnd(); let d = 0; for (let i = 0; i < px.length; i += 4) d += Math.abs(px[i] - tw.px[i]) + Math.abs(px[i + 1] - tw.px[i + 1]) + Math.abs(px[i + 2] - tw.px[i + 2]); d /= px.length * .75 * 255;
+        // many videos hold a picture twice now and then (film made into 30 a second): the second one is left out, and what's drawn runs a little further behind
+        if (tw.n > 2 && !tw.twice && d < .0025 && d < tw.usual * .12) { tw.n--; r.t = -1; tw.twice = true; tw.twiceAt = now; return; } tw.twice = false; tw.px = r.px = px; r.d = tw.n > 1 ? d : 0; r.cut = tw.n > 3 && d > .03 && d > tw.usual * 2.6; if (!r.cut) tw.usual = tw.n > 2 ? mixN(tw.usual, d, .3) : d; };
       tw.cb = el.requestVideoFrameCallback(got);
     }
     // the two movements most of a picture is made of (what's behind, and who is in front of it), from the smallest copies: they keep the
@@ -211,7 +213,8 @@ void main(){
       const [L0, L1, L2] = tw.lv, f = tw.fl; const small = [L2[0], L2[1], a.sm[2], b.sm[2]], mid = [L1[0], L1[1], a.sm[1], b.sm[1]], big = [L0[0], L0[1], a.sm[0], b.sm[0]]; gl.bindFramebuffer(gl.FRAMEBUFFER, tw.fb); twPass('find', f[0], ...small); twPass('far', f[4], ...small, f[0]); twPass('vote', f[0], ...small, f[4]); twPass('vote', f[4], ...small, f[0]); twPass('fine', f[1], ...mid, f[4], L2[0], L2[1]); twPass('far', f[5], ...mid, f[1]); twPass('vote', f[1], ...mid, f[5]); twPass('vote', f[5], ...mid, f[1]); twPass('fine', f[3], ...big, f[5], L1[0], L1[1]); twPass('far', f[2], ...big, f[3]); twPass('vote', f[3], ...big, f[2]); twPass('part', f[2], ...big, f[3]); twPass('even', f[3], ...big, f[2]); twEnd(); }
     // the two pictures around this moment of the video, and how far it is from one to the other (0 to 1); null: just draw the video
     function twNow(s, rate) {
-      if (tw.slot !== s || tw.tok !== s.tok) return null; const m = s.el.currentTime - tw.step * 1.6; let a = null, b = null, top = null; for (const r of tw.ring) { if (r.t < 0) continue; if (!top || r.t > top.t) top = r; if (r.t <= m && (!a || r.t > a.t)) a = r; if (r.t > m && (!b || r.t < b.t)) b = r; }
+      if (tw.slot !== s || tw.tok !== s.tok) return null; // what's drawn has a clock of its own, a picture and a half behind the video (two and a half where pictures come twice); it goes a little slower or faster until that's right, it never jumps
+      const nw = performance.now(), ct = s.el.currentTime, lag = (ct - tw.m) / tw.step, c = clamp(1 + (lag - (nw - tw.twiceAt < 1200 ? 2.5 : 1.6)) * .8, .55, 1.45); if (tw.m < 0 || lag < -.5 || lag > 6 || nw - tw.at > 200) tw.m = ct - tw.step * 1.6; else tw.m += (nw - tw.at) / 1000 * s.el.playbackRate * c; tw.at = nw; const m = tw.m; let a = null, b = null, top = null; for (const r of tw.ring) { if (r.t < 0) continue; if (!top || r.t > top.t) top = r; if (r.t <= m && (!a || r.t > a.t)) a = r; if (r.t > m && (!b || r.t < b.t)) b = r; }
       if (!top) return null; if (!a || !b || b.t - a.t > .13) return { a: a && !b ? a : b || top, b: null, u: 0 }; const k = clamp((.97 - rate) / .2, 0, 1); let u = (m - a.t) / (b.t - a.t); u = mixN(u < .5 ? 0 : 1, u, k); if (b.cut) return { a, b: null, u: 0 }; if (u < .02) return { a, b: null, u: 0 }; if (u > .98) return { a: b, b: null, u: 0 };
       const key = a.t + '|' + b.t; if (tw.pair !== key) { tw.pair = key; tw.two = twTwo(a.px, b.px); twFlow(a, b); }
       return { a, b, u };
