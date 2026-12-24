@@ -581,7 +581,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
     const same = (a, b) => a === b || !!a && !!b && a.k === b.k && a.i === b.i && a.o === b.o;
     function pick(x, y) {
       if (!S) return null; let hit = null, hd = 1e9; for (const b of st.bodies) { const r = Math.max(b.r, b.k === 'moon' ? 7 : 9), dx = b.x - x, dy = b.y - y; if (dx * dx + dy * dy < r * r && b.d < hd) { hd = b.d; hit = b; } }
-      if (hit && hit.r > 5) return hit.k === 'moon' ? { k: 'star', i: hit.o.i } : { k: hit.k, o: hit.o };
+      if (hit && hit.r > 5 && (hit.k !== 'thing' || hit.r > 60)) /* songs come before the odd things, unless you are close to one */ return hit.k === 'moon' ? { k: 'star', i: hit.o.i } : { k: hit.k, o: hit.o };
       let best = -1, bd = 1e9; const scr = S.scr; for (let i = 0; i < S.n; i++) { const z = scr[i * 3 + 2]; if (z <= 0) continue; const dx = scr[i * 3] - x, dy = scr[i * 3 + 1] - y, d = dx * dx + dy * dy, reach = clamp(z, 9, 26); if (d < reach * reach) { const sc = d / (reach * reach) - z * .02; if (sc < bd) { bd = sc; best = i; } } }
       if (hit && (best < 0 || bd > .2)) return hit.k === 'moon' ? { k: 'star', i: hit.o.i } : { k: hit.k, o: hit.o }; return best >= 0 ? { k: 'star', i: best } : null;
     }
@@ -617,7 +617,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       const stepLen = -clamp(e.deltaY, -240, 240) / 100 * clamp(room() * .42, .0015, 7); for (let c = 0; c < 3; c++) cam.tp[c] = clamp(cam.tp[c] + d[c] / l * stepLen, -90, 90); cam.rate = 6; st.look = null; }, { passive: false });
     // the keyboard: arrows turn, W and S fly, comma and period walk from thing to thing (suns, planets, the hole, then the stars), Enter plays or goes there
     const held = new Set();
-    function step(dir) { if (!S || !S.n) return; const list = [], hw = st.cw / 2, hh = st.ch / 2; for (const b of st.bodies) if (b.k !== 'moon' && Math.abs(b.x - hw) < hw && Math.abs(b.y - hh) < hh) list.push([(b.x - hw) ** 2 + (b.y - hh) ** 2 - 1e6 - b.r * 500, { k: b.k, o: b.o }]);
+    function step(dir) { if (!S || !S.n) return; const list = [], hw = st.cw / 2, hh = st.ch / 2; for (const b of st.bodies) if (b.k !== 'moon' && Math.abs(b.x - hw) < hw && Math.abs(b.y - hh) < hh) list.push([(b.x - hw) ** 2 + (b.y - hh) ** 2 - (b.k === 'thing' ? 5e5 : 1e6) - b.r * 500, { k: b.k, o: b.o }]);
       for (let i = 0; i < S.n; i++) { const z = S.scr[i * 3 + 2]; if (z <= 0) continue; const dx = S.scr[i * 3] - hw, dy = S.scr[i * 3 + 1] - hh; if (Math.abs(dx) < hw && Math.abs(dy) < hh) list.push([dx * dx + dy * dy - z * 40, { k: 'star', i }]); }
       list.sort((a, b) => a[0] - b[0]); const near = list.slice(0, 26).map(x => x[1]); if (!near.length) return; let k = st.ringL ? st.ringL.findIndex(x => same(x, st.focus)) : -1; if (k < 0) { st.ringL = near; k = dir > 0 ? -1 : 0; } st.focus = st.ringL[(k + dir + st.ringL.length) % st.ringL.length]; st.hover = null; touched();
       const f = st.focus, w = what(f); if (f.k === 'star') { look(posOf(f.i, [0, 0, 0]), cam.p); cam.tp = cam.p.slice(); st.look = null; cam.rate = calm ? 30 : 5; } o.say(w[0] == null ? o.name(f.i) + (w[1] ? '. ' + w[1] : '') : w[0] + '. ' + w[1]); }
