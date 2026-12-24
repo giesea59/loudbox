@@ -5025,7 +5025,7 @@ function blendHeard(st, k, c, now) {
   return big >= 8 && Math.hypot(re, im) / sw > .6 ? Math.atan2(im, re) / (2 * Math.PI) * c.g : null;
 }
 function blendRoute() {   // Blend on: the decks play through their knobs. Off: they are wired exactly as they always were.
-  const on = !!store.blend && !!actx && !!decks[0].gXf && !WALL; if (on === bl.routed) return; if (on) blendFx(); bl.routed = on;
+  const on = !!store.blend && !!actx && !!decks[0].gXf && !WALL; if (on === bl.routed) return; if (on) blendFx(); else if (bl.st || bl.plan) blendQuit(); bl.routed = on;
   for (const d of decks) { if (on) { d.gLev.disconnect(d.gXf); d.gLev.connect(d.bx.lo); d.bx.fad.connect(d.gXf); } else { d.gLev.disconnect(d.bx.lo); d.bx.fad.disconnect(d.gXf); d.gLev.connect(d.gXf); } }
   if (on) bl.echo.out.connect(eqNodes[0]); else bl.echo.out.disconnect(eqNodes[0]);
 }
@@ -5099,8 +5099,8 @@ function blendPlan(a, b, pos, endA) {
   return p;
 }
 function blendWatch(el) {   // the playing deck asks four times a second; true: Blend looks after the next change of songs
-  if (!store.blend || !actx || !decks[0].gXf || WALL) return false;
-  blendRoute();
+  if (!actx || !decks[0].gXf) return false;
+  blendRoute(); if (!bl.routed) return false;   // (also when the switch was turned by something other than the switch: settings brought back, another window)
   if ((bl.st && bl.st.phase !== 'glide') || xf || !current || el.paused) return true;
   const d = el.duration; if (store.repeat === 'one' || sleep.mode === 'end' || (ab.el === el && ab.b != null) || !isFinite(d) || d < 20) { blendMark(null); return true; }
   const cut = cutsOf(current), end = Math.min(d, cut.end || d), pos = el.currentTime, nx = upcoming(1)[0], b = nx && tracks[nx.i];
