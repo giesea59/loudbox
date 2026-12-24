@@ -303,7 +303,7 @@ void main(){
       const ls = pool.map(s => s.l).sort((a, b) => a - b); darkAt = Math.min(.11, (ls[ls.length >> 1] || .2) * .55); thin(); { const b = bandRest, was = band; size(true); if (b !== bandRest && hasPic) band = was; }
       if (story && song) { const again = c => { const s = c && byId.get(c.id); return s ? s.sc : null; }; story.climax = again(story.climax); story.seen = story.seen.map(again).filter(Boolean); for (const [k, p] of story.phr) { const s = byId.get(p.sid); p.sc = s ? s.sc : null; if (!p.sc) story.phr.delete(k); }
         // the shot that waits for a drop far ahead: now that more is known, there may be a stronger one
-        const far = items.filter(x => x.early && x.shot && x.t - tPrev > 6), was = far.map(x => [x, story.phr.get(x.ph)]); for (const x of far) { used.delete(x.shot.id); story.phr.delete(x.ph); x.early = false; } plot();
+        const far = items.filter(x => x.early && x.shot && x.t - tPrev > 4.2), was = far.map(x => [x, story.phr.get(x.ph)]); for (const x of far) { used.delete(x.shot.id); story.phr.delete(x.ph); x.early = false; } plot();
         for (const [x, p] of was) { if (p && story.keep.get(x.shot.id) === x.ph) { x.early = true; story.phr.set(x.ph, p); used.set(x.shot.id, { n: 1, a: x.in, song: cutN }); continue; } if (x.slot) { const s = x.slot; x.slot = null; release(s); } x.shot = null; x.early = false; } }
     }
     // where the picture of a file is: inside its black bars, and without the strip that holds a logo if that costs less than a fifth
