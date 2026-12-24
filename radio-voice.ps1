@@ -1,4 +1,4 @@
-<# The voices of Radio Loudwater, as far as Windows has them: its own voices speak into memory, and the sound
+<# The voices of the night radio, as far as Windows has them: its own voices speak into memory, and the sound
    goes back to the helper. Nothing is played, no file is written, no window opens, nothing goes online.
    Windows keeps voices in two places. The old place gives the better sound (22 kHz); the newer one often
    has a voice or two more (16 kHz). Both are listed; a voice that is in both is taken from the old place.

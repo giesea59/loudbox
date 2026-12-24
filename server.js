@@ -1757,7 +1757,7 @@ async function waveReal(k, ids) {
   if (k.length > 600 || k.startsWith("/_")) return false; const p = songFile(k); if (!p) return false; try { return (await Deno.stat(p)).isFile; } catch { return false; }
 }
 
-// ---------- Radio Loudwater: where a voice comes from ----------
+// ---------- The 11:40, the night radio: where a voice comes from ----------
 // One place: { host, text, mood } in, sound out, with engines behind it. The computer's own offline voices (radio-voice.ps1 on Windows,
 // "say" on a Mac, espeak-ng elsewhere): every host of the station speaks with the one that fits it best, at its own speed and height,
 // and with its own way of pausing. And a door for better ones: a folder under voices/ with an engine.json in it,
@@ -1904,7 +1904,7 @@ async function voiceFetch() {
     }
     voiceGet.step = "unpack"; gone(VOICE_HOME); Deno.mkdirSync(VOICE_HOME, { recursive: true });
     for (const f of VOICE_PACK.files) if ((await go(`${Deno.env.get("SystemRoot") || "C:\\Windows"}\\System32\\tar.exe`, ["-xf", voicePart(f), "-C", VOICE_HOME])).code) throw new Error("The download couldn't be unpacked. Is the disk full?");
-    voiceGet.step = "try"; if (!await radioProgram({ dir: VOICE_HOME, ...VOICE_ENGINE }, VOICE_ENGINE.hosts.vesper, "This is Radio Loudwater. The night program.")) throw new Error("These voices don't run on this computer, so everything stays as it was.");
+    voiceGet.step = "try"; if (!await radioProgram({ dir: VOICE_HOME, ...VOICE_ENGINE }, VOICE_ENGINE.hosts.vesper, "This is the eleven forty, out of Vesper. The night program.")) throw new Error("These voices don't run on this computer, so everything stays as it was.");
     stopped(); Deno.writeTextFileSync(`${VOICE_HOME}${SEP}engine.json`, JSON.stringify(VOICE_ENGINE, null, 1)); gone(VOICE_GET); radioDoor = await radioBetter();
   } catch (e) { if (voiceGet.run !== my) return; voiceGet.message = e.message; if (e.message) log(`voices: ${e.message}`); if (!radioDoor) gone(VOICE_HOME); }
   voiceGet.on = false; voiceGet.step = "";
