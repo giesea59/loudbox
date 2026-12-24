@@ -22225,7 +22225,7 @@ void main(){
    where the song is calm, faster and faster towards a drop. fanedit.js is the director and draws the picture (loaded when this is
    first opened); the helper finds the shots of each video ("cut to the music" in server.js). Here: what can be picked, the window,
    and telling the director about the song. The sound is only the song. */
-const fan = { on: false, busy: false, loaded: false, inst: null, g: null, vids: [], data: new Map(), have: {}, left: 0, share: 0, key: '', src: '', mapped: false, poll: 0, askAt: 0, asking: false, back: null, quietT: 0, sayT: 0, said: '', skipAt: 0, skipBusy: false, playing: null, pickBack: null, fs: false, k: -1, songs: 0, aheadKey: '', cutFrom: 0, more: 0, pickShow: '', pickSeason: null };
+const fan = { on: false, busy: false, loaded: false, inst: null, g: null, vids: [], data: new Map(), have: {}, left: 0, share: 0, key: '', src: '', mapped: false, poll: 0, askAt: 0, asking: false, back: null, quietT: 0, sayT: 0, said: '', skipAt: 0, skipBusy: false, playing: null, pickBack: null, fs: false, k: -1, songs: 0, aheadKey: '', cutFrom: 0, more: 0, done: false, last: false, lastT: 0, lastKey: '', pickShow: '', pickSeason: null };
 function fanCan() { return HELPER && typeof WebGLRenderingContext === 'function'; }   // a function, because the header and the Videos tab ask before this part has run
 const fanScript = () => fan.loaded ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'fanedit.js'; s.onload = () => { fan.loaded = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
 // what can be picked: every show with all its episodes, and every other video by itself
@@ -22248,8 +22248,14 @@ const fanSay = (text, ms) => { fan.said = text; clearTimeout(fan.sayT); fan.sayT
 function fanShowNote() {
   const g = fan.g; let s = fan.said;
   if (!s && g && fan.on && !fan.vids.some(v => ((fan.data.get(v.id) || {}).shots || []).length)) s = `Looking at ${g.show && g.ks.length > 1 ? fanEpTag(fan.vids[0]) : g.name}…`;   // only until the first picture; what is learned after that is nobody's business
-  if (!s && fan.on && act().ended && !upcoming(1)[0]) s = 'That was the last song. Space plays it again.';
+  if (!s && fan.on && fan.done) s = 'That was the last song. Space plays it again.';
   if ($('fanNote').textContent !== s) $('fanNote').textContent = s;
+}
+// where the song is. After the last one of the list the player goes back to its beginning and waits: the edit stays on its last picture
+function fanClock(now) {
+  const el = act(), t = songTime(now), key = current ? current.key : '';
+  if (el.paused && el.currentTime < .05 && fan.lastKey === key && (fan.done || fan.lastT > 5 && fan.lastT > el.duration - 3 && !upcoming(1)[0])) { fan.done = true; return fan.lastT; }
+  fan.done = false; fan.lastT = t; fan.lastKey = key; return t;
 }
 // the parts of a video that are never shown: recap, title sequence and credits, as far as they are known, and a guess where they aren't
 function fanSkip(v) {
@@ -22287,6 +22293,7 @@ function fanTick() {
   if (!fan.asking && (!some || fan.left > 0) && now - fan.askAt > (some ? 3000 : 300)) fanAsk();
   // another song from the same video: the helper looks at a little more of it, once this song has settled
   if (!fan.left && fan.more < Math.min(5, fan.cutFrom - 1) && el.currentTime > 12) { fan.more++; fan.left = 1; }
+  if (fan.last !== (el.duration - el.currentTime < 7)) { fan.last = !fan.last; if (fan.last) fan.inst.stay(!upcoming(1)[0]); }   // nothing comes after it: the last picture stays
   // the song is about to end: the first shot of the next edit is made ready (not when the next song gets another episode)
   if (current && fan.aheadKey !== fan.key && el.duration > 30 && el.duration - el.currentTime < 7 && !(store.fanWhole && fan.g && fan.g.ks.length > 1)) { fan.aheadKey = fan.key; fan.inst.ahead(); }
   if (fan.playing !== on) { fan.playing = on; $('fanPlay').firstElementChild.firstElementChild.setAttribute('href', on ? '#i-pause' : '#i-play'); $('fanPlay').setAttribute('aria-label', on ? 'Pause' : 'Play'); }
@@ -22310,10 +22317,10 @@ async function fanOpen(g, from, k) {
   if (fan.on) { fanSet(g, k); fan.inst.again(); fanWake(); $('fanDlg').querySelector('.skyview').focus(); return; }
   closeCtx(); if (vOpen()) closeVideo(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
   const dlg = $('fanDlg'); fan.back = was && was.isConnected && was !== document.body ? was : null; dlg.showModal();
-  fan.inst = Fanedit.create({ box: dlg.querySelector('.skyview'), clock: songTime, playing: () => !!current && !act().paused, reduced: calmMQ.matches || look.motion === 'off', piece: fanPiece,
+  fan.inst = Fanedit.create({ box: dlg.querySelector('.skyview'), clock: fanClock, playing: () => !!current && !act().paused, reduced: calmMQ.matches || look.motion === 'off', piece: fanPiece,
     frame: now => { if (store.clips && clip.enc) clipFrame(now, 'fan'); }, fail: () => { if (fan.on) { $('fanDlg').close(); toast('The graphics stopped. Open it again.'); } } });
   if (!fan.inst) { dlg.close(); toast('This computer’s graphics can’t do this.'); return; }
-  fan.on = window.fanOn = true; fan.playing = null; fan.key = fan.src = fan.aheadKey = ''; fan.songs = 0; kickAlive();
+  fan.on = window.fanOn = true; fan.playing = null; fan.key = fan.src = fan.aheadKey = fan.lastKey = ''; fan.songs = 0; fan.done = fan.last = false; kickAlive();
   if (!current || act().paused) toggle();
   fanSet(g, k); fanSong(); fan.poll = setInterval(fanTick, 250); fanWake(); wakeSync(); dlg.querySelector('.skyview').focus();
 }
@@ -22359,14 +22366,15 @@ let fanCtxV = null;
 function fanCtx(card, x, y) {
   const k = +card.dataset.vid, v = videos[k]; if (!v) return; const g = fanGroups().find(q => q.ks.includes(k)), m = $('ctx'); fanCtxV = { k, card, g }; ctxBack = card;
   const item = (c, icon, label) => `<button type="button" role="menuitem" tabindex="-1" data-c="${c}"><svg class="i"><use href="#${icon}"/></svg><span>${esc(label)}</span></button>`;
-  m.innerHTML = item('vplay', 'i-play', 'Play') + (v.dur > 8 ? '<hr>' + item('vcut', 'i-cut', 'Cut it to the music') + (g && g.show && g.ks.length > 1 ? item('vcutall', 'i-cut', `Cut all of ${g.name} to the music`) : '') : '');
+  m.innerHTML = item('vplay', 'i-play', 'Play') + (v.dur > 8 ? '<hr>' + item('vcut', 'i-cut', 'Cut it to the music') + (g && g.show && g.ks.length > 1 ? item('vcutall', 'i-cut', `Mix all of ${g.name} to the music`) : '') : '');
   m.hidden = false; if (!x && !y) { const r = card.getBoundingClientRect(); x = r.left + 40; y = r.top + 60; }
   const z = document.documentElement.currentCSSZoom || 1, vw = innerWidth / z, vh = innerHeight / z; m.style.left = Math.max(6, Math.min(vw - m.offsetWidth - 6, x / z)) + 'px'; m.style.top = Math.max(6, Math.min(vh - m.offsetHeight - 6, y / z)) + 'px'; m.querySelector('button').focus();
 }
 function fanCtxDo(c) {
   const q = fanCtxV; fanCtxV = null; if (!q || !videos[q.k]) return;
   if (c === 'vplay') { const l = q.card.isConnected && q.card.closest('[data-vlist]'); openVideo(q.k, l ? l.dataset.vlist.split(',').map(Number) : [q.k]); }
-  else fanOpen(c === 'vcutall' && q.g ? q.g : fanAlone(videos[q.k]), q.card);
+  else if (c === 'vcutall' && q.g) { store.fanWhole = true; save(); fanOpen(q.g, q.card, q.k); }   // the same as the switch in the picker: every song the next episode
+  else fanOpen(fanAlone(videos[q.k]), q.card);
 }
 // ---- the window ----
 $('fanDlg').addEventListener('close', fanClose); for (const id of ['skyDlg', 'fanDlg']) $(id).addEventListener('close', () => { if (radio.live) radioShow(); });

@@ -5,7 +5,7 @@
                                 promise of an address for a few seconds of a video Edge can't open, frame: (now, canvas) => after every picture })
      f.shots([{ id, url, needs, dur, shots, talk, skip }])   what can be shown, in the order of the story; call again whenever more is known
      f.song({ title, artist, map, dur, mood: [r, g, b], title: bool })   a new edit; f.map(map) when the beat map came later
-     f.mood([r, g, b])  f.again()  f.ahead()  f.stats()  f.destroy()
+     f.mood([r, g, b])  f.again()  f.ahead()  f.stay(yes: no song comes after this one, the last picture stays)  f.stats()  f.destroy()
    How it cuts. The song is laid out first: phrases of four bars, each calm, moving or loud by the song's own measure. A calm phrase is
    one shot or two, a verse gets a cut every four to eight beats, a chorus every two to four; single beats only right before the
    biggest drop. Nothing is shorter than 0.7 seconds but those two.
@@ -227,7 +227,7 @@ void main(){
     const slots = Array.from({ length: POOL }, (_, k) => { const el = document.createElement('video'); el.muted = true; el.defaultMuted = true; el.volume = 0; el.playsInline = true; el.preload = 'auto'; el.disablePictureInPicture = true; const s = { k, el, src: '', item: null, ready: false, rolling: false, base: 0, want: 0, since: 0, tok: 0, blob: '', busy: false }; el.addEventListener('error', () => { if (s.item && el.getAttribute('src')) failed(s, 'error'); }); return s; });
     let files = [], pool = [], scenes = [], byId = new Map(), song = null, items = [], ix = -1, cur = null, old = null, raf = 0, last = 0, tPrev = -1, t0 = 0, seed = (Date.now() ^ Math.random() * 1e9) | 0, R = rng(seed), W = 0, H = 0, band = 1, bandRest = 1, hasPic = false, picAt = 0, pieceBusy = 0, dead = false, hidden = document.hidden, cutN = 0, drawn = 0;
     const used = new Map(), pieces = new Map(), bad = new Set(), st = { cuts: [], due: 0, missed: 0, frames: 0, late: 0, worst: 0, opened: 0, failed: 0, gaps: [], gestures: [] };
-    let story = null, flashes = [], pre = null, short = false, darkAt = .1, lookS = .9, lookC = .3, wide = false, wideUntil = -1, titleLow = false;
+    let stays = false, story = null, flashes = [], pre = null, short = false, darkAt = .1, lookS = .9, lookC = .3, wide = false, wideUntil = -1, titleLow = false;
     const newStory = () => ({ phr: new Map(), plan: new Map(), seen: [], recent: [], end: '', front: -1, climax: null, top: '', matched: false, pushed: false, n: new Map() });
 
     function size() {
@@ -517,7 +517,7 @@ void main(){
       }
       // a dissolve begins before its beat: the coming shot shows through the one on screen
       const nx = items[ix + 1]; if (it && nx && nx.mix && nx.slot && nx.slot.rolling && nx.slot.el.readyState >= 2 && t > nx.t - nx.mix / 2) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texs[1]); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, nx.slot.el); } catch (e) {} mixv = ease(clamp((t - (nx.t - nx.mix / 2)) / nx.mix, 0, 1)); fb = fit(nx.slot.el, 1, nx); }
-      const ta = song && song.showTitle ? ease(clamp((tt - .35) / 1.1, 0, 1)) * (1 - ease(clamp((tt - 4.6) / 1.2, 0, 1))) : 0, out = it && it.last && song && song.dur > 0 ? 1 - ease(clamp((t - (song.dur - 2.6)) / 2.2, 0, 1)) : 1, fade = (hasPic ? ease(clamp((now - picAt) / 900, 0, 1)) : 0) * out;
+      const ta = song && song.showTitle ? ease(clamp((tt - .35) / 1.1, 0, 1)) * (1 - ease(clamp((tt - 4.6) / 1.2, 0, 1))) : 0, out = it && it.last && song && song.dur > 0 ? 1 - (stays ? .4 : 1) * ease(clamp((t - (song.dur - 2.6)) / 2.2, 0, 1)) : 1, fade = (hasPic ? ease(clamp((now - picAt) / 900, 0, 1)) : 0) * out;
       // one grade for the whole song; the loud parts have a little more color and a harder curve, what is remembered in the bridge is pale
       { const ws = !it ? .92 : it.back ? .5 : it.tier === LOUD ? 1 : it.tier === MOVING ? .92 : .84, wc = !it ? .3 : it.tier === LOUD ? .4 : it.tier === MOVING ? .3 : .22; lookS += (ws - lookS) * .04; lookC += (wc - lookC) * .04; }
       gl.uniform2f(U.between, tn ? tn.u : 0, tn && tn.b ? 1 : 0); gl.uniform4f(U.fb, fb[0], fb[1], fb[2] || 0, fb[3] || 0); gl.uniform2f(U.res, W, H); gl.uniform1f(U.band, band); gl.uniform1f(U.mixv, mixv); if (playing && now - grainAt > 41) { grainAt = now; gx = Math.random(); gy = Math.random(); } gl.uniform2f(U.goff, gx, gy); gl.uniform1f(U.gsize, Math.max(.75, W / 2100));
@@ -533,6 +533,7 @@ void main(){
       map(m, d) { if (!song || !m || song.map === m) return; if (d > 0) song.dur = d; const c = cur && !cur.stale ? cur : null, t = tPrev; lay(m, true); if (!c || t < 0) return; const i = lastLE(items.map(x => x.t), t), p = items[i]; if (!p) return; c.stale = false; c.t = p.t; c.len = p.len; c.tail = p.tail; c.tier = p.tier; c.per = p.per; c.beat = p.beat; c.open = p.open; c.sec = p.sec; c.bridge = p.bridge; c.last = p.last; c.ph = p.ph; c.plen = p.plen; c.drop = c.burst = c.big = false; c.mix = 0; if (p.slot) { p.slot.item = null; release(p.slot); } items[i] = c; if (c.shot && c.shot.sc) story.phr.set(c.ph, { sc: c.shot.sc, at: c.shot.t, sid: c.shot.id, back: false }); },
       // the song is about to end: the first shot of the next one is made ready now, so it's there on its first note
       ahead() { if (pre || !song || !pool.length) return; const keepS = story, keepT = titleLow; story = newStory(); plotOpen(); const it = { t: 0, len: 6, tier: MOVING, e: .5, open: true, pre: true, lead: PRE, tail: 0, per: .5, sec: -1, ph: 'open' }, ok = choose(it, null); story = keepS; titleLow = keepT; if (!ok) return; const u = used.get(it.shot.id); if (u) u.song = cutN + 1; const free = slots.filter(s => !s.item && s !== (cur && cur.slot) && s !== (old && old.slot)); if (!free.length) { it.shot = null; return; } prepare(free[0], it, performance.now()); pre = it; },
+      stay(yes) { stays = !!yes; },
       again() { if (!song) return; R = rng(seed += 104729); cutN++; lay(song.map); },
       plan: () => items.map(x => ({ t: +x.t.toFixed(3), len: +x.len.toFixed(3), tier: x.tier, sec: x.sec, ph: x.ph, kind: x.drop ? 'drop' : x.burst ? 'burst' : x.last ? 'last' : x.build ? 'build' : x.mix ? 'dissolve' : 'cut' })),
       stats: () => Object.assign({}, st, { short, pre: !!pre, band: +band.toFixed(3), views: files.map(f => f.view), cutsPlanned: items.length, shots: pool.length, scenes: scenes.length, climax: story && story.climax ? +story.climax.pos.toFixed(3) : null, dropT: items.dropT, between: tw.ok ? tw.made ? 'on' : 'ready' : 'no', now: ix, tier: cur ? cur.tier : -1, pic: hasPic, files: files.length, dead: files.filter(f => f.dead).map(f => f.id), slots: slots.map(s => (s.item ? (s.rolling ? 'r' : s.ready ? 'k' : 's') : '-') + s.el.readyState).join(' ') }),
