@@ -3935,7 +3935,7 @@ if (!(store.hpAmt >= 0 && store.hpAmt <= 100)) store.hpAmt = 100;
 store.boost = Math.max(100, Math.min(300, Math.round(+store.boost / 5) * 5 || 100));
 let saveTimer = 0;
 let saveWarned = false;
-const ownPart = () => JSON.stringify({ ...store, last: 0, hist: 0, plays: 0 });   // what a person set, without what playing changes by itself
+const ownPart = () => JSON.stringify({ ...store, last: 0, hist: 0, plays: 0, cuts: 0 });   // what a person set, without what playing changes by itself (cuts: the silence it finds in every song it hears for the first time, one every few seconds)
 let ownSaved = ownPart();
 function saveNow() {
   clearTimeout(saveTimer);
