@@ -79,6 +79,8 @@ const Fanedit = (() => {
     const first = out.findIndex(x => x.t >= 4.5 || x.drop); out.splice(0, first < 0 ? out.length : first); if (!out.length || out[0].t > .05) out.unshift({ t: 0, tier: out.length ? Math.min(out[0].tier, MOVING) : CALM, e: E(.5), open: true, ph: 'open' });
     // nothing under 0.7 seconds, but the two beats before the biggest drop
     for (let i = out.length - 1; i > 0; i--) if (out[i].t - out[i - 1].t < MINLEN && !out[i].drop && !out[i].burst && !out[i - 1].burst) out.splice(i, 1);
+    // and every shot long enough to see who does what: eight beats where it's calm, four in a verse, two in a chorus. What a drop cut short goes to the shot before it
+    for (let i = out.length - 2; i > 0; i--) { const x = out[i], L = out[i + 1].t - x.t; if (!x.drop && !x.burst && !x.build && L < per * [7.5, 3.5, 1.8][x.tier]) out.splice(i, 1); }
     // the end: no more cuts in the last seconds; one long last shot, begun on a beat (shorter when the song goes out loud)
     if (dur > 45) { const L = clamp(per * (E(dur - 5) > .5 ? 8 : 16), 5, 14); let li = out.length; while (li > 2 && out[li - 1].t > dur - L - per * 2) li--; out.length = li; const [bi] = near(B, dur - L), t = bi >= 0 ? B[bi] : dur - L; if (t - out[li - 1].t > 1) out.push({ t, tier: CALM, e: E(t), last: true, sec: 99, ph: 'last' }); else { out[li - 1].last = true; out[li - 1].ph = 'last'; } }
     // never six cuts of the same length in a row
@@ -226,7 +228,7 @@ void main(){
     let files = [], pool = [], scenes = [], byId = new Map(), song = null, items = [], ix = -1, cur = null, old = null, raf = 0, last = 0, tPrev = -1, t0 = 0, seed = (Date.now() ^ Math.random() * 1e9) | 0, R = rng(seed), W = 0, H = 0, band = 1, bandRest = 1, hasPic = false, picAt = 0, pieceBusy = 0, dead = false, hidden = document.hidden, cutN = 0, drawn = 0;
     const used = new Map(), pieces = new Map(), bad = new Set(), st = { cuts: [], due: 0, missed: 0, frames: 0, late: 0, worst: 0, opened: 0, failed: 0, gaps: [], gestures: [] };
     let story = null, flashes = [], pre = null, short = false, darkAt = .1, lookS = .9, lookC = .3, wide = false, wideUntil = -1, titleLow = false;
-    const newStory = () => ({ phr: new Map(), plan: new Map(), seen: [], climax: null, top: '', matched: false, pushed: false, n: new Map() });
+    const newStory = () => ({ phr: new Map(), plan: new Map(), seen: [], recent: [], end: '', climax: null, top: '', matched: false, pushed: false, n: new Map() });
 
     function size() {
       const w = box.clientWidth || 1, h = box.clientHeight || 1, k = Math.min(window.devicePixelRatio || 1, 1920 / w, 1.5); W = Math.max(2, Math.round(w * k)); H = Math.max(2, Math.round(h * k));
@@ -256,7 +258,8 @@ void main(){
     }
 
     // ---- which shots there are, and which of them are a scene ----
-    const tint = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b), people = s => s.sk > .02 ? clamp(s.sk * 5, 0, 1) * .6 + s.cl * .4 : s.cl * .25;
+    const tint = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b), people = s => s.sk > .012 ? clamp(s.sk * 8, 0, 1) * .55 + s.cl * .3 + s.sp * .15 : s.cl * .2 + s.sp * .3;
+    const alike = (a, b) => tint(a, b) < .04 && Math.abs(a.cl - b.cl) < .05 && Math.abs(a.cx - b.cx) < .07 && Math.abs(a.cy - b.cy) < .1;   // the same view once more
     function setShots(list) {
       const was = new Map(files.map(f => [f.id, f])); files = list.map(f => { const w = was.get(f.id); return Object.assign(w && w.url === f.url ? w : { strikes: 0, dead: false }, f); }); pool = []; scenes = []; byId = new Map();
       let off = 0; const tot = files.reduce((a, f) => a + (f.dur || 0), 0) || 1;
@@ -268,7 +271,7 @@ void main(){
       const br = pool.map((s, i) => { byId.set(s.id, s); const p = pool[i - 1]; if (!p || p.f !== s.f || s.t - p.t - p.len > 5) return 9; let m = 9; for (let a = i - 1; a >= 0 && a > i - 5; a--) { const x = pool[a]; if (x.f !== s.f || s.t - x.t - x.len > 40) break; for (let b = i; b < pool.length && b < i + 4; b++) { const y = pool[b]; if (y.f !== s.f || y.t - s.t > 40) break; m = Math.min(m, tint(x, y) + Math.abs(x.l - y.l) * .8 + Math.abs(x.sk - y.sk) * .2 + (y.t - x.t - x.len) * .001); } } return m; });
       const usual = br.filter(v => v < 9).sort((a, b) => a - b), lim = clamp((usual[usual.length >> 1] || .05) * 1.9, .06, .16); let sc = null;
       pool.forEach((s, i) => { if (br[i] > lim || !sc || sc.shots.length >= 26) { sc = { f: s.f, shots: [], id: s.id, i: scenes.length }; scenes.push(sc); } sc.shots.push(s); s.sc = sc; });
-      for (const c of scenes) { let n = 0, mv = 0, l = 0, pp = 0, top = 0; for (const s of c.shots) { const w = s.len; n += w; mv += s.mv * w; l += s.l * w; pp = Math.max(pp, people(s)); top = Math.max(top, s.mv); } c.t = c.shots[0].t; c.room = n - c.shots.length * 2 * MARGIN; c.mv = mv / n; c.top = top; c.l = l / n; c.pp = pp; c.pos = (files[c.f].off + c.t) / tot; c.first = c.shots[0]; c.old = c.shots.some(s => used.has(s.id) && used.get(s.id).song !== cutN) ? 1 : 0; }
+      for (const c of scenes) { let n = 0, mv = 0, l = 0, pp = 0, top = 0; for (const s of c.shots) { const w = s.len; n += w; mv += s.mv * w; l += s.l * w; pp = Math.max(pp, people(s)); top = Math.max(top, s.mv); } c.t = c.shots[0].t; c.room = n - c.shots.length * 2 * MARGIN; c.mv = mv / n; c.top = top; c.l = l / n; c.pp = pp; c.pos = (files[c.f].off + c.t) / tot; c.first = c.shots[0]; { const v = []; for (const s of c.shots) if (!v.some(x => alike(x, s))) v.push(s); c.looks = v.length; } c.old = c.shots.some(s => used.has(s.id) && used.get(s.id).song !== cutN) ? 1 : 0; }
       const ls = pool.map(s => s.l).sort((a, b) => a - b); darkAt = Math.min(.11, (ls[ls.length >> 1] || .2) * .55); thin();
       if (story && song) { const again = c => { const s = c && byId.get(c.id); return s ? s.sc : null; }; story.climax = again(story.climax); story.seen = story.seen.map(again).filter(Boolean); for (const [k, p] of story.phr) { const s = byId.get(p.sid); p.sc = s ? s.sc : null; if (!p.sc) story.phr.delete(k); } plot(); }
     }
@@ -280,7 +283,7 @@ void main(){
       return best && ba2 >= full * .66 ? best : b;
     }
     // the next song's first scene, before its plan is known: the first one with a long quiet shot
-    function plotOpen() { let b = null, bs = -1e9; for (const c of scenes) { if (c.pos > .25 && b) break; if (files[c.f].dead || !c.shots.some(s => !bad.has(s.id))) continue; const k = -c.pos * 5 - c.first.sk * 3 - c.first.cl * .4 + (c.first.len > 5 ? .5 : 0) - c.mv - (c.old + (seenN(c) ? 1 : 0)) * .8; if (k > bs) { bs = k; b = c; } } if (b) story.plan.set('open', b); }
+    function plotOpen() { let b = null, bs = -1e9; for (const c of scenes) { if (c.pos > .25 && b) break; if (files[c.f].dead || !c.shots.some(s => !bad.has(s.id))) continue; const k = -c.pos * 5 - c.first.sk * 6 - c.first.cl * .4 + (c.first.len > 5 ? .5 : 0) - c.mv - (c.old + (seenN(c) ? 1 : 0)) * .8; if (k > bs) { bs = k; b = c; } } if (b) story.plan.set('open', b); }
     // little to cut from: fewer cuts, so that every shot can stay for a while
     function thin() {
       const tot = files.reduce((a, f) => a + (f.dead ? 0 : f.dur || 0), 0); short = files.length > 0 && tot < 420; if (!short || !song || items.length < 3) return;
@@ -313,18 +316,20 @@ void main(){
       const ph = [...by.values()].filter(g => !g.back && g.t > tPrev - .1); if (!ph.length) return; climax(from);
       const list = scenes.filter(c => c.i >= from && !files[c.f].dead && c.shots.some(s => !bad.has(s.id))); if (!list.length) return; const M = list.length, f = [], w = [], room = list.map(c => { const l = left(c); return { n: l.length, t: l.reduce((a, s) => a + Math.max(0, s.len - 2 * MARGIN), 0) }; });
       ph.forEach((g, i) => { const T = g.open ? 0 : g.last ? 1 : where(g.t), want = g.big ? .9 : g.tier === CALM ? .15 : g.tier === MOVING ? .36 : .62, row = new Float64Array(M), way = new Int16Array(M); let bj = -1, bv = -1e9;
-        for (let j = 0; j < M; j++) { const c = list[j]; let k = -Math.abs(c.pos - T) * (short ? 2 : 9); k -= Math.abs((g.big ? c.top : c.mv) - want) * 1.7 + c.old * .5; k += c.pp * (g.tier === LOUD ? .6 : 1.1); if (c.l < darkAt) k -= g.tier === LOUD ? 1.4 : g.tier === MOVING ? .7 : -.2;
-          k -= Math.max(0, g.n - room[j].n) * .5 + Math.max(0, g.len * .85 - room[j].t) * .22; if (g.big) k += c === story.climax ? 6 : 0; if (g.open) k -= c.first.sk * 3 + c.first.cl * .4 + c.pos * 5 - (c.first.len > 5 ? .5 : 0); if (g.last) k += c.shots.some(s => s.len > 6) ? .7 : 0; k += (R() - .5) * .45;
+        for (let j = 0; j < M; j++) { const c = list[j]; let k = -Math.abs(c.pos - T) * (short ? 2 : g.tier === LOUD ? 6.5 : 9); k -= Math.abs((g.big ? c.top : c.mv) - want) * (g.tier === LOUD ? 2.8 : 1.7) + c.old * .5 + Math.max(0, Math.min(4, g.n) - c.looks) * .3; k += c.pp * (g.tier === LOUD ? .6 : 1.1); if (c.l < darkAt) k -= g.tier === LOUD ? 1.4 : g.tier === MOVING ? .7 : -.2;
+          k -= Math.max(0, g.n - room[j].n) * .5 + Math.max(0, g.len * .85 - room[j].t) * .22; if (g.big) k += c === story.climax ? 6 : 0; if (g.open) k -= c.first.sk * 6 + c.first.cl * .4 + c.pos * 5 - (c.first.len > 5 ? .5 : 0); if (g.last) k += c.shots.some(s => s.len > 6) ? .7 : 0; k += (R() - .5) * .45;
           // from the scene before, whichever it was; or on in the same one, if it has shots enough (the way up to the biggest moment likes to be in its scene)
           if (i) { if (f[i - 1][j] - 1.4 * Math.max(0, g.n + ph[i - 1].n - room[j].n) - (g.big && ph[i - 1].build ? -.4 : .55) > bv) { row[j] = k + f[i - 1][j] - 1.4 * Math.max(0, g.n + ph[i - 1].n - room[j].n) - (g.big && ph[i - 1].build ? -.4 : .55); way[j] = j; } else { row[j] = k + bv; way[j] = bj; } if (f[i - 1][j] > bv) { bv = f[i - 1][j]; bj = j; } } else row[j] = k - (c.i === from ? .6 : 0); }
         f.push(row); w.push(way); });
       let j = 0; const e = f[f.length - 1]; for (let q = 1; q < M; q++) if (e[q] > e[j]) j = q; for (let i = ph.length - 1; i >= 0; i--) { story.plan.set(ph[i].ph, list[j]); j = w[i][j]; }
+      // the longest shot of the last scene waits for the last chords
+      const z = items[items.length - 1], c = z && z.last && story.plan.get(z.ph); story.end = ''; if (c) { let b = null; for (const s of left(c)) if (!b || Math.min(s.len, 14) >= Math.min(b.len, 14) - .3) b = s; if (b) story.end = b.id; }
     }
     // how well shot b carries on what shot a was doing: the same movement (direction and speed), or the same shape in the same place
     function carries(a, b) {
       const sa = Math.hypot(a.dx, a.dy), sb = Math.hypot(b.dx, b.dy); let m = 0;
       if (sa > .06 && sb > .06) m = (a.dx * b.dx + a.dy * b.dy) / (sa * sb) * Math.min(sa, sb) / Math.max(sa, sb) * 1.25;
-      if (a.sk > .03 && b.sk > .03) m = Math.max(m, 1.05 - Math.abs(a.cx - b.cx) * 5 - Math.abs(a.cy - b.cy) * 4 - Math.abs(a.cl - b.cl) * 2);
+      if (a.sk > .015 && b.sk > .015) m = Math.max(m, 1.05 - Math.abs(a.cx - b.cx) * 5 - Math.abs(a.cy - b.cy) * 4 - Math.abs(a.cl - b.cl) * 2);
       return m;
     }
     // the scene of a phrase: the planned one; the bridge remembers one that was there before, with people in it
@@ -343,37 +348,49 @@ void main(){
       let P = story.phr.get(key); if (!P) { story.phr.set(key, P = { sc: null, at: -1e9, back: !!it.bridge }); }
       const fresh = !P.sc; if (fresh) { [P.sc, P.back] = sceneFor(it); if (!P.sc) { story.phr.delete(key); return false; } P.at = -1e9; }
       let fl = 0; for (const x of flashes) if (x > it.t - 1 && x <= it.t + .001) fl++; const calmEyes = o.reduced || fl >= 2;
-      const idx = items.indexOf(it), same = []; for (let i = idx + 1; i > 0 && i < items.length && items[i].ph === it.ph && !items[i].drop && !items[i].burst && !items[i].last && !items[i].shot && !items[i].slot; i++) same.push(items[i]);
-      let best = null, bs = -1e9, want = need(it) + .08;
-      const tryScene = (c, any) => { let n = 0; for (const s of c.shots) { if (bad.has(s.id) || s.t <= P.at && !any && !it.big) continue; if (s.id === story.top && !it.big && !any && !(songT > items.dropT)) continue; const u = used.get(s.id), mine = u && u.song === cutN; if (mine && !any) continue; const room = s.len - 2 * MARGIN; let k = -n * (it.big ? 0 : .35), slow = 1;
-          const w = it.big && it.drop && !o.reduced ? it.len * RAMP + .1 : want; if (room < w) { slow = room / w; if (slow < (any ? .45 : .7)) continue; k -= (1 - slow) * 5; }
+      const idx = items.indexOf(it);
+      let best = null, bs = -1e9, least = .88, want = need(it) + .08;
+      const tryScene = (c, any) => { let n = 0; for (const s of c.shots) { if (bad.has(s.id) || s.t <= P.at && !any && !it.big) continue; if (s.id === story.top && !it.big && !any && !(songT > items.dropT) || s.id === story.end && !it.last && any !== 2) continue; const u = used.get(s.id), mine = u && u.song === cutN; if (mine && !any) continue; const room = s.len - 2 * MARGIN; let k = -n * (it.big ? 0 : .35), slow = 1;
+          const w = it.big && it.drop && !o.reduced ? it.len * RAMP + .1 : want; if (room < w) { slow = room / w; if (slow < (it.big ? .6 : any === 2 ? .45 : least)) continue; k -= (1 - slow) * 5; }
           // the first look at a place is a wide one, then it goes closer; a cut to the same view a moment later is no cut
-          k += people(s) * .8 + (fresh && !it.big ? -s.cl : s.cl) * .4 + Math.min(1, s.len / 4) * .3; if (it.drop) k += s.mv * 3 + (it.big && s.id === story.top ? 6 : 0); if (it.open) k -= s.sk * 4 + s.cl * .5; if (it.last) k += s.len > 7 ? 1 : 0; if (mine) k -= 2 + u.n;
-          if (prev && calmEyes && s.l - prev.l > .15) k -= 9; if (prev && s.sc === prev.sc) { if (s.t < prev.t) k -= 1.5; if (tint(s, prev) < .03 && Math.abs(s.cl - prev.cl) < .04 && Math.abs(s.cx - prev.cx) < .06) k -= .9; }
+          k += people(s) * .8 + (fresh && !it.big ? -s.cl : s.cl) * .4 + Math.min(1, s.len / 4) * .3; if (it.drop) k += s.mv * (it.big ? 3 : .8) + (it.big && s.id === story.top ? 6 : 0); if (it.open) k -= s.sk * 8 + s.cl * .5; if (it.last) k += (s.len > 7 ? 1 : 0) + (s.id === story.end ? 4 : 0); if (mine) k -= 2 + u.n;
+          if (prev && calmEyes && s.l - prev.l > .15) k -= 9; if (prev && s.sc === prev.sc) { if (s.t < prev.t) k -= 1.5; if (alike(s, prev)) k -= .9; } for (const x of story.recent) if (x !== prev && alike(x, s)) k -= .3;
           // one cut a song carries a movement or a shape over into another place
           if (fresh && prev && !story.matched && !it.open && !it.last && !it.big && it.t > 12 && prev.sc !== s.sc && carries(prev, s) > .8) k += 1.5;
           if (k > bs) { bs = k; best = s; } n++; if (n >= 5 && !it.big) break; } }, songT = it.t;
-      tryScene(P.sc, false);
-      // this scene has no shot left for it: the story goes on in one that comes before the next phrase's, then the scene shows something again, then anything that fits
-      if (!best && !P.back) { let to = 1e9; const nx = items.slice(idx + 1).find(x => x.ph !== it.ph && story.plan.has(x.ph)); if (nx) to = story.plan.get(nx.ph).i; for (let i = P.sc.i + 1; !best && i < to && i < P.sc.i + 4 && scenes[i]; i++) if (scenes[i] !== story.climax && !seenN(scenes[i])) { tryScene(scenes[i], false); if (best) { P.sc = scenes[i]; P.at = -1e9; story.n.set(P.sc.id, 1); story.seen.push(P.sc); } } }
-      if (!best) tryScene(P.sc, true);
+      // a shot that ends before its cut is due: the cut comes earlier, on the last beat of two the shot lasts for, and another shot takes the rest.
+      // Nothing is stretched to fill a gap; slow motion is for one moment of the song
+      // (four cuts of one length are enough: then a shot may also be slowed down to stay longer)
+      const even = idx > 4 && [1, 2, 3].every(j => Math.abs(items[idx - j].len - items[idx - 4].len) < it.per * .2) && it.len > items[idx - 1].len * 1.5;
+      const fitScene = (c, any) => { const n = Math.round(it.len / it.per), low = it.tier === LOUD ? 2 : 4; tryScene(c, any); if (!best && (even || n < 2 * low || it.tier === MOVING)) { least = even ? .6 : .72; tryScene(c, any); least = .88; } if (best || it.drop || it.burst || it.last || it.open || idx < 0) return; let k = 0, seen = 0; if (n < 4) return;
+        for (const s of c.shots) { if (bad.has(s.id) || s.t <= P.at && !any || s.id === story.top && it.t <= items.dropT) continue; const u = used.get(s.id); if (u && u.song === cutN && !any) continue; k = Math.max(k, Math.min(n - 2, Math.floor(((s.len - 2 * MARGIN) / .9 - it.lead - .08) / it.per / 2) * 2)); if (++seen >= 5) break; }
+        if (n >= 2 * low && n - k < low) k = n - low; if (k < Math.min(low, n - 2) || k * it.per < MINLEN) return; const B = song.map && song.map.beats, [bi, bd] = B ? near(B, it.t + k * it.per) : [-1, 1], at = bi >= 0 && bd < it.per * .3 ? B[bi] : it.t + k * it.per, rest = it.t + it.len - at; if (rest < MINLEN) return;
+        items.splice(idx + 1, 0, Object.assign({}, it, { t: at, len: rest, lead: PRE, mix: 0, beat: it.beat == null ? undefined : it.beat + k, shot: null, slot: null, fr: null, r1: null, match: false, push: false })); it.len = at - it.t; it.tail = 0; want = need(it) + .08; tryScene(c, any); };
+      fitScene(P.sc, false);
+      // this scene has no shot left for it: the story goes on in one that comes before the next phrase's, or in one close by that nobody has seen; only then something is shown again
+      if (!best && !P.back) { let to = 1e9; const nx = items.slice(idx + 1).find(x => x.ph !== it.ph && story.plan.has(x.ph)), i = P.sc.i, go = c => { if (best || !c || files[c.f].dead || c === story.climax || seenN(c)) return; fitScene(c, false); if (best) { P.sc = c; P.at = -1e9; story.n.set(c.id, 1); story.seen.push(c); } }; if (nx) to = story.plan.get(nx.ph).i;
+        for (let j = i + 1; j < to && j < i + 7; j++) go(scenes[j]); if (!it.last) for (let d = 1; d < 7; d++) go(scenes[i - d]); }
+      if (!best) fitScene(P.sc, true);
       // (the nearest scenes first: the story doesn't jump)
-      if (!best) for (const any of [false, true]) { const i = P.sc.i; for (let d = 1; !best && d < scenes.length; d++) for (const c of [scenes[i + d], scenes[i - d]]) if (!best && c && !files[c.f].dead && (any || c !== story.climax)) tryScene(c, any); if (best) { P.sc = best.sc; break; } }
-      if (!best) return false; const s = best, room = s.len - 2 * MARGIN, u = used.get(s.id); P.at = s.t; P.sid = s.id; if (fresh && prev && !story.matched && it.t > 12 && !it.big && !it.last && !P.back && prev.sc !== s.sc && carries(prev, s) > .8) { story.matched = true; it.match = true; }
+      if (!best) for (const any of [false, 2]) { const i = P.sc.i; for (let d = 1; !best && d < scenes.length; d++) for (const c of [scenes[i + d], scenes[i - d]]) if (!best && c && !files[c.f].dead && (any || c !== story.climax)) tryScene(c, any); if (best) { P.sc = best.sc; break; } }
+      if (!best) return false; story.recent.push(best); if (story.recent.length > 4) story.recent.shift(); const s = best, room = s.len - 2 * MARGIN, u = used.get(s.id); P.at = s.t; P.sid = s.id; if (fresh && prev && !story.matched && it.t > 12 && !it.big && !it.last && !P.back && prev.sc !== s.sc && carries(prev, s) > .8) { story.matched = true; it.match = true; }
       // the one slow-down of the song: the shot comes in at its own speed, sinks into slow motion where most happens, and comes back
       it.ramp = 0; if (it.big && it.drop && !o.reduced && it.len > 2 && s.mv > .12) { it.lead = .2; const src = it.len * RAMP, k = Math.min(1, room / src); if (k > .6) { it.ramp = k; it.rate = 1; const a = clamp(s.t + s.peak * s.len - src * k * .55, s.t + MARGIN, Math.max(s.t + MARGIN, s.t + s.len - MARGIN - src * k)); it.fr = { z: 1, ax: null, ay: null, flip: false }; it.back = false; it.shot = s; it.in = a; it.out = s.t + s.len - .04; const us = u || { n: 0 }; us.n = 1; us.a = a; us.song = cutN; used.set(s.id, us); if (prev && s.l - prev.l > .2) flashes.push(it.t); return true; } it.lead = PRE; }
       // the scene has fewer shots left than this phrase has cuts: the shot simply stays, as long as it can
-      { const left = P.sc.shots.filter(x => x.t > s.t && !bad.has(x.id) && !(used.get(x.id) && used.get(x.id).song === cutN) && x.len - 2 * MARGIN >= MINLEN).length; let k = same.length - left;
+      { const same = []; for (let i = idx + 1; i > 0 && i < items.length && items[i].ph === it.ph && !items[i].drop && !items[i].burst && !items[i].last && !items[i].shot && !items[i].slot; i++) same.push(items[i]);
+        const left = P.sc.shots.filter(x => x.t > s.t && !bad.has(x.id) && !(used.get(x.id) && used.get(x.id).song === cutN) && x.len - 2 * MARGIN >= MINLEN).length; let k = same.length - left;
         while (k > 0 && same.length && !it.drop && !it.burst && room >= want + same[0].len) { const nx = same.shift(), j = items.indexOf(nx); if (j < 0) break; items.splice(j, 1); it.len += nx.len; it.tail = nx.tail; want = need(it) + .08; k--; } }
-      if (room < want) it.rate = Math.max(.45, room / want); const src = Math.min(want * it.rate, room);
+      if (room < want) it.rate = room / want > .97 ? 1 : Math.max(.45, room / want); const src = Math.min(want * it.rate, room);
       // where in the shot: so that its movement is seen whole and has come to rest when the cut comes
       const lo = s.t + MARGIN, hi = s.t + s.len - MARGIN - src, pk = s.t + s.peak * s.len, rs = s.rest < 1 ? s.t + s.rest * s.len : -1;
       let a = s.mv < .12 || it.open || it.last ? lo : rs > 0 ? Math.min(rs + .3 - src, pk - .35) : pk - src * .45; a = clamp(a, lo, Math.max(lo, hi)) + it.lead * it.rate;
       // a shot that has to come back in the same song shows another part of its picture, then its mirror
       const again = u && u.song === cutN ? u.n : 0, sg = it.r1 < .5 ? 1 : -1; it.fr = again ? [{ z: 1.3, ax: .7 * sg, ay: 0, flip: false }, { z: 1.3, ax: -.7 * sg, ay: 0, flip: true }, { z: 1.62, ax: 0, ay: -.3, flip: false }, { z: 1.12, ax: 0, ay: 0, flip: true }][(again - 1) % 4] : { z: P.back ? 1.12 : 1, ax: null, ay: null, flip: false };
+      // the two single beats before the biggest moment: if the picture hardly changes from one to the next, it steps closer each time instead
+      if (it.burst && !again) { const b = items[idx - 1], z = b && b.fr ? b.fr.z : 1; if (b && b.shot && tint(b.shot, s) < .1 && Math.abs(b.shot.cl - s.cl) < .15) it.fr = { z: Math.min(2, z * 1.36), ax: null, ay: null, flip: false }; }
       if (again) a = clamp(lo + ((u.a - lo + src + (room - src) * .5) % Math.max(.01, room - src)), lo, Math.max(lo, hi)) + it.lead * it.rate;
       if (prev && s.l - prev.l > .2 && !it.pre) { flashes.push(it.t); if (flashes.length > 60) flashes.splice(0, 30); }
-      if (it.open) { const low = s.sk > .03 && Math.abs(s.cy - .5) < .22; if (low !== titleLow) { titleLow = low; titleDraw(); } }
+      if (it.open) { const low = s.sk > .015 && Math.abs(s.cy - .5) < .22; if (low !== titleLow) { titleLow = low; titleDraw(); } }
       it.back = P.back; it.shot = s; it.in = a; it.out = s.t + s.len - MARGIN * .5; const us = u || { n: 0 }; us.n = us.song === cutN ? us.n + 1 : 1; us.a = a; us.song = cutN; used.set(s.id, us); if (used.size > 6000) used.clear();
       return true;
     }
