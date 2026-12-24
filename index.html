@@ -2787,6 +2787,7 @@ dialog.sky::backdrop { background: #03040A; }
 .skycard span { min-width: 0; display: grid; }
 .skycard b, .skycard small, .skynow b, .skynow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .skycard b { font-weight: 600; } .skycard small, .skynow small { color: var(--muted); font-size: 13px; } .skycard small.what { color: var(--accent); }
+.skynames span.list { font-size: 11px; letter-spacing: .34em; font-weight: 400; color: rgba(190, 212, 255, .82); }
 .skynames span.near { font-size: 11px; letter-spacing: .08em; text-transform: none; color: rgba(255, 255, 255, .72); transition: opacity .35s; }
 .skyhole { position: absolute; right: 22px; top: 74px; width: min(380px, calc(100vw - 44px)); max-height: calc(100vh - 190px); display: flex; flex-direction: column; color: var(--text); background: color-mix(in srgb, var(--raise) 86%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: calc(16px * var(--r)); backdrop-filter: blur(16px); box-shadow: 0 18px 60px rgba(0, 0, 0, .6); }
 .skyhole[hidden] { display: none; }
@@ -3431,7 +3432,7 @@ applyLook();
     <dt><kbd>F11</kbd></dt><dd>Make the window full screen, with everything still on it</dd>
     <dt><kbd>H</kbd></dt><dd>Hide the controls and show the whole background, until you press H again (play, skip and volume keys still work)</dd>
     <dt><kbd>A</kbd></dt><dd>Songs like the playing one, lined up so they flow</dd>
-    <dt><kbd>O</kbd></dt><dd>The sky: your music as stars to fly through</dd>
+    <dt><kbd>O</kbd></dt><dd>The sky: your music as stars, suns and planets to fly through</dd>
     <dt><kbd>T</kbd></dt><dd>Cut a show or a film to the music: the playing song gets its own video</dd>
     <dt><kbd>Y</kbd></dt><dd>Lyrics to sing along</dd>
     <dt><kbd>V</kbd></dt><dd>Karaoke: vocals off or back on</dd>
@@ -3650,7 +3651,8 @@ applyLook();
   <div class="skytop">
     <label class="skyfind"><svg class="i"><use href="#i-search"/></svg><input id="skyQ" type="search" placeholder="Find a song or an artist" aria-label="Find in the sky. Enter goes to the first star, Enter again plays it, the arrow keys go to the next one." autocomplete="off" spellcheck="false"><span id="skyHits" aria-live="polite"></span></label>
     <span class="spacer"></span>
-    <button id="skyHome" class="pill" type="button" title="See all of it (Home goes to the playing song)">All of it</button>
+    <button id="skyLines" class="pill" type="button" aria-pressed="false" title="Your playlists as constellations (C)" hidden>Constellations</button>
+    <button id="skyHome" class="pill" type="button" title="One step back, then all of it (Esc; Home goes to the playing song)">All of it</button>
     <button id="skyDrift" class="pill" type="button" aria-pressed="false" title="Travel by itself (D, or double-click the empty sky)">Drift</button>
     <button id="skyClose" class="iconbtn" type="button" title="Back to the music (Esc)" aria-label="Close the sky"><svg class="i"><use href="#i-close"/></svg></button>
   </div>
@@ -20773,7 +20775,7 @@ async function skyOpen(t, from) {
     beat: (now, dt) => { const on = fxPlaying(), a = beatState(now, dt, on); a.playing = on; return a; }, drifting: v => $('skyDrift').setAttribute('aria-pressed', v) });
   if (!sky.inst) { dlg.close(); toast('This computer’s graphics can’t draw the sky.'); return; }
   sky.on = true; sky.sig = ''; sky.tips = false; $('skyQ').value = ''; $('skyHits').textContent = ''; $('skyDrift').setAttribute('aria-pressed', 'false');
-  sky.inst.set(sky.data = skyData()); skySync(); skyHint(); sky.poll = setInterval(skySync, 300);
+  sky.inst.set(sky.data = skyData()); $('skyLines').hidden = !sky.data.lists.length; $('skyLines').setAttribute('aria-pressed', !!store.skyLines); sky.inst.lines(store.skyLines); skySync(); skyHint(); sky.poll = setInterval(skySync, 300);
   if (t && !t.guest) { const i = sky.data.T.indexOf(t); if (i >= 0) sky.inst.go(i); }
   dlg.querySelector('.skyview').focus();
 }
@@ -20835,8 +20837,10 @@ $('skyDlg').addEventListener('keydown', e => {
     case 'l': case 'L': if (current) { toggleLike(current); skySay(store.likes[current.key] ? `Liked “${current.title}”` : `Removed “${current.title}” from liked songs`); } break;
     case 'a': case 'A': if (current) $('skyAlike').click(); else skySay('Play a song first.'); break;
     case '/': e.preventDefault(); $('skyQ').focus(); break;
+    case 'c': case 'C': if (!$('skyLines').hidden) $('skyLines').click(); break;
   }
 });
+$('skyLines').addEventListener('click', () => { store.skyLines = !store.skyLines; save(); $('skyLines').setAttribute('aria-pressed', !!store.skyLines); if (sky.inst) sky.inst.lines(store.skyLines); });
 $('skyClose').addEventListener('click', () => $('skyDlg').close());
 $('skyHome').addEventListener('click', () => { if (sky.inst) sky.inst.home(); });
 $('skyDrift').addEventListener('click', () => { if (sky.inst) sky.inst.drift($('skyDrift').getAttribute('aria-pressed') !== 'true'); });

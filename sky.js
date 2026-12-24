@@ -86,7 +86,7 @@ const Sky = (() => {
     // the black hole: out at the rim, where the fewest songs are
     if (data.skip) { const ids = []; for (let i = 0; i < n; i++) if (data.skip[i]) ids.push(i);
       if (ids.length) { let best = null, bd = -1; for (let k = 0; k < 40; k++) { const a = k / 40 * TAU + .3, r = ext * (k % 2 ? .78 : .62), c = [mid[0] + Math.cos(a) * r, -ext * .05, mid[1] * .5 + Math.sin(a) * r * .7]; let d = 1e9; for (let g = 0; g < L.k; g++) if (L.cnt[g]) d = Math.min(d, Math.hypot(c[0] - L.cen[g * 4], c[2] - L.cen[g * 4 + 2]) - L.cen[g * 4 + 3]); d -= Math.abs(Math.sin(a)) * ext * .1; if (d > bd) { bd = d; best = c; } }
-        const rs = .035; U.hole = { kind: 'hole', p: best, rs, rad: rs * 2.6, ids, eat: -1, eatAt: 0, orb: ids.map((i, k) => { role[i] = 2; slot[i] = k; const a = rs * (11 + 15 * R()); return { i, a, ph: R() * TAU, inc: gauss(R) * .22, node: R() * TAU, T: 15 * Math.pow(a / (rs * 11), 1.5) }; }) }; } }
+        const rs = .035, hx = norm([.3, 1, .18]), h1 = norm(cross(hx, [0, 0, 1])); U.hole = { kind: 'hole', p: best, rs, rad: rs * 2.6, ids, ax: hx, e1: h1, e2: cross(hx, h1), gulp: -99, next: 14, eat: -1, eatAt: 0, orb: ids.map((i, k) => { role[i] = 2; slot[i] = k; const a = rs * (11 + 15 * R()); return { i, a, ph: R() * TAU, inc: gauss(R) * .22, node: R() * TAU, T: 15 * Math.pow(a / (rs * 11), 1.5) }; }) }; } }
     // suns
     const by = new Map(), need = n < 60 ? 3 : n < 200 ? 4 : 5; for (let i = 0; i < n; i++) { const g = data.group[i]; let a = by.get(g); if (!a) by.set(g, a = []); a.push(i); }
     for (const [g, ids] of by) { if (ids.length < need || data.noSun && data.noSun[g]) continue;
@@ -326,6 +326,44 @@ float sl=dot(sunD,ax),same=step(0.,-sl*dn),fwd=pow(max(dot(d,sunD),0.),4.);float
 vec3 lit=rc*sunC*sh*(.5+.5*sqrt(abs(sl)))*mix((.16+dens*(1.-dens)*1.7)*(.7+1.6*fwd),(.8+.5*fwd)*(.75+.25*dens),same);float ra=dens*mix(.6,.94,same);vec3 rp=(lit+rc*.008)*ra;
 if(tr<tS){col=rp+col*(1.-ra);al=ra+al*(1.-ra);}else{col+=rp*(1.-al);al+=ra*(1.-al);}}}}}
 if(isnan(col.r+col.g+col.b+al)){o=vec4(0.);return;}o=vec4(col,al)*C.w;}`,
+    /* The black hole. Every line of sight that passes it is bent toward it, so the picture behind it (painted before, and handed in
+       as bg) is pulled round into a ring; inside 2.6 radii nothing comes back. Round it lies a thin hot disc: seen straight where it
+       is in front, and a second time, lifted over and under the shadow, where its far side shines round the hole. The side that turns
+       toward you is brighter and whiter. A: time, fade, a swallow just happened (1 fading to 0) */
+    holeF: `#version 300 es
+precision highp float; ${EYE} ${NOISE}
+uniform sampler2D bg; uniform vec3 ctr; uniform float rs; uniform mat3 rot; uniform vec4 A; out vec4 o;
+vec3 bgAt(vec3 dir){float z=dot(dir,F);vec2 uv=vec2(dot(dir,R)/tanH.x,dot(dir,U)/tanH.y)/max(z,1e-3);vec2 e=abs(uv);return texture(bg,clamp(uv,-1.,1.)*.5+.5).rgb*step(.02,z)*mix(.3,1.,smoothstep(1.3,.95,max(e.x,e.y)));}
+vec4 disc(vec3 hit,vec3 dir){vec3 q=rot*hit;float r=length(q.xz);if(r<2.9||r>10.5)return vec4(0.);float an=atan(q.z,q.x),w=3./pow(r,1.5),n=0.,t=A.x;
+for(int k=0;k<2;k++){float ph=fract(t*.03+float(k)*.5),wt=1.-abs(ph*2.-1.),a2=an-w*ph*30.;vec2 s=vec2(cos(a2),sin(a2))*r;n+=wt*(.6*vn(vec3(s*.9,r*1.7+t*.22))+.4*vn(vec3(s*3.1,r*5.+t*.4)));}
+float prof=smoothstep(2.9,3.5,r)*pow(3.4/r,2.2)*smoothstep(10.5,6.5,r);vec3 ax=vec3(rot[0].y,rot[1].y,rot[2].y);float dop=1.+.6*dot(normalize(cross(ax,hit)),-dir);dop*=dop*dop;
+vec3 hot=mix(vec3(1.,.33,.07),vec3(1.,.9,.74),clamp(pow(3.5/r,1.5)*dop*.75,0.,1.));float I=prof*(.22+1.7*n*n)*dop*(1.+A.z*3.*smoothstep(4.6,2.9,r));float a=clamp(prof*2.4*(.35+n),0.,1.)*.94;return vec4(hot*I*3.1*a,a);}
+void main(){vec3 d=ray();float tc=dot(ctr,d)/rs;vec3 c0=ctr/rs;float D=length(c0),b2=D*D-tc*tc;const float RM=26.;if(b2>RM*RM||tc<0.&&D>RM){o=vec4(0.);return;}
+vec3 x=d*(D>RM?tc-sqrt(RM*RM-b2):0.)-c0,v=d,ax=vec3(rot[0].y,rot[1].y,rot[2].y),hc=cross(x,v);float h2=dot(hc,hc);vec4 acc=vec4(0.);bool dead=false;
+for(int i=0;i<80;i++){float r2=dot(x,x),r=sqrt(r2);if(r<1.){dead=true;break;}if(r>RM*1.01&&dot(x,v)>0.)break;float ds=clamp(r*.13,.035,2.4);
+v=normalize(v-1.5*h2*x/(r2*r2*r)*exp(-r2/170.)*ds);vec3 xn=x+v*ds;float s0=dot(x,ax),s1=dot(xn,ax);if(s0*s1<0.){vec4 c=disc(mix(x,xn,s0/(s0-s1)),v);acc.rgb+=(1.-acc.a)*c.rgb;acc.a+=(1.-acc.a)*c.a;}x=xn;}
+vec3 col=acc.rgb+(1.-acc.a)*(dead?vec3(0.):bgAt(v));if(isnan(col.r+col.g+col.b)){o=vec4(0.);return;}o=vec4(mix(bgAt(d),col,A.y),1.);}`,
+    /* A comet's tail: a ribbon from the head, away from the nearest sun. Two of them: the gas tail, thin, straight and blue, in
+       threads with knots that run outward; and the dust tail, broad and pale, that lags behind along the path. A: length, width, which, brightness */
+    cometV: `#version 300 es
+layout(location=0) in vec2 q; uniform mat4 vp; uniform vec3 head,dir,bend; uniform vec2 res; uniform vec4 A; uniform float foc; out vec2 uv;
+void main(){float u=q.x,v=u+.02;vec4 a=vp*vec4(head+(dir*u+bend*u*u)*A.x,1.),b=vp*vec4(head+(dir*v+bend*v*v)*A.x,1.);if(a.w<.004||b.w<.004){gl_Position=vec4(2.,2.,2.,1.);return;}
+vec2 sa=a.xy/a.w*res,sb=b.xy/b.w*res,t=normalize(sb-sa+vec2(1e-5));float hw=max(1.5,A.y*(.1+.9*pow(u,.7))*foc/a.w);uv=q;gl_Position=vec4((sa+vec2(-t.y,t.x)*q.y*hw)/res*a.w,a.z,a.w);}`,
+    cometF: `#version 300 es
+precision highp float; in vec2 uv; uniform vec4 A; uniform float t,seed; out vec4 o; ${NOISE}
+void main(){float u=uv.x,s=uv.y,e=(1.-s*s);e*=e;vec3 c;float I;
+if(A.z<.5){float f=vn(vec3(s*7.+seed*9.,u*2.2-t*.3,seed)),g=vn(vec3(s*19.,u*5.-t*.5,seed+4.));I=(exp(-s*s*36.)*.8+pow(f,3.)*2.4*exp(-s*s*4.)*(.5+g))*pow(1.-u,1.6)*smoothstep(0.,.02,u)*(.65+.6*vn(vec3(u*8.-t*.6,seed,2.)));c=vec3(.42,.62,1.);}
+else{float f=vn(vec3(s*3.+u*2.,u*4.,seed)),g=vn(vec3(s*11.-u*6.,u*9.,seed+7.));I=exp(-s*s*2.6)*pow(1.-u,2.3)*smoothstep(0.,.03,u)*(.55+.5*f+.35*g*f);c=vec3(1.,.87,.68);}
+o=vec4(c*I*e*A.w,1.);}`,
+    /* A galaxy far away: a warm middle, arms that wind out of it with dust between them and pink knots where stars are born.
+       A: size, how tightly it winds, seed, brightness   B: time */
+    galF: `#version 300 es
+precision highp float; ${EYE} ${NOISE}
+uniform vec3 c,e1,e2,nrm,c1,c2; uniform vec4 A,B; out vec4 o;
+void main(){vec3 d=ray();float ang=acos(clamp(dot(d,c),-1.,1.))/A.x;if(ang>1.5){o=vec4(0.);return;}vec3 col=c1*(exp(-ang*ang*42.)*1.2+exp(-ang*8.)*.1);float dn=dot(d,nrm);
+if(abs(dn)>1e-4){float t=dot(c,nrm)/dn;if(t>0.){vec3 p=(d*t-c)/A.x;float x=dot(p,e1),y=dot(p,e2),r=length(vec2(x,y));if(r<1.3){float th=atan(y,x)+log(r+.05)*A.y-B.x;float n1=vn(vec3(x,y,A.z)*9.),n2=vn(vec3(x,y,A.z)*27.);
+float arm=pow(.5+.5*cos(th*2.+n1*1.4),2.4);float dust=1.-.65*smoothstep(.4,.75,vn(vec3(x*6.,y*6.,A.z+3.)))*arm;col+=(c2*exp(-r*3.1)*(.22+arm*(.7+.9*n1))*dust+vec3(1.,.45,.55)*pow(n2,6.)*arm*exp(-r*2.)*2.5)*smoothstep(1.3,.75,r)*min(1.,abs(dn)*5.+.35);}}}
+o=vec4(col*A.w,1.);}`,
   };
 
   function create(o) {
@@ -398,6 +436,7 @@ if(isnan(col.r+col.g+col.b+al)){o=vec4(0.);return;}o=vec4(col,al)*C.w;}`,
       fieldB = buf(field); fieldD = buf(fd); nField = NF; vField = starVao(fieldB, fieldD); starB = buf(star, gl.DYNAMIC_DRAW); dynB = buf(dyn, gl.DYNAMIC_DRAW); vStar = starVao(starB, dynB); sunB = buf(sunS); sunD = buf(sunDy, gl.DYNAMIC_DRAW); vSun = starVao(sunB, sunD);
       puffB = buf(new Float32Array(puffs)); nPuff = puffs.length / 8; vPuff = vao([quad, [0, 2, 0, 0]], [puffB, [1, 4, 8, 0, 1], [2, 4, 8, 4, 1]]);
       S = { n, base, pos, cl: L.cl, k: L.k, cen: L.cen, cnt: L.cnt, star, dyn, sunDy, lum: lumA, col: colr, data, U, at: data.id ? new Map(Array.from(data.id, (v, i) => [v, i])) : null, scr: new Float32Array(n * 3) };
+      { const rows = figures(); if (consB) { unbuf(consB); gl.deleteVertexArray(vCons); } nCons = rows.length / 10; consB = buf(new Float32Array(rows.length ? rows : 10)); vCons = vao([seg, [0, 2, 0, 0]], [consB, [1, 4, 10, 0, 1], [2, 4, 10, 4, 1], [3, 2, 10, 8, 1]]); }
       st.lift = LIFT * clamp(1.15 - n / 400, 0, 1); st.fall = .0006 * (1 + Math.min(n, 12000) / 700); st.expo = 1.3 * clamp(1.24 - n / 9000, .8, 1.24); st.mixT = glide && old ? 0 : 1; st.mixAt = performance.now(); st.hover = st.focus = null; st.at = null; st.look = null; st.follow = null; cam.ref = null; st.rise = null;
       if (st.found) find(st.foundIds, true); name(); thread(st.pastIds || [], st.aheadIds || []);
       if (!old) { const c = home(); cam.tp = c.p; cam.tyaw = c.yaw; cam.tpitch = c.pitch; if (calm) { cam.p = c.p.slice(); cam.yaw = c.yaw; cam.pitch = c.pitch; } else { cam.p = [c.p[0] * 1.9, c.p[1] * 1.9 + 10, c.p[2] * 1.9 + 16]; cam.yaw = c.yaw; cam.pitch = c.pitch - .22; cam.rate = .75; } }
@@ -414,7 +453,7 @@ if(isnan(col.r+col.g+col.b+al)){o=vec4(0.);return;}o=vec4(col,al)*C.w;}`,
       for (let c = 0; c < S.k; c++) { if (S.cnt[c] < 2) continue; const count = new Map(), fold = new Map(); for (let i = 0; i < S.n; i++) if (S.cl[i] === c) { count.set(S.data.group[i], (count.get(S.data.group[i]) || 0) + 1); if (S.data.folder) fold.set(S.data.folder[i], (fold.get(S.data.folder[i]) || 0) + 1); }
         const top = [...count].sort((a, b) => b[1] - a[1])[0], ft = [...fold].sort((a, b) => b[1] - a[1])[0]; let text = top && top[1] >= Math.max(2, S.cnt[c] * .3) ? S.data.groupName[top[0]] : ft && ft[1] >= S.cnt[c] * .5 ? S.data.folderName[ft[0]] : top && top[1] >= 2 ? S.data.groupName[top[0]] : ''; if (text) by.push([S.cnt[c], c, text]); }
       let left = Math.max(0, 18 - Math.min(12, st.names.length)); for (const [, c, text] of by.sort((a, b) => b[0] - a[0])) { if (seen.has(text) || !left) continue; left--; seen.add(text); const el = span(); el.textContent = text; st.names.push({ el, p: [S.cen[c * 4], S.cen[c * 4 + 1] + S.cen[c * 4 + 3] * .55 + .5, S.cen[c * 4 + 2]], up: 0, o: -1, w: S.cnt[c] }); }
-      st.names.sort((a, b) => b.w - a.w); st.names.forEach((L, k) => { L.rank = k; }); for (let k = 0; k < 28; k++) st.pool.push({ el: span('near'), o: -1, text: '' });
+      st.names.sort((a, b) => b.w - a.w); st.names.forEach((L, k) => { L.rank = k; }); for (let k = 0; k < 28; k++) st.pool.push({ el: span('near'), o: -1, text: '' }); st.consL = (st.cons || []).map(c => { const el = span('list'); el.textContent = c.name; return { el, p: c.p, o: -1 }; });
     }
     /* The thread through the stars, bent softly from one to the next. */
     function thread(past, ahead) {
@@ -571,7 +610,7 @@ if(isnan(col.r+col.g+col.b+al)){o=vec4(0.);return;}o=vec4(col,al)*C.w;}`,
         const kk = 1 - fade; if (S.sunDy[k * 4 + 3] !== kk) { S.sunDy[k * 4 + 3] = kk; st.sunDirty = true; }
         if (s.open > .01) for (const p of s.planets) { const R = p.rad * Math.max(1.6, p.ring || 0); let pf = 0; if (frameOf(p.p, R, sc)) { const rpx = p.rad * sc[2] * dpr; pf = smooth(.5, 1.4, rpx) * smooth(.05, .7, s.open); if (pf > 0) bodies.push({ k: 'planet', o: p, d: sc[3], x: sc[0], y: sc[1], r: p.rad * sc[2], fade: pf, rect: rect.slice(), c: tmp.slice() }); }
           for (const m of p.moons) { let mf = 0; if (pf > 0 && frameOf(m.p, m.rad, sc)) { const rpx = m.rad * sc[2] * dpr; mf = smooth(1.3, 2.6, rpx) * smooth(.9, 1, s.open); if (mf > 0) bodies.push({ k: 'moon', o: m, pl: p, d: sc[3], x: sc[0], y: sc[1], r: m.rad * sc[2], fade: mf, rect: rect.slice(), c: tmp.slice() }); } const kq = 1 - mf; if (S.dyn[m.i * 4 + 3] !== kq) { S.dyn[m.i * 4 + 3] = kq; dynDirty = true; } } } });
-      if (U.hole && frameOf(U.hole.p, U.hole.rs * 14, sc)) { const rpx = U.hole.rs * sc[2] * dpr; if (rpx > .35) bodies.push({ k: 'hole', o: U.hole, d: sc[3], x: sc[0], y: sc[1], r: U.hole.rs * 3 * sc[2], fade: smooth(.35, 1.2, rpx), rect: rect.slice(), c: tmp.slice() }); }
+      if (U.hole && frameOf(U.hole.p, U.hole.rs * 30, sc)) { const rpx = U.hole.rs * sc[2] * dpr; if (rpx > 1.5) hot = true; if (rpx > .35) bodies.push({ k: 'hole', o: U.hole, d: sc[3], x: sc[0], y: sc[1], r: U.hole.rs * 3 * sc[2], fade: smooth(.35, 1.2, rpx), rect: rect.slice(), c: tmp.slice() }); }
       bodies.sort((a, b) => b.d - a.d); st.hot = hot; for (let j = 0; j < bodies.length; j++) { const b = bodies[j]; if (b.k !== 'sun') continue; let see = 1; for (let q = j + 1; q < bodies.length; q++) { const c = bodies[q]; if (c.k !== 'planet' && c.k !== 'moon') continue; const dd = Math.hypot(b.x - c.x, b.y - c.y), ov = clamp((b.r + c.r - dd) / (2 * Math.min(b.r, c.r) + 1e-6), 0, 1); see *= 1 - ov * Math.min(1, (c.r / b.r) ** 2); } cov += b.cov * see; }
       const exT = 1 / (1 + 3.8 * (1 - Math.exp(-cov / .03))); st.ex += (exT - st.ex) * (1 - Math.exp(-dt * (exT < st.ex ? 3 : 1.4))); if (calm) st.ex = exT;
       if (dynDirty) { gl.bindBuffer(gl.ARRAY_BUFFER, dynB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, S.dyn); if ((st.frames & 7) === 0 && nPast + nAhead) thread(st.pastIds, st.aheadIds); } if (st.sunDirty) { st.sunDirty = false; gl.bindBuffer(gl.ARRAY_BUFFER, sunD); gl.bufferSubData(gl.ARRAY_BUFFER, 0, S.sunDy); }
@@ -588,11 +627,11 @@ if(isnan(col.r+col.g+col.b+al)){o=vec4(0.);return;}o=vec4(col,al)*C.w;}`,
       gl.uniform1f(P.sky.u.wk, wk); if (wv) gl.uniform4f(P.sky.u.wave, wv.c[0] - e[0], wv.c[1] - e[1], wv.c[2] - e[2], wr); gl.bindVertexArray(vFull); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       // 3. far stars, the thread, the songs
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.far.p); gl.uniformMatrix4fv(P.far.u.rot, false, rotM); gl.uniform1f(P.far.u.t, st.t); gl.uniform1f(P.far.u.dpr, dpr); gl.uniform1f(P.far.u.tw, calm ? 0 : 1); gl.bindVertexArray(vFar); gl.drawArrays(gl.POINTS, 0, FAR);
-      if (far2) far2(dt);
+      far2();
       if (nPast + nAhead) { gl.useProgram(P.line.p); gl.uniformMatrix4fv(P.line.u.vp, false, vpM); gl.uniform2f(P.line.u.res, W / 2, H / 2); gl.uniform1f(P.line.u.w, 1.25 * dpr); gl.bindVertexArray(vLine);
         if (nPast) { gl.uniform3f(P.line.u.tint, 1, .9, .74); gl.uniform1f(P.line.u.dash, 0); gl.uniform1f(P.line.u.t, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nPast); }
         if (nAhead) { gl.uniform3f(P.line.u.tint, .55 + accent[0] * .45, .55 + accent[1] * .45, .55 + accent[2] * .45); gl.uniform1f(P.line.u.dash, .3); gl.uniform1f(P.line.u.t, calm ? 0 : st.t * .35); gl.bindBuffer(gl.ARRAY_BUFFER, lineB); for (const [loc, sz, o2] of [[1, 4, 0], [2, 4, 4], [3, 2, 8]]) gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 40, nPast * 40 + o2 * 4); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nAhead); for (const [loc, sz, o2] of [[1, 4, 0], [2, 4, 4], [3, 2, 8]]) gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 40, o2 * 4); } }
-      if (lines2) lines2();
+      lines2();
       const Us = P.star.u, lt = st.lit; gl.useProgram(P.star.p); gl.uniformMatrix4fv(Us.vp, false, vpM); gl.uniform3fv(Us.cam, cam.p); gl.uniform2f(Us.res, W, H); gl.uniform4f(Us.now, nw[0], nw[1], nw[2], np ? st.pulse : 0); gl.uniform1f(Us.t, st.t); gl.uniform1f(Us.mixT, st.mixT * st.mixT * (3 - 2 * st.mixT)); gl.uniform1f(Us.dpr, dpr); gl.uniform1f(Us.tw, calm ? 0 : 1); gl.uniform1f(Us.flareT, st.t - st.flareAt); gl.uniform1f(Us.search, 0); gl.uniform1f(Us.fall, st.fall); gl.uniform1f(Us.ex, Math.min(1, st.ex * 1.15));
       gl.uniform1f(Us.wk, wk); gl.uniform4f(Us.wave, wv ? wv.c[0] : 0, wv ? wv.c[1] : 0, wv ? wv.c[2] : 0, wr); if (lt && st.t - lt.t0 > 9) st.lit = null; gl.uniform4f(Us.lit, lt ? S.pos[lt.i * 3] : 1e6, lt ? S.pos[lt.i * 3 + 1] : 0, lt ? S.pos[lt.i * 3 + 2] : 0, lt ? st.t - lt.t0 : 99);
       gl.bindVertexArray(vField); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nField); if (U.suns.length) { gl.bindVertexArray(vSun); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, U.suns.length); }
@@ -606,8 +645,8 @@ if(isnan(col.r+col.g+col.b+al)){o=vec4(0.);return;}o=vec4(col,al)*C.w;}`,
           if (moon) { const ci = m.i * 3, g = .3 + .25 * m.seed; gl.uniform1f(q.rad, m.rad); gl.uniformMatrix3fv(q.rot, false, spinM(p.ax, p.ex, p.ez, m.seed * 40 + st.tu / 90)); gl.uniform3f(q.c1, mixN(g, S.col[ci], .3), mixN(g, S.col[ci + 1], .3), mixN(g, S.col[ci + 2], .3)); gl.uniform3f(q.c2, g * .45, g * .43, g * .42); gl.uniform3f(q.c3, .8, .8, .8); gl.uniform3f(q.air, 0, 0, 0); gl.uniform4f(q.A, 2, m.seed + .37, Math.min(4, detail(b.r * dpr)), 0); gl.uniform4f(q.B, st.tu, 0, U.cold[m.i] ? .8 : 0, 0); gl.uniform4f(q.C, 0, 0, 0, b.fade); }
           else { gl.uniform1f(q.rad, p.rad); gl.uniformMatrix3fv(q.rot, false, spinM(p.ax, p.ex, p.ez, st.tu / p.spin * TAU)); gl.uniform3fv(q.c1, p.pal[0]); gl.uniform3fv(q.c2, p.pal[1]); gl.uniform3fv(q.c3, p.pal[2]); gl.uniform3fv(q.air, p.air); gl.uniform4f(q.A, p.k, p.seed, detail(b.r * dpr), p.ring); gl.uniform4f(q.B, st.tu, p.cities, p.frozen, p.bands); gl.uniform4f(q.C, p.clouds, p.sea, p.airK, b.fade); }
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
-        else if (b.k === 'hole' && holeDraw) holeDraw(b); }
-      if (extras) extras(dt, bs);
+        else if (b.k === 'hole') holeDraw(b); }
+      extras(dt);
       // 5. the lens and the exposure
       gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0);
       if (hot) { gl.useProgram(P.down.p); gl.uniform1i(P.down.u.src, 0); let src = hdrTex, sw = W, sh = H; BL.forEach((b, k) => { gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, b.t, 0); gl.viewport(0, 0, b.w, b.h); gl.bindTexture(gl.TEXTURE_2D, src); gl.uniform2f(P.down.u.px, .5 / sw, .5 / sh); gl.uniform1f(P.down.u.th, k ? 0 : 1 / st.ex); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); src = b.t; sw = b.w; sh = b.h; });
@@ -617,6 +656,7 @@ if(isnan(col.r+col.g+col.b+al)){o=vec4(0.);return;}o=vec4(col,al)*C.w;}`,
       const taken = [], put = (L, x, y, op) => { const oq = Math.round(op * 20) / 20; if (oq !== L.o) { L.o = oq; L.el.style.opacity = oq; } if (oq) L.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; };
       for (const L of st.names) { const p = L.p, w = vpM[3] * p[0] + vpM[7] * p[1] + vpM[11] * p[2] + vpM[15]; let op = 0, x = 0, y = 0; if (w > .05 && !(L.sun && w > 15 && (L.rank || 0) >= 9)) { x = st.cw / 2 + (vpM[0] * p[0] + vpM[4] * p[1] + vpM[8] * p[2] + vpM[12]) / w * st.cw / 2; y = st.ch / 2 - (vpM[1] * p[0] + vpM[5] * p[1] + vpM[9] * p[2] + vpM[13]) / w * st.ch / 2 - (L.sun ? Math.min(st.ch * .3, L.sun.rad * 1.5 * st.ch / 2 / th / w) + 16 : 0);
           op = (L.sun ? clamp((w - L.sun.rad * 4) / (L.sun.rad * 6), 0, 1) : clamp((w - 2) / 3, 0, 1)) * clamp((70 - w) / 40, 0, 1) * (st.found ? .35 : 1); if (x < 110 || x > st.cw - 110 || y < 70 || y > st.ch - 90 || taken.some(q => Math.abs(q[0] - x) < 130 && Math.abs(q[1] - y) < 26) || bodies.some(b => b.r > 12 && b.d < w && Math.hypot(b.x - x, b.y - y) < b.r + 24 && b.o !== L.sun)) op = 0; else if (op > .02) taken.push([x, y]); } put(L, x, y, op); }
+      for (const L of st.consL) { const p = L.p, w = vpM[3] * p[0] + vpM[7] * p[1] + vpM[11] * p[2] + vpM[15]; let op = 0, x = 0, y = 0; if (st.linesOn && w > .5) { x = st.cw / 2 + (vpM[0] * p[0] + vpM[4] * p[1] + vpM[8] * p[2] + vpM[12]) / w * st.cw / 2; y = st.ch / 2 - (vpM[1] * p[0] + vpM[5] * p[1] + vpM[9] * p[2] + vpM[13]) / w * st.ch / 2; op = clamp((w - 1) / 2, 0, 1) * clamp((60 - w) / 30, 0, 1) * .85; if (x < 90 || x > st.cw - 90 || y < 70 || y > st.ch - 90 || taken.some(q => Math.abs(q[0] - x) < 120 && Math.abs(q[1] - y) < 22)) op = 0; else if (op > .02) taken.push([x, y]); } put(L, x, y, op); }
       { let k = 0; const pool = st.pool; for (let j = bodies.length - 1; j >= 0 && k < pool.length; j--) { const b = bodies[j]; if (b.k === 'sun' || b.k === 'hole') continue; const moon = b.k === 'moon', here = st.at ? st.at.o.sun || st.at.o : null, near = moon ? b.r > 2.2 && b.pl === (st.at && st.at.o) : b.r > 3 && b.r < st.ch * .2 && b.o.sun === here; if (!near) continue; const y = b.y + b.r * (moon ? 1 : Math.max(1, (b.o.ring || 0) * .45)) + 13, x = b.x; if (x < 60 || x > st.cw - 60 || y < 70 || y > st.ch - 80 || taken.some(q => Math.abs(q[0] - x) < 90 && Math.abs(q[1] - y) < 16)) continue; taken.push([x, y]);
           const L = pool[k++], text = moon ? o.title(b.o.i) : b.o.name; if (L.text !== text) { L.text = text; L.el.textContent = text; } put(L, x, y, b.fade * (moon ? .8 : .9) * (st.found ? .35 : 1)); } for (; k < pool.length; k++) if (pool[k].o) put(pool[k], 0, 0, 0); }
       if (!st.down && st.mx >= 0 && !st.focus && (st.frames & 3) === 0) st.hover = pick(st.mx, st.my);
@@ -626,7 +666,31 @@ if(isnan(col.r+col.g+col.b+al)){o=vec4(0.);return;}o=vec4(col,al)*C.w;}`,
     function wave() { if (!S || st.now < 0) return; st.wave = { c: posOf(st.now, [0, 0, 0]), t0: st.t }; const s = S.data.group ? S.U.suns.find(s => s.g === S.data.group[st.now]) : null; if (s) s.flare = st.t; }
     // a song played for the first time: its cold world lights up
     function lit(i) { if (!S || i < 0 || i >= S.n || !S.U.cold[i]) return; S.U.cold[i] = 0; const b = i * 11, p = i * 3; S.lum[i] /= S.U.dim; S.star[b + 3] = S.col[p]; S.star[b + 4] = S.col[p + 1]; S.star[b + 5] = S.col[p + 2]; S.star[b + 6] = S.lum[i]; S.star[b + 10] = 0; gl.bindBuffer(gl.ARRAY_BUFFER, starB); gl.bufferSubData(gl.ARRAY_BUFFER, b * 4, S.star.subarray(b, b + 11)); st.lit = { i, t0: st.t }; }
-    let far2 = null, lines2 = null, holeDraw = null, extras = null;
+    let far2 = null, lines2 = null, holeDraw = null, extras = null, consB = null, vCons = null, nCons = 0;
+    // the far galaxies: a handful, away from the band the music lies in, each with its own tilt, each turning
+    const GAL = (() => { const R = rng(515), out = []; for (let k = 0; k < 8; k++) { const y = (k % 2 ? 1 : -1) * (.28 + .6 * R()), a = R() * TAU, s = Math.sqrt(1 - y * y), c = [s * Math.cos(a), y, s * Math.sin(a)], n = norm([c[0] + gauss(R) * .9, c[1] + gauss(R) * .9, c[2] + gauss(R) * .9]), e1 = norm(cross(n, [.3, 1, .2])), warm = R(); out.push({ c, n, e1, e2: cross(n, e1), size: .011 + .034 * R() * R(), wind: (2.2 + 2.5 * R()) * (R() < .5 ? -1 : 1), seed: R() * 50, lum: .1 + .16 * R(), c1: [1, .82 + .1 * warm, .6 + .2 * warm], c2: [.62 + .2 * warm, .74, 1], spin: .004 + .006 * R() }); } return out; })();
+    far2 = () => { const pr = P.gal, q = pr.u; gl.useProgram(pr.p); eye(pr); gl.bindVertexArray(vFull); for (const g of GAL) { const z = dot(g.c, bas.f); if (z < .2) continue; const x = dot(g.c, bas.r) / (z * TH * W / H), y = dot(g.c, bas.u) / (z * TH), hx = g.size * 1.7 / (z * TH * W / H), hy = g.size * 1.7 / (z * TH); if (Math.abs(x) - hx > 1 || Math.abs(y) - hy > 1) continue;
+      gl.uniform4f(q.rect, x, y, hx, hy); gl.uniform3fv(q.c, g.c); gl.uniform3fv(q.e1, g.e1); gl.uniform3fv(q.e2, g.e2); gl.uniform3fv(q.nrm, g.n); gl.uniform3fv(q.c1, g.c1); gl.uniform3fv(q.c2, g.c2); gl.uniform4f(q.A, g.size, g.wind, g.seed, g.lum); gl.uniform4f(q.B, st.tu * g.spin * Math.sign(g.wind), 0, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } };
+    // the black hole needs the picture behind it: a copy of what is painted so far
+    holeDraw = b => { const h = b.o, pr = P.hole, q = pr.u; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb2); gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, copyTex, 0); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(pr.p); eye(pr); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, copyTex); gl.uniform1i(q.bg, 0); gl.uniform4fv(q.rect, b.rect); gl.uniform3f(q.ctr, b.c[0], b.c[1], b.c[2]); gl.uniform1f(q.rs, h.rs); gl.uniformMatrix3fv(q.rot, false, spinM(h.ax, h.e1, h.e2, 0)); gl.uniform4f(q.A, st.tu, b.fade, Math.exp(-Math.max(0, st.tu - h.gulp) / 1.3), 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+    const ribbon = (() => { const a = []; for (let k = 0; k <= 20; k++) a.push(k / 20, -1, k / 20, 1); return buf(new Float32Array(a)); })(), vRib = vao([ribbon, [0, 2, 0, 0]]);
+    extras = dt => { const U = S.U;
+      if (U.comets.length) { const pr = P.comet, q = pr.u; gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(pr.p); gl.bindVertexArray(vRib); gl.uniformMatrix4fv(q.vp, false, vpM); gl.uniform2f(q.res, W / 2, H / 2); gl.uniform1f(q.foc, H / 2 / TH); gl.uniform1f(q.t, st.tu);
+        for (const c of U.comets) { const sp = c.sun ? c.sun.p : c.f, out = sub(c.p, sp), ds = len(out), dc = dist(c.p, cam.p); if (dc > 22) continue; const dir = norm(out), near = clamp(1.2 / (ds + .4), .5, 1.8), L = .5 * near, vl = len(c.v) || 1, lag = [0, 1, 2].map(k => -c.v[k] / vl), bright = clamp(near, .6, 1.4) * smooth(22, 12, dc), along = dot(lag, dir), bd = [0, 1, 2].map(k => lag[k] - dir[k] * along);
+          gl.uniform3fv(q.head, c.p); gl.uniform1f(q.seed, c.ph * 13);
+          gl.uniform3fv(q.dir, norm([0, 1, 2].map(k => dir[k] * .8 + lag[k] * .35))); gl.uniform3f(q.bend, bd[0] * .45, bd[1] * .45, bd[2] * .45); gl.uniform4f(q.A, L * .7, L * .2, 1, .7 * bright); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 42);
+          gl.uniform3fv(q.dir, dir); gl.uniform3f(q.bend, 0, 0, 0); gl.uniform4f(q.A, L, L * .07, 0, 1.3 * bright); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 42); } gl.bindVertexArray(vFull); }
+      // once in a while the hole swallows one of its songs: it spirals in, flares, and is gone; later it is back on its way round
+      const h = U.hole; if (h && !calm) { h.next -= dt; if (h.next < 0 && h.orb.length) { h.next = 26 + 30 * Math.random(); const q = h.orb[Math.floor(Math.random() * h.orb.length)]; if (q.t0 == null && q.i !== st.now) q.t0 = st.tu; }
+        for (const q of h.orb) { if (q.t0 == null) continue; const x = (st.tu - q.t0) / 8; let k = 1; if (x < 1) { const e = x * x * (3 - 2 * x); q.fall = 1 - .9 * e * e; q.ph += dt * 19 * e / Math.pow(q.fall, 1.5) * (TAU / q.T); k = 1 + 3 * e; if (x > .93 && h.gulp < q.t0) h.gulp = st.tu; } else if (x < 1.6) { k = 0; q.fall = 1; } else if (x < 2.2) k = (x - 1.6) / .6; else { k = 1; q.t0 = null; q.fall = null; } S.dyn[q.i * 4 + 3] = k; } } };
+    /* The constellations: every playlist's figure is its brightest star that stands still and the handful of its own nearest to that one, joined the shortest way. */
+    function figures() { const d = S.data, rows = [], U = S.U, P3 = i => [S.base[i * 3], S.base[i * 3 + 1], S.base[i * 3 + 2]]; st.cons = []; if (!d.lists) return rows;
+      for (const L of d.lists.slice(0, 24)) { const ids = L.ids.filter(i => i < S.n && !U.role[i]); if (ids.length < 3) continue; let seed = ids[0]; for (const i of ids) if (S.lum[i] > S.lum[seed]) seed = i;
+        const sp = P3(seed), pick = ids.map(i => [dist(P3(i), sp) - S.lum[i] * .5, i]).sort((a, b) => a[0] - b[0]).slice(0, Math.min(7, 3 + (ids.length >> 3))).map(x => x[1]), inT = [pick[0]], rest = pick.slice(1), c = [0, 0, 0]; let u = 0;
+        while (rest.length) { let bi = 0, bj = 0, bd = 1e9; rest.forEach((r, ri) => inT.forEach((q, qi) => { const dd = dist(P3(r), P3(q)); if (dd < bd) { bd = dd; bi = ri; bj = qi; } })); const a = P3(inT[bj]), b = P3(rest[bi]); rows.push(a[0], a[1], a[2], u, b[0], b[1], b[2], u + bd, .32, .32); u += bd; inT.push(rest.splice(bi, 1)[0]); }
+        for (const i of pick) { const p = P3(i); for (let k = 0; k < 3; k++) c[k] += p[k] / pick.length; } c[1] -= .35; st.cons.push({ name: L.name, p: c }); } return rows; }
+    lines2 = () => { if (!st.linesOn || !nCons) return; gl.useProgram(P.line.p); gl.uniformMatrix4fv(P.line.u.vp, false, vpM); gl.uniform2f(P.line.u.res, W / 2, H / 2); gl.uniform1f(P.line.u.w, 1 * dpr); gl.uniform3f(P.line.u.tint, .72, .82, 1); gl.uniform1f(P.line.u.dash, 0); gl.uniform1f(P.line.u.t, 0); gl.bindVertexArray(vCons); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nCons); };
     /* The journey: with nobody at the wheel the view goes from sight to sight. */
     function journey(dt) {
       if (st.now < 0 && st.t - st.tour > 26 && S.k) { st.tour = st.t; const c = Math.floor(st.t * 7.3) % S.k; st.anchor = [S.cen[c * 4], S.cen[c * 4 + 1], S.cen[c * 4 + 2]]; } else if (st.now >= 0) posOf(st.now, st.anchor);
@@ -634,7 +698,7 @@ if(isnan(col.r+col.g+col.b+al)){o=vec4(0.);return;}o=vec4(col,al)*C.w;}`,
     }
     size(); cv.style.cursor = 'grab'; st.raf = requestAnimationFrame(frame);
     return {
-      set, now, thread, find, go, drift, key, back, lit, wave,
+      set, now, thread, find, go, drift, key, back, lit, wave, lines(on) { st.linesOn = !!on; },
       point(i) { st.focus = S && i >= 0 && i < S.n ? { k: 'star', i } : null; st.hover = null; st.ringL = null; },   // the star the card stands on until the mouse moves: Enter plays it
       home() { touched(); if (!back()) goHome(); },
       heard() { /* the page calls set again when it is time */ },
