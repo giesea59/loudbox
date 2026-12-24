@@ -22260,17 +22260,20 @@ function fanClock(now) {
 // the parts of a video that are never shown: recap, title sequence and credits, as far as they are known, and a guess where they aren't
 function fanSkip(v) {
   const out = [], sp = vSpots[v.id] || vSkipChapters(v) || {}, d = v.dur || 0; for (const k of ['recap', 'intro', 'credits']) if (sp[k] && sp[k][1] > sp[k][0]) out.push([sp[k][0], sp[k][1]]);
-  if (d > 600) { if (!sp.credits) out.push([d - Math.min(d * .055, 300), d]); if (!sp.intro && !sp.recap) out.push([0, 12]); }
+  if (d > 600) { if (!sp.credits) out.push([d - Math.min(d * .03, 240), d]); if (!sp.intro && !sp.recap) out.push([0, 12]); }
   return out;
 }
-function fanPush() { if (fan.inst) fan.inst.shots(fan.vids.map(v => { const d = fan.data.get(v.id) || {}; return { id: v.id, url: v.url, needs: !!v.needs, dur: v.dur, shots: d.shots || [], talk: d.talk || [], box: d.box, logo: d.logo, skip: fanSkip(v) }; })); }
+function fanPush() { if (fan.inst) fan.inst.shots(fan.vids.map(v => { const d = fan.data.get(v.id) || {}; return { id: v.id, url: v.url, needs: !!v.needs, w: v.w, h: v.h, dur: v.dur, shots: d.shots || [], talk: d.talk || [], act: d.act || [], say: d.say || [], hit: d.hit || [], box: d.box, logo: d.logo, more: fan.left > 0, skip: fanSkip(v) }; })); }
 async function fanAsk() {
   if (fan.asking || !fan.on) return; fan.asking = true; const g = fan.g;
-  try { const r = await api('fanedit', { ids: fan.vids.map(v => v.id), have: fan.have, more: fan.more }); if (fan.on && fan.g === g && r.ok) { let n = 0; for (const id in r.files) { fan.have[id] = r.files[id].sig; fan.data.set(id, r.files[id]); n++; } fan.left = r.left; fan.share = +r.share || 0; if (n) fanPush(); } } catch (e) { /* the helper is busy or gone: the edit goes on with what it has */ }
+  try { const r = await api('fanedit', { ids: fan.vids.map(v => v.id), have: fan.have, more: fan.more, calm: !!fan.inst && fan.mapped && fan.inst.drive() < .4 }); if (fan.on && fan.g === g && r.ok) { let n = 0; for (const id in r.files) { fan.have[id] = r.files[id].sig; fan.data.set(id, r.files[id]); n++; } const was = fan.left; fan.left = r.left; fan.share = +r.share || 0; if (n || was && !r.left) fanPush(); } } catch (e) { /* the helper is busy or gone: the edit goes on with what it has */ }
   fan.asking = false; fan.askAt = performance.now();
 }
 async function fanPiece(id, t, d) {   // a few seconds of a video Edge can't open
-  try { const r = await fetch(`/api/fanedit/piece?id=${encodeURIComponent(id)}&t=${t.toFixed(3)}&d=${d.toFixed(3)}`, { headers: { 'x-music-player': '1' } }); if (!r.ok) return null; const b = await r.blob(); return b.size > 800 ? URL.createObjectURL(b) : null; } catch (e) { return null; }
+  try { const r = await fetch(`/api/fanedit/piece?id=${encodeURIComponent(id)}&t=${t.toFixed(3)}&d=${d.toFixed(3)}`, { headers: { 'x-music-player': '1' } }); if (!r.ok) return null; const b = await r.blob(); if (b.size < 800) return null; let from = t; const k = r.headers.get('x-from');
+    // copied from the picture at k on: its first picture is shown a little after 0 in the piece (as many pictures as wait for each other), which stands in the piece itself
+    if (k) { from = +k; const v = new DataView(await b.slice(0, 6000).arrayBuffer()), at = n => { for (let i = 4; i + 24 < v.byteLength; i++) if (v.getUint32(i) === n) return i + 4; return -1; }, h = at(0x6D646864), t0 = at(0x7472756E); if (h > 0 && t0 > 0) { const unit = v.getUint32(v.getUint8(h) ? h + 20 : h + 12), f = v.getUint32(t0) & 0xffffff, p = t0 + 8 + (f & 1 ? 4 : 0) + (f & 4 ? 4 : 0) + (f & 0x100 ? 4 : 0) + (f & 0x200 ? 4 : 0) + (f & 0x400 ? 4 : 0); if (f & 0x800 && unit) from -= v.getInt32(p) / unit; } }
+    return { url: URL.createObjectURL(b), from }; } catch (e) { return null; }
 }
 // the song's color, for the grade: the one Loudbox knows, else the middle of its cover
 function fanMood(t) {
@@ -22282,7 +22285,7 @@ function fanSong() {
   const t = current, el = act(); if (!t || !fan.inst) return; if (t.key === fan.key && el.src === fan.src) return; fan.key = t.key; fan.src = el.src;
   fan.cutFrom++; if (fan.songs++ && store.fanWhole && fan.g && fan.g.show && fan.g.ks.length > 1) { const ks = fan.g.ks; fan.k = ks[(ks.indexOf(fan.k) + 1) % ks.length]; fanUse(); }   // "Mix the whole show": the next song, the next episode
   const m = el.src ? beatMaps.get(el.src) : null; fan.mapped = !!m;
-  fan.inst.song({ title: t.title, artist: t.now || t.artist || '', map: m || null, dur: el.duration > 0 && isFinite(el.duration) ? el.duration : t.dur || 0 }); fanMood(t);
+  fan.inst.song({ title: t.title, artist: t.now || t.artist || '', map: m || null, lu: t.lu, dur: el.duration > 0 && isFinite(el.duration) ? el.duration : t.dur || 0 }); fanMood(t);
   $('fanArt').innerHTML = artHTML(t); $('fanT').textContent = t.title; $('fanA').textContent = t.now || t.artist || '';
 }
 function fanTick() {
