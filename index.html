@@ -21309,6 +21309,12 @@ function skyData() {
 }
 const skyScript = () => sky.loaded ? null : new Promise((ok, no) => { const get = (src, then, bad) => { const s = document.createElement('script'); s.src = src; s.onload = then; s.onerror = () => { s.remove(); bad(); }; document.head.append(s); }, main = () => get('sky.js', () => { sky.loaded = true; ok(); }, no); get('sky-things.js', main, main); });   // (the sky works without its odd things)
 const skySay = (text, keep) => { $('skyNote').textContent = text; clearTimeout(sky.sayT); if (!keep) sky.sayT = setTimeout(skyHint, 6000); };
+// which notes sound right now, two octaves from middle C on (for the piano out there): the loudest few that stand above their neighbors
+function skyTones() {
+  const out = new Float32Array(24); if (!analyser || !actx) return out; const e = sky.ear || (sky.ear = { an: actx.createAnalyser(), v: new Float32Array(26) }); if (!e.b) { e.an.fftSize = 4096; e.an.smoothingTimeConstant = .5; analyser.connect(e.an); e.b = new Uint8Array(e.an.frequencyBinCount); }
+  e.an.getByteFrequencyData(e.b); const hz = actx.sampleRate / 4096; let top = 60; for (let i = 0; i < 26; i++) { const f = 261.63 * 2 ** ((i - 1) / 12) / hz, k = Math.floor(f), x = f - k; e.v[i] = Math.max(e.b[k] * (1 - x) + e.b[k + 1] * x, e.b[Math.round(f)] * .96); if (e.v[i] > top) top = e.v[i]; }
+  const best = []; for (let i = 1; i < 25; i++) if (e.v[i] > e.v[i - 1] && e.v[i] >= e.v[i + 1] && e.v[i] > top * .8) best.push(i); best.sort((a, b) => e.v[b] - e.v[a]); for (const i of best.slice(0, 4)) out[i - 1] = 1; return out;
+}
 const skyHint = () => { const d = sky.data; if (!d) return; skySay(d.left ? (d.left === d.n ? 'Loudbox hasn’t listened yet: the stars stand by artist for now.' : `Still listening: ${d.n - d.left} of ${d.n} songs stand where they sound.`) : sky.tips ? '' : 'Drag to turn, roll the wheel to fly, click a star to play it.', true); sky.tips = true; };
 async function skyOpen(t, from) {
   if (sky.on || sky.busy) return; const was = from || document.activeElement; if (!libTracks().length) { toast('The sky needs songs. Add some music first.'); return; }
@@ -21320,7 +21326,7 @@ async function skyOpen(t, from) {
     name: i => { const x = sky.data.T[i]; return `${x.title}, ${x.artist}`; }, title: i => sky.data.T[i].title, playAll: skyAlbum, hole: skyHole,
     card: (i, note) => { const x = sky.data.T[i]; return `${artHTML(x)}<span><b>${esc(x.title)}</b><small>${esc(x.artist)}</small>${note ? `<small class="what">${esc(note)}</small>` : ''}</span>`; },
     info: (title, line, i) => `${i >= 0 && sky.data.T[i] ? artHTML(sky.data.T[i]) : ''}<span><b>${esc(title)}</b><small>${esc(line)}</small></span>`,
-    beat: (now, dt) => { const on = fxPlaying(), a = beatState(now, dt, on); a.playing = on; return a; }, drifting: v => $('skyDrift').setAttribute('aria-pressed', v) });
+    beat: (now, dt) => { const on = fxPlaying(), a = beatState(now, dt, on); a.playing = on; return a; }, tones: skyTones, drifting: v => $('skyDrift').setAttribute('aria-pressed', v) });
   if (!sky.inst) { dlg.close(); toast('This computer’s graphics can’t draw the sky.'); return; }
   sky.on = true; sky.sig = ''; sky.tips = false; $('skyQ').value = ''; $('skyHits').textContent = ''; $('skyDrift').setAttribute('aria-pressed', 'false'); $('skyDrift').hidden = calmMQ.matches || look.motion === 'off';   // no journey when motion is reduced
   sky.inst.set(sky.data = skyData()); $('skyLines').hidden = !sky.data.lists.length; $('skyLines').setAttribute('aria-pressed', !!store.skyLines); sky.inst.lines(store.skyLines); skySync(); skyHint(); sky.poll = setInterval(skySync, 300);
@@ -21360,7 +21366,7 @@ function skyFind(e) { const q = $('skyQ').value.trim().toLowerCase().split(/\s+/
   if (was && sky.hitAt >= 0 && was.join() === sky.hits.join()) { sky.inst.find(sky.hits, true); return; }   // the same stars (the sky was only laid out again): the one you stand on stays
   sky.hitAt = -1; if (e) sky.inst.point(-1); sky.inst.find(sky.hits); $('skyHits').textContent = sky.hits.length ? plural(sky.hits.length, 'star', 'stars') : 'Nothing'; }
 function skyClose() {
-  if (!sky.on) return; sky.on = false; clearInterval(sky.poll); clearTimeout(sky.re); sky.re = 0; clearTimeout(sky.sayT); sky.inst.destroy(); sky.inst = null; sky.data = null; sky.hits = null; $('skyArt').innerHTML = ''; $('skyHole').hidden = true; $('skyHole').innerHTML = ''; $('skyHole').onclick = null;
+  if (!sky.on) return; sky.on = false; clearInterval(sky.poll); clearTimeout(sky.re); sky.re = 0; clearTimeout(sky.sayT); sky.inst.destroy(); if (sky.ear) { try { analyser.disconnect(sky.ear.an); } catch (e) {} sky.ear = null; } sky.inst = null; sky.data = null; sky.hits = null; $('skyArt').innerHTML = ''; $('skyHole').hidden = true; $('skyHole').innerHTML = ''; $('skyHole').onclick = null;
   aliveIdle = performance.now(); kickAlive(); const b = sky.back; sky.back = null; if (b && b.isConnected) { b.focus(); if (document.activeElement !== b) setTimeout(() => { if (!document.querySelector('dialog[open]') && b.isConnected) b.focus(); }, 0); }
 }
 $('skyDlg').addEventListener('close', skyClose);
