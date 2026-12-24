@@ -11,6 +11,9 @@ const sun = { el: .036, dir: [0, 0, 1], kx: 1 / Math.tan(GRAZE), ky: .135 };
 let mesh = {}, mat = {}, pageMats = [], inst = [], paper = null, lev = null, levG = null;
 const colour = new Map(), flat = new Map(), holes = new Map(), LEV = new Map(), away = new Map(), born = new Map();
 let turn = 1, intro = 0, west = [], vis = [], lastCx = 0, slide = null, flyers = [], shots = [], gustT = 9, knife = null, riderT = 20, riderX = -99, riderDir = 1, tearT = 25, pass = null, flash = 0, motes = null, moths = null;
+// X, the six-shooter: what it has done to the wall this evening (all of it stays until Reset)
+let armed = false, fx = [], fxId = 1, recoil = 0, muzzle = null, mends = [], lampsNow = [], propsNow = [];
+const hang = new Map(), held = new Map(), hits = new Map(), lampOut = new Map(), spin = new Map();
 
 /* ---------- the shaders ---------- */
 // whole-number dice: the same on every graphics chip
@@ -31,11 +34,8 @@ float sunAt(vec3 q, out float small){ float off = max(-q.y, 0.), k = sunK.y, roo
   small = max(small, max(propSh(propA, q, off), propSh(propB, q, off)));
   return roof*(1. - .34*sh); }
 `;
-const WALL = `${NZ}${SUN}uniform vec4 bld, ends, holeA, holeB, holeC; uniform float side, wood; const float BE[14] = float[14](0.0000, 0.2047, 0.4111, 0.6271, 0.7826, 0.9647, 1.1260, 1.3244, 1.4832, 1.6945, 1.8573, 2.0547, 2.2490, 2.4000);
+const WALL = `${NZ}${SUN}uniform vec4 bld, ends; uniform float side, wood; const float BE[14] = float[14](0.0000, 0.2047, 0.4111, 0.6271, 0.7826, 0.9647, 1.1260, 1.3244, 1.4832, 1.6945, 1.8573, 2.0547, 2.2490, 2.4000);
 vec3 paintOf(float i){ return i < 1.5 ? vec3(.56, .27, .19) : i < 2.5 ? vec3(.30, .41, .36) : i < 3.5 ? vec3(.55, .50, .40) : vec3(.34, .37, .44); }
-void hole(vec4 h, vec2 q, inout vec3 col, inout vec3 em, inout float sunF){ if (h.z <= 0.) return; vec2 d = q - h.xy; float r = length(d), a = atan(d.y, d.x), rag = h.z*(.8 + .5*vn(vec2(a*2.6, h.x*31.)));
-  float rim = smoothstep(rag*3.2, rag, r)*(.5 + .5*vn(vec2(a*9., r*400.))); col = mix(col, vec3(.62, .44, .26), rim*.8); float in_ = smoothstep(rag, rag*.7, r); col = mix(col, vec3(.01), in_);
-  em += vec3(1., .52, .16)*in_*smoothstep(rag*.75, 0., r)*(2.2 + h.w*5.)*(.85 + .15*sin(time*13. + h.x*7.)); sunF *= 1. - in_; }
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
   // the boards are a picture of real planks (colour, relief, and the sun's long shadows along the wall): rooms/west-boards*.webp, 2.4 m by 3.6 m.
   // So that no two stretches of wall are alike, every board shows another length of itself, in its own tone.
@@ -66,7 +66,6 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
   if (side < .5 && P.z > 3.5 && ends.w > 4.2){ vec2 wc = vec2((P.x - ends.x)/2.1, 0.); float wi = floor(wc.x), lit2 = ih(ivec2(int(wi), int(bld.x*313.))); vec2 w = vec2((fract(wc.x) - .5)*2.1, P.z - 4.25), hw = vec2(.38, .58); float fr = max(abs(w.x) - hw.x, abs(w.y) - hw.y);
     if (fr < .08 && P.x - ends.x > .4 && ends.y - P.x > .4){ float bar = min(abs(w.x), abs(w.y)); if (fr < 0. && bar > .02){ col = vec3(.03, .035, .05); shd = 0.; tn = vec4(.5, .5, 1., 1.); if (lit2 < .45) em += vec3(1., .40, .09)*(.35 + .6*exp(-dot(w - vec2(.1, -.2), w - vec2(.1, -.2))*5.))*(.8 + .2*vn(vec2(time*4., wi)))*(.75 + .25*sin(w.x*50.)); s.rough = .15; } else { col = mix(vec3(.2, .17, .14), vec3(.42, .36, .29), fine); } } }
   if (side < .5 && P.z > ends.w - .22){ col = mix(vec3(.2, .17, .15), vec3(.45, .4, .33), fine)*(.7 + .5*step(ends.w - .1, P.z)); }                                   // the cornice of the false front
-  if (side < .5){ hole(holeA, P.xz, col, em, sunF); hole(holeB, P.xz, col, em, sunF); hole(holeC, P.xz, col, em, sunF); }
   s.base = col; s.rough = mix(.96, .8, fine); s.ao = (1. - .35*shd)*mix(.55, 1., open); s.sun = sunF*(1. - shd)*(side < .5 ? mix(tn.b, 1., scrap) : open); s.emis = em + s.base*mix(vec3(.17, .16, .22), vec3(.36, .24, .15), smoothstep(1.9, .3, P.z))*(1. - s.sun)*(side > .5 ? 0. : 1.);                 // under the roof and behind the rail it's the street's own light
   if (side > .5){ float deep = smoothstep(3.4, .0, P.y); s.emis += s.base*mix(vec3(.42, .36, .46), vec3(.85, .5, .28), deep*deep)*(.7 + .6*smoothstep(1.8, .0, P.z));                // the street's light finds its way in
     if (N.x > 0.){ vec2 w = vec2(P.y - 1.55, P.z - 1.62), hw = vec2(.36, .46); float fr = max(abs(w.x) - hw.x, abs(w.y) - hw.y); if (fr < .07){ float inn = max(abs(w.x) - hw.x, abs(w.y) - hw.y), bar = min(abs(w.x), abs(w.y + .02));
@@ -109,6 +108,19 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
   float small = 0.; float sunF = max(sunAt(P, small)*(1. - .34*small), .66); s.sun = sunF;                                // no song is ever in the dark
   float thru = max(-dot(gn, sunD), 0.); s.emis = c*sunC*thru*.42*sunF*vec3(1., .82, .6);                                // the low sun through a lifted corner
 }`;
+// a bullet hole in a board: the hole itself, its far side catching the sun, and raw wood torn out along the grain. One flat piece laid on the wall for each (TI: seed, behind paper?, how fresh, seed)
+const HOLE = `${NZ}${SUN}
+void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec2 d = O.xz; float seed = TI.x, a = atan(d.y, d.x), r = length(d), rag = .235*(.82 + .4*vn(vec2(a*2.2 + seed*40., seed*31.)));
+  float e = fwidth(r)*1.2, in_ = 1. - smoothstep(rag - e, rag + e, r);
+  float fib = vn(vec2(d.x*26. + seed*9., d.y*2.2 + seed*3.)), fib2 = vn(vec2(d.x*70. + seed*5., d.y*5.)), cl = vn(vec2(d.x*20. + seed*9., seed*5.)), len = rag*(1.2 + 2.6*cl*cl)*(d.y > 0. ? 1. : .75), wid = rag*(1.25 + .4*vn(vec2(d.y*6., seed*7.)));
+  float torn = (1. - smoothstep(wid*.7, wid, abs(d.x)))*(1. - smoothstep(len*.75, len, abs(d.y)))*(1. - in_);                                                                          // splinters run with the grain: torn out above and below the hole
+  float crack = (1. - smoothstep(.0, .02, abs(d.x - (vn(vec2(d.y*5., seed*3.)) - .5)*.09)))*(1. - smoothstep(.4, .92, abs(d.y)))*(1. - in_)*(1. - torn);                               // and the board splits a little further
+  float lip = smoothstep(rag*1.5, rag, r)*(1. - in_);
+  vec3 raw = mix(vec3(.52, .35, .18), vec3(.86, .68, .42), fib2)*(.7 + .4*fib);
+  float far = in_*smoothstep(-rag*.2, rag*.9, d.x)*smoothstep(rag*.35, rag*.95, r);                                                                                                   // the far side of the hole: the sun reaches a few millimetres in
+  vec3 deep = mix(vec3(.018, .013, .011), vec3(.30, .19, .10), far*.8);
+  s.base = mix(mix(raw, vec3(.045, .03, .025), crack), deep, in_); s.alpha = max(in_, max(torn*(TI.y > .5 ? .5 : .96), crack*.7)); s.rough = .95; s.ao = 1. - .5*lip; float small = 0.; s.sun = sunAt(P, small)*(1. - in_*(1. - far))*(1. - crack*.8);
+  s.n = normalize(vec3(d.x*lip*2.4 + torn*(fib - .5)*1.6, -1., d.y*lip*1.2)); s.emis = s.base*vec3(.30, .22, .20)*(1. - s.sun)*(1. - in_*.8) + vec3(1., .45, .12)*in_*TI.z*(1. - smoothstep(0., rag, r))*1.5; }`;
 const STAR = `${NZ}void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ float sc = vn(O.xz*90. + TI.w*40.), d = vn(O.xz*14. + TI.w*9.); s.base = mix(vec3(.66, .62, .52), vec3(.36, .33, .28), smoothstep(.45, .8, d)); s.metal = .75; s.rough = .4 + .3*sc*d; s.ao = .7 + .3*smoothstep(.0, .6, length(O.xz)); s.alpha = 1.; }`;
 const DARKWOOD = `${NZ}uniform vec4 sunK; uniform float sunny;
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ s.n = normalize(N); if (dot(s.n, eye - P) < 0.) s.n = -s.n; vec3 a = abs(N); vec2 q = a.z > .6 ? P.xy : a.x > .6 ? P.yz : P.xz; vec2 uv = vec2(q.x/2.4, q.y/3.6 + floor(q.x/2.4)*.37); vec4 ta = texture(map, uv), tn = texture(nrm, uv); float id = floor(q.x/.6), r = ih(ivec2(int(id), 5)), slit = 1. - smoothstep(.01, .05, ta.g); vec2 nn = tn.rg*2. - 1.;
@@ -166,7 +178,7 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const count = n => n <= 12 ? NUM[n] : String(n), times = n => n === 1 ? 'once' : n === 2 ? 'twice' : count(n) + ' times', hourSay = h => h === 0 ? 'midnight' : h === 12 ? 'noon' : h < 12 ? `${h} in the morning` : h < 18 ? `${h - 12} in the afternoon` : h < 22 ? `${h - 12} in the evening` : `${h - 12} at night`;
 // the small print: real lines from what is known about the song
 function smallPrint(t, f, h) { const now = Date.now() / 1000, days = f.last ? (now - f.last) / 86400 : -1, o = [], shot = holes.get(t.key);
-  if (shot) return shot.length > 1 ? `Shot at ${times(shot.length)} tonight. Missed.` : 'Shot at tonight. Still singing.';
+  if (shot) return shot.length > 1 ? `Shot ${times(shot.length)} tonight. Still singing.` : 'Shot at tonight. Still singing.';
   if (f.skips >= 2) o.push(`Skipped ${times(f.skips)} and still at large.`);
   if (f.last && days < 7 && f.hour >= 0) o.push(`Last seen ${days < 1 && new Date().getDay() === f.day ? 'today' : DAYS[f.day]}, ${hourSay(f.hour)}.`);
   if (f.last && days >= 7 && days < 60) o.push(`Not seen for ${count(Math.round(days / 7))} week${Math.round(days / 7) === 1 ? '' : 's'}.`);
@@ -226,11 +238,15 @@ function paint(g, t, k, cw, ch, quick) {
   // the press was never even
   if (!quick) g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .55; g.save(); g.translate(H(88) * 256, H(89) * 256); g.scale(cw / 330, cw / 330); g.fillStyle = g.createPattern(paper, 'repeat'); if (!quick) g.fillRect(-256, -256, 1400, 1400); g.restore(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   // nails with their rust
-  const one = L.one && L.one[k], nails = one ? [[.5, .035]] : H(90) < .6 ? [[.1, .04], [.9, .045]] : [[.1, .04], [.9, .045], [.12, .96], [.88, .965]]; for (const [nx, ny] of nails) { const x = nx * cw + (H(91) - .5) * u * 2, yy = ny * ch; const rg = g.createLinearGradient(0, yy, 0, yy + 9 * u); rg.addColorStop(0, 'rgba(110,50,15,.5)'); rg.addColorStop(1, 'rgba(110,50,15,0)'); g.fillStyle = rg; g.fillRect(x - u * .5, yy, u, 9 * u); g.fillStyle = '#1b1614'; g.beginPath(); g.arc(x, yy, u * 1.05, 0, 7); g.fill(); g.fillStyle = 'rgba(255,220,170,.55)'; g.beginPath(); g.arc(x - u * .3, yy - u * .3, u * .32, 0, 7); g.fill(); }
+  const one = L.one && L.one[k], hg = hang.get(key) || held.get(key), nails = one ? [[.5, .035]] : hg ? [hg.side > 0 ? [.9, .045] : [.1, .04]] : H(90) < .6 ? [[.1, .04], [.9, .045]] : [[.1, .04], [.9, .045], [.12, .96], [.88, .965]]; for (const [nx, ny] of nails) { const x = nx * cw + (H(91) - .5) * u * 2, yy = ny * ch; const rg = g.createLinearGradient(0, yy, 0, yy + 9 * u); rg.addColorStop(0, 'rgba(110,50,15,.5)'); rg.addColorStop(1, 'rgba(110,50,15,0)'); g.fillStyle = rg; g.fillRect(x - u * .5, yy, u, 9 * u); g.fillStyle = '#1b1614'; g.beginPath(); g.arc(x, yy, u * 1.05, 0, 7); g.fill(); g.fillStyle = 'rgba(255,220,170,.55)'; g.beginPath(); g.arc(x - u * .3, yy - u * .3, u * .32, 0, 7); g.fill(); }
   g.restore();
   // a corner torn away, the holes of this evening's shots
   if (H(92) < .34 && !fresh) { const c = 2 + (H(93) * 2 | 0), s = u * (7 + H(94) * 13), cx = c % 2 ? cw : 0, cy = ch, dx = c % 2 ? -1 : 1, dy = -1; g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + dx * s * 1.2, cy); for (let i = 1; i < 7; i++) { const q = i / 7; g.lineTo(cx + dx * s * 1.2 * (1 - q) + (hash(key, 95 + i) - .5) * u * 2.2, cy + dy * s * q + (hash(key, 103 + i) - .5) * u * 2.2); } g.lineTo(cx, cy + dy * s); g.closePath(); g.fill(); g.globalCompositeOperation = 'source-over'; }
-  const hs = holes.get(key); if (hs) for (const [hx, hy, hr] of hs) { g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(25,15,8,.5)'; g.beginPath(); for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283, r = hr * cw * (1.5 + hash(key, 120 + i + hx * 99) * .6); g.lineTo(hx * cw + Math.cos(a) * r, hy * ch + Math.sin(a) * r); } g.fill(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, r = hr * cw * (.9 + hash(key, 140 + i + hx * 77) * .5); g.lineTo(hx * cw + Math.cos(a) * r, hy * ch + Math.sin(a) * r); } g.fill(); g.globalCompositeOperation = 'source-over'; }
+  if (hg && !one) { const cx = hg.side > 0 ? .1 * cw : .9 * cw, cy = .04 * ch; g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, r = u * (1.5 + hash(key, 160 + i) * 2.2); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 1.5); } g.fill(); g.globalCompositeOperation = 'source-over'; }   // where the other nail was, the paper tore out
+  const hs = holes.get(key); if (hs) for (const [hx, hy, hr] of hs) { const X = hx * cw, Y = hy * ch, r0 = hr * cw, hh = n => hash(key, n + hx * 977 | 0);
+    g.strokeStyle = 'rgba(40,26,14,.55)'; g.lineWidth = u * .28; g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + hh(170 + i) * .9, l = r0 * (1.5 + hh(180 + i) * 2.2), k2 = (hh(190 + i) - .5) * .5; g.beginPath(); g.moveTo(X + Math.cos(a) * r0 * .9, Y + Math.sin(a) * r0 * .9); g.quadraticCurveTo(X + Math.cos(a + k2) * l * .7, Y + Math.sin(a + k2) * l * .7, X + Math.cos(a + k2 * 1.6) * l, Y + Math.sin(a + k2 * 1.6) * l); g.stroke(); }   // the tears that run out from it
+    g.fillStyle = 'rgba(244,232,205,.5)'; g.beginPath(); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, r = r0 * (1.25 + hh(120 + i) * .5); g.lineTo(X + Math.cos(a) * r, Y + Math.sin(a) * r); } g.fill();                                                                                                                               // the rim: fibres standing up, paler than the sheet
+    g.strokeStyle = 'rgba(30,18,10,.7)'; g.lineWidth = u * .3; g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, r = r0 * (.92 + hh(140 + i) * .22); g.lineTo(X + Math.cos(a) * r, Y + Math.sin(a) * r); } g.closePath(); g.fill(); g.globalCompositeOperation = 'source-over'; }
 }
 
 /* ---------- shapes ---------- */
@@ -274,6 +290,7 @@ const P0 = { x: 0, z: 0, s: 1, rot: 0, y: 0 }, at4 = (sx, sy, sz, tx, ty, tz) =>
 // where the k-th sheet is right now: its place, pushed by the wind on its one nail, sliding in after a search
 function place(k, now, out, windy) { const t = R.list[k]; let x = L.X[k], z = L.Z[k], rot = L.ROT[k]; const s = L.S[k];
   if (L.one[k]) { const hh = PH * s * .46, a = rot + windy * .07 * Math.sin(now * (1.7 + hash(t.key, 8)) + hash(t.key, 9) * 6), nz = z + hh; x += Math.sin(a) * hh; z = nz - Math.cos(a) * hh; rot = a; }
+  const hg = hang.get(t.key); if (hg) { const r0 = L.ROT[k], nx = hg.side * .4 * PW * s, nz = .46 * PH * s, c0 = Math.cos(r0), s0 = Math.sin(r0), co = Math.cos(hg.a), si = Math.sin(hg.a); x = L.X[k] + c0 * nx - s0 * nz - (co * nx - si * nz); z = L.Z[k] + s0 * nx + c0 * nz - (si * nx + co * nz); rot = hg.a; }
   if (slide && slide.t0 >= 0) { const f = slide.from.get(t.key); if (f) { const q = clamp((now - slide.t0 - f.wait) / .55, 0, 1), e = 1 - Math.pow(1 - q, 3); x = mix(f.x, x, e); z = mix(f.z, z, e); rot = mix(f.rot, rot, e); } }
   out.x = x; out.z = z; out.s = s; out.rot = rot; out.y = L.YO[k]; return out; }
 function env() { const c = document.createElement('canvas'), w = c.width = 256, h = c.height = 128, g = c.getContext('2d'), d = g.createImageData(w, h), sa = Math.atan2(sun.dir[0], sun.dir[1]);
@@ -288,17 +305,19 @@ function dots() { const c = document.createElement('canvas'); c.width = c.height
   cell(3, () => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(-9, -3, 11, 7, -.5, 0, 7); g.ellipse(9, -3, 11, 7, .5, 0, 7); g.fill(); g.fillRect(-1.5, -9, 3, 18); });                                                                                 // a moth
   cell(4, () => { g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, r = 14 + hash('scrap', i) * 12; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); });                                                 // a scrap of paper
   return c; }
+// a tin star that was hit spins on its nail and runs down; Reset turns it back
+const spinAt = (sp, now, key) => { const q = Math.max(0, now - sp.t), a = sp.v / 2.2 * (1 - Math.exp(-2.2 * q)) + Math.exp(-q * 3) * Math.sin(q * 60) * .05; if (sp.back == null || now < sp.back) return a; const b = (now - sp.back) / .7; if (b >= 1) { spin.delete(key); return 0; } return a * (1 - b * b * (3 - 2 * b)); };
 const lanternAt = i => i * 5.2 + 1.6 + hash('lant', i) * 2.2;
 const propsAt = i => ({ x: i * 2.9 + .4 + hash('propx', i) * 1.6, kind: hash('prop', i) < .5 ? 0 : 1, r: .2 + hash('propr', i) * .08, h: .62 + hash('proph', i) * .3, on: hash('propon', i) < .62, seed: hash('props', i) });
 const setSun = () => { sun.ky = Math.tan(sun.el) / Math.sin(GRAZE); sun.dir = [-Math.cos(GRAZE) * Math.cos(sun.el), -Math.sin(GRAZE) * Math.cos(sun.el), Math.sin(sun.el)]; };
 
 return {
-  carry: true, L, dbg: () => ({ vis, away: [...away.keys()], flyers, colour: [...colour], flat: [...flat], slide: !!slide }),
+  carry: true, L, dbg2: () => ({ shots: shots.length, holes: [...holes].map(([k, v]) => v.length), hang: [...hang].map(([k, v]) => [v.side, +v.a.toFixed(2)]), away: away.size, lampOut: [...lampOut.keys()], spin: spin.size, fx: fx.length, mends: mends.length, lamps: lampsNow }), dbg: () => ({ vis, away: [...away.keys()], flyers, colour: [...colour], flat: [...flat], slide: !!slide }),
   async open() {
     paper = makePaper(); setSun();
     mesh.poster = grid(7, 10); mesh.shade = grid(9, 13, 1.4); mesh.wall = Shape().quad([-1, 0, 0], [1, 0, 0], [1, 0, 1], [-1, 0, 1]).mesh();
     mesh.sideL = Shape().quad([0, 1, 0], [0, 0, 0], [0, 0, 1], [0, 1, 1]).mesh(); mesh.sideR = Shape().quad([0, 0, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1]).mesh(); mesh.ground = Shape().quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]).mesh();
-    mesh.box = Shape().box(-.5, .5, -.5, .5, 0, 1).mesh();
+    mesh.box = Shape().box(-.5, .5, -.5, .5, 0, 1).mesh(); mesh.dec = Shape().quad([-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]).mesh();
     { const S = Shape(), R1 = 1, R2 = .42; for (let i = 0; i < 5; i++) { const a0 = i / 5 * 6.2832, a1 = a0 + .6283, a2 = a0 - .6283, o = [Math.sin(a0) * R1, 0, Math.cos(a0) * R1], p = [Math.sin(a1) * R2, 0, Math.cos(a1) * R2], q = [Math.sin(a2) * R2, 0, Math.cos(a2) * R2], c = [0, -.3, 0]; S.tri(c, p, o); S.tri(c, o, q); } mesh.star = S.mesh(); }
     mesh.barrel = Shape().lathe([[.78, 0], [.9, .12], [1, .38], [1, .62], [.9, .88], [.78, 1], [.7, 1], [.7, .96], [0, .96]], 20).mesh();
     { const S = Shape(); S.lathe([[.0, -.3], [.052, -.3], [.06, -.285], [.062, -.24], [.045, -.225], [.03, -.215]], 12); S.lathe([[.03, -.03], [.05, -.018], [.058, 0], [.03, .03], [.022, .06], [.03, .07], [.0, .075]], 12);   // the tank and burner below, the hood and chimney above
@@ -316,8 +335,9 @@ return {
       const sag = th => { const S2 = Shape(); for (let i = 0; i < 8; i++) { const a = i / 8, b2 = (i + 1) / 8, za = -4 * a * (1 - a), zb = -4 * b2 * (1 - b2); S2.quad([a, 0, za - th], [b2, 0, zb - th], [b2, 0, zb + th], [a, 0, za + th]); } return S2.mesh(); }; mesh.wire = sag(.08); mesh.wire2 = sag(.012); }
     const SU = mat.SU = { sunK: [sun.kx, sun.ky, 2.1, 0], lantA: [0, 0, 0, 0], lantB: [0, 0, 0, 0], rider: [0, 0, 1, 0], knife: [0, 0, 0, 0], propA: [0, 0, 0, 0], propB: [0, 0, 0, 0] };
     const boards = W.tex('rooms/west-boards.webp', { noFlip: true, aniso: 8 }), boardsN = W.tex('rooms/west-boards-n.webp', { noFlip: true, raw: true, aniso: 8 }); for (let i = 0; i < 150 && !(boards.ready && boardsN.ready); i++) await new Promise(r => setTimeout(r, 10));
-    mat.wall = { code: WALL, map: boards, normal: boardsN, rough: .9, name: 'wall', u: { ...SU, wood: 1, holeA: [0, 0, 0, 0], holeB: [0, 0, 0, 0], holeC: [0, 0, 0, 0] } }; mat.side = { code: WALL, map: boards, normal: boardsN, rough: .9, two: true, name: 'side', u: mat.wall.u };
+    mat.wall = { code: WALL, map: boards, normal: boardsN, rough: .9, name: 'wall', u: { ...SU, wood: 1 } }; mat.side = { code: WALL, map: boards, normal: boardsN, rough: .9, two: true, name: 'side', u: mat.wall.u };
     mat.shade = { code: SHADE, vcode: SHADE_V, decal: true, noShadow: true, rough: 1, name: 'shade', u: { gust: [0, 0, 1, 0], sunK: SU.sunK } };
+    mat.hole = { code: HOLE, decal: true, noShadow: true, rough: .95, name: 'hole', u: { ...SU } };
     mat.star = { code: STAR, metal: 1, rough: .3, two: true, name: 'star' }; mat.dark = { code: DARKWOOD, map: boards, normal: boardsN, rough: .9, two: true, name: 'roof', u: { sunK: SU.sunK, sunny: 0 } }; mat.far = { code: DARKWOOD, map: boards, normal: boardsN, rough: .9, two: true, name: 'far', u: { sunK: SU.sunK, sunny: 1 } };
     mat.barrel = { code: BARREL, rough: .85, two: true, name: 'prop', u: { ...SU, prop: [0, 0, 1, 1] } }; mat.ground = { code: GROUND, map: boards, normal: boardsN, rough: .95, name: 'ground', u: { sunK: SU.sunK, alley: [0, 0, 0] } }; mat.rock = { code: ROCK, rough: .95, two: true, name: 'rock' };
     mat.iron = { color: [.05, .045, .045], rough: .55, metal: .7, two: true, name: 'iron' }; mat.glass = { code: GLASS, blend: true, two: true, rough: .1, name: 'glass', u: { lampG: 1 } }; mat.flame = { code: FLAME, blend: true, glow: true, two: true, noFog: true, name: 'flame', u: { lampG: 1 } };
@@ -341,8 +361,8 @@ return {
   step(k, key) { if (key === 'ArrowDown') return k + 1; if (key === 'ArrowUp') return k - 1; const b = L.bayOf[k], slot = k - L.bf[b], nb = clamp(b + (key === 'ArrowRight' ? 1 : -1), 0, L.nb - 1); if (nb === b) return k; return Math.min(L.bf[nb] + slot, L.bf[nb + 1] - 1); },
   paint,
   hit(x, y) { const ry = R.ray(x, y); if (!ry || !L.nb) return null; const [o, d] = ry; if (d[1] <= 1e-4) return null; const s = -o[1] / d[1], wx = o[0] + d[0] * s, wz = o[2] + d[2] * s, b0 = bayAt(wx); let hit = null;
-    for (let b = Math.max(0, b0 - 2); b <= Math.min(L.nb - 1, b0 + 2); b++) for (let k = L.bf[b]; k < L.bf[b + 1]; k++) { const p = place(k, R.t, P0, 0), co = Math.cos(p.rot), si = Math.sin(p.rot), dx0 = wx - p.x, dz0 = wz - p.z, dx = dx0 * co - dz0 * si, dz = dx0 * si + dz0 * co, w = PW * p.s, h = PH * p.s;
-      if (Math.abs(dx) < w / 2 && Math.abs(dz) < h / 2 && (!hit || p.y < hit.y)) hit = { k, y: p.y, part: Math.hypot(dx - w * .34, dz - h * .40) < .05 * p.s + .012 ? 'like' : '' }; } return hit; },
+    for (let b = Math.max(0, b0 - 2); b <= Math.min(L.nb - 1, b0 + 2); b++) for (let k = L.bf[b]; k < L.bf[b + 1]; k++) { const p = place(k, R.t, P0, 0), co = Math.cos(p.rot), si = Math.sin(p.rot), dx0 = wx - p.x, dz0 = wz - p.z, dx = dx0 * co + dz0 * si, dz = -dx0 * si + dz0 * co, w = PW * p.s, h = PH * p.s;
+      if (Math.abs(dx) < w / 2 + .012 && Math.abs(dz) < h / 2 + .012 && (!hit || p.y < hit.y)) hit = { k, y: p.y, part: Math.hypot(dx - w * .465, dz - h * .468) < .043 * p.s + .012 ? 'like' : '' }; } return hit; },
   frame(f) {
     const now = R.t, cx = f.pos * PX, calm = f.calm, a = f.a, eve = clamp(now / 1500, 0, 1), SU = mat.SU; lastCx = cx;
     // the sun sinks over an evening: lower, redder, and the lanterns take over
@@ -354,6 +374,7 @@ return {
     // The way in: you come up the street with the sun in your eyes, then turn to the wall. At the wall's first sheets you still glance that way.
     const [lo] = this.ends(); if (calm) intro = 9; else { if (intro < 9 && (Math.abs(f.vel) > .4 || f.hover >= 0 || f.sel >= 0 || R.carry)) intro = Math.max(intro, 2.2); intro += f.dt; } const ti = intro > 4 ? 0 : 1 - ss(1.1, 3.6, intro), ts = calm ? 0 : .1 * (1 - ss(lo, lo + 2.5, f.pos)); turn = Math.max(ti, ts);
     const lean = calm ? 0 : clamp(f.vel * .012, -.1, .1), br = calm ? 0 : 1, sx = Math.tan(YAW) * L.D, eye = [cx + sx * .9 - lean * .5 + Math.sin(now * .31) * .012 * br, -L.D - turn * .7, L.eyeZ + Math.sin(now * .47 + 1) * .006 * br], phi = Math.atan2(-sx + lean * 1.7, L.D) - turn * 1.42, at = [eye[0] + Math.sin(phi) * L.D, eye[1] + Math.cos(phi) * L.D, L.eyeZ + turn * .12];
+    if (recoil > .01) { at[2] += recoil * .05; eye[1] -= recoil * .012; recoil *= Math.exp(-f.dt * 16); } else recoil = 0;   // the gun kicks
     const hw = L.half * PX, vx0 = cx - hw * 1.45 - .8, vx1 = cx + hw * 1.3 + .8;
     // a rider passes in the street behind you: only the long shadow is seen
     if (!calm) { riderT -= f.dt; if (riderT < 0 && riderX < -90) { riderDir = hash('rd', now | 0) < .5 ? 1 : -1; riderX = riderDir > 0 ? vx0 - 3 : vx1 + 3; riderT = 30 + hash('rt', now | 0) * 50; } if (riderX > -90) { riderX += riderDir * 2.6 * f.dt; if (riderX < vx0 - 4 || riderX > vx1 + 4) riderX = -99; } } else riderX = -99;
@@ -361,10 +382,10 @@ return {
     // lanterns: the two nearest hang in the picture, swing in the wind and with the bass, and light what is round them
     W.lights = []; const zp = L.zRoof + .05, li0 = Math.round((cx - 2.7) / 5.2), ls = []; for (let i = li0 - 1; i <= li0 + 1; i++) { const x = lanternAt(i); if (x > vx0 - 1.5 && x < vx1 + 1.5 && !inGap(x, .3) && x > -.2 && x < L.total + .2) ls.push([i, x]); }
     ls.sort((p, q) => Math.abs(p[1] - cx) - Math.abs(q[1] - cx)); SU.lantA = [0, 0, 0, 0]; SU.lantB = [0, 0, 0, 0];
-    ls.slice(0, 2).forEach(([i, x], j) => { const sw = calm ? 0 : Math.sin(now * 2.05 + i * 2.3) * (.05 + .04 * Math.sin(now * .23 + i)) + a.bass * .06 * Math.sin(now * 4.1 + i), co = Math.cos(sw) * .8, si = Math.sin(sw) * .8, T = new Float32Array([co, 0, si, 0, 0, .8, 0, 0, -si, 0, co, 0, x + .17 * si, -.36, zp - .17 * co, 1]);
-      const fl = calm ? 1 : .86 + .14 * Math.sin(now * 11.3 + i * 5) * Math.sin(now * 7.1 + i) + a.kick * .25, u = { lampG: lampG * fl }, at_ = d => [x + (.17 + d) * si, -.36, zp - (.17 + d) * co];
-      W.add(mesh.lantern, mat.iron, T); W.add(mesh.flame, mat.flame, T, { u }); W.add(mesh.glass, mat.glass, T, { u });
-      const lp = at_(.16), bp = at_(.13); W.lights.push({ p: [lp[0], lp[1] - .03, lp[2]], c: [2.3 * lampG * fl, 1.15 * lampG * fl, .36 * lampG * fl], r: 3.4 }); const v = [bp[0], .36, bp[2], 1]; if (j) SU.lantB = v; else SU.lantA = v; });
+    lampsNow = []; ls.slice(0, 2).forEach(([i, x], j) => { const out = lampOut.get(i); let dead = 0, jolt = 0; if (out) { const q = now - out.t; jolt = calm ? 0 : Math.exp(-q * .55) * Math.sin(q * 5.4) * .5 * out.dir; dead = out.relit != null ? 1 - clamp((now - out.relit) / .8, 0, 1) : 1; if (dead <= 0) lampOut.delete(i); } const sw = jolt + (calm ? 0 : Math.sin(now * 2.05 + i * 2.3) * (.05 + .04 * Math.sin(now * .23 + i)) + a.bass * .06 * Math.sin(now * 4.1 + i)), co = Math.cos(sw) * .8, si = Math.sin(sw) * .8, T = new Float32Array([co, 0, si, 0, 0, .8, 0, 0, -si, 0, co, 0, x + .17 * si, -.36, zp - .17 * co, 1]);
+      const fl = (calm ? 1 : .86 + .14 * Math.sin(now * 11.3 + i * 5) * Math.sin(now * 7.1 + i) + a.kick * .25) * (1 - dead) * (1 + 3 * dead * (1 - dead)), u = { lampG: lampG * fl }, at_ = d => [x + (.17 + d) * si, -.36, zp - (.17 + d) * co];
+      W.add(mesh.lantern, mat.iron, T); if (fl > .02) W.add(mesh.flame, mat.flame, T, { u }); if (!out) W.add(mesh.glass, mat.glass, T, { u }); lampsNow.push({ i, c: at_(.11) });
+      const lp = at_(.16), bp = at_(.13); if (fl > .02) W.lights.push({ p: [lp[0], lp[1] - .03, lp[2]], c: [2.3 * lampG * fl, 1.15 * lampG * fl, .36 * lampG * fl], r: 3.4 }); const v = [bp[0], .36, bp[2], 1]; if (j) SU.lantB = v; else SU.lantA = v; });
     // the houses in sight: each its own boards and paint, the porch roof over them, the ground, the alleys between
     const down = turn > .01 || vx0 < -1.4, gs = gapNear(vx0 - 1, vx1 + 1), far = gs.length > 0 || down, len = EAVE + .1; W.sun.disc = down ? 1 : 0;
     if (down) { for (const h of west) { const u = { bld: [hash('house', h.id), hash('batten', h.id) < .5 ? 1 : 0, .15 + hash('bw', h.id) * .1, hash('paint', h.id) < .3 ? 0 : 1 + Math.floor(hash('paint2', h.id) * 4)], ends: [h.x0, h.x1, 0, h.h], side: 0 }; W.add(mesh.wall, mat.wall, at4((h.x1 - h.x0) / 2, 1, h.h, (h.x0 + h.x1) / 2, 0, 0), { u }); const us = { ...u, side: 1 }; W.add(mesh.sideL, mat.side, at4(1, DEEP + 2, h.h, h.x0, 0, 0), { u: us }); W.add(mesh.sideR, mat.side, at4(1, DEEP + 2, h.h, h.x1, 0, 0), { u: us });
@@ -390,23 +411,28 @@ return {
       const mt = 420, m0 = Math.floor((cx - 2900) / mt); for (let i = m0; i <= m0 + 14; i++) { const h = n => hash('mesa' + n, i), sc = 170 + h(1) * 260, spire = h(2) < .3, me = mesh.mesas[spire ? 3 + (h(3) * 2 | 0) : h(3) * 3 | 0], hgt = spire ? sc * (.7 + h(4) * .5) : sc * (.55 + h(4) * .35), sh = .75 + h(6) * .35;
         W.add(me, mat.rock, new Float32Array([spire ? sc * .5 : sc * (1.2 + h(7)), 0, 0, 0, 0, spire ? sc * .5 : sc, 0, 0, 0, 0, hgt, 0, i * mt + h(8) * mt, 1300 + h(5) * 2100, -2, 1]), { tint: [sh, sh, sh] }); } }
     // what stands on the boardwalk against the wall
-    SU.propA = [0, 0, 0, 0]; SU.propB = [0, 0, 0, 0]; let pn = 0; const ph0 = L.zBot - .06;
+    SU.propA = [0, 0, 0, 0]; SU.propB = [0, 0, 0, 0]; propsNow = []; let pn = 0; const ph0 = L.zBot - .06;
     for (let i = Math.floor((vx0 - 1.5) / 2.9); i <= Math.ceil(vx1 / 2.9); i++) { const p = propsAt(i); if (!p.on || p.x < .1 || p.x > L.total - .1 || inGap(p.x, .5)) continue; const h = Math.min(p.h, ph0) * (p.kind ? .8 : 1), off = p.r + .04;
       if (p.kind === 0) W.add(mesh.barrel, mat.barrel, at4(p.r, p.r, h, p.x, -off, 0), { u: { prop: [0, p.seed, h, 0] } }); else { const w = p.r * 2.1, an = (p.seed - .5) * .3, c = Math.cos(an), s = Math.sin(an); W.add(mesh.box, mat.barrel, new Float32Array([c * w, s * w, 0, 0, -s * w * .8, c * w * .8, 0, 0, 0, 0, h, 0, p.x, -off - .02, 0, 1]), { u: { prop: [1, p.seed, w, h] } }); }
-      const v = [p.x, p.r, h, off + p.r * .5]; if (pn === 0) SU.propA = v; else if (pn === 1) SU.propB = v; pn++; }
+      propsNow.push({ x: p.x, r: p.kind ? p.r * 1.05 : p.r, h, y: -off }); const v = [p.x, p.r, h, off + p.r * .5]; if (pn === 0) SU.propA = v; else if (pn === 1) SU.propB = v; pn++; }
     // the knife beside the playing song: it quivers when it has just hit, and with the bass
     SU.knife = [0, 0, 0, 0]; if (knife && f.cur >= 0 && R.list[f.cur] && R.list[f.cur].key === knife.key) { const p = place(f.cur, now, P0, 0), bx = p.x - PW * p.s / 2 - .028, bz = p.z + PH * p.s * .2, age = now - knife.t, fl = clamp(age / .11, 0, 1);
       if (a.onKick && f.playing && !calm) knife.q = Math.max(knife.q, .35 + a.bass * .5); knife.q *= Math.exp(-f.dt * 3.2); const q = calm ? 0 : (fl >= 1 ? Math.exp(-(age - .11) * 5) * Math.sin((age - .11) * 95) * .16 : 0) + knife.q * .05 * Math.sin(now * 70);
       let d = [.42 + q, .84, -.34 + q * .6]; const dl = Math.hypot(...d); d = d.map(v => v / dl); let xa = [d[1], -d[0], 0]; const xl = Math.hypot(...xa); xa = xa.map(v => v / xl); const za = [xa[1] * d[2] - xa[2] * d[1], xa[2] * d[0] - xa[0] * d[2], xa[0] * d[1] - xa[1] * d[0]], back = (1 - fl) * 1.9 - .008;   // the handle points up and to the left, toward you
       const KS = 1.55, T = new Float32Array([xa[0] * KS, xa[1] * KS, xa[2] * KS, 0, d[0] * KS, d[1] * KS, d[2] * KS, 0, za[0] * KS, za[1] * KS, za[2] * KS, 0, bx - d[0] * back, -d[1] * back, bz - d[2] * back, 1]); W.add(mesh.blade, mat.steel, T); W.add(mesh.grip, mat.grip, T); if (fl >= 1) SU.knife = [bx, bz, .29, .12 - q * .1]; }
-    // holes of this evening's shots in the boards, the three nearest
-    const hl = shots.filter(s => s.x > vx0 && s.x < vx1).sort((p, q) => q.t - p.t).slice(0, 3); ['holeA', 'holeB', 'holeC'].forEach((n, i) => { const s = hl[i]; mat.wall.u[n] = s ? [s.x, s.z, s.r, Math.exp(-(now - s.t) * 3)] : [0, 0, 0, 0]; });
-    Object.assign(mat.wall.u, SU); Object.assign(mat.barrel.u, SU);
+    // the holes of this evening's shots in the boards: they stay until Reset, then close one after the other
+    { const I = inst.hole || (inst.hole = new Float32Array(16 * 400)); let n = 0, dead = false; for (const h of shots) { if (h.gone != null && now > h.gone + .3) { h.dead = dead = true; continue; } if (h.x < vx0 - .2 || h.x > vx1 + .2 || n >= 400) continue; let sc = h.r * 4.3; if (h.gone != null && now > h.gone) { const q = (now - h.gone) / .3; sc *= 1 - q * q; if (!h.puff) { h.puff = 1; fx.push({ kind: 'pat', x: h.x, y: -.01, z: h.z, t: now, id: h.id, life: .8 }); } }
+        const o = n * 16, c = Math.cos(h.a) * sc, si = Math.sin(h.a) * sc; I[o] = c; I[o + 1] = 0; I[o + 2] = si; I[o + 3] = h.x; I[o + 4] = 0; I[o + 5] = 1; I[o + 6] = 0; I[o + 7] = -.0012; I[o + 8] = -si; I[o + 9] = 0; I[o + 10] = c; I[o + 11] = h.z; I[o + 12] = h.seed; I[o + 13] = h.paper ? 1 : 0; I[o + 14] = Math.exp(-(now - h.t) * 4); I[o + 15] = h.seed * 7.31 % 1; n++; }
+      if (dead) shots = shots.filter(h => !h.dead); if (n) W.many(mesh.dec, mat.hole, I, n, { cast: false }, 'hole'); }
+    // sheets on their last nail swing and come to rest; what Reset mends is mended when the wind gets there
+    for (const [key, hg] of hang) { const k2 = R.at.get(key); if (k2 == null) continue; const sc = L.S[k2], a0 = Math.atan2(hg.side * .4 * PW * sc, .46 * PH * sc) * .82; if (calm) { hg.a = a0; hg.va = 0; continue; } if (a.onKick) hg.va += (hash(key, now * 7 | 0) - .5) * .5 * a.bass; const n = Math.max(1, Math.ceil(f.dt / .008)), h = f.dt / n; for (let i = 0; i < n; i++) { hg.va += (-34 * Math.sin(hg.a - a0) - 1.1 * hg.va + .25 * Math.sin(now * 1.3 + hg.side)) * h; hg.a += hg.va * h; } }
+    if (mends.length) mends = mends.filter(m => { if (m.at > now) return true; holes.delete(m.key); held.delete(m.key); const k2 = R.at.get(m.key); if (k2 != null) { R.fresh(R.list[k2]); flat.set(m.key, 1.6); } return false; });
+    Object.assign(mat.wall.u, SU); Object.assign(mat.barrel.u, SU); Object.assign(mat.hole.u, SU);
     // the wind: always a little, in waves; a gust runs along the wall on a drop
     if (a.onDrop && !calm && gustT > 2.5) gustT = 0; gustT += f.dt; const gx = cx - hw - 1.5 + gustT * (hw * 2 + 3) / 1.3, windy = calm ? .15 : .55 + .25 * Math.sin(now * .23) + a.bass * .5, gust = [gx, gustT < 1.6 && !calm ? 1.5 : 0, 1.1, windy]; mat.shade.u.gust = gust;
     // after a search: what doesn't fit is taken by the wind, the rest slide together
     if (slide && slide.t0 < 0) { slide.t0 = now; const dx = cx - slide.snap.cx; for (const v of slide.snap.list) { const k2 = R.at.get(v.key); if (k2 == null) { if (flyers.length < 40) flyers.push({ key: v.key, x: v.x + dx, y: v.y - .02, z: v.z, s: v.s, rot: v.rot, t: now + hash(v.key, 13) * .25, vx: 2.5 + hash(v.key, 14) * 3, vz: .3 + hash(v.key, 15) * 1.4, sp: (hash(v.key, 16) - .5) * 9, tu: (hash(v.key, 17) - .5) * 7, seed: hash(v.key, 9) }); } else slide.from.set(v.key, { x: v.x + dx, z: v.z, rot: v.rot, wait: Math.abs(v.x + dx - cx) * .03 }); } }
-    if (slide && slide.t0 >= 0 && now - slide.t0 > 1.2) slide = null;
+    if (slide && slide.t0 >= 0 && now - slide.t0 > (slide.life || 1.2)) slide = null;
     // a sheet tears off now and then and sails down the street; somebody has put it back when you look again
     if (!calm && L.n > 6) { tearT -= f.dt; if (tearT < 0) { tearT = 35 + hash('tear', now | 0) * 60; const c = vis.filter(v => v.k !== f.cur && v.k !== f.hover && v.k !== f.sel && Math.abs(v.x - cx) < hw * .9 && !away.has(v.key)); if (c.length && !slide) { const v = c[hash('tearw', now | 0) * c.length | 0]; away.set(v.key, now); flyers.push({ key: v.key, x: v.x, y: v.y - .02, z: v.z, s: v.s, rot: v.rot, t: now, vx: 1.6 + hash(v.key, 14) * 1.6, vz: .9, sp: (hash(v.key, 16) - .5) * 6, tu: 2 + hash(v.key, 17) * 4, seed: hash(v.key, 9), tear: true }); } } }
     for (const [key, t0] of away) { const k2 = R.at.get(key); if (k2 == null || now - t0 > 14 || (now - t0 > 3.5 && Math.abs(L.X[k2] - cx) > hw + .4)) away.delete(key); }
@@ -417,8 +443,8 @@ return {
       vis.push({ k: k2, key: t.key, x: p.x, y: p.y, z: p.z, s: p.s, rot: p.rot }); const aw = away.get(t.key); let pop = 1, py = p.y; if (aw != null) { const q = now - aw - 9; if (q < 0) continue; pop = 1 + .12 * Math.max(0, 1 - q / .18); py -= .25 * Math.max(0, 1 - q / .18); fl = Math.max(fl, 1 - q / 1.2); }
       const pg = s ? s.page : -1; if (pg < 0) continue; const I = inst[pg] || (inst[pg] = new Float32Array(16 * 260)), n = counts[pg] || 0; if (n >= 260) continue; const co = Math.cos(p.rot) * p.s * pop, si = Math.sin(p.rot) * p.s * pop, o = n * 16;
       I[o] = co; I[o + 1] = 0; I[o + 2] = si; I[o + 3] = p.x; I[o + 4] = 0; I[o + 5] = 1; I[o + 6] = 0; I[o + 7] = py; I[o + 8] = -si; I[o + 9] = 0; I[o + 10] = co; I[o + 11] = p.z; I[o + 12] = s.cell; I[o + 13] = cl; I[o + 14] = fl; I[o + 15] = hash(t.key, 9); counts[pg] = n + 1;
-      if (R.ctx.liked(t) && ns < 120) { const r = .052 * p.s, lx = PW * p.s * .34, lzz = PH * p.s * .40, c2 = Math.cos(p.rot), s2 = Math.sin(p.rot), tw = (hash(t.key, 18) - .5) * .6 + p.rot, bt = born.get(t.key), pp = bt != null ? clamp((now - bt) / .25, 0, 1) : 1, grow = pp < 1 ? 1 + .6 * Math.sin(pp * 3.14) : 1, ct = Math.cos(tw) * r * grow, st = Math.sin(tw) * r * grow, o2 = ns * 16;
-        stars[o2] = ct; stars[o2 + 1] = 0; stars[o2 + 2] = st; stars[o2 + 3] = p.x + lx * c2 + lzz * s2; stars[o2 + 4] = 0; stars[o2 + 5] = r * grow; stars[o2 + 6] = 0; stars[o2 + 7] = p.y - .004 - (1 - pp) * .1; stars[o2 + 8] = -st; stars[o2 + 9] = 0; stars[o2 + 10] = ct; stars[o2 + 11] = p.z - lx * s2 + lzz * c2; stars[o2 + 12] = 1; stars[o2 + 13] = 1; stars[o2 + 14] = 1; stars[o2 + 15] = hash(t.key, 19); ns++; } }
+      if (R.ctx.liked(t) && ns < 120) { const r = .043 * p.s, lx = PW * p.s * .465, lzz = PH * p.s * .468, c2 = Math.cos(p.rot), s2 = Math.sin(p.rot), sp = spin.get(t.key), tw = (hash(t.key, 18) - .5) * .6 + p.rot + (sp ? spinAt(sp, now, t.key) : 0), bt = born.get(t.key), pp = bt != null ? clamp((now - bt) / .25, 0, 1) : 1, grow = pp < 1 ? 1 + .6 * Math.sin(pp * 3.14) : 1, ct = Math.cos(tw) * r * grow, st = Math.sin(tw) * r * grow, o2 = ns * 16;
+        stars[o2] = ct; stars[o2 + 1] = 0; stars[o2 + 2] = st; stars[o2 + 3] = p.x + lx * c2 - lzz * s2; stars[o2 + 4] = 0; stars[o2 + 5] = r * grow; stars[o2 + 6] = 0; stars[o2 + 7] = p.y - .004 - (1 - pp) * .1; stars[o2 + 8] = -st; stars[o2 + 9] = 0; stars[o2 + 10] = ct; stars[o2 + 11] = p.z + lx * s2 + lzz * c2; stars[o2 + 12] = 1; stars[o2 + 13] = 1; stars[o2 + 14] = 1; stars[o2 + 15] = hash(t.key, 19); ns++; } }
     // sheets in the air
     const fc = []; flyers = flyers.filter(v => now - v.t < 2.6); for (const v of flyers) { const tt = Math.max(0, now - v.t), s = C.by.get(v.key); if (!s) continue; const pg = s.page, I = inst['f' + pg] || (inst['f' + pg] = new Float32Array(16 * 48)), n = fc[pg] || 0; if (n >= 48) continue;
       const x = v.x + v.vx * tt * tt * .9 + v.vx * tt * .3, y = v.y - .25 * tt - .5 * tt * tt * (v.tear ? .5 : .2), z = v.z + v.vz * tt - (v.tear ? 1.1 : .5) * tt * tt + Math.sin(tt * 5 + v.seed * 9) * .08 * tt, ry = v.sp * tt, rz = v.rot + v.tu * tt * .4, rx = v.tu * tt * .5;
@@ -430,12 +456,22 @@ return {
     if (ns) W.many(mesh.star, mat.star, stars, ns, {}, 'star');
     // "songs like this": somebody walks the wall with a lantern and the gang's other sheets show their colors
     if (pass) { pass.x += f.dt * (hw * 2 + 4) / 3.2; const bob = Math.abs(Math.sin(now * 6)) * .03, T = at4(1, 1, 1, pass.x, -.55, L.zBot + .2 + bob), u = { lampG: 1.6 }; W.add(mesh.lantern, mat.iron, T); W.add(mesh.flame, mat.flame, T, { u }); W.add(mesh.glass, mat.glass, T, { u }); W.lights.push({ p: [pass.x, -.6, L.zBot + .05], c: [2.4, 1.2, .4], r: 2.8 }); if (pass.x > vx1 + 2) pass = null; }
-    if (flash > 0) { W.lights.push({ p: [cx + hw * .7, -2.2, 1.5], c: [30 * flash, 22 * flash, 12 * flash], r: 9 }); flash -= f.dt * 9; }
+    if (flash > 0) { W.lights.push(muzzle ? { p: [mix(eye[0], muzzle.x, .6) + .25, -.8, mix(eye[2], muzzle.z, .6) - .2], c: [46 * flash, 30 * flash, 13 * flash], r: 5 } : { p: [cx + hw * .7, -2.2, 1.5], c: [30 * flash, 22 * flash, 12 * flash], r: 9 }); flash -= f.dt * (muzzle ? 20 : 9); if (flash <= 0) muzzle = null; }   // the muzzle's flash lights the wall for a picture or two
     // dust in the low sun, moths round the lanterns, splinters
     if (!calm) { for (const m of motes) { const t = now * .12 + m.p, x = cx + ((m.x + now * (.05 + m.s * 6) - cx) % 8 + 8) % 8 - 4, z = m.z + Math.sin(t * 2.1 + m.p * 3) * .15, y = m.y + Math.sin(t * 1.3) * .1, lit = (z + y * sun.ky < zLine && z + y * sun.ky > zLow ? 1 : .1) * (.5 + .5 * Math.sin(now * (1 + m.s * 90) + m.p * 9)); W.puff([x, y, z], m.s * (1 + a.level * .4), 0, 0, .05, 1, [1.6 * lit, .95 * lit, .45 * lit, .5 * lit]); }
       ls.slice(0, 2).forEach(([i, x], j) => { for (const m of moths) { if (m.l !== j % 2 && ls.length > 1) continue; const t = now * m.w + m.p + i, r = m.r * (1 + .4 * Math.sin(t * .37)); W.puff([x + Math.cos(t) * r, -.36 + Math.sin(t * 1.3) * r * .7, zp - .3 + Math.sin(t * .8) * .08], .011, t * 3, 3, .02, 0, [.5, .36, .2, .9 * Math.abs(Math.sin(now * 23 + m.p))]); } }); }
-    for (const s of shots) { const q = now - s.t; if (q > 1.4) continue; for (let i = 0; i < 22; i++) { const h = n => hash('sp' + n + s.id, i), vx = (h(1) - .35) * 3.2, vy = -(.6 + h(2) * 2.6), vz = (h(3) - .3) * 3, wood = i < 17; W.puff([s.x + vx * q, vy * q - .01, s.z + vz * q - 3.4 * q * q], wood ? .005 + h(4) * .011 : .007 + h(4) * .006, h(5) * 6 + q * (h(6) - .5) * 30, wood ? 1 : 4, .03, 0, wood ? [.42, .29, .16, 1 - q / 1.4] : [.5, .42, .29, 1 - q / 1.4]); }
-      if (q < .9) W.puff([s.x + .03, -.05 - q * .3, s.z + q * .1], .05 + q * .22, s.id, 2, .08, .3, [.75, .6, .45, .5 * (1 - q / .9)]); }
+    if (fx.length) { fx = fx.filter(e => now - e.t < e.life); for (const e of fx) { const q = now - e.t, h = (n, i) => hash('sp' + n + e.id, i), K = e.kind;
+      if (K === 'wood' || K === 'paper') { const nw = K === 'wood' ? 18 : 7; if (q < 1.4) for (let i = 0; i < nw; i++) { const vx = (h(1, i) - .35) * 3.2, vy = -(.6 + h(2, i) * 2.6), vz = (h(3, i) - .3) * 3; W.puff([e.x + vx * q, e.y + vy * q - .01, e.z + vz * q - 3.4 * q * q], .005 + h(4, i) * .011, h(5, i) * 6 + q * (h(6, i) - .5) * 30, 1, .03, 0, [.42, .29, .16, 1 - q / 1.4]); }
+        if (K === 'paper' && q < 2.2) for (let i = 0; i < 9; i++) { const vx = (h(7, i) - .3) * 1.6, vy = -(.3 + h(8, i) * 1.1), vz = (h(9, i) - .2) * 1.6, dr = 1 - Math.exp(-q * 2.5); W.puff([e.x + vx * dr * .5 + q * .25, e.y + vy * dr * .5, e.z + vz * dr * .4 - .28 * q * q + Math.sin(q * 9 + i) * .012], .008 + h(10, i) * .012, h(11, i) * 6 + q * (h(12, i) - .5) * 14, 4, .03, 0, [.60, .49, .32, Math.min(1, 2.2 - q)]); }
+        if (q < .9) W.puff([e.x + .03, e.y - .05 - q * .3, e.z + q * .1], .05 + q * .22, e.id, 2, .08, .3, [.75, .6, .45, .5 * (1 - q / .9)]);
+        // dust shaken out of the board falls slowly through the light
+        if (K === 'wood' && !calm) for (let i = 0; i < 16; i++) { const t = q - h(13, i) * .35; if (t < 0) continue; const z0 = e.z + h(14, i) * .55 - .05, z = z0 - .16 * t - .1 * t * t, y = e.y - .012 - .05 * t * h(15, i); W.puff([e.x + (h(16, i) - .5) * .13 + t * .03, y, z], .0025 + h(17, i) * .0035, 0, 0, .03, 1, [1.3, .85, .45, .55 * Math.max(0, 1 - t / 2.2)]); } }
+      else if (K === 'smoke') { for (let i = 0; i < 7; i++) { const t = q - i * .02; if (t < 0) continue; const dr = 1 - Math.exp(-t * 3), a0 = .3 * Math.min(1, t * 14) * Math.max(0, 1 - t / e.life); W.puff([e.p[0] + e.d[0] * dr * (.25 + h(1, i) * .5) + t * (.22 + h(2, i) * .1), e.p[1] + e.d[1] * dr * (.25 + h(3, i) * .5), e.p[2] + e.d[2] * dr * .3 + t * (.10 + h(4, i) * .12) + Math.sin(t * 2 + i) * .02], .05 + t * (.16 + h(5, i) * .1), e.id + i, 2, .1, 0, [.66, .62, .58, a0]); } }
+      else if (K === 'spark') { for (let i = 0; i < 12; i++) { const vx = (h(1, i) - .5) * 5, vy = -(.5 + h(2, i) * 3), vz = (h(3, i) - .35) * 5, k = Math.max(0, 1 - q / e.life); W.puff([e.x + vx * q, e.y + vy * q, e.z + vz * q - 4 * q * q], .004 + h(4, i) * .004, Math.atan2(vx, vz), 1, .02, 1, [3 * k, 2.1 * k, .9 * k, k]); } }
+      else if (K === 'glass') { for (let i = 0; i < 30; i++) { const vx = (h(1, i) - .5) * 2.6 + e.dir * .8, vy = (h(2, i) - .6) * 2.2, vz = (h(3, i) - .25) * 2.4, k = Math.max(0, 1 - q / e.life), tw = .5 + .5 * Math.sin(q * (20 + h(7, i) * 30) + i); W.puff([e.x + vx * q, Math.min(-.02, e.y + vy * q), Math.max(.02, e.z + vz * q - 4.9 * q * q)], .005 + h(4, i) * .012, h(5, i) * 6 + q * (h(6, i) - .5) * 24, i % 3 ? 1 : 4, .02, .6, [.9 + 1.6 * tw, .85 + 1.1 * tw, .7 + .5 * tw, k * (.35 + .65 * tw)]); }
+        if (q < 1.6) W.puff([e.x + q * .12, e.y, e.z + .1 + q * .35], .05 + q * .16, e.id, 2, .1, 0, [.05, .045, .04, .5 * (1 - q / 1.6)]); }   // the flame's last soot
+      else if (K === 'ground') { if (q < 1.8) W.puff([e.x + q * .15, e.y, e.z + .04 + q * .18], .08 + q * .4, e.id, 2, .12, .15, [.72, .5, .33, .5 * (1 - q / 1.8)]); for (let i = 0; i < 8; i++) { const vx = (h(1, i) - .5) * 2, vy = (h(2, i) - .5) * 2, vz = 1.5 + h(3, i) * 2.5, z = e.z + vz * q - 4.9 * q * q; if (z > 0) W.puff([e.x + vx * q, e.y + vy * q, z], .006 + h(4, i) * .008, 0, 0, .02, 0, [.5, .34, .2, 1]); } }
+      else if (K === 'pat') { W.puff([e.x, e.y - q * .1, e.z - q * .08], .02 + q * .09, e.id, 2, .06, .2, [.8, .62, .44, .4 * (1 - q / e.life)]); } } }
     return [{ eye, at, fov: FOV, near: .25, far: 6000 }]; },
   on(what, t, k, more) { const now = R.t;
     if (what === 'play' && t) knife = { key: t.key, t: now, q: 0 };
@@ -443,8 +479,43 @@ return {
     else if (what === 'press' && t) flat.set(t.key, Math.max(flat.get(t.key) || 0, .6));
     else if (what === 'skip' && t && k >= 0 && L.X && Math.abs(L.X[k] - lastCx) < L.half * PX + .3) {   // a shot from the street: a hole through the paper and the board, splinters, and the hole stays for the evening
       const hs = holes.get(t.key) || [], id = shots.length + hs.length * 7 + 1, hx = .2 + hash(t.key, 200 + id) * .6, hy = .16 + hash(t.key, 210 + id) * .66, p = place(k, now, P0, 0), co = Math.cos(p.rot), si = Math.sin(p.rot), lx = (hx - .5) * PW * p.s, lz = (.5 - hy) * PH * p.s;
-      hs.push([hx, hy, .028]); holes.set(t.key, hs.slice(-4)); R.fresh(t); shots.push({ x: p.x + lx * co + lz * si, z: p.z - lx * si + lz * co, r: .011 * p.s, t: now, id }); if (shots.length > 60) shots.shift(); flat.set(t.key, -2.4); if (!R.ctx.calm()) flash = 1; }
+      hs.push([hx, hy, .028]); holes.set(t.key, hs.slice(-4)); R.fresh(t); const hx2 = p.x + lx * co - lz * si, hz2 = p.z + lx * si + lz * co; shots.push({ x: hx2, z: hz2, r: .0115, t: now, id, seed: hash(t.key, 220 + id), a: 0, paper: 1 }); if (shots.length > 400) shots.shift(); fx.push({ kind: 'paper', x: hx2, y: 0, z: hz2, t: now, id: 's' + id, life: 2.6 }); flat.set(t.key, -2.4); if (!R.ctx.calm()) flash = 1; }
     else if (what === 'alike' && more && more.length && !R.ctx.calm()) pass = { x: lastCx - L.half * PX - 1.5, keys: new Set(more.map(s => s.key)) }; },
-  close() { colour.clear(); flat.clear(); holes.clear(); LEV.clear(); away.clear(); born.clear(); flyers = []; shots = []; vis = []; slide = null; pageMats = []; inst = []; mesh = {}; mat = {}; W.lights = []; W.heaven = ''; if (lev) lev.width = lev.height = 1; },
+  /* X: the six-shooter on the wall itself (rooms/HOW.md, "X"). S is the toy's state: six rounds, then a moment to reload. */
+  toyName: 'Six-shooter', toySay: 'Aim for the nails. Z puts it all back.',
+  arm(on) { armed = on; },
+  down(x, y, S) { const now = R.t, calm = R.ctx.calm(); if (S && S.n != null) { if (S.re > 0 || S.n < 1) return; S.n--; S.turn += 6.2832 / 6; S.kick = 1; if (!S.n) S.re = 1.1; }
+    const ry = R.ray(x, y); if (!ry) return; const [o, d] = ry, id = 'x' + fxId++, wood = (X, Y, Z) => fx.push({ kind: 'wood', x: X, y: Y, z: Z, t: now, id, life: 2.7 });
+    if (!calm) { recoil = 1; flash = 1; fx.push({ kind: 'smoke', t: now, id, life: 2.8, p: [o[0] + d[0] * .55 + .3, o[1] + d[1] * .55, o[2] + d[2] * .55 - .26], d }); }
+    const s = d[1] > 1e-4 ? -o[1] / d[1] : 1e9, wx = o[0] + d[0] * s, wz = o[2] + d[2] * s; muzzle = { x: clamp(wx, lastCx - 6, lastCx + 6), z: clamp(wz, 0, 3) };
+    // a lantern: the glass bursts, the flame goes out, and it swings from the blow
+    for (const l of lampsNow) { const oc = [l.c[0] - o[0], l.c[1] - o[1], l.c[2] - o[2]], tc = oc[0] * d[0] + oc[1] * d[1] + oc[2] * d[2], d2 = oc[0] * oc[0] + oc[1] * oc[1] + oc[2] * oc[2] - tc * tc; if (tc > 0 && d2 < .0125 && !lampOut.has(l.i)) { const dir = (o[0] + d[0] * tc) < l.c[0] ? 1 : -1; lampOut.set(l.i, { t: now, dir }); fx.push({ kind: 'glass', x: l.c[0], y: l.c[1], z: l.c[2], t: now, id, life: 1.5, dir }); return; } }
+    // a barrel or a crate on the boardwalk
+    for (const p of propsNow) { const sp = (p.y - o[1]) / d[1], px = o[0] + d[0] * sp, pz = o[2] + d[2] * sp; if (sp > 0 && Math.abs(px - p.x) < p.r && pz > 0 && pz < p.h) return wood(px, p.y - p.r * .8, pz); }
+    if (wz < 0 || s > 1e8) { if (d[2] < 0) { const sg = -o[2] / d[2]; fx.push({ kind: 'ground', x: o[0] + d[0] * sg, y: o[1] + d[1] * sg, z: 0, t: now, id, life: 1.9 }); } return; }   // the boardwalk or the street
+    if (inGap(wx)) return this.alley ? this.alley(o, d, now, id) : undefined;                                                                                                              // between two houses
+    if (wz > L.zRoof - .06) return wood(wx, -.05, L.zRoof - .03);                                                                                                                           // the porch's beam
+    const h = this.hit(x, y), t = h && R.list[h.k], gone = t && away.has(t.key) && now - away.get(t.key) < 9, hole = paper => { shots.push({ x: wx, z: wz, r: .0115 + hash(id, 1) * .003, t: now, id, seed: hash(id, 2), a: (hash(id, 3) - .5) * .3, paper }); if (shots.length > 400) shots.shift(); };
+    if (!t || gone) { hole(0); return wood(wx, 0, wz); }
+    const k = h.k, key = t.key, p = place(k, now, P0, 0), co = Math.cos(p.rot), si = Math.sin(p.rot), dx0 = wx - p.x, dz0 = wz - p.z, lx = dx0 * co + dz0 * si, lz = -dx0 * si + dz0 * co, w = PW * p.s, hh = PH * p.s, hg = hang.get(key), nr = .042 * p.s + .012, nail = sx => Math.hypot(lx - sx * .4 * w, lz - .46 * hh) < nr;
+    if (h.part === 'like' && R.ctx.liked(t)) { const was = spin.get(key); spin.set(key, { t: now, v: (was ? Math.sign(was.v) : lx > w * .465 ? 1 : -1) * (26 + hash(id, 4) * 14) + (was ? spinAt(was, now, key) * 2.2 : 0) }); fx.push({ kind: 'spark', x: wx, y: -.01, z: wz, t: now, id, life: .4 }); return; }   // the tin star rings and spins on its nail
+    let knock = 0; if (L.one[k]) { if (Math.hypot(lx, lz - .465 * hh) < nr) knock = 2; } else if (hg) { if (nail(hg.side)) knock = 2; } else if (nail(-1)) knock = 1; else if (nail(1)) knock = -1;
+    if (knock) { hole(0); fx.push({ kind: 'spark', x: wx, y: -.01, z: wz, t: now, id: id + 'n', life: .3 }); wood(wx, 0, wz); }
+    else { const n = (hits.get(key) || 0) + 1, hs = holes.get(key) || []; hits.set(key, n); hs.push([lx / w + .5, .5 - lz / hh, .028 / Math.sqrt(p.s)]); holes.set(key, hs.slice(-8)); hole(1); fx.push({ kind: 'paper', x: wx, y: 0, z: wz, t: now, id, life: 2.6 }); flat.set(key, -2.4); if (hg) hg.va += (lx < 0 ? -1 : 1) * (1.5 + hash(id, 5) * 2);
+      if (n % 4 === 0) knock = L.one[k] || hg ? 2 : lx < 0 ? 1 : -1; }                                                                                                                      // riddled: it lets go by itself
+    if (knock === 2) { away.set(key, now); hang.delete(key); hits.delete(key); flyers.push({ key, x: p.x, y: p.y - .02, z: p.z, s: p.s, rot: p.rot, t: now, vx: 1.6 + hash(key, 14) * 1.6, vz: .9, sp: (hash(key, 16) - .5) * 6, tu: 2 + hash(key, 17) * 4, seed: hash(key, 9), tear: true }); }
+    else if (knock) hang.set(key, { side: knock, a: L.ROT[k], va: knock * 1.2 });
+    R.fresh(t); },
+  marked() { return shots.some(h => h.gone == null) || holes.size > mends.length || hang.size > 0 || [...lampOut.values()].some(o => o.relit == null) || [...spin.values()].some(o => o.back == null); },
+  /** Reset: a gust runs along the wall, and where it passes the holes close, sheets are pressed back on their nails, lanterns catch again, stars turn back */
+  mend() { if (!this.marked()) return false; const now = R.t, calm = R.ctx.calm(), hw = L.half * PX, x0 = lastCx - hw - 1.5, wait = x => calm ? 0 : clamp((x - x0) * 1.3 / (hw * 2 + 3), 0, 1.7);
+    if (!calm) { gustT = 0; slide = { t0: now, from: new Map(), life: 2.5 }; for (const [key] of hang) { const k = R.at.get(key); if (k != null) { const p = place(k, now, P0, 0); slide.from.set(key, { x: p.x, z: p.z, rot: p.rot, wait: wait(p.x) }); } } }
+    for (const h of shots) if (h.gone == null) h.gone = now + wait(h.x);
+    const todo = new Set([...holes.keys(), ...hang.keys()]); for (const [key, hg] of hang) held.set(key, hg); hang.clear(); hits.clear(); const doing = new Set(mends.map(m => m.key));
+    for (const key of todo) if (!doing.has(key)) { const k = R.at.get(key); mends.push({ at: now + (k != null ? wait(L.X[k]) + .05 : 0), key }); }
+    for (const [i, o] of lampOut) if (o.relit == null) o.relit = now + wait(lanternAt(i));
+    for (const [key, sp] of spin) if (sp.back == null) { const k = R.at.get(key); sp.back = now + (k != null ? wait(L.X[k]) : 0); }
+    return true; },
+  close() { hang.clear(); held.clear(); hits.clear(); lampOut.clear(); spin.clear(); fx = []; mends = []; lampsNow = []; propsNow = []; armed = false; colour.clear(); flat.clear(); holes.clear(); LEV.clear(); away.clear(); born.clear(); flyers = []; shots = []; vis = []; slide = null; pageMats = []; inst = []; mesh = {}; mat = {}; W.lights = []; W.heaven = ''; if (lev) lev.width = lev.height = 1; },
 };
 });

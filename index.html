@@ -1586,6 +1586,7 @@ html.gaming:not(.tabled) .now { background: linear-gradient(color-mix(in srgb, v
 html.pat-hockey { --plate: "FACE-OFF" !important; } html.pat-bowling { --plate: "STARLITE LANES" !important; --plate2: "TEN PIN  \00B7  EST. 1962" !important; } html.pat-darts { --plate: "THE BULL\2019S EYE" !important; } html.pat-hoops { --plate: "BUZZER BEATER" !important; } html.pat-kick { --plate: "FIELD GOAL" !important; --plate2: "0:03  \00B7  4TH QTR" !important; } html.pat-golf { --plate: "LANTERN GREEN" !important; --plate2: "NINE HOLES  \00B7  AFTER DARK" !important; } html.pat-pingpong { --plate: "NIGHT OWLS" !important; --plate2: "TABLE TENNIS CLUB" !important; } html.pat-whack { --plate: "GOPHER GULCH" !important; --plate2: "COUNTY FAIR  \00B7  EST. 1958" !important; } html.pat-skee { --plate: "ALLEY ROLL" !important; --plate2: "ON THE BOARDWALK" !important; } html.pat-gallery { --plate: "TIN DUCK GALLERY" !important; }
 #toyCv { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 75; pointer-events: none; display: none; }
 html.toy-armed, html.toy-armed body, html.toy-armed body * { cursor: none !important; user-select: none !important; } html.toy-armed :is(#lookBtn, #lookBtn *, #toyBtn, #toyBtn *), html.toy-armed dialog, html.toy-armed dialog * { cursor: default !important; }
+html.room-armed #list, html.room-armed #list * { cursor: none !important; user-select: none !important; }
 #toyBtn[aria-pressed="true"] { background: var(--accent); color: var(--night); } #toyBtn[hidden] { display: none; }
 .sm-stone { background: var(--stone) !important; color: #24221D !important; text-shadow: 0 1px 0 rgba(255, 255, 255, .35) !important; border-color: #6B675D !important; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -3px 5px rgba(0, 0, 0, .4), 0 5px 12px rgba(0, 0, 0, .6) !important; } .sm-stone * { color: #24221D !important; } .sm-letter.sm-stone { background-clip: text !important; -webkit-background-clip: text !important; color: transparent !important; text-shadow: none !important; box-shadow: none !important; }
 .sm-stick { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
@@ -19912,7 +19913,7 @@ function smashClear() {
   if (smash.layer) smash.layer.remove(); Object.assign(smash, { layer: null, gone: null, b: [], drag: null, down: null, loose: 0 }); document.documentElement.classList.remove('smashed', 'sm-drag');
 }
 function smashReset() {   // everything flies back to where it belongs
-  toyReset(); if (!smash.on) return; for (const b of smash.b) if (b.piece || b.frog) { b.im = 0; b.stuck = true; b.letter = false; b.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' }); } const back = smash.b.filter(b => !b.stuck && b.im); smash.drag = smash.down = null; smash.loose = 0; document.documentElement.classList.remove('smashed');
+  toyReset(); if (roomMarked()) { Rooms.mend(); if (!toy.armed && !smash.on) $('smashReset').hidden = true; } if (!smash.on) return; for (const b of smash.b) if (b.piece || b.frog) { b.im = 0; b.stuck = true; b.letter = false; b.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' }); } const back = smash.b.filter(b => !b.stuck && b.im); smash.drag = smash.down = null; smash.loose = 0; document.documentElement.classList.remove('smashed');
   for (const b of back) { if (!b.el) continue; b.im = 0; b.stuck = true; b.letter = false; const at = b.part ? 'translate(0px, 0px) rotate(0rad)' : b.row ? (() => { const row = b.row.isConnected ? b.row : rowFor(tracks[+b.row.dataset.i]); if (!row) return ''; const r = row.getBoundingClientRect(); return `translate(${r.left + 14}px, ${r.top + r.height / 2 - b.bh / 2}px) rotate(0rad)`; })() : b.home; if (at) b.el.animate([{ transform: b.el.style.transform }, { transform: at }], { duration: 520, easing: 'cubic-bezier(.3, 1.3, .5, 1)', fill: 'forwards' }); }
   smash.cracks = []; smash.dust = []; setTimeout(() => { for (const b of back) if (b.el && b.el.getAnimations) b.el.getAnimations().forEach(a => a.cancel()); if (smash.toy) smashSet(false); else if (smash.on && !smash.loose) smashCollect(); }, 560);
 }
@@ -20444,22 +20445,23 @@ function casinoCursor(g, x, y, S) {
 }
 function toyArm(on) {
   if (gx.on) return;
+  if (toy.room || (on && roomToy())) return roomArm(!!on);   // a room is in front: X plays with the room itself, not with the list under it (see rooms)
   if (GAMES[look.pattern] && !GAMES[look.pattern].over) { if (on !== !!toy.armed || on) poolPlay(); return; }
   const T = toyNow(); on = !!on && !!T && !document.documentElement.classList.contains('stage'); if (on === toy.armed) return; toy.armed = on; document.documentElement.classList.toggle('toy-armed', on); $('toyBtn').setAttribute('aria-pressed', on);
   if (on) { if (toy.kind !== look.pattern) { toy.kind = look.pattern; toy.st = T.init(); } toast(`${T.name}: ${T.say} X to stop.`); toyPuff(); requestAnimationFrame(() => { if (toy.armed) toyWake(); }); } else if (toy.m.down) { toy.m.down = false; if (T && T.up) T.up(toy.st); }
   if (!on && smash.toy && smash.on && !smash.loose && !smash.gone) smashSet(false);
   toyRun();
 }
-function toySync() { const T = toyNow(), b = $('toyBtn'), M = GAMES[look.pattern], pl = M && !M.over; if (M) $('gamePlay').textContent = M.play; b.hidden = !T && !pl; if (pl) { b.title = M.play + ' (X)'; b.setAttribute('aria-label', M.play); } if (T) { b.title = `${T.name} (X)`; b.setAttribute('aria-label', T.name); } if (toy.kind && toy.kind !== look.pattern) { toyArm(false); toy.kind = ''; toy.fx = []; toy.p = []; toy.marks = []; toy.st = {}; toyWipe(); } }
+function toySync() { const T = toyNow(), b = $('toyBtn'), M = GAMES[look.pattern], pl = M && !M.over; if (M) $('gamePlay').textContent = M.play; b.hidden = !T && !pl && !roomToy(); if (pl) { b.title = M.play + ' (X)'; b.setAttribute('aria-label', M.play); } if (T) { b.title = `${T.name} (X)`; b.setAttribute('aria-label', T.name); } if (toy.kind && toy.kind !== look.pattern && !(toy.room && toy.kind === 'room')) { toyArm(false); toy.kind = ''; toy.fx = []; toy.p = []; toy.marks = []; toy.st = {}; toyWipe(); } }
 const toyWipe = () => { const c = $('toyCv'); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.style.display = 'none'; };
 function toyRun() { if (!toy.raf) { toy.at = performance.now(); toy.raf = requestAnimationFrame(toyTick); } }
 function toyTick(now) {
   toy.raf = 0; const T = TOYS[toy.kind]; if (!T) return toyWipe(); const dt = Math.max(0, Math.min(.034, (now - toy.at) / 1000)); toy.at = now; const cv = $('toyCv'), dpr = Math.min(1.5, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, g = cv.getContext('2d'), S = toy.st, away = smashAway();
   cv.style.display = 'block'; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  if (toyOn() && T.step) T.step(S, dt, now); if (T.always) T.always(S, dt, now); if (smash.on && smash.toy) for (const b of toyBodies()) { if (b.far) { b.sc = (b.sc == null ? 1 : b.sc) * Math.exp(-b.far * dt); if (b.sc < .07) b.off = true; } if (b.off) toyGone(b); } { const r = $('smashReset'), hid = !(smash.on || toy.armed || S.busy || toy.marks.length); if (r.hidden !== hid) r.hidden = hid; }
+  if (toyOn() && T.step) T.step(S, dt, now); if (T.always) T.always(S, dt, now); if (smash.on && smash.toy) for (const b of toyBodies()) { if (b.far) { b.sc = (b.sc == null ? 1 : b.sc) * Math.exp(-b.far * dt); if (b.sc < .07) b.off = true; } if (b.off) toyGone(b); } { const r = $('smashReset'), hid = !(smash.on || toy.armed || S.busy || toy.marks.length || roomMarked()); if (r.hidden !== hid) r.hidden = hid; }
   if (!away) for (const m of toy.marks) m(g); if (T.draw) T.draw(g, S, now); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; toyParts(g, dt);
   toy.fx = toy.fx.filter(f => { f.t += dt; const u = Math.min(1, f.t / f.life); f.draw(g, u, dt); g.globalCompositeOperation = 'source-over'; if (u >= 1) { if (f.end) f.end(); return false; } return true; });
-  if (toy.armed && !document.querySelector('dialog[open]')) T.cursor(g, toy.m.x, toy.m.y, S, now); g.globalCompositeOperation = 'source-over';
+  if (toy.armed && (!toy.room || toy.over) && !document.querySelector('dialog[open]')) T.cursor(g, toy.m.x, toy.m.y, S, now); g.globalCompositeOperation = 'source-over';
   // the whole player jolts with a blow
   toy.shake *= Math.exp(-7 * dt); if (smash.layer) smash.layer.style.translate = toy.shake > .3 ? `${((TR() - .5) * toy.shake).toFixed(1)}px ${((TR() - .5) * toy.shake).toFixed(1)}px` : '';
   if (toy.a) toy.a = Object.assign({}, toy.a, { onKick: false });
@@ -20467,10 +20469,10 @@ function toyTick(now) {
 }
 function toyBeat(a) { if (!toy.kind) return; toy.a = { onKick: a.onKick || (toy.a && toy.a.onKick), bass: a.bass, level: a.level, kick: a.kick }; const T = TOYS[toy.kind]; if (a.onKick && T && T.beat) T.beat(a); }
 function toyReset() { toy.marks = []; toy.fx = []; toy.p = []; const T = TOYS[toy.kind]; if (T && T.clear) T.clear(toy.st); if (toy.st.eaten) toy.st.eaten = []; }
-const toyFree = e => e.target.closest && e.target.closest('#lookBtn, #toyBtn, #phoneBtn, #clipBtn, dialog, #ctx, .vplayer');
-addEventListener('pointermove', e => { if (toy.guest) return; const m = toy.m, t = performance.now(), d = Math.max(6, t - m.at); m.vx = (e.clientX - m.x) / d * 1000; m.vy = (e.clientY - m.y) / d * 1000; m.x = e.clientX; m.y = e.clientY; m.at = t; if (toy.armed) { const T = toyNow(); if (T && T.move) T.move(toy.st, m.x, m.y); if (m.down) { e.preventDefault(); e.stopPropagation(); } } else if (toy.kind && toy.st.busy) toyRun(); }, { capture: true, passive: false });
-addEventListener('pointerdown', e => { if (!toy.armed || e.button || toyFree(e)) return; e.preventDefault(); e.stopImmediatePropagation(); if (toy.guest) return; toy.m.x = e.clientX; toy.m.y = e.clientY; toy.m.down = true; aliveIdle = performance.now(); kickAlive(); toyNow().down(toy.st); }, true);
-for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => { if (!toy.m.down) return; toy.m.down = false; const T = TOYS[toy.kind]; if (T && T.up) T.up(toy.st); }, true);
+const toyFree = e => e.target.closest && (e.target.closest('#lookBtn, #toyBtn, #phoneBtn, #clipBtn, dialog, #ctx, .vplayer') || (toy.room && !e.target.closest('#list')));   // armed in a room: only the room is shot at, the player around it works as always
+addEventListener('pointermove', e => { if (toy.guest) return; const m = toy.m, t = performance.now(), d = Math.max(6, t - m.at); m.vx = (e.clientX - m.x) / d * 1000; m.vy = (e.clientY - m.y) / d * 1000; m.x = e.clientX; m.y = e.clientY; m.at = t; if (toy.room) { toy.over = !!(e.target.closest && e.target.closest('#list')); Rooms.move(m.x, m.y, toy.st); if (m.down) { e.preventDefault(); e.stopPropagation(); } } else if (toy.armed) { const T = toyNow(); if (T && T.move) T.move(toy.st, m.x, m.y); if (m.down) { e.preventDefault(); e.stopPropagation(); } } else if (toy.kind && toy.st.busy) toyRun(); }, { capture: true, passive: false });
+addEventListener('pointerdown', e => { if (!toy.armed || e.button || toyFree(e)) return; e.preventDefault(); e.stopImmediatePropagation(); if (toy.guest) return; toy.m.x = e.clientX; toy.m.y = e.clientY; toy.m.down = true; aliveIdle = performance.now(); if (toy.room) { toy.over = true; Rooms.down(toy.m.x, toy.m.y, toy.st); toyRun(); return; } kickAlive(); toyNow().down(toy.st); }, true);
+for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => { if (!toy.m.down) return; toy.m.down = false; if (toy.room) { Rooms.up(toy.m.x, toy.m.y, toy.st); return; } const T = TOYS[toy.kind]; if (T && T.up) T.up(toy.st); }, true);
 for (const ev of ['click', 'dblclick', 'mousedown', 'contextmenu']) addEventListener(ev, e => { if (toy.armed && !toyFree(e) && e.isTrusted) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 $('toyBtn').addEventListener('click', () => toyArm(!toy.armed));
 window.smashCheck = () => { const c = document.documentElement.classList; toySync(); const want = look.pattern === 'smash' && !look.artOnly && !c.contains('stage'); if (smash.toy && smash.on) { if (toy.pat === look.pattern && !c.contains('stage')) return; smashSet(false); } smashSet(want); };   // full screen has its own layout: nothing to smash there
@@ -22388,10 +22390,20 @@ async function roomSync() {
   const list = vlOn() ? vl.list : []; room.want = set; listEl.classList.add('roomed'); document.documentElement.classList.add('roomon');
   if (!window.Rooms || !Rooms.has(set)) { try { await gxScript('parlor'); await gxScript('gl3d'); await roomFile('rooms.js'); await roomFile(`rooms/${set}.js`); } catch (e) { room.fail[set] = true; roomHide(); btn.hidden = true; return; } if (room.want !== set || roomSet() !== set) return roomSync(); }
   if (!Rooms.show(set, vlOn() ? vl.list : list, roomCtx, { query, detail: !!ui.detail, top: vlOn() ? vl.host.offsetTop : 0 })) { room.fail[set] = true; roomHide(); toast('This computer\u2019s graphics can\u2019t draw the room. Here is the list.'); return; }
-  room.on = true;
+  room.on = true; if (toy.armed && !toy.room) toyArm(false); toySync();
 }
-function roomHide(gone) { room.want = ''; if (window.Rooms) Rooms.hide(gone); room.on = false; listEl.classList.remove('roomed'); document.documentElement.classList.remove('roomon'); }
+function roomHide(gone) { room.want = ''; if (toy.room) roomArm(false); if (window.Rooms) Rooms.hide(gone); room.on = false; listEl.classList.remove('roomed'); document.documentElement.classList.remove('roomon'); }
 function roomToggle() { const set = roomSet(); if (!set) return; if (store.roomOff[set]) delete store.roomOff[set]; else store.roomOff[set] = 1; save(); roomSync().then(() => { if (!room.on && current && vlOn()) rowShow(current); }); }
+/* X in a room: a room that has arm(on), down/move/up (or shoot) and mend() is played with itself: the six-shooter shoots the wall, not the list.
+   The set's own toy lends its cursor and its state (toy.st: the six rounds); Reset (Z, or the button in Customize) calls the room's mend(). A room without them falls back to the list. */
+function roomToy() { return !!window.roomUp && room.on && !!window.Rooms && !!Rooms.can && Rooms.can(); } function roomMarked() { return !!window.Rooms && !!Rooms.marked && Rooms.marked(); } window.roomUp = true;   // (functions, and a flag: the toy asks before this section has run)
+TOYS.room = { name: 'Play with this room', say: 'Click on things.', init: () => ({}), cursor(g, x, y) { g.lineCap = 'round'; for (const [w, c] of [[4, 'rgba(0,0,0,.55)'], [1.8, '#fff']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, 15, 0, TAU); g.moveTo(x - 22, y); g.lineTo(x - 8, y); g.moveTo(x + 8, y); g.lineTo(x + 22, y); g.moveTo(x, y - 22); g.lineTo(x, y - 8); g.moveTo(x, y + 8); g.lineTo(x, y + 22); g.stroke(); } } };
+function roomArm(on) {
+  on = !!on && roomToy() && !document.documentElement.classList.contains('stage'); if (on === !!toy.room) return; const c = document.documentElement.classList;
+  if (on) { if (toy.armed) toyArm(false); const kind = TOYS[look.pattern] ? look.pattern : 'room'; if (toy.kind !== kind) { toy.kind = kind; toy.st = TOYS[kind].init(); } toy.room = true; toy.armed = true; toy.over = true; if (!Rooms.arm(true, toy.st)) { toy.room = toy.armed = false; return; } const R = Rooms.now.room, T = TOYS[kind]; toast(`${R.toyName || T.name}: ${R.toySay || T.say} X to stop.`); }
+  else { if (toy.m.down) { toy.m.down = false; if (window.Rooms) Rooms.up(toy.m.x, toy.m.y, toy.st); } toy.room = toy.armed = false; if (window.Rooms && Rooms.armed) Rooms.arm(false, toy.st); if (toy.kind === 'room') toy.kind = ''; }
+  c.toggle('room-armed', on); $('toyBtn').setAttribute('aria-pressed', on); $('smashReset').hidden = !(on || smash.on || toy.marks.length || roomMarked()); toyRun();
+}
 $('roomBtn').addEventListener('click', roomToggle);
 
 /* ================= start ================= */

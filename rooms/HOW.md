@@ -36,6 +36,23 @@ A room shows the songs of a set as things in a place. It is one file, `rooms/<se
   (reduced motion: nothing moves by itself), `f.carry`, and `f.a`: the music (`kick`, `snare`, `bass`, `onKick`, `onDrop`, `drop`, `level`,
   `vox`, `drm`, `bas`, `oth` when the song is split). The song should play the room; without music it still lives.
 
+## X: the set's toy plays with the room itself
+X (the button with the spark, and the key) arms the set's toy: the six-shooter in the Wild West, the wand, the cannon. With a room in front it must
+work on the ROOM, not on the list under it. A room gets all of that by having these (a room without `arm` falls back to the list, as before):
+- `arm(on, S)`: X was pressed (true) or the tool is put away (false: X again, Escape, the List button, another view, another set).
+- `down(x, y, S)`, `move(x, y, S)`, `up(x, y, S)`: the hand while armed, in window pixels (`R.ray(x, y)` makes a ray of it). A room that only
+  needs the press can have `shoot(x, y, S)` instead of `down`. While armed the base sends you no clicks, no hover (`f.hover` is -1, `f.armed` is
+  true) and nothing plays; the wheel and the keys still walk. Only presses on the room reach you: the header and the player bar work as always.
+- `marked()`: true while something is broken (it shows Reset), and `mend()`: Reset was asked for (Z, or "Put everything back" in Customize):
+  put it all back in a way worth watching, and take your time over it (the base draws at full pace for four seconds). Return false if there was nothing.
+- `toyName`, `toySay` (optional): what the hint says when X is pressed ("Six-shooter: Aim for the nails. Z puts it all back. X to stop.").
+- `S` is the state of the set's own toy in the page (`TOYS[pattern].init()`), from which the page draws the cursor over the room: for the six-shooter
+  `{ n: rounds left, re: seconds of reloading, kick, turn }`. Use it (West takes a round per shot and refuses while `S.re > 0`) or leave it alone.
+  A set without a toy of its own gets a plain crosshair.
+- What you break must stay until Reset, also when the list changes (keep it by `t.key`), and every song must still be playable when the tool is
+  away: a thing that was shot off comes back by itself. Never stop the music for it: no long work in a press.
+`rooms/west.js` is the example: search for "X: the six-shooter".
+
 ## What the base does for you
 A press of the mouse doesn't move the keyboard's place (a click plays; only keys walk the room).
 The page's own list stays in the page, unseen, so screen readers and the keyboard have a normal list: arrows, Enter, Home, End, Page,

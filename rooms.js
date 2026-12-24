@@ -45,7 +45,7 @@ function open(set, ctx) {
   const gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); if (!gl || typeof Parlor === 'undefined' || !Parlor.world) { cv.remove(); return null; }
   const listEl = document.getElementById('list'), G = { gl, dpr: 1, idle: () => new Promise(done => { if (gl.isContextLost()) return done(); const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); let n = 0; const ask = () => { if (gl.isContextLost() || n++ > 400 || gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(s); done(); } else setTimeout(ask, 4); }; ask(); }) };
   const W = Parlor.world(G, { tier: 2 });
-  const r = { set, ctx, cv, gl, W, G, list: [], n: 0, pos: 0, vel: 0, aim: 0, hover: -1, part: '', sel: -1, cur: -1, w: 1, h: 1, dpr: 1, zone: { x: 0, y: 0, w: 1, h: 1 }, t: 0, shown: false, ready: false, dead: false, raf: 0, last: 0, cards: null, covers: Covers(256, 260), carry: null, view: null, was: null, query: '', stats: new Map(), frames: 0, born: performance.now(), first: 0, HERE,
+  const r = { set, ctx, cv, gl, W, G, list: [], n: 0, pos: 0, vel: 0, aim: 0, hover: -1, part: '', sel: -1, cur: -1, w: 1, h: 1, dpr: 1, zone: { x: 0, y: 0, w: 1, h: 1 }, t: 0, shown: false, ready: false, dead: false, raf: 0, last: 0, cards: null, covers: Covers(256, 260), carry: null, armed: false, hot: 0, view: null, was: null, query: '', stats: new Map(), frames: 0, born: performance.now(), first: 0, HERE,
     /** the far end of a ray through a point of the window: [eye, direction] */
     ray(x, y) { const v = r.view; if (!v || !v.VP) return null; const I = W.inv(v.VP), nx = x / r.w * 2 - 1, ny = 1 - y / r.h * 2, p = z => { const w = I[3] * nx + I[7] * ny + I[11] * z + I[15]; return [(I[0] * nx + I[4] * ny + I[8] * z + I[12]) / w, (I[1] * nx + I[5] * ny + I[9] * z + I[13]) / w, (I[2] * nx + I[6] * ny + I[10] * z + I[14]) / w]; }, a = p(-1), b = p(1), d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(d[0], d[1], d[2]) || 1; return [a, [d[0] / l, d[1] / l, d[2] / l]]; },
     /** where a point of the world is in the window: [x, y, in front?] */
@@ -64,7 +64,7 @@ function open(set, ctx) {
     const z = r.zone; if (z.x !== b.left || z.y !== top || z.w !== b.width || z.h !== b.bottom - top) { r.zone = { x: b.left, y: top, w: b.width, h: Math.max(40, b.bottom - top) }; r.resized = true; } };
   const frame = now => { if (r.dead) return; r.raf = requestAnimationFrame(frame);
     // a screen may ask for 240 pictures a second, and the graphics card would run flat out for a wall nobody touches: 60 at rest, 120 while something moves under your hand
-    if (!r.free && now - r.last < (r.drag || r.fling || r.carry || Math.abs(r.vel) > .05 || Math.abs(r.aim - r.pos) > .02 ? 7.4 : 15.4)) return;
+    if (!r.free && now - r.last < (r.drag || r.fling || now < r.hot || r.carry || Math.abs(r.vel) > .05 || Math.abs(r.aim - r.pos) > .02 ? 7.4 : 15.4)) return;
     const dt = clamp((now - r.last) / 1000, 0, .1); r.last = now; if (!r.shown || !r.ready || ctx.quiet() || gl.isContextLost()) return;
     size(); if (r.resized) { r.resized = false; room.size && room.size(); r.pos = clamp(r.pos, ...room.ends()); r.aim = clamp(r.aim, ...room.ends()); }
     // the walk: a spring with weight between where you are and where you want to be; a fling goes on by itself and runs out
@@ -73,7 +73,7 @@ function open(set, ctx) {
     // the keyboard's place in the page's own list is the room's chosen thing; the playing song is watched for
     const f = ctx.focused(); if (f !== r.sel) { r.sel = f; if (f >= 0) { r.fling = 0; r.go(f); } } const c = ctx.current(), ci = c ? r.at.get(c.key) : undefined, cur = ci == null ? -1 : ci; if (c !== r.song) { const old = r.song; r.song = c; r.cur = cur; if (room.on) room.on('play', c, cur, old); } r.cur = cur;
     const a = ctx.beat(now, dt); r.t += dt; r.mid = room.mid ? room.mid() : r.pos; r.cards.now++; want.length = 0;
-    const f3 = { dt, now, a, pos: r.pos, vel: r.vel, hover: r.carry ? r.carry.k : r.hover, part: r.part, sel: r.sel, cur: r.cur, playing: ctx.playing(), calm: ctx.calm(), carry: r.carry };
+    const f3 = { dt, now, a, pos: r.pos, vel: r.vel, hover: r.armed ? -1 : r.carry ? r.carry.k : r.hover, part: r.part, armed: r.armed, sel: r.sel, cur: r.cur, playing: ctx.playing(), calm: ctx.calm(), carry: r.carry };
     W.clear(); const views = room.frame(f3); if (!views) return; r.view = views[0]; W.render(views, { dt }); r.frames++; if (!r.first) { r.first = performance.now() - r.born; cv.classList.add('on'); }
     // a few cards a picture: the stale ones in sight first, then the nearest that have none
     const t0 = performance.now(), quick = r.vel * r.vel > 600; let made = 0, best; const lim = quick ? 4 : 2.2;   // walking fast: rough cards (the room's paint gets quick = true), painted properly when you slow down
@@ -82,7 +82,7 @@ function open(set, ctx) {
 
   /* the hand */
   const at = e => room && r.ready ? room.hit(e.clientX, e.clientY) : null, T = k => r.list[k];
-  const point = e => { if (r.carry || r.drag) return; const h = e.pointerType === 'touch' ? null : at(e), k = h ? h.k : -1, part = h ? h.part || '' : ''; if (k !== r.hover || part !== r.part) { r.hover = k; r.part = part; listEl.classList.toggle('point', k >= 0); } };
+  const point = e => { if (r.carry || r.drag || r.armed) return; const h = e.pointerType === 'touch' ? null : at(e), k = h ? h.k : -1, part = h ? h.part || '' : ''; if (k !== r.hover || part !== r.part) { r.hover = k; r.part = part; listEl.classList.toggle('point', k >= 0); } };
   let down = null;
   const pd = e => { if (e.button > 0 || !r.shown || e.target !== listEl) return; if (e.pointerType === 'mouse') e.preventDefault();   // (the press must not move the keyboard's place: the room would walk there under the pointer)
     const h = at(e); down = { x: e.clientX, y: e.clientY, k: h ? h.k : -1, part: h ? h.part || '' : '', t: performance.now(), id: e.pointerId, moved: false, pos: r.aim, lx: e.clientX, lt: performance.now(), v: 0 }; r.fling = 0; try { listEl.setPointerCapture(e.pointerId); } catch (x) {} if (room.on && h) room.on('press', T(h.k), h.k); };
@@ -106,7 +106,7 @@ function open(set, ctx) {
   const leave = () => { if (r.hover >= 0 && !down) { r.hover = -1; listEl.classList.remove('point'); } };
   const lost = e => { e.preventDefault(); }, back = () => { r.fail = true; };
   listEl.addEventListener('pointerdown', pd); listEl.addEventListener('pointermove', pm); listEl.addEventListener('pointerup', pu); listEl.addEventListener('pointercancel', pu); listEl.addEventListener('pointerleave', leave); listEl.addEventListener('wheel', wheel, { passive: false }); listEl.addEventListener('contextmenu', menu, true); listEl.addEventListener('keydown', key, true); cv.addEventListener('webglcontextlost', lost); cv.addEventListener('webglcontextrestored', back);
-  r.close = () => { r.dead = true; cancelAnimationFrame(r.raf); listEl.removeEventListener('pointerdown', pd); listEl.removeEventListener('pointermove', pm); listEl.removeEventListener('pointerup', pu); listEl.removeEventListener('pointercancel', pu); listEl.removeEventListener('pointerleave', leave); listEl.removeEventListener('wheel', wheel); listEl.removeEventListener('contextmenu', menu, true); listEl.removeEventListener('keydown', key, true); cv.removeEventListener('webglcontextlost', lost); cv.removeEventListener('webglcontextrestored', back); listEl.classList.remove('point', 'grab');
+  r.close = () => { r.dead = true; if (r.armed && room && room.arm) { r.armed = false; try { room.arm(false); } catch (e) {} } cancelAnimationFrame(r.raf); listEl.removeEventListener('pointerdown', pd); listEl.removeEventListener('pointermove', pm); listEl.removeEventListener('pointerup', pu); listEl.removeEventListener('pointercancel', pu); listEl.removeEventListener('pointerleave', leave); listEl.removeEventListener('wheel', wheel); listEl.removeEventListener('contextmenu', menu, true); listEl.removeEventListener('keydown', key, true); cv.removeEventListener('webglcontextlost', lost); cv.removeEventListener('webglcontextrestored', back); listEl.classList.remove('point', 'grab');
     try { if (room && room.close) room.close(); } catch (e) {} if (r.cards) r.cards.gone(); r.covers.gone(); try { W.gone(); } catch (e) {} const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); cv.width = cv.height = 1; cv.remove(); r.list = []; r.at = new Map(); r.stats = new Map(); r.room = room = null; };
   r.at = new Map(); r.start = async () => { room = r.room = kinds[set](r); size(); r.resized = false; try { await room.open(); } catch (e) { console.warn('rooms: ' + set + ' could not be made', e); r.fail = true; return; } if (r.dead) return; room.size && room.size(); r.ready = true; if (r.pending) { const p = r.pending; r.pending = null; r.take(...p); } };
   /** a new list: the same songs in another order, fewer after a search, or something else altogether */
@@ -125,8 +125,22 @@ return {
   /** shows the room of this set with these songs; false when this computer can't */
   show(set, list, ctx, o = {}) { clearTimeout(idleT); if (R && (R.set !== set || R.fail)) { R.close(); R = null; } if (!R) { R = open(set, ctx); if (!R) return false; } if (R.fail) { R.close(); R = null; return false; } R.shown = true; R.take(list, o); if (R.first) R.cv.classList.add('on'); return true; },
   /** the list is in front again; gone: the set was left, everything is given back now (otherwise after a minute out of sight) */
-  hide(gone) { if (!R) return; R.shown = false; R.cv.classList.remove('on'); clearTimeout(idleT); if (gone) { R.close(); R = null; } else idleT = setTimeout(() => { if (R && !R.shown) { R.close(); R = null; } }, 60000); },
+  hide(gone) { if (!R) return; if (R.armed && R.room && R.room.arm) { R.armed = false; try { R.room.arm(false); } catch (e) {} } R.shown = false; R.cv.classList.remove('on'); clearTimeout(idleT); if (gone) { R.close(); R = null; } else idleT = setTimeout(() => { if (R && !R.shown) { R.close(); R = null; } }, 60000); },
   /** something happened to a song: 'skip', 'alike' (with a list of songs), 'like' */
+  /* ---------- X: the set's own toy, played on the room itself (rooms/HOW.md, "X") ---------- */
+  /** can the room in front be played with? */
+  can: () => !!(R && R.ready && R.shown && !R.fail && R.room && typeof R.room.arm === 'function'),
+  get armed() { return !!(R && R.armed); },
+  /** X was pressed: the room gets ready (true) or puts the tool away (false). S: the state of the set's toy, which the page draws the cursor from */
+  arm(on, S) { if (!Rooms.can()) return false; on = !!on; if (on === !!R.armed) return true; R.armed = on; R.hover = -1; R.part = ''; document.getElementById('list').classList.remove('point'); R.hot = performance.now() + 400; R.room.arm(on, S); return true; },
+  /** the hand while armed, in window pixels. A room has down/move/up, or just shoot(x, y, S) for a press */
+  down(x, y, S) { if (!Rooms.can() || !R.armed) return; R.hot = performance.now() + 900; const m = R.room; if (m.down) m.down(x, y, S); else if (m.shoot) m.shoot(x, y, S); },
+  move(x, y, S) { if (Rooms.can() && R.armed && R.room.move) { R.room.move(x, y, S); } },
+  up(x, y, S) { if (Rooms.can() && R.armed && R.room.up) { R.hot = performance.now() + 900; R.room.up(x, y, S); } },
+  /** is anything broken that Reset would put back? */
+  marked: () => !!(R && R.ready && R.room && R.room.marked && R.room.marked()),
+  /** Reset: everything goes back to where it was, in the room's own way; true when there was something to mend */
+  mend() { if (!R || !R.ready || !R.room || !R.room.mend) return false; R.hot = performance.now() + 4000; return R.room.mend() !== false; },
   tell(what, t, more) { if (!R || !R.ready || !R.shown || !R.room || !R.room.on) return; if (what === 'like' || what === 'fresh') R.fresh(t); const k = t && t.key != null ? R.at.get(t.key) : undefined; R.room.on(what, t, k == null ? -1 : k, more); },
   get now() { return R; }, clamp,
   /** GLSL for a room's own surf(): "vec4 card(vec2 U)" reads the card whose cell is in TI.x (U: 0,0 top left to 1,1); the sheet is the material's emisMap, its uniforms come from Rooms.cardU(R) */
