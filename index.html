@@ -219,8 +219,9 @@ body.playing .eq i { animation: eq .9s ease-in-out infinite alternate; }
 .vahead[hidden] { display: none; } .vahead small, .vahead span { color: var(--muted); font-size: 13.5px; } .vahead b { font-size: 19px; line-height: 1.25; } .vahead .dlgbtns { margin-top: 12px; flex-wrap: wrap; }
 #wlDlg { width: min(720px, calc(100vw - 48px)); max-height: calc(100vh - 40px); overflow: hidden; } #wlDlg[open] { display: flex; flex-direction: column; } #wlDlg > * { flex: none; } #wlHint { margin: 12px 0; } .wlhead { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; } .wlhead h2 { margin: 0; flex: 1; min-width: 0; } #wlTitle { outline: 0; } #wlBack svg { width: 20px; height: 20px; } #wlDlg .search { flex: none; min-width: 0; width: 100%; max-width: none; background: var(--night); margin: 0; }
 #wlDlg.home #wlBack, #wlDlg.home .wlbar, #wlDlg.home #wlPick, #wlDlg.home #wlHint, #wlDlg:not(.home) .wlfind, #wlDlg:not(.home) #wlAdd { display: none; } #wlPick:empty { display: none; } #wlOrder { margin-bottom: 0; }
-.wlhome h3 { margin: 18px 0 8px; color: var(--text); } .wlhome h3:first-child { margin-top: 8px; } .wlcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 8px; }
-.wlcard { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; justify-content: flex-start; min-width: 0; padding: 12px 14px; border-radius: calc(12px * var(--r)); background: var(--night); color: var(--text); text-align: left; line-height: 1.3; } .wlcard b { font-weight: 600; } .wlcard small { color: var(--muted); font-size: 13px; } .wlcard .wls { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } @media (hover: hover) { .wlcard:hover { background: var(--raise); } }
+.wlhome h3 { margin: 18px 0 8px; color: var(--text); } .wlhome h3:first-child { margin-top: 8px; } .wlcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 8px; padding-bottom: 4px; }
+.wlcard { display: flex; gap: 13px; align-items: center; min-width: 0; height: 84px; padding: 0 14px 0 12px; border-radius: calc(12px * var(--r)); background: var(--night); color: var(--text); text-align: left; line-height: 1.3; } .wlcard > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .wlcard b { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .wlcard small { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+lb-sleeve[data-wl] { display: block; flex: none; width: 60px; height: 60px; border-radius: calc(6px * var(--r)); background: var(--raise) center / cover no-repeat; box-shadow: 0 8px 18px -12px rgba(0, 0, 0, .8); }   /* every list wears a sleeve drawn from its name, like an album without a cover */ @media (hover: hover) { .wlcard:hover { background: var(--raise); } }
 #wlNew { width: min(560px, calc(100vw - 48px)); } .wnr { display: grid; grid-template-columns: 1.4em minmax(0, 1fr) 84px 84px 36px; gap: 8px; align-items: center; margin-bottom: 8px; } .wnr > span { color: var(--muted); font-variant-numeric: tabular-nums; } .wnr .iconbtn { background: none; } .wnh { color: var(--muted); font-size: 13px; margin-bottom: 4px; } #wnErr { margin: 8px 0 0; min-height: 1.4em; } @media (max-width: 600px) { #wlPick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -14px; padding-right: 14px; } #wlPick .chip { flex: none; } } @media (max-width: 480px) { .wnr { grid-template-columns: 1.2em minmax(0, 1fr) 62px 62px 32px; gap: 6px; } } .wlpick { display: flex; flex-wrap: wrap; gap: 8px; } .wlbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; } #wlPick + .wlbar { margin-top: 12px; } #wlSum { margin: 0; } #wlOrder[hidden] { display: none; } dialog .wlpick .chip:not([aria-pressed="true"]) { background: var(--night); }
 #wlList { margin: 8px -6px 14px 0; flex: 0 1 620px; min-height: 0; overflow-y: auto; padding-right: 6px; } .wlev { padding: 4px 10px 10px; border-radius: calc(12px * var(--r)); } .wlev.here { background: var(--night); }
 .wlev h3 { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 4px; color: var(--text); } .wlev h3 small { color: var(--muted); font-weight: 400; font-size: 13px; } .wlev.done .wt { opacity: .6; }
@@ -5517,7 +5518,7 @@ function slWork() {   // the small ones first
 const slSee = new IntersectionObserver(es => {
   for (const e of es) {
     if (!e.isIntersecting) continue;
-    const el = e.target, t = tracks[+el.dataset.i]; slSee.unobserve(el); if (!t) continue;
+    const el = e.target, t = el.dataset.wl != null ? wlFace(+el.dataset.wl) : tracks[+el.dataset.i]; slSee.unobserve(el); if (!t) continue;
     const px = (el.clientWidth || 42) * Math.min(3, devicePixelRatio || 1); slPx[el.className] = slSize(px);
     sleeve(t, px, url => { el.style.backgroundImage = `url(${url})`; }, el.dataset.plain === undefined ? false : el.dataset.plain || true, el.dataset.al, el);
   }
@@ -7700,10 +7701,12 @@ function wlRow(e, p, num, own) {
     + (g.k != null ? `<button type="button" class="pill" data-wplay="${p.key}" aria-label="Play ${esc(epName(p))}"><svg class="i"><use href="#i-play"/></svg>Play</button>` : soon ? '<span class="wno">Not out yet</span>' : own ? '<span class="wno">Not in your videos</span>' : '') + '</div>';
 }
 // the first page: the lists with shows you have, then all of them
+const wlFace = i => { const L = WLISTS[i]; return L && (L.face = L.face || { key: 'watch list ' + (L.id || L.name), title: L.name, artist: '', artists: [], album: L.name, dur: 0 }); };   // what the sleeve drawer needs to know
 function wlCards() {
   const q = showKey($('wlFind').value), n = {}, card = i => {
     const L = WLISTS[i], names = L.shows ? L.shows.map(showName) : [], done = L.groups ? 0 : L.events.filter(e => e.parts.every(p => wlSeen(p.key))).length, rest = names.filter(x => !L.name.includes(x.replace(/ \(\d+\)$/, '')));
-    return `<button type="button" class="wlcard" data-wopen="${i}"><b>${esc(L.name)}</b>${rest.length ? `<small class="wls">${esc(rest.length < names.length - 1 ? 'Also ' + rest.join(', ') : names.join(', '))}</small>` : ''}<small>${L.groups ? 'Every film and series, in release or story order' : `${L.events.length ? plural(L.events.length, 'crossover', 'crossovers') : plural(wlSeasons(L).length, 'season', 'seasons') + ' in order'}${done ? `, ${done} finished` : ''}`}</small></button>`;
+    const also = rest.length ? rest.length < names.length - 1 ? 'Also ' + rest.join(', ') : names.join(', ') : '', url = slKept.get(slId(wlFace(i), 96));
+    return `<button type="button" class="wlcard" data-wopen="${i}"${also ? ` title="${esc(also)}"` : ''}><lb-sleeve data-wl="${i}"${url ? ` style="background-image:url(${url})"` : ''}></lb-sleeve><span><b>${esc(L.name)}</b><small>${L.groups ? 'Every film and series, in order' : `${L.events.length ? plural(L.events.length, 'crossover', 'crossovers') : plural(wlSeasons(L).length, 'season', 'seasons') + ' in order'}${done ? `, ${done} finished` : ''}`}${also ? ' · ' + esc(also) : ''}</small></span></button>`;
   };
   for (const v of videos || []) { const p = epOf(v), k = p && p.show || (filmOf(v) ? 'v' : ''); if (k) n[k] = (n[k] || 0) + 1; }
   const all = WLISTS.map((L, i) => i).filter(i => WLISTS[i].events.length || wlSeasons(WLISTS[i]).length), have = i => WLISTS[i].groups ? Object.keys(n).reduce((t, k) => t + (k[0] === 'v' && (k === 'v' || L_MARVEL.has(k)) ? n[k] : 0), 0) : WLISTS[i].shows.reduce((t, k) => t + (n[k] || 0), 0);
@@ -18698,7 +18701,7 @@ addEventListener('resize', () => closeCtx());
 
 /* ================= the header's buttons: what has no room in one row waits behind "More" ================= */
 // rarely used ones leave first; a window as narrow as 1000 keeps the name, Open, Customize, Games and More
-const TUCK = ['keysBtn', 'clipBtn', 'phoneBtn', 'skyBtn', 'radioBtn', 'addBtn', 'wlBtn', 'vfBtn', 'updateBtn', 'toyBtn', 'statsP', 'gxBtn', 'lookBtn', 'openBtn'];
+const TUCK = ['keysBtn', 'clipBtn', 'phoneBtn', 'skyBtn', 'radioBtn', 'addBtn', 'updateBtn', 'vfBtn', 'toyBtn', 'statsP', 'wlBtn', 'gxBtn', 'lookBtn', 'openBtn'];
 var fitT = 0, fitW = -1;   // (var: a set can change before this line has run)
 function fitShelf() {
   fitT = 0; const sh = document.querySelector('.head .shelf'), more = $('moreBtn'), menu = $('moreMenu'); if (!sh.offsetWidth) return;
