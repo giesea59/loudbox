@@ -504,6 +504,7 @@ return {
       let sink = 0; for (let k = L.cs[c + 1] - 1; k >= L.cs[c]; k--) { const aw = away.size ? away.get(R.list[k].key) : null; if (aw && aw.want) { sink += L.th[k] * aw.g; continue; } if (s > .5 ? (hz - z0 >= L.zo[k] - sink && hz - z0 < L.zo[k] - sink + L.th[k] && Math.abs(tl) < .18) : (tl + L.tot[c] / 2 >= L.xo[k] && tl + L.tot[c] / 2 < L.xo[k] + L.th[k] && hz - z0 < .36)) { best = { k, part: '' }; break; } } }
     hoverU = best && L.cell ? clamp(tl / .345 + .5, 0, 1) : -1; return best; },
   frame(f) {
+    { const lo = clamp(160 / (.345 * L.ppm * R.dpr), .55, .85); if (W.auto && W.scale < lo) W.scale = lo; }   // a small chip may draw the room smaller, but never so small that the titles can't be read
     const now = R.t, pos = f.pos, a = f.a, dt = f.dt, calm = f.calm, kick = a.kick || 0, bass = a.bass || 0, shR = -L.sh, shD = L.dk;
     // you stand still, but nobody stands like a post: the head goes a hand's breadth with the hand
     { const near = performance.now() - ptr.at < 8000 && !calm, wx = near ? clamp(ptr.x / R.w * 2 - 1, -1, 1) : 0, wy = near ? clamp(ptr.y / R.h * 2 - 1, -1, 1) : 0, e = Math.min(1, dt * 2.2); sway[0] += (wx * .034 - sway[0]) * e; sway[1] += (-wy * .018 - sway[1]) * e; }
