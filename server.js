@@ -1191,6 +1191,133 @@ function convert(rel) {
   });
 }
 
+// ---------- cut to the music ----------
+// "Cut it to the music" (fanedit.js, and "cut to the music" in index.html) makes a music video out of your own films and shows as the
+// song plays. For that the page has to know where every shot of a video begins and what it's like. ffmpeg plays a video in very small
+// pictures (48 by 27, twelve a second), and wherever the picture changes all at once, a shot ends. A few short stretches spread over
+// what was picked are looked at first, so the edit can begin within seconds; the rest follows two minutes at a time, from all over
+// the videos, at the lowest priority and one at a time, and only while an edit is open. What was learned is kept in fanedit\, a
+// small file a video, under its path, size and date: a video is only ever looked at once.
+const FAN_DIR = `${PLAYER_DIR}${SEP}fanedit`, FAN_W = 48, FAN_H = 27, FAN_FPS = 12, FAN_PX = FAN_W * FAN_H, FAN_CELL = 120;
+const fanDb = new Map();
+let fanUntil = 0, fanIds = [], fanQueue = [], fanQuick = 0, fanSlow = false, fanTick = 0, fanSince = 0, fanSaves = 0;
+// ffmpeg at the lowest priority: on Windows through "start /low" (the file's name goes in as a variable, so no name can break the line)
+function fanSpawn(args, file, low) {
+  const o = { stdout: "piped", stderr: "null", stdin: "null" };
+  if (low && WIN) {
+    const q = (a) => /[%\s"&|<>^()]/.test(a) ? `"${a}"` : a;
+    try { return new Deno.Command("cmd.exe", { ...o, args: [`/d /s /c "start "" /low /b /wait ${q(tool("ffmpeg.exe"))} ${args.map((a) => a === file ? '"%FAN_IN%"' : q(a)).join(" ")}"`], windowsRawArguments: true, env: { FAN_IN: file } }).spawn(); } catch { /* then the plain way */ }
+  }
+  if (low && !WIN) { try { return new Deno.Command("nice", { ...o, args: ["-n", "19", tool("ffmpeg.exe"), ...args] }).spawn(); } catch { /* no nice here */ } }
+  return new Deno.Command(tool("ffmpeg.exe"), { ...o, args }).spawn();
+}
+// one stretch of a video as small pictures: what each one is like, and how much it differs from the one before
+function fanFrames() {
+  let prev = null, part = new Uint8Array(0); const rows = [];
+  const one = (f) => {
+    let r = 0, g = 0, b = 0, d = 0, dc = 0, db = 0, lo = 0;
+    for (let i = 0, p = 0; i < FAN_PX; i++, p += 3) { r += f[p]; g += f[p + 1]; b += f[p + 2]; if (prev) d += Math.abs(f[p] - prev[p]) + Math.abs(f[p + 1] - prev[p + 1]) + Math.abs(f[p + 2] - prev[p + 2]); if (f[p] + f[p + 1] + f[p + 2] < 60) lo++; }
+    // how much is going on in the middle of the picture and around it: a close shot is sharp in the middle and soft around
+    for (let y = 0; y < FAN_H - 1; y++) for (let x = 0; x < FAN_W - 1; x++) { const p = (y * FAN_W + x) * 3, v = Math.abs(f[p + 1] - f[p + 4]) + Math.abs(f[p + 1] - f[p + 1 + FAN_W * 3]); if (x >= 12 && x < 36 && y >= 6 && y < 21) dc += v; else db += v; }
+    rows.push([r / FAN_PX / 255, g / FAN_PX / 255, b / FAN_PX / 255, prev ? d / FAN_PX / 765 : 0, dc / 360 / 510, db / 836 / 510, lo / FAN_PX]); prev = f;
+  };
+  return { rows, push(chunk) { let buf = chunk; if (part.length) { buf = new Uint8Array(part.length + chunk.length); buf.set(part); buf.set(chunk, part.length); } let o = 0; for (; o + FAN_PX * 3 <= buf.length; o += FAN_PX * 3) one(buf.subarray(o, o + FAN_PX * 3).slice()); part = buf.slice(o); } };
+}
+// the shots between the cuts: [start, length, how much it moves, where it moves most, brightness, red, green, blue, how close, how much of it is black]
+function fanShots(rows, from) {
+  const n = rows.length, cuts = [0], med = (a) => { a.sort((x, y) => x - y); return a[a.length >> 1] || 0; };
+  for (let i = 1; i < n; i++) {
+    const d = rows[i][3]; if (d < .03) continue; const near = []; for (let j = Math.max(1, i - 6); j <= Math.min(n - 1, i + 6); j++) if (j !== i) near.push(rows[j][3]);
+    if (d < 3 * Math.max(.004, med(near))) continue; let top = true; for (let j = Math.max(1, i - 2); j <= Math.min(n - 1, i + 2); j++) if (rows[j][3] > d) top = false; if (top) cuts.push(i);
+  }
+  cuts.push(n); const out = [];
+  for (let k = 0; k + 1 < cuts.length; k++) {
+    const a = cuts[k], b = cuts[k + 1], len = b - a; if (len < FAN_FPS * .5) continue;
+    let r = 0, g = 0, bl = 0, mv = 0, top = 0, at = a, dc = 0, db = 0, lo = 0;
+    for (let i = a; i < b; i++) { const f = rows[i]; r += f[0]; g += f[1]; bl += f[2]; dc += f[4]; db += f[5]; lo += f[6]; if (i > a) { mv += f[3]; const s = f[3] + (rows[i - 1][3] * (i - 1 > a) + (i + 1 < b ? rows[i + 1][3] : 0)) * .5; if (s > top) { top = s; at = i; } } }
+    r /= len; g /= len; bl /= len; const q = (v, m = 1000) => Math.round(v * m) / m;
+    out.push([q(from + a / FAN_FPS, 100), q(len / FAN_FPS, 100), q(Math.min(1, mv / (len - 1) * 12)), q((at - a) / len, 100), q(.299 * r + .587 * g + .114 * bl), q(r), q(g), q(bl), q(dc / (dc + db + 1e-6), 100), q(lo / len, 100)]);
+  }
+  return out;
+}
+// when somebody speaks, from subtitle files next to the video: [[from, to], …]
+function fanTalk(file) {
+  const out = [], cut = Math.max(file.lastIndexOf("/"), file.lastIndexOf("\\")), dir = file.slice(0, cut), stem = file.slice(cut + 1).replace(/\.[^.]+$/, "").toLowerCase();
+  try {
+    const sub = [...Deno.readDirSync(dir)].find((e) => e.isFile && /\.(srt|vtt)$/i.test(e.name) && e.name.toLowerCase().startsWith(stem + ".")); if (!sub || Deno.statSync(`${dir}${SEP}${sub.name}`).size > 4e6) return out;
+    const sec = (h, m, s, f) => (+h || 0) * 3600 + +m * 60 + +s + +("0." + f);
+    for (const m of Deno.readTextFileSync(`${dir}${SEP}${sub.name}`).matchAll(/(?:(\d+):)?(\d\d):(\d\d)[.,](\d{1,3})\s*-->\s*(?:(\d+):)?(\d\d):(\d\d)[.,](\d{1,3})/g)) { const a = sec(m[1], m[2], m[3], m[4]), b = sec(m[5], m[6], m[7], m[8]), l = out[out.length - 1]; if (l && a <= l[1] + .4) l[1] = Math.max(l[1], b); else if (b > a) out.push([Math.round(a * 10) / 10, Math.round(b * 10) / 10]); }
+  } catch { /* no subtitles to read */ }
+  return out;
+}
+async function fanOpen(id) {
+  const file = videoPath(id), c = vcache?.[id]; if (!file || !c || !c.vcodec || !(c.dur > 1) || !exists(file)) return null;
+  const key = hexOf(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`fan1|${id}|${c.size}|${c.mtime}`))).slice(0, 24);
+  let e = fanDb.get(key); if (e) return e;
+  e = { id, file, key, dur: c.dur, spans: [], shots: [], talk: null, dirty: false, busy: new Set() };
+  try { const j = JSON.parse(Deno.readTextFileSync(`${FAN_DIR}${SEP}${key}.json`)); if (j.v === 1 && Array.isArray(j.spans) && Array.isArray(j.shots)) { e.spans = j.spans; e.shots = j.shots; e.talk = j.talk || null; } } catch { /* not looked at yet */ }
+  if (!e.talk) e.talk = fanTalk(file);
+  fanDb.set(key, e); while (fanDb.size > 400) fanDb.delete(fanDb.keys().next().value); return e;
+}
+const fanHas = (e, a, b) => e.spans.some((s) => s[0] <= a + .01 && s[1] >= b - .01), fanDone = (e) => fanHas(e, 0, e.dur - .5);
+function fanSave(e) {
+  if (!e.dirty) return; e.dirty = false;
+  try { Deno.mkdirSync(FAN_DIR, { recursive: true }); const f = `${FAN_DIR}${SEP}${e.key}.json`; Deno.writeTextFileSync(f + ".tmp", JSON.stringify({ v: 1, id: e.id, dur: e.dur, spans: e.spans, shots: e.shots, talk: e.talk })); Deno.renameSync(f + ".tmp", f); if (++fanSaves % 200 === 0) fanPrune(); } catch (x) { log(`cut to the music: ${x}`); }
+}
+// videos come and go: only the 4000 files used last are kept (a film's file is some ten thousand letters)
+function fanPrune() {
+  try { const all = [...Deno.readDirSync(FAN_DIR)].filter((e) => e.isFile && e.name.endsWith(".json")).map((e) => { const p = `${FAN_DIR}${SEP}${e.name}`; return { p, t: Deno.statSync(p).mtime?.getTime() || 0 }; }).sort((a, b) => b.t - a.t); for (const f of all.slice(4000)) { try { Deno.removeSync(f.p); } catch { /* in use */ } } } catch { /* none yet */ }
+}
+// looks at the video from a to b and puts what it found in the place of what was known about that stretch
+async function fanLook(e, a, b, low) {
+  const tag = `${a}-${b}`; if (e.busy.has(tag)) return; e.busy.add(tag);
+  try {
+    const F = fanFrames(), child = fanSpawn(["-v", "error", "-nostdin", "-threads", low ? "1" : "2", "-filter_threads", "1", "-ss", a.toFixed(2), "-t", (b - a).toFixed(2), "-i", e.file, "-an", "-sn", "-dn", "-vf", `fps=${FAN_FPS},scale=${FAN_W}:${FAN_H}:flags=area`, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], e.file, low);
+    const limit = setTimeout(() => { try { child.kill(); } catch { /* done */ } }, 240_000);
+    try { for await (const chunk of child.stdout) F.push(chunk); await child.status; } finally { clearTimeout(limit); }
+    // a stretch that can't be read (a broken end) counts as looked at: there is just nothing in it
+    const got = fanShots(F.rows, a).filter((s) => s[9] < .9 && s[4] > .035);
+    e.shots = e.shots.filter((s) => s[0] + s[1] <= a + .01 || s[0] >= b - .01).concat(got).sort((x, y) => x[0] - y[0]);
+    const sp = e.spans.concat([[a, b]]).sort((x, y) => x[0] - y[0]), out = []; for (const s of sp) { const l = out[out.length - 1]; if (l && s[0] <= l[1] + .01) l[1] = Math.max(l[1], s[1]); else out.push([s[0], s[1]]); }
+    e.spans = out; e.dirty = true; e.at = Date.now();
+  } catch (x) { log(`cut to the music, ${e.id}: ${x}`); }
+  e.busy.delete(tag);
+}
+// what to look at next: first a third of a minute here and there (three at once), then everything, two minutes at a time
+function fanNext() {
+  if (Date.now() > fanUntil) { if (!fanQuick && !fanSlow) for (const e of fanDb.values()) fanSave(e); return; }
+  while (fanQuick < 3 && fanQueue.length && fanQueue[0].quick) { const j = fanQueue.shift(); if (fanHas(j.e, j.a, j.b)) continue; fanQuick++; fanLook(j.e, j.a, j.b, false).finally(() => { fanQuick--; fanSave(j.e); fanNext(); }); }
+  if (fanQuick || fanSlow || !fanQueue.length || fanQueue[0].quick) return;
+  const j = fanQueue.shift(); if (fanHas(j.e, j.a, j.b)) return fanNext();
+  fanSlow = true; fanLook(j.e, j.a, j.b, true).finally(() => { fanSlow = false; if (fanDone(j.e) || ++fanSince >= 6) { fanSince = 0; for (const e of fanDb.values()) fanSave(e); } fanNext(); });
+}
+async function fanApi(req, path, body) {
+  if (!vcache) await scanVideos();
+  if (path === "/api/fanedit/piece") {   // a few seconds of a video Edge can't open, as a small MP4 without sound
+    const q = new URL(req.url).searchParams, id = String(q.get("id") || ""), file = videoPath(id), c = vcache?.[id], t = Math.max(0, +q.get("t") || 0), d = Math.max(.5, Math.min(30, +q.get("d") || 4));
+    if (!file || !c || !c.vcodec || !exists(file)) return json({ ok: false }, 404);
+    return pipeProcess(["-hide_banner", "-nostdin", "-v", "error", "-threads", "2", "-ss", t.toFixed(3), "-t", d.toFixed(3), "-i", file, "-map", "0:V:0", "-an", "-sn", "-dn", "-vf", "scale=-2:'min(ih,720)',format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "22", "-g", "24", "-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "pipe:1"], { "content-type": "video/mp4" });
+  }
+  if (path === "/api/fanedit/stop") { fanUntil = 0; fanQueue = []; fanIds = []; setTimeout(fanNext, 0); return json({ ok: true }); }
+  if (path !== "/api/fanedit") return json({ error: "unknown" }, 404);
+  // { ids, have: { id: what the page already has } }: answers with what's new, and keeps looking for another 20 seconds
+  const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 600).map(String), have = body.have && typeof body.have === "object" ? body.have : {}, es = (await Promise.all(ids.map(fanOpen))).filter(Boolean);
+  fanUntil = Date.now() + 20_000;
+  if (ids.join("\n") !== fanIds.join("\n")) {
+    fanIds = ids; fanQueue = [];
+    // nothing known about these: a look into six of them, spread out, each at another place
+    const blank = es.filter((e) => !e.spans.length), step = Math.max(1, blank.length / 6);
+    for (let k = 0; k < Math.min(6, blank.length); k++) { const e = blank[Math.floor(k * step)], a = Math.max(0, Math.floor(e.dur * (.22 + (k * .618 % 1) * .5))); fanQueue.push({ e, a, b: Math.min(e.dur, a + 20), quick: true }); }
+    if (blank.length && blank.length < 3) for (const e of blank) for (const u of [.12, .86]) { const a = Math.floor(e.dur * u); if (e.dur > 150) fanQueue.push({ e, a, b: Math.min(e.dur, a + 20), quick: true }); }
+    const cells = []; es.forEach((e, f) => { for (let k = 0; k * FAN_CELL < e.dur - .5; k++) { const a = k * FAN_CELL, b = Math.min(e.dur, a + FAN_CELL); if (!fanHas(e, a, b)) cells.push({ e, a, b, o: ((k + 1) * .6180339887 + f * .3819660113) % 1 }); } });
+    fanQueue.push(...cells.sort((x, y) => x.o - y.o));
+  }
+  fanNext(); clearTimeout(fanTick); fanTick = setTimeout(fanNext, 21_000);
+  const files = {}; let left = 0, known = 0, all = 0;
+  for (const e of es) { all += e.dur; known += Math.min(e.dur, e.spans.reduce((s, x) => s + x[1] - x[0], 0)); const done = fanDone(e), sig = `${e.shots.length}:${e.spans.length}:${Math.round(e.spans.reduce((s, x) => s + x[1] - x[0], 0))}`; if (!done) left++; if (have[e.id] !== sig) files[e.id] = { sig, dur: e.dur, done, shots: e.shots, talk: e.talk }; }
+  return json({ ok: true, files, left, share: all ? known / all : 1, looking: fanQuick > 0 || fanSlow });
+}
+
 // ---------- find the line ----------
 // What somebody said, found by typing it: every subtitle line of every video and every line of the songs' lyrics, searched by a worker
 // of its own (find-line.js). The lines are kept in findline\lines, one file a video; findline\index.json says which videos were read
@@ -1810,6 +1937,44 @@ async function waveReal(k, ids) {
   if (/^[\w-]{11}$/.test(k)) return ids ? ids.has(k) : true;   // (the library can't be read just now: nothing is thrown away for that)
   if (k.length > 600 || k.startsWith("/_")) return false; const p = songFile(k); if (!p) return false; try { return (await Deno.stat(p)).isFile; } catch { return false; }
 }
+
+// ---------- Radio Loudwater: the announcing machine ----------
+// The computer's own offline voices speak a few lines into memory (radio-voice.ps1 on Windows, "say" on a Mac,
+// espeak-ng elsewhere); the page puts them on the air. One at a time. Nothing is sent anywhere.
+let radioBusy = Promise.resolve(), radioVoices = null;
+const b64 = (u8) => { let t = ""; for (let i = 0; i < u8.length; i += 32768) t += String.fromCharCode(...u8.subarray(i, i + 32768)); return btoa(t); };
+function wavPcm(u8) {   // a WAV file's samples as 16-bit mono
+  const v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength); let p = 12, hz = 22050, ch = 1, bits = 16;
+  while (p + 8 <= u8.length) { const id = String.fromCharCode(...u8.subarray(p, p + 4)); let n = v.getUint32(p + 4, true); if (id === "fmt ") { ch = v.getUint16(p + 10, true); hz = v.getUint32(p + 12, true); bits = v.getUint16(p + 22, true); }
+    if (id === "data") { n = Math.min(n, u8.length - p - 8); if (bits !== 16) return null; const fr = Math.floor(n / 2 / ch), o = new Int16Array(fr); for (let i = 0; i < fr; i++) o[i] = v.getInt16(p + 8 + i * 2 * ch, true); return { hz, pcm: b64(new Uint8Array(o.buffer)) }; } p += 8 + n + (n & 1); }
+  return null;
+}
+async function radioRun(cmd, args, input) {
+  const child = new Deno.Command(cmd, { args, stdin: input == null ? "null" : "piped", stdout: "piped", stderr: "null" }).spawn(), timer = setTimeout(() => { try { child.kill(); } catch { /* gone */ } }, 25000);
+  try { if (input != null) { const w = child.stdin.getWriter(); await w.write(new TextEncoder().encode(input)); await w.close(); } const r = await child.output(); return r.stdout; } finally { clearTimeout(timer); }
+}
+async function radioVoice(body) {
+  const job = radioBusy.then(async () => {
+    const say = (Array.isArray(body.say) ? body.say : []).slice(0, 8).map((p) => ({ voice: String(p.voice || "").slice(0, 80), rate: Math.max(-6, Math.min(6, Math.round(+p.rate || 0))), text: String(p.text || "").replace(/[\u0000-\u001f<>]/g, " ").slice(0, 900) })).filter((p) => p.text.trim());
+    if (WIN) {
+      const ps = (o) => radioRun("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", `${PLAYER_DIR}${SEP}radio-voice.ps1`], JSON.stringify(o)).then((b) => JSON.parse(decode(b) || "{}"));
+      if (!say.length) { if (!radioVoices) radioVoices = (await ps({ list: true })).voices || []; return { ok: true, voices: radioVoices }; }
+      const r = await ps({ say }); return r.pcm ? { ok: true, hz: r.hz, pcm: r.pcm } : { ok: false, message: r.error || "no voice" };
+    }
+    if (MAC) {
+      if (!say.length) { if (!radioVoices) radioVoices = decode(await radioRun("say", ["-v", "?"])).split("\n").map((l) => /^(.+?)\s+([a-z]{2}[_-][A-Z]{2})\s+#/.exec(l)).filter(Boolean).map((m) => ({ name: m[1].trim(), lang: m[2].replace("_", "-"), gender: "" })); return { ok: true, voices: radioVoices }; }
+      const pcm = []; let hz = 22050;
+      for (const p of say) { const tmp = await Deno.makeTempFile({ suffix: ".wav" }); try { await radioRun("say", [...(p.voice ? ["-v", p.voice] : []), "-r", String(175 + p.rate * 12), "-o", tmp, "--data-format=LEI16@22050", p.text.replaceAll("[pp]", " [[slnc 650]] ").replaceAll("[p]", " [[slnc 300]] ")]); const w = wavPcm(await Deno.readFile(tmp)); if (!w) return { ok: false, message: "no voice" }; hz = w.hz; pcm.push(w.pcm); } finally { try { Deno.removeSync(tmp); } catch { /* gone */ } } }
+      return { ok: true, hz, pcm };
+    }
+    if (!say.length) { if (!radioVoices) radioVoices = decode(await radioRun("espeak-ng", ["--version"])).trim() ? [{ name: "en-us", lang: "en-US", gender: "Male" }, { name: "en-us+f3", lang: "en-US", gender: "Female" }, { name: "en-gb", lang: "en-GB", gender: "Male" }] : []; return { ok: true, voices: radioVoices }; }
+    const pcm = []; let hz = 22050;
+    for (const p of say) { const w = wavPcm(await radioRun("espeak-ng", ["--stdout", "-v", p.voice || "en-us", "-s", String(165 + p.rate * 10), p.text.replaceAll("[pp]", " ... ").replaceAll("[p]", ", ")])); if (!w) return { ok: false, message: "no voice" }; hz = w.hz; pcm.push(w.pcm); }
+    return { ok: true, hz, pcm };
+  }).catch((e) => ({ ok: false, voices: [], message: String(e?.message || e).slice(0, 200) }));
+  radioBusy = job.then(() => {}); return await job;
+}
+
 async function api(req, path) {
   // Only the player page may call the API: other websites can't send this header without a CORS preflight, which we never answer.
   if (req.headers.get("x-music-player") !== "1") return json({ error: "forbidden" }, 403);
@@ -1887,6 +2052,7 @@ async function api(req, path) {
   if (path === "/api/version/get") { updateGet(); return json({ ok: true }); }
   if (path === "/api/version/install") return json(await updateInstall());
   if (path === "/api/clip/show") { clipReveal(body.name); return json({ ok: true }); }
+  if (path === "/api/radio") return json(await radioVoice(body));
   if (path === "/api/outputs") return json({ ok: true, list: await soundOutputs() });
   if (path === "/api/job") return json({ job: jobView() });
   if (path === "/api/phone") {
@@ -1928,6 +2094,7 @@ async function api(req, path) {
     return json({ ok: true, lrc, kept });
   }
   if (path === "/api/findline" || path.startsWith("/api/findline/")) return await findApi(path, body);
+  if (path === "/api/fanedit" || path.startsWith("/api/fanedit/")) return await fanApi(req, path, body);
   if (req.method !== "POST") return json({ error: "not found" }, 404);
 
   if (path === "/api/open") return json(await openFile(body.path));

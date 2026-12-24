@@ -72,7 +72,7 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
 - **Songs like this, and the sky (new in 2.2):** Loudbox listens to your songs in the background, on your PC, and finds the ones that sound
   alike. Right-click a song for a queue in the same mood, or press `O` and fly through your library as a night sky. Round the stars there are
   a sun, six planets and two moons you can fly up to, and another galaxy.
-- **The town under the sky:** press `T` and walk through your music. In the arcade every artist has a machine of their own; the pub has a jukebox with
+- **The town under the sky:** press `W` and walk through your music. In the arcade every artist has a machine of their own; the pub has a jukebox with
   everything you own, darts, pool, foosball and a barkeeper to chat with; out in the yard, under lanterns with your artists on them, there are axe
   throwing, mini golf and a go-kart track you drive yourself; in the parking lot you pick a car and a race. Click something to walk up to it, play it,
   and you're back where you stood. Doors join it all, the map (`M`) takes you anywhere in one click, and the weather and the lights follow your set:
@@ -140,8 +140,10 @@ Please only download music and videos you have the right to download.
 | `scan-library.js` | The same library scan in JavaScript, used on macOS and Linux. |
 | `find-line.js` | Find the line: searches every subtitle line of your videos and every line of your songs' lyrics for what you typed, typos and all. |
 | `sky.js` | The sky: your library as stars to fly through; songs that sound alike stand close together. |
+| `fanedit.js` | Cut it to the music: cuts a film or a show to the playing song, on the beat, as it plays. Loaded when it is opened. |
 | `skip-intro.js` | Finds the recap, the title sequence and the credits of an episode by comparing its sound with other episodes of the show. |
 | `volume-keys.ps1` | Watches the Windows volume for a quick double press of a volume button. |
+| `radio-voice.ps1` | Lets the computer's own offline voices speak for the night radio. |
 | `app-identity.ps1` | Gives the player its own taskbar button when it runs in an Edge window (the fallback). |
 | `share/Loudbox.cs` | `Loudbox.exe`: the player's own window, using WebView2 (built into Windows), and the scene behind the desktop icons. The installer compiles it with the C# compiler that comes with Windows. |
 | `share/install.ps1` | The installer. `share/make-zip.ps1` builds `Loudbox.zip` from these files. |
