@@ -5110,6 +5110,7 @@ function blendWatch(el) {   // the playing deck asks four times a second; true: 
     const i = advance(true); if (i != null) { blendCue({ bi: i, move: 'fade', S: end, L, Tb: .5, r: 1, s0: 0, sync: false, xStart: pos }); bl.st.i = i; }
     return true;
   }
+  if (bl.dead === b.key) { blendMark(null); return true; }   // it couldn't be opened a moment ago: the old song plays to its end, and the player deals with the broken one as it always did
   blendHear(b);
   const key = [current.key, b.key, end, bl.cards.has(current.key), bl.cards.has(b.key), mSpeed, bl.noSync].join('|');
   if (!bl.plan || bl.plan.key !== key) { const p = bl.plan = blendPlan(current, b, pos, end); p.key = key; blSay('plan', p.move, p.exit || '', b.title, 'at', +p.xStart.toFixed(1), 'S', +p.S.toFixed(1), 'r', +p.r.toFixed(4)); blendMark(p, d); }
@@ -5123,7 +5124,7 @@ function blendCue(p) {   // the next song goes on the other deck, silent, and wa
   // with the pitch kept, a slowed song sounds some 20 ms earlier than its clock says, a sped-up one hardly: allowed for from the start, then heard (blendClock)
   const st = bl.st = { p, phase: 'cue', from: A, to, ai: current.i, pa: act().currentTime, speed: mSpeed, ok: 0, e: 0, bias: !p.sync || p.vinyl ? 0 : p.r < 1 ? bl.lead[0] : bl.lead[1] };
   if (p.sync) { st.cA = bl.cards.get(current.key).tail; st.cB = bl.cards.get(t.key).head; st.clk = []; st.hA = []; st.hB = []; st.prior = st.bias; st.heard = 0; if (bl.ear) { bl.ear.w = 0; bl.ear.node.port.postMessage(true); } }
-  st.onErr = () => { if (bl.st === st) { bl.bad.set(t.key, Date.now()); if (st.phase === 'mix') next(true); else blendStop(); } }; nd.el.addEventListener('error', st.onErr);
+  st.onErr = () => { if (bl.st === st) { bl.bad.set(t.key, Date.now()); bl.dead = t.key; if (st.phase === 'mix') next(true); else blendStop(); } }; nd.el.addEventListener('error', st.onErr);
   if (!bl.timer) bl.timer = setInterval(blendTick, 25);
 }
 function blendTick() {
@@ -5148,7 +5149,7 @@ function blendTick() {
     if (pa >= p.xLast) { bl.noSync = p.pair; blSay('back', 'never settled on the beat', +(err * 1000).toFixed(1)); blendStop(); }   // it never settled on the beat: another move
     return;
   }
-  if (p.sync && b.el.paused && !b.el.ended) return endXfade();
+  if (b.el.paused && !b.el.ended) return endXfade();   // paused from outside (a media key): the old song doesn't play on alone
   if (p.sync && !st.free) {
     if (now >= st.tFree) { st.free = true; if (p.move === 'cut') { b.rate = 1; b.el.playbackRate = mSpeed; } }
     else if (!a.el.paused && !a.el.ended) { blendClock(st, now, pa, pb, b); const err = (pb - (p.bS + (pa - p.P) * p.r)) / p.r - st.bias, lim = p.vinyl ? .008 : .015; st.e += .2 * (err - st.e); if (Math.abs(err) > .25) return endXfade(); b.rate = p.r * (1 - Math.max(-lim, Math.min(lim, .6 * st.e))); b.el.playbackRate = b.rate; }
@@ -5171,7 +5172,7 @@ function blendGo(st) {   // from here on the new song is heard, and it is the cu
   const p = st.p, a = decks[st.from], b = decks[st.to], i = st.i != null ? st.i : advance(true), t = tracks[i];
   if (i !== p.bi) { blendStop(); if (i != null) load(t, true); return; }
   st.phase = 'mix'; st.c0 = actx.currentTime; st.a0 = a.el.currentTime; st.key = t.key; st.cover = $('disc').classList.contains('blank') ? '' : $('discArt').getAttribute('src') || ''; A = st.to; xf = { from: st.from, to: st.to, blend: p.move };
-  blendWrite(st); blendMark(null); blSay('go', p.move, p.exit || '', t.title, 'rate', +(b.rate || 1).toFixed(4), 'off by ms', +(st.e * 1000).toFixed(1), 'heard', st.ears || 0); bl.hist.push(p.move); if (bl.hist.length > 40) bl.hist.shift(); if (p.move === 'blend') bl.n++;
+  blendWrite(st); blendMark(null); blSay('go', p.move, p.exit || '', t.title, 'rate', +(b.rate || 1).toFixed(4), 'off by ms', +(st.e * 1000).toFixed(1), 'heard', st.ears || 0); bl.hist.push(p.move); if (bl.hist.length > 40) bl.hist.shift(); bl.noSync = ''; if (p.move === 'blend') bl.n++;
   setCurrent(t); $('tDur').textContent = isFinite(b.el.duration) ? fmt(b.el.duration) : 'Live'; updatePosition(); syncMiniPlay(); blendShow(st, st.c0);
 }
 function blendWrite(st) {   // the whole move, written on the audio clock
@@ -5212,7 +5213,7 @@ function blendStop(done) {   // a blend ends: finished, or cut short by a skip, 
   const st = bl.st; if (!st || st.phase === 'glide') return; const now = actx.currentTime, a = decks[st.from], b = decks[st.to], e = bl.echo;
   b.el.removeEventListener('error', st.onErr); bl.plan = null; bl.st = null; blendMark(null); if (bl.ear) bl.ear.node.port.postMessage(false);
   if (st.phase !== 'mix') {   // the next song was only waiting: it goes back
-    b.el.pause(); b.el.removeAttribute('src'); b.el.load(); partsDrop(b); blendFree(b); if (st.pre) blendNeutral(a, now, .03);
+    b.el.pause(); b.el.removeAttribute('src'); b.el.load(); partsDrop(b); blendFree(b); blendNeutral(b, now); if (st.pre) blendNeutral(a, now, .03);
     if (st.i != null) queue.unshift(st.i);   // it was already taken from the list: it goes back to the front
     return;
   }
