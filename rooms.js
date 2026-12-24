@@ -82,7 +82,8 @@ function open(set, ctx) {
   const at = e => room && r.ready ? room.hit(e.clientX, e.clientY) : null, T = k => r.list[k];
   const point = e => { if (r.carry || r.drag) return; const h = e.pointerType === 'touch' ? null : at(e), k = h ? h.k : -1, part = h ? h.part || '' : ''; if (k !== r.hover || part !== r.part) { r.hover = k; r.part = part; listEl.classList.toggle('point', k >= 0); } };
   let down = null;
-  const pd = e => { if (e.button > 0 || !r.shown || e.target !== listEl) return; const h = at(e); down = { x: e.clientX, y: e.clientY, k: h ? h.k : -1, part: h ? h.part || '' : '', t: performance.now(), id: e.pointerId, moved: false, pos: r.aim, lx: e.clientX, lt: performance.now(), v: 0 }; r.fling = 0; try { listEl.setPointerCapture(e.pointerId); } catch (x) {} if (room.on && h) room.on('press', T(h.k), h.k); };
+  const pd = e => { if (e.button > 0 || !r.shown || e.target !== listEl) return; if (e.pointerType === 'mouse') e.preventDefault();   // (the press must not move the keyboard's place: the room would walk there under the pointer)
+    const h = at(e); down = { x: e.clientX, y: e.clientY, k: h ? h.k : -1, part: h ? h.part || '' : '', t: performance.now(), id: e.pointerId, moved: false, pos: r.aim, lx: e.clientX, lt: performance.now(), v: 0 }; r.fling = 0; try { listEl.setPointerCapture(e.pointerId); } catch (x) {} if (room.on && h) room.on('press', T(h.k), h.k); };
   const pm = e => { if (!down || e.pointerId !== down.id) return point(e); const dx = e.clientX - down.x, dy = e.clientY - down.y;
     if (!down.moved && Math.hypot(dx, dy) > 7) { down.moved = true; if (down.k >= 0 && room.carry && dy > Math.abs(dx) * 1.2) { r.carry = { k: down.k, t: T(down.k), x: e.clientX, y: e.clientY, over: false }; listEl.classList.add('grab'); } else { r.drag = true; listEl.classList.add('grab'); r.hover = -1; } }
     if (r.carry) { r.carry.x = e.clientX; r.carry.y = e.clientY; const b = ctx.bar() && ctx.bar().getBoundingClientRect(); r.carry.over = !!b && e.clientY > b.top; } else if (r.drag) { const n = performance.now(), per = room.perPx(); r.aim = clamp(down.pos - dx * per, ...room.ends()); if (n > down.lt) { down.v = down.v * .6 + .4 * (-(e.clientX - down.lx) * per / ((n - down.lt) / 1000)); down.lx = e.clientX; down.lt = n; } } };
@@ -90,7 +91,7 @@ function open(set, ctx) {
     if (r.carry) { const c = r.carry; r.carry = null; if (c.over) ctx.queue(c.t); if (room.on) room.on('let', c.t, c.k, c.over); return; }
     if (r.drag) { r.drag = false; if (performance.now() - d.lt < 80 && Math.abs(d.v) > 1.5) r.fling = clamp(d.v, -400, 400); return; }
     if (e.type === 'pointercancel' || d.k < 0) return; const h = at(e); if (!h || h.k !== d.k) return; const t = T(d.k); if (!t) return;
-    if (h.part === 'like') { ctx.like(t); r.fresh(t); if (room.on) room.on('like', t, d.k); } else { ctx.focus(d.k); ctx.play(t); } };
+    if (h.part === 'like') { ctx.like(t); r.fresh(t); if (room.on) room.on('like', t, d.k); } else { r.sel = d.k; ctx.focus(d.k); ctx.play(t); } };
   const wheel = e => { if (!r.shown || !r.ready || e.ctrlKey) return; e.preventDefault(); const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); r.fling = 0; const [lo, hi] = room.ends(); r.aim = clamp((Math.abs(r.aim - r.pos) > room.wheel() * 12 ? r.aim : r.aim) + d / 100 * room.wheel() * (e.shiftKey ? 8 : 1), lo, hi); };
   const menu = e => { if (!r.shown || e.target !== listEl) return; const h = at(e); if (!h) return; e.preventDefault(); e.stopPropagation(); ctx.menu(T(h.k), e.clientX, e.clientY); };
   let typed = '', typedAt = 0;
