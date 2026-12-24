@@ -2818,7 +2818,7 @@ if (WALL) { document.documentElement.classList.add('wall'); for (const k of ['se
    They live in this window's storage, which belongs to the program showing the page (Loudbox.exe,
    or Edge before it). The helper keeps a copy in Player\state.json, so they come along when that
    program changes, and a new window with empty storage starts from that copy. */
-const STATE_KEYS = ['musicPlayer.v1', 'musicPlayer.look', 'musicPlayer.videos'], STAMP_KEY = 'musicPlayer.savedAt';
+const STATE_KEYS = ['musicPlayer.v1', 'musicPlayer.look', 'musicPlayer.videos'], STAMP_KEY = 'musicPlayer.savedAt', SEEN_KEY = 'musicPlayer.seenAt';   // seenAt: the time on the helper's copy this window last agreed with
 // Each copy carries the time it last changed, so the newer one wins: an old window (Edge's
 // storage from before Loudbox.exe, say) takes the helper's newer copy instead of writing over it.
 const readState = () => { const s = {}; for (const k of STATE_KEYS) { const v = localStorage.getItem(k); if (v !== null) s[k] = v; } return s; };
@@ -2830,28 +2830,85 @@ try {
   x.setRequestHeader('x-music-player', '1');
   x.send();
   const saved = x.status === 200 ? JSON.parse(x.responseText).state : null;
-  const mine = +localStorage.getItem(STAMP_KEY) || 0, theirs = saved && +saved.savedAt || 0;
-  if (saved && (!Object.keys(readState()).length || theirs > mine)) {
+  const mine = +localStorage.getItem(STAMP_KEY) || 0, theirs = saved && +saved.savedAt || 0, own = readState(), has = Object.keys(own).length > 0;
+  if (saved && (!has || theirs > mine)) {
     for (const k of STATE_KEYS) if (typeof saved[k] === 'string') localStorage.setItem(k, saved[k]);
-    localStorage.setItem(STAMP_KEY, String(theirs));
+    // The newer copy wins as a whole. But if this window knew things it never handed over (it was closed too early, or another window
+    // was open at the same time), they are put into it: see stJoin.
+    const more = has && mine !== (+localStorage.getItem(SEEN_KEY) || 0) && stJoinText(own);
+    localStorage.setItem(STAMP_KEY, String(theirs + (more ? 1 : 0))); localStorage.setItem(SEEN_KEY, String(theirs));
   }
 } catch (e) {}
+/* Two copies that grew apart become one. a stays and gets what only b knows: likes, your own titles, artists you joined, where songs begin and end,
+   lyrics timing and places in podcasts from both; plays, the higher number; the history of both, by time. In videos: the later place, watched marks,
+   bookmarks and your own crossovers from both. Everything else is a's. Both return true if a got anything. (A like taken away in one window comes back
+   when the other one still has it: two copies can't tell "never liked" from "not any more".) */
+const stObj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null, stParse = s => { try { return stObj(JSON.parse(s)); } catch (e) { return null; } };
+function stJoin(a, b) {
+  let ch = false;
+  for (const k of ['likes', 'edits', 'merge', 'cuts', 'lyrOff', 'podPos']) { const o = stObj(b[k]); if (!o) continue; const m = stObj(a[k]) || (a[k] = {}); for (const key in o) if (!(key in m)) { m[key] = o[key]; ch = true; } }
+  const p = stObj(b.plays); if (p) { const m = stObj(a.plays) || (a.plays = {}); for (const key in p) if (p[key] > 0 && !(m[key] >= p[key])) { m[key] = p[key]; ch = true; } }
+  if (Array.isArray(b.hist) && b.hist.length) {
+    const h = Array.isArray(a.hist) ? a.hist : (a.hist = []), at = new Map(h.map(e => [e[0] + '|' + e[1], e])); let add = false;
+    for (const e of b.hist) { if (!Array.isArray(e)) continue; const w = at.get(e[0] + '|' + e[1]); if (!w) { h.push(e.slice()); add = true; } else if (e[2] > w[2]) { w[2] = e[2]; ch = true; } }
+    if (add) { h.sort((x, y) => x[1] - y[1]); if (h.length > 20000) h.splice(0, h.length - 20000); ch = true; }   // (sorted in place: the entry of the song that plays stays the same object)
+  }
+  return ch;
+}
+function stJoinV(a, b) {
+  let ch = false; const pos = stObj(b.pos), seen = stObj(b.seen), marks = stObj(b.marks);
+  if (pos) { const m = stObj(a.pos) || (a.pos = {}); for (const key in pos) { const x = pos[key], y = m[key]; if (Array.isArray(x) && (!Array.isArray(y) || (x[2] || 0) > (y[2] || 0))) { m[key] = x; ch = true; } } }
+  if (seen) { const m = stObj(a.seen) || (a.seen = {}); for (const key in seen) if (!(key in m)) { m[key] = seen[key]; ch = true; } }
+  if (marks) { const m = stObj(a.marks) || (a.marks = {}); for (const key in marks) { if (!Array.isArray(marks[key])) continue; const have = Array.isArray(m[key]) ? m[key] : (m[key] = []), n = have.length; for (const t of marks[key]) if (!have.includes(t)) have.push(t); if (have.length > n) { have.sort((x, y) => x - y); ch = true; } } }
+  if (Array.isArray(b.own) && b.own.length) { const m = Array.isArray(a.own) ? a.own : (a.own = []), have = new Set(m.map(x => JSON.stringify(x))); for (const x of b.own) if (!have.has(JSON.stringify(x))) { m.push(x); ch = true; } }
+  return ch;
+}
+// at the start, before anything has read the storage: what's in it now (the helper's newer copy) gets what the old texts knew
+function stJoinText(old) {
+  let ch = false;
+  for (const [k, join] of [['musicPlayer.v1', stJoin], ['musicPlayer.videos', stJoinV]]) { const b = stParse(old[k]); if (!b) continue; const now = localStorage.getItem(k), a = stParse(now); if (!a) { localStorage.setItem(k, old[k]); ch = true; } else if (join(a, b)) { localStorage.setItem(k, JSON.stringify(a)); ch = true; } }
+  return ch;
+}
 let stateSent = null, stateSeen = JSON.stringify(readState()), stateUsed = false, stateTimer = 0;
 // A window nobody has touched yet doesn't count as newer, whatever a new version adds to its settings by
 // itself: it must not win over likes that another window hasn't handed over yet.
 for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { stateUsed = true; }, { capture: true, once: true, passive: true });
-function backupState() {
-  if (WALL) return;
-  const state = readState();
-  if (!Object.keys(state).length) return;
-  const now = JSON.stringify(state);
-  if (now !== stateSeen) { stateSeen = now; if (stateUsed || document.body.classList.contains('playing')) localStorage.setItem(STAMP_KEY, String(Date.now())); }
-  state.savedAt = +localStorage.getItem(STAMP_KEY) || 0;
+let stateAsked = 0, stateBusy = false;
+async function backupState() {
+  if (WALL || stateBusy) return;
+  if (!Object.keys(readState()).length) return;
+  let other = null;
+  // Has another window written since this one last agreed with the helper? Then its copy didn't start from this one's, and handing ours over as it is
+  // would take away what that window liked or played. (Not asked while this window closes, if it was asked a moment ago: the copy has to get out.)
+  if (!(document.hidden && Date.now() - stateAsked < 45000)) {
+    stateBusy = true;
+    try {
+      const r = await fetch('/api/state', { headers: { 'x-music-player': '1' } }), hs = r.ok ? (await r.json()).state : null, ht = hs && +hs.savedAt || 0, mine = +localStorage.getItem(STAMP_KEY) || 0, seen = +localStorage.getItem(SEEN_KEY) || 0;
+      stateAsked = Date.now();
+      if (ht && ht !== seen && ht !== mine) {
+        const a = stParse(hs['musicPlayer.v1']), va = stParse(hs['musicPlayer.videos']);
+        const adds = (a ? stJoin(a, store) : true) | (va ? stJoinV(va, vstore) : true);   // does this window know anything that copy doesn't?
+        const got = (a ? stJoin(store, a) : false) | (va ? stJoinV(vstore, va) : false);    // and the other way round: taken in here, while the window runs
+        if (got) { saveNow(); saveV(); try { renderView(); if (current) $('likeBtn').setAttribute('aria-pressed', !!store.likes[current.key]); } catch (e) { /* not on the page yet */ } }
+        if (ht > mine) {   // theirs is the newer one: its settings stay, ours only adds to it
+          if (adds) { other = { savedAt: ht + 1 }; for (const k of STATE_KEYS) { const v = k === 'musicPlayer.v1' && a ? JSON.stringify(a) : k === 'musicPlayer.videos' && va ? JSON.stringify(va) : typeof hs[k] === 'string' ? hs[k] : localStorage.getItem(k); if (v != null) other[k] = v; } }
+          else localStorage.setItem(SEEN_KEY, String(ht));
+        } else { localStorage.setItem(SEEN_KEY, String(ht)); if (got) localStorage.setItem(STAMP_KEY, String(Math.max(mine + 1, +localStorage.getItem(STAMP_KEY) || 0))); }
+      }
+    } catch (e) { stateBusy = false; return; }   // the helper doesn't answer: nobody to hand it to
+    stateBusy = false;
+  }
+  const state = other || readState();
+  if (!other) {
+    const now = JSON.stringify(state);
+    if (now !== stateSeen) { stateSeen = now; if (stateUsed || document.body.classList.contains('playing')) localStorage.setItem(STAMP_KEY, String(Date.now())); }
+    state.savedAt = +localStorage.getItem(STAMP_KEY) || 0;
+  }
   const body = JSON.stringify({ state });
   if (body === stateSent) return;
   // keepalive: a small copy still gets there while the window is closing (browsers allow 64 KB)
   fetch('/api/state', { method: 'POST', headers: { 'content-type': 'application/json', 'x-music-player': '1' }, body, keepalive: document.hidden && new Blob([body]).size < 60000 })
-    .then(r => { if (r.ok || r.status === 409) stateSent = body; }, () => {});
+    .then(r => { if (r.ok || r.status === 409) stateSent = body; if (r.ok) localStorage.setItem(SEEN_KEY, String(state.savedAt)); }, () => {});
 }
 // What a person just changed (a like, a setting, a set) goes to the helper within two seconds; how far a song is and what gets counted wait for the 20 seconds.
 function backupSoon() {
