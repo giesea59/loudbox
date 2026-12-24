@@ -2889,7 +2889,7 @@ try {
    lyrics timing and places in podcasts from both; plays, the higher number; the history of both, by time. In videos: the later place, watched marks,
    bookmarks and your own crossovers from both. Everything else is a's. Both return true if a got anything. (A like taken away in one window comes back
    when the other one still has it: two copies can't tell "never liked" from "not any more".) */
-const stObj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null, stParse = s => { try { return stObj(JSON.parse(s)); } catch (e) { return null; } };
+function stObj(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } function stParse(s) { try { return stObj(JSON.parse(s)); } catch (e) { return null; } }   // functions, not consts: the start above already needs them (as consts they didn't exist yet there, the error was swallowed, and what this window had not handed over was lost)
 function stJoin(a, b) {
   let ch = false;
   for (const k of ['likes', 'edits', 'merge', 'cuts', 'lyrOff', 'podPos']) { const o = stObj(b[k]); if (!o) continue; const m = stObj(a[k]) || (a[k] = {}); for (const key in o) if (!(key in m)) { m[key] = o[key]; ch = true; } }
