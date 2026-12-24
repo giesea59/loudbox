@@ -23507,7 +23507,7 @@ new MutationObserver(() => { const el = $('toast'); if (fan.on && el.classList.c
    things in a place: wanted posters on the sheriff's wall in the Wild West. The list itself stays in the page underneath, unseen,
    so the keyboard and screen readers work on it as always; the room draws what it holds and sends clicks back to it.
    The List button beside the sort order brings the plain list back; that's remembered for each set (store.roomOff). */
-const ROOMS = { west: 'Wall' };   // set: what the room's button is called
+const ROOMS = { west: 'Wall', pirate: 'Chart' };   // set: what the room's button is called
 if (!store.roomOff || typeof store.roomOff !== 'object') store.roomOff = {};
 const room = { on: false, want: '', got: {}, fail: {}, last: null };
 const roomSet = () => { try { const f = new URLSearchParams(location.search).get('room'); if (f && /^[a-z]+$/.test(f)) return f; } catch (e) {} return ROOMS[look.set] ? look.set : ''; };   // ?room=example tries a room in any set
