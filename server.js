@@ -1197,6 +1197,7 @@ function convert(rel) {
 const FAN_DIR = `${PLAYER_DIR}${SEP}fanedit`, FAN_W = 48, FAN_H = 27, FAN_FPS = 12, FAN_PX = FAN_W * FAN_H, FAN_CELL = 120;
 const fanDb = new Map();
 let fanUntil = 0, fanIds = [], fanQueue = [], fanQuick = 0, fanSlow = false, fanTick = 0, fanSince = 0, fanSaves = 0;
+const fanStat = { files: new Set(), runs: 0, ms: 0 };   // what looking has cost since the helper started: videos opened, times ffmpeg ran, how long it ran
 // ffmpeg at the lowest priority: on Windows through "start /low" (the file's name goes in as a variable, so no name can break the line)
 function fanSpawn(args, file, low) {
   const o = { stdout: "piped", stderr: "null", stdin: "null" };
@@ -1222,13 +1223,17 @@ function fanFrames(st) {
     const y = new Uint8Array(N); let sum = 0; for (let i = 0, p = 0; i < N; i++, p += 3) sum += y[i] = (f[p] * 77 + f[p + 1] * 150 + f[p + 2] * 29) >> 8;
     // black bars at the top and bottom don't count as picture
     let top = 0, bot = FAN_H; const dark = (r) => { for (let x = 0; x < FAN_W; x++) if (y[r * FAN_W + x] > 13) return false; return true; }; while (top < FAN_H && dark(top)) top++; while (bot > top && dark(bot - 1)) bot--;
-    const n = (bot - top) * FAN_W; let r = 0, g = 0, b = 0, d = 0, dc = 0, db = 0, lo = 0;
-    for (let i = top * FAN_W, p = i * 3; i < bot * FAN_W; i++, p += 3) { r += f[p]; g += f[p + 1]; b += f[p + 2]; if (prev) d += Math.abs(f[p] - prev[p]) + Math.abs(f[p + 1] - prev[p + 1]) + Math.abs(f[p + 2] - prev[p + 2]); if (f[p] + f[p + 1] + f[p + 2] < 60) lo++; }
+    const n = (bot - top) * FAN_W; let r = 0, g = 0, b = 0, d = 0, dc = 0, db = 0, lo = 0, sk = 0, kx = 0, ky = 0, gx = 0, gy = 0, gw = 0;
+    for (let i = top * FAN_W, p = i * 3; i < bot * FAN_W; i++, p += 3) { r += f[p]; g += f[p + 1]; b += f[p + 2]; if (prev) d += Math.abs(f[p] - prev[p]) + Math.abs(f[p + 1] - prev[p + 1]) + Math.abs(f[p + 2] - prev[p + 2]); if (f[p] + f[p + 1] + f[p + 2] < 60) lo++;
+      // people: what has the color of skin (any skin: it's the red in it that counts, not how light it is), and where it is
+      const Y = .299 * f[p] + .587 * f[p + 1] + .114 * f[p + 2], cb = 128 - .169 * f[p] - .331 * f[p + 1] + .5 * f[p + 2], cr = 128 + .5 * f[p] - .419 * f[p + 1] - .081 * f[p + 2]; if (Y > 42 && Y < 235 && cb > 82 && cb < 124 && cr > 137 && cr < 170) { sk++; kx += i % FAN_W; ky += (i / FAN_W) | 0; } }
     // how much is going on in the middle of the picture and around it: a close shot is sharp in the middle and soft around
-    for (let yy = 0; yy < FAN_H - 1; yy++) for (let x = 0; x < FAN_W - 1; x++) { const p = (yy * FAN_W + x) * 3, v = Math.abs(f[p + 1] - f[p + 4]) + Math.abs(f[p + 1] - f[p + 1 + FAN_W * 3]); if (x >= 12 && x < 36 && yy >= 6 && yy < 21) dc += v; else db += v; }
+    for (let yy = 0; yy < FAN_H - 1; yy++) for (let x = 0; x < FAN_W - 1; x++) { const p = (yy * FAN_W + x) * 3, v = Math.abs(f[p + 1] - f[p + 4]) + Math.abs(f[p + 1] - f[p + 1 + FAN_W * 3]); if (x >= 12 && x < 36 && yy >= 6 && yy < 21) dc += v; else db += v; if (v > 24) { gx += v * x; gy += v * yy; gw += v; } }
+    // where the eye goes: to the people if there are any, else to where most is going on
+    const face = sk > n * .025, ex = face ? kx / sk / (FAN_W - 1) : gw ? gx / gw / (FAN_W - 1) : .5, ey = face ? ky / sk / (FAN_H - 1) : gw ? gy / gw / (FAN_H - 1) : .5;
     let dx = 0, dy = 0; const y1 = ring[ring.length - 1], y4 = ring[ring.length - 4];
     if (y1) { dx = slide(y, y1, false); dy = slide(y, y1, true); if (y4) { if (!dx) dx = slide(y, y4, false) / 4; if (!dy) dy = slide(y, y4, true) / 4; } }
-    const row = n ? [r / n / 255, g / n / 255, b / n / 255, prev ? d / n / 765 : 0, dc / 360 / 510, db / 836 / 510, lo / n, dx, dy, 0] : [0, 0, 0, prev ? d / N / 765 : 0, 0, 0, 1, 0, 0, 0]; rows.push(row);
+    const row = n ? [r / n / 255, g / n / 255, b / n / 255, prev ? d / n / 765 : 0, dc / 360 / 510, db / 836 / 510, lo / n, dx, dy, 0, sk / n, ex, ey] : [0, 0, 0, prev ? d / N / 765 : 0, 0, 0, 1, 0, 0, 0, 0, .5, .5]; rows.push(row);
     // a dissolve or a fade: the picture in the middle of a short stretch is the two at its ends laid over each other, half and half
     for (const k of [6, 12]) { const A = ring[ring.length - k], M = ring[ring.length - k / 2]; if (!A) continue; let ab = 0, m = 0; for (let i = 0; i < N; i += 2) { ab += Math.abs(A[i] - y[i]); m += Math.abs(2 * M[i] - A[i] - y[i]); } ab /= N / 2 * 255; m /= N * 255; if (ab > .04) { const mid = rows[rows.length - 1 - k / 2]; mid[9] = Math.max(mid[9], 1 - m / (ab * .5)); } }
     if (st && sum / N > 22) { st.n++; const h = st.hist; for (let i = 0; i < N; i++) h[i * 8 + (y[i] >> 5)]++; }
@@ -1238,7 +1243,9 @@ function fanFrames(st) {
 }
 // the shots between the cuts: [start, length, how much it moves, where it moves most, brightness, red, green, blue, how close, how much
 // of it is black, where it slides to sideways and up-down (pictures a second, right and down are more than 0), 1 = words on black
-// (credits that roll, a title card)]. Dissolves, fades and black pictures belong to no shot: a shot ends before one and the next begins after it.
+// (credits that roll, a title card), how much of it is skin, where the eye goes (0 to 1 across, 0 to 1 down), and where its movement has
+// come to rest after the biggest of it (0 to 1 of its length; 1 = it never does)]. Dissolves, fades and black pictures belong to no shot: a
+// shot ends before one and the next begins after it.
 function fanShots(rows, from) {
   const n = rows.length, cut = new Uint8Array(n + 1), ex = new Uint8Array(n), med = (a) => { a.sort((x, y) => x - y); return a[a.length >> 1] || 0; }; cut[0] = cut[n] = 1;
   for (let i = 1; i < n; i++) {
@@ -1251,11 +1258,13 @@ function fanShots(rows, from) {
   const out = [], q = (v, m = 1000) => Math.round(v * m) / m;
   for (let a = 0; a < n;) {
     if (ex[a]) { a++; continue; } let b = a + 1; while (b < n && !ex[b] && !cut[b]) b++; const len = b - a; if (len < FAN_FPS * .5) { a = b; continue; }
-    let r = 0, g = 0, bl = 0, mv = 0, top = 0, at = a, dc = 0, db = 0, lo = 0, dx = 0, dy = 0, up = 0, dn = 0;
-    for (let i = a; i < b; i++) { const f = rows[i]; r += f[0]; g += f[1]; bl += f[2]; dc += f[4]; db += f[5]; lo += f[6]; if (i > a) { mv += f[3]; dx += f[7]; dy += f[8]; if (f[8] < -.05) up++; else if (f[8] > .05) dn++; const s = f[3] + (rows[i - 1][3] * (i - 1 > a) + (i + 1 < b ? rows[i + 1][3] : 0)) * .5; if (s > top) { top = s; at = i; } } }
+    let r = 0, g = 0, bl = 0, mv = 0, top = 0, at = a, dc = 0, db = 0, lo = 0, dx = 0, dy = 0, up = 0, dn = 0, sk = 0, px = 0, py = 0;
+    for (let i = a; i < b; i++) { const f = rows[i]; r += f[0]; g += f[1]; bl += f[2]; dc += f[4]; db += f[5]; lo += f[6]; sk += f[10]; px += f[11]; py += f[12]; if (i > a) { mv += f[3]; dx += f[7]; dy += f[8]; if (f[8] < -.05) up++; else if (f[8] > .05) dn++; const s = f[3] + (rows[i - 1][3] * (i - 1 > a) + (i + 1 < b ? rows[i + 1][3] : 0)) * .5; if (s > top) { top = s; at = i; } } }
     r /= len; g /= len; bl /= len; lo /= len; const m = Math.max(1, len - 1), move = Math.min(1, mv / m * 12), sx = dx / m * FAN_FPS / FAN_W, sy = dy / m * FAN_FPS / FAN_H;
     const words = lo > .45 && len > FAN_FPS * 3 && Math.max(up, dn) > m * .6 && Math.min(up, dn) < m * .08 && Math.abs(sx) < .02 || lo > .72 && move < .02 && len < FAN_FPS * 15;
-    out.push([q(from + a / FAN_FPS, 100), q(len / FAN_FPS, 100), q(move), q((at - a) / len, 100), q(.299 * r + .587 * g + .114 * bl), q(r), q(g), q(bl), q(dc / (dc + db + 1e-6), 100), q(lo, 100), q(sx), q(sy), words ? 1 : 0]);
+    // the movement is over when it has stayed under a third of its biggest for a quarter of a second
+    let rest = b; { const lim = Math.max(.004, rows[at][3] * .34); for (let i = at + 1, k = 0; i < b; i++) { if (rows[i][3] < lim) { if (++k >= 3) { rest = i - 2; break; } } else k = 0; } }
+    out.push([q(from + a / FAN_FPS, 100), q(len / FAN_FPS, 100), q(move), q((at - a) / len, 100), q(.299 * r + .587 * g + .114 * bl), q(r), q(g), q(bl), q(dc / (dc + db + 1e-6), 100), q(lo, 100), q(sx), q(sy), words ? 1 : 0, q(sk / len), q(px / len, 100), q(py / len, 100), q((rest - a) / len, 100)]);
     a = b;
   }
   return out;
@@ -1315,17 +1324,17 @@ async function fanEdge(e) {
 }
 async function fanOpen(id) {
   const file = videoPath(id), c = vcache?.[id]; if (!file || !c || !c.vcodec || !(c.dur > 1) || !exists(file)) return null;
-  const key = hexOf(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`fan2|${id}|${c.size}|${c.mtime}`))).slice(0, 24);
+  const key = hexOf(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`fan3|${id}|${c.size}|${c.mtime}`))).slice(0, 24);
   let e = fanDb.get(key); if (e) return e;
   e = { id, file, key, dur: c.dur, spans: [], shots: [], talk: null, box: null, logo: null, edgeN: 0, st: null, dirty: false, busy: new Set() };
-  try { const j = JSON.parse(Deno.readTextFileSync(`${FAN_DIR}${SEP}${key}.json`)); if (j.v === 2 && Array.isArray(j.spans) && Array.isArray(j.shots)) { e.spans = j.spans; e.shots = j.shots; e.talk = j.talk || null; e.box = Array.isArray(j.box) ? j.box : null; e.logo = Array.isArray(j.logo) ? j.logo : null; e.edgeN = +j.edgeN || 0; } } catch { /* not looked at yet */ }
+  try { const j = JSON.parse(Deno.readTextFileSync(`${FAN_DIR}${SEP}${key}.json`)); if (j.v === 3 && Array.isArray(j.spans) && Array.isArray(j.shots)) { e.spans = j.spans; e.shots = j.shots; e.talk = j.talk || null; e.box = Array.isArray(j.box) ? j.box : null; e.logo = Array.isArray(j.logo) ? j.logo : null; e.edgeN = +j.edgeN || 0; } } catch { /* not looked at yet */ }
   if (!e.talk) { e.talk = fanTalk(file); if (!e.talk.length && c.subs && c.subs.length) fanTalkIn(e); }
   fanDb.set(key, e); while (fanDb.size > 400) fanDb.delete(fanDb.keys().next().value); return e;
 }
 const fanHas = (e, a, b) => e.spans.some((s) => s[0] <= a + .01 && s[1] >= b - .01), fanDone = (e) => fanHas(e, 0, e.dur - .5);
 function fanSave(e) {
   if (!e.dirty) return; e.dirty = false;
-  try { Deno.mkdirSync(FAN_DIR, { recursive: true }); const f = `${FAN_DIR}${SEP}${e.key}.json`; Deno.writeTextFileSync(f + ".tmp", JSON.stringify({ v: 2, id: e.id, dur: e.dur, spans: e.spans, shots: e.shots, talk: e.talk, box: e.box, logo: e.logo, edgeN: e.edgeN })); Deno.renameSync(f + ".tmp", f); if (++fanSaves % 200 === 0) fanPrune(); } catch (x) { log(`cut to the music: ${x}`); }
+  try { Deno.mkdirSync(FAN_DIR, { recursive: true }); const f = `${FAN_DIR}${SEP}${e.key}.json`; Deno.writeTextFileSync(f + ".tmp", JSON.stringify({ v: 3, id: e.id, dur: e.dur, spans: e.spans, shots: e.shots, talk: e.talk, box: e.box, logo: e.logo, edgeN: e.edgeN })); Deno.renameSync(f + ".tmp", f); if (++fanSaves % 200 === 0) fanPrune(); } catch (x) { log(`cut to the music: ${x}`); }
 }
 // videos come and go: only the 4000 files used last are kept (a film's file is some ten thousand letters)
 function fanPrune() {
@@ -1333,7 +1342,7 @@ function fanPrune() {
 }
 // looks at the video from a to b and puts what it found in the place of what was known about that stretch
 async function fanLook(e, a, b, low) {
-  const tag = `${a}-${b}`; if (e.busy.has(tag)) return; e.busy.add(tag);
+  const tag = `${a}-${b}`; if (e.busy.has(tag)) return; e.busy.add(tag); const began = performance.now(); fanStat.files.add(e.id); fanStat.runs++;
   try {
     if (!e.st && e.edgeN < 6000) e.st = { n: 0, hist: new Uint32Array(FAN_PX * 8) };
     const F = fanFrames(e.st), child = fanSpawn(["-v", "error", "-nostdin", "-threads", low ? "1" : "2", "-filter_threads", "1", "-ss", a.toFixed(2), "-t", (b - a).toFixed(2), "-i", e.file, "-an", "-sn", "-dn", "-vf", `fps=${FAN_FPS},scale=${FAN_W}:${FAN_H}:flags=area`, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], e.file, low);
@@ -1347,9 +1356,9 @@ async function fanLook(e, a, b, low) {
     // bars and logo: a first answer after the quick looks, better ones as more is seen, the last one when all of it was looked at
     if (e.st && (e.st.n >= 500 && !e.edgeN || e.st.n > e.edgeN * 3 || fanDone(e) && e.st.n > e.edgeN)) { await fanEdge(e); if (fanDone(e) || e.edgeN >= 6000) e.st = null; }
   } catch (x) { log(`cut to the music, ${e.id}: ${x}`); }
-  e.busy.delete(tag);
+  e.busy.delete(tag); fanStat.ms += performance.now() - began;
 }
-// what to look at next: first a third of a minute here and there (three at once), then everything, two minutes at a time
+// what to look at next: first a third of a minute here and there (three at once), then the rest of that video, two minutes at a time
 function fanNext() {
   if (Date.now() > fanUntil) { if (!fanQuick && !fanSlow) for (const e of fanDb.values()) fanSave(e); return; }
   while (fanQuick < 3 && fanQueue.length && fanQueue[0].quick) { const j = fanQueue.shift(); if (fanHas(j.e, j.a, j.b)) continue; fanQuick++; fanLook(j.e, j.a, j.b, false).finally(() => { fanQuick--; fanSave(j.e); fanNext(); }); }
@@ -1366,22 +1375,25 @@ async function fanApi(req, path, body) {
   }
   if (path === "/api/fanedit/stop") { fanUntil = 0; fanQueue = []; fanIds = []; setTimeout(fanNext, 0); return json({ ok: true }); }
   if (path !== "/api/fanedit") return json({ error: "unknown" }, 404);
-  // { ids, have: { id: what the page already has } }: answers with what's new, and keeps looking for another 20 seconds
-  const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 600).map(String), have = body.have && typeof body.have === "object" ? body.have : {}, es = (await Promise.all(ids.map(fanOpen))).filter(Boolean);
+  // { ids, have: { id: what the page already has } }: answers with what's new, and keeps looking for another 20 seconds.
+  // A song is cut from one video, two at the very most: only the first two that are asked for are ever looked at, however many there
+  // are in the list. Nobody waits for a season.
+  const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 2).map(String), have = body.have && typeof body.have === "object" ? body.have : {}, es = (await Promise.all(ids.map(fanOpen))).filter(Boolean);
   fanUntil = Date.now() + 20_000;
   if (ids.join("\n") !== fanIds.join("\n")) {
     fanIds = ids; fanQueue = [];
-    // nothing known about these: a look into six of them, spread out, each at another place
-    const blank = es.filter((e) => !e.spans.length), step = Math.max(1, blank.length / 6);
-    for (let k = 0; k < Math.min(6, blank.length); k++) { const e = blank[Math.floor(k * step)], a = Math.max(0, Math.floor(e.dur * (.22 + (k * .618 % 1) * .5))); fanQueue.push({ e, a, b: Math.min(e.dur, a + 20), quick: true }); }
-    if (blank.length && blank.length < 3) for (const e of blank) for (const u of [.12, .86]) { const a = Math.floor(e.dur * u); if (e.dur > 150) fanQueue.push({ e, a, b: Math.min(e.dur, a + 20), quick: true }); }
-    const cells = []; es.forEach((e, f) => { for (let k = 0; k * FAN_CELL < e.dur - .5; k++) { const a = k * FAN_CELL, b = Math.min(e.dur, a + FAN_CELL); if (!fanHas(e, a, b)) cells.push({ e, a, b, o: ((k + 1) * .6180339887 + f * .3819660113) % 1 }); } });
-    fanQueue.push(...cells.sort((x, y) => x.o - y.o));
+    // first twelve looks of a third of a minute, spread from its beginning to its end (the beginning first: that's where the song starts);
+    // a short one is looked at whole right away
+    for (const e of es) { if (fanDone(e)) continue;
+      if (e.dur <= 300) { for (let a = 0; a < e.dur - .5; a += 60) if (!fanHas(e, a, Math.min(e.dur, a + 60))) fanQueue.push({ e, a, b: Math.min(e.dur, a + 60), quick: true }); continue; }
+      const a0 = Math.min(40, e.dur * .03), a1 = e.dur * .94 - 20; for (const k of [0, 11, 5, 2, 8, 1, 3, 4, 6, 7, 9, 10]) { const a = Math.floor(a0 + (a1 - a0) * k / 11); if (!fanHas(e, a, a + 20)) fanQueue.push({ e, a, b: a + 20, quick: true }); } }
+    // then the rest of it, from the front, quietly
+    for (const e of es) for (let k = 0; k * FAN_CELL < e.dur - .5; k++) { const a = k * FAN_CELL, b = Math.min(e.dur, a + FAN_CELL); if (!fanHas(e, a, b)) fanQueue.push({ e, a, b }); }
   }
   fanNext(); clearTimeout(fanTick); fanTick = setTimeout(fanNext, 21_000);
   const files = {}; let left = 0, known = 0, all = 0;
   for (const e of es) { all += e.dur; known += Math.min(e.dur, e.spans.reduce((s, x) => s + x[1] - x[0], 0)); const done = fanDone(e), sig = `${e.shots.length}:${e.spans.length}:${Math.round(e.spans.reduce((s, x) => s + x[1] - x[0], 0))}:${e.talk ? e.talk.length : 0}:${e.box || ""}:${e.logo || ""}`; if (!done) left++; if (have[e.id] !== sig) files[e.id] = { sig, dur: e.dur, done, shots: e.shots, talk: e.talk, box: e.box, logo: e.logo }; }
-  return json({ ok: true, files, left, share: all ? known / all : 1, looking: fanQuick > 0 || fanSlow });
+  return json({ ok: true, files, left, share: all ? known / all : 1, looking: fanQuick > 0 || fanSlow, looked: { files: fanStat.files.size, runs: fanStat.runs, secs: Math.round(fanStat.ms / 100) / 10 } });
 }
 
 // ---------- find the line ----------
