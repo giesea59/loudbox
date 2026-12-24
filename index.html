@@ -162,7 +162,7 @@ lb-sleeve[data-i] { display: block; background: var(--raise) center / cover no-r
 .like[aria-pressed="true"] .i { fill: currentColor; }
 .row.current .t, .row.current .num { color: var(--accent); }
 .eq { display: inline-flex; gap: 2px; height: 14px; align-items: flex-end; }
-.eq i { width: 3px; height: 40%; background: var(--accent); border-radius: calc(1px * var(--r)); }
+.eq i { width: 3px; height: 40%; background: var(--accent); border-radius: calc(1px * var(--r)); }   /* resized on purpose, never scaled: bars the compositor moves by itself take pictures away from scrolling (a quarter of them over a moving scene) */
 body.playing .eq i { animation: eq .9s ease-in-out infinite alternate; }
 .eq i:nth-child(2) { animation-delay: -.3s !important; height: 80%; }
 .eq i:nth-child(3) { animation-delay: -.6s !important; height: 60%; }
@@ -2391,18 +2391,23 @@ html.calm .shelf h1, html.calm .shelf h1::after { animation: none !important; }
 /* ---------- words over a scene ----------
    Songs, cards and notes get a face there: a calm sheet in the set's own night color with its line around it, so no word stands right on
    the picture. Faces never blur what's behind them (a blur per row over a moving scene is too dear). The few words that stay on the picture
-   (the big title, the tabs) keep a thin edge in the night color. Whatever has a face of its own (pills, paper tabs, fields) does without. */
-:where(html:is(.alive, .bg-cover, .bg-image)) { --face: color-mix(in srgb, var(--night) 64%, transparent); --face-up: color-mix(in srgb, var(--raise) 86%, transparent); --face-line: color-mix(in srgb, var(--line) 50%, transparent); --face-gap: color-mix(in srgb, var(--night) 30%, transparent); --ink: 0 1px 2px color-mix(in srgb, var(--night) 80%, transparent); }
+   (the big title, the tabs) keep a thin edge in the night color. Whatever has a face of its own (pills, paper tabs, fields) does without.
+   Words in song rows get a rim instead of a shadow: the letters' outline in the night color, drawn under them. Rows are painted again all the
+   time over a moving scene (the glow, the wobble, new ones while scrolling), and every blurred shadow of every word is drawn by itself each time:
+   five on each title made the list half as fast as 2.1.0 on a busy graphics card. A rim costs about a tenth of one blurred shadow. */
+:where(html:is(.alive, .bg-cover, .bg-image)) { --face: color-mix(in srgb, var(--night) 64%, transparent); --face-up: color-mix(in srgb, var(--raise) 86%, transparent); --face-line: color-mix(in srgb, var(--line) 50%, transparent); --face-gap: color-mix(in srgb, var(--night) 30%, transparent); --ink: 0 1px 2px color-mix(in srgb, var(--night) 80%, transparent); --rim: color-mix(in srgb, var(--night) 70%, transparent); }
 html.alive:not(.bg-cover, .bg-image, [class*="pat-"]) { --face: transparent; --face-up: var(--raise); --face-line: transparent; --face-gap: transparent; }   /* moving, but no picture (the default set's glow): nothing to stand in front of */
 :where(html:is(.alive, .bg-cover, .bg-image)) { --edge: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px color-mix(in srgb, var(--night) 92%, transparent), 0 0 9px color-mix(in srgb, var(--night) 72%, transparent); }
 :where(html:is(.alive, .bg-cover, .bg-image)) :where(.head, .list, .now .meta, .now .times, .now .upnext) { text-shadow: var(--edge); }
+:where(html:is(.alive, .bg-cover, .bg-image)) :where(.row) { text-shadow: none; }
 :where(html:is(.alive, .bg-cover, .bg-image)) :where(.views button, .stats, .tabs button) { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 7px var(--night), 0 0 13px color-mix(in srgb, var(--night) 80%, transparent); }
 :where(html:is(.alive, .bg-cover, .bg-image)) :where(.pill, .chip, .iconbtn, .field, .search, select, input, .tabs button[aria-pressed="true"], .seg) { text-shadow: none; }
 :where(html:is(.tabs-scroll, .tabs-manga, .tabs-tape, .tabs-petal)) :where(.tabs button) { text-shadow: none; }
 html:is(.alive, .bg-cover, .bg-image) :is(.row .a, .row .al, .views button:not([aria-current="page"], :hover), .stats) { color: color-mix(in srgb, var(--muted) 45%, var(--text)); }
 html:is(.alive, .bg-cover, .bg-image) .row :is(.dur, .num) { color: color-mix(in srgb, var(--muted) 72%, var(--text)); }
 /* song rows: every row is a slat of the same sheet. The hairline between two slats is a thinner border, so it's part of the row's own height (the list counts on equal rows) */
-html:is(.alive, .bg-cover, .bg-image) .row { border-block: 1px solid var(--face-gap); padding-block: calc(var(--row-pad) - 1px); background-color: var(--face); background-clip: padding-box; text-shadow: var(--ink); }
+html:is(.alive, .bg-cover, .bg-image) .row { border-block: 1px solid var(--face-gap); padding-block: calc(var(--row-pad) - 1px); background-color: var(--face); background-clip: padding-box; }
+html:is(.alive, .bg-cover, .bg-image) .row :is(.t, .a, .al, .dur, .num) { -webkit-text-stroke: 2px var(--rim); paint-order: stroke fill; }
 html.tabled:is(.alive, .bg-cover, .bg-image) { --face-gap: transparent; } html.tabled:is(.alive, .bg-cover, .bg-image) .row { background-color: color-mix(in srgb, var(--night) 26%, transparent); }   /* a game table is calm and dark already: the felt stays felt */
 html:is(.alive, .bg-cover, .bg-image) .row:is(:hover, :focus-visible) { background-color: var(--face-up); }
 html:is(.alive, .bg-cover, .bg-image) .row.current { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 24%, transparent), transparent 58%) padding-box, color-mix(in srgb, var(--night) 78%, transparent) padding-box; }
@@ -2421,8 +2426,8 @@ html.frame-comic:is(.alive, .bg-cover, .bg-image) :is(.card, .gridnote, .lockbox
 html.frame-comic:is(.alive, .bg-cover, .bg-image) :is(.card, .back):is(:hover, :focus-visible) { background: var(--raise); }
 html:is(.alive, .bg-cover, .bg-image) .back { margin-left: 6px; } html:is(.alive, .bg-cover, .bg-image) .list .empty { padding: 22px 26px; border-radius: calc(14px * var(--r)); }
 html:is(.alive, .bg-cover, .bg-image) .row.current .num { color: var(--accent); }
-html:is(.alive, .bg-cover, .bg-image).spill-glo .row .t { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 calc(var(--glo, 0) * 16px) var(--accent), 0 0 9px color-mix(in srgb, var(--night) 60%, transparent); }
-html:is(.alive, .bg-cover, .bg-image).spill-glo .row.current .t { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 9px color-mix(in srgb, var(--night) 60%, transparent); }   /* the song that's playing is written in the glow's own color: around it the glow would eat it */
+html:is(.alive, .bg-cover, .bg-image).spill-glo .row .t { -webkit-text-stroke-color: var(--night); text-shadow: 0 0 calc(var(--glo, 0) * 16px) var(--accent); }
+html:is(.alive, .bg-cover, .bg-image).spill-glo .row.current .t { text-shadow: none; }   /* the song that's playing is written in the glow's own color: around it the glow would eat it */
 html:is(.alive, .bg-cover, .bg-image).tabs-neon .tabs button:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--night) 66%, transparent); }
 html:is(.alive, .bg-cover, .bg-image).tabs-neon .tabs button[aria-pressed="true"] { background: linear-gradient(color-mix(in srgb, var(--accent) 30%, transparent) 0 0), color-mix(in srgb, var(--night) 66%, transparent); text-shadow: 0 0 1px color-mix(in srgb, var(--night) 60%, transparent), 0 0 9px var(--accent); }   /* the lit tab over a picture: the same dark sheet under its light, and letters that stay sharp (a white halo on a bright sky couldn't be read) */
 html.tabled.npbar.framed:not(.showcase, .stage) .now { background: linear-gradient(color-mix(in srgb, var(--deep) 66%, transparent), color-mix(in srgb, var(--deep) 86%, transparent) 55%); }
