@@ -1443,7 +1443,7 @@ function fanPlan(e, more, calm) {
     const n = Math.ceil((e.dur - 2) / 60), ord = [...new Set([0, 1, n - 1, 2])].filter((k) => k < n); while (ord.length < n) { let bk = 0, bd = -1; for (let k = 0; k < n; k++) { const d = Math.min(...ord.map((o) => Math.abs(o - k))); if (d > bd) { bd = d; bk = k; } } ord.push(bk); }
     for (const k of ord) add(k * 60, k * 60 + s, true); for (let k = 0; k < n; k++) for (let a = k * 60 + s, z = Math.min(e.dur, k * 60 + 60); a < z - .5; a += 40) add(a, Math.min(z, a + 40), e.dur <= 300); return; }
   const a0 = Math.min(40, e.dur * .03), a1 = e.dur * .94 - 60, at = (k, l) => Math.floor(a0 + (a1 - a0) * (k + [0, .5, .25, .75, .12, .62][l]) / 11);
-  add(at(0, 0), at(0, 0) + 20, true); if (!e.act && !e.heard) { add(at(0, 0) + 20, at(0, 0) + 40, true); return; }
+  add(at(0, 0), at(0, 0) + 20, true); if (!e.act && !e.heard) { add(at(0, 0) + 20, at(0, 0) + 40, true); if (e.slow) for (const k of [1, 2]) add(at(k, 0), at(k, 0) + 26, true); return; }
   // the next place of the story first (the song gets there within seconds), then the two strongest of the first half (a drop may be close, and
   // the story is there), then the others in the order of the story, which is the order they are shown in. The strongest of all, when it comes
   // late in the video, waits a little: the big moment of a song does too
@@ -1485,7 +1485,8 @@ async function fanApi(req, path, body) {
   const calm = !!body.calm;   // a soft song: less of the fights, more of what lies between them
   if ([more, calm, ...ids].join("\n") !== fanIds.join("\n")) {
     fanIds = [more, calm, ...ids]; fanQueue = [];
-    for (const e of es) { fanPlan(e, more, calm); if (!e.act && !fanDone(e)) fanListen(e).then(() => { if (fanIds.includes(e.id)) { fanPlan(e, more, fanIds[1]); fanNext(); } }); }
+    // (a busy computer takes long over the sound: then the next two places of the story are looked at without it)
+    for (const e of es) { fanPlan(e, more, calm); if (!e.act && !fanDone(e)) { const late = setTimeout(() => { if (!e.hearing || !fanIds.includes(e.id)) return; e.slow = true; fanPlan(e, more, fanIds[1]); fanNext(); }, 14_000); fanListen(e).then(() => { clearTimeout(late); if (fanIds.includes(e.id)) { fanPlan(e, more, fanIds[1]); fanNext(); } }); } }
   }
   fanNext(); clearTimeout(fanTick); fanTick = setTimeout(fanNext, 21_000);
   const files = {}, left = fanQueue.length + fanQuick + fanSlow + es.filter((e) => e.hearing).length; let known = 0, all = 0;
