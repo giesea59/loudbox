@@ -1832,7 +1832,8 @@ async function radioBetter() {
       const j = JSON.parse(await Deno.readTextFile(`${dir}${SEP}engine.json`)), ok = (x) => typeof x === "string" && !/["%^\u0000-\u001f]/.test(x); if (!Array.isArray(j.run) || !j.run.length || !j.run.every(ok) || !j.hosts || typeof j.hosts !== "object") continue;
       if (/^[\\/]|\.\.|:/.test(j.run[0]) || !(await Deno.stat(`${dir}${SEP}${j.run[0]}`)).isFile) continue;   // only a program of its own folder
       let size = 0; const walk = async (d) => { for await (const e of Deno.readDir(d)) { const p = `${d}${SEP}${e.name}`; if (e.isDirectory) await walk(p); else if (e.isFile) size += (await Deno.stat(p)).size; } }; await walk(dir);
-      return { name: String(j.name || n).replace(/[\u0000-\u001f<>]/g, " ").slice(0, 40), dir, run: j.run, hosts: j.hosts, size };
+      const mine = dir === VOICE_HOME && fileSize(`${dir}${SEP}${VOICE_ENGINE.run[0]}`) > 0 ? VOICE_ENGINE : j;   // (how our own package is used can get better with a new Loudbox, without another download)
+      return { name: String(j.name || n).replace(/[\u0000-\u001f<>]/g, " ").slice(0, 40), dir, run: mine.run, hosts: mine.hosts, size };
     } catch { /* not an engine */ } }
   } catch { /* no such folder */ }
   return null;
@@ -1850,7 +1851,7 @@ async function radioProgram(door, spec, text) {   // one piece of text, one run 
 // after "Mrs.", and writes another alphabet of sounds than the one this voice learned. So Loudbox reads the words itself (radio-words.js) and
 // has the same engine speak them a whole passage at a time (radio-speaker.ps1). The program stays for words nobody knows (what it makes
 // of them is kept in words.json), and for everything where this way doesn't work
-let radioWordsJs = null, radioOwnWay = true;
+let radioWordsJs = null, radioOwnWay = 0;   // (the time from which on it may be tried: it failed once, so not again for ten minutes)
 const radioKokoro = (door) => { const [prog, model] = [door.run[0].split("/")[0], VOICE_PACK.files[1][0].split("/").pop().replace(/\.tar\.bz2$/, "")], d = `${door.dir}${SEP}`; return { dll: `${d}${prog}${SEP}bin${SEP}onnxruntime.dll`, exe: `${d}${prog}${SEP}bin${SEP}sherpa-onnx-offline-tts.exe`, dir: `${d}${model}${SEP}`, words: `${d}words.json` }; };
 async function radioUnknown(k, kind, list) {   // how the program would say these: it writes down what it reads when it's asked to
   const got = {}, ask = async (ws) => {
@@ -1876,12 +1877,17 @@ async function radioWhole(door, items) {   // like radioBetterSay, or null if it
     if (!seq.length) return null; const mine = []; for (const x of seq) breaths(x.s).forEach((s, i) => { mine.push({ at: say.length, gap: i ? 180 : x.gap }); say.push({ ids: [0, ...[...s].map((c) => ID[c]).filter((n) => n !== undefined), 0], sid: spec.sid, speed: 1 / (+spec.slow || 1) }); }); plan.push({ it, spec, mine });
   }
   const r = JSON.parse(decode(await radioRun("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", `${PLAYER_DIR}${SEP}radio-speaker.ps1`], JSON.stringify({ dll: k.dll, model: `${k.dir}model.onnx`, voices: `${k.dir}voices.bin`, say }), undefined, 150000)) || "{}"); if (!Array.isArray(r.parts) || r.parts.length !== say.length) throw new Error(r.error || "the speaker didn't answer");
-  return plan.map(({ it, spec, mine }) => ({ hz: Math.round(24000 * (+spec.pitch > .5 && +spec.pitch < 2 ? +spec.pitch : 1)), i16: radioJoin(mine.map((m, i) => { const w = radioTrim(24000, new Int16Array(unb64(r.parts[m.at]).buffer)); if (!w) throw new Error("a passage without a sound"); return { w, gap: m.gap + (i ? 240 : 0) }; }), +spec.breath || .3, it.mood) }));
+  return plan.map(({ it, spec, mine }) => ({ hz: Math.round(24000 * (+spec.pitch > .5 && +spec.pitch < 2 ? +spec.pitch : 1)), i16: radioJoin(mine.map((m, i) => { const w = radioTrim(24000, new Int16Array(unb64(r.parts[m.at]).buffer)); if (!w) throw new Error("a passage without a sound"); return { w, gap: m.gap + (i ? 240 : 0) }; }), +spec.breath || .3, it.mood, Math.min(800, +spec.rest || 0)) }));
 }
 const radioTrim = (hz, x) => { let a = 0, z = x.length; while (a < z && Math.abs(x[a]) < 260) a++; while (z > a && Math.abs(x[z - 1]) < 260) z--; a = Math.max(0, a - Math.round(hz * .015)); z = Math.min(x.length, z + Math.round(hz * .05)); return z - a < hz * .08 ? null : { hz, i16: x.subarray(a, z) }; };   // without the silence at both ends
-function radioJoin(parts, breath, mood) { const b = parts.flatMap(({ w, gap }) => [...(gap ? [new Int16Array(Math.round(Math.min(1500, gap) / 1000 * w.hz))] : []), radioPace(w, breath, mood).i16]), o = new Int16Array(b.reduce((n, x) => n + x.length, 0)); let at = 0; for (const x of b) { o.set(x, at); at += x.length; } return o; }
+// somebody who takes his time stops a little longer after every sentence (rest: milliseconds more)
+function radioRest(p, rest) {
+  if (!rest) return p; const x = p.i16, hop = Math.round(p.hz * .01), n = Math.floor(x.length / hop), at = []; let run = 0; for (let i = 0; i < n; i++) { let e = 0; for (let j = i * hop, z = j + hop; j < z; j++) e += x[j] * x[j]; if (e / hop < 22500) run++; else { if (run >= 24) at.push((i - (run >> 1)) * hop); run = 0; } }
+  const more = Math.round(p.hz * rest / 1000), o = new Int16Array(x.length + at.length * more); let from = 0, to = 0; for (const a of at) { o.set(x.subarray(from, a), to); to += a - from + more; from = a; } o.set(x.subarray(from), to); return { hz: p.hz, i16: o };
+}
+function radioJoin(parts, breath, mood, rest) { const b = parts.flatMap(({ w, gap }) => [...(gap ? [new Int16Array(Math.round(Math.min(1500, gap) / 1000 * w.hz))] : []), radioRest(radioPace(w, breath, mood), rest).i16]), o = new Int16Array(b.reduce((n, x) => n + x.length, 0)); let at = 0; for (const x of b) { o.set(x, at); at += x.length; } return o; }
 async function radioBetterSay(door, items, program) {   // null: it can't, the computer's own voices do it
-  if (WIN && radioOwnWay && !program && door.dir === VOICE_HOME) { try { const r = await radioWhole(door, items); if (r) return r; } catch (e) { radioOwnWay = false; log(`radio: ${e.message}; from here on the package's program speaks`); } }
+  if (WIN && Date.now() >= radioOwnWay && !program && door.dir === VOICE_HOME) { try { const r = await radioWhole(door, items); if (r) return r; } catch (e) { radioOwnWay = Date.now() + 6e5; log(`radio: ${e.message}; for ten minutes the package's program speaks`); } }
   const done = [];
   for (const it of items) {
     const spec = door.hosts[it.host]; if (!spec || typeof spec !== "object") return null;
@@ -1920,7 +1926,7 @@ const VOICE_HOME = `${VOICES_DIR}${SEP}kokoro`, VOICE_GET = `${VOICES_DIR}${SEP}
 const VOICE_ENGINE = (() => { const [prog, model] = VOICE_PACK.files.map((f) => f[0].split("/").pop().replace(/\.tar\.bz2$/, "")), k = (n) => `${model}/${n}`; return {
   name: "Kokoro", run: [`${prog}/bin/sherpa-onnx-offline-tts.exe`, `--kokoro-model=${k("model.onnx")}`, `--kokoro-voices=${k("voices.bin")}`, `--kokoro-tokens=${k("tokens.txt")}`, `--kokoro-data-dir=${k("espeak-ng-data")}`, `--kokoro-lexicon=${model}/lexicon-{english}-en.txt`, "--kokoro-length-scale={slow}", "--tts-silence-scale=1", "--num-threads=4", "--sid={sid}", "--output-filename={out}", "{text}"],
   // am_michael, af_heart, bm_george, bf_emma, am_puck, by their numbers in this package
-  hosts: { vesper: { sid: 16, english: "us", slow: 1.04, breath: .35 }, cora: { sid: 3, english: "us", slow: 1, breath: .25 }, hollis: { sid: 26, english: "gb", slow: 1.14, breath: .6 }, fig: { sid: 21, english: "gb", slow: 1.04, breath: .45, pitch: .94 }, pip: { sid: 18, english: "us", slow: 1, breath: .4, pitch: 1.16 } } }; })();
+  hosts: { vesper: { sid: 16, english: "us", slow: 1.04, breath: .35, rest: 110 }, cora: { sid: 3, english: "us", slow: 1, breath: .25 }, hollis: { sid: 26, english: "gb", slow: 1.14, breath: .6, rest: 280 }, fig: { sid: 21, english: "gb", slow: 1.04, breath: .45, pitch: .94 }, pip: { sid: 18, english: "us", slow: 1, breath: .4, pitch: 1.16 } } }; })();
 const voiceGet = { on: false, step: "", message: "", child: null, run: 0 };
 const voiceState = () => ({ can: WIN, have: !!radioDoor, name: radioDoor ? radioDoor.name : "", size: radioDoor ? radioDoor.size : 0, own: !!radioDoor && radioDoor.dir === VOICE_HOME, total: VOICE_TOTAL, got: radioDoor ? 0 : VOICE_PACK.files.reduce((n, f) => n + Math.min(f[1], fileSize(voicePart(f))), 0), on: voiceGet.on, step: voiceGet.step, message: voiceGet.message });
 async function voiceFetch() {
