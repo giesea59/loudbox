@@ -26,6 +26,8 @@ $files = @(
     'fanedit.js'
     'volume-keys.ps1'
     'radio-voice.ps1'
+    'radio-speaker.ps1'
+    'radio-words.js'
     'app-identity.ps1'
     'loudbox.ico'
     'icon.png'

@@ -133,6 +133,7 @@ Please only download music and videos you have the right to download.
 | `skip-intro.js` | Finds the recap, the title sequence and the credits of an episode by comparing its sound with other episodes of the show. |
 | `volume-keys.ps1` | Watches the Windows volume for a quick double press of a volume button. |
 | `radio-voice.ps1` | Lets the computer's own offline voices speak for the night radio. |
+| `radio-words.js`, `radio-speaker.ps1` | How the night radio's better voices (a download of their own) read words, and what lets them speak a whole passage at a time. |
 | `app-identity.ps1` | Gives the player its own taskbar button when it runs in an Edge window (the fallback). |
 | `share/Loudbox.cs` | `Loudbox.exe`: the player's own window, using WebView2 (built into Windows), and the scene behind the desktop icons. The installer compiles it with the C# compiler that comes with Windows. |
 | `share/install.ps1` | The installer. `share/make-zip.ps1` builds `Loudbox.zip` from these files. |
