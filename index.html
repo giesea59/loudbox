@@ -2793,6 +2793,16 @@ html.stage .lyr-body.plain p { font-size: clamp(18px, 2.8vh, 30px); }
   html.stage .controls { justify-content: center; }
   html.stage.stage-scene .now { background: linear-gradient(color-mix(in srgb, var(--night) 24%, transparent), color-mix(in srgb, var(--night) 80%, transparent) 52%, color-mix(in srgb, var(--night) 88%, transparent)); }
 }
+/* ---------- rooms: the songs as things in a place (rooms.js) ---------- */
+#roomCv { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; display: block; opacity: 0; transition: opacity .6s ease; pointer-events: none; }
+#roomCv.on { opacity: 1; }
+#list.roomed { overflow: hidden; cursor: default; touch-action: none; outline: none; }
+#list.roomed .vrows { opacity: 0; pointer-events: none; }
+#list.roomed .row { pointer-events: none; }
+#list.roomed.grab { cursor: grabbing; }
+#list.roomed.point { cursor: pointer; }
+html.roomon #case, html.roomon #artLayer { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { #roomCv { transition: none; } }
 /* ---------- the sky: the library as stars (sky.js) ---------- */
 dialog.sky { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: #03040A; color: #FFFFFF; overflow: hidden; }
 dialog.sky::backdrop { background: #03040A; }
@@ -3287,6 +3297,7 @@ applyLook();
         <input id="q" type="search" placeholder="Search songs, artists, albums" aria-label="Search" autocomplete="off" spellcheck="false">
       </label>
       <select id="sort" aria-label="Sort"></select>
+      <button id="roomBtn" class="chip" type="button" aria-pressed="false" hidden><svg class="i"><use href="#i-list"/></svg>List</button>
       <button id="likedOnly" class="chip" aria-pressed="false"><svg class="i"><use href="#i-heart"/></svg>Liked</button>
       <button id="singlesChip" class="chip" aria-pressed="false" title="Show albums with only one song">Singles</button>
       <button id="flChip" class="chip" type="button" hidden title="Type what somebody said and jump to that moment (Q)"><svg class="i"><use href="#i-said"/></svg>Find the line</button>
@@ -5542,6 +5553,7 @@ function toggle() {
   if (act().paused) playActive(); else { endXfade(); act().pause(); }
 }
 function next(auto) {
+  if (!auto && room.on && current && window.Rooms) Rooms.tell('skip', current);
   if (bl.st && bl.st.i != null && bl.st.phase !== 'mix') blendStop();   // a song Blend had already taken from the list and not started yet goes back first, so the order stays
   const i = advance(auto);
   if (i == null) { endXfade(); act().pause(); act().currentTime = 0; return; }
@@ -5579,6 +5591,7 @@ function toggleLike(t) {
     btn.setAttribute('aria-label', `${liked ? 'Unlike' : 'Like'} ${t.title}`);
   });
   if (current === t) $('likeBtn').setAttribute('aria-pressed', liked);
+  if (room.on && window.Rooms) Rooms.tell('like', t);
   if (likedOnly && !liked && ui.view === 'songs' && !ui.detail) renderView();
   syncMini();
 }
@@ -6037,6 +6050,7 @@ function syncTools() {
   $('q').placeholder = { songs: 'Search songs, artists, albums', artists: 'Search artists', albums: 'Search albums or artists', videos: 'Search videos' }[ui.view] || 'Search';
 }
 function renderView() {
+  queueMicrotask(roomSync);   // a set with a room shows it in place of the list (see rooms)
   syncTools();
   renderHeader();
   if (ui.view === 'videos') { if (!shown.length) shown = scopeTracks().sort(byOrder).map(t => t.i); renderVideos(); return; }
@@ -17177,7 +17191,7 @@ function drawAlive(now) {
   if (gap > 2 && gap < 40) aliveFrame += (gap - aliveFrame) * .05;
   if (++aliveSkip < Math.max(1, Math.round(15 / aliveFrame))) { aliveRaf = requestAnimationFrame(drawAlive); return; }
   aliveSkip = 0;
-  if (gx.on || sky.on) { aliveRaf = requestAnimationFrame(drawAlive); return; }   // a game from the Games window or the sky is in front: the set waits
+  if (gx.on || sky.on || room.on) { aliveRaf = requestAnimationFrame(drawAlive); return; }   // a game from the Games window or the sky is in front: the set waits
   const playing = fxPlaying();
   if (playing) aliveIdle = now;
   // paused, it keeps drifting gently for a while (at half the frame rate), then rests until music plays
@@ -19358,6 +19372,8 @@ function ckActions() {
   if (radio.ok) { a(store.radio.on ? 'Take Radio Loudwater off the air' : 'Put Radio Loudwater on the air', 'i-air', () => { radioSet(!store.radio.on); toast(store.radio.on ? 'Radio Loudwater is on the air.' : 'Radio Loudwater is off the air.'); }, 'radio loudwater host dj announcer vesper talk voice night program station'); a('Radio Loudwater…', 'i-air', radioOpen, 'radio host dj announcer voice settings night program studio'); }
   if (current) { a('Next song', 'i-next', () => next(false), 'skip forward'); a('Previous song', 'i-prev', prev, 'back last before'); }
   a('Shuffle all songs', 'i-shuffle', shuffleAll, 'random everything play');
+  if (roomSet()) { const off = !!store.roomOff[roomSet()], what = (ROOMS[roomSet()] || 'room').toLowerCase(); a(off ? `Show the songs on the ${what}` : 'Show the songs as a plain list', 'i-list', () => { if (ui.view !== 'songs' && !ui.detail) showView('songs'); roomToggle(); }, 'room wall posters wanted list rows plain view songs place 3d'); }
+  if (roomSet()) { const off = !!store.roomOff[roomSet()], what = (ROOMS[roomSet()] || 'room').toLowerCase(); a(off ? `Show the songs on the ${what}` : 'Show the songs as a plain list', 'i-list', () => { if (ui.view !== 'songs' && !ui.detail) setView('songs'); roomToggle(); }, 'room wall posters wanted list rows plain view songs place 3d'); }
   a(store.shuffle ? 'Turn shuffle off' : 'Turn shuffle on', 'i-shuffle', () => { setShuffle(!store.shuffle); toast(store.shuffle ? 'Shuffle on' : 'Shuffle off'); }, 'shuffle random');
   a({ off: 'Repeat the list', all: 'Repeat this song', one: 'Turn repeat off' }[store.repeat], 'i-repeat', () => { cycleRepeat(); toast({ off: 'Repeat off', all: 'Repeating the list', one: 'Repeating this song' }[store.repeat]); }, 'repeat loop again');
   if (current) {
@@ -21254,6 +21270,7 @@ async function soundsLike(t, quiet) {
   }
   if (!list.length) { if (!quiet) toast(`Nothing like “${t.title}” yet.${sndNote(S)}`); return []; }
   base = [t.i, ...list.map(x => x.i)]; order = base.slice(); pos = 0;
+  if (!quiet && room.on && window.Rooms) Rooms.tell('alike', t, list);   // the room shows which ones
   if (current !== t) load(t, true); else renderUpNext();
   if (!quiet) toast(`${plural(list.length, 'song', 'songs')} like “${t.title}” lined up.${sndNote(S)}`);
   return list;
@@ -22330,6 +22347,37 @@ $('fanPlay').addEventListener('click', toggle); $('fanNext').addEventListener('c
 $('fanBtn').addEventListener('click', () => fanPickOpen($('fanBtn')));
 // what the player says while this is open (a clip was saved, …) is said in here, where it can be seen
 new MutationObserver(() => { const el = $('toast'); if (fan.on && el.classList.contains('show') && el.textContent !== fan.said) { fanSay(el.textContent); fanWake(); } }).observe($('toast'), { attributes: true, attributeFilter: ['class'], childList: true });
+
+/* ================= rooms: every set shows your songs in its own way =================
+   In a set that has a room (rooms/<set>.js on top of rooms.js) the Songs view, an album, an artist or a mix shows the songs as
+   things in a place: wanted posters on the sheriff's wall in the Wild West. The list itself stays in the page underneath, unseen,
+   so the keyboard and screen readers work on it as always; the room draws what it holds and sends clicks back to it.
+   The List button beside the sort order brings the plain list back; that's remembered for each set (store.roomOff). */
+const ROOMS = { west: 'Wall' };   // set: what the room's button is called
+if (!store.roomOff || typeof store.roomOff !== 'object') store.roomOff = {};
+const room = { on: false, want: '', got: {}, fail: {}, last: null };
+const roomSet = () => { try { const f = new URLSearchParams(location.search).get('room'); if (f && /^[a-z]+$/.test(f)) return f; } catch (e) {} return ROOMS[look.set] ? look.set : ''; };   // ?room=example tries a room in any set
+const roomFile = f => room.got[f] || (room.got[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = () => { s.remove(); room.got[f] = null; no(); }; document.head.append(s); }));
+const roomInfo = () => {   // what is known about every song: plays, skips, when it was last heard and at which hour
+  const m = new Map(), get = k => { let x = m.get(k); if (!x) m.set(k, x = { plays: 0, skips: 0, last: 0, first: 0, hour: -1, day: -1 }); return x; }, byKey = new Map(tracks.map(t => [t.key, t]));
+  for (const [k, ts, s] of store.hist) { const x = get(k), t = byKey.get(k); if (s >= Math.min(30, ((t && t.dur) || 60) / 2)) { if (ts > x.last) { x.last = ts; const d = new Date(ts * 1000); x.hour = d.getHours(); x.day = d.getDay(); } if (!x.first || ts < x.first) x.first = ts; } else if (s >= 1 && s < 20) x.skips++; }
+  for (const k in store.plays) get(k).plays = store.plays[k] || 0; return m; };
+const roomCtx = {
+  play: t => startWith(shown, t), menu: (t, x, y) => openCtx(t, shown, x, y, listEl), like: t => toggleLike(t), queue: t => queueNext(t), liked: t => !!store.likes[t.key], current: () => current, playing: () => !!current && !act().paused,
+  beat: (now, dt) => { const on = fxPlaying(), a = beatState(now, dt, on); a.playing = on; return a; }, parts: () => partsOf(current), info: roomInfo, focus: k => { const r = vlTo(k); if (r && document.activeElement !== r) r.focus({ preventScroll: true }); return r; }, focused: () => { const r = document.activeElement && document.activeElement.closest && document.activeElement.closest('#list .row'); return r && r.dataset.k != null ? +r.dataset.k : -1; },
+  calm: () => calmMQ.matches || look.motion === 'off', quiet: () => !!document.querySelector('dialog[open]') || gx.on || sky.on || vOpen() || document.hidden, sort: () => store.sort, say: s => toast(s), bar: () => document.querySelector('aside.now') };
+async function roomSync() {
+  const set = roomSet(), able = set && !store.roomOff[set] && !room.fail[set] && (ui.view === 'songs' || (ui.detail && ui.view !== 'videos')) && ui.view !== 'videos' && tracks.length > 0, btn = $('roomBtn');
+  btn.hidden = !set || !!room.fail[set] || ui.view !== 'songs' && !ui.detail; if (set) { const off = !!store.roomOff[set]; btn.setAttribute('aria-pressed', off); btn.title = off ? `Show the ${(ROOMS[set] || 'room').toLowerCase()} again` : 'Show the plain list'; }
+  if (!able) { roomHide(); return; }
+  const list = vlOn() ? vl.list : []; room.want = set; listEl.classList.add('roomed'); document.documentElement.classList.add('roomon');
+  if (!window.Rooms || !Rooms.has(set)) { try { await gxScript('parlor'); await gxScript('gl3d'); await roomFile('rooms.js'); await roomFile(`rooms/${set}.js`); } catch (e) { room.fail[set] = true; roomHide(); btn.hidden = true; return; } if (room.want !== set || roomSet() !== set) return roomSync(); }
+  if (!Rooms.show(set, vlOn() ? vl.list : list, roomCtx, { query, detail: !!ui.detail, top: vlOn() ? vl.host.offsetTop : 0 })) { room.fail[set] = true; roomHide(); toast('This computer\u2019s graphics can\u2019t draw the room. Here is the list.'); return; }
+  room.on = true;
+}
+function roomHide(gone) { room.want = ''; if (window.Rooms) Rooms.hide(gone); room.on = false; listEl.classList.remove('roomed'); document.documentElement.classList.remove('roomon'); }
+function roomToggle() { const set = roomSet(); if (!set) return; if (store.roomOff[set]) delete store.roomOff[set]; else store.roomOff[set] = 1; save(); roomSync().then(() => { if (!room.on && current && vlOn()) rowShow(current); }); }
+$('roomBtn').addEventListener('click', roomToggle);
 
 /* ================= start ================= */
 if (WALL) wallStart();
