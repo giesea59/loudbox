@@ -18,6 +18,12 @@ without internet, and it can go louder than other players without crackling.
 
 From 1.8 on, Loudbox says when a newer version is out and can update itself on Windows (Customize > More). Running a newer
 installer works too. Both keep your songs, likes and settings.
+
+**Test versions** have the newest things first, before they're finished, for anybody who likes to try them and say what's wrong.
+They're on the [Releases](../../releases) page too, marked "Pre-release". Loudbox tells you about them if you switch on
+"Test versions too" (Customize > More). No version ever downloads or installs itself: you always press the button.
+To go back to the normal version, run its installer.
+
 To remove it, delete `Music\Player` and the Loudbox shortcuts. Your songs aren't touched.
 
 ### macOS and Linux (new in 1.3, early: tested on Ubuntu, not yet on a Mac)
@@ -136,6 +142,7 @@ Please only download music and videos you have the right to download.
 | `games/` | The 42 games, a file each, the Lab (`learn*.js`) and the town you walk through (`place*.js`), with what they share: menus, how-to cards and controls (`parlor.js`), the athletes (`people.js`, `people.bin`, `ice.bin`) and the made-up league (`teams.js`, `teams.webp`). The same files on the PC, the party page and the app. |
 | `android/` | The Android app: the player (`src/`), its pages (`www/`) and `build.js`, which builds it with Google's command line tools. It takes the scenes and the sound sums from `index.html`, and has taller versions of the paintings for upright screens (`tall/`, made with `dev/tall.js`). `dev/links-lib.js` takes Python and yt-dlp for the playlist links out of youtubedl-android's library into `lib/` (not in the repo). |
 | `headphones.txt` | The corrections for 6,000 headphones, made from [AutoEq](https://github.com/jaakkopasanen/AutoEq)'s results. |
+| `auto-update.txt` | Not in the download. An empty file by this name in the Player folder makes that copy install every new version by itself, test versions too: for the computer Loudbox is made on. |
 | `build-library.ps1` | Reads your songs' tags, fetches cover art, measures loudness and writes `library.js`. |
 | `scan-library.js` | The same library scan in JavaScript, used on macOS and Linux. |
 | `find-line.js` | Find the line: searches every subtitle line of your videos and every line of your songs' lyrics for what you typed, typos and all. |

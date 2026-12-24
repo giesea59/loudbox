@@ -1549,7 +1549,10 @@ async function splitFetch() {
 // Test versions ("2.2.0-beta.1") come before the version they lead to and are only offered to people who asked for them.
 const VERSION = "2.2.0-beta.1";
 const RELEASES = Deno.env.get("LOUDBOX_RELEASES") || "https://api.github.com/repos/giesea59/loudbox/releases/latest";   // (another address only for testing)
-const UPDATE_DIR = `${PLAYER_DIR}${SEP}update`;
+const UPDATE_DIR = `${PLAYER_DIR}${SEP}update`, UPDATE_PS1 = `${UPDATE_DIR}${SEP}new${SEP}Loudbox${SEP}files${SEP}install.ps1`;
+// Nobody's copy downloads a version by itself, with one exception: the one on the computer Loudbox is made on. A file auto-update.txt
+// beside this one says so: then every new version comes by itself, test versions too, and goes in once nothing plays and nobody is there.
+const autoUpdate = () => exists(`${PLAYER_DIR}${SEP}auto-update.txt`);
 const upd = { at: 0, tests: false, latest: null, error: "", on: false, ready: "", message: "" };
 const verParts = (v) => { const [n, b] = String(v).split("-beta."), p = n.split(".").map(Number); return [p[0] || 0, p[1] || 0, p[2] || 0, b ? Number(b) || 0 : Infinity]; };
 const newer = (a, b) => { const x = verParts(a), y = verParts(b); for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
@@ -1565,16 +1568,17 @@ async function versionLook(tests) {   // tests: every release counts, not only t
   } catch { upd.error = "GitHub's answer wasn't what Loudbox expected. Try again later."; }
 }
 function versionCan() {   // why this copy can't replace itself, or ""
-  if (exists(`${PLAYER_DIR}${SEP}.git`)) return "This copy is the one Loudbox is made in, so it doesn't replace itself.";
+  if (exists(`${PLAYER_DIR}${SEP}.git`) && !autoUpdate()) return "This copy is the one Loudbox is made in, so it doesn't replace itself.";
   if (!WIN) return "On a Mac or on Linux, download the new version and run its installer once more."; return "";
 }
 async function versionInfo(look, tests) {   // look: "now" asks GitHub again, "day" only once a day
+  const cant = versionCan(), auto = autoUpdate() && !cant; tests ||= auto;
   if (look === "now" || (look === "day" && (Date.now() - upd.at > 20 * 3600e3 || upd.tests !== tests))) await versionLook(tests);
   const l = upd.latest, part = l ? fileSize(`${UPDATE_DIR}${SEP}Loudbox.zip`) || fileSize(`${UPDATE_DIR}${SEP}Loudbox.zip.part`) : 0;
-  return { ok: true, version: VERSION, newer: !!l && newer(l.version, VERSION), latest: l && { version: l.version, notes: l.notes, date: l.date, page: l.page, size: l.size }, looked: upd.at, error: upd.error, cant: versionCan(), getting: upd.on, have: upd.on ? part : 0, ready: !!l && upd.ready === l.version, message: upd.message };
+  return { ok: true, version: VERSION, newer: !!l && newer(l.version, VERSION), latest: l && { version: l.version, notes: l.notes, date: l.date, page: l.page, size: l.size }, looked: upd.at, error: upd.error, cant, auto, working: job?.state === "running" || clipBusy || !!phone?.inUse(), getting: upd.on, have: upd.on ? part : 0, ready: !!l && upd.ready === l.version, message: upd.message };
 }
 async function updateGet() {
-  const l = upd.latest; if (upd.on || !l || !newer(l.version, VERSION) || versionCan()) return; upd.on = true; upd.message = ""; upd.ready = "";
+  const l = upd.latest; if (upd.on || !l || !newer(l.version, VERSION) || versionCan() || (upd.ready === l.version && exists(UPDATE_PS1))) return; upd.on = true; upd.message = ""; upd.ready = "";
   try {
     if (!l.from || !l.sha) throw new Error("This release can't be checked, so Loudbox doesn't install it by itself. Download it from GitHub instead.");
     try { Deno.removeSync(UPDATE_DIR, { recursive: true }); } catch { /* none yet */ } Deno.mkdirSync(UPDATE_DIR, { recursive: true }); const zip = `${UPDATE_DIR}${SEP}Loudbox.zip`;
@@ -1582,14 +1586,14 @@ async function updateGet() {
     if (hexOf(await crypto.subtle.digest("SHA-256", Deno.readFileSync(zip + ".part"))) !== l.sha) throw new Error("The download was damaged, so nothing was changed. Try again.");
     Deno.renameSync(zip + ".part", zip);
     const r = await new Deno.Command("powershell.exe", { args: ["-NoProfile", "-NonInteractive", "-Command", "$ProgressPreference='SilentlyContinue'; Expand-Archive -LiteralPath $env:LB_ZIP -DestinationPath $env:LB_TO -Force"], env: { LB_ZIP: zip, LB_TO: `${UPDATE_DIR}${SEP}new` }, stdin: "null", stdout: "null", stderr: "null" }).output();
-    if (!r.success || !exists(`${UPDATE_DIR}${SEP}new${SEP}Loudbox${SEP}files${SEP}install.ps1`)) throw new Error("The download couldn't be unpacked. Is the disk full?"); upd.ready = l.version;
+    if (!r.success || !exists(UPDATE_PS1)) throw new Error("The download couldn't be unpacked. Is the disk full?"); upd.ready = l.version;
   } catch (e) { upd.message = e.message; log(`update: ${e.message}`); }
   upd.on = false;
 }
 async function updateInstall() {   // the installer closes the player and this helper, so it has to be a program of its own
-  const l = upd.latest, ps1 = `${UPDATE_DIR}${SEP}new${SEP}Loudbox${SEP}files${SEP}install.ps1`; if (!l || upd.ready !== l.version || !exists(ps1) || versionCan()) return { ok: false, message: "Get the update first." };
+  const l = upd.latest; if (!l || upd.ready !== l.version || !exists(UPDATE_PS1) || versionCan()) return { ok: false, message: "Get the update first." };
   const cmd = "Start-Process powershell.exe -WindowStyle Hidden -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File \"{0}\" -Update -MusicDir \"{1}\" -VideosDir \"{2}\"' -f $env:LB_PS1, $env:LB_MUSIC, $env:LB_VIDEOS)";
-  const r = await new Deno.Command("powershell.exe", { args: ["-NoProfile", "-NonInteractive", "-Command", cmd], env: { LB_PS1: ps1, LB_MUSIC: MUSIC_DIR, LB_VIDEOS: VIDEOS_DIR }, stdin: "null", stdout: "null", stderr: "null" }).output();
+  const r = await new Deno.Command("powershell.exe", { args: ["-NoProfile", "-NonInteractive", "-Command", cmd], env: { LB_PS1: UPDATE_PS1, LB_MUSIC: MUSIC_DIR, LB_VIDEOS: VIDEOS_DIR }, stdin: "null", stdout: "null", stderr: "null" }).output();
   log(`updating to ${l.version}`); return { ok: r.success, message: r.success ? "" : "The installer didn't start." };
 }
 setTimeout(() => { if (!upd.on && !upd.ready) try { Deno.removeSync(UPDATE_DIR, { recursive: true }); } catch { /* nothing left over from an update */ } }, 20_000);
