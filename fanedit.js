@@ -385,8 +385,8 @@ void main(){
       // where in the shot: so that its movement is seen whole and has come to rest when the cut comes
       const lo = s.t + MARGIN, hi = s.t + s.len - MARGIN - src, pk = s.t + s.peak * s.len, rs = s.rest < 1 ? s.t + s.rest * s.len : -1;
       let a = s.mv < .12 || it.open || it.last ? lo : rs > 0 ? Math.min(rs + .3 - src, pk - .35) : pk - src * .45; a = clamp(a, lo, Math.max(lo, hi)) + it.lead * it.rate;
-      // a shot that has to come back in the same song shows another part of its picture, then its mirror
-      const again = u && u.song === cutN ? u.n : 0, sg = it.r1 < .5 ? 1 : -1; it.fr = again ? [{ z: 1.3, ax: .7 * sg, ay: 0, flip: false }, { z: 1.3, ax: -.7 * sg, ay: 0, flip: true }, { z: 1.62, ax: 0, ay: -.3, flip: false }, { z: 1.12, ax: 0, ay: 0, flip: true }][(again - 1) % 4] : { z: P.back ? 1.12 : 1, ax: null, ay: null, flip: false };
+      // a shot that has to come back in the same song shows another part of its picture (never its mirror: signs and faces would be the wrong way round)
+      const again = u && u.song === cutN ? u.n : 0, sg = it.r1 < .5 ? 1 : -1; it.fr = again ? [{ z: 1.3, ax: .7 * sg, ay: 0, flip: false }, { z: 1.3, ax: -.7 * sg, ay: 0, flip: false }, { z: 1.62, ax: 0, ay: -.3, flip: false }, { z: 1.45, ax: .4 * sg, ay: .3, flip: false }][(again - 1) % 4] : { z: P.back ? 1.12 : 1, ax: null, ay: null, flip: false };
       // the two single beats before the biggest moment: if the picture hardly changes from one to the next, it steps closer each time instead
       if (it.burst && !again) { const b = items[idx - 1], z = b && b.fr ? b.fr.z : 1; if (b && b.shot && tint(b.shot, s) < .1 && Math.abs(b.shot.cl - s.cl) < .15) it.fr = { z: Math.min(2, z * 1.36), ax: null, ay: null, flip: false }; }
       if (again) a = clamp(lo + ((u.a - lo + src + (room - src) * .5) % Math.max(.01, room - src)), lo, Math.max(lo, hi)) + it.lead * it.rate;
