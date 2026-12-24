@@ -5546,7 +5546,6 @@ function setCurrent(t) {
   // find this song's silence now, and the next one's, so its crossfade lands right
   checkSong(t).then(() => { const n = upcoming(1)[0]; if (n) checkSong(tracks[n.i]); });
   partsShow(); clearTimeout(spl.later); spl.later = setTimeout(partsTick, 900);   // skipping through songs shouldn't split them all
-  if (window.fanOn) fanSong();   // a cut to the music starts its new edit on this very moment, not when it next looks
 }
 function playActive() {
   ensureAudio();
@@ -22225,7 +22224,7 @@ void main(){
    where the song is calm, faster and faster towards a drop. fanedit.js is the director and draws the picture (loaded when this is
    first opened); the helper finds the shots of each video ("cut to the music" in server.js). Here: what can be picked, the window,
    and telling the director about the song. The sound is only the song. */
-const fan = { on: false, busy: false, loaded: false, inst: null, g: null, vids: [], data: new Map(), have: {}, left: 0, share: 0, key: '', src: '', mapped: false, poll: 0, askAt: 0, asking: false, back: null, quietT: 0, sayT: 0, said: '', skipAt: 0, skipBusy: false, playing: null, pickBack: null, fs: false, k: -1, songs: 0, aheadKey: '', cutFrom: 0, more: 0, done: false, last: false, lastT: 0, lastKey: '', pickShow: '', pickSeason: null };
+const fan = { on: false, busy: false, loaded: false, inst: null, g: null, vids: [], data: new Map(), have: {}, left: 0, share: 0, key: '', src: '', mapped: false, poll: 0, askAt: 0, asking: false, back: null, quietT: 0, sayT: 0, said: '', skipAt: 0, skipBusy: false, playing: null, pickBack: null, fs: false, k: -1, songs: 0, aheadKey: '', cutFrom: 0, more: 0, done: false, last: false, lastT: 0, lastKey: '', newAt: 0, pickShow: '', pickSeason: null };
 function fanCan() { return HELPER && typeof WebGLRenderingContext === 'function'; }   // a function, because the header and the Videos tab ask before this part has run
 const fanScript = () => fan.loaded ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'fanedit.js'; s.onload = () => { fan.loaded = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
 // what can be picked: every show with all its episodes, and every other video by itself
@@ -22251,9 +22250,13 @@ function fanShowNote() {
   if (!s && fan.on && fan.done) s = 'That was the last song. Space plays it again.';
   if ($('fanNote').textContent !== s) $('fanNote').textContent = s;
 }
+// Another song: it has to be heard first, its edit is planned right after its first note. Planning takes the page some hundredths of a second,
+// and the music would begin that much later. Until then the last picture goes on.
+const fanNew = () => !!current && (current.key !== fan.key || act().src !== fan.src);
+function fanHeard(now) { const el = act(); if (!fan.newAt) fan.newAt = now; return !el.paused && el.currentTime > .04 || now - fan.newAt > 700; }
 // where the song is. After the last one of the list the player goes back to its beginning and waits: the edit stays on its last picture
 function fanClock(now) {
-  const el = act(), t = songTime(now), key = current ? current.key : '';
+  const el = act(), t = songTime(now), key = current ? current.key : ''; if (fan.key && fanNew()) { if (fanHeard(now)) setTimeout(fanSong, 0); return fan.lastT; }
   if (el.paused && el.currentTime < .05 && fan.lastKey === key && (fan.done || fan.lastT > 5 && fan.lastT > el.duration - 3 && !upcoming(1)[0])) { fan.done = true; return fan.lastT; }
   fan.done = false; fan.lastT = t; fan.lastKey = key; return t;
 }
@@ -22282,7 +22285,7 @@ function fanMood(t) {
   const im = new Image(); im.onload = () => { try { const c = new OffscreenCanvas(12, 12), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 12, 12); const d = g.getImageData(0, 0, 12, 12).data, s = [0, 0, 0]; let n = 0; for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), w = (mx - Math.min(d[i], d[i + 1], d[i + 2])) / 255 + .04; s[0] += d[i] * w; s[1] += d[i + 1] * w; s[2] += d[i + 2] * w; n += w * 255; } set(s.map(v => v / n)); } catch (e) { /* the grade keeps its own color */ } }; im.src = t.cover;
 }
 function fanSong() {
-  const t = current, el = act(); if (!t || !fan.inst) return; if (t.key === fan.key && el.src === fan.src) return; fan.key = t.key; fan.src = el.src;
+  const t = current, el = act(); if (!t || !fan.inst) return; if (t.key === fan.key && el.src === fan.src) return; fan.key = t.key; fan.src = el.src; fan.newAt = 0;
   fan.cutFrom++; if (fan.songs++ && store.fanWhole && fan.g && fan.g.show && fan.g.ks.length > 1) { const ks = fan.g.ks; fan.k = ks[(ks.indexOf(fan.k) + 1) % ks.length]; fanUse(); }   // "Mix the whole show": the next song, the next episode
   const m = el.src ? beatMaps.get(el.src) : null; fan.mapped = !!m;
   fan.inst.song({ title: t.title, artist: t.now || t.artist || '', map: m || null, lu: t.lu, dur: el.duration > 0 && isFinite(el.duration) ? el.duration : t.dur || 0 }); fanMood(t);
@@ -22290,7 +22293,7 @@ function fanSong() {
 }
 function fanTick() {
   if (!fan.on) return; const el = act(), now = performance.now(), on = !!current && !el.paused;
-  if (current && (current.key !== fan.key || el.src !== fan.src)) fanSong();
+  if (fanNew()) { if (fanHeard(now)) fanSong(); }
   else if (current && !fan.mapped) { const m = beatMaps.get(fan.src); if (m) { fan.mapped = true; fan.inst.map(m, el.duration); } else if (m === undefined && !mapping && el.duration > 0 && el.duration < 3600) mapSong(fan.src); }
   const some = fan.vids.some(v => ((fan.data.get(v.id) || {}).shots || []).length);
   if (!fan.asking && (!some || fan.left > 0) && now - fan.askAt > (some ? 3000 : 300)) fanAsk();
