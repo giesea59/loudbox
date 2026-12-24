@@ -1194,7 +1194,7 @@ function convert(rel) {
 // what was picked are looked at first, so the edit can begin within seconds; the rest follows two minutes at a time, from all over
 // the videos, at the lowest priority and one at a time, and only while an edit is open. What was learned is kept in fanedit\, a
 // small file a video, under its path, size and date: a video is only ever looked at once.
-const FAN_DIR = `${PLAYER_DIR}${SEP}fanedit`, FAN_W = 48, FAN_H = 27, FAN_FPS = 12, FAN_PX = FAN_W * FAN_H, FAN_CELL = 120;
+const FAN_DIR = `${PLAYER_DIR}${SEP}fanedit`, FAN_W = 48, FAN_H = 27, FAN_FPS = 12, FAN_PX = FAN_W * FAN_H;
 const fanDb = new Map();
 let fanUntil = 0, fanIds = [], fanQueue = [], fanQuick = 0, fanSlow = false, fanTick = 0, fanSince = 0, fanSaves = 0;
 const fanStat = { files: new Set(), runs: 0, ms: 0 };   // what looking has cost since the helper started: videos opened, times ffmpeg ran, how long it ran
@@ -1340,6 +1340,12 @@ function fanSave(e) {
 function fanPrune() {
   try { const all = [...Deno.readDirSync(FAN_DIR)].filter((e) => e.isFile && e.name.endsWith(".json")).map((e) => { const p = `${FAN_DIR}${SEP}${e.name}`; return { p, t: Deno.statSync(p).mtime?.getTime() || 0 }; }).sort((a, b) => b.t - a.t); for (const f of all.slice(4000)) { try { Deno.removeSync(f.p); } catch { /* in use */ } } } catch { /* none yet */ }
 }
+// two looks met at t in the middle of a shot: its halves become one again
+function fanJoin(shots, t) {
+  const i = shots.findIndex((s) => Math.abs(s[0] + s[1] - t) < .2), x = shots[i], y = shots[i + 1]; if (i < 0 || !y || Math.abs(y[0] - t) > .2 || x[12] || y[12] || Math.abs(x[5] - y[5]) + Math.abs(x[6] - y[6]) + Math.abs(x[7] - y[7]) > .07) return;
+  const len = y[0] + y[1] - x[0], m = y[2] > x[2] ? y : x, q = (v, k = 1000) => Math.round(v * k) / k, mix = (k, p) => q((x[k] * x[1] + y[k] * y[1]) / (x[1] + y[1]), p);
+  shots.splice(i, 2, [x[0], q(len, 100), mix(2), q((m[0] + m[3] * m[1] - x[0]) / len, 100), mix(4), mix(5), mix(6), mix(7), mix(8, 100), mix(9, 100), mix(10), mix(11), 0, mix(13), mix(14, 100), mix(15, 100), q(Math.min(1, (m[0] + m[16] * m[1] - x[0]) / len), 100)]);
+}
 // looks at the video from a to b and puts what it found in the place of what was known about that stretch
 async function fanLook(e, a, b, low) {
   const tag = `${a}-${b}`; if (e.busy.has(tag)) return; e.busy.add(tag); const began = performance.now(); fanStat.files.add(e.id); fanStat.runs++;
@@ -1350,7 +1356,7 @@ async function fanLook(e, a, b, low) {
     try { for await (const chunk of child.stdout) F.push(chunk); await child.status; } finally { clearTimeout(limit); }
     // a stretch that can't be read (a broken end) counts as looked at: there is just nothing in it
     const got = fanShots(F.rows, a).filter((s) => s[9] < .9 && s[4] > .035);
-    e.shots = e.shots.filter((s) => s[0] + s[1] <= a + .01 || s[0] >= b - .01).concat(got).sort((x, y) => x[0] - y[0]);
+    e.shots = e.shots.filter((s) => s[0] + s[1] <= a + .01 || s[0] >= b - .01).concat(got).sort((x, y) => x[0] - y[0]); fanJoin(e.shots, a); fanJoin(e.shots, b);
     const sp = e.spans.concat([[a, b]]).sort((x, y) => x[0] - y[0]), out = []; for (const s of sp) { const l = out[out.length - 1]; if (l && s[0] <= l[1] + .01) l[1] = Math.max(l[1], s[1]); else out.push([s[0], s[1]]); }
     e.spans = out; e.dirty = true; e.at = Date.now();
     // bars and logo: a first answer after the quick looks, better ones as more is seen, the last one when all of it was looked at
@@ -1358,10 +1364,11 @@ async function fanLook(e, a, b, low) {
   } catch (x) { log(`cut to the music, ${e.id}: ${x}`); }
   e.busy.delete(tag); fanStat.ms += performance.now() - began;
 }
-// what to look at next: first a third of a minute here and there (three at once), then the rest of that video, two minutes at a time
+// what to look at next: first a third of a minute here and there (three at once until there is something to show, then one after the
+// other), then a little more around each of them
 function fanNext() {
   if (Date.now() > fanUntil) { if (!fanQuick && !fanSlow) for (const e of fanDb.values()) fanSave(e); return; }
-  while (fanQuick < 3 && fanQueue.length && fanQueue[0].quick) { const j = fanQueue.shift(); if (fanHas(j.e, j.a, j.b)) continue; fanQuick++; fanLook(j.e, j.a, j.b, false).finally(() => { fanQuick--; fanSave(j.e); fanNext(); }); }
+  while (fanQuick < (fanQueue[0]?.e.shots.length > 12 ? 1 : 3) && fanQueue.length && fanQueue[0].quick) { const j = fanQueue.shift(); if (fanHas(j.e, j.a, j.b)) continue; fanQuick++; fanLook(j.e, j.a, j.b, false).finally(() => { fanQuick--; fanSave(j.e); fanNext(); }); }
   if (fanQuick || fanSlow || !fanQueue.length || fanQueue[0].quick) return;
   const j = fanQueue.shift(); if (fanHas(j.e, j.a, j.b)) return fanNext();
   fanSlow = true; fanLook(j.e, j.a, j.b, true).finally(() => { fanSlow = false; if (fanDone(j.e) || ++fanSince >= 6) { fanSince = 0; for (const e of fanDb.values()) fanSave(e); } fanNext(); });
@@ -1375,24 +1382,26 @@ async function fanApi(req, path, body) {
   }
   if (path === "/api/fanedit/stop") { fanUntil = 0; fanQueue = []; fanIds = []; setTimeout(fanNext, 0); return json({ ok: true }); }
   if (path !== "/api/fanedit") return json({ error: "unknown" }, 404);
-  // { ids, have: { id: what the page already has } }: answers with what's new, and keeps looking for another 20 seconds.
+  // { ids, have: { id: what the page already has }, more }: answers with what's new, and keeps looking for another 20 seconds.
   // A song is cut from one video, two at the very most: only the first two that are asked for are ever looked at, however many there
-  // are in the list. Nobody waits for a season.
-  const ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 2).map(String), have = body.have && typeof body.have === "object" ? body.have : {}, es = (await Promise.all(ids.map(fanOpen))).filter(Boolean);
+  // are in the list. And of a long one only what a song needs: twelve minutes, spread from its beginning to its end. more (0, 1, 2 ...)
+  // asks for twelve others between them, when another song is cut from the same video.
+  const more = Math.max(0, Math.min(5, Math.floor(+body.more) || 0)), ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 2).map(String), have = body.have && typeof body.have === "object" ? body.have : {}, es = (await Promise.all(ids.map(fanOpen))).filter(Boolean);
   fanUntil = Date.now() + 20_000;
-  if (ids.join("\n") !== fanIds.join("\n")) {
-    fanIds = ids; fanQueue = [];
-    // first twelve looks of a third of a minute, spread from its beginning to its end (the beginning first: that's where the song starts);
-    // a short one is looked at whole right away
+  if ([more, ...ids].join("\n") !== fanIds.join("\n")) {
+    fanIds = [more, ...ids]; fanQueue = [];
+    // first twelve looks of a third of a minute (the beginning first: that's where the song starts), then the forty seconds after each of
+    // them; a short one is looked at whole right away
     for (const e of es) { if (fanDone(e)) continue;
       if (e.dur <= 300) { for (let a = 0; a < e.dur - .5; a += 60) if (!fanHas(e, a, Math.min(e.dur, a + 60))) fanQueue.push({ e, a, b: Math.min(e.dur, a + 60), quick: true }); continue; }
-      const a0 = Math.min(40, e.dur * .03), a1 = e.dur * .94 - 20; for (const k of [0, 11, 5, 2, 8, 1, 3, 4, 6, 7, 9, 10]) { const a = Math.floor(a0 + (a1 - a0) * k / 11); if (!fanHas(e, a, a + 20)) fanQueue.push({ e, a, b: a + 20, quick: true }); } }
-    // then the rest of it, from the front, quietly
-    for (const e of es) for (let k = 0; k * FAN_CELL < e.dur - .5; k++) { const a = k * FAN_CELL, b = Math.min(e.dur, a + FAN_CELL); if (!fanHas(e, a, b)) fanQueue.push({ e, a, b }); }
+      if (e.dur <= 900) { for (let a = 0, k = 0; a < e.dur - .5; a += 60, k++) { const b = Math.min(e.dur, a + 60); if (!fanHas(e, a, b)) fanQueue.push(k % 4 ? { e, a, b } : { e, a, b, quick: true }); } fanQueue.sort((x, y) => !!y.quick - !!x.quick); continue; }
+      const a0 = Math.min(40, e.dur * .03), a1 = e.dur * .94 - 60, at = (k, l) => Math.floor(a0 + (a1 - a0) * (k + [0, .5, .25, .75, .12, .62][l]) / 11);
+      for (const k of [0, 11, 5, 2, 8, 1, 3, 4, 6, 7, 9, 10]) { const a = at(k, 0); if (!fanHas(e, a, a + 20)) fanQueue.push({ e, a, b: a + 20, quick: true }); }
+      for (let l = 0; l <= more; l++) for (let k = 0; k < (l ? 11 : 12); k++) { const a = at(k, l), b = a + 60; if (fanHas(e, a, b)) continue; fanQueue.push({ e, a: l ? a : a + 20, b }); } }
   }
   fanNext(); clearTimeout(fanTick); fanTick = setTimeout(fanNext, 21_000);
-  const files = {}; let left = 0, known = 0, all = 0;
-  for (const e of es) { all += e.dur; known += Math.min(e.dur, e.spans.reduce((s, x) => s + x[1] - x[0], 0)); const done = fanDone(e), sig = `${e.shots.length}:${e.spans.length}:${Math.round(e.spans.reduce((s, x) => s + x[1] - x[0], 0))}:${e.talk ? e.talk.length : 0}:${e.box || ""}:${e.logo || ""}`; if (!done) left++; if (have[e.id] !== sig) files[e.id] = { sig, dur: e.dur, done, shots: e.shots, talk: e.talk, box: e.box, logo: e.logo }; }
+  const files = {}, left = fanQueue.length + fanQuick + fanSlow; let known = 0, all = 0;
+  for (const e of es) { all += e.dur; known += Math.min(e.dur, e.spans.reduce((s, x) => s + x[1] - x[0], 0)); const done = fanDone(e), sig = `${e.shots.length}:${e.spans.length}:${Math.round(e.spans.reduce((s, x) => s + x[1] - x[0], 0))}:${e.talk ? e.talk.length : 0}:${e.box || ""}:${e.logo || ""}`; if (have[e.id] !== sig) files[e.id] = { sig, dur: e.dur, done, shots: e.shots, talk: e.talk, box: e.box, logo: e.logo }; }
   return json({ ok: true, files, left, share: all ? known / all : 1, looking: fanQuick > 0 || fanSlow, looked: { files: fanStat.files.size, runs: fanStat.runs, secs: Math.round(fanStat.ms / 100) / 10 } });
 }
 

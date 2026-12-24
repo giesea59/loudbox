@@ -22225,7 +22225,7 @@ void main(){
    where the song is calm, faster and faster towards a drop. fanedit.js is the director and draws the picture (loaded when this is
    first opened); the helper finds the shots of each video ("cut to the music" in server.js). Here: what can be picked, the window,
    and telling the director about the song. The sound is only the song. */
-const fan = { on: false, busy: false, loaded: false, inst: null, g: null, vids: [], data: new Map(), have: {}, left: 0, share: 0, key: '', src: '', mapped: false, poll: 0, askAt: 0, asking: false, back: null, quietT: 0, sayT: 0, said: '', skipAt: 0, skipBusy: false, playing: null, pickBack: null, fs: false, k: -1, songs: 0, aheadKey: '', pickShow: '', pickSeason: null };
+const fan = { on: false, busy: false, loaded: false, inst: null, g: null, vids: [], data: new Map(), have: {}, left: 0, share: 0, key: '', src: '', mapped: false, poll: 0, askAt: 0, asking: false, back: null, quietT: 0, sayT: 0, said: '', skipAt: 0, skipBusy: false, playing: null, pickBack: null, fs: false, k: -1, songs: 0, aheadKey: '', cutFrom: 0, more: 0, pickShow: '', pickSeason: null };
 function fanCan() { return HELPER && typeof WebGLRenderingContext === 'function'; }   // a function, because the header and the Videos tab ask before this part has run
 const fanScript = () => fan.loaded ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'fanedit.js'; s.onload = () => { fan.loaded = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
 // what can be picked: every show with all its episodes, and every other video by itself
@@ -22257,14 +22257,14 @@ function fanSkip(v) {
   if (d > 600) { if (!sp.credits) out.push([d - Math.min(d * .055, 300), d]); if (!sp.intro && !sp.recap) out.push([0, 12]); }
   return out;
 }
-function fanPush() { if (fan.inst) fan.inst.shots(fan.vids.map(v => { const d = fan.data.get(v.id) || {}; return { id: v.id, url: v.url, needs: !!v.needs, dur: v.dur, shots: d.shots || [], talk: d.talk || [], skip: fanSkip(v) }; })); }
+function fanPush() { if (fan.inst) fan.inst.shots(fan.vids.map(v => { const d = fan.data.get(v.id) || {}; return { id: v.id, url: v.url, needs: !!v.needs, dur: v.dur, shots: d.shots || [], talk: d.talk || [], box: d.box, logo: d.logo, skip: fanSkip(v) }; })); }
 async function fanAsk() {
   if (fan.asking || !fan.on) return; fan.asking = true; const g = fan.g;
-  try { const r = await api('fanedit', { ids: fan.vids.map(v => v.id), have: fan.have }); if (fan.on && fan.g === g && r.ok) { let n = 0; for (const id in r.files) { fan.have[id] = r.files[id].sig; fan.data.set(id, r.files[id]); n++; } fan.left = r.left; fan.share = +r.share || 0; if (n) fanPush(); } } catch (e) { /* the helper is busy or gone: the edit goes on with what it has */ }
+  try { const r = await api('fanedit', { ids: fan.vids.map(v => v.id), have: fan.have, more: fan.more }); if (fan.on && fan.g === g && r.ok) { let n = 0; for (const id in r.files) { fan.have[id] = r.files[id].sig; fan.data.set(id, r.files[id]); n++; } fan.left = r.left; fan.share = +r.share || 0; if (n) fanPush(); } } catch (e) { /* the helper is busy or gone: the edit goes on with what it has */ }
   fan.asking = false; fan.askAt = performance.now();
 }
-async function fanPiece(id, t, d, slow) {   // a few seconds of a video Edge can't open, or of any video slowed down with real pictures in between
-  try { const r = await fetch(`/api/fanedit/piece?id=${encodeURIComponent(id)}&t=${t.toFixed(3)}&d=${d.toFixed(3)}${slow ? '&slow=' + slow : ''}`, { headers: { 'x-music-player': '1' } }); if (!r.ok) return null; const b = await r.blob(); return b.size > 800 ? URL.createObjectURL(b) : null; } catch (e) { return null; }
+async function fanPiece(id, t, d) {   // a few seconds of a video Edge can't open
+  try { const r = await fetch(`/api/fanedit/piece?id=${encodeURIComponent(id)}&t=${t.toFixed(3)}&d=${d.toFixed(3)}`, { headers: { 'x-music-player': '1' } }); if (!r.ok) return null; const b = await r.blob(); return b.size > 800 ? URL.createObjectURL(b) : null; } catch (e) { return null; }
 }
 // the song's color, for the grade: the one Loudbox knows, else the middle of its cover
 function fanMood(t) {
@@ -22274,7 +22274,7 @@ function fanMood(t) {
 }
 function fanSong() {
   const t = current, el = act(); if (!t || !fan.inst) return; if (t.key === fan.key && el.src === fan.src) return; fan.key = t.key; fan.src = el.src;
-  if (fan.songs++ && store.fanWhole && fan.g && fan.g.show && fan.g.ks.length > 1) { const ks = fan.g.ks; fan.k = ks[(ks.indexOf(fan.k) + 1) % ks.length]; fanUse(); }   // "Mix the whole show": the next song, the next episode
+  fan.cutFrom++; if (fan.songs++ && store.fanWhole && fan.g && fan.g.show && fan.g.ks.length > 1) { const ks = fan.g.ks; fan.k = ks[(ks.indexOf(fan.k) + 1) % ks.length]; fanUse(); }   // "Mix the whole show": the next song, the next episode
   const m = el.src ? beatMaps.get(el.src) : null; fan.mapped = !!m;
   fan.inst.song({ title: t.title, artist: t.now || t.artist || '', map: m || null, dur: el.duration > 0 && isFinite(el.duration) ? el.duration : t.dur || 0 }); fanMood(t);
   $('fanArt').innerHTML = artHTML(t); $('fanT').textContent = t.title; $('fanA').textContent = t.now || t.artist || '';
@@ -22285,6 +22285,8 @@ function fanTick() {
   else if (current && !fan.mapped) { const m = beatMaps.get(fan.src); if (m) { fan.mapped = true; fan.inst.map(m, el.duration); } else if (m === undefined && !mapping && el.duration > 0 && el.duration < 3600) mapSong(fan.src); }
   const some = fan.vids.some(v => ((fan.data.get(v.id) || {}).shots || []).length);
   if (!fan.asking && (!some || fan.left > 0) && now - fan.askAt > (some ? 3000 : 300)) fanAsk();
+  // another song from the same video: the helper looks at a little more of it, once this song has settled
+  if (!fan.left && fan.more < Math.min(5, fan.cutFrom - 1) && el.currentTime > 12) { fan.more++; fan.left = 1; }
   // the song is about to end: the first shot of the next edit is made ready (not when the next song gets another episode)
   if (current && fan.aheadKey !== fan.key && el.duration > 30 && el.duration - el.currentTime < 7 && !(store.fanWhole && fan.g && fan.g.ks.length > 1)) { fan.aheadKey = fan.key; fan.inst.ahead(); }
   if (fan.playing !== on) { fan.playing = on; $('fanPlay').firstElementChild.firstElementChild.setAttribute('href', on ? '#i-pause' : '#i-play'); $('fanPlay').setAttribute('aria-label', on ? 'Pause' : 'Play'); }
@@ -22295,7 +22297,7 @@ function fanSet(g, k) {
 }
 // one video is what a song is cut from
 function fanUse() {
-  const g = fan.g, v = videos[fan.k]; fan.vids = v ? [v] : []; fan.data.clear(); fan.have = {}; fan.left = 1; fan.askAt = 0;
+  const g = fan.g, v = videos[fan.k]; fan.vids = v ? [v] : []; fan.data.clear(); fan.have = {}; fan.left = 1; fan.askAt = 0; fan.cutFrom = fan.on && fan.key ? 1 : 0; fan.more = 0;
   $('fanShow').textContent = g.show && g.ks.length > 1 ? `${g.name} · ${fanEpTag(v)}` : g.name; fanPush(); fanAsk(); fanShowNote();
 }
 function fanWake() { const d = $('fanDlg'); d.classList.remove('quiet'); clearTimeout(fan.quietT); fan.quietT = setTimeout(() => { if (fan.on && !d.querySelector('.skytop :hover, .skynow:hover')) d.classList.add('quiet'); }, 2800); }
@@ -22308,7 +22310,7 @@ async function fanOpen(g, from, k) {
   if (fan.on) { fanSet(g, k); fan.inst.again(); fanWake(); $('fanDlg').querySelector('.skyview').focus(); return; }
   closeCtx(); if (vOpen()) closeVideo(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
   const dlg = $('fanDlg'); fan.back = was && was.isConnected && was !== document.body ? was : null; dlg.showModal();
-  fan.inst = Fanedit.create({ box: dlg.querySelector('.skyview'), clock: songTime, playing: () => !!current && !act().paused, reduced: calmMQ.matches || look.motion === 'off', piece: fanPiece, slow: true,
+  fan.inst = Fanedit.create({ box: dlg.querySelector('.skyview'), clock: songTime, playing: () => !!current && !act().paused, reduced: calmMQ.matches || look.motion === 'off', piece: fanPiece,
     frame: now => { if (store.clips && clip.enc) clipFrame(now, 'fan'); }, fail: () => { if (fan.on) { $('fanDlg').close(); toast('The graphics stopped. Open it again.'); } } });
   if (!fan.inst) { dlg.close(); toast('This computer’s graphics can’t do this.'); return; }
   fan.on = window.fanOn = true; fan.playing = null; fan.key = fan.src = fan.aheadKey = ''; fan.songs = 0; kickAlive();
