@@ -13,7 +13,7 @@
    The look you have dresses it (place-air.js): snow, rain, petals …; a place doesn't have to know, but O.strings without colors wears the look's.
    Needs place.js, shapes.js, place-things.js, place-air.js. x right, y north, z up; metres. */
 const PlaceOutside = (() => {
-const { raw, join, at } = Shapes, TAU = Math.PI * 2, MAX = 16;
+const { raw, join, at } = Shapes, TAU = Math.PI * 2, MAX = 18;
 /* a plain cube, 1 × 1 × 1: twelve triangles, for all that is made of boards */
 const cube = () => join([[[-.5, -.5, -.5], [.5, -.5, -.5], [.5, -.5, .5], [-.5, -.5, .5]], [[.5, .5, -.5], [-.5, .5, -.5], [-.5, .5, .5], [.5, .5, .5]], [[.5, -.5, -.5], [.5, .5, -.5], [.5, .5, .5], [.5, -.5, .5]], [[-.5, .5, -.5], [-.5, -.5, -.5], [-.5, -.5, .5], [-.5, .5, .5]], [[-.5, -.5, .5], [.5, -.5, .5], [.5, .5, .5], [-.5, .5, .5]], [[-.5, .5, -.5], [.5, .5, -.5], [.5, -.5, -.5], [-.5, -.5, -.5]]].map(q => ({ d: raw.quad(...q) })));
 /* the light of all the lamps at a place that faces n; a wide soft one, like bulbs have */
