@@ -5173,7 +5173,7 @@ function blendGo(st) {   // from here on the new song is heard, and it is the cu
   if (i !== p.bi) { blendStop(); if (i != null) load(t, true); return; }
   st.phase = 'mix'; st.c0 = actx.currentTime; st.a0 = a.el.currentTime; st.key = t.key; st.cover = $('disc').classList.contains('blank') ? '' : $('discArt').getAttribute('src') || ''; A = st.to; xf = { from: st.from, to: st.to, blend: p.move };
   blendWrite(st); blendMark(null); blSay('go', p.move, p.exit || '', t.title, 'rate', +(b.rate || 1).toFixed(4), 'off by ms', +(st.e * 1000).toFixed(1), 'heard', st.ears || 0); bl.hist.push(p.move); if (bl.hist.length > 40) bl.hist.shift(); bl.noSync = ''; if (p.move === 'blend') bl.n++;
-  setCurrent(t); $('tDur').textContent = isFinite(b.el.duration) ? fmt(b.el.duration) : 'Live'; updatePosition(); syncMiniPlay(); blendShow(st, st.c0);
+  setCurrent(t); $('tDur').textContent = isFinite(b.el.duration) ? fmt(b.el.duration) : 'Live'; if (!seeking) { setRange($('seek'), isFinite(b.el.duration) && b.el.duration ? b.el.currentTime / b.el.duration * 1000 : 0); $('tCur').textContent = fmt(b.el.currentTime); } updatePosition(); syncMiniPlay(); blendShow(st, st.c0);
 }
 function blendWrite(st) {   // the whole move, written on the audio clock
   const p = st.p, a = decks[st.from].bx, b = decks[st.to].bx, e = bl.echo, now = st.c0, at = x => now + (x - st.a0) / mSpeed, T = p.Tb / mSpeed, S = Math.max(now + .05, at(p.S)), LOW = BL.LOW;
