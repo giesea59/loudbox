@@ -51,7 +51,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: calc(6px * var(--r)); }
 .i { width: 20px; height: 20px; fill: currentColor; flex: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.spacer { flex: 1; }
+.spacer { flex: 1; } .tucked { display: none !important; } html.plate-off.npbar.framed .now::before, html.plate-off.npbar.framed .now::after { visibility: hidden; } .ctx button[aria-checked="true"] .i { color: var(--accent); }
 .condensed { font-weight: 700; font-stretch: 75%; font-variation-settings: "wdth" 75; }
 
 .pill {
@@ -730,7 +730,7 @@ html.npbar.framed.narrow .now { grid-template-columns: 34px minmax(0, 1fr) auto;
 html.npbar.framed.narrow .now::before, html.npbar.framed.narrow .now::after, html.npbar.framed.narrow .extras { display: none; }
 html.npbar.framed.narrow .seek input { width: 120px; flex: none; }
 /* less room: the small print on the name plate goes first */
-@media (max-width: 1180px) { html.npbar.framed:not(.frame-dash) .now::after { display: none; } html.npbar.framed:not(.frame-dash) .now::before { margin-top: 0; } html.npbar.framed:not(.frame-dash) .extras { gap: 12px; } }
+html:where(.u1180).npbar.framed:not(.frame-dash) .now::after { display: none; } html:where(.u1180).npbar.framed:not(.frame-dash) .now::before { margin-top: 0; } html:where(.u1180).npbar.framed:not(.frame-dash) #miniBtn { display: none; }   /* (one button fewer, not all of them closer: their names touched. The mini player is still in Ctrl+K.) */
 
 /* ---------- the old monitor (Terminal) ----------
    Dark plastic, a curved tube behind glass (a soft light from the room on it, darker toward its edges, fine scan
@@ -787,7 +787,7 @@ html.npbar.frame-monitor .pwr {
   box-shadow: 0 0 calc(3px + var(--b, 0) * 12px) color-mix(in srgb, var(--accent) calc(50% + var(--b, 0) * 50%), transparent), inset 0 -1px 2px rgba(0, 0, 0, .4);
 }
 html.npbar.frame-monitor .pwr::after { top: calc(100% + 18px); }
-@media (max-width: 1020px) { html.npbar.frame-monitor .now::before { font-size: 15px; letter-spacing: .3em; } }
+html:where(.u1020).npbar.frame-monitor .now::before { font-size: 15px; letter-spacing: .3em; }
 
 /* ---------- the arcade cabinet (Neon Arcade) ----------
    A lit marquee across the top that flares with the kicks, black sides edged with glowing trim, the screen in a
@@ -870,7 +870,7 @@ html.npbar.frame-cabinet .pwr {
 html.npbar.frame-cabinet .pwr::after { content: "INSERT COIN"; top: calc(100% + 10px); color: #ff7b7b; animation: coin 1.4s steps(1) infinite; }
 @keyframes coin { 50% { opacity: .2; } }
 html.calm .pwr::after { animation: none; }
-@media (max-width: 1240px) { html.frame-cabinet #case :is(.c3, .c4) { display: none; } }
+html:where(.u1240).frame-cabinet #case :is(.c3, .c4) { display: none; }
 
 /* ---------- the dashboard of a car (Outrun) ----------
    The screen is the windshield, and you're driving into the scene. Below it, the dash: a speedometer whose needle
@@ -970,8 +970,8 @@ html.frame-dash #showStrip { display: none; }
 html.npbar.frame-dash.narrow .now { grid-template-rows: 64px 72px 22px; grid-template-areas: "disc meta seek" "controls controls controls" ". . ."; }
 html.npbar.frame-dash.narrow .now::before { display: flex; grid-area: 1 / 1 / 4 / 4; margin: 2px -8px 6px; }   /* a narrow window keeps the stereo, just not the switches */
 html.npbar.frame-dash.narrow .now::after { display: block; grid-area: 1 / 1 / 2 / 4; margin: 10px 2px 4px; }
-@media (max-width: 1240px) { html.frame-dash #case .c4 { display: none; } }
-@media (max-width: 1000px) { html.frame-dash #case .c3 { display: none; } }
+html:where(.u1240).frame-dash #case .c4 { display: none; }
+html:where(.u1000).frame-dash #case .c3 { display: none; }
 
 /* ---------- a ship's cabin (Grand Voyage) ----------
    Polished mahogany, the screen set in a brass frame held by brass screws, a brass name plate, domed brass
@@ -1122,7 +1122,7 @@ html.npbar.frame-comic .pwr::after { content: "SIGNAL"; top: calc(100% + 8px); }
 html.npbar.frame-comic .knob::before { box-shadow: 0 0 0 2.5px var(--ink), 2px 2px 0 2.5px var(--ink); }
 html.npbar.frame-comic [data-legend]::after { font-family: Bahnschrift, "Arial Narrow", sans-serif; font-weight: 800; letter-spacing: .06em; }
 html.npbar.frame-comic .extras .xb[aria-pressed="true"] { background: #EFE4CC; }
-@media (max-width: 1100px) { html.frame-comic #case .c1::after { display: none; } }
+html:where(.u1100).frame-comic #case .c1::after { display: none; }
 /* ---------- a streamer's desk (Stream Room) ----------
    Stream-deck keys: dark glass squares edged in RGB light that drifts round the colors, a big gradient key for
    play, a red LIVE tag for the song, and a REC light that throbs with the kicks. */
@@ -1567,7 +1567,7 @@ html.gaming #gameLayer { z-index: 3; pointer-events: auto; } html.gaming .now { 
 .gxnight { display: flex; align-items: center; width: 100%; margin: 6px 0 2px; padding: 14px 18px 14px 22px; gap: 0; text-align: left; border-radius: calc(16px * var(--rad, 1)); background: var(--raise); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; } .gxnight span { flex: 1; min-width: 0; padding-right: 18px; } .gxnight b { display: block; font-size: 21px; line-height: 1.2; margin-bottom: 3px; } .gxnight small { color: var(--muted); font-size: 14px; line-height: 1.35; } .gxnight i { width: 74px; aspect-ratio: 4 / 5; border-radius: 10px; background: center / cover; margin-left: -22px; box-shadow: 0 0 0 3px var(--raise); flex: none; transition: translate .25s; } .gxnight:hover i, .gxnight:focus-visible i { translate: 0 -4px; } .gxnight:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 3px var(--accent); } @media (max-width: 720px) { .gxnight i:nth-of-type(n + 4) { display: none; } }
 #gamePlay { position: fixed; z-index: 5; right: calc(var(--ms, 0px) + 24px); bottom: calc(var(--chin, 0px) + var(--stat, 0px) + 20px); min-height: 46px; padding: 0 22px; border-radius: 23px; background: var(--accent); color: var(--on-accent); font-weight: 700; box-shadow: 0 6px 22px rgba(0, 0, 0, .5); }
 html:not(.playable) #gamePlay, html:not(.alive) #gamePlay, html.gaming #gamePlay, html.showcase #gamePlay, html.stage #gamePlay { display: none; } html.playable.party-on #gamePlay { right: auto; left: calc(var(--ms, 0px) + 24px); }
-@media (min-width: 1400px) { html.npbar.framed #gamePlay { right: auto; left: calc(var(--ms, 0px) + 356px); bottom: calc((var(--chin, 0px) - 46px) / 2); } }   /* on the bar beside the name plate, where it covers no song's length; a narrow window has no room there */
+html:where(.o1400).npbar.framed #gamePlay { right: auto; left: calc(var(--ms, 0px) + 356px); bottom: calc((var(--chin, 0px) - 46px) / 2); }   /* on the bar beside the name plate, where it covers no song's length; a narrow window has no room there */
 html.gaming #partyCard:not(.need) { display: none; }
 html.tabled:not(.showcase):not(.gaming):not(.stage) .list { background: linear-gradient(90deg, color-mix(in srgb, var(--deep) 87%, transparent), color-mix(in srgb, var(--deep) 74%, transparent) 26%, color-mix(in srgb, var(--deep) 46%, transparent) 62%, color-mix(in srgb, var(--deep) 54%, transparent)); } html.tabled:not(.showcase):not(.stage) .head { background: linear-gradient(color-mix(in srgb, var(--deep) 83%, transparent), color-mix(in srgb, var(--deep) 52%, transparent)); }
 html.gaming:not(.tabled) .now { background: linear-gradient(color-mix(in srgb, var(--deep) 60%, transparent), color-mix(in srgb, var(--deep) 94%, transparent) 40%); }
@@ -1617,7 +1617,7 @@ html.npbar.frame-lacquer .pwr { width: 14px; height: 20px; margin: 0 6px; border
   background: repeating-linear-gradient(transparent 0 4px, rgba(120, 40, 10, .25) 4px 5px), radial-gradient(circle at 50% 55%, #fff4d8, #ffb46a 45%, #d0602a 95%);
   box-shadow: 0 0 calc(6px + var(--b, 0) * 18px) rgba(255, 170, 90, calc(.4 + var(--b, 0) * .55)), inset 0 3px 0 -1px #2a0606, inset 0 -3px 0 -1px #2a0606; }
 html.npbar.frame-lacquer .pwr::after { content: "Lantern"; top: calc(100% + 14px); }
-@media (max-width: 1100px) { html.frame-lacquer #case .c2 { display: none; } }
+html:where(.u1100).frame-lacquer #case .c2 { display: none; }
 
 /* ---------- a cast-iron stove (Embers) ----------
    Black iron, rough to the touch and warm toward the fire, the screen as the stove's glass door with soot at its
@@ -1687,8 +1687,8 @@ html.npbar.frame-weather .seek input::-webkit-slider-thumb { width: 10px; height
 html.npbar.frame-weather .pwr { width: 14px; height: 14px; margin: 0 6px; background: radial-gradient(circle at 45% 40%, color-mix(in srgb, #fff calc(var(--b, 0) * 75%), #ff5050), #c01010 72%);
   box-shadow: 0 0 0 3px #15171b, 0 0 0 4px #4a4f58, 0 0 calc(4px + var(--b, 0) * 24px) rgba(255, 60, 60, calc(.3 + var(--b, 0) * .7)); }
 html.npbar.frame-weather .pwr::after { content: "Alert"; top: calc(100% + 12px); }
-@media (max-width: 1240px) { html.frame-weather #case .c4 { display: none; } }
-@media (max-width: 1040px) { html.frame-weather #case .c2, html.frame-weather #case .c3::after { display: none; } }
+html:where(.u1240).frame-weather #case .c4 { display: none; }
+html:where(.u1040).frame-weather #case .c2, html:where(.u1040).frame-weather #case .c3::after { display: none; }
 
 /* ---------- a cabin window (Snowfall) ----------
    Log walls, a white-painted window frame with frost growing in from its corners, a wooden sign, wooden buttons,
@@ -1846,8 +1846,8 @@ html.npbar.frame-sub .knob::after { top: calc(100% + 3px); }
 html.npbar.frame-sub .pwr { width: 14px; height: 14px; margin: 0 6px; background: radial-gradient(circle, color-mix(in srgb, #fff calc(var(--b, 0) * 60%), #ff3b30) 0 40%, #8a0a06 78%);
   box-shadow: 0 0 0 2px #121a1a, 0 0 0 3px #55625f, 0 0 calc(4px + var(--b, 0) * 20px) rgba(255, 59, 48, calc(.4 + var(--b, 0) * .6)); }
 html.npbar.frame-sub .pwr::after { content: "Dive"; top: calc(100% + 12px); }
-@media (max-width: 1180px) { html.frame-sub #case .c4 { display: none; } }
-@media (max-width: 1000px) { html.frame-sub #case .c3 { display: none; } }
+html:where(.u1180).frame-sub #case .c4 { display: none; }
+html:where(.u1000).frame-sub #case .c3 { display: none; }
 
 /* ---------- a starship cockpit (Starship) ----------
    Dark carbon panels with cyan light along their seams, the screen as the canopy with a heads-up display's corner
@@ -1890,7 +1890,7 @@ html.npbar.frame-cockpit .seek input::-webkit-slider-thumb { width: 4px; height:
 html.npbar.frame-cockpit .pwr { width: 16px; height: 16px; margin: 0 6px; background: radial-gradient(circle, #fff 0 16%, var(--cy) 42%, #0a2a40 74%);
   box-shadow: 0 0 0 2px #05070d, 0 0 0 3px rgba(95, 208, 255, .5), 0 0 calc(6px + var(--b, 0) * 20px) rgba(95, 208, 255, calc(.4 + var(--b, 0) * .5)); }
 html.npbar.frame-cockpit .pwr::after { content: "Reactor"; top: calc(100% + 12px); }
-@media (max-width: 1100px) { html.frame-cockpit #case :is(.c3, .c4) { display: none; } }
+html:where(.u1100).frame-cockpit #case :is(.c3, .c4) { display: none; }
 
 /* ---------- a space station (Event Horizon) ----------
    Gold foil blankets around a white hull, the screen as an observation window in a thick white frame bolted at its
@@ -1920,7 +1920,7 @@ html.npbar.frame-orbit .seek input::-webkit-slider-thumb { width: 12px; height: 
 html.npbar.frame-orbit .pwr { width: 14px; height: 14px; margin: 0 6px; background: radial-gradient(circle at 45% 40%, color-mix(in srgb, #fff calc(var(--b, 0) * 60%), #ffb040), #d06a0a 72%);
   box-shadow: 0 0 0 2px #2a2622, 0 0 calc(4px + var(--b, 0) * 18px) rgba(255, 150, 40, calc(.4 + var(--b, 0) * .6)); }
 html.npbar.frame-orbit .pwr::after { content: "Warning"; top: calc(100% + 12px); }
-@media (max-width: 1080px) { html.frame-orbit #case :is(.c3, .c4) { display: none; } }
+html:where(.u1080).frame-orbit #case :is(.c3, .c4) { display: none; }
 
 /* ---------- an aquarium (Caustics) ----------
    A black hood with its lamp along the top, thin black trim at the sides, thick green-edged glass with the water
@@ -2018,7 +2018,7 @@ html.npbar.frame-skin .np-artist { color: #7ac82a; }
 html.npbar.frame-skin .seek input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--lcd) var(--p), #1a3008 var(--p)); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); }
 html.npbar.frame-skin .seek input::-webkit-slider-thumb { width: 22px; height: 12px; margin-top: -3px; border-radius: 6px; background: linear-gradient(#f6f0ff, #9a7cc8); box-shadow: 0 0 0 1px #1a0838; }
 html.npbar.frame-skin .pwr::after { content: "On air"; }
-@media (max-width: 1180px) { html.frame-skin #case .c3 { display: none; } html.npbar.frame-skin .now::before { margin-left: 0; } }
+html:where(.u1180).frame-skin #case .c3 { display: none; } html:where(.u1180).npbar.frame-skin .now::before { margin-left: 0; }
 
 /* ---------- anodized titanium (Oil Slick) ----------
    Heat-tinted titanium, its color running from gold through violet to blue like the sheen on the water, finely
@@ -2108,7 +2108,7 @@ html.npbar.frame-tube .pwr { width: 22px; height: 22px; margin: 0 6px;
   background: radial-gradient(circle, #0a140c 0 22%, transparent 24%), conic-gradient(from calc(-50deg + var(--b, 0) * 50deg), #06100a 0 calc(100deg - var(--b, 0) * 100deg), #1aa838 0, #8aff9a 50%, #1aa838 355deg, #06100a 0);
   box-shadow: 0 0 0 3px #2a1206, 0 0 0 4px #b88a32, 0 0 calc(4px + var(--b, 0) * 12px) rgba(90, 255, 122, .45); }
 html.npbar.frame-tube .pwr::after { content: "Tuning"; top: calc(100% + 12px); }
-@media (max-width: 1150px) { html.frame-tube #case .c2 { display: none; } html.npbar.frame-tube .now::before { margin-left: 0; } }
+html:where(.u1150).frame-tube #case .c2 { display: none; } html:where(.u1150).npbar.frame-tube .now::before { margin-left: 0; }
 
 /* ---------- a typewriter (Ink) ----------
    Glossy black enamel with gold lines, the roller across the top, ribbon spools that turn while the music plays,
@@ -2149,7 +2149,7 @@ html.npbar.frame-typewriter [data-legend]::after { font-family: "Courier New", C
 html.npbar.frame-typewriter .pwr { width: 16px; height: 12px; margin: 0 6px; border-radius: 50% 50% 3px 3px; background: radial-gradient(circle at 40% 30%, #fff, #c8ccd2 40%, #6a7078 85%);
   box-shadow: 0 0 calc(3px + var(--b, 0) * 14px) rgba(232, 200, 106, calc(.3 + var(--b, 0) * .6)); }
 html.npbar.frame-typewriter .pwr::after { content: "Bell"; top: calc(100% + 14px); }
-@media (max-width: 1150px) { html.frame-typewriter #case :is(.c3, .c4) { display: none; } html.npbar.frame-typewriter .now::before, html.npbar.frame-typewriter .now::after { margin-left: 0; } }
+html:where(.u1150).frame-typewriter #case :is(.c3, .c4) { display: none; } html:where(.u1150).npbar.frame-typewriter .now::before, html:where(.u1150).npbar.frame-typewriter .now::after { margin-left: 0; }
 
 /* ---------- a hi-fi amplifier (Liquid Metal) ----------
    Brushed aluminium, the screen in a black window, the model engraved across the top, two VU meters whose needles
@@ -2185,8 +2185,8 @@ html.npbar.frame-hifi .knob { width: 54px; height: 54px; margin: -6px 0; }
 html.npbar.frame-hifi .knob::before { inset: 5px; box-shadow: 0 3px 6px rgba(0, 0, 0, .45), inset 0 1px 0 #fff, 0 0 0 1px #7a7e86; }
 html.npbar.frame-hifi .knob::after { top: calc(100% + 2px); }
 html.npbar.frame-hifi .pwr { box-shadow: 0 0 0 2px #9aa0a8, 0 0 calc(4px + var(--b, 0) * 12px) rgba(74, 168, 255, calc(.5 + var(--b, 0) * .5)); }
-@media (max-width: 1200px) { html.frame-hifi #case .c4 { display: none; } }
-@media (max-width: 1040px) { html.frame-hifi #case .c3 { display: none; } }
+html:where(.u1200).frame-hifi #case .c4 { display: none; }
+html:where(.u1040).frame-hifi #case .c3 { display: none; }
 
 /* ---------- a 1970s television (Lava Lamp) ----------
    Glossy orange space-age plastic, the screen as a rounded picture tube in a chrome bezel, a slotted speaker,
@@ -2212,7 +2212,7 @@ html.npbar.frame-tv70 .seek input::-webkit-slider-runnable-track { height: 5px; 
 html.npbar.frame-tv70 .seek input::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -4.5px; border-radius: 50%; background: #fff3e0; box-shadow: 0 0 8px rgba(255, 128, 64, .8); }
 html.npbar.frame-tv70 .pwr { box-shadow: 0 0 0 2px #fff3e0, 0 0 calc(4px + var(--b, 0) * 14px) rgba(255, 58, 10, calc(.45 + var(--b, 0) * .5)); }
 html.npbar.frame-tv70 .pwr::after { content: "On"; }
-@media (max-width: 1150px) { html.frame-tv70 #case .c2 { display: none; } html.npbar.frame-tv70 .now::before, html.npbar.frame-tv70 .now::after { margin-left: 0; } }
+html:where(.u1150).frame-tv70 #case .c2 { display: none; } html:where(.u1150).npbar.frame-tv70 .now::before, html:where(.u1150).npbar.frame-tv70 .now::after { margin-left: 0; }
 
 
 /* ---------- the themed controls, without a casing ----------
@@ -2249,7 +2249,7 @@ html.kit.framed.frame-weather #case .c4 { left: 26px; }
 html.npbar.kit.framed.frame-weather .now::before, html.npbar.kit.framed.frame-weather .now::after { margin-left: 112px; }
 /* the rainy desk's radio was a box of its own */
 html.npbar.kit.framed.frame-sill :is(.controls, .extras)::before, html.npbar.kit.framed.frame-sill .controls::after { display: none; }
-@media (max-width: 1100px) { html.npbar.kit.framed .pwr::after { display: none; } }
+html:where(.u1100).npbar.kit.framed .pwr::after, html:where(.u1100).npbar.frame-monitor .pwr::after { display: none; }
 
 /* the copy behind the desktop's icons: nothing but the scene, over the whole screen */
 html.wall, html.wall body { overflow: hidden; background: #000; }
@@ -3037,11 +3037,13 @@ function lookColors() {
 const calmMQ = matchMedia('(prefers-reduced-motion: reduce)');
 // narrow means 860px or less after the size setting: at 150% a 1200px window is as cramped as an 800px one
 const isNarrow = () => innerWidth / (look.zoom / 100) <= 860;
+// how wide the window is after the size setting, as classes (u1100 = up to 1100 wide, o1400 = 1400 and more): the frames put parts away by them. A media query would count the window's own pixels and get 150 % wrong.
+function widthMarks() { const w = innerWidth / (look.zoom / 100), c = document.documentElement.classList; for (const n of [1000, 1020, 1040, 1080, 1100, 1150, 1180, 1200, 1240]) c.toggle('u' + n, w <= n); c.toggle('o1400', w >= 1400); }
 function applyLook() {
   if (window.smashCheck) smashCheck();
   const L = look, root = document.documentElement, st = root.style, c = lookColors(), k = L.cols;
   // full screen has its own layout, so the bar and narrow layouts wait until it's closed
-  const stage = root.classList.contains('stage'), narrow = isNarrow() && !stage;
+  const stage = root.classList.contains('stage'), narrow = isNarrow() && !stage; widthMarks();
   for (const n in COLOR_VARS) st.setProperty(COLOR_VARS[n], c[n]);
   const light = relLum(hexRgb(c.night)) > .4;
   st.colorScheme = light ? 'light' : 'dark';
@@ -3092,7 +3094,7 @@ function applyLook() {
 }
 calmMQ.addEventListener('change', applyLook);
 addEventListener('resize', () => {
-  const root = document.documentElement, narrow = isNarrow();
+  const root = document.documentElement, narrow = isNarrow(); widthMarks();
   if (root.classList.contains('stage') || root.classList.contains('narrow') === narrow) return;
   root.classList.toggle('narrow', narrow);
   root.classList.toggle('npbar', look.panel === 'bottom' || narrow || root.classList.contains('framed'));
@@ -3144,6 +3146,7 @@ applyLook();
   <symbol id="i-sky" viewBox="0 0 24 24"><path d="M5 16.5l5-9 5.5 4.5 3.5-6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".55"/><circle cx="5" cy="16.5" r="2"/><circle cx="10" cy="7.5" r="2.4"/><circle cx="15.5" cy="12" r="1.7"/><circle cx="19" cy="6" r="1.9"/><circle cx="18.5" cy="18.5" r="1.1"/></symbol>
   <symbol id="i-alike" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><path d="M7.4 7.6a6.4 6.4 0 0 0 0 8.8M16.6 7.6a6.4 6.4 0 0 1 0 8.8M4.3 5a10.4 10.4 0 0 0 0 14M19.7 5a10.4 10.4 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="18.5" cy="12" r="1.8" fill="currentColor"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
 </svg>
 
@@ -3153,7 +3156,7 @@ applyLook();
 <header class="head">
   <div class="shelf">
     <h1 id="plName">Music</h1>
-    <p class="stats"><span id="statSongs"></span><span id="statTime"></span></p>
+    <p class="stats" id="statsP"><span id="statSongs"></span><span id="statTime"></span></p>
     <span class="spacer"></span>
     <button id="newVer" class="pill accent" type="button" hidden></button>
     <button id="updateBtn" class="pill" hidden title="Download new songs from your synced playlists and rescan your Music folder"><svg class="i"><use href="#i-refresh"/></svg>Update library</button>
@@ -3169,6 +3172,7 @@ applyLook();
     <button id="clipBtn" class="iconbtn" aria-pressed="false" title="Clips: save what just happened (G)" aria-label="Clips" hidden><svg class="i"><use href="#i-clip"/></svg></button>
     <button id="phoneBtn" class="iconbtn" title="Phones: your music on yours, and parties with friends" aria-label="Phones and party" hidden><svg class="i"><use href="#i-phone"/></svg></button>
     <button id="keysBtn" class="iconbtn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">?</button>
+    <button id="moreBtn" class="iconbtn" title="More" aria-label="More" aria-haspopup="menu" aria-expanded="false" hidden><svg class="i"><use href="#i-more"/></svg></button>
   </div>
   <div class="bar">
     <nav class="views" aria-label="Views">
@@ -3637,6 +3641,7 @@ applyLook();
 </dialog>
 
 <div id="ctx" class="ctx" role="menu" aria-label="Song options" hidden></div>
+<div id="moreMenu" class="ctx" role="menu" aria-label="More" hidden></div>
 
 <dialog id="openDlg" aria-labelledby="openTitle">
   <h2 id="openTitle">Open</h2>
@@ -9211,6 +9216,7 @@ function discSleeve() {
 }
 // called by applyLook (in the <head>) after every change in Customize
 function lookChanged() {
+  if (typeof fitSoon === 'function') fitSoon();
   setAccent(colOf(current));
   setCoverPic(); discSleeve();
   renderHeader();
@@ -18689,6 +18695,48 @@ document.addEventListener('pointerdown', e => { if (!e.target.closest('#ctx')) c
 listEl.addEventListener('scroll', () => closeCtx(), { passive: true });
 addEventListener('blur', () => closeCtx());
 addEventListener('resize', () => closeCtx());
+
+/* ================= the header's buttons: what has no room in one row waits behind "More" ================= */
+// rarely used ones leave first; a window as narrow as 1000 keeps the name, Open, Customize, Games and More
+const TUCK = ['keysBtn', 'clipBtn', 'phoneBtn', 'skyBtn', 'radioBtn', 'addBtn', 'wlBtn', 'vfBtn', 'updateBtn', 'toyBtn', 'statsP', 'gxBtn', 'lookBtn', 'openBtn'];
+var fitT = 0, fitW = -1;   // (var: a set can change before this line has run)
+function fitShelf() {
+  fitT = 0; const sh = document.querySelector('.head .shelf'), more = $('moreBtn'), menu = $('moreMenu'); if (!sh.offsetWidth) return;
+  for (const id of TUCK) $(id).classList.remove('tucked'); more.hidden = true;
+  const vis = [...sh.children].filter(e => e.offsetWidth || e.classList.contains('spacer')), gap = parseFloat(getComputedStyle(sh).columnGap) || 0, w = new Map(vis.map(e => [e, e.getBoundingClientRect().width / (document.documentElement.currentCSSZoom || 1)]));
+  let need = [...w.values()].reduce((a, b) => a + b, 0) + gap * (vis.length - 1), room = sh.clientWidth - .5, n = 0;
+  if (need > room) { more.hidden = false; need += 36 + gap; for (const id of TUCK) { const e = $(id); if (need <= room) break; if (!w.has(e)) continue; e.classList.add('tucked'); need -= w.get(e) + gap; n++; } }
+  const h1 = $('plName'); for (const id of TUCK) { if (!n || [...sh.children].every(e => e.classList.contains('spacer') || !e.offsetWidth || e.offsetTop < h1.offsetTop + h1.offsetHeight)) break; const e = $(id); if (e.offsetWidth) e.classList.add('tucked'); }   // (a last look: fonts round differently than sums)
+  fitW = sh.clientWidth; if (!menu.hidden) moreClose();
+  // the frame's name plate lies left of the buttons: where they reach it, it goes
+  const root = document.documentElement, now = document.querySelector('.now'), z = root.currentCSSZoom || 1; root.classList.remove('plate-off');
+  if (root.classList.contains('framed') && !root.classList.contains('frame-dash')) { let end = 0; for (const p of ['::before', '::after']) { const c = getComputedStyle(now, p), w = parseFloat(c.width) || 0; if (w && c.display !== 'none') end = Math.max(end, now.getBoundingClientRect().left / z + parseFloat(getComputedStyle(now).paddingLeft) + (parseFloat(c.marginLeft) || 0) + w + (parseFloat(c.paddingLeft) || 0) + (parseFloat(c.paddingRight) || 0)); } if (end && end + 12 > $('shuffleBtn').getBoundingClientRect().left / z) root.classList.add('plate-off'); }
+}
+function fitSoon() { if (!fitT) fitT = requestAnimationFrame(fitShelf); }
+function moreOpen() {
+  const m = $('moreMenu'), b = $('moreBtn'), list = [...document.querySelectorAll('.head .shelf > button.tucked')].filter(e => !e.hidden);
+  m.innerHTML = list.map(e => { const u = e.querySelector('use'), p = e.getAttribute('aria-pressed'); return `<button type="button" role="${p ? 'menuitemcheckbox' : 'menuitem'}" ${p ? `aria-checked="${p}"` : ''} tabindex="-1" data-b="${e.id}"><svg class="i"><use href="${u ? u.getAttribute('href') : '#i-what'}"/></svg><span>${esc(e.getAttribute('aria-label') || e.textContent.trim())}</span></button>`; }).join('');
+  if (!list.length) return; m.hidden = false; b.setAttribute('aria-expanded', 'true');
+  const z = document.documentElement.currentCSSZoom || 1, r = b.getBoundingClientRect(), vw = innerWidth / z;
+  m.style.left = Math.max(6, Math.min(vw - m.offsetWidth - 6, r.right / z - m.offsetWidth)) + 'px'; m.style.top = r.bottom / z + 8 + 'px';
+  m.querySelector('button').focus();
+}
+function moreClose(refocus) { const m = $('moreMenu'); if (m.hidden) return; m.hidden = true; $('moreBtn').setAttribute('aria-expanded', 'false'); if (refocus) $('moreBtn').focus(); }
+$('moreBtn').addEventListener('click', () => $('moreMenu').hidden ? moreOpen() : moreClose());
+$('moreMenu').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; moreClose(true); $(b.dataset.b).click(); });
+$('moreMenu').addEventListener('keydown', e => {
+  const all = [...$('moreMenu').querySelectorAll('button')], k = all.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); all[(k + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length].focus(); }
+  else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); all[e.key === 'Home' ? 0 : all.length - 1].focus(); }
+  else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); moreClose(true); }
+  e.stopPropagation();
+});
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#moreMenu, #moreBtn')) moreClose(); }, true);
+addEventListener('blur', () => moreClose());
+new ResizeObserver(() => { if (document.querySelector('.head .shelf').clientWidth !== fitW) fitSoon(); }).observe(document.querySelector('.head .shelf'));
+let fitSig = '';   // (some buttons get "hidden" written every frame: only a real change counts)
+new MutationObserver(() => { const sh = document.querySelector('.head .shelf'), s = [...sh.children].map(e => e.id === 'moreBtn' ? '' : e.hidden ? 0 : 1).join('') + $('plName').textContent + $('statsP').textContent + $('newVer').textContent; if (s !== fitSig) { fitSig = s; fitSoon(); } }).observe(document.querySelector('.head .shelf'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
 
 /* ================= mini player ================= */
 // A small window that floats on top of other apps (Edge's picture-in-picture for whole pages).
