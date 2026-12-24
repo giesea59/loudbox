@@ -51,7 +51,7 @@ const ROOM = LIBS + `uniform sampler2D pK, pD, pF, pM, pB, pR; uniform vec4 gA, 
 float ridge(float x, float s){ return fb(vec2(x*2.2, s))*.5 + fb(vec2(x*7., s + 3.))*.16; }
 // the night behind the leaded panes: every pane is a little crooked and bends what you see through it
 vec3 night(vec3 d, vec3 wO){ vec3 nW = vec3(winX.y, -winX.x, 0.); float t = dot(wO - eye, nW)/dot(d, nW); vec3 Q = eye + d*t - wO; vec2 w = vec2(dot(Q, winX), Q.z);
-  vec2 di = vec2(w.y - 2.1 + w.x, w.y - 2.1 - w.x)/.165; ivec2 pa = ivec2(floor(di)); vec2 f = fract(di) - .5; float h = ih(pa), h2 = ih(pa + 19); vec2 tilt = (vec2(h, h2) - .5)*.010 + f*.005*(h2 - .3) + (vec2(vn(w*22.), vn(w*22. + 40.)) - .5)*.004;
+  vec2 di = vec2(w.y - 2.1 + w.x, w.y - 2.1 - w.x)/.165; ivec2 pa = ivec2(floor(di)); vec2 f = fract(di) - .5; float h = ih(pa), h2 = ih(pa + 19); vec2 tilt = (vec2(h, h2) - .5)*.0030 + f*.0028*(h2 - .3) + (vec2(vn(w*22.), vn(w*22. + 40.)) - .5)*.0022;
   vec2 a = vec2(atan(dot(d, winX), -dot(d, nW)), asin(d.z)) + tilt; float up = a.y; vec3 c = mix(vec3(.026, .058, .150), vec3(.007, .016, .056), smoothstep(-.35, .15, up));
   vec2 st = a*95.; ivec2 si = ivec2(floor(st)); float sh = ih(si); c += vec3(.75, .85, 1.)*step(.93, sh)*smoothstep(.22, .02, length(fract(st) - .5 - (vec2(ih(si + 5), ih(si + 9)) - .5)*.5))*(.25 + .75*fract(sh*77.))*(.6 + .4*sin(time*(1.5 + sh*3.) + sh*90.))*.6;
   vec2 mp = a - vec2(${GL(-.175)}, -.062); float mr = length(mp)/.024, disc = smoothstep(1.04, .96, mr), mar = fb(mp*75. + 4.), lim = sqrt(max(0., 1. - mr*mr));
@@ -70,6 +70,7 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec4 k = texture(pK, U,
   c += q4(pM, U)*gA.w*m*vec3(.92, .98, 1.06);
   c += q4(pB, U)*gB.x*(1. + flick.y*(vn(vec2(time*7., 1.)) + vn(vec2(time*13., 5.)) - 1.));
   vec3 rr = q4(pR, U); vec2 q = O.xy - ringP.xy; float on = step(O.z, .05)*step(length(q), ringP.z*1.12), run = .55 + .9*vn(vec2(atan(q.y, q.x)*5. + sin(time*.5)*3., length(q)*7. - time*1.6)); c += rr*gB.y*ringC*mix(1., run, on);
+  float hi = max(c.r, max(c.g, c.b)); if (hi > .8) c *= (.8 + 1.15*(1. - exp(-(hi - .8)*.55)))/hi;   // wax right under its own flame stays the colour of wax
   s.base = vec3(0.); s.metal = 1.; s.rough = 1.; s.ao = 0.; s.sun = 0.; if (moonK > 0. && k.a < .996) c += (1. - k.a)*night(normalize(P - eye), winO + P - O)*moonK;
   s.alpha = a; s.emis = film(c); }`;
 const BOOK = Rooms.CARD + LIBS + `
