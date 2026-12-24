@@ -5508,6 +5508,7 @@ function toggleLike(t) {
     btn.setAttribute('aria-label', `${liked ? 'Unlike' : 'Like'} ${t.title}`);
   });
   if (current === t) $('likeBtn').setAttribute('aria-pressed', liked);
+  if (room.on && window.Rooms) Rooms.tell('like', t);
   if (likedOnly && !liked && ui.view === 'songs' && !ui.detail) renderView();
   syncMini();
 }
@@ -21064,6 +21065,7 @@ async function soundsLike(t, quiet) {
   }
   if (!list.length) { if (!quiet) toast(`Nothing like “${t.title}” yet.${sndNote(S)}`); return []; }
   base = [t.i, ...list.map(x => x.i)]; order = base.slice(); pos = 0;
+  if (!quiet && room.on && window.Rooms) Rooms.tell('alike', t, list);   // the room shows which ones
   if (current !== t) load(t, true); else renderUpNext();
   if (!quiet) toast(`${plural(list.length, 'song', 'songs')} like “${t.title}” lined up.${sndNote(S)}`);
   return list;

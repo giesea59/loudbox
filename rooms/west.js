@@ -32,7 +32,7 @@ float sunAt(vec3 q, out float small){ float off = max(-q.y, 0.), k = sunK.y, roo
   return roof*(1. - .34*sh); }
 `;
 const WALL = `${NZ}${SUN}uniform vec4 bld, ends, holeA, holeB, holeC; uniform float side;
-vec3 paintOf(float i){ return i < 1.5 ? vec3(.47, .13, .08) : i < 2.5 ? vec3(.23, .38, .34) : i < 3.5 ? vec3(.66, .59, .46) : vec3(.30, .34, .44); }
+vec3 paintOf(float i){ return i < 1.5 ? vec3(.50, .17, .11) : i < 2.5 ? vec3(.24, .36, .32) : i < 3.5 ? vec3(.52, .47, .37) : vec3(.29, .32, .40); }
 void hole(vec4 h, vec2 q, inout vec3 col, inout vec3 em, inout float sunF){ if (h.z <= 0.) return; vec2 d = q - h.xy; float r = length(d), a = atan(d.y, d.x), rag = h.z*(.8 + .5*vn(vec2(a*2.6, h.x*31.)));
   float rim = smoothstep(rag*3.2, rag, r)*(.5 + .5*vn(vec2(a*9., r*400.))); col = mix(col, vec3(.62, .44, .26), rim*.8); float in_ = smoothstep(rag, rag*.7, r); col = mix(col, vec3(.01), in_);
   em += vec3(1., .52, .16)*in_*smoothstep(rag*.75, 0., r)*(2.2 + h.w*5.)*(.85 + .15*sin(time*13. + h.x*7.)); sunF *= 1. - in_; }
@@ -45,12 +45,12 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
   float gx = Q.x + fb(vec2(Q.x*5. + r1*40., Q.z*.7 + r2*30. + up*7.))*.03, gz = Q.z + r1*5.;                                               // the grain runs up the board and wanders a little
   float aa = clamp(1.6 - fwidth(Q.x)*260., 0., 1.), g1 = vn(vec2(gx*130., gz*2.3)), g1b = vn(vec2((gx + .002)*130., gz*2.3)), g2 = vn(vec2(gx*44., gz*1.2)), g3 = vn(vec2(gx*13., gz*.45)), grain = g3*.3 + g2*.42 + mix(.5, g1, aa)*.28, fine = mix(.5, g1, aa), fine2 = g2; vec2 g = vec2(gx*21., gz*.9);
   float kn = vn(vec2(id*3.1 + Q.x*3.3, Q.z*1.3 + r2*8.)), knot = smoothstep(.80, .92, kn);
-  vec3 sil = mix(vec3(.055, .052, .05), vec3(.215, .20, .185), smoothstep(.25, .75, grain));     // silver-grey where the sun has had it for years
-  vec3 brn = mix(vec3(.05, .033, .023), vec3(.20, .125, .075), smoothstep(.2, .8, grain));                                           // brown where it was sheltered
+  vec3 sil = mix(vec3(.105, .098, .092), vec3(.205, .19, .175), smoothstep(.2, .8, grain));     // silver-grey where the sun has had it for years
+  vec3 brn = mix(vec3(.085, .056, .038), vec3(.185, .12, .075), smoothstep(.2, .8, grain));                                           // brown where it was sheltered
   vec3 col = mix(sil, brn, smoothstep(.35, .75, r1*.6 + fb(vec2(Q.x*.9, Q.z*.6))*.6)); col *= .62 + .62*tone*tone;
   float fig = max(smoothstep(.05, .0, abs(vn(vec2(gx*34., gz*.8)) - .5)), .7*smoothstep(.06, .0, abs(vn(vec2(gx*75., gz*1.5 + 9.)) - .5))*aa)*smoothstep(.3, .6, vn(vec2(gx*7., gz*.6 + 3.))); col *= 1. - fig*.3;                 // the dark lines of the figure, checks along the grain
-  float pm = 0.; if (bld.w > .5){ float wear = fb(vec2(Q.x*2.3 + bld.x*9., Q.z*1.1)) + (grain - .5)*.55 + smoothstep(.03, .0, wdt)*.22 + smoothstep(1.3, .2, Q.z)*.28 + (fine - .5)*.3 + (g2 - .5)*.25; pm = smoothstep(.585, .555, wear);
-    col = mix(col, paintOf(bld.w)*(.62 + .5*fine)*(.75 + .45*tone), pm*.92); }                                                               // paint that has had forty summers
+  float pm = 0.; if (bld.w > .5){ col *= .5; float wear = fb(vec2(Q.x*3.1 + bld.x*9., Q.z*2.3)) + (tone - .5)*.3 + (g2 - .5)*.1 + smoothstep(.02, .0, wdt)*.12 + smoothstep(1.4, .3, Q.z)*.22 + (vn(Q.xz*vec2(90., 60.)) - .5)*.07; pm = smoothstep(.02, -.005, wear - mix(.46, .58, fract(bld.x*13.7)));
+    col = mix(col, paintOf(bld.w)*(.7 + .3*fine)*(.8 + .3*tone)*(.85 + .3*g3), pm*.9); }                                                               // paint that has had forty summers
   col = mix(col, vec3(.05, .036, .028), knot*.85); float streak = fb(vec2(Q.x*5.3 + r3*3., Q.z*.3)); col *= mix(.82, 1.06, smoothstep(.22, .68, streak));
   col = mix(col, col*1.35 + .05, smoothstep(.022, .0, wdt)*.4*(1. - pm));                                                                    // the edges bleach first
   float crk = smoothstep(.003, .0, abs(fract(x + (vn(vec2(Q.z*1.3, id*7.)) - .5)*.18 + r3) - .5)*bw)*step(.55, r2)*smoothstep(.35, .6, vn(vec2(Q.z*.8 + r1*9., id)));
@@ -70,7 +70,7 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
       vec2 hs = vec2(.014 + .04*ih(ci + 5), .012 + .034*ih(ci + 8)); float e = (vn(d*170. + h0*50.) - .5)*.011 + (vn(d*48. + 9.) - .5)*.016, sd = max(abs(d.x) - hs.x, abs(d.y) - hs.y) + e; scrap = smoothstep(.0015, -.0015, sd);
       shd = max(shd, (1. - scrap)*smoothstep(.012, .0, sd)*step(0., d.x*cos(a) + d.y*sin(a))*.6); col = mix(col, vec3(.58, .49, .34)*(.72 + .4*fine)*(.7 + .4*ih(ci + 71)), scrap); col = mix(col, vec3(.04), smoothstep(.004, .0028, length(d - vec2(0., hs.y*.5)))*scrap); } }
   float trim = side < .5 ? max(smoothstep(.1, .095, P.x - ends.x), smoothstep(.1, .095, ends.y - P.x)) : 0.;                               // the corner boards of the house
-  if (trim > .5){ float t2 = vn(vec2(Q.z*1.3, ends.x)); col = mix(vec3(.2, .18, .16), vec3(.5, .46, .4), fb(vec2(Q.x*55., Q.z*1.2 + t2*5.)))*(.8 + .3*t2); gap = 1.; shd = 0.; scrap = 0.; } else if (side < .5) shd = max(shd, 1. - smoothstep(.06, .09, P.x - ends.x - .1));
+  if (trim > .5){ float t2 = vn(vec2(Q.z*1.3, ends.x)); col = mix(vec3(.10, .09, .08), vec3(.27, .24, .2), fb(vec2(Q.x*55., Q.z*1.2 + t2*5.)))*(.8 + .3*t2); gap = 1.; shd = 0.; scrap = 0.; } else if (side < .5) shd = max(shd, 1. - smoothstep(.06, .09, P.x - ends.x - .1));
   col = mix(col, vec3(.44, .32, .21), smoothstep(.95, .2, Q.z)*.6*smoothstep(.25, .7, fb(vec2(Q.x*2., Q.z*5.))));                         // the street's dust low down
   float small = 0.; float sunF = side > .5 ? (N.x < 0. ? 1. - smoothstep(.16, .34, P.y) : 0.) : sunAt(P, small); if (side < .5) shd = max(shd, small*.85); vec3 em = vec3(0.);
   if (side < .5 && P.z > 3.5 && ends.w > 4.2){ vec2 wc = vec2((P.x - ends.x)/2.1, 0.); float wi = floor(wc.x), lit2 = ih(ivec2(int(wi), int(bld.x*313.))); vec2 w = vec2((fract(wc.x) - .5)*2.1, P.z - 4.25), hw = vec2(.38, .58); float fr = max(abs(w.x) - hw.x, abs(w.y) - hw.y);
@@ -78,7 +78,7 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
   if (side < .5 && P.z > ends.w - .22){ col = mix(vec3(.2, .17, .15), vec3(.45, .4, .33), fine)*(.7 + .5*step(ends.w - .1, P.z)); gap = 1.; }                                   // the cornice of the false front
   if (side < .5){ hole(holeA, P.xz, col, em, sunF); hole(holeB, P.xz, col, em, sunF); hole(holeC, P.xz, col, em, sunF); }
   s.base = col*mix(.05, 1., gap); s.rough = mix(.95, .75, grain*fine); s.ao = mix(.25, 1., gap)*(1. - .35*shd); s.sun = sunF*(1. - shd)*gap; s.emis = em + s.base*vec3(.34, .20, .11)*(1. - sunF)*(side > .5 ? 0. : 1.)*mix(.55, 1., smoothstep(3., .5, P.z));                 // under the roof and behind the rail it's the street's own light
-  if (side > .5){ float deep = smoothstep(3.4, .0, P.y); s.emis += s.base*mix(vec3(.10, .09, .13), vec3(.30, .17, .09), deep*deep)*(.6 + .8*smoothstep(1.6, .0, P.z));                // the street's light finds its way in
+  if (side > .5){ float deep = smoothstep(3.4, .0, P.y); s.emis += s.base*mix(vec3(.42, .36, .46), vec3(.85, .5, .28), deep*deep)*(.7 + .6*smoothstep(1.8, .0, P.z));                // the street's light finds its way in
     if (N.x > 0.){ vec2 w = vec2(P.y - 1.55, P.z - 1.62), hw = vec2(.36, .46); float fr = max(abs(w.x) - hw.x, abs(w.y) - hw.y); if (fr < .07){ float inn = max(abs(w.x) - hw.x, abs(w.y) - hw.y), bar = min(abs(w.x), abs(w.y + .02));
         if (inn < 0. && bar > .018){ float cur = smoothstep(-.1, .35, w.y + .08*sin(w.x*23. + bld.x*40.))*.75, fl = .82 + .18*vn(vec2(time*5., bld.x*7.))*vn(vec2(time*1.7, 3.)); vec3 lamp = mix(vec3(1., .42, .10), vec3(1.25, .8, .38), exp(-dot(w - vec2(.1, -.2), w - vec2(.1, -.2))*11.))*(1.25 - cur)*(.35 + 1.2*exp(-dot(w - vec2(.1, -.2), w - vec2(.1, -.2))*7.))*fl*(.8 + .2*sin(w.x*60. + sin(w.y*7.)*2.));
           s.base = vec3(.02); s.emis = lamp*(.75 + .25*vn(P.yz*90.)); s.rough = .2; s.sun = 0.; }
@@ -92,7 +92,7 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
 const LIFT = `uniform vec4 gust; ${NZ}
 float lift(vec3 p, float h, float v, float seed, float press){
   float wave = sin(p.x*1.7 - time*1.9 + sin(time*.37)*2.)*.5 + .5; wave *= wave;
-  float fl = vn(vec2(p.x*.9 - time*.8, seed*31.)), front = exp(-pow((p.x - gust.x)/gust.z, 2.))*gust.y, amt = gust.w*(.2 + wave*.8)*(.35 + fl) + front;
+  float fl = vn(vec2(p.x*.9 - time*.8, seed*31.)), gd = (p.x - gust.x)/gust.z, front = exp(-gd*gd)*gust.y, amt = gust.w*(.2 + wave*.8)*(.35 + fl) + front;
   float loose = fract(seed*7.3) < .5 ? h : 1. - h, low = smoothstep(.12, 1., v), s2 = fract(seed*3.7), s3 = fract(seed*11.3);
   float cor = low*low*smoothstep(.1, 1., loose), cor2 = low*low*low*smoothstep(.3, 1., 1. - loose);
   float curl = cor*(.005 + .028*s2*s2) + cor2*(.003 + .012*s3) + sin(v*3.14159)*sin(h*3.14159)*(.002 + .005*s3) + low*.003;   // no sheet lies flat after a summer
@@ -103,10 +103,10 @@ void bend(inout vec3 p, inout vec3 n, vec4 c){ float sc = length(m0.xyz); if (fl
 const SHADE_V = `${LIFT} uniform vec4 sunK;
 void bend(inout vec3 p, inout vec3 n, vec4 c){ vec2 q = clamp(u*1.4 - .2, 0., 1.); float sc = length(m0.xyz), l = lift(p, q.x, q.y, TI.w, TI.z)*mix(1., sc, .5); p.x += l*sunK.x; p.z -= l*sunK.y; p.y = -.0006; }`;
 const SHADE = `void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec2 q = U*1.4 - .2, d = max(abs(q - .5) - .5, 0.)*vec2(.30, .45);
-  float a = smoothstep(.026, .0, length(d*vec2(.5, 1.))); s.base = vec3(.012, .008, .012); s.alpha = a*a*.66*(1. - .5*smoothstep(1., 1.25, q.x)); s.rough = 1.; s.sun = 0.; s.ao = .0; s.emis = vec3(0.); }`;
+  float a = smoothstep(.026, .0, length(d*vec2(.5, 1.))); s.base = vec3(.012, .008, .012); s.alpha = a*a*.5*(1. - .6*smoothstep(1., 1.2, q.x)); s.rough = 1.; s.sun = 0.; s.ao = .0; s.emis = vec3(0.); }`;
 const PAPER = `uniform vec4 grid; uniform vec2 pad0; ${NZ}${SUN}
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
-  float cell = floor(TI.x + .5); vec2 uv = pad0 + vec2(mod(cell, grid.x), floor(cell/grid.x))*(grid.zw + pad0*2.) + U*grid.zw;
+  int cell = int(TI.x + .5), cols = int(grid.x + .5); vec2 uv = pad0 + vec2(float(cell % cols), float(cell/cols))*(grid.zw + pad0*2.) + U*grid.zw;   // (whole numbers: a division of floats lands in the wrong column on some chips)
   vec4 t = texture(emap, uv); if (t.a < .4) discard;
   float tone = clamp((t.a - .55)/.3, 0., 1.), pic = 1. - smoothstep(.88, .93, t.a); vec3 paper = mix(vec3(.56, .44, .28), vec3(.90, .85, .74), tone), c = t.rgb;
   if (pic > .01){   // the portrait as the engraver cut it: black where it's dark, bare where it's light, lines of changing width between
@@ -134,7 +134,7 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ float small = 0.; float
   else { vec3 a = abs(N); vec2 q = a.z > .6 ? O.xy*prop.z : a.x > .6 ? vec2(O.y*prop.z, O.z*prop.w) : vec2(O.x*prop.z, O.z*prop.w); float pl = q.y/.105 + prop.y*3., id = floor(pl), r = ih(ivec2(int(id), int(prop.y*71.))); vec2 g = vec2(q.y*30. + r*30., q.x*1.4 + r*9.); g.x += fb(g*vec2(.4, .9))*3.; float gr = fb(g), slit = smoothstep(.008, .002, (.5 - abs(fract(pl) - .5))*.105);
     col = mix(vec3(.16, .12, .08), vec3(.50, .40, .27), gr)*(.6 + .55*r)*(1. - slit*.8); float fu = a.z > .6 ? max(abs(O.x), abs(O.y)) : max(abs(a.x > .6 ? O.y : O.x), abs(O.z - .5)); if (fu > .41){ vec2 g2 = vec2(q.x*30., q.y*1.4); g2.x += fb(g2*vec2(.4, .9))*3.; col = mix(vec3(.14, .1, .07), vec3(.42, .33, .22), fb(g2))*(.9 - .5*smoothstep(.425, .41, fu)); } }
   col = mix(col, vec3(.44, .32, .21), smoothstep(.3, .0, P.z)*.55);
-  s.base = col; s.rough = rough; s.sun = sunF*(1. - small); }`;
+  s.base = col; s.rough = rough; s.sun = sunF*(1. - small); s.emis = col*vec3(.34, .20, .11)*(1. - s.sun); }`;
 const GROUND = `${NZ}uniform vec4 sunK; uniform vec3 alley;
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec2 q = P.xy; float d = length(P - eye), away = smoothstep(30., 140., d);
   if (P.y < 0. && P.y > -1.3){   // the boardwalk under the porch
@@ -304,7 +304,7 @@ const propsAt = i => ({ x: i * 2.9 + .4 + hash('propx', i) * 1.6, kind: hash('pr
 const setSun = () => { sun.ky = Math.tan(sun.el) / Math.sin(GRAZE); sun.dir = [-Math.cos(GRAZE) * Math.cos(sun.el), -Math.sin(GRAZE) * Math.cos(sun.el), Math.sin(sun.el)]; };
 
 return {
-  carry: true, L,
+  carry: true, L, dbg: () => ({ vis, away: [...away.keys()], flyers, colour: [...colour], flat: [...flat], slide: !!slide }),
   async open() {
     paper = makePaper(); setSun();
     mesh.poster = grid(7, 10); mesh.shade = grid(9, 13, 1.4); mesh.wall = Shape().quad([-1, 0, 0], [1, 0, 0], [1, 0, 1], [-1, 0, 1]).mesh();
@@ -380,7 +380,7 @@ return {
     if (down) { for (const h of west) { const u = { bld: [hash('house', h.id), hash('batten', h.id) < .5 ? 1 : 0, .15 + hash('bw', h.id) * .1, hash('paint', h.id) < .3 ? 0 : 1 + Math.floor(hash('paint2', h.id) * 4)], ends: [h.x0, h.x1, 0, h.h], side: 0 }; W.add(mesh.wall, mat.wall, at4((h.x1 - h.x0) / 2, 1, h.h, (h.x0 + h.x1) / 2, 0, 0), { u }); const us = { ...u, side: 1 }; W.add(mesh.sideL, mat.side, at4(1, DEEP + 2, h.h, h.x0, 0, 0), { u: us }); W.add(mesh.sideR, mat.side, at4(1, DEEP + 2, h.h, h.x1, 0, 0), { u: us });
         W.add(mesh.box, mat.dark, at4(h.x1 - h.x0, .07, .13, (h.x0 + h.x1) / 2, -.035, L.zRoof)); W.add(mesh.box, mat.dark, new Float32Array([h.x1 - h.x0, 0, 0, 0, 0, len + .1, .09 * (len + .1), 0, 0, 0, .05, 0, (h.x0 + h.x1) / 2, -(len + .1) / 2, L.zRoof + .2 - .045 * (len + .1), 1])); }
       for (const m of [[-2200, -1150, 400, 330, 0], [-2500, -180, 380, 290, 1], [-5200, -1390, 700, 150, 2], [-1800, -1330, 120, 250, 3], [-2050, -205, 100, 310, 4], [-3600, 300, 600, 380, 1], [-1450, 330, 260, 200, 2], [-2900, -2100, 520, 340, 2]]) W.add(mesh.mesas[m[4]], mat.rock, new Float32Array([m[4] > 2 ? m[2] * .6 : m[2], 0, 0, 0, 0, m[2] * .7, 0, 0, 0, 0, m[3], 0, m[0], m[1], -2, 1]), { tint: [.8, .8, .8] }); }
-    { const r0 = Math.max(down ? -62 : vx0 - 1, -62), r1 = vx1 + 1; for (let x = Math.floor(r0 / 5.5) * 5.5; x < r1; x += 5.5) { const w = 4.3 + hash('rail', Math.round(x)) * .5; W.add(mesh.box, mat.far, at4(w, .035, .86, x + w / 2, -EAVE - .08, .09)); W.add(mesh.box, mat.far, at4(w + .1, .07, .06, x + w / 2, -EAVE - .08, .9)); for (const px of [x, x + w]) W.add(mesh.box, mat.far, at4(.09, .09, 1.02, px, -EAVE - .08, 0)); } }
+    { const r0 = Math.max(down ? -62 : vx0 - 1, -62), r1 = vx1 + 1; const rh = Math.min(.95, L.eyeZ - R.h / L.ppm / 2 * (L.D - EAVE - .1) / L.D - .04); for (let x = Math.floor(r0 / 5.5) * 5.5; x < r1; x += 5.5) { const w = 4.3 + hash('rail', Math.round(x)) * .5; W.add(mesh.box, mat.far, at4(w, .035, rh - .09, x + w / 2, -EAVE - .08, .09)); W.add(mesh.box, mat.far, at4(w + .1, .07, .06, x + w / 2, -EAVE - .08, rh - .05)); for (const px of [x, x + w]) W.add(mesh.box, mat.far, at4(.09, .09, rh + .07, px, -EAVE - .08, 0)); } }
     for (let gi = 0; gi < L.gaps.length - 2; gi += 2) { const x0 = L.gaps[gi + 1], x1 = L.gaps[gi + 2]; if (x1 < vx0 - 1) continue; if (x0 > vx1 + 1) break; const id = gi / 2, seed = hash('house', id), pk = hash('paint', id), u = { bld: [seed, hash('batten', id) < .45 ? 1 : 0, .15 + hash('bw', id) * .1, pk < .42 ? 0 : 1 + Math.floor((pk - .42) / .58 * 4)], ends: [x0, x1, 0, 3.6], side: 0 };
       W.add(mesh.wall, mat.wall, at4((x1 - x0) / 2, 1, 3.6, (x0 + x1) / 2, 0, 0), { u });
       const us = { ...u, side: 1 }; W.add(mesh.sideL, mat.side, at4(1, DEEP, 3.6, x0, 0, 0), { u: us }); W.add(mesh.sideR, mat.side, at4(1, DEEP, 3.6, x1, 0, 0), { u: us });
@@ -439,7 +439,7 @@ return {
       if (counts[pg]) { W.many(mesh.poster, m, inst[pg], counts[pg], { u: { fly: 0 } }, 'pg' + pg); W.again(mesh.shade, mat.shade, counts[pg], { cast: false }, 'pg' + pg); } if (fc[pg]) W.many(mesh.poster, m, inst['f' + pg], fc[pg], { u: { fly: 1 } }, 'fl' + pg); }
     if (ns) W.many(mesh.star, mat.star, stars, ns, {}, 'star');
     // "songs like this": somebody walks the wall with a lantern and the gang's other sheets show their colors
-    if (pass) { pass.x += f.dt * (hw * 2 + 4) / 3.2; const bob = Math.abs(Math.sin(now * 6)) * .03, T = at4(1, 1, 1, pass.x, -.55, L.zBot + .2 + bob), u = { lampG: 1.6 }; W.add(mesh.lantern, mat.iron, T); W.add(mesh.flame, mat.flame, T, { u }); W.add(mesh.glass, mat.glass, T, { u }); W.lights.push({ p: [pass.x, -.6, L.zBot + .05], c: [7, 3.6, 1.2], r: 4.5 }); if (pass.x > vx1 + 2) pass = null; }
+    if (pass) { pass.x += f.dt * (hw * 2 + 4) / 3.2; const bob = Math.abs(Math.sin(now * 6)) * .03, T = at4(1, 1, 1, pass.x, -.55, L.zBot + .2 + bob), u = { lampG: 1.6 }; W.add(mesh.lantern, mat.iron, T); W.add(mesh.flame, mat.flame, T, { u }); W.add(mesh.glass, mat.glass, T, { u }); W.lights.push({ p: [pass.x, -.6, L.zBot + .05], c: [2.4, 1.2, .4], r: 2.8 }); if (pass.x > vx1 + 2) pass = null; }
     if (flash > 0) { W.lights.push({ p: [cx + hw * .7, -2.2, 1.5], c: [30 * flash, 22 * flash, 12 * flash], r: 9 }); flash -= f.dt * 9; }
     // dust in the low sun, moths round the lanterns, splinters
     if (!calm) { for (const m of motes) { const t = now * .12 + m.p, x = cx + ((m.x + now * (.05 + m.s * 6) - cx) % 8 + 8) % 8 - 4, z = m.z + Math.sin(t * 2.1 + m.p * 3) * .15, y = m.y + Math.sin(t * 1.3) * .1, lit = (z + y * sun.ky < zLine && z + y * sun.ky > zLow ? 1 : .1) * (.5 + .5 * Math.sin(now * (1 + m.s * 90) + m.p * 9)); W.puff([x, y, z], m.s * (1 + a.level * .4), 0, 0, .05, 1, [1.6 * lit, .95 * lit, .45 * lit, .5 * lit]); }

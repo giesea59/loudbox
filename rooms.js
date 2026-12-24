@@ -128,7 +128,7 @@ return {
   tell(what, t, more) { if (!R || !R.ready || !R.shown || !R.room || !R.room.on) return; if (what === 'like' || what === 'fresh') R.fresh(t); const k = t && t.key != null ? R.at.get(t.key) : undefined; R.room.on(what, t, k == null ? -1 : k, more); },
   get now() { return R; }, clamp,
   /** GLSL for a room's own surf(): "vec4 card(vec2 U)" reads the card whose cell is in TI.x (U: 0,0 top left to 1,1); the sheet is the material's emisMap, its uniforms come from Rooms.cardU(R) */
-  CARD: 'uniform vec4 grid; uniform vec2 pad0; vec4 card(vec2 U){ float cell = floor(TI.x + .5); return texture(emap, pad0 + vec2(mod(cell, grid.x), floor(cell/grid.x))*(grid.zw + pad0*2.) + U*grid.zw); }\n',
+  CARD: 'uniform vec4 grid; uniform vec2 pad0; vec4 card(vec2 U){ int cell = int(TI.x + .5), cols = int(grid.x + .5); return texture(emap, pad0 + vec2(float(cell % cols), float(cell/cols))*(grid.zw + pad0*2.) + U*grid.zw); }\n',
   cardU(r) { const C = r.cards; return { grid: [C.cols, C.rows, C.cw / C.side, C.ch / C.side], pad0: [2 / C.side, 2 / C.side] }; },
   /* ---------- small things rooms share ---------- */
   /** a number between 0 and 1 from a text and a salt, always the same */
