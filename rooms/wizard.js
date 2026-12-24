@@ -39,7 +39,8 @@ float moonAt(vec3 P){ vec3 nW = normalize(vec3(sunD.xy, 0.)); float t = dot(winC
   return m; }
 `;
 const BOOK = Rooms.CARD + LIBS + `
-float bandH(float u){ float bd = min(min(abs(u - .05), abs(u - .11)), min(abs(u - .89), abs(u - .95))); return smoothstep(.013, .003, bd); }
+vec4 cardB(vec2 uv){ float cell = floor(TI.x + .5); return texture(emap, pad0 + vec2(mod(cell, grid.x), floor(cell/grid.x))*(grid.zw + pad0*2.) + uv*grid.zw, -.7); }   // (a little sharper than the card would be given)
+float bandH(float u){ float bd = min(min(abs(u - .03), abs(u - .072)), min(abs(u - .928), abs(u - .97))); return smoothstep(.011, .003, bd); }
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
   float seed = TI.w, pk = TI.y; vec3 col = vec3(mod(pk, 32.), mod(floor(pk/32.), 32.), floor(pk/1024.))/31.; col *= col;
   float f = TI.z, wear = mod(f, 16.)/15., hot = mod(floor(f/16.), 16.)/15., dim = mod(floor(f/256.), 16.)/15.;
@@ -55,16 +56,16 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
     else if (kind < .9){ float wv = sin(g.x*5200.)*sin(g.y*5200.)*aa; base = col*(.78 + .34*bl)*(.9 + .12*wv); rough = .93; }                  // cloth
     else { base = mix(vec3(.20, .16, .10), vec3(.42, .36, .25), bl)*(.9 + .1*gr); base = mix(base, base*(col*6. + .3), .35); rough = .5; }       // vellum
     if (part < .1){ float u = U.x, w = U.y, band = bandH(u);
-      vec4 cd = TI.x >= 0. ? card(vec2(u, w)) : vec4(0.); float gm = sqrt(cd.r), bt = sqrt(cd.g), lab = cd.b;
-      if (TI.x < 0.){ float ru = min(abs(u - .14), abs(u - .86)); gm = smoothstep(.0045, .002, ru)*step(.1, w)*step(w, .9); float rw = u*27., row = floor(rw), rl = ih(ivec2(int(row), int(seed*4096.))), fa = fract(seed*5.3);   // something is written there; from here it is only rows of gold
-        float on = row > 15.5 + fa*3. && row < 20.5 ? 1. : row > 5.5 && row < 7.5 + fa ? 1. : 0.; gm = max(gm, on*step(.22, fract(rw))*step(fract(rw), .8)*step(abs(w - .5), .13 + .27*rl)*step(.32, vn(vec2(w*46. + row*7., seed*90.))));
+      vec4 cd = TI.x >= 0. ? cardB(vec2(u, w)) : vec4(0.); float gm = sqrt(cd.r), bt = sqrt(cd.g), lab = cd.b;
+      if (TI.x < 0.){ float ru = min(abs(u - .1), abs(u - .9)); gm = smoothstep(.0035, .0015, ru)*step(.1, w)*step(w, .9); float rw = u*34., row = floor(rw), rl = ih(ivec2(int(row), int(seed*4096.))), fa = fract(seed*5.3), fwu = fwidth(rw)*1.2 + .02;   // something is written there; from here it is only rows of gold
+        float on = row > 19.5 + fa*3. && row < 25.5 ? 1. : row > 6.5 && row < 8.5 + fa ? 1. : 0.; gm = max(gm, .62*on*smoothstep(.2 - fwu, .2 + fwu, fract(rw))*smoothstep(.78 + fwu, .78 - fwu, fract(rw))*smoothstep(.02, -.02, abs(w - .5) - .12 - .26*rl)*smoothstep(.3, .5, vn(vec2(w*52. + row*7., seed*90.))));
         float dz = abs(u - .42)*3. + abs(w - .5); gm = max(gm, smoothstep(.02, .0, abs(dz - .2))*step(fa, .35)); }
-      float fl = vn(vec2(u*310., w*46.) + seed*77.); gm *= smoothstep(wear*.45 - .22, wear*.45 + .04, fl*.75 + bl*.3);
-      vec3 lc = fract(seed*9.7) < .5 ? vec3(.16, .02, .02) : fract(seed*9.7) < .8 ? vec3(.02, .02, .025) : vec3(.03, .09, .05); base = mix(base, lc*(.7 + .6*bl), lab*.92);
+      float fl = vn(vec2(u*310., w*46.) + seed*77.); gm *= mix(1., smoothstep(.12, .42, fl*.7 + bl*.5), smoothstep(.45, 1., wear)*.6);
+      vec3 lc = fract(seed*9.7) < .5 ? vec3(.085, .012, .01) : fract(seed*9.7) < .8 ? vec3(.012, .012, .015) : vec3(.014, .04, .022); base = mix(base, lc*(.6 + .7*bl), lab*.92);
       float edge = max(max(smoothstep(.13, .0, w), smoothstep(.87, 1., w)), band*.8), rub = edge*(.25 + .75*wear)*smoothstep(.3, .7, fl); base = mix(base, base*1.9 + .035, rub*.55*(1. - gm));
       float ck = smoothstep(.02, .0, abs(vn(vec2(u*16. + seed*31., w*1.3)) - .5))*smoothstep(.3, .9, wear)*(1. - band); base = mix(base, base*2.4 + .05, ck*.45*(1. - gm)); base *= 1. - .4*bt;
       if (kind >= .9) base = mix(base, vec3(.03, .016, .01), gm*.95); else { base = mix(base, vec3(1., .74, .32)*(.85 + .25*fl), gm); metal = gm*.6; rough = mix(rough, .3 + .25*fl, gm); }
-      ao *= .5 + .5*smoothstep(0., .09, min(w, 1. - w));
+      ao *= .35 + .65*smoothstep(0., .16, min(w, 1. - w)); base *= .55 + .45*smoothstep(0., .2, min(w, 1. - w));
       n = bump(n, normalize(vec3((bandH(u - .004) - bandH(u + .004))*.9 + (gr - .5)*.25*(1. - gm), (bl - .5)*.2, 1.)), U); }
     else { ao *= .6 + .4*smoothstep(.5, .42, abs(O.x))*smoothstep(.5, .4, abs(O.y)); } }
   float k = 1. - dim*.82; base *= k; float shd = frameSh(P)*occSh(P);
@@ -82,9 +83,29 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ float part = C.r, seed 
   float dust = max(n.z, 0.)*fb(P.xy*9. + seed)*.5; base = mix(base, vec3(.11, .10, .09), dust*.55); rough = mix(rough, .95, dust);
   float shd = (inside > .5 ? frameSh(P) : drumSh(P))*occSh(P); s.base = base; s.rough = rough; s.n = n; s.ao = ao; s.sun = moonAt(P); s.emis = candl(P, n, v, base, rough, 0.)*shd*mix(.5, 1., ao); }`;
 // the tower: stone laid in courses, its floor of worn flags
-const STONE = LIBS + `
-void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec3 n = normalize(s.n), v = normalize(eye - P); vec2 q; float flo = step(.7, n.z);
-  if (flo > .5) q = P.xy*vec2(1.6, 1.25); else q = vec2(atan(P.x, P.y)*${GL(RT)}*1.9, P.z*3.3);
+const STONE = LIBS + `uniform vec4 ring;
+float seg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; return length(pa - ba*clamp(dot(pa, ba)/dot(ba, ba), 0., 1.)); }
+// a rune: three or four strokes between the nine points of a small square, chosen by its number
+float rune(vec2 p, float id){ float d = 9.; for (int i = 0; i < 4; i++){ float h = ih(ivec2(int(id), i*7 + 3)), g = ih(ivec2(int(id) + 91, i*5)); if (i == 3 && h > .6) break; vec2 a = vec2(floor(h*3.), floor(fract(h*3.)*3.))*.5 - .5, b = vec2(floor(g*3.), floor(fract(g*3.)*3.))*.5 - .5; if (a == b) b = -a + vec2(0., .5); d = min(d, seg(p, a*vec2(.55, 1.), b*vec2(.55, 1.))); } return d; }
+void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec3 n = normalize(s.n), v = normalize(eye - P); vec2 q; float flo = step(.7, n.z), ua = atan(P.x, P.y)*${GL(RT)}; vec3 nw = n, tw = normalize(vec3(P.y, -P.x, 0.));
+  if (flo < .5 && P.z > .3){
+    float wx = ua - ring.z, wy = P.z - 2.15;
+    if (abs(wx) < .62 && abs(wy - .3) < 1.9){   // the window in the far wall: the night behind leaded glass, and the snow going by
+      float ax = abs(wx) - .29, e = .008, lan = smoothstep(.22 + e, .22 - e, abs(ax))*smoothstep(-1.3 - e, -1.3 + e, wy), top = wy - .5; if (top > 0.) lan *= smoothstep(e, -e, length(vec2(abs(ax) + .22, top)) - .44);
+      vec2 rq = vec2(abs(wx), abs(wy - 1.3)); float rose = smoothstep(e, -e, min(length(rq - vec2(.125, 0.)), length(rq - vec2(0., .125))) - .125), gls = max(lan, rose);
+      if (gls > .01){ float lead = min(abs(fract((wx + wy)/.15) - .5), abs(fract((wx - wy)/.15) - .5))*.15, ld = smoothstep(.003, .009, lead); vec3 sk = mix(vec3(.010, .018, .045), vec3(.035, .06, .13), smoothstep(-1.4, 1.6, wy + fb(vec2(wx*2., wy*.6))*.8)); sk += vec3(.5, .6, .8)*smoothstep(.992, 1., ih(ivec2(floor(vec2(wx, wy)*90.))))*.5;
+        float sn = 0.; for (int i = 0; i < 3; i++){ float sc = i == 0 ? .05 : i == 1 ? .085 : .14; vec2 g = vec2(wx + sin(time*.4 + wy*3. + float(i))*.04 + wy*.2, wy + time*(i == 0 ? .1 : i == 1 ? .17 : .28))/sc + float(i)*5.7; ivec2 ci = ivec2(floor(g)); vec2 o = vec2(ih(ci), ih(ci + 37))*.6 + .2; sn += smoothstep(.2, .04, length(fract(g) - o))*step(ih(ci + 91), .5)*(.25 + .3*float(i)); }
+        float bub = fb(vec2(wx, wy)*30.); s.base = vec3(.004); s.rough = .2; s.n = normalize(nw + tw*(bub - .5)*.2); s.ao = 1.; s.sun = 0.; s.emis = (sk*(.8 + .4*bub) + vec3(.55, .65, .85)*sn*.22)*ld*gls*2.2; s.base = mix(vec3(.02), s.base, gls); return; } }
+    else { float bx = mod(ua + 40., 1.32), bi = floor((ua + 40.)/1.32);
+      if (bx > .22 && P.z < 13.){   // the bookcases of the wall, up and up: far away every book is a back and a glint
+        float sz = P.z - .3, sj = floor(sz/.37), sf = sz - sj*.37, xx = bx - .22; vec3 base; float rough = .6, ao = 1., metal = 0.; n = nw;
+        if (sf < .03 || xx < .035 || xx > 1.065){ float gr = fb(vec2(ua*30., P.z*2.)); base = mix(vec3(.012, .008, .005), vec3(.07, .042, .024), gr); ao = sf < .03 ? 1. : .8; n = normalize(nw + vec3(0., 0., 1.)*(sf < .03 ? (sf - .015)*30. : 0.)); }
+        else { float cx = xx/.047 + ih(ivec2(int(sj), int(bi)))*3., ci = floor(cx), fx = fract(cx); ivec2 B = ivec2(int(ci) + int(bi)*64, int(sj)); float r = ih(B), r2 = ih(B + 77), hgt = .21 + .12*r2, gz = (sf - .03)/hgt;
+          if (gz < 1. && r > .08){ vec3 c = r < .3 ? vec3(.11, .016, .012) : r < .5 ? vec3(.014, .05, .025) : r < .66 ? vec3(.014, .022, .08) : r < .86 ? vec3(.065, .036, .014) : vec3(.12, .10, .065); base = c*(.5 + .9*r2)*smoothstep(0., .14, fx)*smoothstep(1., .86, fx);
+            float gold = max(max(step(abs(gz - .8), .012), step(abs(gz - .17), .012)), step(abs(gz - .58), .06)*step(abs(fx - .5), .28)*step(.45, r2)*step(.4, vn(vec2(fx*9., gz*60.)))); base = mix(base, vec3(.9, .62, .24), gold*.85); metal = gold*.5; rough = mix(.55, .35, gold); n = normalize(nw + tw*(fx - .5)*-1.4); ao = .55 + .45*gz; }
+          else { base = vec3(.003, .002, .002); ao = .15; } }
+        s.base = base; s.rough = rough; s.metal = metal; s.n = n; s.ao = ao; s.sun = moonAt(P); s.emis = candl(P, n, v, base, rough, metal)*drumSh(P)*occSh(P)*ao; return; } } }
+  if (flo > .5) q = P.xy*vec2(1.6, 1.25); else q = vec2(ua*1.9, P.z*3.3);
   float row = floor(q.y); q.x += ih(ivec2(int(row), 3))*.9; vec2 id = floor(q), f = fract(q); ivec2 I = ivec2(id); float r1 = ih(I), r2 = ih(I + 51);
   float gapw = .035 + .03*r2, e = (vn(q*7.) - .5)*.05, m = smoothstep(gapw, gapw + .05, min(f.x, 1. - f.x) + e)*smoothstep(gapw*1.2, gapw*1.2 + .07, min(f.y, 1. - f.y) + e);
   float big = fb(q*.7 + 3.), fine = vn(q*38.), pit = smoothstep(.72, .9, vn(q*11. + r1*20.));
@@ -92,7 +113,12 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec3 n = normalize(s.n)
   if (flo > .5){ base *= .8; float w = fb(P.xy*1.3); base = mix(base, base*1.5, smoothstep(.45, .7, w)*.5); }
   float hx = vn(q*7. + vec2(.05, 0.)) - vn(q*7.), hy = vn(q*7. + vec2(0., .05)) - vn(q*7.); vec3 tx = flo > .5 ? vec3(1., 0., 0.) : normalize(vec3(P.y, -P.x, 0.)), ty = flo > .5 ? vec3(0., 1., 0.) : vec3(0., 0., 1.);
   float ex = (smoothstep(gapw + .05, gapw, f.x) - smoothstep(gapw + .05, gapw, 1. - f.x)), ey = (smoothstep(gapw + .07, gapw, f.y) - smoothstep(gapw + .07, gapw, 1. - f.y)); n = normalize(n + tx*(hx*2.5 - ex*.6) + ty*(hy*2.5 - ey*.6));
-  float rough = .82 + .15*fine; s.base = base; s.rough = rough; s.n = n; s.ao = mix(.35, 1., m); s.sun = moonAt(P); s.emis = candl(P, n, v, base, rough, 0.)*drumSh(P)*occSh(P); }`;
+  float rough = .82 + .15*fine; vec3 em = vec3(0.);
+  if (flo > .5){   // the circle cut into the floor round the spindle: two rings and the runes between them; it smoulders, and at the drop it burns
+    float r = length(P.xy), an = atan(P.x, P.y), d = min(abs(r - ring.x), abs(r - ring.x - .42)) - .012, cell = an/6.28318*44., id = floor(cell); vec2 rp = vec2((fract(cell) - .5)*1.1, (r - ring.x - .21)/.2); d = min(d, rune(rp, id + 200.)*.2 - .011);
+    float cut = smoothstep(.006, -.004, d), hot = ring.y*(.6 + .4*vn(vec2(an*40. - time*3., r*9.))); base = mix(base, vec3(.01), cut*.8); vec3 cold = vec3(.25, .45, .9), fire = vec3(1.6, .55, .12);
+    em = mix(cold*.12, fire*2.6, clamp(hot, 0., 1.))*cut*(.5 + .5*vn(vec2(an*23. + time*.7, r*5.))) + mix(cold*.012, fire*.5, clamp(hot, 0., 1.))*smoothstep(.2, .0, d)*(.3 + hot); }
+  s.base = base; s.rough = rough; s.n = n; s.ao = mix(.35, 1., m); s.sun = moonAt(P); s.emis = candl(P, n, v, base, rough, 0.)*drumSh(P)*occSh(P) + em; }`;
 const WAX = LIBS + `uniform vec4 lamp; void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec3 n = normalize(s.n), v = normalize(eye - P); float h = O.z, run = fb(vec2(atan(O.x, O.y)*3., h*14.)); vec3 base = mix(vec3(.72, .62, .42), vec3(.86, .80, .62), run);
   float top = smoothstep(lamp.x - .09, lamp.x, h); s.base = base; s.rough = .45; s.sss = 1.; s.n = n; s.sun = moonAt(P); s.emis = vec3(1., .5, .16)*top*top*lamp.y*1.3 + base*vec3(1., .55, .2)*lamp.y*.05; }`;
 const BRASS = LIBS + `void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec3 n = normalize(s.n), v = normalize(eye - P); float t = fb(O.xy*60. + O.z*40.), sp = vn(O.xz*300.); vec3 base = mix(vec3(.62, .42, .16), vec3(.30, .22, .10), smoothstep(.4, .7, t)); float rough = .28 + .3*t + .1*sp;
@@ -138,7 +164,7 @@ function envPic() { const c = document.createElement('canvas'), w = c.width = 12
 
 /* ---------- the shelf: which book lies where ---------- */
 function layOut(n) { const list = R.list, th = L.th = new Float32Array(n), cell = L.cell = new Int32Array(n), zo = L.zo = new Float32Array(n), xo = L.xo = new Float32Array(n), seed = L.seed = new Float32Array(n), cs = [0], tot = []; let fill = 0, c = 0, prevA = null; const byA = R.ctx.sort() === 'artist';
-  for (let k = 0; k < n; k++) { const t = list[k], d = t.dur || 200, len = String(t.title || '').length, sd = seed[k] = hash(t.key, 3); let h = clamp(.041 + (d - 120) / 300 * .03, .041, .074) + (sd - .5) * .006; if (len > 24) h = Math.max(h, .052); if (len > 46) h = Math.max(h, .064);
+  for (let k = 0; k < n; k++) { const t = list[k], d = t.dur || 200, len = String(t.title || '').length, sd = seed[k] = hash(t.key, 3); let h = clamp(.05 + (d - 120) / 300 * .026, .05, .076) + (sd - .5) * .005; if (len > 19) h = Math.max(h, .066); if (len > 44) h = Math.max(h, .072);
     if (k && (fill + h > CAP || (byA && t.artist !== prevA && fill > CAP * .45))) { tot.push(fill); c++; cs.push(k); fill = 0; } th[k] = h; cell[k] = c; xo[k] = fill; fill += h + .0015; prevA = t.artist; }
   tot.push(fill); cs.push(n); L.cs = Int32Array.from(cs); L.tot = Float32Array.from(tot); L.nc = n ? c + 1 : 0; L.nbays = Math.ceil(L.nc / L.rows);
   for (let i = 0; i < L.nc; i++) { let z = 0; for (let k = cs[i + 1] - 1; k >= cs[i]; k--) { zo[k] = z; z += th[k] + .0008; } } L.n = n; }
@@ -154,24 +180,20 @@ function coverTone(im, t) { if (tone.has(t.key)) return; if (!lev) { lev = docum
 const FACES = [['Georgia, serif', 'bold ', 0], ['"Palatino Linotype", "Book Antiqua", Georgia, serif', 'bold ', 0], ['Garamond, "Palatino Linotype", Georgia, serif', 'bold ', .02], ['Cambria, Georgia, serif', 'bold ', 0], ['Constantia, Georgia, serif', 'italic bold ', 0], ['"Times New Roman", serif', 'bold ', .05], ['"Book Antiqua", Georgia, serif', 'italic bold ', 0]];
 function fit(g, text, face, size, maxW, lo) { g.font = `${face[1]}${size}px ${face[0]}`; let w = g.measureText(text).width || 1, sx = 1; if (w > maxW) { const s2 = Math.max(lo, maxW / w); size *= s2; g.font = `${face[1]}${size}px ${face[0]}`; w = g.measureText(text).width || 1; if (w > maxW) sx = maxW / w; } return { size, sx, w: w * sx }; }
 function put(g, text, x, y, sx, align) { g.save(); g.translate(x, y); g.scale(sx, 1); g.textAlign = align; g.fillText(text, 0, 0); g.restore(); }
-function paint(g, t, k, cw, ch) { const key = t.key, H = n => hash(key, n), th = L.th && k < L.n ? L.th[k] : .05, T = cw * th / .345, face = FACES[Math.floor(H(11) * FACES.length)], caps = H(12) < .4, im = t.cover ? R.cover(t, k) : null; if (im) coverTone(im, t);
-  g.fillStyle = '#000'; g.fillRect(0, 0, cw, ch); g.scale(1, ch / T); g.globalCompositeOperation = 'lighter'; const GOLD = '#f00', BLIND = '#0f0', u = cw / 100;
-  const style = Math.floor(H(13) * 4), x0 = 14.5 * u, x1 = 85.5 * u; let title = String(t.title || '').trim() || '?', artist = String(t.artist || '').trim(); if (caps) title = title.toUpperCase();
-  // rules and tooling between the bands and the title
-  g.fillStyle = GOLD; for (const x of [13.2, 86.8]) { g.fillRect(x * u - u * .22, T * .08, u * .44, T * .84); if (style > 1) g.fillRect((x < 50 ? x + .9 : x - .9) * u - u * .1, T * .08, u * .2, T * .84); }
-  g.fillStyle = BLIND; g.fillRect(2 * u, T * .06, 1.2 * u, T * .88); g.fillRect(96.8 * u, T * .06, 1.2 * u, T * .88); if (style % 2) { g.fillRect(7.3 * u, T * .2, 1.4 * u, T * .6); g.fillRect(91.3 * u, T * .2, 1.4 * u, T * .6); }
-  g.fillStyle = GOLD; for (const x of [8, 92]) { g.save(); g.translate(x * u, T / 2); g.rotate(Math.PI / 4); const r = Math.min(u * 1.5, T * .16); if (style < 2) g.fillRect(-r, -r, r * 2, r * 2); else { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * .45 : r * 1.3; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.fill(); } g.restore(); }
-  if (H(14) < .3) { g.fillStyle = '#00f'; g.fillRect(x0 + u, T * .1, x1 - x0 - u * 2, T * .8); g.fillStyle = GOLD; g.fillRect(x0 + u, T * .1, x1 - x0 - u * 2, T * .035); g.fillRect(x0 + u, T * .865, x1 - x0 - u * 2, T * .035); }
-  // the title, and smaller the one who made it
-  const fw = x1 - x0 - 5 * u, cx = (x0 + x1) / 2, one = artist ? T < cw * .135 : true; g.fillStyle = GOLD; g.textBaseline = 'alphabetic';
-  if (one && artist) {   // a thin back: one line, the title and after a small star the artist
-    const as = clamp(T * .3, u * 3.2, u * 5), aF = fit(g, artist, [face[0], 'italic ', 0], as, fw * .34, .8), tF = fit(g, title, face, clamp(T * .5, u * 4, u * 7.2), fw - aF.w - 4 * u, .62), tot = tF.w + aF.w + 4 * u, xs = cx - tot / 2, y = T / 2 + tF.size * .34;
-    g.font = `${face[1]}${tF.size}px ${face[0]}`; put(g, title, xs, y, tF.sx, 'left'); g.font = `italic ${aF.size}px ${face[0]}`; put(g, artist, xs + tot, y - (tF.size - aF.size) * .12, aF.sx, 'right'); g.beginPath(); g.arc(xs + tF.w + 2 * u, T / 2, u * .5, 0, 7); g.fill(); }
-  else { const aS = artist ? clamp(T * .2, u * 3, u * 4.6) : 0, room = T * .84 - (artist ? aS * 1.25 : 0); let size = clamp(room * .62, u * 4, u * 8.2), lines = [title]; g.font = `${face[1]}${size}px ${face[0]}`;
-    if (g.measureText(title).width > fw && room > u * 9.5 && /\s/.test(title)) { const two = Rooms.lines(title, 2, s => g.measureText(s).width); if (two.length > 1) { lines = two; size = clamp(room * .44, u * 3.8, u * 6.4); } }
-    const fits = lines.map(l => fit(g, l, face, size, fw, .6)), sz = Math.min(...fits.map(f => f.size)), lh = sz * 1.06, top = T * .08 + (room - lh * lines.length) / 2;
-    lines.forEach((l, i) => { const f = fit(g, l, face, sz, fw, 1); g.font = `${face[1]}${f.size}px ${face[0]}`; put(g, l, cx, top + lh * i + sz * .82, f.sx, 'center'); });
-    if (artist) { const a = caps ? artist : artist.toUpperCase(), f = fit(g, a, [face[0], '', 0], aS * (caps ? 1.1 : .86), fw * .9, .7); g.font = `${caps ? 'italic ' : ''}${f.size}px ${face[0]}`; try { g.letterSpacing = caps ? '0px' : (f.size * .12).toFixed(1) + 'px'; } catch (e) { /* older browsers space nothing */ } put(g, a, cx, T * .92 - aS * .18, f.sx * (caps ? 1 : .94), 'center'); try { g.letterSpacing = '0px'; } catch (e) { /* as above */ } } } }
+function paint(g, t, k, cw, ch) { const key = t.key, H = n => hash(key, n), th = L.th && k < L.n ? L.th[k] : .05, T = cw * th / .345, face = FACES[Math.floor(H(11) * FACES.length)], caps = H(12) < .35, im = t.cover ? R.cover(t, k) : null; if (im) coverTone(im, t);
+  g.fillStyle = '#000'; g.fillRect(0, 0, cw, ch); g.scale(1, ch / T); g.globalCompositeOperation = 'lighter'; const GOLD = '#f00', BLIND = '#0f0', u = cw / 100, style = Math.floor(H(13) * 4), x0 = 11.5 * u, x1 = 88.5 * u, fw = x1 - x0 - 2.4 * u, cx = 50 * u;
+  let title = String(t.title || '').trim() || '?', artist = String(t.artist || '').trim(); if (caps) title = title.toUpperCase();
+  // rules beside the bands, a small tool between them, sometimes a label of another leather under the title
+  g.fillStyle = GOLD; for (const x of [10, 90]) { g.fillRect(x * u - u * .2, T * .09, u * .4, T * .82); if (style > 1) g.fillRect((x < 50 ? x + .8 : x - .8) * u - u * .08, T * .09, u * .16, T * .82); }
+  g.fillStyle = BLIND; g.fillRect(.8 * u, T * .06, .9 * u, T * .88); g.fillRect(98.3 * u, T * .06, .9 * u, T * .88);
+  g.fillStyle = GOLD; for (const x of [5.1, 94.9]) { g.save(); g.translate(x * u, T / 2); const r = Math.min(u * 1.25, T * .13); g.beginPath(); if (style === 0) { g.rotate(Math.PI / 4); g.rect(-r * .8, -r * .8, r * 1.6, r * 1.6); } else if (style === 1) g.arc(0, 0, r * .85, 0, 7); else for (let i = 0; i < (style === 2 ? 8 : 10); i++) { const a = i * Math.PI * 2 / (style === 2 ? 8 : 10), q = i % 2 ? r * .45 : r * 1.3; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.fill(); g.restore(); }
+  if (H(14) < .2) { g.fillStyle = '#00f'; g.fillRect(x0 + u * .6, T * .1, x1 - x0 - u * 1.2, T * .8); g.fillStyle = GOLD; g.fillRect(x0 + u * .6, T * .1, x1 - x0 - u * 1.2, T * .03); g.fillRect(x0 + u * .6, T * .87, x1 - x0 - u * 1.2, T * .03); }
+  // the title as large as the back allows, on two lines when it is long; under it, small, the one who made it
+  const aS = artist ? clamp(T * .19, u * 3.3, u * 4.4) : 0, room = T * .74 - (artist ? aS * 1.15 : 0); let size = clamp(room * .8, u * 4.4, u * 8.8), lines = [title]; g.fillStyle = GOLD; g.textBaseline = 'alphabetic'; g.font = `${face[1]}${size}px ${face[0]}`;
+  if (g.measureText(title).width > fw && room > u * 9 && /\s/.test(title)) { const two = Rooms.lines(title, 2, s => g.measureText(s).width); if (two.length > 1) { lines = two; size = clamp(room * .48, u * 4.3, u * 7.4); } }
+  const fits = lines.map(l => fit(g, l, face, size, fw, .74)), sz = Math.min(...fits.map(f => f.size)), lh = sz * 1.02, top = T * .135 + (room - lh * lines.length) / 2;
+  lines.forEach((l, i) => { const f = fit(g, l, face, sz, fw, 1); g.font = `${face[1]}${f.size}px ${face[0]}`; put(g, l, cx, top + lh * i + sz * .8, f.sx, 'center'); });
+  if (artist) { const a = artist.toUpperCase(), f = fit(g, a, [face[0], '', 0], aS * .92, fw * .92, .75); g.font = `${f.size}px ${face[0]}`; try { g.letterSpacing = (f.size * .1).toFixed(1) + 'px'; } catch (e) { /* an older browser spaces nothing */ } const f2 = fit(g, a, [face[0], '', 0], f.size, fw * .92, 1); put(g, a, cx, T * .875 - aS * .12, f2.sx, 'center'); try { g.letterSpacing = '0px'; } catch (e) { /* as above */ } } }
 
 /* ---------- where a book is ---------- */
 const bayOf = k => Math.floor(L.cell[k] / L.rows);
@@ -190,10 +212,16 @@ return {
   async open() {
     mesh.book = bookMesh(); mesh.tower = cyl(RT, -.5, 16, 56, true); mesh.floor = Shape().quad([-9, -9, 0], [9, -9, 0], [9, 9, 0], [-9, 9, 0]).mesh();
     mesh.candle = Shape().lathe([[.0, .0], [.021, .0], [.0215, .1], [.02, .176], [.016, .182], [.006, .178], [.0, .176]], 14, [0, 0, 0], .03).mesh(); mesh.flame = Shape().quad([-.021, 0, 0], [.021, 0, 0], [.021, 0, .075], [-.021, 0, .075]).mesh();
+    { const S = Shape().col(1), sl = (y0, z0, y1, z1, x, t) => { const nn = [0, -(z1 - z0), y1 - y0], l = Math.hypot(nn[1], nn[2]), o = [0, nn[1] / l * t, nn[2] / l * t], a = [-x, y0, z0], b = [x, y0, z0], c = [x, y1, z1], d = [-x, y1, z1], dn = p => [p[0], p[1] - o[1], p[2] - o[2]];
+        S.quad(a, b, c, d); S.quad(dn(b), dn(a), dn(d), dn(c)); S.quad(dn(a), dn(b), b, a); S.quad(dn(b), dn(c), c, b); S.quad(dn(c), dn(d), d, c); S.quad(dn(d), dn(a), a, d); };
+      sl(-.215, -.175, .215, .175, .34, .035); sl(-.225, -.168, -.2, -.148, .34, -.03); S.box(-.09, .09, -.07, .11, -.32, -.03); S.box(-.3, .3, -.02, .05, -.22, -.12);   // the sloped top, the ledge a book rests on, what carries them
+      mesh.lect = S.mesh(); mesh.pillar = Shape().col(1).lathe([[.0, 0], [.23, 0], [.24, .025], [.13, .06], [.065, .13], [.05, .26], [.075, .31], [.05, .36], [.045, .86], [.07, .93], [.1, .97], [.11, 1]], 20).mesh();
+      const A = Shape(); A.box(-.56, -.33, .085, .115, .055, .075); A.lathe([[.0, 0], [.012, 0], [.012, .02], [.06, .03], [.066, .045], [.03, .04], [.02, .05], [.0, .05]], 16, [-.56, .1, .065]); mesh.arm = A.mesh();
+      const B = Shape(); B.box(-.012, .012, -.14, 0, -.008, .008); B.lathe([[.0, 0], [.05, .0], [.058, .014], [.022, .02], [.0, .02]], 12, [0, -.14, .008]); mesh.sconce = B.mesh(); }
     mesh.stick = Shape().lathe([[.0, 0], [.075, 0], [.078, .012], [.05, .03], [.018, .05], [.014, .12], [.026, .15], [.014, .18], [.012, .46], [.022, .5], [.05, .52], [.055, .535], [.03, .54], [.0, .54]], 18).mesh();
     SU = { cand: [0, 0, 0, 1], drum: [0, 1, .036, 0], occ: new Float32Array(16), candC: [6, 3.9, 2.1], winC: [0, 0, 0], winR: [1, 0, 0] };
     const U = more => Object.assign(Object.create(SU), more);
-    mat.wood = { code: WOOD, name: 'wood', two: true, u: U({ inside: 1 }) }; mat.stone = { code: STONE, name: "stone", two: true, u: U({}) };
+    mat.wood = { code: WOOD, name: 'wood', two: true, u: U({ inside: 1 }) }; mat.oak = { code: WOOD, name: 'oak', two: true, u: U({ inside: 0 }) }; mat.stone = { code: STONE, name: "stone", two: true, u: U({ ring: [3.3, 0, .62 * RT, 0] }) };
     mat.wax = { code: WAX, name: 'wax', u: U({ lamp: [.18, 1, 0, 0] }) }; mat.brass = { code: BRASS, name: 'brass', u: U({}) }; mat.flame = { code: FLAME, blend: true, glow: true, two: true, noFog: true, name: 'flame', u: U({ lamp: [.18, 1, 0, 0] }) };
     mat.bookNo = { code: BOOK, name: 'book', two: true, u: U({ grid: [1, 1, 1, 1], pad0: [0, 0] }) };
     W.env = W.tex(envPic(), { env: true }); W.envGain = 0; W.envTint = [2.6, 2.6, 2.6]; W.amb = [.012, .012, .017]; W.sun.disc = 0; W.shadow.on = true; W.shadow.near = 7; W.shadow.far = 16;
@@ -203,9 +231,10 @@ return {
     L.rows = rows; L.ppm = ppm; L.tier = rows * PITCH; L.step = L.tier / NB; L.Dn = R.h / ppm / 2 / Math.tan(FOV / 2); L.tanH = Math.tan(FOV / 2) * R.w / R.h;
     const halfW = R.w / ppm / 2, sil = L.Dn * Math.tan(Math.asin(RD / (RD + L.Dn))); L.ex = clamp(halfW - sil - .1, 0, 1.4); L.thE = Math.atan2(L.ex, RD + L.Dn);
     L.atZ = L.zMid + ((z.y + z.h / 2) - R.h / 2) / ppm; L.eyeZ = L.atZ + .16; L.ZB = L.zMid - L.tier / 2 + .01;
-    const eye = [L.ex, -(RD + L.Dn), L.eyeZ], on = (fx, d) => [eye[0] + (fx * 2 - 1) * L.tanH * d, eye[1] + d]; const c = on(clamp(.5 + (sil - L.ex) / halfW / 2 + .035, .6, .93), L.Dn * .62); cand.p = [c[0], c[1], L.atZ - .04]; L.stick = [c[0], c[1], cand.p[2] - .54 - .2];
+    const eye = [L.ex, -(RD + L.Dn), L.eyeZ], on = (fx, d) => [eye[0] + (fx * 2 - 1) * L.tanH * d, eye[1] + d]; const c = on(clamp(.5 + (sil - L.ex) / halfW / 2 + .04, .6, .9), L.Dn * .64), fl = Math.hypot(eye[0] - c[0], eye[1] - c[1]), fx = (eye[0] - c[0]) / fl, fy = (eye[1] - c[1]) / fl, X = [-fy, fx], Y = [-fx, -fy], sz = L.atZ - .14, lp = [c[0] + X[0] * .56 - Y[0] * .1, c[1] + X[1] * .56 - Y[1] * .1];
+    cand.p = [c[0], c[1], sz + .31]; L.desk = new Float32Array([X[0], X[1], 0, 0, Y[0], Y[1], 0, 0, 0, 0, 1, 0, lp[0], lp[1], sz, 1]); L.pillar = new Float32Array([X[0], X[1], 0, 0, Y[0], Y[1], 0, 0, 0, 0, sz - .31, 0, lp[0], lp[1], 0, 1]); L.deskAt = [lp[0], lp[1], sz]; L.deskX = X; L.deskY = Y;
     if (!mesh.bay || was !== rows) mesh.bay = bayMesh(rows);
-    const px = .35 * ppm * R.dpr, cw = px > 430 ? 512 : px > 300 ? 448 : px > 215 ? 320 : 256; if (!R.cards || R.cards.cw !== cw) bookMats = []; R.sheets(cw, Math.round(cw * 3 / 16), 4, { mips: true }); if (was !== rows || !L.th) { layOut(R.n); lie.clear(); } },
+    const px = .35 * ppm * R.dpr, cw = px > 300 ? 512 : px > 185 ? 448 : 320; if (!R.cards || R.cards.cw !== cw) bookMats = []; R.sheets(cw, Math.round(cw * 3 / 16), 5, { mips: true }); if (was !== rows || !L.th) { layOut(R.n); lie.clear(); } },
   lay(n) { layOut(n); lie.clear(); },
   ends() { return [0, Math.max(0, L.nbays - 1)]; }, see(k) { return L.n ? bayOf(clamp(k, 0, L.n - 1)) : 0; }, mid() { return L.nc ? L.cs[clamp(Math.round(R.pos), 0, L.nbays - 1) * L.rows] : 0; },
   page() { return Math.max(4, Math.round(L.n / Math.max(1, L.nbays) * 3)); }, wheel() { return 1; }, perPx() { return 1 / ((CWID + .036) * L.ppm); },
@@ -223,7 +252,9 @@ return {
     const fp = [cand.p[0] + cand.lean[0] * .02, cand.p[1], cand.p[2] + .03]; SU.cand = [fp[0], fp[1], fp[2], fl * K.cand]; W.amb = [.03 * K.amb, .026 * K.amb, .026 * K.amb]; SU.drum = [pos, L.ZB, L.step, L.thE]; mat.wax.u.lamp = mat.flame.u.lamp = [.18, fl, cand.lean[0], 0];
     const sd = moon.dir, sl = Math.hypot(sd[0], sd[1], sd[2]); W.sun.dir = [sd[0] / sl, sd[1] / sl, sd[2] / sl]; W.sun.color = [1.1 * K.moon, 1.5 * K.moon, 2.5 * K.moon];
     if (!moon.set) { moon.set = 1; const t0 = 4.4, p = [-.55, -RD + .1, L.zMid + .15]; moon.win = [p[0] + W.sun.dir[0] * t0, p[1] + W.sun.dir[1] * t0, p[2] + W.sun.dir[2] * t0]; const h = Math.hypot(W.sun.dir[0], W.sun.dir[1]); moon.right = [-W.sun.dir[1] / h, W.sun.dir[0] / h, 0]; }
-    SU.winC = moon.win; SU.winR = moon.right; W.lights = [{ p: [3.4, 3.6, 3.4], c: [2.2, 1.05, .34], r: 7 }, { p: [-1.5, 4.6, 6.5], c: [1.6, .8, .26], r: 7 }];
+    SU.winC = moon.win; SU.winR = moon.right; W.lights = []; const sc = [[.775, 2.5], [1.02, 2.2], [.36, 5.2], [-.5, 7.5]]; sc.forEach(([an, z], i) => { const g = .85 + .15 * Math.sin(now * (9 + i * 2.3) + i) * Math.sin(now * 5.1 + i * 2), r = RT - .16, p = [Math.sin(an) * r, Math.cos(an) * r, z]; W.lights.push({ p: [p[0], p[1], z + .09], c: [2.6 * g, 1.35 * g, .5 * g], r: 5 });
+      const co = Math.cos(an), si = Math.sin(an), M = new Float32Array([co, -si, 0, 0, si, co, 0, 0, 0, 0, 1, 0, Math.sin(an) * RT, Math.cos(an) * RT, z, 1]); W.add(mesh.sconce, mat.brass, M, { cast: false }); W.add(mesh.candle, mat.wax, new Float32Array([.6, 0, 0, 0, 0, .6, 0, 0, 0, 0, .5, 0, p[0] + si * .02, p[1] + co * .02, z + .02, 1]), { cast: false });
+      const dx = eye[0] - p[0], dy = eye[1] - p[1], dl = Math.hypot(dx, dy), rx = -dy / dl, ry = dx / dl; W.add(mesh.flame, mat.flame, new Float32Array([rx * 1.4, ry * 1.4, 0, 0, dx / dl, dy / dl, 0, 0, 0, 0, 1.3, 0, p[0] + si * .02, p[1] + co * .02, z + .105, 1]), { cast: false }); });
     // the spindle: every bay that looks this way, for the turn you read and those above and below it
     const halfH = R.h / L.ppm / 2 * 1.25 + .2; let nm = 0; const cnt = []; let nNo = 0;
     for (let b = Math.floor(pos) - NB - 6; b <= Math.ceil(pos) + NB + 6; b++) { const d = b - pos, ang = d * AB + L.thE; if (Math.cos(d * AB) < -.12) continue; const zb = L.ZB + d * L.step; if (zb > L.atZ + halfH || zb + L.tier < L.atZ - halfH - .2) continue;
@@ -242,7 +273,7 @@ return {
     if (nNo) W.many(mesh.book, mat.bookNo, inst.no, nNo, {}, 'bno');
     W.add(mesh.tower, mat.stone, null, { cast: false }); W.add(mesh.floor, mat.stone, null, { cast: false });
     const T = (x, y, z, s = 1) => new Float32Array([s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, x, y, z, 1]);
-    W.add(mesh.stick, mat.brass, T(L.stick[0], L.stick[1], L.stick[2])); W.add(mesh.candle, mat.wax, T(cand.p[0], cand.p[1], cand.p[2] - .2)); W.add(mesh.flame, mat.flame, T(fp[0] - cand.lean[0] * .02, fp[1], cand.p[2] - .025), { cast: false });
+    W.add(mesh.lect, mat.oak, L.desk); W.add(mesh.pillar, mat.oak, L.pillar); W.add(mesh.arm, mat.brass, L.desk); W.add(mesh.candle, mat.wax, T(cand.p[0], cand.p[1], cand.p[2] - .2)); W.add(mesh.flame, mat.flame, T(fp[0] - cand.lean[0] * .02, fp[1], cand.p[2] - .025), { cast: false });
     return [{ eye, at, fov: FOV, near: .1, far: 60 }]; },
   on(what, t, k) { },
   close() { lie.clear(); outs.clear(); tone.clear(); bookMats = []; inst = []; mesh = {}; mat = {}; W.lights = []; if (lev) lev.width = lev.height = 1; },
