@@ -13,9 +13,12 @@ A room shows the songs of a set as things in a place. It is one file, `rooms/<se
 - **The walk:** `R.pos` is where you are, in your own unit (columns, shelves, miles); `R.vel` how fast. The base moves it with weight toward
   `R.aim` (wheel, drag with a fling, keys, the playing song). `R.go(k, now)` walks to the k-th song.
 - **Cards:** the picture of a song as a texture. `R.sheets(w, h, pages)` once per window size, then `R.card(k, far)` every picture for every
-  song in sight: it gives `{ page, cell }` or null, and the base has your `paint(g, t, k, w, h)` draw the missing ones, the nearest first,
+  song in sight: it gives `{ page, cell }` or null, and the base has your `paint(g, t, k, w, h, quick)` draw the missing ones, the nearest first (quick: you are walking fast, paint roughly; it is painted again when you slow down),
   at most a few a picture, so nothing hitches. Sheets: `R.cards.pages[page].tex` (use it as `emisMap`), read it in your shader with
   `Rooms.CARD` (`vec4 card(vec2 U)`, the cell comes in `TI.x`) and `Rooms.cardU(R)`. `R.fresh(t)` paints one again.
+  `R.sheets(w, h, pages, { mips: true })` keeps smaller copies, so that cards drawn much smaller than they were painted don't glitter.
+  (If you copied `Rooms.CARD` before 24 Dec, 8 AM: take it again. It picked the cell with a division of floats, and on Intel chips
+  every card in a sheet's first column came out empty.)
 - `R.cover(t, k)`: the cover as a small picture (256) or null; then it is on its way and the card is painted again when it has come.
 - `R.info(t)`: `{ plays, skips, last, first, hour, day }`. `R.ctx.liked(t)`, `R.ctx.current()`, `R.ctx.playing()`, `R.ctx.parts()`.
 - `R.zone`: where the list would be, in window pixels: put what matters there, the header and the player bar lie over the rest.
@@ -28,12 +31,13 @@ A room shows the songs of a set as things in a place. It is one file, `rooms/<se
   `perPx()` (places a pixel of dragging), `paint(g, t, k, w, h)`, `hit(x, y)` → `{ k, part }` or null (`part: 'like'` likes instead of plays),
   `frame(f)` → `[{ eye, at, fov }]`, `close()` (give everything back that isn't the world's).
 - Optional: `step(k, key)` (where an arrow key goes), `mid()` (the song in the middle), `carry: true` (a thing can be dragged onto the
-  player bar: it plays next), `on(what, t, k, more)` for `'play'`, `'skip'`, `'like'`, `'press'`, `'let'`, `'alike'`.
+  player bar: it plays next), `on(what, t, k, more)` for `'play'`, `'skip'`, `'like'`, `'press'`, `'let'`, `'alike'` (more: the songs like t).
 - `frame(f)` gets `f.dt`, `f.pos`, `f.vel`, `f.hover`, `f.sel` (the keyboard's song), `f.cur` (the playing one), `f.playing`, `f.calm`
   (reduced motion: nothing moves by itself), `f.carry`, and `f.a`: the music (`kick`, `snare`, `bass`, `onKick`, `onDrop`, `drop`, `level`,
   `vox`, `drm`, `bas`, `oth` when the song is split). The song should play the room; without music it still lives.
 
 ## What the base does for you
+A press of the mouse doesn't move the keyboard's place (a click plays; only keys walk the room).
 The page's own list stays in the page, unseen, so screen readers and the keyboard have a normal list: arrows, Enter, Home, End, Page,
 Shift+letter (jump), Escape. Click plays, right-click opens the song's menu, the search box and the sort order just give you a new list.
 The scene of the set waits while you draw. One minute out of sight, or leaving the set, and everything is given back.
