@@ -1444,9 +1444,10 @@ function fanPlan(e, more, calm) {
     for (const k of ord) add(k * 60, k * 60 + s, true); for (let k = 0; k < n; k++) for (let a = k * 60 + s, z = Math.min(e.dur, k * 60 + 60); a < z - .5; a += 40) add(a, Math.min(z, a + 40), e.dur <= 300); return; }
   const a0 = Math.min(40, e.dur * .03), a1 = e.dur * .94 - 60, at = (k, l) => Math.floor(a0 + (a1 - a0) * (k + [0, .5, .25, .75, .12, .62][l]) / 11);
   add(at(0, 0), at(0, 0) + 20, true); if (!e.act && !e.heard) { add(at(0, 0) + 20, at(0, 0) + 40, true); return; }
-  // the next place of the story first (the song gets there within seconds), then the two strongest (a drop may be close), then the others in
-  // the order of the story, which is the order they are shown in
-  { const all = fanBest(e, (calm ? 5 : e.heavy ? 7 : 12) + more * 5); const next = Math.min(...all.filter((t) => t > at(0, 0) + 90)), two = all.slice(0, 2).filter((t) => t !== next); [...new Set([...(next < 1e9 ? [next] : []), ...two, ...all.slice(2).sort((a, b) => a - b)])].forEach((t, i) => add(t, t + 30, i < 5)); }
+  // the next place of the story first (the song gets there within seconds), then the two strongest of the first half (a drop may be close, and
+  // the story is there), then the others in the order of the story, which is the order they are shown in. The strongest of all, when it comes
+  // late in the video, waits a little: the big moment of a song does too
+  { const all = fanBest(e, (calm ? 5 : e.heavy ? 7 : 12) + more * 5); const next = Math.min(...all.filter((t) => t > at(0, 0) + 90)), two = all.filter((t) => t !== next && t < e.dur * .5).slice(0, 2), rest = all.filter((t) => t !== next && !two.includes(t)).sort((a, b) => a - b); if (rest.includes(all[0])) { rest.splice(rest.indexOf(all[0]), 1); rest.splice(Math.min(2, rest.length), 0, all[0]); } [...new Set([...(next < 1e9 ? [next] : []), ...two, ...rest])].forEach((t, i) => add(t, t + 30, i < 5)); }
   // a fight has ten short shots in half a minute and is used up in as little time: more of the strongest stretches, next to those
   if (!calm && !e.heavy) for (const t of fanBest(e, 21 + more * 5).slice(12 + more * 5).sort((a, b) => a - b)) add(t, t + 30, false);
   for (const k of e.act ? [] : [1, 11, 5, 2, 8, 3, 4, 6, 7, 9, 10]) add(at(k, 0), at(k, 0) + 20, true);
