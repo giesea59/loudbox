@@ -32,7 +32,7 @@ float sunAt(vec3 q, out float small){ float off = max(-q.y, 0.), k = sunK.y, roo
   return roof*(1. - .34*sh); }
 `;
 const WALL = `${NZ}${SUN}uniform vec4 bld, ends, holeA, holeB, holeC; uniform float side;
-vec3 paintOf(float i){ return i < 1.5 ? vec3(.50, .17, .11) : i < 2.5 ? vec3(.24, .36, .32) : i < 3.5 ? vec3(.52, .47, .37) : vec3(.29, .32, .40); }
+vec3 paintOf(float i){ return i < 1.5 ? vec3(.56, .27, .19) : i < 2.5 ? vec3(.30, .41, .36) : i < 3.5 ? vec3(.55, .50, .40) : vec3(.34, .37, .44); }
 void hole(vec4 h, vec2 q, inout vec3 col, inout vec3 em, inout float sunF){ if (h.z <= 0.) return; vec2 d = q - h.xy; float r = length(d), a = atan(d.y, d.x), rag = h.z*(.8 + .5*vn(vec2(a*2.6, h.x*31.)));
   float rim = smoothstep(rag*3.2, rag, r)*(.5 + .5*vn(vec2(a*9., r*400.))); col = mix(col, vec3(.62, .44, .26), rim*.8); float in_ = smoothstep(rag, rag*.7, r); col = mix(col, vec3(.01), in_);
   em += vec3(1., .52, .16)*in_*smoothstep(rag*.75, 0., r)*(2.2 + h.w*5.)*(.85 + .15*sin(time*13. + h.x*7.)); sunF *= 1. - in_; }
