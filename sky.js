@@ -763,7 +763,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       cands.sort((a, b) => b.sc - a.sc); { const ok = []; for (const c of cands) { if (ok.length < 8 && !ok.some(q => Math.abs(q.x - c.x) < q.hw + c.hw + 12 && Math.abs(q.y - c.y) < 21)) { ok.push(c); put(c.L, c.x, c.y, c.op); } else put(c.L, c.x, c.y, 0); } st.shown = ok.length; }
       if (!st.down && st.mx >= 0 && !st.focus && (st.frames & 3) === 0) st.hover = pick(st.mx, st.my);
       show(st.focus || st.hover);
-      st.rest = st.still > 1.2 && !(bs && bs.playing) && !st.wave && !st.down && !held.size && st.mixT >= 1 && !(st.sat && st.sat.on) && performance.now() - (st.mvAt || 0) > 1500;
+      st.rest = st.still > 1.2 && !(bs && bs.playing) && !st.wave && !st.down && !held.size && st.mixT >= 1 && !(st.sat && st.sat.on) && !bodies.some(b => b.k === 'thing' && b.rpx > 40) && performance.now() - (st.mvAt || 0) > 1500;
       if (!st.rest && dt > 0 && dt < .05) { st.slowN = (st.slowN || 0) + 1; st.slowT = (st.slowT || 0) + dt; if (st.slowT > 1) { const per = st.per = st.slowT / st.slowN; if (per > .021 && st.t > 3 && !st.pin && (!st.gpuSeen || st.gpuN < 2 || st.gpu > 3)) level(99); st.slowN = st.slowT = 0; } }
       st.ms += (performance.now() - t0 - st.ms) * .05;
     }
