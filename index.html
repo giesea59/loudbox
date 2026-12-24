@@ -21307,7 +21307,7 @@ function skyData() {
   if (n > 40 && age.filter(a => a < 14).length > n * .25) age.fill(9999);   // a library that is new altogether has no news
   return { n, D, X, heard, heat, lum, tint, group, groupName: gN, folder, folderName: fN, id: T.map(t => t.key), T, left: n - S.n, album, albumName: aN, plays, skip, age, bpm, loud, secs, twin, lists: lists.length > 1 ? lists : [], radio: !!(store.radio && store.radio.on) };
 }
-const skyScript = () => sky.loaded ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'sky.js'; s.onload = () => { sky.loaded = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
+const skyScript = () => sky.loaded ? null : new Promise((ok, no) => { const get = (src, then, bad) => { const s = document.createElement('script'); s.src = src; s.onload = then; s.onerror = () => { s.remove(); bad(); }; document.head.append(s); }, main = () => get('sky.js', () => { sky.loaded = true; ok(); }, no); get('sky-things.js', main, main); });   // (the sky works without its odd things)
 const skySay = (text, keep) => { $('skyNote').textContent = text; clearTimeout(sky.sayT); if (!keep) sky.sayT = setTimeout(skyHint, 6000); };
 const skyHint = () => { const d = sky.data; if (!d) return; skySay(d.left ? (d.left === d.n ? 'Loudbox hasn’t listened yet: the stars stand by artist for now.' : `Still listening: ${d.n - d.left} of ${d.n} songs stand where they sound.`) : sky.tips ? '' : 'Drag to turn, roll the wheel to fly, click a star to play it.', true); sky.tips = true; };
 async function skyOpen(t, from) {
