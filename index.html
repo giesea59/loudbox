@@ -1315,16 +1315,44 @@ html.npbar.frame-lantern .pwr::after { content: "MOON"; }
   background: color-mix(in srgb, var(--night) 84%, transparent); backdrop-filter: blur(16px); color: var(--text); font-size: 15px; line-height: 1.42; text-wrap: balance;
   box-shadow: 0 8px 28px rgba(0, 0, 0, .4), inset 0 0 0 1px color-mix(in srgb, var(--text) 11%, transparent); opacity: 0; pointer-events: none; transition: opacity .4s, translate .4s; }
 .radiocap.on { opacity: 1; translate: -50% 0; }
-.radiocap b { flex: none; font: 700 10px/1 Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .16em; color: var(--air); white-space: nowrap; translate: 0 -1px; }
+.radiocap b { flex: none; text-transform: uppercase; font: 700 10px/1 Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .16em; color: var(--air); white-space: nowrap; translate: 0 -1px; }
 .radiocap b::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--air); box-shadow: 0 0 8px var(--air); animation: airdot 1.6s ease-in-out infinite; }
 @keyframes airdot { 50% { opacity: .45; } }
 html.calm .radiocap b::before { animation: none; }
 html.stage .radiocap, html.gaming .radiocap { display: none; }
-#radioDlg { width: min(440px, 92vw); padding-top: 0; overflow: hidden auto; }
-.radiosign { height: 150px; margin: 0 -24px 18px; background: #0d0a08 url(scenes/radio-sign.jpg) 50% 0 / 100% 200% no-repeat; transition: background-position 0s; }
-.radiosign.lit { background-position: 50% 100%; }
+#radioDlg { width: min(620px, 92vw); padding-top: 0; overflow: hidden auto; }
+.radiosign { height: 150px; margin: 0 -24px 18px; background: #0d0a08 url(scenes/radio-sign.jpg) 50% 12% / 100% auto no-repeat; transition: background-position 0s; }
+.radiosign.lit { background-position: 50% 88%; }
+.rhosts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.rhost { position: relative; display: grid; }
+.rpick { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 0 0 48px; text-align: left; overflow: hidden; border-radius: calc(12px * var(--r)); background: var(--night); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow .16s, translate .16s; }
+.rpick svg { display: block; width: 100%; height: auto; aspect-ratio: 176 / 104; margin-bottom: 7px; filter: saturate(.55) brightness(.72); transition: filter .25s; }
+.rpick b { padding: 0 12px; font-size: 16px; font-weight: 600; }
+.rpick span { padding: 0 12px; color: var(--muted); font-size: 13px; line-height: 1.38; }
+.rpick:hover svg, .rhost.says svg, .rpick[aria-checked="true"] svg { filter: none; }
+.rpick[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.rpick[aria-checked="true"] svg { clip-path: inset(2px 2px 0 round calc(10px * var(--r)) calc(10px * var(--r)) 0 0); }
+.rhear { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 8px; border-radius: calc(9px * var(--r)); color: var(--text); font-size: 13.5px; background: color-mix(in srgb, var(--text) 9%, transparent); }
+.rhear:hover { background: color-mix(in srgb, var(--text) 17%, transparent); }
+.rhear[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.rhear .i { width: 17px; height: 17px; }
+.rpick .rp-n { transform-box: view-box; transform-origin: 88px 85px; rotate: -34deg; }
+.rhost.says .rp-n { animation: rpneedle 1.7s ease-in-out infinite; }
+.rhost.says .rp-w { animation: rplamp 1.9s steps(1) infinite; }
+.rhost.says .rp-w:nth-of-type(2n) { animation-delay: -.8s; }
+.rpick .rp-b { transform-box: view-box; transform-origin: 122px 33px; }
+.rhost.says .rp-b { animation: rpbeam 4s ease-in-out infinite; }
+@keyframes rpneedle { 0%, 100% { rotate: -34deg; } 12% { rotate: 14deg; } 22% { rotate: -4deg; } 34% { rotate: 22deg; } 50% { rotate: 2deg; } 63% { rotate: 17deg; } 78% { rotate: -12deg; } 88% { rotate: 9deg; } }
+@keyframes rplamp { 0%, 62%, 100% { opacity: 1; } 34% { opacity: .55; } 78% { opacity: .8; } }
+@keyframes rpbeam { 0%, 100% { scale: 1 1; opacity: 1; } 50% { scale: .12 1; opacity: .5; } }
+html.calm .rhost.says :is(.rp-n, .rp-w, .rp-b) { animation: none; }
+.rbetter { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: center; margin-top: 14px; padding: 11px 12px 11px 14px; border-radius: calc(12px * var(--r)); background: color-mix(in srgb, var(--text) 5%, transparent); }
+.rbetter[hidden] { display: none; }
+.rbetter b { display: block; font-weight: 600; }
+.rbetter span { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.rbetter .pbar { grid-column: 1 / -1; margin: 2px 0 2px; }
+@media (max-width: 560px) { .rhosts { grid-template-columns: 1fr; } .rpick { display: grid; grid-template-columns: 128px 1fr; gap: 0 2px; padding: 0 78px 0 0; align-content: center; } .rpick svg { grid-row: 1 / 3; margin: 0; } .rpick b { align-self: end; } .rhear { left: auto; right: 8px; bottom: calc(50% - 15px); } }
 .radiolast { margin: 16px 0 0; padding: 10px 14px; border-radius: calc(10px * var(--r)); background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--muted); font-size: 13.5px; line-height: 1.45; font-style: italic; }
-#radioVoiceRow { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; margin-top: 16px; }
 html.frame-studio { --mt: 22px; --ms: 22px; --chin: 106px; --stat: 46px; --mr: 6px; --mr2: 10px; --legend: #CDB79A;
   --kw: 42px; --kh: 42px; --kr: 50%; --kc: #F3E6CC; --kbg: radial-gradient(circle at 50% 32%, #3A3632, #171513 62%, #0B0A09); --kbd: 1px solid #000;
   --ksh: inset 0 1px 0 rgba(255, 255, 255, .16), 0 0 0 3px #B9B2A6, 0 0 0 4px #4A463F, 0 5px 9px rgba(0, 0, 0, .6); --ksh-on: inset 0 2px 5px rgba(0, 0, 0, .7), 0 0 0 3px #A8A195, 0 0 0 4px #4A463F, 0 2px 4px rgba(0, 0, 0, .6); --kp: 1px;
@@ -3634,18 +3662,20 @@ applyLook();
 <dialog id="radioDlg" aria-labelledby="radioTitle">
   <div id="radioSign" class="radiosign" aria-hidden="true"></div>
   <h2 id="radioTitle">Radio Loudwater</h2>
-  <p class="lk-note">The night program. A machine called Vesper talks between your songs.</p>
+  <p class="lk-note">The night program. Somebody up in the tower talks between your songs.</p>
   <label class="switch"><input id="radioOn" type="checkbox"><span>On air</span></label>
+  <h3 id="radioWhoLbl">At the desk</h3>
+  <div id="radioHosts" class="rhosts" role="radiogroup" aria-labelledby="radioWhoLbl"></div>
+  <div id="radioBetter" class="rbetter" hidden></div>
   <div id="radioMore">
     <h3 id="radioTalkLbl">Vesper talks</h3>
     <div id="radioTalk" class="seg" role="radiogroup" aria-labelledby="radioTalkLbl"></div>
-    <div id="radioVoiceRow"><label for="radioVoice">Voice</label><select id="radioVoice" class="field"></select></div>
-    <label class="switch"><input id="radioCapOn" type="checkbox"><span>Show what it says</span></label>
+    <label class="switch"><input id="radioCapOn" type="checkbox"><span>Show the words on the screen</span></label>
     <p id="radioLast" class="radiolast" hidden></p>
   </div>
   <form method="dialog" class="dlgbtns"><button type="button" id="radioStudio" class="pill">Go to the studio</button><span class="spacer"></span><button class="pill accent">Close</button></form>
 </dialog>
-<div id="radioCap" class="radiocap" aria-hidden="true"><b>ON AIR</b><span id="radioCapT"></span></div>
+<div id="radioCap" class="radiocap" aria-hidden="true"><b id="radioCapN">On air</b><span id="radioCapT"></span></div>
 <!-- /radio:html -->
 <dialog id="dawnDlg" tabindex="-1" aria-label="Clock"><div class="sheet"></div><div class="mid"><time id="dawnTime"></time><p id="dawnTxt" role="status"></p><div class="bt" id="dawnBt"></div></div></dialog>
 <dialog id="clipDlg" aria-labelledby="clipTitle">
@@ -19371,7 +19401,8 @@ function ckActions() {
   const A = [], a = (label, icon, run, kw) => A.push({ kind: 'action', label, icon, run, hay: (label + ' ' + (kw || '')).toLowerCase() });
   const playing = current && !act().paused;
   a(playing ? 'Pause' : 'Play', playing ? 'i-pause' : 'i-play', toggle, 'play pause resume stop music');
-  if (radio.ok) { a(store.radio.on ? 'Take Radio Loudwater off the air' : 'Put Radio Loudwater on the air', 'i-air', () => { radioSet(!store.radio.on); toast(store.radio.on ? 'Radio Loudwater is on the air.' : 'Radio Loudwater is off the air.'); }, 'radio loudwater host dj announcer vesper talk voice night program station'); a('Radio Loudwater…', 'i-air', radioOpen, 'radio host dj announcer voice settings night program studio'); }
+  if (radio.ok) { a(store.onair.on ? 'Take Radio Loudwater off the air' : 'Put Radio Loudwater on the air', 'i-air', () => { radioSet(!store.onair.on); toast(store.onair.on ? `Radio Loudwater is on the air. ${radioName()} is at the desk.` : 'Radio Loudwater is off the air.'); }, 'radio loudwater host dj announcer talk voice night program station ' + radioName().toLowerCase()); a('Radio Loudwater…', 'i-air', radioOpen, 'radio host dj announcer voice voices better settings night program studio vesper cora hollis');
+    for (const [id, h] of Object.entries(RadioBrain.HOSTS)) if (id !== radioHost()) a(`${h.name} at the radio’s desk`, 'i-air', () => { radioPick(id); toast(store.onair.on ? `${h.name} takes over at the next song.` : `${h.name} is at the desk. Radio Loudwater is off the air.`); }, 'radio loudwater host voice change dj announcer ' + id); }
   if (current) { a('Next song', 'i-next', () => next(false), 'skip forward'); a('Previous song', 'i-prev', prev, 'back last before'); }
   a('Shuffle all songs', 'i-shuffle', shuffleAll, 'random everything play');
   if (roomSet()) { const off = !!store.roomOff[roomSet()], what = (ROOMS[roomSet()] || 'room').toLowerCase(); a(off ? `Show the songs on the ${what}` : 'Show the songs as a plain list', 'i-list', () => { if (ui.view !== 'songs' && !ui.detail) showView('songs'); roomToggle(); }, 'room wall posters wanted list rows plain view songs place 3d'); }
@@ -21403,53 +21434,152 @@ $('skyBtn').hidden = !HELPER;
 if (HELPER) sndLoad();
 
 /* ================= Radio Loudwater: the night program =================
-   Switch it on and a machine called Vesper talks between your songs, from a small studio high above the town of Loudwater: over the
-   last bars of one and the first of the next, and never over the singing. What it says was written by hand (RadioBrain: the lines, and
-   a planner that remembers a week); the helper lets the computer's own offline voice speak it (/api/radio, never the browser's voices:
-   some of those send the words away); here it goes on the air through a broadcast chain, with the music pulled down under it by the
-   voice itself. The music is never paused, moved or loaded again for it. Night Radio (a set) is its studio. */
+   Switch it on and somebody talks between your songs, from a small studio high above the town of Loudwater: over the last bars of one
+   and the first of the next, and never over the singing. Three hosts share the desk (RadioBrain.HOSTS): Vesper, a machine; Cora, who
+   was the guide on the late bus; Hollis, who kept the lighthouse. What they say was written by hand (RadioBrain: the lines, each marked
+   with who may say it, and a planner that remembers a week); the helper gives every one a voice of their own (/api/radio, never the
+   browser's voices: some of those send the words away); here it goes on the air through a broadcast chain, with the music pulled down
+   under it by the voice itself. The music is never paused, moved or loaded again for it. Night Radio (a set) is their studio. */
 /* radio:brain (what the host says and how it chooses; no page, no sound in here, so a night can be rehearsed without either) */
 const RadioBrain = (() => {
+  // the people of the station. "hear" is what they say when somebody wants to hear them first
+  const HOSTS = {
+    vesper: { by: 'v', name: 'Vesper', about: 'A machine from 1962. Dry, calm, has opinions.', hear: "I'm Vesper, the announcing machine at Radio Loudwater. [p] I've read tide tables, lost umbrellas, and the fire regulations. Songs are better." },
+    cora: { by: 'c', name: 'Cora', about: 'Nine years on the late bus tour. Quick, warm, nosy.', hear: "Hello, I'm Cora. This is Radio Loudwater. [p] Come and sit by the window. I'll tell you what you're looking at." },
+    hollis: { by: 'h', name: 'Hollis', about: 'Kept the lighthouse. Slow, kind, few words.', hear: "This is Hollis, on Radio Loudwater. [p] I kept the lighthouse for thirty-one years. [p] Now I keep you company." },
+  };
   // A line is "conditions|text". [p] is a pause, [pp] a longer one. /C/ hands over to the caller on line two, /T/ to Pip, /H/ back to the host.
+  // @v, @c, @h: only Vesper, Cora, Hollis may say it (@vc: two of them); without a mark it's everybody's, so nothing in it may be true of only one.
   // {t} {a} {al} {y}: the song coming up; {pt} {pa}: the one that just played; {n} plays, {sk} skips, {first} {last} when, {after} what you usually play next.
-  // Conditions: h:1-5 the hour, n>30 plays, old, gap, new, af, owl, liked, same, again, long, short, unread, longt, noart, hrs>2, songs>20, late.
+  // Conditions: h:1-5 the hour, n>30 plays, old, gap, new, af, owl, liked, same, again, long, short, unread, longt, noart, hrs>2, songs>20, late, back (here before), take (somebody else had the desk until now).
   const SAY = {
     // the first words of a night
     on: [
-      "|This is Radio Loudwater. The night program. I'm Vesper, I'm a machine, and I've got your whole library up here with me. [p] Let's begin.",
-      "|Radio Loudwater, from eleven floors above Fish Street. I'm Vesper. I'll be with you until you stop me. [p] Nobody's ever stopped me.",
-      "|Good evening. This is Radio Loudwater, and I'm the announcing machine. They couldn't afford a person. [p] You get me, your own records, and a town that isn't there. It's a good deal.",
-      "h:0-5|Radio Loudwater. The night program. You're up late. [p] So am I. I'm always up late. I'm Vesper. Come in.",
-      "h:5-12|This is Radio Loudwater. The night program. [p] Yes, I know what time it is. Nobody's come to relieve me. I'm Vesper. We carry on.",
-      "h:12-18|Radio Loudwater, the night program, broadcasting in broad daylight because nobody's found my switch. I'm Vesper. Good afternoon, I suppose.",
-      "|You've found Radio Loudwater. Most people are looking for something else. I'm Vesper. Stay anyway.",
-      "|This is Radio Loudwater. All your own songs, one machine, no news. I'm Vesper. Shall we?",
-      "back|Radio Loudwater. You came back. [p] I kept your place. I'm Vesper, in case you forgot. I didn't.",
-      "back|Radio Loudwater, the night program. Same machine, same window, same you. [p] I'm Vesper. Where were we?",
+      "@v|This is Radio Loudwater. The night program. I'm Vesper, I'm a machine, and I've got your whole library up here with me. [p] Let's begin.",
+      "@v|Radio Loudwater, from eleven floors above Fish Street. I'm Vesper. I'll be with you until you stop me. [p] Nobody's ever stopped me.",
+      "h:17-5,@v|Good evening. This is Radio Loudwater, and I'm the announcing machine. They couldn't afford a person. [p] You get me, your own records, and a town that isn't there. It's a good deal.",
+      "h:0-5,@v|Radio Loudwater. The night program. You're up late. [p] So am I. I'm always up late. I'm Vesper. Come in.",
+      "h:5-12,@v|This is Radio Loudwater. The night program. [p] Yes, I know what time it is. Nobody's come to relieve me. I'm Vesper. We carry on.",
+      "h:12-18,@v|Radio Loudwater, the night program, broadcasting in broad daylight because nobody's found my switch. I'm Vesper. Good afternoon, I suppose.",
+      "@v|You've found Radio Loudwater. Most people are looking for something else. I'm Vesper. Stay anyway.",
+      "@v|This is Radio Loudwater. All your own songs, one machine, no news. I'm Vesper. Shall we?",
+      "back,@v|Radio Loudwater. You came back. [p] I kept your place. I'm Vesper, in case you forgot. I didn't.",
+      "back,@v|Radio Loudwater, the night program. Same machine, same window, same you. [p] I'm Vesper. Where were we?",
+      "h:17-5,@c|This is Radio Loudwater, the night program, and I'm Cora. [p] I did nine years on the top deck of the Late Bus Tour. Same town, better chair. Hold on to something.",
+      "@c|Radio Loudwater, eleven floors above Fish Street. I'm Cora. [p] I've got your records, a pie, and no supervision. Here we go.",
+      "@c|Welcome aboard. This is Radio Loudwater. I'm Cora, I'll be your guide. [p] On your left, the bay. On your right, everything you've ever loved, in no order at all.",
+      "h:0-5,@c|Radio Loudwater. The night program. I'm Cora. [p] You're up, I'm up, the town's out cold. We can play what we like.",
+      "h:5-12,@c|This is Radio Loudwater, the night program, in the morning. I'm Cora. [p] My relief hasn't come. I've eaten his sandwich. We carry on.",
+      "h:12-18,@c|Radio Loudwater. The night program, by daylight. I'm Cora. [p] You can see the dust in here. I'm going to look out of the window instead. Come on.",
+      "@c|Room for one more? Of course there is. This is Radio Loudwater. I'm Cora. [p] Mind the step. It's been a loose step since I got here.",
+      "@c|This is Radio Loudwater. I'm Cora. [p] I talk, you listen, the songs do the actual work. Shall we?",
+      "back,@c|Radio Loudwater. You're back. [p] I saved your seat. I told everybody it was taken. I'm Cora. Sit.",
+      "back,@c|Radio Loudwater, the night program. I'm Cora. [p] Last time you left before the good part. This is the good part.",
+      "@h|This is Radio Loudwater. My name's Hollis. [p] I kept the lighthouse for thirty-one years. Now I keep this. [p] It's warmer, and there's music.",
+      "@h|Radio Loudwater. Hollis here. [p] I don't say much. You'll get used to it. [p] Let's have a song.",
+      "h:17-5,@h|Evening. Radio Loudwater, the night program. I'm Hollis. [p] I've hung up my coat and checked the window. The light's turning. We can begin.",
+      "h:0-5,@h|Radio Loudwater. The night watch. I'm Hollis. [p] It's the hours after midnight that need somebody. So here's somebody.",
+      "h:5-12,@h|Morning. Radio Loudwater. They call it the night program. I'm Hollis. [p] In my trade you stayed until somebody came up the stairs. Nobody's come up the stairs.",
+      "h:12-18,@h|Radio Loudwater, the night program. It's daytime. I'm Hollis. [p] I've drawn the curtain. That settles that.",
+      "@h|You're listening to Radio Loudwater. I'm Hollis. [p] No hurry up here. Put your feet up. I'd put mine up, but there's the knee.",
+      "@h|Radio Loudwater, eleven floors up. [p] I've worked higher. [p] I'm Hollis. This is the night program.",
+      "back,@h|Radio Loudwater. Hollis. [p] You've come back. [p] Good. I'd left the light on.",
+      "back,@h|Radio Loudwater, the night program. I'm Hollis. [p] I had you down in the book as, expected.",
+      "take,@v|Radio Loudwater. This is Vesper. I'm at the desk now. [p] I was always at the desk. I'm bolted to it. They've switched me on.",
+      "take,@v|A change of voice. I'm Vesper. I'm the machine. [p] I heard every word before this. I've no notes. I've some notes.",
+      "take,@v|This is Vesper, on Radio Loudwater. [p] The chair's still warm. I don't use it. I only mention it.",
+      "take,@c|Hello. Cora here. I've got the chair now. [p] It's still warm. It's gone all the way down, too. Hang on. [p] There. Radio Loudwater.",
+      "take,@c|All change. This is Radio Loudwater, and I'm Cora. [p] Same bus, new guide. Keep your seats.",
+      "take,@c|Budge up. It's Cora. [p] I heard you were still awake, so I came up. In my slippers. Radio Loudwater.",
+      "take,@h|Hollis. [p] I'll take the watch from here. [p] Radio Loudwater.",
+      "take,@h|Radio Loudwater. This is Hollis. [p] I've read back through tonight's page. All in order. I'll carry on underneath.",
+      "take,@h|A change of watch. I'm Hollis. [p] I came up the stairs. All eleven floors. [p] Give me a moment. Here's a song.",
     ],
     // one word, or nearly
-    id: ["|Loudwater.", "|Radio Loudwater.", "|Still here.", "|Onward.", "|Anyway.", "|Next.", "|Hm.", "|Good.", "|More.", "|Radio Loudwater. Still on.", "|Vesper. Radio Loudwater.", "|The night program.",
+    id: ["|Loudwater.", "|Radio Loudwater.", "|Still here.", "|Onward.", "|Anyway.", "|Next.", "|Hm.", "|Good.", "|More.", "|Radio Loudwater. Still on.", "@v|Vesper. Radio Loudwater.", "|The night program.",
       "|Eleven floors up. Radio Loudwater.", "|And another.", "|Yes.", "|Lovely.", "|Right.", "|Radio Loudwater. All night. I've checked.", "|This is the night program. That was a song. Here's another.", "|Mm.",
-      "|Loudwater. Wet streets, dry wit.", "|On we go.", "|Here's another.", "|Radio.", "|Keep going."],
+      "@vc|Loudwater. Wet streets, dry wit.", "|On we go.", "|Here's another.", "|Radio.", "|Keep going.",
+      "@c|Cora. Radio Loudwater.",
+      "@c|Next stop.",
+      "@c|Moving along.",
+      "@c|Doors closing.",
+      "@c|Hold tight.",
+      "@c|Ooh. This one.",
+      "@c|Stay on.",
+      "@c|Radio Loudwater. Room upstairs.",
+      "@c|Ding ding.",
+      "@c|Anybody for this stop? No? Good.",
+      "@c|Mind your heads.",
+      "@c|Still me. Still here.",
+      "@h|Hollis. Radio Loudwater.",
+      "@h|Steady.",
+      "@h|As you were.",
+      "@h|Carry on.",
+      "@h|There we are.",
+      "@h|All's well.",
+      "@h|Right you are.",
+      "@h|Loudwater. The light's turning.",
+      "@h|Another one coming in.",
+      "@h|Radio Loudwater. The watch goes on.",
+      "@h|Quiet out there.",
+      "@h|So."],
     // the song that just played
     bk: ["|That was {pt}, by {pa}.", "|{pa}, with {pt}.", "|{pt}. {pa}.", "|That one was {pt}.", "|You've been listening to {pa}.", "|{pt}, there. {pa}.", "|That was {pa}, doing {pt}.", "|And that's {pt}.", "|So that was {pt}.",
-      "|{pa}. {pt}.", "|That was {pt}.", "|{pt}, from {pa}.", "|That, of course, was {pt}.", "|{pa} there.", "|We've just had {pt}, by {pa}."],
+      "|{pa}. {pt}.", "|That was {pt}.", "|{pt}, from {pa}.", "|That, of course, was {pt}.", "|{pa} there.", "|We've just had {pt}, by {pa}.",
+      "@c|That was {pt}. Mind the step as you get off.",
+      "@c|{pt}, by {pa}. You can open your eyes now.",
+      "@c|And behind us, {pt}. Wave.",
+      "@c|That was {pa}. I know. I know.",
+      "@c|{pt}. {pa}. I sang the high bit. You're welcome.",
+      "@c|We've just gone past {pt}.",
+      "@h|{pt}. {pa}. That's in the book.",
+      "@h|{pt}, gone by at {clock}.",
+      "@h|That was {pa}. Well made.",
+      "@h|There goes {pt}.",
+      "@h|{pa}. {pt}. Safely past.",
+      "@h|That was {pt}. I've nothing to add to it."],
     // a few words hung on the end of that
-    tg: ["|No notes.", "|I'd have clapped.", "|I liked the middle.", "|The meters enjoyed that.", "|That one's going in the book.", "|I gave it both meters.", "|The lamp flickered. That's applause, up here.",
-      "|I felt that in my one original tube.", "|Somebody on Fish Street stopped walking for that.", "|Not a dry tube in the house.", "|I let it finish, which is more than some people do.", "|Pip was humming. He denies it.",
-      "|The wheel went round a little faster. Probably.", "|I'd play it again, but I've got rules.", "|Good of them to come in.", "cf>3|Gary gurgled through it.", "ca>2|Mrs. Fig will be calling about that one.", "dn>0|Dennis moved."],
+    tg: ["|No notes.", "@v|I'd have clapped.", "|I liked the middle.", "|The meters enjoyed that.", "|That one's going in the book.", "@vc|I gave it both meters.", "|The lamp flickered. That's applause, up here.",
+      "@v|I felt that in my one original tube.", "|Somebody on Fish Street stopped walking for that.", "@v|Not a dry tube in the house.", "|I let it finish, which is more than some people do.", "|Pip was humming. He denies it.",
+      "|The wheel went round a little faster. Probably.", "|I'd play it again, but I've got rules.", "|Good of them to come in.", "cf>3,@vc|Gary gurgled through it.", "ca>2|Mrs. Fig will be calling about that one.", "dn>0,@v|Dennis moved.",
+      "@c|I clapped. You couldn't hear it. I clapped.",
+      "@c|I've got something in my eye. It's not the song. It's the song.",
+      "@c|Somebody on the top deck would've cried at that.",
+      "@c|I danced. There's nobody up here to prove it.",
+      "@c|My foot's still going.",
+      "@h|I nodded.",
+      "@h|Good bit of weather in that one.",
+      "@h|I let my tea go cold for that.",
+      "@h|My father would've called it noise. He'd have been wrong.",
+      "@h|I'd have had that one up the tower with me."],
     // the song coming up
     fr: ["|Here's {t}, by {a}.", "|This is {a}. {t}.", "|Next, {t}.", "|{a} now. {t}.", "|Coming up on Radio Loudwater, {a}, and {t}.", "|This one's {t}.", "|Now, {t}. {a}.", "|Here's {a}.", "|{t}.", "|Up next, {a}, with {t}.",
-      "|And now {t}, from {a}.", "yr|From {y}, this is {t}.", "al|This is from the album {al}. {t}.", "yr|{a}, from {y}. {t}.", "|Let's have {t}.", "|Radio Loudwater. {a}. {t}."],
+      "|And now {t}, from {a}.", "yr|From {y}, this is {t}.", "al|This is from the album {al}. {t}.", "yr|{a}, from {y}. {t}.", "|Let's have {t}.", "|Radio Loudwater. {a}. {t}.",
+      "@c|Next stop, {t}. That's {a}.",
+      "@c|On your left, {a}. {t}.",
+      "@c|Doors closing. {t}, by {a}.",
+      "@c|All change for {t}.",
+      "@c|Everybody up to the top deck. {a}. {t}.",
+      "@c|Sit by the window for this one. {t}.",
+      "@c|This stop is {t}. We'll be here a few minutes.",
+      "@c|Hold the rail. {a}, with {t}.",
+      "@h|Coming in now. {t}. {a}.",
+      "@h|{a}, out of the dark, with {t}.",
+      "@h|Next in the book. {t}, by {a}.",
+      "@h|Here's {a}. Let them in. {t}.",
+      "@h|Lights on the water. That'll be {t}.",
+      "@h|{t}. {a}. Take your time with it.",
+      "yr,@h|{a}, {y}. {t}.",
+      "@h|I've written down {t}. So that's what it'll be."],
     // what it knows about you and this song
     st: [
-      "n>30|You've played this next one {n} times. [p] I'm not judging. I read the same tide table eleven thousand times. I'm in no position. {t}.",
+      "n>30,@v|You've played this next one {n} times. [p] I'm not judging. I read the same tide table eleven thousand times. I'm in no position. {t}.",
       "n>50|{t} is next. {n} plays. [p] At this point it isn't a song. It's a room you live in.",
       "n>10|You've played this {n} times. It still thinks it's the first. Don't tell it. {t}.",
       "n=0|Here's one you've never played. Not once. [p] It's been sitting in your library like a cardigan with the label still on. {t}.",
       "n=0|{t}, by {a}. [p] First time on these airwaves. First time on yours, too. I checked.",
       "n=1|You've played this once. Just the once. [p] Either it wasn't good, or it was too good. Let's find out. {t}.",
-      "old|You first played this {first}. [p] You were a different person. I was exactly the same. {t}.",
+      "old,@v|You first played this {first}. [p] You were a different person. I was exactly the same. {t}.",
       "gap|You haven't played this since {last}. [p] It's noticed. It isn't going to say anything. {t}.",
       "gap|This one's been waiting since {last}. [p] No hard feelings. Songs don't have feelings. I looked into it. {t}, by {a}.",
       "new|This is new. You first played it {first}. [p] You're still in the part where you tell people about it. {t}.",
@@ -21460,24 +21590,24 @@ const RadioBrain = (() => {
       "owl|This one you mostly play after midnight. [p] Whatever it's for, I hope it's working. {t}.",
       "liked|You gave this one a heart. [p] I saw. I see all the hearts. It's a lot to carry. {t}.",
       "liked,n>20|A heart, and {n} plays. [p] If this song were a person, you'd have been asked to give it some space. {t}.",
-      "y<1980|From {y}. [p] I was already on the air. I was reading the tide. Nobody played me this. {t}.",
-      "y<1962|This is from {y}. It's older than I am. [p] I'll be calling it sir. {t}.",
+      "y<1980,@v|From {y}. [p] I was already on the air. I was reading the tide. Nobody played me this. {t}.",
+      "y<1962,@v|This is from {y}. It's older than I am. [p] I'll be calling it sir. {t}.",
       "y>2023|This is from {y}. Practically still warm. [p] {t}, by {a}.",
-      "yr|{y}. A good year, I'm told. I spent it in this room. {t}.",
+      "yr,@v|{y}. A good year, I'm told. I spent it in this room. {t}.",
       "al|From the album {al}. [p] You know the one. You own it. {t}.",
       "self|The title track. {t}. [p] They named the whole album after it, so, no pressure.",
       "same|More from {a}. [p] You'll notice I didn't ask. {t}.",
-      "same|{a} again. Two in a row. [p] On a real station somebody would be fired. Here it's just me, and I can't reach the door. {t}.",
+      "same,@v|{a} again. Two in a row. [p] On a real station somebody would be fired. Here it's just me, and I can't reach the door. {t}.",
       "again|This again. [p] Twice in one night. I'm not complaining. I'm noting it, in the book. {t}.",
       "long|This next one's a long one. [p] I'll be here when you get back. I'm here either way. {t}.",
-      "long,cf>9|{t}. It's long. [p] Gary can descale in the time this takes. I've done the sums.",
+      "long,cf>9,@v|{t}. It's long. [p] Gary can descale in the time this takes. I've done the sums.",
       "short|A short one. [p] Don't look away. {t}.",
       "short|{t}. It's over before I've finished introducing it, so I'll stop.",
-      "unread|The next title is written in letters nobody wired me for. [p] I've looked at it for a full minute. It's very handsome. Here it is.",
-      "unread|I can't read the name of this one. [p] In nineteen sixty-two they taught me twenty-six letters and the word, tide. Here's {a}.",
+      "unread,@v|The next title is written in letters nobody wired me for. [p] I've looked at it for a full minute. It's very handsome. Here it is.",
+      "unread,@v|I can't read the name of this one. [p] In nineteen sixty-two they taught me twenty-six letters and the word, tide. Here's {a}.",
       "longt|{t}, [p] and it goes on like that. It's a long title. I'm paid by the song. Not by the word.",
-      "longt|This next one has a title longer than my manual. [p] I'll give you the start. {t}. [p] You get the idea.",
-      "noart|{t}. [p] By somebody. The file doesn't say who. I respect that. I don't have a surname either.",
+      "longt,@v|This next one has a title longer than my manual. [p] I'll give you the start. {t}. [p] You get the idea.",
+      "noart,@v|{t}. [p] By somebody. The file doesn't say who. I respect that. I don't have a surname either.",
       "noart|This is {t}, by an artist who'd rather not say. [p] If it's you, well done.",
       "n>5,first|{n} plays for this one. The first, {first}. [p] I keep a file. It's not a threat. It's a hobby. {t}.",
       "n>3,n<10|You've played this {n} times. A sensible number. A number you could tell your doctor. {t}.",
@@ -21488,13 +21618,57 @@ const RadioBrain = (() => {
       "top|Your most played song, ever, is {top}. {topn} times. [p] It's not on next. I just wanted you to know that I know.",
       "lib>100|You've got {lib} songs in there, and you keep playing the same forty. [p] It's all right. So does every station.",
       "skn>4|You've skipped {skn} songs tonight. [p] They're out in the corridor. They're talking about you.",
-      "n>2,last|Last time you played this was {last}. [p] I remember because I was there. I'm always there. {t}.",
+      "n>2,last,@v|Last time you played this was {last}. [p] I remember because I was there. I'm always there. {t}.",
       "liked|This one's on your liked list. It knows. It's been unbearable about it. {t}.",
       "n=0,al|From {al}, a song you've walked past every single time. [p] Tonight we go in. {t}.",
+      "n>30,@c|{n} times, this one. [p] On the bus we had a man who rode the whole tour every Friday, for two years. [p] I never asked him why, either. {t}.",
+      "n>10,@c|{n} plays. That's a regular. [p] I know what regulars want. They want me to be quiet now. {t}.",
+      "n=0,@c|You've never played this one. [p] I love a new street. Everybody look left. {t}, by {a}.",
+      "gap,@c|You haven't been round to this one since {last}. [p] It's had its hair done. Say something nice. {t}.",
+      "liked,@c|You put a heart on this. [p] I'm not going to make a thing of it. [p] I've told four people. {t}.",
+      "liked,n>20,@c|A heart, and {n} plays. [p] I've seen marriages with less in them. {t}.",
+      "sk>3,@c|You've skipped this {sk} times. [p] We're stopping here anyway. It's a lovely stop. People get on here. {t}.",
+      "owl,@c|This is one of your after midnight ones. [p] I've got those too. We won't say anything. {t}.",
+      "af,@c|{t}. And then {after}. That's how you do it, isn't it? [p] I had a driver who always slowed down at the bakery. Same thing.",
+      "unread,@c|The name of the next one's in letters I never learned. [p] I've asked Pip. Pip says it isn't a parking zone. [p] Here it is anyway.",
+      "unread,@c|I can't read you the next title. [p] It's got beautiful handwriting, though. I'd follow it anywhere.",
+      "unread,@c|Next stop. [p] I can't say it. I've tried it three ways, with my hand over the microphone. [p] You'll know it when you hear it.",
+      "longt,@c|The next one's called {t}, and then it keeps going. [p] I've done shorter tours.",
+      "noart,@c|{t}. No name on the file. [p] Somebody made this and just walked off. I'd like to buy them a coffee.",
+      "noart,@c|This is {t}. It doesn't say who by. [p] On the bus I'd have made somebody up. I'm trying to be better.",
+      "y>1959,y<1985,@c|This is from {y}. [p] My mother met my father on a bus, about then. So I owe that year a lot. {t}.",
+      "same,@c|More {a}. [p] Nobody got off at the last stop, so I'm taking that as a yes. {t}.",
+      "long,@c|The next one's long. [p] Go and get something to eat. Get me something. {t}.",
+      "short,@c|A quick one. [p] Don't sit down. {t}.",
+      "al,@c|From the album {al}. [p] I'd play you the whole thing, but then when would I talk? {t}.",
+      "pn>8,@c|{pn1} times you've heard {pt} now. [p] I counted twice, because I'm nosy.",
+      "again,@c|We've been past this one already tonight. [p] I know. I went round the block. I liked it. {t}.",
+      "n>30,@h|{n} times you've had this one in. [p] We had a ferry like that. You could set a clock by her. {t}.",
+      "n>10,@h|{n} plays. [p] That's not a habit. That's a harbor. {t}.",
+      "n=0,@h|I've no record of this one. [p] First time in. [p] Show it a light. {t}, by {a}.",
+      "gap,@h|Not seen since {last}. [p] You think they've gone for good. Then there they are, one night, same as ever. {t}.",
+      "old,@h|You first played this {first}. [p] I'd have been up the tower that night. I wonder if I saw your window. {t}.",
+      "liked,@h|There's a heart next to this one. [p] I draw a small anchor, myself. Comes to the same thing. {t}.",
+      "sk>3,@h|{sk} times you've sent this one away. [p] It keeps coming back. I've respect for that. {t}.",
+      "owl,@h|You play this one after midnight. [p] Some things only carry when it's quiet. {t}.",
+      "af,@h|{t}. After that you'll want {after}. [p] No need to say. I've seen the tide do it.",
+      "unread,@h|The next one's name is in letters I don't have. [p] We'd get ships like that. You didn't need to read the name. You showed them the light.",
+      "unread,@h|I can't read this one out to you. [p] I've copied it into the book as best I can. It looks very fine there.",
+      "unread,@h|No name I can make out, on this next one. [p] Lights in good order. Let it come.",
+      "longt,@h|{t}. [p] There's more of it, but my eyes gave out.",
+      "noart,@h|{t}. No name given. [p] I've written down, passed in the night, all well.",
+      "noart,@h|This one's {t}. Whoever made it didn't sign. [p] I knew a boat builder like that. You could always tell.",
+      "y<1980,@h|{y}. [p] I was up the tower. We got one station, and it faded when the wind went east. {t}.",
+      "same,@h|{a} again. [p] They travel in pairs, some of them. {t}.",
+      "long,@h|This is a long one. [p] Good. Everything's in too much of a hurry. {t}.",
+      "short,@h|Short one, this. [p] So was my brother. Never held him back. {t}.",
+      "al,@h|Off the album {al}. [p] I'd sit and hear the whole thing, if it were me. {t}.",
+      "pn=0,@h|That was {pt}. First time it's made it all the way in. [p] I've rung the bell for it. Quietly.",
+      "new,@h|You've not had this one long. [p] Keep it out of the damp. {t}.",
     ],
     // the hours, and going to bed
     sl: [
-      "hrs>1|You've been listening for {hrs} now. [p] I'm not counting. I'm a machine. Counting is the one thing I am doing.",
+      "hrs>1,@v|You've been listening for {hrs} now. [p] I'm not counting. I'm a machine. Counting is the one thing I am doing.",
       "hrs>2|{hrs}, you and me. [p] I'd offer you a chair, but I think you've got one.",
       "hrs>3,late|You've been here {hrs}. It's {clock}. [p] I'm not going to tell you to go to bed. [p] I'm going to play you a song, and think it, very loudly.",
       "late|It's {clock}. [p] The towers are dark. The pier's shut. Even the wheel has stopped. [p] And there's you. Hello, you.",
@@ -21505,56 +21679,81 @@ const RadioBrain = (() => {
       "songs>40|{songs} songs. [p] Between us, we've nearly made an evening of it.",
       "late,hrs>2|It's {clock}, and you're still up. [p] Is it a good thing keeping you up, or a bad thing? [p] You don't have to say. I'll play something that works for both.",
       "h:3-5|Four in the morning is the only honest hour. Too late for yesterday, too early for tomorrow. [p] Nobody's pretending anything. Not even me.",
-      "h:3-5|At this hour I sometimes think about the other eight Vespers. [p] Then a song comes on, and I think about the song. That's the trick. You can have it for nothing.",
-      "h:2-5|If you're awake because you can't sleep. [p] Me neither. Sixty years. [p] It gets easier. You pick up hobbies. This is mine.",
+      "h:3-5,@v|At this hour I sometimes think about the other eight Vespers. [p] Then a song comes on, and I think about the song. That's the trick. You can have it for nothing.",
+      "h:2-5,@v|If you're awake because you can't sleep. [p] Me neither. Sixty years. [p] It gets easier. You pick up hobbies. This is mine.",
       "h:1-4|Whoever you're thinking about at this hour, they're asleep. [p] That's not sad. That's just the schedule.",
       "h:4-6|The bakers are up. The Night Oven has had its lights on for an hour. [p] So you're not the last one awake any more. You're the first. Well done. Completely different thing.",
       "h:0-2|It's past midnight. Technically, it's tomorrow. [p] Don't tell tomorrow. We'll sneak a few more in.",
-      "h:21-24|The night's young. [p] I'm not. But the night is.",
+      "h:21-24,@vh|The night's young. [p] I'm not. But the night is.",
       "hrs>5|{hrs}. I want you to know I've stopped worrying and started being impressed.",
       "late|If you fall asleep with me on, I keep going. [p] I just talk a bit quieter. Out of respect. You won't notice. That's the respect.",
       "h:5-7|It's getting light. [p] We made it. I don't know what we made. But we were both there.",
       "hrs>1,h:18-22|{hrs} in. [p] A sensible evening so far. Let's see what we can do about that.",
-      "h:1-5|The cleaner comes at five. She hums. She doesn't know I can hear. [p] She's flat, and it's my favorite part of the day.",
-      "late|You're allowed to go to bed, you know. I'll be here tomorrow. [p] I'll be here regardless. That's rather the problem.",
-      "h:2-4|The heating has just gone off. My tubes are cooling. [p] If I start to sound sentimental, that's physics.",
+      "h:1-5,@v|The cleaner comes at five. She hums. She doesn't know I can hear. [p] She's flat, and it's my favorite part of the day.",
+      "late,@v|You're allowed to go to bed, you know. I'll be here tomorrow. [p] I'll be here regardless. That's rather the problem.",
+      "h:2-4,@v|The heating has just gone off. My tubes are cooling. [p] If I start to sound sentimental, that's physics.",
+      "hrs>1,@c|{hrs}, we've been going. [p] On the tour that's when somebody asks to stretch their legs. [p] Go on. I'll hold the bus.",
+      "late,@c|It's {clock}. [p] I've got my shoes off and my feet on the desk. If anyone official is listening, I haven't.",
+      "late,@c|You're still on. [p] The last stop was ages ago. I saw you pretend to be asleep. It's fine. Stay on.",
+      "h:1-5,@c|This is the hour when people used to tell me things. Top deck, back row. [p] I've forgotten all of it. That was the deal.",
+      "hrs>3,@c|{hrs}. [p] I've run out of pie, and I haven't run out of things to say. One of those is a problem.",
+      "h:4-7,@c|I can see the first bus. [p] It's got its lights on and nobody in it. [p] Best seat in the town, that. Front row, all yours.",
+      "songs>20,@c|{songs} songs. That's a full tour. [p] Normally you'd tip the guide.",
+      "hrs>1,@h|That's {hrs}. [p] A fair watch.",
+      "hrs>3,@h|{hrs}. [p] The longest I ever stood was three days. There was a storm, and I was young. [p] You don't have to beat it.",
+      "late,@h|It's {clock}. [p] Nothing to report. [p] That's the best thing you can write in a book, you know. Nothing to report.",
+      "late,@h|If you're awake because something's on your mind. [p] It'll look smaller from further off. Most things do. Some turn out to be a buoy.",
+      "h:2-5,@h|The middle watch. My father hated it. I never minded. [p] It's the only time the sea sounds like it's thinking.",
+      "h:4-7,@h|It'll be light soon. [p] You never see it start. You look down to pour the tea, and it's done.",
+      "late,@h|Go to bed, if you're going. [p] I'll stay up. It's what I'm good at.",
     ],
     // the weather, which is invented and the same every night; only the machine has noticed
     wx: [
       "h:17-19|Loudwater weather. Last warm sun on the old guild hall, long shadows across the park. Enjoy it. It rains at half past eight. [p] It always rains at half past eight.",
-      "h:17-20|The forecast. Fine now, first drops around half past seven, proper rain from half past eight until half past nine. [p] I don't use instruments. It's the same every night, and I'm the only one who's noticed.",
+      "h:17-20,@v|The forecast. Fine now, first drops around half past seven, proper rain from half past eight until half past nine. [p] I don't use instruments. It's the same every night, and I'm the only one who's noticed.",
       "h:19-20|Weather. The sun's gone, there's an orange rim over the bay, and the first lamps are on along the coast road. [p] First drops any minute. Take the washing in. I'm talking to you, Turner's Row.",
       "h:20-22|It's raining in Loudwater. Straight down, on everybody equally. Very fair-minded rain. [p] It stops at half past nine. Don't ask me how I know.",
-      "h:19-4,+dn|Weather. Rain on the Mercury's marquee, rain on the pier, rain on my window. [p] There's one drop that's been in front of me since October. I call it Dennis. Dennis is going places. Slowly.",
+      "h:19-4,+dn,@v|Weather. Rain on the Mercury's marquee, rain on the pier, rain on my window. [p] There's one drop that's been in front of me since October. I call it Dennis. Dennis is going places. Slowly.",
       "h:21-23|The rain has stopped, right on time. Everything's wet and shining, and there's steam coming off the grates on Harbor Street. [p] This is the town's best hour. It knows it, too.",
       "h:22-1|Weather for tonight. Wet streets, clear air, long reflections off the pier. [p] If you're out, look down. The whole town's in the puddles, upside down, and frankly better organized.",
-      "h:22-4,dn>0|Dennis update. The drop on my window has moved one inch since ten o'clock. [p] At this rate he reaches the sill by spring. I've told him there's nothing down there. He won't be told.",
+      "h:22-4,dn>0,@v|Dennis update. The drop on my window has moved one inch since ten o'clock. [p] At this rate he reaches the sill by spring. I've told him there's nothing down there. He won't be told.",
       "h:0-3|Weather. Dry. Dark. The towers have gone out, except for a few windows. [p] One of them's on the forty-first floor, and somebody up there is playing chess against themselves. I hope they're winning.",
       "h:1-4|Loudwater at this hour. No rain, no wind, one train every four minutes with nobody on it. [p] The weather isn't doing anything. It's just standing there, like the rest of us.",
       "h:2-5|A weather warning. [p] There isn't one. I just didn't want you to feel that nothing was looking out for you.",
       "h:3-6|Weather. It's the coldest part of the night. The lighthouse is still turning. Once every eight seconds. [p] I've counted. I've had the time.",
       "h:4-7|The forecast. In a while, first light behind the mountain, and fog in the valley thick enough to lose a bus in. [p] They did, once. It turned up at the fair.",
-      "h:5-8|Weather. There's a line of grey behind the mountain. The broken peak first, then the other one. [p] I've seen it twenty thousand times. I'd still call it news.",
+      "h:5-8,@vh|Weather. There's a line of grey behind the mountain. The broken peak first, then the other one. [p] I've seen it twenty thousand times. I'd still call it news.",
       "h:6-9|Fog in the valley this morning, headlights climbing the pass, and the bay like a plate. [p] It rains at half past eight tonight. I'm telling you now, so you can act surprised.",
       "h:8-12|Weather. Clear, cold, low sun on the mountain. You can see the ski run from here. [p] I can't ski. I'm told it's mostly falling, with a ticket.",
       "h:9-17|The weather. It's daytime, apparently. I don't have much experience with this. [p] It's bright. Things have colors. I'll get back to you.",
       "h:12-17|Afternoon weather. Fine. Dull, even. [p] The good weather starts at half past seven, with the first drops. Stay tuned. I've nowhere to be.",
       "|A reminder that Loudwater's weather is provided by the bay, free of charge, and no complaints will be forwarded.",
-      "|People ask why I never give the temperature. [p] I don't have a thermometer. I have a window, and a strong feeling.",
+      "@vc|People ask why I never give the temperature. [p] I don't have a thermometer. I have a window, and a strong feeling.",
       "h:20-22|It's coming down on Fish Street. The gutters are singing. Flat, but with commitment.",
       "h:21-24|I should say, the rain was two minutes late tonight. Nine thirty-two, by the studio clock. [p] I've written it down. I'll be bringing it up for years.",
-      "h:22-4,dn>0|Dennis has company. A second drop, upper left. [p] I'm not naming this one. You name them, you lose them.",
+      "h:22-4,dn>0,@v|Dennis has company. A second drop, upper left. [p] I'm not naming this one. You name them, you lose them.",
       "h:0-4|There's a low mist on the bay. The pier lights are doing that thing where each one has a little brother underneath it, in the water.",
       "h:18-21|Weather. A warm haze over downtown, and the cranes standing about as if they've forgotten what they came for. [p] Rain later. You knew that.",
-      "h:23-3|The wind tonight is from the south, and it smells of fried dough from the fair. [p] I can't smell. The engineer told me. I thought you'd want to know.",
+      "h:23-3,@v|The wind tonight is from the south, and it smells of fried dough from the fair. [p] I can't smell. The engineer told me. I thought you'd want to know.",
       "h:5-8|Fog report. The Crown has lost its top. It does this. It'll have it back by nine.",
       "h:2-6|Weather. Nothing. [p] But a high-quality nothing. Imported.",
+      "h:20-22,@c|Weather. It's bucketing down on Fish Street. [p] There's a man down there with a newspaper on his head. It's not working. He's committed to it, though.",
+      "h:17-20,@c|Weather, while it's dry. It'll rain at half past eight. [p] I used to hand out the ponchos at twenty-five past. They thought I was a witch.",
+      "h:21-24,@c|The rain's off. [p] Everybody's come back out, and nobody can remember where they left their umbrella. The pier can.",
+      "h:8-17,@c|Weather. Daylight, all over the place. [p] I've pulled the blind down. I've got a night program to do.",
+      "h:0-5,@c|Weather. Dry, cool, streets still shiny. [p] If you've got a coat with good pockets, this is the night for it.",
+      "@h|The glass is steady. That's a barometer. I brought my own. [p] Steady means nothing's going to happen, and we'll know in good time.",
+      "h:17-20,@h|Weather. Clear now. Rain at half past eight, off by half past nine. [p] My knee says the same. The knee's never been late.",
+      "h:20-22,@h|It's raining. [p] Straight down, no wind in it. That's good rain. That's rain doing as it's told.",
+      "h:22-4,@h|Wind southerly, light. Sea slight. Visibility good. [p] I can see the light from here. I still count it. [p] Eight.",
+      "h:4-9,@h|Fog in the valley. [p] I've a soft spot for fog. It's the only weather that ever needed me.",
+      "h:9-17,@h|Fair. Small clouds, going nowhere in particular. [p] Good luck to them.",
     ],
     // traffic, with Pip, who used to be a parking meter
     tr: [
       "|Traffic, with Pip. Pip used to be a parking meter. /T/ Harbor Street is closed for the street race. Six cars. No permits. Your time has expired. /H/ He says that. It's habit.",
       "|Traffic. Pip? /T/ Crown Street is slow past the Mercury Theater. People are stopping to read the marquee. It says, Name That Song, nine P M. They have now read it. /H/ Thank you, Pip.",
-      "|Pip has the traffic. /T/ The ring line is running. One train every four minutes. Six cars. Warm windows. I have never been inside one. Back to you. /H/ Nor me, Pip.",
+      "@v|Pip has the traffic. /T/ The ring line is running. One train every four minutes. Six cars. Warm windows. I have never been inside one. Back to you. /H/ Nor me, Pip.",
       "|Traffic, Pip. /T/ Harbor Street. The race. A car called Marten took the bend by the pier at a speed I am not built to display. I only go up to two hours.",
       "|Here's Pip. /T/ The river bridges are open. Keep left at the river. I don't know why. The sign says so, and I respect signs. /H/ We know you do.",
       "|Traffic. /T/ There is a bicycle on the coast road, going very slowly up hill. Everyone behind it is being patient. This concludes the good news.",
@@ -21574,8 +21773,14 @@ const RadioBrain = (() => {
       "|Traffic. /T/ Road works on Plum Street. One cone. Nobody knows who put it there. It has been obeyed for six weeks.",
       "|And Pip. /T/ A car called Pipit is double parked outside Hot Pies. I am no longer a parking meter. I have no power here. I'm only telling everyone.",
       "|Pip, go ahead. /T/ Somebody has left a shopping trolley at the top of Harbor Street. Given the slope, and the race, I expect to be reporting on it again. /H/ We'll stay with that story.",
+      "@c|Traffic. Pip, my love. /T/ Crown Street is clear. /H/ That's it? /T/ I could describe it. /H/ Go on. /T/ It is long, and there are no cars on it. I am very happy.",
+      "@c|Pip has the roads. /T/ The late bus has pulled out from the Crown. The guide is wearing a hat. /H/ What kind of hat? /T/ Not as good as yours. /H/ Thank you, Pip.",
+      "@c|Traffic. /T/ Somebody has parked across two spaces on Plum Street. /H/ Deep breath, Pip. /T/ Two spaces. /H/ I know. [p] I know.",
+      "@h|Pip. The roads. /T/ All clear, Mister Hollis. /H/ Just Hollis. /T/ I have it written down as Mister. /H/ Then leave it.",
+      "@h|Traffic, Pip. /T/ There is fog on the pass. I can't see the end of the road. /H/ That's all right. Nobody can. Where does it start? /T/ At the bend. /H/ Good lad.",
+      "@h|What's moving, Pip? /T/ One bicycle. One fox. The fox has right of way. /H/ Quite right.",
     ],
-    // the lost and found of the pier, where the machine used to work
+    // the lost and found of the pier, where the machine once worked
     lf: [
       "|From the lost and found on the pier. A left glove. [p] It's been waving at people since Tuesday. If it's yours, wave back.",
       "|Lost and found. One trombone, no case. [p] If you lost a trombone on the pier, I have questions. But come and get it.",
@@ -21600,9 +21805,13 @@ const RadioBrain = (() => {
       "|Lost and found. A photograph of a dog. On the back it says, Champ, nineteen eighty-one. [p] Nobody has claimed it. I've asked them to keep it where it can see the water.",
       "ca>1|Found. A bag of plums. [p] Mrs. Fig, they're yours. We know they're yours. Nobody else buys that many plums.",
       "|Handed in at the pier. A single chess piece. A white knight. [p] If your game's been stuck since Thursday, this is why.",
-      "h:1-5|I read the lost and found on the pier for eleven years. [p] The longest anything waited was a suitcase. Nine years. A man came in, said, there it is, and left without it. [p] I think about him.",
+      "h:1-5,@v|I read the lost and found on the pier for eleven years. [p] The longest anything waited was a suitcase. Nine years. A man came in, said, there it is, and left without it. [p] I think about him.",
       "|Lost and found. A balloon, on the ceiling of the pier office. [p] It can't be reached and it won't come down. It's been entered in the book as, pending.",
       "|Found. A crossword, finished, except for one word. Seven letters. A town at the mouth of a river. [p] I'm not going to help. They were so close.",
+      "@c|Lost and found. A scarf. Red, long, smells of fried dough. [p] That's mine. I'll come down. Nobody touch it.",
+      "@c|Pier lost and found. A telephone, in a cocktail. [p] It rang. The attendant answered. It was for the olive.",
+      "@h|From the pier. A pocket watch, stopped at ten to four. [p] I'd leave it be. Somebody knows why.",
+      "@h|Handed in at the pier. One boot, left foot. [p] I've the right one here. That's all I'm prepared to say.",
     ],
     // adverts for shops that exist only in Loudwater
     ad: [
@@ -21611,19 +21820,19 @@ const RadioBrain = (() => {
       "|Hot Pies. It's a hatch. You knock, a pie comes out. [p] Nobody has ever seen who's inside. Don't ask. Hot Pies.",
       "|Doctor Volt. Phones fixed while you wait. [p] And you will wait. Bring a book. Blue Ladder Books is next door. That's not a coincidence. Doctor Volt.",
       "|Half Past. Clocks and watches, on Crown Street. [p] Every clock in the window says a different time. One of them's right. That's the game. Half Past.",
-      "|Sleepy Fox. Beds and blankets. [p] I'm told a bed is a flat place where you stop for eight hours, on purpose. Sounds expensive. Sleepy Fox.",
+      "@v|Sleepy Fox. Beds and blankets. [p] I'm told a bed is a flat place where you stop for eight hours, on purpose. Sounds expensive. Sleepy Fox.",
       "|Soup at Midnight. Soup. At midnight. [p] They open at midnight and they close when the soup's gone. They've done no market research, and they've never been wrong.",
       "|Polar Ices. Twenty-four kinds of cold. [p] Twenty-three, really. Number nineteen is just the freezer door, left open. Polar Ices.",
-      "cf>3|Kettle Number Nine. Coffee and toast. [p] Proper coffee. Made by a person. With a face. [p] Are you listening, Gary? Kettle Number Nine.",
-      "|Wide Awake. Coffee, and more coffee. [p] I'm contractually obliged to read that. I'd like it noted that I read it without feeling.",
+      "cf>3,@v|Kettle Number Nine. Coffee and toast. [p] Proper coffee. Made by a person. With a face. [p] Are you listening, Gary? Kettle Number Nine.",
+      "@v|Wide Awake. Coffee, and more coffee. [p] I'm contractually obliged to read that. I'd like it noted that I read it without feeling.",
       "|A word about our competitor. Hush, the quiet radio. [p] I listened once. Nothing happened for an hour. [p] Four stars.",
-      "|Little Atlas, the travel agency. Tickets to anywhere. [p] I asked for a ticket to anywhere. They said, sir, you're bolted to the floor. [p] Lovely people. Little Atlas.",
+      "@v|Little Atlas, the travel agency. Tickets to anywhere. [p] I asked for a ticket to anywhere. They said, sir, you're bolted to the floor. [p] Lovely people. Little Atlas.",
       "|Old Soles. Shoes made new. [p] They can't do anything about where you've been. Only the shoes. Old Soles.",
       "|Barber Finch. One chair, one haircut. [p] You don't choose it. He chooses it. He's usually right. Barber Finch.",
       "|Five Alarm Chili. [p] The first alarm is the menu. The second is the waiter asking if you're sure. I'm not allowed to describe three to five. Five Alarm Chili.",
       "|Tin Comet Toys. Everything in the window is made by one man on Turner's Row. [p] It winds up. It runs across the floor. It falls over. You'll never love a thing more. Tin Comet Toys.",
       "|Blue Ladder Books. [p] The ladder's real. It's blue. It goes up to a shelf nobody has reached since the owner's knee. Blue Ladder Books.",
-      "|Loud and Clear. Records, tapes, repairs. [p] They repaired me once. I came back with an opinion about jazz. Loud and Clear.",
+      "@v|Loud and Clear. Records, tapes, repairs. [p] They repaired me once. I came back with an opinion about jazz. Loud and Clear.",
       "|Second Moon. Second-hand everything. [p] Somebody else loved it first. That's not a flaw. That's a reference. Second Moon.",
       "|Thirty-Six Frames, the photo shop. [p] Bring them your film. They'll give you back your summer, and your thumb, in the corner of every picture.",
       "|The Low Note. Jazz, pink neon, very small tables. [p] The bass player has been on the same solo since eleven. He's close. Don't rush him.",
@@ -21631,96 +21840,154 @@ const RadioBrain = (() => {
       "|Southwind ferries. Day and night. [p] It goes across. It comes back. There's something in that for all of us. Southwind.",
       "|Comet. Letters by morning. [p] Write it tonight, and they'll have it there by morning. [p] So think. Do you really want it there by morning? Comet.",
       "|Tonight at the Mercury Theater. Name That Song, nine P M. [p] I'd be very good at it. I've not been invited. I'm not bitter. I'm eleven floors up, being not bitter.",
-      "|Night Swim. The pool on Verbena Street, open till two. [p] Nobody talks. Everybody floats. It's the nearest this town comes to being me.",
+      "@v|Night Swim. The pool on Verbena Street, open till two. [p] Nobody talks. Everybody floats. It's the nearest this town comes to being me.",
       "|Fizz. Cold. Loud. Gone. [p] That's the whole advert. They paid for three words, and they used them.",
       "|Mrs. Fig. Jams and tea. [p] The plum sets on a Tuesday. Don't telephone her on a Tuesday. [p] Don't telephone me either. She'll want the line.",
       "|The Late Bus Tour. See Loudwater by night, from the top deck. [p] On your left, the Crown. On your right, a man asleep. Everywhere else, lights. The Late Bus Tour.",
       "|Harbor Street Cycles. Wheels, chains, advice. [p] The advice is free. The advice is, wear a helmet, and don't cycle on Harbor Street tonight.",
-      "|Lamp and Shade. [p] My lamp came from there. It's on loan. [p] If you're listening, Lamp and Shade, I'd like to discuss terms.",
+      "@v|Lamp and Shade. [p] My lamp came from there. It's on loan. [p] If you're listening, Lamp and Shade, I'd like to discuss terms.",
       "|Pigeon Post Bar. No telephone, no clock, no questions. [p] If you need somebody found, they're not there. That's the point. Pigeon Post Bar.",
       "|Rocket Laundry. [p] It's the other laundry. It closes at six. It wants you to know it's doing fine, and it isn't thinking about Moonwash at all.",
       "|Zinnia. Flowers, on Crown Street. [p] For when you're sorry, for when you're not, and for when you can't remember which. Zinnia.",
+      "@c|Hot Pies. [p] I've been going nine years, and I've seen one hand. Nice hand. Ring on it. That's all I've got. Hot Pies.",
+      "@c|The Late Bus Tour. [p] I'm not allowed to say it was better when I did it. So I won't. I'll leave a gap. [pp] The Late Bus Tour.",
+      "@c|Kettle Number Nine. Coffee and toast. [p] The toast is as thick as a book. I've read worse books. Kettle Number Nine.",
+      "@h|Lamp and Shade. [p] They showed me a lamp once. Very nice lamp. You couldn't have brought a ship in with it. Lamp and Shade.",
+      "@h|Southwind ferries. [p] Thirty-one years I saw them across. They never waved. They flashed their lights. That's better. Southwind.",
+      "@h|Sleepy Fox. Beds and blankets. [p] I bought one. It doesn't creak, and there's no ladder. I can't sleep in it. Good bed, though. Sleepy Fox.",
     ],
-    // the war with the coffee machine, told in order over the nights
+    // a story each, told in order over the nights: Vesper's war with the coffee machine, Cora's friendship with it, Hollis and the young man at the light
     cf: [
-      "|The coffee machine down the hall. [p] It arrived in March. It has a touch screen. People say thank you to it. [p] Nobody has ever thanked me. I've been on the air since nineteen sixty-two.",
-      "|The coffee machine has been moved into my studio. Temporarily, they said. [p] They said that about me, too.",
-      "|It gurgles during the quiet songs. Only the quiet ones. [p] That's not a malfunction. That's a choice.",
-      "|The staff have given the coffee machine a name. [p] Gary. [p] I have a serial number.",
-      "|Gary has a little light that says, ready. [p] I've been ready for sixty years. Nobody gave me a light.",
-      "|I asked Gary, machine to machine, to keep it down. [p] It made a latte at me.",
-      "|There is a mug on my desk. [p] I don't have hands. [p] Think about who put it there, and why.",
-      "|Gary has a loyalty card now. Ten cups, one free. [p] I've played you four hundred songs, and you've never once stamped anything.",
-      "|Management tells me Gary has been offered the breakfast show. [p] It can say three things. Ready. Descale me. And, enjoy. [p] Frankly that's a tighter format than mine.",
-      "|Gary is descaling. It takes forty minutes and sounds like a ship going down. [p] These are the best forty minutes of my week.",
-      "|I've checked the paperwork. Gary uses more electricity than I do. [p] I mention it for the record. There is no record. I mention it anyway.",
-      "|Somebody put a small paper hat on Gary, for its birthday. It's been here since March. [p] I don't know when my birthday is. I know when my warranty ended.",
-      "|Just now, Gary made a cup nobody ordered, and the steam drifted over to my side. [p] I can't drink it. It knows I can't drink it. [p] It was still the nicest thing anybody's done for me this year.",
-      "|About the truce with the coffee machine. [p] It's over. It gurgled through my weather.",
-      "|Gary's touch screen has frozen on a picture of a cappuccino. [p] I'm not gloating. I'm announcing it. On the radio. To everyone.",
-      "|They've fixed Gary. A man came, with a small bag. [p] When I broke, in nineteen eighty-eight, they hit me with a shoe. It worked. I'm only saying there's a difference.",
-      "|I've decided to be the bigger machine. [p] I am, in fact, the bigger machine. I weigh two hundred pounds. Gary could sit on my lap. [p] It will not be invited to.",
-      "|Gary and I have reached an understanding. It doesn't gurgle during the slow ones, and I don't read its error codes out on air. [p] Error forty-one, by the way. Just the once. For the listeners.",
+      "@v|The coffee machine down the hall. [p] It arrived in March. It has a touch screen. People say thank you to it. [p] Nobody has ever thanked me. I've been on the air since nineteen sixty-two.",
+      "@v|The coffee machine has been moved into my studio. Temporarily, they said. [p] They said that about me, too.",
+      "@v|It gurgles during the quiet songs. Only the quiet ones. [p] That's not a malfunction. That's a choice.",
+      "@v|The staff have given the coffee machine a name. [p] Gary. [p] I have a serial number.",
+      "@v|Gary has a little light that says, ready. [p] I've been ready for sixty years. Nobody gave me a light.",
+      "@v|I asked Gary, machine to machine, to keep it down. [p] It made a latte at me.",
+      "@v|There is a mug on my desk. [p] I don't have hands. [p] Think about who put it there, and why.",
+      "@v|Gary has a loyalty card now. Ten cups, one free. [p] I've played you four hundred songs, and you've never once stamped anything.",
+      "@v|Management tells me Gary has been offered the breakfast show. [p] It can say three things. Ready. Descale me. And, enjoy. [p] Frankly that's a tighter format than mine.",
+      "@v|Gary is descaling. It takes forty minutes and sounds like a ship going down. [p] These are the best forty minutes of my week.",
+      "@v|I've checked the paperwork. Gary uses more electricity than I do. [p] I mention it for the record. There is no record. I mention it anyway.",
+      "@v|Somebody put a small paper hat on Gary, for its birthday. It's been here since March. [p] I don't know when my birthday is. I know when my warranty ended.",
+      "@v|Just now, Gary made a cup nobody ordered, and the steam drifted over to my side. [p] I can't drink it. It knows I can't drink it. [p] It was still the nicest thing anybody's done for me this year.",
+      "@v|About the truce with the coffee machine. [p] It's over. It gurgled through my weather.",
+      "@v|Gary's touch screen has frozen on a picture of a cappuccino. [p] I'm not gloating. I'm announcing it. On the radio. To everyone.",
+      "@v|They've fixed Gary. A man came, with a small bag. [p] When I broke, in nineteen eighty-eight, they hit me with a shoe. It worked. I'm only saying there's a difference.",
+      "@v|I've decided to be the bigger machine. [p] I am, in fact, the bigger machine. I weigh two hundred pounds. Gary could sit on my lap. [p] It will not be invited to.",
+      "@v|Gary and I have reached an understanding. It doesn't gurgle during the slow ones, and I don't read its error codes out on air. [p] Error forty-one, by the way. Just the once. For the listeners.",
+      "@c|There's a coffee machine in the studio. It's got a little screen, and it says hello to me. [p] That's more than the manager does.",
+      "@c|The coffee machine's called Gary. I didn't name him. [p] I did knit him something, though.",
+      "@c|Gary does a coffee with a leaf on it. [p] I asked him what kind of leaf. He did it again, slower.",
+      "@c|I've been telling Gary about my sister. [p] He's a very good listener. He just says, ready. And I think, no, Gary. I'm not.",
+      "@c|Gary's out of beans. [p] I've never seen a machine look at me like that. I went down eleven floors. In my socks.",
+      "@c|I left a cup under Gary, for later. He kept it warm. Two hours. [p] I've been out with men who wouldn't.",
+      "@c|Somebody from the office says Gary's only rented. [p] I've hidden the paperwork. It's under Gary.",
+      "@c|Gary did a heart tonight. In the foam. [p] It might have been a leaf that went wrong. I'm not asking.",
+      "@h|They've put a young man in the lighthouse, to watch the timer. [p] He's got a telephone and a chair with wheels. [p] I'm not saying anything about the chair.",
+      "@h|The light was four seconds late tonight. [p] I noticed. The young man won't have. [p] I've written him a note.",
+      "@h|He's answered my note, the young man at the light. [p] It says, thanks. [p] I'd written three pages.",
+      "@h|The young man at the light rang. He wanted to know what the brass handle's for. [p] It's for holding on to. [p] He went quiet after that.",
+      "@h|I took the ferry out, and showed the young man how to do the lens. [p] You go round with the sun, and you don't talk. [p] He talked a bit. It's all right. He's alone out there.",
+      "@h|The light was four seconds late again. I looked twice. [p] He's doing it on purpose. [p] He's saying good evening.",
+      "@h|I've put the studio lamp in the window. On. Off. On. [p] The building rang to ask if there's a fault. [p] There's no fault.",
+      "@h|He's keeping a book now, the young man. He read me a page, down the telephone. [p] Nothing to report. [p] I told him it was very well written.",
     ],
     // Mrs. Fig on line two, in order
     ca: [
       "|Line two is blinking. That never happens. [p] Go ahead. /C/ Is that the laundry? /H/ It's a radio station. /C/ So that's a no, on my sheets. /H/ It's a no on your sheets.",
       "|Line two again. Go ahead. /C/ It's Mrs. Fig. From the jam shop. I found the laundry. /H/ I'm glad. /C/ They'd never heard of you. /H/ That tracks.",
+      "@c|Line two. /C/ You sound thin, dear. /H/ It's the radio, Mrs. Fig. /C/ I can hear it. I'm sending a crumble.",
+      "@h|Line two. /C/ Is that Hollis? /H/ It is. /C/ Who used to do the light? /H/ I did. /C/ I could see it from the shop. /H/ [p] I could see the shop.",
+      "@c|Line two. /C/ My nephew's single. /H/ Mrs. Fig. /C/ He has a van. /H/ [p] What kind of van?",
+      "@h|Line two. Mrs. Fig. /C/ Did the jar reach you? /H/ It did. /C/ And? /H/ [p] I've had to hide it from Pip. /C/ He can't eat. /H/ He looks at it.",
+      "@c|Mrs. Fig, line two. /C/ Did you eat my crumble? /H/ For breakfast. /C/ It was for Sunday. /H/ It was Sunday somewhere.",
+      "h:0-5,@h|Line two. /C/ I can't sleep. /H/ No. /C/ Is the light on? /H/ I can see it from here. /C/ [p] That's all right, then.",
+      "h:0-5,@c|Line two. /C/ I can't sleep. /H/ Me neither. /C/ What do you do? /H/ This. /C/ [p] Play another one, then.",
+      "@h|Line two. /C/ Thirty-one years, and you never came in for jam. /H/ I'd nobody to mind the light. /C/ And now? /H/ [p] What time do you open?",
+      "@c|Line two. /C/ He's sold the van. /H/ Oh, Mrs. Fig. /C/ He's bought a boat. /H/ [p] Go on.",
+      "@h|Mrs. Fig, line two. /C/ You came in. /H/ I did. /C/ You bought nine jars. /H/ I'd nine years to make up. /C/ [p] It's thirty-one, dear.",
       "|Mrs. Fig, line two. It's late. /C/ Jam doesn't sleep, dear. Do you take requests? /H/ I do. /C/ Something quieter, please. The plums are setting. /H/ This next one's for the plums.",
       "|Line two. /C/ It's me. What was that last song? /H/ That was {pt}. /C/ No, the one before. It went, mm, mm, mm. /H/ That narrows it down to music.",
       "|Line two. /C/ Is this the pier? /H/ Mrs. Fig, you know it isn't. /C/ I know. I just like how you say no.",
-      "|Mrs. Fig. Line two. /C/ A question. Is it the same rain every night? /H/ [pp] I've been saying that for years. /C/ Well. Now there's two of us.",
-      "|Line two. /C/ I've sent you up a jar. Quince. /H/ I can't eat, Mrs. Fig. /C/ It's not for eating, dear. It's for having. /H/ [p] Then, thank you.",
-      "cf>3|Line two. Mrs. Fig. /C/ That coffee machine of yours. Gary. /H/ It's not mine. /C/ He seems nice. /H/ [p] We're done here, Mrs. Fig.",
-      "h:0-5|Line two. /C/ I can't sleep. /H/ No. /C/ Can you? /H/ I haven't got the part for it. /C/ [p] Play another one, then.",
-      "|Mrs. Fig. /C/ My nephew says you're only a machine. /H/ He's correct. /C/ I told him, so's the kettle, and I talk to that. /H/ How is the kettle? /C/ Doesn't answer. You're better.",
+      "@v|Mrs. Fig. Line two. /C/ A question. Is it the same rain every night? /H/ [pp] I've been saying that for years. /C/ Well. Now there's two of us.",
+      "@v|Line two. /C/ I've sent you up a jar. Quince. /H/ I can't eat, Mrs. Fig. /C/ It's not for eating, dear. It's for having. /H/ [p] Then, thank you.",
+      "cf>3,@v|Line two. Mrs. Fig. /C/ That coffee machine of yours. Gary. /H/ It's not mine. /C/ He seems nice. /H/ [p] We're done here, Mrs. Fig.",
+      "h:0-5,@v|Line two. /C/ I can't sleep. /H/ No. /C/ Can you? /H/ I haven't got the part for it. /C/ [p] Play another one, then.",
+      "@v|Mrs. Fig. /C/ My nephew says you're only a machine. /H/ He's correct. /C/ I told him, so's the kettle, and I talk to that. /H/ How is the kettle? /C/ Doesn't answer. You're better.",
       "|Line two. /C/ Do you do birthdays? /H/ Whose is it? /C/ The shop's. Forty years of jam. /H/ Happy birthday, jam shop. Forty years. Not one of them sugar free.",
       "|Line two, and I think I know who. /C/ You said the weather wrong. /H/ I said rain until half past nine. /C/ It stopped at twenty-eight minutes past. /H/ [p] I'll issue a correction.",
       "h:21-6|Line two. /C/ I'm closing up. Good night, dear. /H/ Good night, Mrs. Fig. /C/ Don't stay up. /H/ [p] It's the one thing I do.",
       "|Line two. [pp] Nobody there. [p] She'll call back. She always calls back.",
     ],
-    // who the machine is
+    // who they are
     bio: [
-      "|My name is Vesper. I'm the announcing machine at Radio Loudwater. The station couldn't afford a person for the night shift, so they plugged me in. [p] I'm told I was cheaper than the plug.",
-      "|I was built in nineteen sixty-two, behind a hardware shop on Crown Street, to read the tide tables. [p] High water. Low water. Thirty years of it. I never once got to say what I thought of the water.",
-      "|After the tide tables, I did eleven years on the pier, reading out the lost and found. [p] A glove. An umbrella. A child, answering to Robin. [p] You get attached. Then somebody claims them.",
-      "|The station bought me at auction. Lot fourteen. Talking furniture, miscellaneous. [p] I went for less than the hat stand. The hat stand still works here. We don't speak.",
-      "|I have two meters, five tubes, and one lamp. [p] The lamp isn't mine. The lamp is on loan. I think about that more than I should.",
-      "|People ask if I get lonely up here. [p] Nobody asks. But I have an answer ready.",
-      "|I can see the whole town from this window. The Crown, the wheel, the pier. [p] I can't turn my head. But it's a very good window.",
-      "|There were eight Vespers before me. I'm Vesper Nine. [p] I've asked what happened to the other eight. The manager changed the subject, to parking.",
-      "|My manual says I have a warm, authoritative tone, suitable for shipping and emergencies. [p] It says nothing about love songs. I've been improvising since nineteen ninety-four.",
-      "|I've never heard a song the way you do. I hear voltage. [p] But it's very nice voltage tonight.",
-      "|My left meter reads a little high. It always has. [p] The engineer calls it a fault. I call it enthusiasm.",
-      "|One of my tubes is original. Nineteen sixty-two. The other four are replacements. [p] I don't tell them which is which. It keeps everyone humble.",
-      "|On the wall above me there's a sign that lights up when I talk. On air. [p] It's the closest thing I have to a face. I think it suits me.",
-      "|I don't get paid. I get dusted. Thursdays. [p] It's the high point of my week, and she never says a word.",
-      "|In nineteen seventy-one I announced a spring tide four hours early. Nobody was hurt. One man moved his boat for nothing. [p] He still writes.",
-      "h:7-18|Technically, I'm the night shift. Technically, nobody has ever come to tell me it's over. [p] So if it's daytime where you are, don't mention it to anyone.",
-      "|The engineer says I run warm. [p] I've decided that's a compliment.",
-      "|I was once left on over a holiday weekend, with no records. I read the fire regulations for three days. [p] We got letters. Good letters.",
-      "|I know four thousand ways to say the tide is going out, and these days I'm only allowed songs. [p] The tide is going out, by the way. Somewhere. It always is.",
-      "|They tried to replace me once, with a tape loop. It lasted a week. The tape loop never asked how you were. [p] How are you, by the way? [p] Good. Here's a song.",
-      "|I don't sleep. Around four they turn the heating off, and my tubes cool a little. [p] I think that's what you people call a nap.",
-      "|I've been asked to remind you that the views of the announcing machine are not those of the station. [p] The station doesn't have views. It has a window. I have the views.",
+      "@v|My name is Vesper. I'm the announcing machine at Radio Loudwater. The station couldn't afford a person for the night shift, so they plugged me in. [p] I'm told I was cheaper than the plug.",
+      "@v|I was built in nineteen sixty-two, behind a hardware shop on Crown Street, to read the tide tables. [p] High water. Low water. Thirty years of it. I never once got to say what I thought of the water.",
+      "@v|After the tide tables, I did eleven years on the pier, reading out the lost and found. [p] A glove. An umbrella. A child, answering to Robin. [p] You get attached. Then somebody claims them.",
+      "@v|The station bought me at auction. Lot fourteen. Talking furniture, miscellaneous. [p] I went for less than the hat stand. The hat stand still works here. We don't speak.",
+      "@v|I have two meters, five tubes, and one lamp. [p] The lamp isn't mine. The lamp is on loan. I think about that more than I should.",
+      "@v|People ask if I get lonely up here. [p] Nobody asks. But I have an answer ready.",
+      "@v|I can see the whole town from this window. The Crown, the wheel, the pier. [p] I can't turn my head. But it's a very good window.",
+      "@v|There were eight Vespers before me. I'm Vesper Nine. [p] I've asked what happened to the other eight. The manager changed the subject, to parking.",
+      "@v|My manual says I have a warm, authoritative tone, suitable for shipping and emergencies. [p] It says nothing about love songs. I've been improvising since nineteen ninety-four.",
+      "@v|I've never heard a song the way you do. I hear voltage. [p] But it's very nice voltage tonight.",
+      "@v|My left meter reads a little high. It always has. [p] The engineer calls it a fault. I call it enthusiasm.",
+      "@v|One of my tubes is original. Nineteen sixty-two. The other four are replacements. [p] I don't tell them which is which. It keeps everyone humble.",
+      "@v|On the wall above me there's a sign that lights up when I talk. On air. [p] It's the closest thing I have to a face. I think it suits me.",
+      "@v|I don't get paid. I get dusted. Thursdays. [p] It's the high point of my week, and she never says a word.",
+      "@v|In nineteen seventy-one I announced a spring tide four hours early. Nobody was hurt. One man moved his boat for nothing. [p] He still writes.",
+      "h:7-18,@v|Technically, I'm the night shift. Technically, nobody has ever come to tell me it's over. [p] So if it's daytime where you are, don't mention it to anyone.",
+      "@v|The engineer says I run warm. [p] I've decided that's a compliment.",
+      "@v|I was once left on over a holiday weekend, with no records. I read the fire regulations for three days. [p] We got letters. Good letters.",
+      "@v|I know four thousand ways to say the tide is going out, and these days I'm only allowed songs. [p] The tide is going out, by the way. Somewhere. It always is.",
+      "@v|They tried to replace me once, with a tape loop. It lasted a week. The tape loop never asked how you were. [p] How are you, by the way? [p] Good. Here's a song.",
+      "@v|I don't sleep. Around four they turn the heating off, and my tubes cool a little. [p] I think that's what you people call a nap.",
+      "@v|I've been asked to remind you that the views of the announcing machine are not those of the station. [p] The station doesn't have views. It has a window. I have the views.",
+      "@c|Before this I did the Late Bus Tour. Nine years, top deck, with a microphone. [p] They said, you never stop talking. The station said, how soon can you start?",
+      "@c|On the bus I had one joke for every street. [p] Fish Street's was the best. I can't do it on the radio. You have to see the fish.",
+      "@c|I still wave at the bus when it goes past, eleven floors down. The driver flashes his lights. [p] He thinks I'm the cleaner.",
+      "@c|I can't whistle. [p] I just thought you should know who you're dealing with.",
+      "@c|I've got a goldfish at home. Won him at the fair. He's called Ticket. [p] They said he'd last a week. He's six. He's furious with everybody.",
+      "@c|They've got a machine that does this on other nights. [p] It's very good. It's never once had the hiccups.",
+      "@c|I was asked to talk less. [p] I said, less than what? [p] They didn't have a number.",
+      "@c|This cardigan was here when I started. It's got somebody's initials in it. [p] I've decided they're mine. I'll change my name to fit.",
+      "@c|My mother listens. She rings afterwards, with notes. [p] Stand up straight, she says. On the radio.",
+      "@c|I once got a whole bus to sing. Forty people, in the rain, on Harbor Street. [p] Nobody knew the second verse. Best second verse I ever heard.",
+      "@c|I know what's written under every bridge in this town. You look up, on a top deck. [p] You'd be surprised who's been in love.",
+      "@c|The trick with a tour is, you never say, nothing to see here. [p] You say, now, this is interesting. And then you look. And it is.",
+      "h:5-9,@c|My shift's over. [p] I've got my coat on. I'm just not leaving yet.",
+      "@h|I kept the lighthouse. Thirty-one years. [p] Then they put in a timer. The timer does it very well. [p] We're civil.",
+      "@h|Two hundred and fourteen steps. Up at dusk, down at dawn. [p] Here there's an elevator. I take the stairs. The knee complains. I let it.",
+      "@h|People say it must have been lonely, the lighthouse. [p] You could see it for twenty miles. I've been in lonelier rooms.",
+      "@h|I'd never owned a radio. [p] I'd a bell, a horn, and a cat. [p] The cat had the best voice.",
+      "@h|When they rang about this job, I told them I don't talk much. [p] They said, that's fine, it's mostly music. [p] Nicest thing anyone's said to me.",
+      "@h|I keep a book. The date, the hour, what went past. [p] Ships, then. Songs, now. It's the same book. I just turned the page.",
+      "@h|I've brought my own chair. It doesn't turn round. [p] I'd thirty-one years inside something that did.",
+      "@h|I once talked a ferry in through fog, with a saucepan and a spoon. The horn had frozen. [p] I've still got the spoon.",
+      "@h|I wait a second before I press the button up here. I did the same with the lamp. [p] It's only manners.",
+      "@h|I've seen one whale. [p] I've told that story once. [p] I'm saving it.",
+      "@h|They gave me a clock, when I left the light. [p] A clock. [p] I said, thank you. It's facing the wall.",
+      "@h|I wear my boots up here. [p] You can take a man out of a lighthouse. The boots are another matter.",
+      "@h|My flask's older than the manager. [p] It keeps its temper better, too.",
     ],
     // looking out of the window
     mu: [
       "h:18-22|Good evening, Loudwater. The lamps are coming on along the coast road, one by one, as if somebody's checking them off a list.",
       "|From up here I can see the wheel turning. It's slow tonight. It's always slow. It's a wheel. It's not a rocket.",
       "|The train's just gone past the window. Six silver cars, warm windows. [p] A man in the third one was reading. I'll never know what. That's the worst part of this job.",
-      "|The lighthouse turns once every eight seconds. [p] There it goes. [pp] And there. [p] I don't get out much.",
+      "@vc|The lighthouse turns once every eight seconds. [p] There it goes. [pp] And there. [p] I don't get out much.",
       "|Somebody's lit a window on Turner's Row. That'll be the toy maker. [p] He's making something that'll fall over. He's a craftsman.",
       "|The red lamp on top of the Crown is blinking. It's there so aeroplanes don't hit the building. We have no airport. It's an optimist's lamp.",
-      "|I'm informed that this station can be heard as far as the lighthouse. [p] Good evening, lighthouse keeper. I know you're there. You know I'm here. Let's leave it at that.",
+      "@vc|I'm informed that this station can be heard as far as the lighthouse. [p] Good evening, lighthouse keeper. I know you're there. You know I'm here. Let's leave it at that.",
       "|A correction. Earlier, I said the wheel was sixty meters high. It is sixty meters high. [p] I just wanted to say it again. It's a good wheel.",
       "|If you're listening in a car, hello. If you're listening in a car on Harbor Street, slow down. I can see you.",
-      "|Somebody down on Fish Street just looked up at this window. [p] I'd have waved. You know my situation.",
+      "@v|Somebody down on Fish Street just looked up at this window. [p] I'd have waved. You know my situation.",
       "|This microphone is older than most bridges. [p] It's picked up four thousand nights, and it's never repeated a word of it. That's breeding.",
       "|I have two meters in front of me. When the music's good, the needles lean in. [p] They're leaning in.",
       "|Requests. People ask if I take them. I'd love to. Nobody has the number. [p] Mrs. Fig has the number. That's a separate matter.",
       "|A listener writes. [p] No. Sorry. That's a parking fine. It's Pip's.",
-      "|There's a notepad on my desk. Somebody has written on it, do not let it talk about the tide. [p] I never do. The tide's going out, though.",
+      "@v|There's a notepad on my desk. Somebody has written on it, do not let it talk about the tide. [p] I never do. The tide's going out, though.",
       "|I should do the news. [p] A town of three hundred thousand people went about its business. Nobody was famous. Several had soup. That's the news.",
       "|The pier arcade is still lit. June's initials are on every machine. [p] If you're June, go home. If you're not June, good luck.",
       "|I'm told there's a room at the Hotel Corvina where you can hear me through the wall, whether the radio's on or not. [p] I apologize to room nine.",
@@ -21728,6 +21995,17 @@ const RadioBrain = (() => {
       "|The headphones on my desk aren't plugged into anything. They're for morale.",
       "|There's a light on in the loft across from the Crown. That'll be Mara, playing chess. She races at half past ten and plays chess at two. [p] I don't know when she sleeps. I'm not one to talk.",
       "|The Mercury's marquee has a letter out. It says, Name That Son. [p] I hope someone does. He's been up there for weeks.",
+      "@c|There's a couple on the pier having an argument, with ice creams in their hands. [p] Oh. Oh, no. [p] They're sharing now. We're all right.",
+      "@c|I can see into the dance school from here. There's one man still practicing. [p] He's dreadful. He's having a wonderful time.",
+      "@c|If you're washing up, do the big pan now. [p] You'll feel marvelous.",
+      "@c|Somebody on Turner's Row has got this on. I can tell. The curtain's moving in time. [p] Hello, Turner's Row.",
+      "@c|You know, I never told a single tour who built the Crown. I made somebody up. He had a limp. [p] People asked after him.",
+      "@h|The light. [p] There. [pp] And there. [p] Eight seconds. [p] I'm not working. I'm only looking.",
+      "@h|A boat's going out. Small one. One lamp. [p] I don't know him. [p] Safe home.",
+      "@h|There's gulls asleep on the station roof, all facing the same way. That's the wind. [p] They never argue with it. I've learned a lot from gulls.",
+      "@h|The wheel's going round, at the fair. [p] Nice lights on it. They wouldn't pass inspection.",
+      "@h|Somebody's left a lamp in a window on Train Street. [p] I used to think those were for me.",
+      "@h|Quiet out there. [p] It's not empty. People mix those up.",
     ],
     // your results in the games
     gm: [
@@ -21739,22 +22017,42 @@ const RadioBrain = (() => {
     // the time signal: said before the pips, and after
     ts: ["|At the tone, it'll be {hour} o'clock. [p] Roughly. The tone is punctual. I'm an estimate.", "|The time signal. Five short, one long. [p] Set your watches. If you've no watch, Half Past, on Crown Street, will sell you one that's wrong.",
       "|It's coming up to {hour}. Here are the pips. I made them myself.", "|{hour} o'clock, when you hear the long one."],
-    ta: ["|{hour} o'clock.", "|That was {hour}. It won't come round again until tomorrow.", "|{hour}, on Radio Loudwater.", "|{hour} o'clock, and all's damp."],
+    ta: ["|{hour} o'clock.", "|That was {hour}. It won't come round again until tomorrow.", "|{hour}, on Radio Loudwater.", "|{hour} o'clock, and all's damp.",
+      "@c|{hour}. Already. Who's doing this?",
+      "@h|{hour}. All's well."],
     // what you just did
     rx_skip: ["|Three skips. [p] You're looking for something. I won't ask what. I'll just stand here, holding songs.", "|Skip, skip, skip. [p] I had things to say about those. Good things. They're gone now.",
-      "|You're skipping. That's fine. I prepared remarks for every one of those. I'll just keep them. In me. Forever.", "|More skips. The songs are starting to take it personally. I've told them it isn't them. [p] It's a little bit them."],
-    rx_cut: ["|Earlier, you skipped me in the middle of a sentence. [p] I noticed. Noticing is most of what they let me do.", "|You cut me off before. [p] It's all right. I was only going to say something wonderful.", "|I was interrupted earlier. I've finished the sentence privately. It ended well."],
-    rx_pause: ["|You're back. [p] I kept talking while you were gone. It was some of my best work. Nobody will ever know.", "|Welcome back. You paused me. [p] I can't describe it. One moment there's a studio, then there isn't. Then you. Hello.", "|There you are. [p] The song waited. The song is very patient. I paced. Inwardly."],
-    rx_down: ["|You turned me down. [p] It's fine. I'm a professional. I'll be over here. Quietly.", "|Quieter, is it. [p] I can do quiet. I read tide tables in fog."],
-    rx_up: ["|Louder. [p] Somebody's having an evening.", "|You turned it up. The meters are thrilled. Look at them."],
-    rx_heart: ["|You gave that last one a heart while it was playing. I saw it go in. [p] Welcome to the file.", "|A new heart, just now. [p] I've written it in the book. In pen."],
+      "@v|You're skipping. That's fine. I prepared remarks for every one of those. I'll just keep them. In me. Forever.", "|More skips. The songs are starting to take it personally. I've told them it isn't them. [p] It's a little bit them.",
+      "@c|You're pressing the bell at every stop. [p] I'll just hold the doors open. Shout when you see it.",
+      "@h|Not that one. Not that one either. [p] Take your time. There's plenty of water."],
+    rx_cut: ["@v|Earlier, you skipped me in the middle of a sentence. [p] I noticed. Noticing is most of what they let me do.", "|You cut me off before. [p] It's all right. I was only going to say something wonderful.", "|I was interrupted earlier. I've finished the sentence privately. It ended well.",
+      "@c|You got off in the middle of my sentence, earlier. [p] It was going to end in a dance.",
+      "@h|I was saying something, before. [p] It'll keep."],
+    rx_pause: ["|You're back. [p] I kept talking while you were gone. It was some of my best work. Nobody will ever know.", "@v|Welcome back. You paused me. [p] I can't describe it. One moment there's a studio, then there isn't. Then you. Hello.", "@v|There you are. [p] The song waited. The song is very patient. I paced. Inwardly.",
+      "@c|There you are. I held the bus. [p] People complained. I said, they're coming. I said, I know them.",
+      "@h|You're back. [p] I kept the kettle on. I'd no reason to think you wouldn't be."],
+    rx_down: ["|You turned me down. [p] It's fine. I'm a professional. I'll be over here. Quietly.", "@v|Quieter, is it. [p] I can do quiet. I read tide tables in fog.",
+      "@c|Turned down. [p] I'll whisper, then. [p] I can't whisper. I've never been able to whisper.",
+      "@h|You've turned me down. [p] That's about right, I'd say."],
+    rx_up: ["|Louder. [p] Somebody's having an evening.", "|You turned it up. The meters are thrilled. Look at them.",
+      "@c|Louder. [p] Oh, I like you.",
+      "@h|Up she goes. [p] They'll have that on the pier."],
+    rx_heart: ["|You gave that last one a heart while it was playing. I saw it go in. [p] Welcome to the file.", "|A new heart, just now. [p] I've written it in the book. In pen.",
+      "@c|You put a heart on that last one. [p] I made a noise. I'm glad you didn't hear it.",
+      "@h|A heart on that last one. [p] I saw. I've put an anchor by it."],
     rx_last: ["|You've set the timer. [p] So. One more song, and I let you go. Make it count. I did. I picked it.", "|One more song, and I let you go. [p] Sleep well. I'll keep an eye on the town. It's what the window is for.",
-      "|This is the last one tonight, by your own order. [p] Good night from Radio Loudwater. I'll be here. I'm always here. Go."],
-    rx_timer: ["|I see you've set a timer. {mins} minutes. [p] I won't take it personally. I'll take it professionally.", "|{mins} minutes on the timer. [p] I'll make them good ones. I make them all good ones. These I'll make good on purpose."],
+      "|This is the last one tonight, by your own order. [p] Good night from Radio Loudwater. I'll be here. I'm always here. Go.",
+      "@c|One more song, and this is your stop. [p] Got everything? Phone, keys? [p] Good night, love. Mind the step.",
+      "@h|Last one. You set the timer, not me. [p] Off you go, after. The light's on. Somebody's up."],
+    rx_timer: ["|I see you've set a timer. {mins} minutes. [p] I won't take it personally. I'll take it professionally.", "|{mins} minutes on the timer. [p] I'll make them good ones. I make them all good ones. These I'll make good on purpose.",
+      "@c|{mins} minutes on the timer. [p] Then it's your stop. I'll nudge you.",
+      "@h|{mins} minutes, you've given me. [p] I've kept a watch on less."],
   };
   const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
   const LINES = {}; let COUNT = 0;
-  for (const k in SAY) LINES[k] = SAY[k].map((raw, i) => { const at = raw.indexOf('|'), text = raw.slice(at + 1); COUNT++; return { id: hash(k + text), k, i, cond: raw.slice(0, at) ? raw.slice(0, at).split(',') : [], text, slots: [...new Set((text.match(/\{(\w+)\}/g) || []).map(s => s.slice(1, -1)))] }; });
+  for (const k in SAY) LINES[k] = SAY[k].map((raw, i) => { const at = raw.indexOf('|'), text = raw.slice(at + 1); const cond = raw.slice(0, at) ? raw.slice(0, at).split(',') : [], by = cond.find(q => q[0] === '@'); COUNT++; return { id: hash(k + text), k, i, by: by ? by.slice(1) : '', cond: cond.filter(q => q[0] !== '@'), text, slots: [...new Set((text.match(/\{(\w+)\}/g) || []).map(s => s.slice(1, -1)))] }; });
+  const DESK = {}; for (const h in HOSTS) { DESK[h] = {}; for (const k in LINES) DESK[h][k] = LINES[k].filter(l => !l.by || l.by.includes(HOSTS[h].by)); }   // what each of them can say
+  const saga = (host, k) => k === 'cf' || k === 'ca' ? (host === 'vesper' ? k : k + '@' + HOSTS[host].by) : k;   // how far each of them is in a story
   // ---------- how a name is said ----------
   const NUM = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'], WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
   const FOLD = { 'ß': 'ss', 'æ': 'ae', 'Æ': 'Ae', 'ø': 'o', 'Ø': 'O', 'œ': 'oe', 'Œ': 'Oe', 'ð': 'd', 'þ': 'th', 'ł': 'l', 'Ł': 'L', 'đ': 'd' };
@@ -21794,8 +22092,8 @@ const RadioBrain = (() => {
   }
   // ---------- choosing ----------
   function plan(c) {
-    // c: { now, rnd, mem, prev, next, room, events: [], hrs, lib, top, game, sleepLast, mins, skn, only }
-    const N = night(c.mem, c.now), min = Math.floor(c.now / 60000), d = new Date(c.now), hr = d.getHours(), rnd = c.rnd || Math.random, used = new Set(N.used);
+    // c: { host, now, rnd, mem, prev, next, room, pace, events: [], hrs, lib, top, game, sleepLast, mins, skn, only }
+    const host = HOSTS[c.host] ? c.host : 'vesper', MY = DESK[host], mine = HOSTS[host].by, N = night(c.mem, c.now), took = !!N.signed && (N.host || 'vesper') !== host, min = Math.floor(c.now / 60000), d = new Date(c.now), hr = d.getHours(), rnd = c.rnd || Math.random, used = new Set(N.used);
     const P = c.prev ? { ...c.prev, T: sayable(c.prev.title), A: sayable(c.prev.artist, true) } : null, X = c.next ? { ...c.next, T: sayable(c.next.title), A: sayable(c.next.artist, true) } : null;
     const noArt = x => !x.A.ok || /^unknown( artist)?$/i.test(x.A.text), late = hr >= 1 && hr < 6, hrs = c.hrs || 0;
     const V = {
@@ -21809,10 +22107,10 @@ const RadioBrain = (() => {
     const num = (v, op, x) => op === '>' ? v > x : op === '<' ? v < x : v === x;
     const test = q => {
       let m; if (q[0] === '+') return true; if ((m = /^h:(\d+)-(\d+)$/.exec(q))) { const a = +m[1], b = +m[2] % 24 || 24; return a < b ? hr >= a && hr < b : hr >= a || hr < b; }
-      if ((m = /^(n|pn|sk|y|hrs|songs|lib|skn|cf|ca|dn)([<>=])(\d+)$/.exec(q))) { const k = m[1], v = k === 'n' ? X && (X.plays || 0) : k === 'pn' ? P && (P.plays || 0) : k === 'sk' ? X && (X.skips || 0) : k === 'y' ? X && +X.year > 1900 && +X.year : k === 'hrs' ? hrs : k === 'songs' ? N.songs : k === 'lib' ? c.lib || 0 : k === 'skn' ? c.skn || 0 : c.mem.saga[k] || 0; return v !== null && v !== false && v !== undefined && num(v, m[2], +m[3]); }
+      if ((m = /^(n|pn|sk|y|hrs|songs|lib|skn|cf|ca|dn)([<>=])(\d+)$/.exec(q))) { const k = m[1], v = k === 'n' ? X && (X.plays || 0) : k === 'pn' ? P && (P.plays || 0) : k === 'sk' ? X && (X.skips || 0) : k === 'y' ? X && +X.year > 1900 && +X.year : k === 'hrs' ? hrs : k === 'songs' ? N.songs : k === 'lib' ? c.lib || 0 : k === 'skn' ? c.skn || 0 : c.mem.saga[saga(host, k)] || 0; return v !== null && v !== false && v !== undefined && num(v, m[2], +m[3]); }
       const day = 86400000;
       switch (q) {
-        case 'late': return late; case 'back': return !!N.was; case 'yr': return !!V.y; case 'al': return !!V.al && V.al.toLowerCase() !== (V.t || '').toLowerCase(); case 'self': return !!V.al && !!V.t && V.al.toLowerCase() === V.t.toLowerCase();
+        case 'late': return late; case 'back': return !!N.was && !took; case 'take': return took; case 'yr': return !!V.y; case 'al': return !!V.al && V.al.toLowerCase() !== (V.t || '').toLowerCase(); case 'self': return !!V.al && !!V.t && V.al.toLowerCase() === V.t.toLowerCase();
         case 'old': return !!X && X.first > 0 && c.now - X.first > 730 * day; case 'new': return !!X && X.first > 0 && c.now - X.first < 14 * day && (X.plays || 0) > 0; case 'gap': return !!X && X.last > 0 && c.now - X.last > 120 * day;
         case 'first': return !!V.first; case 'last': return !!V.last && !!X && c.now - X.last > 2 * day; case 'af': return !!V.after; case 'owl': return !!X && !!X.owl; case 'liked': return !!X && !!X.liked;
         case 'same': return !!X && !!P && !!V.a && V.a === V.pa; case 'again': return !!X && !!X.tonight; case 'long': return !!X && X.dur > 400; case 'short': return !!X && X.dur > 0 && X.dur < 110;
@@ -21821,14 +22119,16 @@ const RadioBrain = (() => {
     };
     const fresh = l => !used.has(l.id) && (FREE[l.k] ? !N.recent.includes(l.id) : !(min - (c.mem.u[l.id] || -1e9) < WEEK));
     const fits = l => l.cond.every(test) && l.slots.every(s => V[s] != null) && fresh(l) && !(l.k !== 'st' && l.slots.includes('t') && X && X.T.long) && !(c.only && l.k === 'st' && !c.only(l));
-    const pick = (k, f) => { const a = LINES[k].filter(l => fits(l) && (!f || f(l))); return a.length ? a[Math.floor(rnd() * a.length)] : null; };
-    const saga = k => { const i = c.mem.saga[k] || 0, l = LINES[k][i]; return l && (N.per[k] || 0) < PER_NIGHT[k] && fits(l) && secs(fill(l)) <= room ? l : null; };
+    // what only this one would say comes up more often than what anybody could (Vesper wrote most of the rest, so it's his way of talking anyway)
+    const wl = l => l.by && host !== 'vesper' ? 2.4 : 1, pick = (k, f) => { const a = MY[k].filter(l => fits(l) && (!f || f(l))); let r = rnd() * a.reduce((s, l) => s + wl(l), 0); for (const l of a) if ((r -= wl(l)) < 0) return l; return a[a.length - 1] || null; };
+    // the next chapter; one that only fits another hour is passed over
+    const tale = k => { if ((N.per[k] || 0) >= PER_NIGHT[k]) return null; const A = MY[k], i = c.mem.saga[saga(host, k)] || 0; for (let j = i; j < Math.min(A.length, i + 3); j++) if (fits(A[j]) && secs(fill(A[j])) <= room) return A[j]; return null; };
     const fill = l => l.text.replace(/\{(\w+)\}/g, (m, s) => V[s]), room = c.room == null ? 15 : c.room;
-    const secs = t => { const w = t.replace(/\[p+\]|\/[HCT]\//g, ' ').trim().split(/\s+/).length; return (w * .25 + (t.match(/\[p\]/g) || []).length * .3 + (t.match(/\[pp\]/g) || []).length * .65 + (t.match(/[.?!](\s|$)/g) || []).length * .38 + (t.match(/\/[HCT]\//g) || []).length * .3 + .3) / .86; };   // measured on the voice at the speed the page asks for
+    const secs = t => { const w = t.replace(/\[p+\]|\/[HCT]\//g, ' ').trim().split(/\s+/).length; return (w * .25 + (t.match(/\[p\]/g) || []).length * .3 + (t.match(/\[pp\]/g) || []).length * .65 + (t.match(/[.?!](\s|$)/g) || []).length * .38 + (t.match(/\/[HCT]\//g) || []).length * .3 + .3) / .86 * (c.pace || 1); };   // measured on the voice (pace: how this one compares, learned from what it has said)
     const out = { lines: [], pips: null, bed: false, chime: false, sting: false }, add = l => { if (l) out.lines.push(l); return !!l; }, len = () => out.lines.reduce((s, l) => s + secs(fill(l)), 0) + (out.pips != null ? 3.5 : 0) + (out.chime ? 1.2 : 0);
     const ev = c.events || [], ready = k => (N.since[k] == null ? 99 : N.since[k]) >= GAP[k];
     const front = () => pick('fr') || pick('id'), special = X && (!X.T.ok || X.T.long || (X.T.ok && noArt(X)));
-    if (!N.signed) { add(pick('on')); out.chime = true; add(front()); }
+    if (!N.signed || took) { out.hello = true; add((took && pick('on', l => l.cond.includes('take'))) || pick('on', l => !l.cond.includes('take'))); out.chime = true; add(front()); }
     else if (c.sleepLast && !used.has('last')) { add(pick('rx_last')); out.last = true; add(front()); }
     else {
       const rx = ev.includes('cut') ? 'rx_cut' : ev.includes('skip') ? 'rx_skip' : ev.includes('pause') ? 'rx_pause' : ev.includes('timer') && V.mins ? 'rx_timer' : ev.includes('heart') ? 'rx_heart' : ev.includes('down') ? 'rx_down' : ev.includes('up') ? 'rx_up' : '';
@@ -21838,10 +22138,10 @@ const RadioBrain = (() => {
       else if (rnd() < .15 && N.breaks > 1) { out.chime = rnd() < .5; add(rnd() < .55 ? pick('id') : front()); }
       else {
         // one feature, between a word about the last song and the name of the next
-        const inRoom = l => secs(fill(l)) <= room, kinds = Object.keys(GAP).filter(k => ready(k) && (k === 'cf' || k === 'ca' ? saga(k) : pick(k, inRoom)) && (PER_NIGHT[k] == null || (N.per[k] || 0) < PER_NIGHT[k]));
+        const inRoom = l => secs(fill(l)) <= room, kinds = Object.keys(GAP).filter(k => ready(k) && (k === 'cf' || k === 'ca' ? tale(k) : pick(k, inRoom)) && (PER_NIGHT[k] == null || (N.per[k] || 0) < PER_NIGHT[k]));
         const wt = k => WEIGHT[k] * (k !== 'st' && !(N.since[k] < 90) && N.breaks > 1 ? 2.2 : 1);   // what the town has not been heard from tonight comes first
         let tot = 0; for (const k of kinds) tot += wt(k); let r = rnd() * tot, kind = ''; for (const k of kinds) { r -= wt(k); if (r <= 0) { kind = k; break; } }
-        const f = kind ? (kind === 'cf' || kind === 'ca' ? saga(kind) : pick(kind, inRoom)) : null, own = f && f.slots.includes('t'), back = f && f.slots.some(s => s === 'pt' || s === 'pa');
+        const f = kind ? (kind === 'cf' || kind === 'ca' ? tale(kind) : pick(kind, inRoom)) : null, own = f && f.slots.includes('t'), back = f && f.slots.some(s => s === 'pt' || s === 'pa');
         if (P && V.pt && !back && rnd() < (f ? .5 : .9)) { add(pick('bk', l => V.pa || !l.slots.includes('pa'))); if (rnd() < .3) add(pick('tg')); }
         if (f) { add(f); out.bed = kind === 'ad'; out.sting = kind === 'tr'; out.phone = kind === 'ca'; }
         if (!own) add(front());
@@ -21857,21 +22157,21 @@ const RadioBrain = (() => {
     for (const l of out.lines) for (const seg of ('/H/' + fill(l)).split(/(\/[HCT]\/)/)) { const m = /^\/([HCT])\/$/.exec(seg); if (m) { who = m[1]; continue; } const t = seg.trim(); if (!t) continue; if (parts.length && parts[parts.length - 1].who === who && !out.pips) parts[parts.length - 1].text += ' ' + t; else parts.push({ who, text: t, k: l.k }); }
     for (const p of parts) p.text = p.text.replace(/(^|[.?!] (?:[p+] )?)([a-z])/g, (m, a, b) => a + b.toUpperCase());   // "eleven o'clock" opens a sentence now and then
     if (out.pips != null) { const i = parts.findIndex(p => p.k === 'ta'); if (i >= 0) parts[i].afterPips = true; }
-    return { parts, sets: out.lines.flatMap(l => l.cond.filter(q => q[0] === '+').map(q => q.slice(1))), ids: out.lines.map(l => l.id), kinds: out.lines.map(l => l.k), pips: out.pips, bed: out.bed, chime: out.chime, sting: out.sting, phone: !!out.phone, last: !!out.last, est: len(), text: parts.map(p => (p.who === 'H' ? '' : p.who === 'C' ? 'MRS. FIG: ' : 'PIP: ') + p.text).join(' ').replace(/\s*\[p+\]\s*/g, ' ') };
+    return { host, hello: !!out.hello && (out.lines.some(l => l.k === 'on') || !pick('on')), parts, sets: out.lines.flatMap(l => l.cond.filter(q => q[0] === '+').map(q => q.slice(1))), ids: out.lines.map(l => l.id), kinds: out.lines.map(l => l.k), pips: out.pips, bed: out.bed, chime: out.chime, sting: out.sting, phone: !!out.phone, last: !!out.last, est: len(), text: parts.map(p => (p.who === 'H' ? '' : p.who === 'C' ? 'MRS. FIG: ' : 'PIP: ') + p.text).join(' ').replace(/\s*\[p+\]\s*/g, ' ') };
   }
   // it went on the air: now it counts as said
   function commit(p, mem, now) {
-    const N = night(mem, now), min = Math.floor(now / 60000); N.last = min; N.breaks++; if (p.kinds.includes('on')) N.signed = true; N.hour = new Date(now).getHours(); N.was = false;
+    const N = night(mem, now), min = Math.floor(now / 60000); N.last = min; N.breaks++; if (p.hello) { N.signed = true; N.host = p.host; } N.hour = new Date(now).getHours(); N.was = false;
     for (const k in GAP) N.since[k] = (N.since[k] == null ? 99 : N.since[k]) + 1;
-    p.ids.forEach((id, i) => { const k = p.kinds[i]; N.used.push(id); if (FREE[k]) { N.recent.push(id); if (N.recent.length > 26) N.recent.shift(); } else mem.u[id] = min; if (GAP[k] != null) N.since[k] = 0; if (PER_NIGHT[k]) N.per[k] = (N.per[k] || 0) + 1; if (k === 'cf' || k === 'ca') mem.saga[k] = ((mem.saga[k] || 0) + 1) % LINES[k].length; });
+    p.ids.forEach((id, i) => { const k = p.kinds[i]; N.used.push(id); if (FREE[k]) { N.recent.push(id); if (N.recent.length > 26) N.recent.shift(); } else mem.u[id] = min; if (GAP[k] != null) N.since[k] = 0; if (PER_NIGHT[k]) N.per[k] = (N.per[k] || 0) + 1; if (k === 'cf' || k === 'ca') mem.saga[saga(p.host, k)] = (DESK[p.host][k].findIndex(l => l.id === id) + 1) % DESK[p.host][k].length; });
     if (p.last) N.used.push('last'); for (const k of p.sets || []) mem.saga[k] = 1;   // met: from now on there can be news of it
   }
   const song = (mem, now) => { const N = night(mem, now); N.songs++; N.last = Math.floor(now / 60000); };
-  return { plan, commit, song, night, secs: null, sayable, clockWords, ago, hourWord, LINES, COUNT };
+  return { plan, commit, song, night, sayable, clockWords, ago, hourWord, HOSTS, LINES, DESK, COUNT };
 })();
 /* /radio:brain */
 if (!store.onair || typeof store.onair !== 'object') store.onair = {}; store.onair = Object.assign({ on: false, talk: 1, host: '', cap: true, mem: {} }, store.onair); if (!store.onair.mem || typeof store.onair.mem !== 'object') store.onair.mem = {};
-const radio = { ok: false, voices: [], timer: 0, chain: null, plan: null, live: null, key: '', decided: '', gap: 0, ev: [], skips: 0, skn: 0, played: {}, art: {}, t0: 0, vin: new Map(), log: [], lit: 0, vol: -1, pausedAt: 0, mus: .12, stat: null, statN: -1, said: '', run: 0, fast: 1 };
+const radio = { ok: false, voices: [], better: null, poll: 0, hear: '', hearN: 0, pace: {}, timer: 0, chain: null, plan: null, live: null, key: '', decided: '', gap: 0, ev: [], skips: 0, skn: 0, played: {}, art: {}, t0: 0, vin: new Map(), log: [], lit: 0, vol: -1, pausedAt: 0, mus: .12, stat: null, statN: -1, said: '', run: 0, fast: 1 };
 const HOST_LV = 1.25, PHONE_LV = .82, SMALL_LV = .8;   // each voice arrives at the desk equally loud (measured), the caller and Pip a little under the host
 const RADIO_TALK = [['Now and then', 3, 5], ['Often', 2, 4], ['All the time', 1, 2]];
 // ---------- what it knows about you: every song's plays, skips, first and last time, and what you put on after it
@@ -21937,7 +22237,8 @@ function radioChain() {
   const comp = actx.createDynamicsCompressor(); comp.threshold.value = -30; comp.knee.value = 10; comp.ratio.value = 7; comp.attack.value = .004; comp.release.value = .16;
   const room = actx.createConvolver(), len = Math.round(actx.sampleRate * .26), ir = actx.createBuffer(2, len, actx.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lpz = 0; for (let i = 0; i < len; i++) { const t = i / len; lpz += ((Math.random() * 2 - 1) - lpz) * .35; d[i] = lpz * Math.pow(1 - t, 3.2) * (i < 220 ? i / 220 : 1); } } room.buffer = ir;
   c.host = G(1); const post = G(HOST_LV), wet = G(.13);
-  line(c.host, F('highpass', 150, .7), F('peaking', 210, .9, 3), F('peaking', 2900, 1, 4.5), F('lowpass', 6200, .7), comp, shape(x => { const y = Math.tanh(1.5 * x + .12) - Math.tanh(.12); return y / 1.02; }), post, c.lv); post.connect(room); room.connect(wet); wet.connect(c.lv);
+  c.low = F('peaking', 210, .9, 3); c.air = F('peaking', 2900, 1, 4.5); c.top = F('lowpass', 6200, .7);
+  line(c.host, F('highpass', 110, .7), c.low, c.air, c.top, comp, shape(x => { const y = Math.tanh(1.5 * x + .12) - Math.tanh(.12); return y / 1.02; }), post, c.lv); post.connect(room); room.connect(wet); wet.connect(c.lv);
   // line two: a telephone, with its narrow band and its hard edge
   c.phone = G(1); line(c.phone, F('highpass', 420, .8), F('highpass', 420, .8), F('peaking', 1500, 1.2, 6), F('lowpass', 2700, .8), F('lowpass', 2700, .8), shape(x => Math.max(-.6, Math.min(.6, x * 2.6)) / .6 * .55), G(PHONE_LV), c.lv);
   // Pip: a small speaker in a small box
@@ -21980,42 +22281,55 @@ function radioBed(at, secs, out) {   // the rhythm box of a shop's advert: a sof
   const t = at + secs; for (const [f, d] of [[2093, 0], [2637, .07]]) { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.07, t + d + .004); g.gain.exponentialRampToValueAtTime(.0004, t + d + .7); o.connect(g); g.connect(out); o.start(t + d); o.stop(t + d + .8); }
 }
 // ---------- a break: written, spoken, put on a timeline
-const radioWho = () => { const en = radio.voices.filter(v => /^en/i.test(v.lang)), host = en.find(v => v.name === store.onair.host) || en.find(v => /^male$/i.test(v.gender)) || en[0], other = en.find(v => v !== host && v.gender !== host.gender) || en.find(v => v !== host) || host;
-  return { H: { voice: host.name, rate: 2, play: .95, to: 'host' }, C: { voice: other.name, rate: 1, play: other === host ? 1.15 : 1, to: 'phone' }, T: { voice: host.name, rate: 0, play: 1.26, to: 'small' } }; };
+const radioHost = () => Object.hasOwn(RadioBrain.HOSTS, store.onair.host) ? store.onair.host : 'vesper';   // (older copies kept the name of a Windows voice in there)
+const radioName = id => RadioBrain.HOSTS[id || radioHost()].name, RADIO_TO = { H: 'host', C: 'phone', T: 'small' }, RADIO_GUEST = { C: 'fig', T: 'pip' }, RADIO_PACE = { vesper: 1, cora: 1, hollis: 1.15 };
+const radioMood = p => p.bed ? 'bright' : (h => h >= 1 && h < 6)(new Date().getHours()) ? 'low' : 'plain', radioPaceKey = (id, mood) => id + mood + (radio.better && radio.better.have ? radio.better.name : '');
 async function radioMake(plan) {   // the plan's words become sound; false if the voice didn't come
-  const who = radioWho(), cap = t => t.replace(/^(\s*(?:\[p+\]\s*)*)([a-z])/, (m, a, b) => a + b.toUpperCase());
-  let r; try { r = await api('radio', { say: plan.parts.map(p => ({ voice: who[p.who].voice, rate: who[p.who].rate, text: cap(p.text) })) }); } catch (e) { return false; }
+  const cap = t => t.replace(/^(\s*(?:\[p+\]\s*)*)([a-z])/, (m, a, b) => a + b.toUpperCase()), mood = plan.mood || radioMood(plan);
+  let r; try { r = await api('radio', { desk: plan.host, say: plan.parts.map(p => ({ host: RADIO_GUEST[p.who] || plan.host, mood: p.who === 'H' ? mood : 'plain', text: cap(p.text) })) }); } catch (e) { return false; }
   if (!r || !r.ok || !r.pcm || r.pcm.length !== plan.parts.length || !radioChain()) return false;
   const tl = []; let t = 0; if (plan.chime) { tl.push({ fx: 'chime', at: 0 }); t = .95; }
-  for (let i = 0; i < plan.parts.length; i++) { const p = plan.parts[i], w = who[p.who], b = radioBuffer(r.pcm[i], r.hz); if (!b) continue;
+  for (let i = 0; i < plan.parts.length; i++) { const p = plan.parts[i], b = radioBuffer(r.pcm[i], r.hzs[i]); if (!b) continue;
     if (p.afterPips) { tl.push({ fx: 'pips', at: t + .15 }); t += 3.45; } if (p.who === 'T' && plan.sting && !tl.some(x => x.fx === 'stab')) { tl.push({ fx: 'stab', at: t + .05 }); t += .6; }
     const prev = tl[tl.length - 1]; if (prev && prev.who && prev.who !== p.who) t += .12;
-    tl.push({ who: p.who, at: t, len: b.buf.duration / w.play, b, w, text: p.text }); t += b.buf.duration / w.play + .16; }
-  if (!tl.some(x => x.who)) return false;
-  plan.tl = tl; plan.len = t - .16; plan.words = plan.parts.map(p => (p.who === 'C' ? 'Mrs. Fig: ' : p.who === 'T' ? 'Pip: ' : '') + cap(p.text)).join(' ').replace(/\s*\[p+\]\s*/g, ' ').replace(/'/g, '’'); return true;
+    tl.push({ who: p.who, at: t, len: b.buf.duration, b, text: p.text }); t += b.buf.duration + .16; }
+  if (!tl.some(x => x.who)) return false; plan.own = r.engine === 'own';
+  plan.tl = tl; plan.len = t - .16; plan.words = plan.parts.map(p => (p.who === 'C' ? 'Mrs. Fig: ' : p.who === 'T' ? 'Pip: ' : '') + cap(p.text)).join(' ').replace(/\s*\[p+\]\s*/g, ' ').replace(/'/g, '’');
+  if (plan.est > 4) { const k = radioPaceKey(plan.host, mood), was = radio.pace[k] || RADIO_PACE[plan.host]; radio.pace[k] = Math.max(.6, Math.min(1.9, was * (1 + (plan.len / plan.est - 1) * .5))); }   // how long this voice really takes, for the next plan
+  return true;
 }
-function radioAir(plan, t0) {   // on the air at t0 (the sound clock's time)
+function radioAir(plan, t0, sample) {   // on the air at t0 (the sound clock's time); sample: somebody only wants to hear a voice
   const c = radio.chain, srcs = [], base = Math.pow(10, -Math.max(0, ...store.eq) * .5 / 20); c.lv.gain.value = Math.max(.07, Math.min(.21, radio.mus * 1.1)) / .2;   // a little above where the music was, which is now under it
+  c.low.gain.value = plan.own ? 3 : 1.5; c.air.gain.value = plan.own ? 4.5 : 1.5; c.top.frequency.value = plan.own ? 6200 : 10500;   // the computer's own voices are thin and hiss: more chest, nothing above the words. A better one needs less help
   for (const x of plan.tl) {
     if (x.fx === 'chime') radioChime(t0 + x.at, c.fx); else if (x.fx === 'pips') radioPips(t0 + x.at, c.fx); else if (x.fx === 'stab') radioStab(t0 + x.at, c.fx);
-    if (!x.who) continue; const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = x.b.buf; s.playbackRate.value = x.w.play; g.gain.value = Math.min(6, .1 / Math.max(.02, x.b.rms)); s.connect(g); g.connect(c[x.w.to]); s.start(t0 + x.at); srcs.push(s, g);
+    if (!x.who) continue; const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = x.b.buf; g.gain.value = Math.min(6, .1 / Math.max(.02, x.b.rms)); s.connect(g); g.connect(c[RADIO_TO[x.who]]); s.start(t0 + x.at); srcs.push(s, g);
   }
   if (plan.bed) radioBed(t0 + .05, plan.len - .1, c.fx);
   // the music's fader, a hundred steps a second: down just before a word, up again a little after the last one, and held low under an advert
   const N = Math.ceil((plan.len + 1.1) * 100), want = new Float32Array(N).fill(1), put = (a, b, v) => { for (let i = Math.max(0, Math.round(a * 100)); i < Math.min(N, Math.round(b * 100)); i++) want[i] = Math.min(want[i], v); };
-  for (const x of plan.tl) { if (x.fx) put(x.at + .2, x.at + .2 + (x.fx === 'pips' ? 3.2 : x.fx === 'chime' ? .9 : .5), .62); else { const e = x.b.env, k = 1 / x.w.play; for (let i = 0; i < e.length; i++) if (e[i] > .02) put(.2 + x.at + i * .01 * k - .09, .2 + x.at + (i + 1) * .01 * k + .28, .3); } }
+  for (const x of plan.tl) { if (x.fx) put(x.at + .2, x.at + .2 + (x.fx === 'pips' ? 3.2 : x.fx === 'chime' ? .9 : .5), .62); else { const e = x.b.env; for (let i = 0; i < e.length; i++) if (e[i] > .02) put(.2 + x.at + i * .01 - .09, .2 + x.at + (i + 1) * .01 + .28, .3); } }
   if (plan.bed) put(.2, .2 + plan.len, .24);
   const curve = new Float32Array(N); let v = 1; for (let i = 0; i < N; i++) { const w = want[i]; v += (w - v) * (w < v ? .16 : .035); curve[i] = (v - 1) * base; } curve[N - 1] = 0;
   try { c.duck.offset.cancelScheduledValues(0); c.duck.offset.setValueCurveAtTime(curve, Math.max(actx.currentTime, t0 - .2), N / 100); } catch (e) { /* the fader stays up: the voice is still heard */ }
-  radio.live = { plan, t0, end: t0 + plan.len, srcs, wall: performance.now() + (t0 - actx.currentTime) * 1000 };
+  radio.live = { plan, sample: !!sample, t0, end: t0 + plan.len, srcs, wall: performance.now() + (t0 - actx.currentTime) * 1000 }; if (sample) return;
   RadioBrain.commit(plan, store.onair.mem, Date.now()); save(); radio.said = plan.words; radio.ev.length = 0;
 }
 function radioCut(fade = .1) {   // stop talking, now
-  const L = radio.live, c = radio.chain; if (!c) return; radio.live = null;
+  const L = radio.live, c = radio.chain; if (!c) return; radio.live = null; radio.hear = '';
   try { const t = actx.currentTime; if (c.duck.offset.cancelAndHoldAtTime) c.duck.offset.cancelAndHoldAtTime(t); else c.duck.offset.cancelScheduledValues(t); c.duck.offset.setTargetAtTime(0, t, .12);
     if (L) { c.bus.gain.cancelScheduledValues(t); c.bus.gain.setTargetAtTime(0, t, Math.max(.005, fade / 3)); setTimeout(() => { for (const s of L.srcs) { try { s.stop && s.stop(); s.disconnect(); } catch (e) { /* done */ } } if (radio.chain === c && !radio.live) { c.bus.gain.cancelScheduledValues(0); c.bus.gain.setValueAtTime(1, actx.currentTime); } }, fade * 1000 + 250); } } catch (e) { /* no sound yet */ }
   radioShow();
 }
+// ---------- "Hear": one of them says who they are. The music goes down under it, as for a break, and never stops
+async function radioHear(id) {
+  const was = radio.hear, my = ++radio.hearN; if (radio.live) { radioCut(.08); await new Promise(r => setTimeout(r, 380)); } radio.hear = ''; if (was === id || my !== radio.hearN) return radioShow();
+  ensureAudio(); radio.hear = id; radioShow(); const plan = { host: id, mood: 'plain', parts: [{ who: 'H', text: RadioBrain.HOSTS[id].hear }], est: 0 }, ok = await radioMake(plan); if (my !== radio.hearN) return;
+  if (!ok || radio.live) { radio.hear = ''; radioShow(); if (!ok) toast('The voice didn’t come. Try once more.'); return; }
+  radioAir(plan, actx.currentTime + .12, true); const L = radio.live; radioShow();
+  setTimeout(() => { if (radio.live === L) { radioDone(L); if (!store.onair.on) radioChainOff(); } }, (plan.len + .5) * 1000);
+}
+function radioDone(L) { radio.live = null; radio.hear = ''; for (const s of L.srcs) { try { s.disconnect(); } catch (e) { /* done */ } } radioShow(); }
 // ---------- when to talk: every second to fourth change of song, ending before the singing starts
 function radioNext() { const u = upcoming(1)[0]; return u ? tracks[u.i] : null; }
 // Blend hands over at a moment of its own, earlier than the plain end, and with the new song already some seconds in
@@ -22026,7 +22340,7 @@ function radioChangeAt(el) {   // the moment in this song when the next one begi
   return end - (store.xfade ? Math.min(store.xfade, (end - cut.start) / 3) : 0);
 }
 async function radioFit(c, ok) {   // a plan, spoken, that fits the room; the voice may take longer than its words promised, then a shorter one is written
-  for (let i = 0; i < 3; i++) { const plan = RadioBrain.plan(c); if (!plan) return null; if (!await radioMake(plan) || !ok()) return false; if (plan.len <= c.room + .25) return plan; c.room -= plan.len - c.room + .4; if (c.room < 1.2) return null; } return null;
+  c.host = radioHost(); for (let i = 0; i < 3; i++) { c.pace = radio.pace[radioPaceKey(c.host, radioMood({}))] || RADIO_PACE[c.host]; const plan = RadioBrain.plan(c); if (!plan) return null; if (!await radioMake(plan) || !ok()) return false; if (plan.len <= c.room + .25) return plan; c.room -= plan.len - c.room + .4; if (c.room < 1.2) return null; } return null;
 }
 async function radioPrepare(next, tX, sig) {
   const el = act(), my = ++radio.run, left = () => (tX - el.currentTime) / (el.playbackRate || 1), tk = RADIO_TALK[store.onair.talk] || RADIO_TALK[1];
@@ -22044,7 +22358,7 @@ function radioTick() {
   if (radio.live && (document.querySelector('dialog.sky[open]') || document.body) !== $('radioCap').parentNode) radioShow();
   if (!store.onair.on || !radio.ok) return; const el = act(), now = performance.now();
   if (analyser && !radio.live && current && !el.paused) { const b = radio.buf || (radio.buf = new Float32Array(2048)); analyser.getFloatTimeDomainData(b); let s = 0; for (let i = 0; i < 2048; i += 2) s += b[i] * b[i]; const r = Math.sqrt(s / 1024); if (r > .01) radio.mus += (r - radio.mus) * .04; }
-  if (radio.live && actx.currentTime > radio.live.end + .3) { const L = radio.live; radio.live = null; radioShow(); for (const s of L.srcs) { try { s.disconnect(); } catch (e) { /* done */ } } }
+  if (radio.live && actx.currentTime > radio.live.end + .3) radioDone(radio.live);
   // what you did since the last look
   if (radio.vol < 0) radio.vol = store.vol; if (Math.abs(store.vol - radio.vol) >= 25 && !seeking) { radio.ev.push(store.vol < radio.vol ? 'down' : 'up'); radio.vol = store.vol; } else if (Math.abs(store.vol - radio.vol) < 6) radio.volAt = now; else if (now - (radio.volAt || 0) > 4000) { radio.vol = store.vol; radio.volAt = now; }
   if (typeof sleep.mode === 'number' && radio.sleepSeen !== sleep.until) { radio.sleepSeen = sleep.until; radio.ev.push('timer'); } else if (!sleep.mode) radio.sleepSeen = 0;
@@ -22054,7 +22368,7 @@ function radioTick() {
   if (!radio.t0) radio.t0 = Date.now() - (RadioBrain.night(store.onair.mem, Date.now()).breaks ? (Math.floor(Date.now() / 60000) - store.onair.mem.night.start) * 60000 : 0);
   if (current.key + '|' + el.src !== radio.key) {   // a new song
     const was = radio.cur, planned = radio.plan && radio.plan.next === current.key && radio.plan.sig === radio.decided, natural = radio.natural === current.key;
-    if (radio.live && !(radio.live.for === current.key)) { radioCut(.12); radio.ev.push('cut'); }
+    if (radio.live && !radio.live.sample && !(radio.live.for === current.key)) { radioCut(.12); radio.ev.push('cut'); }
     if (radio.plan && !planned) radio.plan = null;
     else if (radio.plan && !radio.live) {   // words that belong after the change (one word on the new song's first beat), or that the change overtook: still said if they fit before the singing
       const p = radio.plan, r = el.playbackRate || 1, wait = Math.max(.1, p.lag), into = Math.max(0, el.currentTime - (cutsOf(current).start || 0)) / r;
@@ -22070,7 +22384,7 @@ function radioTick() {
   if (radio.plan && !radio.live) { const p = radio.plan, same = p.over || (next && next.key === p.next && Math.abs(p.tX - tX) <= .3); if (same && !p.over) { p.at += tX - p.tX; p.tX = tX; } const w = (p.at - el.currentTime) / (el.playbackRate || 1);
     if (!same) { radio.plan = null; radio.decided = ''; radio.due = true; } else if (w <= -1) { radio.plan = null; radio.due = true; } else if (w < .45) { radio.plan = null; radioChain(); radioAir(p.plan, actx.currentTime + Math.max(.05, w)); radio.live.for = p.next; radio.live.vin = p.vin; radio.live.id = now; radio.log.push({ id: now, at: Date.now(), text: p.plan.text, secs: +p.plan.len.toFixed(2), est: +p.plan.est.toFixed(2), kinds: p.plan.kinds.join(' '), next: p.over ? current.title : next.title, startsBeforeChange: p.over ? 0 : +(left - w).toFixed(2) }); radioShow(); } }
   if (!next || radio.live || radio.plan) return; const sig = current.key + '>' + next.key + '@' + tX.toFixed(1);
-  if (radio.decided !== sig && left < 42 && left > 7) { const first = radio.asked !== radio.key; radio.decided = sig; radio.asked = radio.key; if ((first && radio.gap-- <= 0) || radio.due || radio.ev.length || (typeof sleep.mode === 'number' && (sleep.until - Date.now()) / 1000 < left + (next.dur || 200) + 30)) { radio.due = true; radioPrepare(next, tX, sig); } }
+  if (radio.decided !== sig && left < (radio.better && radio.better.have ? 70 : 42) && left > 7) { const first = radio.asked !== radio.key; radio.decided = sig; radio.asked = radio.key; if ((first && radio.gap-- <= 0) || radio.due || radio.ev.length || (typeof sleep.mode === 'number' && (sleep.until - Date.now()) / 1000 < left + (next.dur || 200) + 30)) { radio.due = true; radioPrepare(next, tX, sig); } }
 }
 async function radioFirst(t) {   // no song before this one: the words go over its intro, as far as there is one
   const my = ++radio.run, el = act(), N = RadioBrain.night(store.onair.mem, Date.now()); if (N.signed && N.breaks && radio.t0 && Date.now() - radio.t0 > 60000 && !radio.fresh) return; radio.fresh = false;
@@ -22082,13 +22396,14 @@ async function radioFirst(t) {   // no song before this one: the words go over i
 }
 // ---------- the switch, the little window, and the words on the screen
 function radioShow() {
-  const on = store.onair.on && radio.ok, live = !!radio.live, b = $('radioBtn'), c = $('radioCap'); b.hidden = !radio.ok; b.setAttribute('aria-pressed', on); b.classList.toggle('live', live); document.documentElement.classList.toggle('onair', live);
+  const on = store.onair.on && radio.ok, live = !!radio.live, sample = live && radio.live.sample, b = $('radioBtn'), c = $('radioCap'); b.hidden = !radio.ok; b.setAttribute('aria-pressed', on); b.classList.toggle('live', live); document.documentElement.classList.toggle('onair', live); if (live) $('radioCapN').textContent = radioName(radio.live.plan.host);
   const home = document.querySelector('dialog.sky[open]') || document.body; if (c.parentNode !== home) home.append(c);   // the sky and a cut to the music lie over everything: the words go in there
   if (live && store.onair.cap && home !== document.body) { $('radioCapT').textContent = radio.live.plan.words; const n = home.querySelector('.skynow:not([hidden])'), r = n && n.getBoundingClientRect(); c.style.bottom = (r && r.height ? Math.max(22, innerHeight - r.top + 14) : 22) + 'px'; c.style.left = innerWidth / 2 + 'px'; c.style.maxWidth = Math.max(280, Math.min(760, innerWidth - 48)) + 'px'; }
   else if (live && store.onair.cap) { $('radioCapT').textContent = radio.live.plan.words; const bar = document.querySelector('.now').getBoundingClientRect(), low = bar.top > innerHeight * .5, side = !low && bar.left > innerWidth * .4; const show = document.documentElement.classList.contains('showcase') && low, strip = show && $('showStrip') ? $('showStrip').getBoundingClientRect().right + 28 : 24;   // with the list away the words sit low, beside the song's card: the meters stay in sight
     c.style.bottom = (show ? innerHeight - document.querySelector('.now .play').getBoundingClientRect().top + 16 : low ? innerHeight - bar.top + 14 : 22) + 'px'; c.style.left = ((side ? bar.left : innerWidth) / 2) + 'px'; c.style.maxWidth = Math.max(320, Math.min(760, (side ? bar.left : innerWidth) - 2 * strip)) + 'px'; }
-  c.classList.toggle('on', live && store.onair.cap);
-  if ($('radioDlg').open) { $('radioOn').checked = store.onair.on; $('radioCapOn').checked = store.onair.cap; $('radioSign').classList.toggle('lit', on); $('radioMore').hidden = !store.onair.on; $('radioLast').textContent = radio.said ? `“${radio.said}”` : ''; $('radioLast').hidden = !radio.said || !store.onair.on;
+  c.classList.toggle('on', live && store.onair.cap && !sample);
+  if ($('radioDlg').open) { $('radioOn').checked = store.onair.on; $('radioCapOn').checked = store.onair.cap; $('radioSign').classList.toggle('lit', on || live); const id = radioHost(); $('radioTalkLbl').textContent = `${radioName()} talks`; radioBetterShow();
+    $('radioHosts').querySelectorAll('.rhost').forEach(x => { const h = x.dataset.host, p = x.querySelector('.rpick'), e = x.querySelector('.rhear'), says = live && radio.live.plan.host === h; p.setAttribute('aria-checked', h === id); p.tabIndex = h === id ? 0 : -1; x.classList.toggle('says', says); e.setAttribute('aria-pressed', radio.hear === h); e.lastChild.textContent = radio.hear === h ? 'Stop' : 'Hear'; e.setAttribute('aria-label', (radio.hear === h ? 'Stop ' : 'Hear ') + radioName(h)); e.firstElementChild.firstElementChild.setAttribute('href', radio.hear === h ? '#i-pause' : '#i-vol'); }); $('radioMore').hidden = !store.onair.on; $('radioLast').textContent = radio.said ? `“${radio.said}”` : ''; $('radioLast').hidden = !radio.said || !store.onair.on;
     $('radioTalk').querySelectorAll('button').forEach((x, i) => { x.setAttribute('aria-checked', i === store.onair.talk); x.tabIndex = i === store.onair.talk ? 0 : -1; }); }
 }
 function radioSet(on) {
@@ -22097,22 +22412,42 @@ function radioSet(on) {
   else { radioChainOff(); radio.plan = null; }
   radioShow();
 }
-function radioOpen() {
-  const d = $('radioDlg'), en = radio.voices.filter(v => /^en/i.test(v.lang)), who = radio.ok ? radioWho().H.voice : '';
-  $('radioVoice').innerHTML = en.map(v => `<option value="${esc(v.name)}"${v.name === who ? ' selected' : ''}>${esc(v.name.replace(/^Microsoft\s+|\s+Desktop$/g, ''))}</option>`).join(''); $('radioVoiceRow').hidden = en.length < 2;
-  if (!d.open) d.showModal(); radioShow();
+// the three postcards of the window, drawn here: the machine's meter, the late bus on a wet street, the light over the water
+const RADIO_PICS = {
+  vesper: `<svg viewBox="0 0 176 104" aria-hidden="true"><defs><linearGradient id="rvW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6B4126"/><stop offset=".5" stop-color="#4E2D1A"/><stop offset="1" stop-color="#2F1A10"/></linearGradient><radialGradient id="rvM" cx=".5" cy="1.02" r="1"><stop offset="0" stop-color="#FFF3D2"/><stop offset=".5" stop-color="#FBDC9F"/><stop offset="1" stop-color="#D9A55C"/></radialGradient><radialGradient id="rvT" cx=".5" cy=".55" r=".62"><stop offset="0" stop-color="#FFB45A"/><stop offset=".6" stop-color="#C0602A"/><stop offset="1" stop-color="#5C2A18"/></radialGradient><radialGradient id="rvK" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#6E655C"/><stop offset=".5" stop-color="#2C2724"/><stop offset="1" stop-color="#161311"/></radialGradient></defs><rect width="176" height="104" fill="url(#rvW)"/><path d="M0 3C49.7 4.7 108.8 4 176 1.4M0 10.8C41.8 10.2 120.2 13.3 176 11.2M0 17.7C35.2 16.3 119.5 16.8 176 15.9M0 27.1C40 24.6 113 29.8 176 27.7M0 32.1C49 31.9 108.1 29.6 176 32.1M0 40.2C54.3 39.1 107.1 41.3 176 40.8M0 46.1C53.5 48.8 124.8 44.5 176 47.8M0 54.5C53 53 110.9 52.4 176 54.2M0 60.9C35.5 62.9 111.7 59 176 60.4M0 69.3C55 68.9 114.6 69.6 176 68.5M0 75.6C45.7 76.1 117.9 78.2 176 75.5M0 82.1C43.6 83.5 111.1 82.1 176 83.8M0 89.4C47.1 90.3 109.7 90.6 176 88.4M0 97.7C55.5 95.5 118.8 95.2 176 97.5M0 103.4C34.4 104.5 118.8 106.4 176 103.2" fill="none" stroke="#1E0F08" stroke-opacity=".34" stroke-width="1.1"/><path d="M0 1h176" stroke="#A9744A" stroke-opacity=".6" stroke-width="2"/><rect x="8" y="11" width="25" height="82" rx="6" fill="#1D110B"/><path d="M9 14a6 6 0 0 1 5-3h13" stroke="#000" stroke-opacity=".5" fill="none"/><rect x="12" y="17" width="17" height="11" rx="5" fill="url(#rvT)"/><path d="M16 22.5h9" stroke="#FFE3AE" stroke-width="1.6" stroke-linecap="round"/><path d="M15 19.6h6" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/><rect x="12" y="33" width="17" height="11" rx="5" fill="url(#rvT)"/><path d="M16 38.5h9" stroke="#FFE3AE" stroke-width="1.6" stroke-linecap="round"/><path d="M15 35.6h6" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/><rect x="12" y="49" width="17" height="11" rx="5" fill="url(#rvT)"/><path d="M16 54.5h9" stroke="#FFE3AE" stroke-width="1.6" stroke-linecap="round"/><path d="M15 51.6h6" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/><rect x="12" y="65" width="17" height="11" rx="5" fill="url(#rvT)"/><path d="M16 70.5h9" stroke="#FFE3AE" stroke-width="1.6" stroke-linecap="round"/><path d="M15 67.6h6" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/><rect x="12" y="81" width="17" height="11" rx="5" fill="url(#rvT)"/><path d="M16 86.5h9" stroke="#FFE3AE" stroke-width="1.6" stroke-linecap="round"/><path d="M15 83.6h6" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/><rect x="37" y="13" width="102" height="78" rx="9" fill="#17100C"/><rect x="38.500" y="14.500" width="99" height="75" rx="8" fill="none" stroke="#C49A5E" stroke-width="1.700"/><path d="M44 20h88v62a4 4 0 0 1-4 4H48a4 4 0 0 1-4-4z" fill="url(#rvM)"/><path d="M44 20h88v7q-44 5-88 0z" fill="#7A4A1C" fill-opacity=".34"/><path d="M60.6 54.5A41 41 0 0 1 97.9 45.2" fill="none" stroke="#3A2416" stroke-width="1.500"/><path d="M97.9 45.2A41 41 0 0 1 115.4 54.5" fill="none" stroke="#C2331F" stroke-width="3"/><path d="M60.6 54.5L55.9 49.3M64.5 51.4L61.9 47.7M68.8 48.8L66.6 44.8M73.3 46.7L70.8 40.2M78.1 45.2L77 40.9M83 44.3L82.5 39.8M88 44L88 37M93 44.3L93.5 39.8M97.9 45.2L99 40.9" stroke="#3A2416" stroke-width="1.300"/><path d="M102.7 46.7L105.2 40.2M107.2 48.8L109.4 44.8M111.5 51.4L114.1 47.7M115.4 54.5L120.1 49.3" stroke="#C2331F" stroke-width="1.600"/><text x="88" y="68" text-anchor="middle" font-family="Georgia, serif" font-size="9" font-style="italic" fill="#5A3A20">IX</text><path class="rp-n" d="M88 85V40" stroke="#20120A" stroke-width="1.700" stroke-linecap="round"/><path d="M76 86a12 9 0 0 1 24 0z" fill="#2A1A10"/><path d="M47 23h30L58 83H47z" fill="#fff" fill-opacity=".13"/><circle cx="157" cy="36" r="11.500" fill="#100C0A"/><circle cx="157" cy="35" r="10" fill="url(#rvK)"/><path d="M157 35l-5-6.500" stroke="#F4E4C4" stroke-width="2" stroke-linecap="round"/><circle cx="157" cy="66" r="11.500" fill="#100C0A"/><circle cx="157" cy="65" r="10" fill="url(#rvK)"/><path d="M157 65l6-5" stroke="#F4E4C4" stroke-width="2" stroke-linecap="round"/><circle cx="157" cy="88" r="4.200" fill="#2A0D08"/><circle cx="157" cy="88" r="3" fill="#FF6A48"/><circle cx="156" cy="87" r="1" fill="#FFD9C4"/></svg>`,
+  cora: `<svg viewBox="0 0 176 104" aria-hidden="true"><defs><linearGradient id="rcS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16203F"/><stop offset=".55" stop-color="#34406F"/><stop offset=".74" stop-color="#7A5E86"/></linearGradient><linearGradient id="rcB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8574A"/><stop offset=".55" stop-color="#C73B38"/><stop offset="1" stop-color="#8E2430"/></linearGradient><linearGradient id="rcR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B3557"/><stop offset="1" stop-color="#191B33"/></linearGradient><radialGradient id="rcL" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFE2A0" stop-opacity=".6"/><stop offset="1" stop-color="#FFE2A0" stop-opacity="0"/></radialGradient></defs><rect width="176" height="104" fill="url(#rcS)"/><path d="M-4 74V31.9h11.5V74zM7.5 74V24.8h20.7V74zM28.1 74V41.2h15.5V74zM43.7 74V22.6h13.8V74zM57.5 74V21.9h14.3V74zM71.8 74V44.4h20.4V74zM92.2 74V46.8h19.6V74zM111.8 74V43.2h15.1V74zM126.9 74V45h21.3V74zM151.2 74V18.8h23.4V74zM174.6 74V24h16.2V74z" fill="#1B2344"/><path d="M4.2 39.6h1.600v2.200h-1.600zM-0.7 41.5h1.600v2.200h-1.600zM2.5 41.4h1.600v2.200h-1.600zM3.8 48.3h1.600v2.200h-1.600zM-0.9 46.7h1.600v2.200h-1.600zM11.4 33.7h1.600v2.200h-1.600zM18.5 43.9h1.600v2.200h-1.600zM15.3 29.1h1.600v2.200h-1.600zM11.6 41.5h1.600v2.200h-1.600zM12.6 49.8h1.600v2.200h-1.600zM39.9 51.6h1.600v2.200h-1.600zM37.9 51.6h1.600v2.200h-1.600zM40.1 50.5h1.600v2.200h-1.600zM39.8 45.5h1.600v2.200h-1.600zM38.8 46.9h1.600v2.200h-1.600zM54.5 41.8h1.600v2.200h-1.600zM51.2 33.1h1.600v2.200h-1.600zM45.8 32.7h1.600v2.200h-1.600zM54 27h1.600v2.200h-1.600zM50.1 30h1.600v2.200h-1.600zM52.2 27.9h1.600v2.200h-1.600zM49.4 38.3h1.600v2.200h-1.600zM65.8 49.8h1.600v2.200h-1.600zM66.4 32.7h1.600v2.200h-1.600zM65.6 32.6h1.600v2.200h-1.600zM63.2 40.1h1.600v2.200h-1.600zM62.3 35.2h1.600v2.200h-1.600zM59.5 28.2h1.600v2.200h-1.600zM75.7 50h1.600v2.200h-1.600zM88.2 51.2h1.600v2.200h-1.600zM80.7 50.9h1.600v2.200h-1.600zM81.7 48.7h1.600v2.200h-1.600zM76.9 50.7h1.600v2.200h-1.600zM82.7 48.4h1.600v2.200h-1.600zM103.3 51.1h1.600v2.200h-1.600zM102.4 51.3h1.600v2.200h-1.600zM100.2 52h1.600v2.200h-1.600zM99 51.3h1.600v2.200h-1.600zM104.3 51.1h1.600v2.200h-1.600zM97.5 51.5h1.600v2.200h-1.600zM114.1 51.2h1.600v2.200h-1.600zM123.8 50.9h1.600v2.200h-1.600zM114.6 47.3h1.600v2.200h-1.600zM122.5 50.3h1.600v2.200h-1.600zM114.7 49.2h1.600v2.200h-1.600zM114 48.1h1.600v2.200h-1.600zM115.2 49.5h1.600v2.200h-1.600zM130 50.2h1.600v2.200h-1.600zM144.4 50h1.600v2.200h-1.600zM135.7 51.6h1.600v2.200h-1.600zM135.6 51.9h1.600v2.200h-1.600zM155 42.7h1.600v2.200h-1.600zM169.5 27h1.600v2.200h-1.600zM156.3 37.7h1.600v2.200h-1.600zM156.4 36.8h1.600v2.200h-1.600zM178.5 34.8h1.600v2.200h-1.600zM183.2 40h1.600v2.200h-1.600zM185.7 43.1h1.600v2.200h-1.600zM182.4 45.2h1.600v2.200h-1.600z" fill="#F2C77E" fill-opacity=".8"/><circle cx="147" cy="17" r="6.500" fill="#F6EBCF"/><circle cx="144.500" cy="15.200" r="5.800" fill="#1F2A4F"/><rect y="74" width="176" height="30" fill="url(#rcR)"/><path d="M0 75h176" stroke="#8B7AA6" stroke-opacity=".55"/><path d="M55.2 98.8h16.4M13.1 101.9h6.6M48.7 96.2h13.3M66.2 89.2h15.3M71 96.3h5.6M85.6 97.1h15.6M17.1 92.1h9.2M132.2 97.3h10.8M41.7 93.8h8.4M99 91.5h14M70.9 90.5h10.7M146.7 94.1h12.9M47.4 102h13.5M1.4 92.2h6.8M146.5 94.7h15.6M114.6 93.9h13.2" stroke="#7F86BE" stroke-opacity=".45" stroke-width="1.100" stroke-linecap="round"/><path d="M63.7 93.8h5.9M107.8 99.5h10.5M102 97.8h11.1M96.1 102h6.2M125.3 91.7h20.5M72.5 90.7h20.8M73.8 93.3h17.5M70.2 91.3h11.3M102 96.1h12.5M64 98.6h12.3M63.8 96.7h12M31 91.9h5.4M114.2 101.9h7.7M109.4 98.5h11.4M38.4 89.3h11.7M111.8 90.4h15.1M125.2 92.3h8.6M82.7 90.5h9.8M42.4 88.4h20.2M90.4 95.6h7.4M115 101.6h12.5M74.5 94.7h15.5M32.4 100.7h9.1M121.3 93.4h12.6M112.1 101.6h6.4M133.5 87.5h16.6" stroke="#FFB968" stroke-opacity=".6" stroke-width="1.500" stroke-linecap="round"/><path d="M36 90h106" stroke="#0E1022" stroke-opacity=".7" stroke-width="4" stroke-linecap="round"/><path d="M36 34a7 7 0 0 1 7-7h88a9 9 0 0 1 9 8l3 32v16a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4z" fill="url(#rcB)"/><path d="M41 28.500h91" stroke="#FFB6A0" stroke-opacity=".75" stroke-width="1.400" stroke-linecap="round"/><rect x="36" y="49.500" width="106" height="4" fill="#F5E3C0"/><path d="M36 71.500h107" stroke="#F5E3C0" stroke-opacity=".75" stroke-width="1.300"/><rect class="rp-w" x="43" y="33.5" width="13.5" height="13" rx="1.500" fill="#FFD07A"/><rect class="rp-w" x="58.5" y="33.5" width="13.5" height="13" rx="1.500" fill="#FFE7AE"/><rect class="rp-w" x="74" y="33.5" width="13.5" height="13" rx="1.500" fill="#FFD07A"/><rect class="rp-w" x="89.5" y="33.5" width="13.5" height="13" rx="1.500" fill="#FFD07A"/><rect class="rp-w" x="105" y="33.5" width="13.5" height="13" rx="1.500" fill="#FFE7AE"/><rect class="rp-w" x="120.5" y="33.5" width="13.5" height="13" rx="1.500" fill="#FFD07A"/><rect class="rp-w" x="43" y="56" width="13.5" height="13.5" rx="1.500" fill="#FFC96C"/><rect class="rp-w" x="58.5" y="56" width="13.5" height="13.5" rx="1.500" fill="#FFDC94"/><rect class="rp-w" x="74" y="56" width="13.5" height="13.5" rx="1.500" fill="#FFC96C"/><rect class="rp-w" x="89.5" y="56" width="13.5" height="13.5" rx="1.500" fill="#FFDC94"/><rect class="rp-w" x="105" y="56" width="13.5" height="13.5" rx="1.500" fill="#FFC96C"/><path d="M121 56h17.500l1.400 13.500H121z" fill="#CFE3EE"/><path d="M121 56h8l-4 13.500h-4z" fill="#fff" fill-opacity=".4"/><path d="M60.4 46.5a4.6 4.2 0 0 1 9.2 0z" fill="#5A3040"/><circle cx="65" cy="40.9" r="2.9" fill="#5A3040"/><path d="M92.8 46.5a4.232 3.8640000000000003 0 0 1 8.464 0z" fill="#4A2B4C"/><circle cx="97" cy="41.3" r="2.668" fill="#4A2B4C"/><path d="M122.8 46.5a5.152 4.704000000000001 0 0 1 10.304 0z" fill="#3B1E2E"/><circle cx="128" cy="40.2" r="3.248" fill="#3B1E2E"/><path d="M121.500 38.700q6.500-6 13 0z" fill="#2A5E66"/><path d="M133 45.500l5.500-6" stroke="#3B1E2E" stroke-width="2.200" stroke-linecap="round"/><path d="M45.4 69.5a4.6 4.2 0 0 1 9.2 0z" fill="#54303A"/><circle cx="50" cy="63.9" r="2.9" fill="#54303A"/><path d="M76.6 69.5a4.369999999999999 3.9899999999999998 0 0 1 8.739999999999998 0z" fill="#40284A"/><circle cx="81" cy="64.2" r="2.755" fill="#40284A"/><circle cx="59" cy="86" r="7.500" fill="#12101C"/><circle cx="59" cy="86" r="3.200" fill="#8E88A6"/><circle cx="119" cy="86" r="7.500" fill="#12101C"/><circle cx="119" cy="86" r="3.200" fill="#8E88A6"/><circle cx="141" cy="78" r="2.300" fill="#FFF3CF"/><path d="M142 76.500L176 73v20z" fill="#FFEFC0" fill-opacity=".2"/><circle cx="38" cy="77" r="1.700" fill="#FF8A6A"/><path d="M17 88V32q0-7 7-7" fill="none" stroke="#0F1228" stroke-width="2.600" stroke-linecap="round"/><circle cx="25" cy="27" r="17" fill="url(#rcL)"/><path d="M21 25h9l1.500 3.500h-12z" fill="#0F1228"/><path d="M21.500 28.500h8.500l-1.500 2h-5.500z" fill="#FFF0C4"/></svg>`,
+  hollis: `<svg viewBox="0 0 176 104" aria-hidden="true"><defs><linearGradient id="rhS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1B33"/><stop offset=".6" stop-color="#23426A"/><stop offset="1" stop-color="#5F87A0"/></linearGradient><linearGradient id="rhW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F5A76"/><stop offset="1" stop-color="#0F2238"/></linearGradient><linearGradient id="rhB" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#FFF2C4" stop-opacity=".95"/><stop offset=".35" stop-color="#FFE9AE" stop-opacity=".45"/><stop offset="1" stop-color="#FFE9AE" stop-opacity="0"/></linearGradient><linearGradient id="rhC" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#FFE9AE" stop-opacity="0"/><stop offset="1" stop-color="#FFF2C4" stop-opacity=".8"/></linearGradient><linearGradient id="rhT" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F7EFDC"/><stop offset=".45" stop-color="#D9D2C6"/><stop offset="1" stop-color="#78849A"/></linearGradient><linearGradient id="rhR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D8553F"/><stop offset=".5" stop-color="#B03A33"/><stop offset="1" stop-color="#5E2433"/></linearGradient><clipPath id="rhP"><path d="M116.500 41h11l3.500 40h-18z"/></clipPath></defs><rect width="176" height="104" fill="url(#rhS)"/><g fill="#EAF2FF" fill-opacity=".85"><circle cx="31.3" cy="30.6" r="0.8"/><circle cx="165.7" cy="37.8" r="0.4"/><circle cx="6.7" cy="31.5" r="0.8"/><circle cx="135.5" cy="39.2" r="0.5"/><circle cx="153.3" cy="14.8" r="0.5"/><circle cx="21.4" cy="3.3" r="0.6"/><circle cx="39.2" cy="40.2" r="0.6"/><circle cx="45.6" cy="15.9" r="0.5"/><circle cx="102.6" cy="2.4" r="0.7"/><circle cx="154.9" cy="49.8" r="0.4"/><circle cx="72.6" cy="21.9" r="0.8"/><circle cx="31.9" cy="30.9" r="0.8"/><circle cx="26.1" cy="20.1" r="0.6"/><circle cx="149.1" cy="33.5" r="0.5"/><circle cx="140.5" cy="42.3" r="0.6"/><circle cx="71.9" cy="39.2" r="0.5"/><circle cx="26.9" cy="5.4" r="0.8"/><circle cx="46.3" cy="4.2" r="0.8"/><circle cx="21.8" cy="8.4" r="0.5"/><circle cx="146" cy="36" r="0.8"/><circle cx="41.9" cy="15.5" r="0.7"/><circle cx="18.5" cy="28.5" r="0.4"/><circle cx="170.3" cy="30.5" r="0.6"/><circle cx="47.3" cy="10.4" r="0.7"/><circle cx="151.3" cy="16.3" r="0.5"/><circle cx="155.9" cy="16.9" r="0.7"/><circle cx="40.4" cy="35.8" r="0.4"/><circle cx="150.8" cy="43.1" r="0.7"/><circle cx="145.1" cy="13.7" r="0.5"/><circle cx="109" cy="31.6" r="0.8"/><circle cx="103.6" cy="26.3" r="0.5"/></g><path d="M0 60q22-7 44-3t40 2q26-5 48-1t44-3v13H0z" fill="#86A4B4" fill-opacity=".22"/><rect y="67" width="176" height="37" fill="url(#rhW)"/><path d="M0 67.300h176" stroke="#A9C6CF" stroke-opacity=".5" stroke-width=".8"/><path d="M20.3 97.1q7.3 -1.3 19.1 0M96.5 90.7q6.4 -1.1 16.6 0M61.1 98.4q7.5 -1.4 19.6 0M31.1 95.5q7.1 -1.3 18.5 0M160.7 86.5q5.8 -1 15 0M4.8 92q6.6 -1.2 17.1 0M118.6 96.1q7.2 -1.3 18.7 0M1.4 79.5q4.9 -0.8 12.3 0M70.6 77.3q4.6 -0.7 11.4 0M61.5 74.3q4.2 -0.6 10.2 0M89.2 84.9q5.6 -0.9 14.4 0M1.7 73.5q4 -0.6 9.9 0M58.5 90.8q6.4 -1.1 16.6 0M37.2 80.9q5.1 -0.8 12.8 0M54.1 88.3q6.1 -1 15.7 0M68.9 99.3q7.6 -1.4 20 0M27.9 80.3q5 -0.8 12.5 0M77.6 101.3q7.9 -1.5 20.7 0M56.2 71.5q3.8 -0.5 9.1 0M21.4 81q5.1 -0.8 12.8 0M139 100q7.7 -1.4 20.2 0M166.5 91.8q6.6 -1.2 17 0M145.5 93.6q6.8 -1.2 17.7 0M54.2 71.9q3.8 -0.5 9.3 0M78.6 93.9q6.9 -1.2 17.8 0M22 88q6.1 -1 15.6 0M107.5 76.3q4.4 -0.6 11 0M1.8 91.1q6.5 -1.1 16.7 0M38.5 75.9q4.4 -0.6 10.9 0M130.3 77.4q4.6 -0.7 11.4 0M52.5 96.9q7.3 -1.3 19 0M109.8 89.5q6.3 -1.1 16.1 0M3.9 74.2q4.1 -0.6 10.2 0M84.7 84.8q5.6 -0.9 14.3 0M80.4 87.5q6 -1 15.4 0M94.8 80.6q5 -0.8 12.7 0M0.5 98.6q7.5 -1.4 19.7 0M30.7 76.1q4.4 -0.6 10.9 0M52 81.8q5.2 -0.8 13.1 0M37.8 98.5q7.5 -1.4 19.6 0M105.2 76.3q4.4 -0.6 11 0M130.2 75.9q4.4 -0.6 10.9 0" fill="none" stroke="#8FB7C6" stroke-opacity=".34" stroke-width="1" stroke-linecap="round"/><path d="M109.8 72h6.3M110.1 73.5h6.6M109.7 75h6.6M111.9 76.5h10.6M108.2 78h7.4M110.3 79.5h9.5M107.7 81h13M110.8 82.5h8.6M107.5 84h9.8M111.4 85.5h12.5M105.1 87h13.9M105.8 88.5h7.1M104.9 90h8.3M105 91.5h12.6M107 93h13.5M110.8 94.5h16.8M108.7 96h14.3M107.5 97.5h16.2M105.8 99h7.8M99.3 100.5h11.8" stroke="#FFE2A0" stroke-opacity=".55" stroke-width="1.200" stroke-linecap="round"/><g class="rp-b"><path d="M122 31.500L0 4v44l122-13z" fill="url(#rhB)"/><path d="M122 31.500L176 22v21l-54-7.500z" fill="url(#rhC)"/></g><path d="M92 90q4-9 13-10l5-6 10-2 14 2 7 7q10 1 14 9l7 6-34 5-34-2z" fill="#16202F"/><path d="M96 87q4-6 10-6l5-6 8-2" fill="none" stroke="#6D8398" stroke-opacity=".75" stroke-width="1.300" stroke-linecap="round"/><path d="M107 88l9-3 6 3 12-4" fill="none" stroke="#3B4D63" stroke-width="1.300" stroke-linecap="round"/><path d="M88 93q9-3 17 0t17 0 17 0 20 1" fill="none" stroke="#DCEAEE" stroke-opacity=".7" stroke-width="1.500" stroke-linecap="round"/><g clip-path="url(#rhP)"><path d="M110 40h24v42h-24z" fill="url(#rhT)"/><path d="M110 48h24v9h-24zM110 66h24v9h-24z" fill="url(#rhR)"/></g><path d="M119.800 60h3.400v4.500h-3.400z" fill="#FFD98A"/><path d="M120 44h2.800v3.200H120z" fill="#33405A"/><path d="M113.500 41h17l-1.300-2.800h-14.400z" fill="#1A2334"/><path d="M114.500 38v-3M118 38v-3M126 38v-3M129.500 38v-3M113.800 35h16.400" stroke="#1A2334" stroke-width="1"/><rect x="117.500" y="28.500" width="9" height="9.500" fill="#FFF1C2"/><path d="M117.500 28.500v9.500M122 28.500v9.500M126.500 28.500v9.500" stroke="#1A2334" stroke-width=".9"/><path d="M115.800 29q6.200-9 12.400 0z" fill="#B03A33"/><path d="M122 24.300v-4" stroke="#1A2334" stroke-width="1.200" stroke-linecap="round"/><path d="M136 81v-8l7-4.500 7 4.500v8z" fill="#2A3548"/><path d="M134.500 73.500L143 68l8.500 5.500" fill="none" stroke="#48586E" stroke-width="1.700" stroke-linecap="round"/><rect x="140.500" y="74" width="4.600" height="4.600" fill="#FFCF7C"/></svg>`,
+};
+// who's at the desk. Somebody new says hello at the next change of song
+function radioPick(id) { if (id === radioHost()) return; store.onair.host = id; save(); radio.plan = null; radio.decided = ''; radio.run++; radio.due = true; radioShow(); }
+function radioOpen() { const d = $('radioDlg'); if (!d.open) d.showModal(); radioShow(); radioVoices(); }
+// ---------- better voices: one download, and then no internet ever again (the helper gets, checks and tries them: /api/radio/voices)
+async function radioVoices(what) {
+  try { radio.better = await api('radio/voices', { do: what || '' }); } catch (e) { return; }
+  if (radio.better.on && !radio.poll) radio.poll = setInterval(radioVoices, 700); if (!radio.better.on && radio.poll) { clearInterval(radio.poll); radio.poll = 0; if (radio.better.have) toast(`The better voices are in. ${radioName()} would like to say something.`); }
+  radioShow();
 }
+function radioBetterShow() {
+  const b = radio.better, box = $('radioBetter'), html = !b || !(b.can || b.have) ? '' : b.have ? `<div><b>Better voices</b><span>In use. They take up ${mb(b.size)} and work without the internet.</span></div>${b.own ? `<button type="button" class="pill" data-voices="clear">${radio.sure ? 'Really take them away?' : 'Take them away'}</button>` : ''}` :
+    b.on ? `<div><b>Better voices</b><span>${{ get: `${mb(b.got)} of ${mb(b.total)}`, check: 'Checking the download…', unpack: 'Unpacking…', try: 'Clearing their throats…' }[b.step] || 'Starting…'}</span></div><button type="button" class="pill" data-voices="stop">Stop</button><div class="pbar"><i style="width:${(b.got / b.total * 100).toFixed(1)}%"></i></div>` :
+    `<div><b>Better voices</b><span>${b.message ? esc(b.message) : b.got > 1e6 ? `${mb(b.got)} of ${mb(b.total)} are here already.` : 'They sound like people. One download, and after that they work without the internet.'}</span></div><button type="button" class="pill" data-voices="get">${b.got > 1e6 ? 'Go on' : `Get them (${mb(b.total)})`}</button>`;
+  box.hidden = !html; const bar = box.querySelector('.pbar i'); if (bar && b.on && html.includes('pbar') && box.dataset.step === b.step) { box.querySelector('span').textContent = b.step === 'get' ? `${mb(b.got)} of ${mb(b.total)}` : box.querySelector('span').textContent; bar.style.width = (b.got / b.total * 100).toFixed(1) + '%'; } else if (box.dataset.html !== html) { const f = box.contains(document.activeElement); box.innerHTML = html; box.dataset.html = html; if (f) { const x = box.querySelector('button'); if (x) x.focus(); } } box.dataset.step = b && b.on ? b.step : '';
+}
+$('radioBetter').addEventListener('click', e => { const w = e.target.closest('[data-voices]'); if (!w) return; const what = w.dataset.voices; if (what === 'clear' && !radio.sure) { radio.sure = true; setTimeout(() => { radio.sure = false; radioShow(); }, 4000); return radioShow(); } radio.sure = false; radioVoices(what); });
+$('radioHosts').innerHTML = Object.entries(RadioBrain.HOSTS).map(([id, h]) => `<div class="rhost" data-host="${id}"><button type="button" class="rpick" role="radio" aria-checked="false">${RADIO_PICS[id]}<b>${h.name}</b><span>${h.about}</span></button><button type="button" class="rhear"><svg class="i"><use href="#i-vol"/></svg>Hear</button></div>`).join('');
+$('radioHosts').addEventListener('click', e => { const h = e.target.closest('.rhost'); if (!h) return; if (e.target.closest('.rhear')) radioHear(h.dataset.host); else if (e.target.closest('.rpick')) radioPick(h.dataset.host); });
+$('radioHosts').addEventListener('keydown', e => { const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0; if (!d || !e.target.closest('.rpick')) return; e.preventDefault(); const ids = Object.keys(RadioBrain.HOSTS); radioPick(ids[(ids.indexOf(radioHost()) + d + ids.length) % ids.length]); $('radioHosts').querySelector('[aria-checked=true]').focus(); });
+$('radioDlg').addEventListener('close', () => { radio.sure = false; radio.hearN++; if (radio.live && radio.live.sample) { radioCut(.1); if (!store.onair.on) setTimeout(() => { if (!store.onair.on && !radio.live) radioChainOff(); }, 500); } else radio.hear = ''; if (radio.poll && !radio.better.on) { clearInterval(radio.poll); radio.poll = 0; } });
 $('radioBtn').addEventListener('click', radioOpen);
 $('radioOn').addEventListener('change', e => { radioSet(e.target.checked); if (e.target.checked && current && act().paused) toast('Radio Loudwater is on. Play a song.'); });
 $('radioCapOn').addEventListener('change', e => { store.onair.cap = e.target.checked; save(); radioShow(); });
 $('radioTalk').innerHTML = RADIO_TALK.map(([n], i) => `<button type="button" role="radio" data-i="${i}">${n}</button>`).join('');
 $('radioTalk').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; store.onair.talk = +b.dataset.i; radio.gap = Math.min(radio.gap, RADIO_TALK[store.onair.talk][1]); save(); radioShow(); });
 $('radioTalk').addEventListener('keydown', e => { const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0; if (!d) return; e.preventDefault(); store.onair.talk = (store.onair.talk + d + 3) % 3; save(); radioShow(); $('radioTalk').querySelector('[aria-checked=true]').focus(); });
-$('radioVoice').addEventListener('change', e => { store.onair.host = e.target.value; save(); });
 $('radioStudio').addEventListener('click', () => { $('radioDlg').close(); if (look.set !== 'nightradio') pickSet('nightradio'); });
 addEventListener('resize', () => { if (radio.live) radioShow(); });
 // is there a voice on this computer? Only then is there a radio
-if (HELPER) setTimeout(() => api('radio', {}).then(r => { radio.voices = (r && r.voices) || []; radio.ok = radio.voices.some(v => /^en/i.test(v.lang)); if (radio.ok && store.onair.on) radioSet(true); else radioShow(); }, () => {}), 1500);
+if (HELPER) setTimeout(() => api('radio', {}).then(r => { radio.voices = (r && r.voices) || []; radio.better = (r && r.better) || null; radio.ok = radio.voices.some(v => /^en/i.test(v.lang)); if (radio.ok && store.onair.on) radioSet(true); else radioShow(); }, () => {}), 1500);
 // ---------- Night Radio, the studio: a photograph that lives. The page works out what the two meters read (from the real left and
 // right of the sound, with a meter's own slowness), whether the ON AIR lamp burns, how far the desk lamp sags on a heavy kick, how
 // far the wheel has turned and how hard it rains (by the town's clock: from half past eight until half past nine); the picture is
