@@ -5369,7 +5369,8 @@ function blendGo(st) {   // from here on the new song is heard, and it is the cu
   const p = st.p, a = decks[st.from], b = decks[st.to], i = st.i != null ? st.i : advance(true), t = tracks[i];
   if (i !== p.bi) { blendStop(); if (i != null) load(t, true); return; }
   st.phase = 'mix'; st.c0 = actx.currentTime; st.a0 = a.el.currentTime; st.key = t.key; st.cover = $('disc').classList.contains('blank') ? '' : $('discArt').getAttribute('src') || ''; A = st.to; xf = { from: st.from, to: st.to, blend: p.move };
-  blendWrite(st); blendMark(null); blSay('go', p.move, p.exit || '', t.title, 'rate', +(b.rate || 1).toFixed(4), 'off by ms', +(st.e * 1000).toFixed(1), 'heard', st.ears || 0); bl.hist.push(p.move); if (bl.hist.length > 40) bl.hist.shift(); bl.noSync = ''; if (p.move === 'blend') bl.n++;
+  blendWrite(st); blendMark(null); blSay('go', p.move, p.exit || '', t.title, 'rate', +(b.rate || 1).toFixed(4), 'off by ms', +(st.e * 1000).toFixed(1), 'heard', st.ears || 0); bl.hist.push(p.move); if (bl.hist.length > 40) bl.hist.shift(); bl.noSync = ''; if (p.move === 'blend') bl.n++; radio.natural = t.key;   // (nobody skipped: the radio's host counts skips)
+ 
   setCurrent(t); $('tDur').textContent = isFinite(b.el.duration) ? fmt(b.el.duration) : 'Live'; if (!seeking) { setRange($('seek'), isFinite(b.el.duration) && b.el.duration ? b.el.currentTime / b.el.duration * 1000 : 0); $('tCur').textContent = fmt(b.el.currentTime); } updatePosition(); syncMiniPlay(); blendShow(st, st.c0);
 }
 function blendWrite(st) {   // the whole move, written on the audio clock
@@ -19181,7 +19182,7 @@ var fitT = 0, fitW = -1;   // (var: a set can change before this line has run)
 function fitShelf() {
   fitT = 0; const sh = document.querySelector('.head .shelf'), more = $('moreBtn'), menu = $('moreMenu'); if (!sh.offsetWidth) return;
   for (const id of TUCK) $(id).classList.remove('tucked'); more.hidden = true;
-  const vis = [...sh.children].filter(e => e.offsetWidth || e.classList.contains('spacer')), gap = parseFloat(getComputedStyle(sh).columnGap) || 0, w = new Map(vis.map(e => [e, e.getBoundingClientRect().width / (document.documentElement.currentCSSZoom || 1)]));
+  const vis = [...sh.children].filter(e => e.offsetWidth || e.classList.contains('spacer')), gap = parseFloat(getComputedStyle(sh).columnGap) || 0, w = new Map(vis.map(e => [e, e.classList.contains('spacer') ? 0 : e.getBoundingClientRect().width / (document.documentElement.currentCSSZoom || 1)]));
   let need = [...w.values()].reduce((a, b) => a + b, 0) + gap * (vis.length - 1), room = sh.clientWidth - .5, n = 0;
   if (need > room) { more.hidden = false; need += 36 + gap; for (const id of TUCK) { const e = $(id); if (need <= room) break; if (!w.has(e)) continue; e.classList.add('tucked'); need -= w.get(e) + gap; n++; } }
   const h1 = $('plName'); for (const id of TUCK) { if (!n || [...sh.children].every(e => e.classList.contains('spacer') || !e.offsetWidth || e.offsetTop < h1.offsetTop + h1.offsetHeight)) break; const e = $(id); if (e.offsetWidth) e.classList.add('tucked'); }   // (a last look: fonts round differently than sums)
@@ -21758,7 +21759,7 @@ const RadioBrain = (() => {
   // brackets and remaster notes go, signs become words, letters with marks lose them; a name in another script can't be said at all
   function sayable(s, artist) {
     let t = String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[ßæÆøØœŒðþłŁđ]/g, c => FOLD[c]);
-    t = t.replace(/[\(\[\{][^\)\]\}]*[\)\]\}]/g, ' ').replace(/\s[-–—]\s*(\d{4}\s*)?(remaster|remastered|live|single|radio|mono|stereo|album|bonus|deluxe|edit|version|mix|demo)\b.*$/i, ' ');
+    t = t.replace(/<\/?[a-z][^<>]*>/gi, ' ').replace(/[\(\[\{][^\)\]\}]*[\)\]\}]/g, ' ').replace(/\s[-–—]\s*(\d{4}\s*)?(remaster|remastered|live|single|radio|mono|stereo|album|bonus|deluxe|edit|version|mix|demo)\b.*$/i, ' ');
     if (!artist) t = t.replace(/\s(feat\.?|ft\.?|featuring)\s.*$/i, ' ');
     t = t.replace(/\b(feat\.?|ft\.?)(?=\s)/gi, 'featuring').replace(/\bvs\.?(?=\s)/gi, 'versus').replace(/\bw\//gi, 'with ').replace(/\bpt\.?\s*(?=\d)/gi, 'part ').replace(/\bno\.\s*(?=\d)/gi, 'number ').replace(/\bvol\.\s*(?=\d)/gi, 'volume ').replace(/([A-Za-z])!(?=[A-Za-z])/g, '$1i').replace(/#\s*(?=\d)/g, 'number ')
       .replace(/&/g, ' and ').replace(/\+/g, ' and ').replace(/%/g, ' percent').replace(/@/g, ' at ').replace(/[_\/\\|~*^=<>"“”«»]/g, ' ').replace(/[‘’`´]/g, "'").replace(/\s*[;:]\s*/g, ', ').replace(/\.{2,}|…/g, ', ');
@@ -21766,8 +21767,8 @@ const RadioBrain = (() => {
     const odd = (t.match(/[^\x00-\x7f]/g) || []).length, ltr = (t.match(/[A-Za-z0-9]/g) || []).length;
     t = t.replace(/[^\x20-\x7e]/g, ' ').replace(/\s+/g, ' ').replace(/\s+([,.!?])/g, '$1').replace(/^[\s,.\-]+|[\s,\-]+$/g, '');
     if (!ltr || odd > ltr) return { text: '', ok: false, long: false };
-    const w = t.split(' '), long = w.length > 9;
-    return { text: (long ? w.slice(0, 6).join(' ') : t).replace(/[.!?]+$/, ''), ok: true, long };
+    const w = t.split(' '), long = w.length > 9 || t.length > 64; let short = ''; for (const x of w.slice(0, 6)) { if (short && (short + ' ' + x).length > 56) break; short += (short ? ' ' : '') + x.slice(0, 40); }
+    return { text: (long ? short : t).replace(/[.!?]+$/, ''), ok: true, long };
   }
   const hourWord = h => NUM[((h % 12) + 12) % 12];
   function clockWords(d) {   // "ten past four", the way a person on the radio says it
@@ -22015,8 +22016,11 @@ function radioCut(fade = .1) {   // stop talking, now
 }
 // ---------- when to talk: every second to fourth change of song, ending before the singing starts
 function radioNext() { const u = upcoming(1)[0]; return u ? tracks[u.i] : null; }
+// Blend hands over at a moment of its own, earlier than the plain end, and with the new song already some seconds in
+function radioBlend() { const p = bl.routed ? bl.plan : null; return p && p.move !== 'none' && current && String(p.key).startsWith(current.key + '|') ? p : null; }
+function radioInto(next) { const p = radioBlend(); if (!p) return 0; const at = p.sync && p.xGo ? p.bS + (p.xGo - p.P) * p.r : p.s0 || 0; return isFinite(at) ? Math.max(0, at - (cutsOf(next).start || 0)) : 0; }
 function radioChangeAt(el) {   // the moment in this song when the next one begins
-  const d = el.duration; if (!isFinite(d) || d < 20 || loopOn() || sleep.mode === 'end') return null; const cut = cutsOf(current), end = Math.min(d, cut.end || d);
+  const d = el.duration; if (!isFinite(d) || d < 20 || loopOn() || sleep.mode === 'end') return null; const bp = radioBlend(); if (bp) return bp.xGo || bp.xStart; const cut = cutsOf(current), end = Math.min(d, cut.end || d);
   return end - (store.xfade ? Math.min(store.xfade, (end - cut.start) / 3) : 0);
 }
 async function radioFit(c, ok) {   // a plan, spoken, that fits the room; the voice may take longer than its words promised, then a shorter one is written
@@ -22025,16 +22029,17 @@ async function radioFit(c, ok) {   // a plan, spoken, that fits the room; the vo
 async function radioPrepare(next, tX, sig) {
   const el = act(), my = ++radio.run, left = () => (tX - el.currentTime) / (el.playbackRate || 1), tk = RADIO_TALK[store.onair.talk] || RADIO_TALK[1];
   const vin = await radioIntro(next); if (my !== radio.run || radio.decided !== sig) return;
-  const intro = vin == null ? 5 : Math.max(0, Math.min(18, vin - .35)), room = Math.min(15.5, Math.max(0, left() - 2.2) + intro), ev = radio.ev.slice();
+  const intro = vin == null ? 5 : Math.max(0, Math.min(18, vin - radioInto(next) - .35)), room = Math.min(15.5, Math.max(0, left() - 2.2) + intro), ev = radio.ev.slice();
   const mins = typeof sleep.mode === 'number' ? Math.max(1, Math.round((sleep.until - Date.now()) / 60000)) : 0, lastOne = mins > 0 && (sleep.until - Date.now()) / 1000 < left() + (next.dur || 200) + 30;
   const plan = await radioFit({ now: Date.now(), mem: store.onair.mem, prev: current && !current.live ? radioSong(current, true) : null, next: radioSong(next), room, events: ev, hrs: (Date.now() - radio.t0) / 3600000, lib: tracks.length, top: radioTop(), game: radioGame(), sleepLast: lastOne, mins, skn: radio.skn }, () => my === radio.run && radio.decided === sig);
   if (!plan) { if (plan === null) radio.gap = 0; return; }
   // it ends where the singing starts, and begins before the change, so it carries one song into the next; one word sits on the new song's first beat
   const L = plan.len, now = el.currentTime, lf = left(); let s = Math.min(lf + intro - L, lf - Math.min(1.4, L * .5)); if (L < 2.4 && intro > L + 1) s = lf + .5; s = Math.max(s, .35);
   const over = s + L - (lf + intro); if (over > .9 && !(vin == null)) { radio.log.push({ at: Date.now(), dropped: 'late', over: +over.toFixed(2), text: plan.text }); return; }
-  radio.plan = { plan, sig, tX, at: now + s * (el.playbackRate || 1), vin, intro, next: next.key }; radio.gap = tk[1] + Math.floor(Math.random() * (tk[2] - tk[1] + 1));
+  radio.plan = { plan, sig, tX, at: now + s * (el.playbackRate || 1), vin, intro, next: next.key, lag: s - lf }; radio.due = false; radio.gap = tk[1] + Math.floor(Math.random() * (tk[2] - tk[1] + 1));
 }
 function radioTick() {
+  if (radio.live && (document.querySelector('dialog.sky[open]') || document.body) !== $('radioCap').parentNode) radioShow();
   if (!store.onair.on || !radio.ok) return; const el = act(), now = performance.now();
   if (analyser && !radio.live && current && !el.paused) { const b = radio.buf || (radio.buf = new Float32Array(2048)); analyser.getFloatTimeDomainData(b); let s = 0; for (let i = 0; i < 2048; i += 2) s += b[i] * b[i]; const r = Math.sqrt(s / 1024); if (r > .01) radio.mus += (r - radio.mus) * .04; }
   if (radio.live && actx.currentTime > radio.live.end + .3) { const L = radio.live; radio.live = null; radioShow(); for (const s of L.srcs) { try { s.disconnect(); } catch (e) { /* done */ } } }
@@ -22049,6 +22054,10 @@ function radioTick() {
     const was = radio.cur, planned = radio.plan && radio.plan.next === current.key && radio.plan.sig === radio.decided, natural = radio.natural === current.key;
     if (radio.live && !(radio.live.for === current.key)) { radioCut(.12); radio.ev.push('cut'); }
     if (radio.plan && !planned) radio.plan = null;
+    else if (radio.plan && !radio.live) {   // words that belong after the change (one word on the new song's first beat), or that the change overtook: still said if they fit before the singing
+      const p = radio.plan, r = el.playbackRate || 1, wait = Math.max(.1, p.lag), into = Math.max(0, el.currentTime - (cutsOf(current).start || 0)) / r;
+      if (p.vin == null ? p.plan.len < 9 : into + wait + p.plan.len < p.vin + .6) { p.over = true; p.at = el.currentTime + wait * r; } else { radio.plan = null; radio.due = true; }
+    }
     if (was) { radio.played[was.key] = (radio.played[was.key] || 0) + 1; radio.art[was.artist] = (radio.art[was.artist] || 0) + 1; if (!natural) { radio.skn++; if (++radio.skips === 3) radio.ev.push('skip'); } else radio.skips = 0; if (store.likes[was.key] && !radio.wasLiked) radio.ev.push('heart'); }
     if (radio.live && radio.live.for === current.key) { const L = radio.live, e = radio.log[radio.log.length - 1]; if (e && e.id === L.id) { e.songAt = +(actx.currentTime - L.t0).toFixed(2); e.endsAfterStart = +(L.end - actx.currentTime).toFixed(2); e.singingAt = L.vin; e.clear = L.vin == null ? null : +(L.vin - e.endsAfterStart).toFixed(2); } }
     radio.key = current.key + '|' + el.src; radio.cur = current; radio.wasLiked = !!store.likes[current.key]; radio.decided = ''; RadioBrain.song(store.onair.mem, Date.now());
@@ -22056,9 +22065,10 @@ function radioTick() {
   }
   const tX = radioChangeAt(el); if (tX == null) return; const left = (tX - el.currentTime) / (el.playbackRate || 1), next = radioNext();
   if (left < 1.2 && left > -.5) radio.natural = next ? next.key : '';
-  if (radio.plan && !radio.live) { const p = radio.plan, w = (p.at - el.currentTime) / (el.playbackRate || 1); if (p.tX !== tX || !next || next.key !== p.next) { if (Math.abs((p.tX || 0) - tX) > .3 || !next || next.key !== p.next) { radio.plan = null; radio.decided = ''; } } else if (w < .45 && w > -1) { radio.plan = null; radioChain(); radioAir(p.plan, actx.currentTime + Math.max(.05, w)); radio.live.for = p.next; radio.live.vin = p.vin; radio.live.id = now; radio.log.push({ id: now, at: Date.now(), text: p.plan.text, secs: +p.plan.len.toFixed(2), est: +p.plan.est.toFixed(2), kinds: p.plan.kinds.join(' '), next: next.title, startsBeforeChange: +(left - w).toFixed(2) }); radioShow(); } }
+  if (radio.plan && !radio.live) { const p = radio.plan, same = p.over || (next && next.key === p.next && Math.abs(p.tX - tX) <= .3); if (same && !p.over) { p.at += tX - p.tX; p.tX = tX; } const w = (p.at - el.currentTime) / (el.playbackRate || 1);
+    if (!same) { radio.plan = null; radio.decided = ''; radio.due = true; } else if (w <= -1) { radio.plan = null; radio.due = true; } else if (w < .45) { radio.plan = null; radioChain(); radioAir(p.plan, actx.currentTime + Math.max(.05, w)); radio.live.for = p.next; radio.live.vin = p.vin; radio.live.id = now; radio.log.push({ id: now, at: Date.now(), text: p.plan.text, secs: +p.plan.len.toFixed(2), est: +p.plan.est.toFixed(2), kinds: p.plan.kinds.join(' '), next: p.over ? current.title : next.title, startsBeforeChange: p.over ? 0 : +(left - w).toFixed(2) }); radioShow(); } }
   if (!next || radio.live || radio.plan) return; const sig = current.key + '>' + next.key + '@' + tX.toFixed(1);
-  if (radio.decided !== sig && left < 42 && left > 7) { radio.decided = sig; if (radio.gap-- <= 0 || radio.ev.length || (typeof sleep.mode === 'number' && (sleep.until - Date.now()) / 1000 < left + (next.dur || 200) + 30)) radioPrepare(next, tX, sig); }
+  if (radio.decided !== sig && left < 42 && left > 7) { const first = radio.asked !== radio.key; radio.decided = sig; radio.asked = radio.key; if ((first && radio.gap-- <= 0) || radio.due || radio.ev.length || (typeof sleep.mode === 'number' && (sleep.until - Date.now()) / 1000 < left + (next.dur || 200) + 30)) { radio.due = true; radioPrepare(next, tX, sig); } }
 }
 async function radioFirst(t) {   // no song before this one: the words go over its intro, as far as there is one
   const my = ++radio.run, el = act(), N = RadioBrain.night(store.onair.mem, Date.now()); if (N.signed && N.breaks && radio.t0 && Date.now() - radio.t0 > 60000 && !radio.fresh) return; radio.fresh = false;
@@ -22071,7 +22081,9 @@ async function radioFirst(t) {   // no song before this one: the words go over i
 // ---------- the switch, the little window, and the words on the screen
 function radioShow() {
   const on = store.onair.on && radio.ok, live = !!radio.live, b = $('radioBtn'), c = $('radioCap'); b.hidden = !radio.ok; b.setAttribute('aria-pressed', on); b.classList.toggle('live', live); document.documentElement.classList.toggle('onair', live);
-  if (live && store.onair.cap) { $('radioCapT').textContent = radio.live.plan.words; const bar = document.querySelector('.now').getBoundingClientRect(), low = bar.top > innerHeight * .5, side = !low && bar.left > innerWidth * .4; const show = document.documentElement.classList.contains('showcase') && low, strip = show && $('showStrip') ? $('showStrip').getBoundingClientRect().right + 28 : 24;   // with the list away the words sit low, beside the song's card: the meters stay in sight
+  const home = document.querySelector('dialog.sky[open]') || document.body; if (c.parentNode !== home) home.append(c);   // the sky and a cut to the music lie over everything: the words go in there
+  if (live && store.onair.cap && home !== document.body) { $('radioCapT').textContent = radio.live.plan.words; const n = home.querySelector('.skynow:not([hidden])'), r = n && n.getBoundingClientRect(); c.style.bottom = (r && r.height ? Math.max(22, innerHeight - r.top + 14) : 22) + 'px'; c.style.left = innerWidth / 2 + 'px'; c.style.maxWidth = Math.max(280, Math.min(760, innerWidth - 48)) + 'px'; }
+  else if (live && store.onair.cap) { $('radioCapT').textContent = radio.live.plan.words; const bar = document.querySelector('.now').getBoundingClientRect(), low = bar.top > innerHeight * .5, side = !low && bar.left > innerWidth * .4; const show = document.documentElement.classList.contains('showcase') && low, strip = show && $('showStrip') ? $('showStrip').getBoundingClientRect().right + 28 : 24;   // with the list away the words sit low, beside the song's card: the meters stay in sight
     c.style.bottom = (show ? innerHeight - document.querySelector('.now .play').getBoundingClientRect().top + 16 : low ? innerHeight - bar.top + 14 : 22) + 'px'; c.style.left = ((side ? bar.left : innerWidth) / 2) + 'px'; c.style.maxWidth = Math.max(320, Math.min(760, (side ? bar.left : innerWidth) - 2 * strip)) + 'px'; }
   c.classList.toggle('on', live && store.onair.cap);
   if ($('radioDlg').open) { $('radioOn').checked = store.onair.on; $('radioCapOn').checked = store.onair.cap; $('radioSign').classList.toggle('lit', on); $('radioMore').hidden = !store.onair.on; $('radioLast').textContent = radio.said ? `“${radio.said}”` : ''; $('radioLast').hidden = !radio.said || !store.onair.on;
@@ -22219,6 +22231,7 @@ const fanSay = (text, ms) => { fan.said = text; clearTimeout(fan.sayT); fan.sayT
 function fanShowNote() {
   const g = fan.g; let s = fan.said;
   if (!s && g && fan.on) { const some = fan.vids.some(v => ((fan.data.get(v.id) || {}).shots || []).length); s = !some ? `Looking at ${g.name}…` : fan.left > 0 ? `Getting to know ${g.name}: ${Math.max(1, Math.min(99, Math.round(fan.share * 100)))}%` : ''; }
+  if (!s && fan.on && act().ended && !upcoming(1)[0]) s = 'That was the last song. Space plays it again.';
   if ($('fanNote').textContent !== s) $('fanNote').textContent = s;
 }
 // the parts of a video that are never shown: recap, title sequence and credits, as far as they are known, and a guess where they aren't
@@ -22316,7 +22329,7 @@ function fanCtxDo(c) {
   else fanOpen(c === 'vcutall' && q.g ? q.g : fanAlone(videos[q.k]), q.card);
 }
 // ---- the window ----
-$('fanDlg').addEventListener('close', fanClose);
+$('fanDlg').addEventListener('close', fanClose); for (const id of ['skyDlg', 'fanDlg']) $(id).addEventListener('close', () => { if (radio.live) radioShow(); });
 function fanFull() { if (document.fullscreenElement) { setWinFull(false); fan.fs = false; } else { setWinFull(true); fan.fs = true; } }   // the whole window, like F11: a dialog itself can't go full screen
 $('fanDlg').addEventListener('pointermove', fanWake); $('fanDlg').addEventListener('pointerdown', fanWake);
 $('fanDlg').addEventListener('keydown', e => {
