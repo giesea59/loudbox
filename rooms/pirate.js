@@ -76,7 +76,7 @@ const CHART = () => {
         al.gx = px - (bx[0] + bx[2]) / 2; al.gy = py - (bx[1] + bx[3]) / 2; done.push([px - w / 2, py - h / 2, px + w / 2, py + h / 2]); x0 = Math.min(x0, px - w / 2); y0 = Math.min(y0, py - h / 2); x1 = Math.max(x1, px + w / 2); y1 = Math.max(y1, py + h / 2); }
       // the artist's name over the group, in capitals set wide, bigger for more songs
       const up = A.name.toUpperCase(), f = clamp(1.25 + .42 * Math.log2(A.n), 1.25, 4.6), sp = f * 3.2, w = (width(F_CAPS, up) + [...up].length * 3.2) * f; A.cap = { text: up, f, w, sp }; const lw = w + 20, top = y0 - 14 * f - 6;
-      x0 = Math.min(x0, -lw / 2 + (x0 + x1) / 2); x1 = Math.max(x1, lw / 2 + (x0 + x1) / 2); A.cap.x = (x0 + x1) / 2; A.cap.y = y0 - 5 - 3 * f; A.box = [x0 - 14, top - 8, x1 + 14, y1 + 14]; A.plays = A.isles.reduce((p, al) => p + al.plays, 0); }
+      x0 = Math.min(x0, -lw / 2 + (x0 + x1) / 2); x1 = Math.max(x1, lw / 2 + (x0 + x1) / 2); A.cap.x = (x0 + x1) / 2; A.cap.y = y0 - 5 - 3 * f; { const w1 = width(F_CAPS, up) + [...up].length * 5, bf = Math.min(.84 * (x1 - x0) / w1, .5 * (y1 - y0) / 7); A.big = bf > f * 2 && A.n >= 6 ? { f: bf, x: (x0 + x1) / 2, y: (y0 + y1) / 2 + bf * 3.4 } : null; } A.box = [x0 - 14, top - 8, x1 + 14, y1 + 14]; A.plays = A.isles.reduce((p, al) => p + al.plays, 0); }
     // the groups on the sea: near where they sound (when Loudbox has listened), never on top of each other
     let area = 0; for (const A of groups) area += (A.box[2] - A.box[0]) * (A.box[3] - A.box[1]); const WB = Math.sqrt(area / .52 * 5 / 3), HB = WB * 3 / 5, want = m.want || {};
     const rank = k => { const v = groups.map(A => want[A.key] ? want[A.key][k] : null).filter(x => x != null).sort((p, q) => p - q); return x => { let lo = 0, hi = v.length; while (lo < hi) { const md = lo + hi >> 1; if (v[md] < x) lo = md + 1; else hi = md; } return v.length > 1 ? lo / (v.length - 1) : .5; }; }, rx = rank(0), ry = rank(1);
@@ -169,7 +169,10 @@ const CHART = () => {
     const isles = []; each('i', al => isles.push(al)); gm.fillStyle = '#fff'; for (const al of isles) drawIsle(al, scale, true); gm2.filter = `blur(${clamp(scale * S.du * 3, 1, 7).toFixed(1)}px)`; gm2.drawImage(mk, 0, 0); gm2.filter = 'none';
     // a route: the list in its order, stop after stop
     if (S.route) { g.strokeStyle = RED; g.globalAlpha = .8; g.lineWidth = Math.max(.9, scale * S.du * 1.1); g.setLineDash([scale * S.du * 5, scale * S.du * 4]); g.lineCap = 'round'; const L = S.route; g.beginPath(); for (let k = 0; k + 1 < L.length; k++) { const a = L[k], b = L[k + 1], ax = a.al.X + a.dx * S.du, ay = a.al.Y + a.dy * S.du, bx = b.al.X + b.dx * S.du, by = b.al.Y + b.dy * S.du; if (Math.max(ax, bx) < q[0] || Math.min(ax, bx) > q[2] || Math.max(ay, by) < q[1] || Math.min(ay, by) > q[3]) continue; const d = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / (d || 1), ny = (bx - ax) / (d || 1), sag = d * .14 * (hash(a.key, 77) > .5 ? 1 : -1); g.moveTo(ax * scale, ay * scale); g.quadraticCurveTo(((ax + bx) / 2 + nx * sag) * scale, ((ay + by) / 2 + ny * sag) * scale, bx * scale, by * scale); } g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
-    for (const al of isles) drawIsle(al, scale, false); each('g', A => drawGroup(A, scale));
+    const grps = []; each('g', A => grps.push(A));
+    // the name of a big group once more, pale and huge across its waters: that is what you read from the door
+    for (const A of grps) if (A.big && A.big.f * scale * S.du * 10 > 3) { g.save(); g.translate(A.X * scale, A.Y * scale); g.scale(S.du * scale, S.du * scale); g.fillStyle = INK; g.globalAlpha = A.on ? .13 : .05; write(A.cap.text, F_CAPS, A.big.x, A.big.y, { f: A.big.f, sp: 5, align: 'center', seed: 6, px: scale * S.du * 10 }); g.restore(); }
+    for (const al of isles) drawIsle(al, scale, false); for (const A of grps) drawGroup(A, scale);
     // the frame of the chart: two lines and the scale between them
     { const fx = S.PW / 2 * .955, fy = S.PH / 2 - S.PW / 2 * .045, w = S.PW * .008; g.setTransform(scale, 0, 0, scale, GUT - X0 * scale, GUT - Y0 * scale); g.strokeStyle = INK; g.globalAlpha = .8; g.lineWidth = Math.max(1 / scale, S.PW * .0009); g.strokeRect(-fx, -fy, fx * 2, fy * 2); g.strokeRect(-fx - w, -fy - w, fx * 2 + w * 2, fy * 2 + w * 2); g.fillStyle = INK; const st = S.PW / 80; if (st * scale > 3) { for (let k = 0, x = -fx; x < fx - st * .5; x += st, k++) if (k % 2 === 0) { g.fillRect(x, -fy - w, Math.min(st, fx - x), w); g.fillRect(x, fy, Math.min(st, fx - x), w); } for (let k = 0, y = -fy; y < fy - st * .5; y += st, k++) if (k % 2 === 0) { g.fillRect(-fx - w, y, w, Math.min(st, fy - y)); g.fillRect(fx, y, w, Math.min(st, fy - y)); } } g.globalAlpha = 1; }
     const a = g.getImageData(0, 0, TS, TS), b = gm2.getImageData(0, 0, TS, TS).data, d = a.data; for (let i = 3; i < d.length; i += 4) d[i] = b[i - 3];
@@ -197,13 +200,15 @@ vec3 storm(vec3 P, vec3 n){ vec3 d = normalize(vec3(flash.x, -9., flash.y) - P);
   return (vec3(.5, .78, 1.)*flash.z + vec3(.03, .075, .07)*flash.w)*bars*frame*(.72 + .28*run)*max(dot(n, d), 0.); }
 `;
 const PAPER_AT = `
+uniform vec4 hole[6];   // where cannon balls went through: place, how wide, how much the edge still glows
+vec2 holeAt(vec2 c){ vec2 m = vec2(1e3, 0.); for (int i = 0; i < 6; i++){ if (hole[i].z <= 0.) continue; float d = length(c - hole[i].xy)/hole[i].z; d += (pN(c/hole[i].z*1.7 + float(i)*9.) - .5)*.5 + (pN(c/hole[i].z*6.) - .5)*.16; if (d < m.x) m = vec2(d, hole[i].w); } return m; }
 uniform vec4 hotA, hotB, selA, selB, curU, lensU;   // the name under the hand and the keyboard's name (where it starts, how long and tall; its slant, its side, how strongly); the playing song's place; the loupe
 float cockle(vec2 c){ return pF3(c*7. + 3.)*.012 + pN(c*31. + 9.)*.0016; }
 float inName(vec2 c, vec4 A, vec4 B){ vec2 r = c - A.xy; float lx = (r.x*B.x + r.y*B.y)*B.z, ly = -r.x*B.y + r.y*B.x, m = sheet.z; return smoothstep(-m*4., -m*2., lx)*smoothstep(A.z + m*4., A.z + m*2., lx)*smoothstep(A.w + m*3., A.w + m*1.5, abs(ly)); }
 // the sheet at one place: old skin and the ink on it. t: the ink there, show: how much of it has come; nn: which way the skin faces, rough: how dull it is
 vec3 paperAt(vec2 c, float ww, vec4 t, float show, out vec3 nn, out float rough){
   vec2 e = sheet.xy - abs(c); float rim = min(e.x, e.y) + (pF(c*38.) - .5)*.014 + (pN(c*420.) - .5)*.0018*pS(420., ww);
-  vec3 ink = mix(vec3(1.), pow(t.rgb, vec3(1.25)), show);
+  vec3 ink = mix(vec3(1.), pow(t.rgb, vec3(1.25)), show); vec2 hd = holeAt(c); if (hd.x < 1.) rim = -1.;
   // old skin: clouds of darker and lighter, pores, fibres, spots of damp, the folds it was kept in, a brown edge where hands and years have been
   float big = pF(c*3.1 + 4.), mid = pF(c*17. + 9.), fib = (pN(c*vec2(900., 2600.)) - .5)*pS(2600., ww) + (pN(c.yx*vec2(1400., 5200.) + 7.) - .5)*pS(5200., ww)*.7;
   float pore = pDots(c*2400., .5)*pS(2400., ww)*smoothstep(.4, .65, pN(c*23. + 2.)), fox = (smoothstep(0., .7, pDots(c*210. + 31., .1)) + .6*smoothstep(0., .6, pDots(c*83. + 7., .05)))*pS(210., ww)*smoothstep(.5, .78, pN(c*5. + 2.));
@@ -212,7 +217,7 @@ vec3 paperAt(vec2 c, float ww, vec4 t, float show, out vec3 nn, out float rough)
   vec2 fold = abs(vec2(fract(c.x/(sheet.x*.667) + .5) - .5, fract(c.y/(sheet.y*1.) + .5) - .5))*vec2(sheet.x*.667, sheet.y); float fl = min(fold.x, fold.y), crease = smoothstep(.004, 0., fl)*(.6 + .4*pN(c*90.));
   skin *= 1. - crease*.22; ink = mix(ink, vec3(1.), crease*.45*step(.5, pN(c*260.)));
   skin *= mix(.5, 1., smoothstep(0., .06, rim + (big - .5)*.04)); skin = mix(skin, vec3(.10, .05, .025), smoothstep(.007, 0., rim)*.85);
-  float land = t.a*show; skin *= 1. + land*.06;
+  float land = t.a*show; skin *= 1. + land*.06; skin = mix(vec3(.012, .009, .007), skin, smoothstep(1., 2.1, hd.x)); ink = mix(vec3(1.), ink, smoothstep(1.2, 2., hd.x));
   // the bay of the playing song takes color: the water blue-green, the land warm
   { float d = length(c - curU.xy), in_ = smoothstep(curU.z, curU.z*.55, d)*curU.w; skin = mix(skin, mix(skin*vec3(.42, .86, .92), skin*vec3(1.16, 1.02, .7), smoothstep(.25, .6, land)), in_*.8); }
   float inkk = 1. - dot(ink, vec3(.33));
@@ -227,10 +232,26 @@ vec3 paperAt(vec2 c, float ww, vec4 t, float show, out vec3 nn, out float rough)
   return rim < 0. ? vec3(-1.) : skin*ink; }
 `;
 const PAPER = DICE + PAPER_AT + `
-uniform vec4 tr;   // this sheet of ink: left, top, one over its width, how much of it has come
+uniform vec4 tr, seaU, shipU;   // this sheet of ink: left, top, one over its width, how much of it has come; the sea: its middle, how far it has spread, how real it is; the ship: where, which way, how fast
+// a sea running before the storm: sharp crests, four sizes of wave, each on its own way
+float swell(vec2 w, float t){ float h = 0., a = 1., k = .5; vec2 d = vec2(.94, .34); for (int i = 0; i < 4; i++){ float ph = dot(d, w)*k + t*(1.5 + float(i)*.7) + pN(w*.25*k + float(i)*7.)*3.2; h += a*(1. - abs(sin(ph))); d = mat2(.8, -.6, .6, .8)*d; a *= .52; k *= 1.87; } return h; }
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
-  vec2 c = vec2(P.x, -P.y); float ww = max(fwidth(c.x), fwidth(c.y)); vec4 t = texture(emap, (${GUT}. + ${TS - GUT * 2}.*(c - tr.xy)*tr.z)/${TS}.);
+  vec2 c = vec2(P.x, -P.y); float ww = max(fwidth(c.x), fwidth(c.y)), line = sheet.z*10.; vec2 ci = c;
+  // the ink parts before the ship and closes behind it
+  { vec2 r = c - shipU.xy, f = vec2(cos(shipU.z), -sin(shipU.z)); float al = dot(r, f)/line, ac = (r.x*f.y - r.y*f.x)/line, bow = exp(-max(al - 2.6, 0.)*.9 - max(2.6 - al, 0.)*.22)*exp(-ac*ac*.22); ci += vec2(f.y, -f.x)*sign(ac)*bow*shipU.w*line*.55*(1. + .4*sin(al*2.4 - time*9.)); }
+  vec2 tuv = (${GUT}. + ${TS - GUT * 2}.*(ci - tr.xy)*tr.z)/${TS}.; vec4 t = texture(emap, tuv);
+  float sea = seaU.w*smoothstep(seaU.z, seaU.z*.86 - line*2., length(c - seaU.xy) + (pF3(c/line*.22) - .5)*seaU.z*.25), front = seaU.w*smoothstep(line*5., 0., abs(length(c - seaU.xy) + (pF3(c/line*.22) - .5)*seaU.z*.25 - seaU.z*.93)); vec3 wn = vec3(0., 0., 1.); float hw = 0., lnd = t.a*tr.w;
+  if (sea > .001) { vec2 w = c/line; float e = .12; hw = swell(w, time); wn = normalize(vec3(-(swell(w + vec2(e, 0.), time) - hw)/e*.42, (swell(w + vec2(0., e), time) - hw)/e*.42, 1.)); vec2 q = (ci - tr.xy)*tr.z, off = wn.xy*tr.z*line*.9*sea*(1. - lnd)*smoothstep(0., .06, min(min(q.x, q.y), 1. - max(q.x, q.y))); t.rgb = texture(emap, tuv + off*${(TS - GUT * 2) / TS}).rgb; }   // what is written lies under the water now, and wavers
   vec3 nn; float ro; vec3 col = paperAt(c, ww, t, tr.w, nn, ro); if (col.r < 0.) discard; s.base = col; s.n = nn; s.rough = ro;
+  if (sea > .001) { float wet = sea*smoothstep(.62, .3, lnd), deep = smoothstep(.5, .02, lnd), brk = pN(c/line*vec2(1.1, 2.6) + vec2(time*.6, 0.)), crest = smoothstep(1.72, 2.05, hw)*smoothstep(.35, .7, brk), surf_ = smoothstep(.16, .4, lnd + (pN(c/line*1.7 - time*.7) - .5)*.16)*smoothstep(.62, .4, lnd)*(.55 + .45*sin(lnd*26. - time*4. + pN(c/line*.8)*6.));
+    float under = clamp(dot(col, vec3(.4, .45, .15))/.42, 0., 1.), lift = smoothstep(.9, 1.9, hw);   // the writing lies on the bottom, the light comes through the backs of the waves
+    vec3 water = mix(vec3(.13, .4, .33), mix(vec3(.022, .1, .11), vec3(.05, .21, .2), lift), deep)*(.3 + .7*under);
+    water = mix(water, vec3(.66, .74, .7), clamp(crest*.75 + surf_*.95, 0., 1.));
+    s.base = mix(col, water, wet); s.n = normalize(mix(nn, wn, wet)); s.rough = mix(ro, mix(.1, .6, clamp(crest + surf_, 0., 1.)), wet);
+    // the islands stand up out of it
+    { float lx = texture(emap, tuv + vec2(3./${TS}., 0.)).a - t.a, ly = texture(emap, tuv + vec2(0., 3./${TS}.)).a - t.a; s.n = normalize(s.n + vec3(-lx, ly, 0.)*3.*sea*smoothstep(.1, .5, lnd)); }
+    vec3 vi = normalize(P - eye), fd = normalize(vec3(flash.x, -9., flash.y) - P); s.emis += vec3(.5, .78, 1.)*flash.z*pow(max(dot(reflect(vi, s.n), fd), 0.), 90.)*wet*3. + s.base*vec3(.3, .5, .6)*flash.z*wet*.5; }
+  s.base = mix(s.base, vec3(.7, .76, .72), front*.85); s.emis += vec3(2.4, .55, .06)*smoothstep(1.5, 1., holeAt(c).x)*holeAt(c).y*(.5 + .5*pN(c/line*9. + time*3.));
   s.sun = lampOn(P, s.n)*max(dot(s.n, sunD), .08)/max(dot(vec3(0., 0., 1.), sunD), .08); s.ao = 1.; s.emis += s.base*storm(P, s.n);
   // beside the loupe the lamp's light comes together again, a bright sickle on the side away from the lamp; right under its rim it is dark
   { vec2 o = (P.xy - lensU.xy)/lensU.z, l = normalize(lamp.xy - lensU.xy + 1e-5); float d = length(o), a = dot(o/max(d, 1e-4), -l); s.sun *= 1. + lensU.w*1.6*smoothstep(.55, 1., a)*smoothstep(1.02, 1.12, d)*smoothstep(1.75, 1.2, d); s.sun *= mix(1., .55, lensU.w*smoothstep(1.16, 1.02, d)); }
@@ -272,7 +293,7 @@ const WOOD = `
 vec4 oak(vec2 c, float ww, out vec3 nn){ float pl = c.y/.172 + .37, id = floor(pl), fy = fract(pl), off = pH(vec2(id, 3.))*7.; vec2 q = vec2(c.x + off, c.y + id*.31);
   float wav = pF3(vec2(q.x*1.1, q.y*5.) + id*13.), ring = fract((q.y + wav*.05)*38. + pN(vec2(q.x*.7, id))*3.), late = smoothstep(.0, .5, ring)*smoothstep(1., .62, ring);
   float pores = smoothstep(.55, .9, pN(vec2(q.x*160., q.y*2600.)))*pS(2600., ww)*late, fine = (pN(vec2(q.x*55., q.y*4200.)) - .5)*pS(4200., ww), ray = smoothstep(.72, .95, pN(vec2(q.x*26., q.y*520.) + 9.))*pS(520., ww);
-  vec3 wood = mix(vec3(.085, .055, .034), vec3(.2, .135, .08), clamp(late*.75 + wav*.4 + fine*.3, 0., 1.)); wood *= 1. - pores*.55; wood = mix(wood, wood*1.5, ray*.35);
+  vec3 wood = mix(vec3(.12, .078, .046), vec3(.3, .2, .115), clamp(late*.75 + wav*.4 + fine*.3, 0., 1.)); wood *= 1. - pores*.55; wood = mix(wood, wood*1.5, ray*.35);
   float gap = smoothstep(.0, .012, fy)*smoothstep(1., .988, fy), wear = pF(c*4.2 + 60.), scr = smoothstep(.93, 1., pN(vec2(c.x*9. + c.y*31., c.y*700. - c.x*60.)))*pS(700., ww);
   wood *= mix(.14, 1., gap)*(.72 + wear*.5); wood = mix(wood, vec3(.3, .2, .11), scr*.3);
   nn = normalize(vec3(fine*.12, (smoothstep(.016, 0., fy) - smoothstep(.984, 1., fy))*.7 + (late - .5)*.06*pS(60., ww) + fine*.3, 1.));
@@ -336,7 +357,7 @@ function gotTile(m) { const a = asked.get(m.id); asked.delete(m.id); if (!a || !
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, TS, TS, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(m.px)); gl.generateMipmap(gl.TEXTURE_2D); gl.bindTexture(gl.TEXTURE_2D, null); t.ver = m.ver;
   if (!t.mat) { const size = chart.PW / 5 / (1 << t.L); t.u = { tr: [-chart.PW / 2 + t.i * size, -chart.PH / 2 + t.j * size, 1 / size, 0] }; t.mat = { code: PAPER, emisMap: { t: t.tex, ready: true, w: TS, h: TS }, rough: .8, u: paperU, name: 'paper' }; t.M = new Float32Array([size, 0, 0, 0, 0, size, 0, 0, 0, 0, 1, 0, t.u.tr[0], -(t.u.tr[1] + size), 0, 1]); }
   if (tiles.size > 120) { let old = null; for (const x of tiles.values()) if (x.L > 0 && x.used < frameN - 30 && (!old || x.used < old.used)) old = x; if (old) { tiles.delete(old.id); pool.push(old.tex); } } }
-let frameN = 0; const paperU = { lamp: lampU, sheet: sheetU, flash: flashU, hotA: [0, 0, 0, 0], hotB: [1, 0, 1, 0], selA: [0, 0, 0, 0], selB: [1, 0, 1, 0], curU: [0, 0, 1, 0], lensU: [0, 0, 1, 0], r0: [0, 0, 1, 0], r1: [0, 0, 1, 0], r2: [0, 0, 1, 0], r3: [0, 0, 1, 0], dome: [.1, .5, 1, 1] }, wantT = [], blank = { t: null };
+let frameN = 0; const paperU = { lamp: lampU, sheet: sheetU, flash: flashU, hotA: [0, 0, 0, 0], hotB: [1, 0, 1, 0], selA: [0, 0, 0, 0], selB: [1, 0, 1, 0], curU: [0, 0, 1, 0], lensU: [0, 0, 1, 0], r0: [0, 0, 1, 0], r1: [0, 0, 1, 0], r2: [0, 0, 1, 0], r3: [0, 0, 1, 0], dome: [.1, .5, 1, 1], seaU: [0, 0, 1, 0], shipU: [0, 0, 0, 0], hole: new Float32Array(24) }, wantT = [], blank = { t: null };
 const ask = (L, i, j, far) => { const id = L * 1048576 + i * 1024 + j, t = tiles.get(id); if (t && t.ver === ver) return; if (!asked.has(id)) wantT.push([id, L, i, j, far + L * .0 + (t ? 5 : 0)]); };
 function pump() { if (!chart) return; let busy = 0; for (const a of asked.values()) if (a.lay === layId) busy++; wantT.sort((a, b) => a[1] - b[1] && (a[1] === 0 || b[1] === 0) ? a[1] - b[1] : a[4] - b[4]); for (const [id, L, i, j] of wantT) { if (busy >= 3) break; asked.set(id, { L, i, j, lay: layId }); wk.postMessage({ op: 'tile', id, L, i, j, ver }); busy++; } wantT.length = 0; }
 function show(v, L, i, j, eye, F) {   // a square of the chart: itself, or its four finer squares when they are all here
@@ -424,7 +445,7 @@ function props(f, E, k, dt, now) {
   if (f.sel >= 0 && libOf[f.sel] >= 0) { nameU(libOf[f.sel], U.selA, U.selB, f.calm ? 1 : clamp((now - selAt) / 380, 0.02, 1)); } else U.selB[3] = 0;
   // the loupe lies where you point; it is as big on the glass however far you lean, and reads stronger from far away
   const p = ptr.in && !R.carry ? under(ptr.x, ptr.y) : null; if (p) { if (!lens.on) { lens.x = p[0]; lens.y = p[1]; } lens.on = Math.min(1, lens.on + dt * 5); const Kp = 260, Dp = 2 * Math.sqrt(Kp) * .78, n = Math.max(1, Math.ceil(dt / .006)), h = dt / n; if (f.calm) { lens.x = p[0]; lens.y = p[1]; } else for (let i = 0; i < n; i++) { lens.vx += (Kp * (p[0] - lens.x) - Dp * lens.vx) * h; lens.x += lens.vx * h; lens.vy += (Kp * (p[1] - lens.y) - Dp * lens.vy) * h; lens.y += lens.vy * h; } }
-  lens.R = viewW * .062; { const want = clamp(-lens.vx / (viewW * 2.5), -.5, .5); lens.sv += (60 * (want - lens.swing) - 9 * lens.sv) * dt; lens.swing += lens.sv * dt; }
+  lens.R = Math.min(.07, viewW * .062); { const want = clamp(-lens.vx / (viewW * 2.5), -.5, .5); lens.sv += (60 * (want - lens.swing) - 9 * lens.sv) * dt; lens.swing += lens.sv * dt; }
   const labelPx = 18 * dist().near / E.D, power = clamp(13 / (1.5 * labelPx), 1, 9);
   U.lensU[0] = lens.x; U.lensU[1] = -lens.y; U.lensU[2] = lens.R; U.lensU[3] = lens.on > 0 ? 1 : 0; U.dome[0] = TE * lens.R; U.dome[1] = HC * lens.R; U.dome[2] = RC * lens.R; U.dome[3] = power;
   if (lens.on > 0) { const wantL = Math.ceil(Math.log2(Math.max(1, F0() * Math.min(2, R.dpr) / E.D * 1.5 * power / ((TS - GUT * 2) / (chart.PW / 5))))), T4 = under4(lens.x, lens.y, lens.R * 1.25 / power + du * 4, wantL), G = mat.glass;
@@ -432,12 +453,17 @@ function props(f, E, k, dt, now) {
     const M = M4(lens.x, -lens.y, 0, lens.R, lens.swing); W.add(mesh.ring, mat.brass, M, { u: K.brass }); W.add(mesh.grip, mat.wood, M, { u: K.dark }); W.add(mesh.dome, mat.glass, M, { cast: false }); }
   // the little ship: it sails to the song that plays, heels in the turn, and lies at anchor there
   if (ship.on) { let heel = 0, pitch = 0, z = 0; const s = ship.sail; if (s) { s.t += dt / s.dur; const t = Math.min(1, s.t), e = t * t * (3 - 2 * t), a = 1 - e, x = a * a * s.sx + 2 * a * e * s.mx + e * e * s.x, y = a * a * s.sy + 2 * a * e * s.my + e * e * s.y, vx = x - ship.x, vy = y - ship.y, sp = Math.hypot(vx, vy); if (sp > 1e-7) { const hd = Math.atan2(-vy, vx); let dh = hd - ship.hd; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); ship.hd += dh * Math.min(1, dt * 9); heel = clamp(dh * 2.5, -.5, .5); } ship.x = x; ship.y = y; ship.speed = sp / Math.max(dt, .001); if (t >= 1) { ship.sail = null; ship.here = now; ship.speed = 0; } }
-    const roll = f.calm ? 0 : Math.sin(R.t * 1.3) * .05 + (f.a.bass || 0) * .06, L = u * 5.6; ship.heel += (heel - ship.heel) * Math.min(1, dt * 5); const M = M4(ship.x, -ship.y, u * .05, L, ship.hd, ship.heel + roll, f.calm ? 0 : Math.sin(R.t * .9 + 1) * .03); W.add(mesh.hull, mat.cloth, M, { u: K.ship }); W.add(mesh.sail, mat.cloth, M, { u: K.sail });
+    const roll = f.calm ? 0 : Math.sin(R.t * 1.3) * .05 + (f.a.bass || 0) * .06, L = u * 5.6; ship.heel += (heel - ship.heel) * Math.min(1, dt * 5); const sw = sea.t >= 0 ? paperU.seaU[3] : 0, M = M4(ship.x, -ship.y, u * (.05 + sw * (.35 + .25 * Math.sin(R.t * 2.9))), L, ship.hd, ship.heel + roll + sw * Math.sin(R.t * 2.3) * .42, (f.calm ? 0 : Math.sin(R.t * .9 + 1) * .03) + sw * Math.sin(R.t * 1.9 + 1) * .2); paperU.shipU[0] = ship.x; paperU.shipU[1] = ship.y; paperU.shipU[2] = ship.hd; paperU.shipU[3] = s ? Math.sin(Math.min(1, s.t) * 3.1416) : 0; W.add(mesh.hull, mat.cloth, M, { u: K.ship }); W.add(mesh.sail, mat.cloth, M, { u: K.sail });
     const since = ship.sail ? 0 : (now - ship.here) / 1000; U.curU[0] = ship.x; U.curU[1] = ship.y; U.curU[2] = u * mix(3, 9.5, smooth(clamp(since / 1.6, 0, 1))); U.curU[3] = ship.sail ? 0 : clamp(since / .5, 0, 1);
     // tonight's course behind it, dash after dash
     let nd = 0; const T = ship.trail.concat([[ship.x, ship.y]]); for (let q = T.length - 1; q > 0 && nd < 690; q--) { const [ax, ay] = T[q - 1], [bx, by] = T[q], d = Math.hypot(bx - ax, by - ay), steps = Math.floor(d / (u * .95)), rz = Math.atan2(-(by - ay), bx - ax), c = Math.cos(rz), sn = Math.sin(rz), l = u * .5, wd = u * .11; for (let j = 1; j < steps && nd < 690; j++) { const t = j / steps, x = ax + (bx - ax) * t - c * l / 2 + sn * wd / 2, y = -(ay + (by - ay) * t) - sn * l / 2 - c * wd / 2, o = nd * 16; dashB[o] = c * l; dashB[o + 1] = -sn * wd; dashB[o + 2] = 0; dashB[o + 3] = x; dashB[o + 4] = sn * l; dashB[o + 5] = c * wd; dashB[o + 6] = 0; dashB[o + 7] = y; dashB[o + 8] = 0; dashB[o + 9] = 0; dashB[o + 10] = 1; dashB[o + 11] = .0004; dashB[o + 12] = dashB[o + 13] = dashB[o + 14] = 1; dashB[o + 15] = .8; nd++; } }
     if (nd) W.many(mesh.sq, mat.dash, dashB, nd, { cast: false }, 'dash');
   } else U.curU[3] = 0;
+  // the drop: for a moment the chart is the sea itself, spreading out from the ship
+  { const U2 = paperU.seaU; if (sea.t >= 0) { sea.t += dt; const hold = Math.max(2.4, sea.hold) + ((f.a.drop || 0) > .5 && sea.t < 7 ? dt : 0); sea.amt = sea.t < hold ? 1 : Math.max(0, 1 - (sea.t - hold) / 1.3); U2[0] = ship.on ? ship.x : cam.x; U2[1] = ship.on ? ship.y : cam.y; U2[2] = viewW * 1.5 * (1 - Math.pow(1 - Math.min(1, sea.t / .75), 3)) * (sea.t < hold ? 1 : .2 + .8 * sea.amt); U2[3] = Math.min(1, sea.t / .12) * Math.min(1, sea.amt * 3); if (sea.amt <= 0) { sea.t = -1; U2[3] = 0; } } else if (f.a.onDrop && !f.calm) sea.t = 0; }
+  { const H = paperU.hole; for (let q = 0; q < 6; q++) { const h = holes[q]; if (h) { H[q * 4] = h.x; H[q * 4 + 1] = h.y; H[q * 4 + 2] = h.r * Math.min(1, (now - h.t) / 60); H[q * 4 + 3] = Math.exp(-(now - h.t) / 2600); } else H[q * 4 + 2] = 0; }
+    for (let q = smoke.length - 1; q >= 0; q--) { const s = smoke[q]; s.t += dt; if (s.t < 0) continue; if (s.t > s.life) { smoke.splice(q, 1); continue; } const e = s.t / s.life, dr = Math.exp(-s.t * 1.4); s.x += s.vx * dt * dr; s.y += s.vy * dt * dr; s.z += s.vz * dt * (.25 + .75 * dr); W.puff([s.x, s.y, s.z + u * .3], s.s * (1 + e * 3.5), s.a + s.t * .5, s.c, u * .5, 0, [.2, .17, .14, .55 * (1 - e) * Math.min(1, s.t * 8)]); }
+    const hl = holes[holes.length - 1]; if (hl && now - hl.t < 260) W.lights.push({ p: [hl.x, -hl.y, u * 2], c: [9 * (1 - (now - hl.t) / 260), 4 * (1 - (now - hl.t) / 260), 1 * (1 - (now - hl.t) / 260)], r: u * 60 }); }
   // a coin on each of the next songs
   if (now - nextAt > 700) { nextAt = now; nextK = []; try { if (typeof upcoming === 'function' && R.ctx.current()) for (const q of upcoming(6)) { const t = tracks[q.i], i = t && libAt.get(t.key); if (i != null) nextK.push(i); } } catch (e) {} }
   { let nc = 0; for (const i of nextK) { if (nc >= 8) break; const [x, y] = spotOf(i), h = hash('coin', i), M = M4(x + (h - .5) * u * .3, -y + (hash('c2', i) - .5) * u * .3, u * .012, u * .9, h * 6.28, (hash('c3', i) - .5) * .12); W.one(M, [1, 1, 1, 1], coinB, nc * 16); nc++; } if (nc) W.many(mesh.coin, mat.brass, coinB, nc, { u: K.gold }, 'coin'); }
@@ -449,7 +475,11 @@ function props(f, E, k, dt, now) {
   // somebody liked or unliked a song somewhere else: its X is drawn or scraped away
   if (now - likeAt > 400) { likeAt = now; let ch = false; const chk = i => { const v = R.ctx.liked(lib[i]) ? 1 : 0; if (v !== liked[i]) { liked[i] = v; wk.postMessage({ op: 'like', i, liked: v, ver: ver + 1 }); ch = true; } }; if (liked.length !== lib.length) { liked = new Uint8Array(lib.length); for (let i = 0; i < lib.length; i++) liked[i] = R.ctx.liked(lib[i]) ? 1 : 0; } else { const c = R.ctx.current(), ci = c && libAt.get(c.key); if (ci != null) chk(ci); if (f.hover >= 0 && libOf[f.hover] >= 0) chk(libOf[f.hover]); if (f.sel >= 0 && libOf[f.sel] >= 0) chk(libOf[f.sel]); for (let q = 0; q < 400 && q < lib.length; q++) { likeScan = (likeScan + 1) % lib.length; chk(likeScan); } } if (ch) ver++; }
 }
-let likeScan = 0;
+let likeScan = 0, shake = 0;
+const sea = { t: -1, hold: 0, amt: 0 }, smoke = [];
+// a skipped song: a cannon ball goes through the sheet beside it; the hole stays for the evening
+function shot(i) { const [x, y] = spotOf(i), g = chart.geo, u = chart.du * 10, side = g[i * 8 + 7], hx = x - side * u * 1.6 + (Math.random() - .5) * u, hy = y + (Math.random() - .5) * u * 1.2; holes.push({ x: hx, y: hy, r: u * (.95 + Math.random() * .4), t: performance.now() }); if (holes.length > 6) holes.shift(); shake = 1; for (let q = 0; q < 16; q++) smoke.push({ x: hx, y: -hy, z: 0, vx: (Math.random() - .5) * u * 3, vy: (Math.random() - .5) * u * 3 + u, vz: u * (3 + Math.random() * 9), s: u * (.6 + Math.random()), t: -q * .12 * Math.random(), life: 1.6 + Math.random() * 2.4, a: Math.random() * 6, c: Math.floor(Math.random() * 4) }); }
+const puffs = () => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); for (let k = 0; k < 16; k++) { const ox = (k % 4) * 64 + 32, oy = (k >> 2) * 64 + 32; for (let q = 0; q < 26; q++) { const a = hash('pf' + k, q) * 6.28, r = hash('pg' + k, q) * 15, s = 6 + hash('ph' + k, q) * 11, x = ox + Math.cos(a) * r, y = oy + Math.sin(a) * r, gr = g.createRadialGradient(x, y, 0, x, y, s); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x - s, y - s, s * 2, s * 2); } } return c; };
 
 return {
   get carry() { return performance.now() - pressAt > 320; },   // press a place and wait a moment: then it comes along to the player bar
@@ -461,6 +491,7 @@ return {
     things(); mat.table = { code: TABLE, rough: .5, u: paperU, name: 'table' }; mat.wall = { code: WALL, rough: .8, u: paperU, name: 'wall', two: true };
     mesh.wall = W.mesh({ a: [0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1], n: [0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0], u: [0, 1, 1, 1, 1, 0, 0, 0], i: [0, 1, 2, 0, 2, 3] }); mat.blank = { code: PAPER, emisMap: W.white, rough: .8, u: paperU, name: 'paper' };
     W.env = W.tex(env(), { env: true }); W.envGain = 0; W.envTint = [1, 1, 1]; W.sun.disc = 0; W.sun.color = [4.2, 2.9, 1.45]; W.amb = [.045, .062, .072]; W.fog = { color: [0, 0, 0], density: 0, near: 100, z: 0, fall: 0 };
+    W.sheet = { tex: W.tex(puffs(), { noFlip: true }), cells: 4 };
     W.post = { ...W.post, bloom: .05, from: 1.2, exposure: 1, sat: .96, con: 1.05, vig: .3, low: 1.2, blur: 0, grain: .014 };
     const l = R.cv.parentNode && document.getElementById('list'); this.el = l; l.addEventListener('wheel', onWheel, { passive: true }); l.addEventListener('pointerdown', onDown); l.addEventListener('pointermove', onMove); l.addEventListener('pointerup', onUp); l.addEventListener('pointercancel', onUp); l.addEventListener('pointerleave', onLeave);
   },
@@ -483,6 +514,8 @@ return {
     // the lamp hangs over the far side of what you look at, and swings as the ship rolls
     const lh = E.D * mix(.36, .44, k), lx = E.at[0] - E.D * .1 + sw * lh * 1.2, ly = E.at[1] + E.D * mix(.16, .03, k) + sw2 * lh, flick = f.calm ? 1 : 1 + (Math.sin(t * 11.3) * Math.sin(t * 7.1) * .035 + (f.a.kick || 0) * .05);
     lampU[0] = lx; lampU[1] = ly; lampU[2] = lh; lampU[3] = 1; const sd = [lx - E.at[0], ly - E.at[1], lh], sl = Math.hypot(...sd); W.sun.dir = [sd[0] / sl, sd[1] / sl, sd[2] / sl]; W.sun.color = [1.46 * flick, 1.2 * flick, .86 * flick]; W.shadow.near = Math.max(.6, E.D * 1.7); W.shadow.far = Math.max(2, E.D * 4);
+    W.lights.length = 0;
+    if (shake > 0) { const q = shake * shake * E.D * .012; E.eye[0] += Math.sin(now * .09) * q; E.eye[1] += Math.cos(now * .123) * q; E.at[0] += Math.sin(now * .071) * q * .6; shake = Math.max(0, shake - dt * 3.2); }
     const view = { eye: E.eye, at: E.at, up: [0, 1, 0], fov: FOV, near: Math.max(.02, E.D * .08), far: 30 };
     // the table under everything
     W.add(mesh.sq, mat.table, tableM, { cast: false });
@@ -490,6 +523,7 @@ return {
     // the storm: a strike now and then (and on every drop of the song), each from another place, twice or three times in a breath
     if (!f.calm) { nextStrike -= dt; if (nextStrike < 0 || f.a.onDrop) { nextStrike = 5 + Math.random() * 14; strike = { t: 0, x: (Math.random() - .5) * 9, z: 1.2 + Math.random() * 2.4, n: 2 + Math.floor(Math.random() * 2), gap: .09 + Math.random() * .1, big: f.a.onDrop ? 1.6 : .6 + Math.random() * .6 }; } }
     let fl = 0; if (strike) { strike.t += dt; for (let q = 0; q < strike.n; q++) { const u = strike.t - q * strike.gap; if (u > 0) fl += Math.exp(-u * (q === strike.n - 1 ? 5 : 26)) * (q === strike.n - 1 ? 1 : .6); } fl *= strike.big; flashU[0] = strike.x; flashU[1] = strike.z; if (strike.t > 2) strike = null; }
+    if (fl > .01) W.lights.push({ p: [flashU[0] * .3, -3, 1.2], c: [.5 * fl * 6, .78 * fl * 6, 1 * fl * 6], r: 14 });
     flashU[2] = fl * 2.2; flashU[3] = 1 + (f.calm ? 0 : .3 * Math.sin(t * .5) + (f.a.bass || 0) * .5);
     if (chart) props(f, E, k, dt, now);
     for (let q = warmT.length - 1; q >= 0; q--) { const [L, i, j, until] = warmT[q], tl = tiles.get(L * 1048576 + i * 1024 + j); if (now > until) warmT.splice(q, 1); else if (tl) tl.used = frameN; else ask(L, i, j, 50 + L); }
@@ -497,7 +531,10 @@ return {
       // the song nearest the middle of what you see (covers and the like are fetched from there outward)
       } else if (chart) { for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) ask(0, i, j, 0); pump(); }
     return [view]; },
-  on(what, t, k) { if (what === 'play') { const i = t ? libAt.get(t.key) : null; sailTo(i == null ? -1 : i); if (chart && i != null && performance.now() - cam.touched > 5000 && kOf[i] >= 0) { const [x, y] = spotOf(i); cam.tx = x; cam.ty = y; bound(); } } },
+  test(what, v) { if (what === 'drop') sea.t = 0, strike = { t: 0, x: 2, z: 2, n: 3, gap: .12, big: 1.6 }; if (what === 'sea') sea.hold = v; if (what === 'skip') shot(v); },
+  on(what, t, k) { if (what === 'skip' && t && chart) { const i = libAt.get(t.key); if (i != null) shot(i); }
+    if (what === 'play') { const i = t ? libAt.get(t.key) : null; sailTo(i == null ? -1 : i); if (chart && i != null && performance.now() - cam.touched > 5000 && kOf[i] >= 0) { const [x, y] = spotOf(i); cam.tx = x; cam.ty = y; bound(); } } },
+  libOfK(k) { return libOf[k]; },
   geoOf(k) { const i = libOf[k]; return chart && i >= 0 ? Array.from(chart.geo.subarray(i * 8, i * 8 + 8)) : null; },
   dbg() { return { chart: chart && { du: chart.du, PW: chart.PW, ms: chart.ms, n: lib.length }, tiles: tiles.size, asked: asked.size, cam, maxL, ver }; },
   close() { const l = this.el; if (l) { l.removeEventListener('wheel', onWheel); l.removeEventListener('pointerdown', onDown); l.removeEventListener('pointermove', onMove); l.removeEventListener('pointerup', onUp); l.removeEventListener('pointercancel', onUp); l.removeEventListener('pointerleave', onLeave); } if (wk) wk.terminate(); wk = null; for (const t of tiles.values()) gl.deleteTexture(t.tex); for (const t of pool) gl.deleteTexture(t); tiles.clear(); pool.length = 0; asked.clear(); chart = null; cells = null; lib = []; libAt = new Map(); },
