@@ -1,5 +1,5 @@
 'use strict';
-/* What Downhill looks down on: Loudwater, its river, the bay and the open sea, 13 km away, the fog in the valley below, the sky, the haze and the shadows of the clouds.
+/* What Downhill looks down on: Vesper, its river, the bay and the open sea, 13 km away, the fog in the valley below, the sky, the haze and the shadows of the clouds.
    const F = await Ski.far(W, L, base, gl); F.draw(views, dt) every picture. Everything that has to do with sky, distance and weather is in here.
    The view is one path-traced picture without haze (ski-view.webp, made by games3d/ski_view.py) on a net that knows how far every dot is (ski-view.bin), so it moves rightly as you ski;
    haze, fog, water and cloud shadows are worked out live. Frame of the town: X = 1200 - x, Y = 13100 - y, height over the sea = z + 1268. */

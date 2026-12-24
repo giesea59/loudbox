@@ -495,7 +495,7 @@ function create(o) {
   }
   layout(); nextUp();
   return {
-    el: root, T, start, stop, menu, tick, draw, state, frame(dt, m, tint) { dt = Math.min(.05, Math.max(0, dt)); tick(dt, m); draw(dt, m, tint); }, insets(x) { Object.assign(ins, x); for (const k of 'trbl') root.style.setProperty('--i' + k, ins[k] + 'px'); }, get mode() { return T.mode; }, ready: () => P.ready,
+    el: root, T, start, stop, menu, tick, draw, state, frame(dt, m, tint) { dt = Math.min(.05, Math.max(0, dt)); tick(dt, m); draw(dt, m, tint); }, insets(x) { Object.assign(ins, x); for (const k of 'trbl') root.style.setProperty('--i' + k, ins[k] + 'px'); }, get mode() { return T.mode; }, get open() { return !$('.mn').hidden; }, ready: () => P.ready,
     // the friend's side of a game: their phone is told everything and only sends its shots
     join(st, me) { T.guest = T.net = true; T.mode = 'two'; T.who = st.who.map((n, i) => ({ name: i === me ? 'You' : n === 'You' ? 'The PC' : clean(n), you: i === me, far: i !== me })); load(st); if (o.onMode) o.onMode('two'); },
     hear(m) {

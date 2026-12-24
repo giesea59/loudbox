@@ -355,7 +355,7 @@ class MainForm : Form {
 class Wallpaper : Form {
   readonly WebView2 web = new WebView2();
   readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
-  bool asleep, locked, ready; int lost; Rectangle placed; IntPtr under;
+  bool asleep, half, locked, ready; int lost; Rectangle placed; IntPtr under;
 
   public static string StopName(int parent) { return "Local\\Loudbox.Wallpaper." + parent; }
   public static int Run(int parent) {
@@ -419,23 +419,23 @@ class Wallpaper : Form {
     if (!ready) return;
     // another screen size, or Explorer started again and took its windows with it: find the place once more
     if (!IsWindow(under) || Screen.PrimaryScreen.Bounds != placed) { if (!Place() && ++lost > 20) { Environment.ExitCode = 2; Close(); } return; }
-    lost = 0; bool rest = locked || Covered(); if (rest == asleep) return;
-    asleep = rest; web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"sleep\",\"on\":" + (rest ? "true" : "false") + "}");
+    lost = 0; double seen = locked ? 0 : Seen(); bool rest = seen <= 0, most = !rest && seen < .5; if (rest == asleep && most == half) return;
+    asleep = rest; half = most; web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"sleep\",\"on\":" + (rest ? "true" : "false") + ",\"half\":" + (most ? "true" : "false") + "}");
   }
 
-  // does one window cover the whole desktop? Then nobody sees the scene and it rests
-  static bool Covered() {
-    bool covered = false; var wa = Screen.PrimaryScreen.WorkingArea;
+  // how much of the desktop shows between the windows, 0 to 1. None of it: nobody sees the scene and it rests. Less than half: half the pictures do
+  internal static double Seen() {
+    var wa = Screen.PrimaryScreen.WorkingArea; var left = new Region(wa);
     EnumWindows((h, l) => {
       if (!IsWindowVisible(h) || IsIconic(h)) return true;
       int cloaked; if (DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) return true;
       long ex = Long(h, -20); if ((ex & 0x20) != 0 || (ex & 0x80000) != 0) return true;   // see-through overlays
       var name = new System.Text.StringBuilder(64); GetClassNameW(h, name, 64); var n = name.ToString(); if (n == "Progman" || n == "WorkerW" || n == "Shell_TrayWnd") return true;
       RECT r; if (DwmGetWindowAttribute(h, 9, out r, 16) != 0 && !GetWindowRect(h, out r)) return true;
-      if (r.l <= wa.Left + 3 && r.t <= wa.Top + 3 && r.r >= wa.Right - 3 && r.b >= wa.Bottom - 3) { covered = true; return false; }
-      return true;
+      left.Exclude(Rectangle.FromLTRB(r.l - 3, r.t - 3, r.r + 3, r.b + 3)); return true;
     }, IntPtr.Zero);
-    return covered;
+    double area = 0; using (left) using (var m = new System.Drawing.Drawing2D.Matrix()) foreach (var s in left.GetRegionScans(m)) area += s.Width * s.Height;
+    return area / ((double)wa.Width * wa.Height);
   }
 
   protected override void OnFormClosed(FormClosedEventArgs e) {
