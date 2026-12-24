@@ -11,6 +11,8 @@
 !/skip-intro.js
 !/find-line.js
 !/sky.js
+!/rooms.js
+!/rooms/
 !/fanedit.js
 !/volume-keys.ps1
 !/radio-voice.ps1

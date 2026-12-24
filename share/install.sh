@@ -49,6 +49,7 @@ for f in "$src"/*; do
 done
 [ -d "$src/vendor" ] && cp -Rf "$src/vendor" "$player/"
 [ -d "$src/scenes" ] && cp -Rf "$src/scenes" "$player/"
+[ -d "$src/rooms" ] && cp -Rf "$src/rooms" "$player/"
 [ -d "$src/games" ] && cp -Rf "$src/games" "$player/"
 [ -d "$src/phone" ] && cp -Rf "$src/phone" "$player/"
 [ -f "$player/playlists.txt" ] || : > "$player/playlists.txt"

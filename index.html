@@ -51,7 +51,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: calc(6px * var(--r)); }
 .i { width: 20px; height: 20px; fill: currentColor; flex: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.spacer { flex: 1; }
+.spacer { flex: 1; } .tucked { display: none !important; } html.plate-off.npbar.framed .now::before, html.plate-off.npbar.framed .now::after { visibility: hidden; } .ctx button[aria-checked="true"] .i { color: var(--accent); }
 .condensed { font-weight: 700; font-stretch: 75%; font-variation-settings: "wdth" 75; }
 
 .pill {
@@ -162,7 +162,7 @@ lb-sleeve[data-i] { display: block; background: var(--raise) center / cover no-r
 .like[aria-pressed="true"] .i { fill: currentColor; }
 .row.current .t, .row.current .num { color: var(--accent); }
 .eq { display: inline-flex; gap: 2px; height: 14px; align-items: flex-end; }
-.eq i { width: 3px; height: 40%; background: var(--accent); border-radius: calc(1px * var(--r)); }
+.eq i { width: 3px; height: 40%; background: var(--accent); border-radius: calc(1px * var(--r)); }   /* resized on purpose, never scaled: bars the compositor moves by itself take pictures away from scrolling (a quarter of them over a moving scene) */
 body.playing .eq i { animation: eq .9s ease-in-out infinite alternate; }
 .eq i:nth-child(2) { animation-delay: -.3s !important; height: 80%; }
 .eq i:nth-child(3) { animation-delay: -.6s !important; height: 60%; }
@@ -219,8 +219,9 @@ body.playing .eq i { animation: eq .9s ease-in-out infinite alternate; }
 .vahead[hidden] { display: none; } .vahead small, .vahead span { color: var(--muted); font-size: 13.5px; } .vahead b { font-size: 19px; line-height: 1.25; } .vahead .dlgbtns { margin-top: 12px; flex-wrap: wrap; }
 #wlDlg { width: min(720px, calc(100vw - 48px)); max-height: calc(100vh - 40px); overflow: hidden; } #wlDlg[open] { display: flex; flex-direction: column; } #wlDlg > * { flex: none; } #wlHint { margin: 12px 0; } .wlhead { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; } .wlhead h2 { margin: 0; flex: 1; min-width: 0; } #wlTitle { outline: 0; } #wlBack svg { width: 20px; height: 20px; } #wlDlg .search { flex: none; min-width: 0; width: 100%; max-width: none; background: var(--night); margin: 0; }
 #wlDlg.home #wlBack, #wlDlg.home .wlbar, #wlDlg.home #wlPick, #wlDlg.home #wlHint, #wlDlg:not(.home) .wlfind, #wlDlg:not(.home) #wlAdd { display: none; } #wlPick:empty { display: none; } #wlOrder { margin-bottom: 0; }
-.wlhome h3 { margin: 18px 0 8px; color: var(--text); } .wlhome h3:first-child { margin-top: 8px; } .wlcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 8px; }
-.wlcard { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; justify-content: flex-start; min-width: 0; padding: 12px 14px; border-radius: calc(12px * var(--r)); background: var(--night); color: var(--text); text-align: left; line-height: 1.3; } .wlcard b { font-weight: 600; } .wlcard small { color: var(--muted); font-size: 13px; } .wlcard .wls { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } @media (hover: hover) { .wlcard:hover { background: var(--raise); } }
+.wlhome h3 { margin: 18px 0 8px; color: var(--text); } .wlhome h3:first-child { margin-top: 8px; } .wlcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 8px; padding-bottom: 4px; }
+.wlcard { display: flex; gap: 13px; align-items: center; min-width: 0; height: 84px; padding: 0 14px 0 12px; border-radius: calc(12px * var(--r)); background: var(--night); color: var(--text); text-align: left; line-height: 1.3; } .wlcard > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .wlcard b { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .wlcard small { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+lb-sleeve[data-wl] { display: block; flex: none; width: 60px; height: 60px; border-radius: calc(6px * var(--r)); background: var(--raise) center / cover no-repeat; box-shadow: 0 8px 18px -12px rgba(0, 0, 0, .8); }   /* every list wears a sleeve drawn from its name, like an album without a cover */ @media (hover: hover) { .wlcard:hover { background: var(--raise); } }
 #wlNew { width: min(560px, calc(100vw - 48px)); } .wnr { display: grid; grid-template-columns: 1.4em minmax(0, 1fr) 84px 84px 36px; gap: 8px; align-items: center; margin-bottom: 8px; } .wnr > span { color: var(--muted); font-variant-numeric: tabular-nums; } .wnr .iconbtn { background: none; } .wnh { color: var(--muted); font-size: 13px; margin-bottom: 4px; } #wnErr { margin: 8px 0 0; min-height: 1.4em; } @media (max-width: 600px) { #wlPick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -14px; padding-right: 14px; } #wlPick .chip { flex: none; } } @media (max-width: 480px) { .wnr { grid-template-columns: 1.2em minmax(0, 1fr) 62px 62px 32px; gap: 6px; } } .wlpick { display: flex; flex-wrap: wrap; gap: 8px; } .wlbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; } #wlPick + .wlbar { margin-top: 12px; } #wlSum { margin: 0; } #wlOrder[hidden] { display: none; } dialog .wlpick .chip:not([aria-pressed="true"]) { background: var(--night); }
 #wlList { margin: 8px -6px 14px 0; flex: 0 1 620px; min-height: 0; overflow-y: auto; padding-right: 6px; } .wlev { padding: 4px 10px 10px; border-radius: calc(12px * var(--r)); } .wlev.here { background: var(--night); }
 .wlev h3 { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 4px; color: var(--text); } .wlev h3 small { color: var(--muted); font-weight: 400; font-size: 13px; } .wlev.done .wt { opacity: .6; }
@@ -296,6 +297,7 @@ body.playing .eq i { animation: eq .9s ease-in-out infinite alternate; }
 /* songs: the speed and the A-B loop, between the times under the seek bar */
 .mfx:not(:empty) { margin: 0 7px; }
 .mfx { display: flex; gap: 6px; justify-content: center; min-width: 0; }
+.mfx span { padding: 0 8px; border-radius: calc(999px * var(--r)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 75%, transparent); font-size: 11.5px; font-weight: 600; line-height: 18px; white-space: nowrap; }
 .mfx button { padding: 0 8px; border-radius: calc(999px * var(--r)); background: var(--accent); color: var(--on-accent); font-size: 11.5px; font-weight: 600; line-height: 18px; white-space: nowrap; }
 #vid.sharp { filter: url(#vSharpF); }
 .vsound .vpich { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -417,7 +419,13 @@ input[type=range]::-webkit-slider-thumb {
 }
 input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.2); }
 input[type=range]:disabled { opacity: .4; cursor: default; }
-.seek { width: 100%; }
+.seek { width: 100%; position: relative; }
+/* Blend: a tick where the next song will come in, and the new cover sliding over the old one while it does */
+.blmark { position: absolute; top: 4px; left: calc(7px + (100% - 14px) * var(--at, 0)); width: 3px; height: 10px; margin-left: -1.5px; border-radius: calc(2px * var(--r)); background: var(--text); opacity: .6; pointer-events: none; }
+.disc.blending #discArt { translate: calc((1 - var(--bl, 1)) * 103%) 0; box-shadow: -14px 0 26px -10px rgba(0, 0, 0, .6); }
+.disc.blending .discold { display: block; translate: calc(var(--bl, 0) * -24%) 0; }
+html.calm .disc.blending #discArt { translate: none; box-shadow: none; opacity: var(--bl, 1); }
+html.calm .disc.blending .discold { translate: none; }
 .times { display: flex; justify-content: space-between; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; margin-top: 2px; }
 
 .controls { display: flex; align-items: center; justify-content: center; gap: 14px; }
@@ -730,7 +738,7 @@ html.npbar.framed.narrow .now { grid-template-columns: 34px minmax(0, 1fr) auto;
 html.npbar.framed.narrow .now::before, html.npbar.framed.narrow .now::after, html.npbar.framed.narrow .extras { display: none; }
 html.npbar.framed.narrow .seek input { width: 120px; flex: none; }
 /* less room: the small print on the name plate goes first */
-@media (max-width: 1180px) { html.npbar.framed:not(.frame-dash) .now::after { display: none; } html.npbar.framed:not(.frame-dash) .now::before { margin-top: 0; } html.npbar.framed:not(.frame-dash) .extras { gap: 12px; } }
+html:where(.u1180).npbar.framed:not(.frame-dash) .now::after { display: none; } html:where(.u1180).npbar.framed:not(.frame-dash) .now::before { margin-top: 0; } html:where(.u1180).npbar.framed:not(.frame-dash) #miniBtn { display: none; }   /* (one button fewer, not all of them closer: their names touched. The mini player is still in Ctrl+K.) */
 
 /* ---------- the old monitor (Terminal) ----------
    Dark plastic, a curved tube behind glass (a soft light from the room on it, darker toward its edges, fine scan
@@ -787,7 +795,7 @@ html.npbar.frame-monitor .pwr {
   box-shadow: 0 0 calc(3px + var(--b, 0) * 12px) color-mix(in srgb, var(--accent) calc(50% + var(--b, 0) * 50%), transparent), inset 0 -1px 2px rgba(0, 0, 0, .4);
 }
 html.npbar.frame-monitor .pwr::after { top: calc(100% + 18px); }
-@media (max-width: 1020px) { html.npbar.frame-monitor .now::before { font-size: 15px; letter-spacing: .3em; } }
+html:where(.u1020).npbar.frame-monitor .now::before { font-size: 15px; letter-spacing: .3em; }
 
 /* ---------- the arcade cabinet (Neon Arcade) ----------
    A lit marquee across the top that flares with the kicks, black sides edged with glowing trim, the screen in a
@@ -870,7 +878,7 @@ html.npbar.frame-cabinet .pwr {
 html.npbar.frame-cabinet .pwr::after { content: "INSERT COIN"; top: calc(100% + 10px); color: #ff7b7b; animation: coin 1.4s steps(1) infinite; }
 @keyframes coin { 50% { opacity: .2; } }
 html.calm .pwr::after { animation: none; }
-@media (max-width: 1240px) { html.frame-cabinet #case :is(.c3, .c4) { display: none; } }
+html:where(.u1240).frame-cabinet #case :is(.c3, .c4) { display: none; }
 
 /* ---------- the dashboard of a car (Outrun) ----------
    The screen is the windshield, and you're driving into the scene. Below it, the dash: a speedometer whose needle
@@ -970,8 +978,8 @@ html.frame-dash #showStrip { display: none; }
 html.npbar.frame-dash.narrow .now { grid-template-rows: 64px 72px 22px; grid-template-areas: "disc meta seek" "controls controls controls" ". . ."; }
 html.npbar.frame-dash.narrow .now::before { display: flex; grid-area: 1 / 1 / 4 / 4; margin: 2px -8px 6px; }   /* a narrow window keeps the stereo, just not the switches */
 html.npbar.frame-dash.narrow .now::after { display: block; grid-area: 1 / 1 / 2 / 4; margin: 10px 2px 4px; }
-@media (max-width: 1240px) { html.frame-dash #case .c4 { display: none; } }
-@media (max-width: 1000px) { html.frame-dash #case .c3 { display: none; } }
+html:where(.u1240).frame-dash #case .c4 { display: none; }
+html:where(.u1000).frame-dash #case .c3 { display: none; }
 
 /* ---------- a ship's cabin (Grand Voyage) ----------
    Polished mahogany, the screen set in a brass frame held by brass screws, a brass name plate, domed brass
@@ -1122,7 +1130,7 @@ html.npbar.frame-comic .pwr::after { content: "SIGNAL"; top: calc(100% + 8px); }
 html.npbar.frame-comic .knob::before { box-shadow: 0 0 0 2.5px var(--ink), 2px 2px 0 2.5px var(--ink); }
 html.npbar.frame-comic [data-legend]::after { font-family: Bahnschrift, "Arial Narrow", sans-serif; font-weight: 800; letter-spacing: .06em; }
 html.npbar.frame-comic .extras .xb[aria-pressed="true"] { background: #EFE4CC; }
-@media (max-width: 1100px) { html.frame-comic #case .c1::after { display: none; } }
+html:where(.u1100).frame-comic #case .c1::after { display: none; }
 /* ---------- a streamer's desk (Stream Room) ----------
    Stream-deck keys: dark glass squares edged in RGB light that drifts round the colors, a big gradient key for
    play, a red LIVE tag for the song, and a REC light that throbs with the kicks. */
@@ -1562,12 +1570,16 @@ html.smashed .head, html.smashed .now, html.smashed .shelf, html.smashed .bar, h
 html.smash .head { position: relative; z-index: 5; } html.smash .now { z-index: 6; } html.sm-drag, html.sm-drag * { cursor: grabbing !important; } html.smash :is(#lookBtn, #toyBtn) { position: relative; z-index: 70; }
 #gameLayer { position: fixed; inset: 0; z-index: -1; pointer-events: none; display: none; } #gameLayer.on { display: block; }
 html.gaming #gameLayer { z-index: 3; pointer-events: auto; } html.gaming .now { z-index: 4; } html.gaming :is(.head, .list) { opacity: 0; pointer-events: none; visibility: hidden; } html.gaming #case { z-index: 3; }
-#gxLayer { position: fixed; inset: 0; z-index: 3; display: none; background: #000; } html.gx #gxLayer { display: block; } html.gx #gameLayer { display: none; }
+#gxLayer { position: fixed; inset: 0; z-index: 3; display: none; background: #000; }
+/* while a game's room loads: its own picture, dark and out of focus, slowly coming closer, behind the menu */
+.gxcover { position: absolute; inset: 0; overflow: hidden; background: #07060B; pointer-events: none; transition: opacity .6s ease; animation: gxin .35s .25s both; } .gxcover.gone { opacity: 0; animation: none; }
+.gxcover i { position: absolute; inset: -8%; background: center / cover no-repeat; filter: blur(20px) brightness(.66) saturate(1.15); animation: gxcome 10s cubic-bezier(.2, .6, .3, 1) both; }
+@keyframes gxin { from { opacity: 0; } } @keyframes gxcome { from { transform: scale(1); } to { transform: scale(1.14); } } html.calm .gxcover i { animation: none; } html.gx #gxLayer { display: block; } html.gx #gameLayer { display: none; }
 #gxDlg { width: min(1400px, calc(100vw - 96px)); } @media (max-width: 760px) { #gxDlg { width: calc(100vw - 24px); } } #gxList { display: grid; grid-auto-flow: row dense; gap: 0 14px; align-items: start; } #gxList h3 { margin: 22px 0 10px; } .gxgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 14px; } .gxgrid button { display: flex; flex-direction: column; gap: 3px; text-align: left; border-radius: calc(12px * var(--rad, 1)); } .gxgrid i { aspect-ratio: 4 / 5; border-radius: 12px; background: var(--raise) center / cover; margin-bottom: 5px; outline: 1px solid var(--line); outline-offset: -1px; } .gxgrid button:hover i, .gxgrid button:focus-visible i { outline: 3px solid var(--accent); outline-offset: -3px; } .gxgrid small { color: var(--muted); line-height: 1.3; }
 .gxnight { display: flex; align-items: center; width: 100%; margin: 6px 0 2px; padding: 14px 18px 14px 22px; gap: 0; text-align: left; border-radius: calc(16px * var(--rad, 1)); background: var(--raise); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; } .gxnight span { flex: 1; min-width: 0; padding-right: 18px; } .gxnight b { display: block; font-size: 21px; line-height: 1.2; margin-bottom: 3px; } .gxnight small { color: var(--muted); font-size: 14px; line-height: 1.35; } .gxnight i { width: 74px; aspect-ratio: 4 / 5; border-radius: 10px; background: center / cover; margin-left: -22px; box-shadow: 0 0 0 3px var(--raise); flex: none; transition: translate .25s; } .gxnight:hover i, .gxnight:focus-visible i { translate: 0 -4px; } .gxnight:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 3px var(--accent); } @media (max-width: 720px) { .gxnight i:nth-of-type(n + 4) { display: none; } }
 #gamePlay { position: fixed; z-index: 5; right: calc(var(--ms, 0px) + 24px); bottom: calc(var(--chin, 0px) + var(--stat, 0px) + 20px); min-height: 46px; padding: 0 22px; border-radius: 23px; background: var(--accent); color: var(--on-accent); font-weight: 700; box-shadow: 0 6px 22px rgba(0, 0, 0, .5); }
 html:not(.playable) #gamePlay, html:not(.alive) #gamePlay, html.gaming #gamePlay, html.showcase #gamePlay, html.stage #gamePlay { display: none; } html.playable.party-on #gamePlay { right: auto; left: calc(var(--ms, 0px) + 24px); }
-@media (min-width: 1400px) { html.npbar.framed #gamePlay { right: auto; left: calc(var(--ms, 0px) + 356px); bottom: calc((var(--chin, 0px) - 46px) / 2); } }   /* on the bar beside the name plate, where it covers no song's length; a narrow window has no room there */
+html:where(.o1400).npbar.framed #gamePlay { right: auto; left: calc(var(--ms, 0px) + 356px); bottom: calc((var(--chin, 0px) - 46px) / 2); }   /* on the bar beside the name plate, where it covers no song's length; a narrow window has no room there */
 html.gaming #partyCard:not(.need) { display: none; }
 html.tabled:not(.showcase):not(.gaming):not(.stage) .list { background: linear-gradient(90deg, color-mix(in srgb, var(--deep) 87%, transparent), color-mix(in srgb, var(--deep) 74%, transparent) 26%, color-mix(in srgb, var(--deep) 46%, transparent) 62%, color-mix(in srgb, var(--deep) 54%, transparent)); } html.tabled:not(.showcase):not(.stage) .head { background: linear-gradient(color-mix(in srgb, var(--deep) 83%, transparent), color-mix(in srgb, var(--deep) 52%, transparent)); }
 html.gaming:not(.tabled) .now { background: linear-gradient(color-mix(in srgb, var(--deep) 60%, transparent), color-mix(in srgb, var(--deep) 94%, transparent) 40%); }
@@ -1617,7 +1629,7 @@ html.npbar.frame-lacquer .pwr { width: 14px; height: 20px; margin: 0 6px; border
   background: repeating-linear-gradient(transparent 0 4px, rgba(120, 40, 10, .25) 4px 5px), radial-gradient(circle at 50% 55%, #fff4d8, #ffb46a 45%, #d0602a 95%);
   box-shadow: 0 0 calc(6px + var(--b, 0) * 18px) rgba(255, 170, 90, calc(.4 + var(--b, 0) * .55)), inset 0 3px 0 -1px #2a0606, inset 0 -3px 0 -1px #2a0606; }
 html.npbar.frame-lacquer .pwr::after { content: "Lantern"; top: calc(100% + 14px); }
-@media (max-width: 1100px) { html.frame-lacquer #case .c2 { display: none; } }
+html:where(.u1100).frame-lacquer #case .c2 { display: none; }
 
 /* ---------- a cast-iron stove (Embers) ----------
    Black iron, rough to the touch and warm toward the fire, the screen as the stove's glass door with soot at its
@@ -1687,8 +1699,8 @@ html.npbar.frame-weather .seek input::-webkit-slider-thumb { width: 10px; height
 html.npbar.frame-weather .pwr { width: 14px; height: 14px; margin: 0 6px; background: radial-gradient(circle at 45% 40%, color-mix(in srgb, #fff calc(var(--b, 0) * 75%), #ff5050), #c01010 72%);
   box-shadow: 0 0 0 3px #15171b, 0 0 0 4px #4a4f58, 0 0 calc(4px + var(--b, 0) * 24px) rgba(255, 60, 60, calc(.3 + var(--b, 0) * .7)); }
 html.npbar.frame-weather .pwr::after { content: "Alert"; top: calc(100% + 12px); }
-@media (max-width: 1240px) { html.frame-weather #case .c4 { display: none; } }
-@media (max-width: 1040px) { html.frame-weather #case .c2, html.frame-weather #case .c3::after { display: none; } }
+html:where(.u1240).frame-weather #case .c4 { display: none; }
+html:where(.u1040).frame-weather #case .c2, html:where(.u1040).frame-weather #case .c3::after { display: none; }
 
 /* ---------- a cabin window (Snowfall) ----------
    Log walls, a white-painted window frame with frost growing in from its corners, a wooden sign, wooden buttons,
@@ -1846,8 +1858,8 @@ html.npbar.frame-sub .knob::after { top: calc(100% + 3px); }
 html.npbar.frame-sub .pwr { width: 14px; height: 14px; margin: 0 6px; background: radial-gradient(circle, color-mix(in srgb, #fff calc(var(--b, 0) * 60%), #ff3b30) 0 40%, #8a0a06 78%);
   box-shadow: 0 0 0 2px #121a1a, 0 0 0 3px #55625f, 0 0 calc(4px + var(--b, 0) * 20px) rgba(255, 59, 48, calc(.4 + var(--b, 0) * .6)); }
 html.npbar.frame-sub .pwr::after { content: "Dive"; top: calc(100% + 12px); }
-@media (max-width: 1180px) { html.frame-sub #case .c4 { display: none; } }
-@media (max-width: 1000px) { html.frame-sub #case .c3 { display: none; } }
+html:where(.u1180).frame-sub #case .c4 { display: none; }
+html:where(.u1000).frame-sub #case .c3 { display: none; }
 
 /* ---------- a starship cockpit (Starship) ----------
    Dark carbon panels with cyan light along their seams, the screen as the canopy with a heads-up display's corner
@@ -1890,7 +1902,7 @@ html.npbar.frame-cockpit .seek input::-webkit-slider-thumb { width: 4px; height:
 html.npbar.frame-cockpit .pwr { width: 16px; height: 16px; margin: 0 6px; background: radial-gradient(circle, #fff 0 16%, var(--cy) 42%, #0a2a40 74%);
   box-shadow: 0 0 0 2px #05070d, 0 0 0 3px rgba(95, 208, 255, .5), 0 0 calc(6px + var(--b, 0) * 20px) rgba(95, 208, 255, calc(.4 + var(--b, 0) * .5)); }
 html.npbar.frame-cockpit .pwr::after { content: "Reactor"; top: calc(100% + 12px); }
-@media (max-width: 1100px) { html.frame-cockpit #case :is(.c3, .c4) { display: none; } }
+html:where(.u1100).frame-cockpit #case :is(.c3, .c4) { display: none; }
 
 /* ---------- a space station (Event Horizon) ----------
    Gold foil blankets around a white hull, the screen as an observation window in a thick white frame bolted at its
@@ -1920,7 +1932,7 @@ html.npbar.frame-orbit .seek input::-webkit-slider-thumb { width: 12px; height: 
 html.npbar.frame-orbit .pwr { width: 14px; height: 14px; margin: 0 6px; background: radial-gradient(circle at 45% 40%, color-mix(in srgb, #fff calc(var(--b, 0) * 60%), #ffb040), #d06a0a 72%);
   box-shadow: 0 0 0 2px #2a2622, 0 0 calc(4px + var(--b, 0) * 18px) rgba(255, 150, 40, calc(.4 + var(--b, 0) * .6)); }
 html.npbar.frame-orbit .pwr::after { content: "Warning"; top: calc(100% + 12px); }
-@media (max-width: 1080px) { html.frame-orbit #case :is(.c3, .c4) { display: none; } }
+html:where(.u1080).frame-orbit #case :is(.c3, .c4) { display: none; }
 
 /* ---------- an aquarium (Caustics) ----------
    A black hood with its lamp along the top, thin black trim at the sides, thick green-edged glass with the water
@@ -2018,7 +2030,7 @@ html.npbar.frame-skin .np-artist { color: #7ac82a; }
 html.npbar.frame-skin .seek input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--lcd) var(--p), #1a3008 var(--p)); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); }
 html.npbar.frame-skin .seek input::-webkit-slider-thumb { width: 22px; height: 12px; margin-top: -3px; border-radius: 6px; background: linear-gradient(#f6f0ff, #9a7cc8); box-shadow: 0 0 0 1px #1a0838; }
 html.npbar.frame-skin .pwr::after { content: "On air"; }
-@media (max-width: 1180px) { html.frame-skin #case .c3 { display: none; } html.npbar.frame-skin .now::before { margin-left: 0; } }
+html:where(.u1180).frame-skin #case .c3 { display: none; } html:where(.u1180).npbar.frame-skin .now::before { margin-left: 0; }
 
 /* ---------- anodized titanium (Oil Slick) ----------
    Heat-tinted titanium, its color running from gold through violet to blue like the sheen on the water, finely
@@ -2108,7 +2120,7 @@ html.npbar.frame-tube .pwr { width: 22px; height: 22px; margin: 0 6px;
   background: radial-gradient(circle, #0a140c 0 22%, transparent 24%), conic-gradient(from calc(-50deg + var(--b, 0) * 50deg), #06100a 0 calc(100deg - var(--b, 0) * 100deg), #1aa838 0, #8aff9a 50%, #1aa838 355deg, #06100a 0);
   box-shadow: 0 0 0 3px #2a1206, 0 0 0 4px #b88a32, 0 0 calc(4px + var(--b, 0) * 12px) rgba(90, 255, 122, .45); }
 html.npbar.frame-tube .pwr::after { content: "Tuning"; top: calc(100% + 12px); }
-@media (max-width: 1150px) { html.frame-tube #case .c2 { display: none; } html.npbar.frame-tube .now::before { margin-left: 0; } }
+html:where(.u1150).frame-tube #case .c2 { display: none; } html:where(.u1150).npbar.frame-tube .now::before { margin-left: 0; }
 
 /* ---------- a typewriter (Ink) ----------
    Glossy black enamel with gold lines, the roller across the top, ribbon spools that turn while the music plays,
@@ -2149,7 +2161,7 @@ html.npbar.frame-typewriter [data-legend]::after { font-family: "Courier New", C
 html.npbar.frame-typewriter .pwr { width: 16px; height: 12px; margin: 0 6px; border-radius: 50% 50% 3px 3px; background: radial-gradient(circle at 40% 30%, #fff, #c8ccd2 40%, #6a7078 85%);
   box-shadow: 0 0 calc(3px + var(--b, 0) * 14px) rgba(232, 200, 106, calc(.3 + var(--b, 0) * .6)); }
 html.npbar.frame-typewriter .pwr::after { content: "Bell"; top: calc(100% + 14px); }
-@media (max-width: 1150px) { html.frame-typewriter #case :is(.c3, .c4) { display: none; } html.npbar.frame-typewriter .now::before, html.npbar.frame-typewriter .now::after { margin-left: 0; } }
+html:where(.u1150).frame-typewriter #case :is(.c3, .c4) { display: none; } html:where(.u1150).npbar.frame-typewriter .now::before, html:where(.u1150).npbar.frame-typewriter .now::after { margin-left: 0; }
 
 /* ---------- a hi-fi amplifier (Liquid Metal) ----------
    Brushed aluminium, the screen in a black window, the model engraved across the top, two VU meters whose needles
@@ -2185,8 +2197,8 @@ html.npbar.frame-hifi .knob { width: 54px; height: 54px; margin: -6px 0; }
 html.npbar.frame-hifi .knob::before { inset: 5px; box-shadow: 0 3px 6px rgba(0, 0, 0, .45), inset 0 1px 0 #fff, 0 0 0 1px #7a7e86; }
 html.npbar.frame-hifi .knob::after { top: calc(100% + 2px); }
 html.npbar.frame-hifi .pwr { box-shadow: 0 0 0 2px #9aa0a8, 0 0 calc(4px + var(--b, 0) * 12px) rgba(74, 168, 255, calc(.5 + var(--b, 0) * .5)); }
-@media (max-width: 1200px) { html.frame-hifi #case .c4 { display: none; } }
-@media (max-width: 1040px) { html.frame-hifi #case .c3 { display: none; } }
+html:where(.u1200).frame-hifi #case .c4 { display: none; }
+html:where(.u1040).frame-hifi #case .c3 { display: none; }
 
 /* ---------- a 1970s television (Lava Lamp) ----------
    Glossy orange space-age plastic, the screen as a rounded picture tube in a chrome bezel, a slotted speaker,
@@ -2212,7 +2224,7 @@ html.npbar.frame-tv70 .seek input::-webkit-slider-runnable-track { height: 5px; 
 html.npbar.frame-tv70 .seek input::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -4.5px; border-radius: 50%; background: #fff3e0; box-shadow: 0 0 8px rgba(255, 128, 64, .8); }
 html.npbar.frame-tv70 .pwr { box-shadow: 0 0 0 2px #fff3e0, 0 0 calc(4px + var(--b, 0) * 14px) rgba(255, 58, 10, calc(.45 + var(--b, 0) * .5)); }
 html.npbar.frame-tv70 .pwr::after { content: "On"; }
-@media (max-width: 1150px) { html.frame-tv70 #case .c2 { display: none; } html.npbar.frame-tv70 .now::before, html.npbar.frame-tv70 .now::after { margin-left: 0; } }
+html:where(.u1150).frame-tv70 #case .c2 { display: none; } html:where(.u1150).npbar.frame-tv70 .now::before, html:where(.u1150).npbar.frame-tv70 .now::after { margin-left: 0; }
 
 
 /* ---------- the themed controls, without a casing ----------
@@ -2249,7 +2261,7 @@ html.kit.framed.frame-weather #case .c4 { left: 26px; }
 html.npbar.kit.framed.frame-weather .now::before, html.npbar.kit.framed.frame-weather .now::after { margin-left: 112px; }
 /* the rainy desk's radio was a box of its own */
 html.npbar.kit.framed.frame-sill :is(.controls, .extras)::before, html.npbar.kit.framed.frame-sill .controls::after { display: none; }
-@media (max-width: 1100px) { html.npbar.kit.framed .pwr::after { display: none; } }
+html:where(.u1100).npbar.kit.framed .pwr::after, html:where(.u1100).npbar.frame-monitor .pwr::after { display: none; }
 
 /* the copy behind the desktop's icons: nothing but the scene, over the whole screen */
 html.wall, html.wall body { overflow: hidden; background: #000; }
@@ -2310,7 +2322,7 @@ html.alive #alive { display: block; }
    it stays empty, and the songs themselves ride the ripples (--wob, set on each row on screen as the wave passes). */
 #spill { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 8; pointer-events: none; display: none; }
 #spill.on { display: block; }
-html.spill-wob .row, html.spill-wob .artist-row, html.spill-wob .now { translate: var(--wob, 0px) 0; }
+html.spill-wob .row, html.spill-wob .artist-row, html.spill-wob .now { translate: var(--wob, 0px) 0; } html.spill-wob .list { overflow-x: hidden; }   /* (a row pushed to the right must not bring a sideways scroll bar for a moment) */
 html.spill-glo .row { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--accent) calc(var(--glo, 0) * 16%), transparent); }
 html.spill-glo .row .t { text-shadow: 0 0 calc(var(--glo, 0) * 12px) var(--accent); }
 html.spill-gl .row { text-shadow: calc(var(--gx, 0) * 1px) 0 rgba(255, 40, 110, .85), calc(var(--gx, 0) * -1px) 0 rgba(30, 235, 255, .85); clip-path: var(--gc, none); }
@@ -2379,18 +2391,23 @@ html.calm .shelf h1, html.calm .shelf h1::after { animation: none !important; }
 /* ---------- words over a scene ----------
    Songs, cards and notes get a face there: a calm sheet in the set's own night color with its line around it, so no word stands right on
    the picture. Faces never blur what's behind them (a blur per row over a moving scene is too dear). The few words that stay on the picture
-   (the big title, the tabs) keep a thin edge in the night color. Whatever has a face of its own (pills, paper tabs, fields) does without. */
-:where(html:is(.alive, .bg-cover, .bg-image)) { --face: color-mix(in srgb, var(--night) 64%, transparent); --face-up: color-mix(in srgb, var(--raise) 86%, transparent); --face-line: color-mix(in srgb, var(--line) 50%, transparent); --face-gap: color-mix(in srgb, var(--night) 30%, transparent); --ink: 0 1px 2px color-mix(in srgb, var(--night) 80%, transparent); }
+   (the big title, the tabs) keep a thin edge in the night color. Whatever has a face of its own (pills, paper tabs, fields) does without.
+   Words in song rows get a rim instead of a shadow: the letters' outline in the night color, drawn under them. Rows are painted again all the
+   time over a moving scene (the glow, the wobble, new ones while scrolling), and every blurred shadow of every word is drawn by itself each time:
+   five on each title made the list half as fast as 2.1.0 on a busy graphics card. A rim costs about a tenth of one blurred shadow. */
+:where(html:is(.alive, .bg-cover, .bg-image)) { --face: color-mix(in srgb, var(--night) 64%, transparent); --face-up: color-mix(in srgb, var(--raise) 86%, transparent); --face-line: color-mix(in srgb, var(--line) 50%, transparent); --face-gap: color-mix(in srgb, var(--night) 30%, transparent); --ink: 0 1px 2px color-mix(in srgb, var(--night) 80%, transparent); --rim: color-mix(in srgb, var(--night) 70%, transparent); }
 html.alive:not(.bg-cover, .bg-image, [class*="pat-"]) { --face: transparent; --face-up: var(--raise); --face-line: transparent; --face-gap: transparent; }   /* moving, but no picture (the default set's glow): nothing to stand in front of */
 :where(html:is(.alive, .bg-cover, .bg-image)) { --edge: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px color-mix(in srgb, var(--night) 92%, transparent), 0 0 9px color-mix(in srgb, var(--night) 72%, transparent); }
 :where(html:is(.alive, .bg-cover, .bg-image)) :where(.head, .list, .now .meta, .now .times, .now .upnext) { text-shadow: var(--edge); }
+:where(html:is(.alive, .bg-cover, .bg-image)) :where(.row) { text-shadow: none; }
 :where(html:is(.alive, .bg-cover, .bg-image)) :where(.views button, .stats, .tabs button) { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 7px var(--night), 0 0 13px color-mix(in srgb, var(--night) 80%, transparent); }
 :where(html:is(.alive, .bg-cover, .bg-image)) :where(.pill, .chip, .iconbtn, .field, .search, select, input, .tabs button[aria-pressed="true"], .seg) { text-shadow: none; }
 :where(html:is(.tabs-scroll, .tabs-manga, .tabs-tape, .tabs-petal)) :where(.tabs button) { text-shadow: none; }
 html:is(.alive, .bg-cover, .bg-image) :is(.row .a, .row .al, .views button:not([aria-current="page"], :hover), .stats) { color: color-mix(in srgb, var(--muted) 45%, var(--text)); }
 html:is(.alive, .bg-cover, .bg-image) .row :is(.dur, .num) { color: color-mix(in srgb, var(--muted) 72%, var(--text)); }
 /* song rows: every row is a slat of the same sheet. The hairline between two slats is a thinner border, so it's part of the row's own height (the list counts on equal rows) */
-html:is(.alive, .bg-cover, .bg-image) .row { border-block: 1px solid var(--face-gap); padding-block: calc(var(--row-pad) - 1px); background-color: var(--face); background-clip: padding-box; text-shadow: var(--ink); }
+html:is(.alive, .bg-cover, .bg-image) .row { border-block: 1px solid var(--face-gap); padding-block: calc(var(--row-pad) - 1px); background-color: var(--face); background-clip: padding-box; }
+html:is(.alive, .bg-cover, .bg-image) .row :is(.t, .a, .al, .dur, .num) { -webkit-text-stroke: 2px var(--rim); paint-order: stroke fill; }
 html.tabled:is(.alive, .bg-cover, .bg-image) { --face-gap: transparent; } html.tabled:is(.alive, .bg-cover, .bg-image) .row { background-color: color-mix(in srgb, var(--night) 26%, transparent); }   /* a game table is calm and dark already: the felt stays felt */
 html:is(.alive, .bg-cover, .bg-image) .row:is(:hover, :focus-visible) { background-color: var(--face-up); }
 html:is(.alive, .bg-cover, .bg-image) .row.current { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 24%, transparent), transparent 58%) padding-box, color-mix(in srgb, var(--night) 78%, transparent) padding-box; }
@@ -2409,8 +2426,10 @@ html.frame-comic:is(.alive, .bg-cover, .bg-image) :is(.card, .gridnote, .lockbox
 html.frame-comic:is(.alive, .bg-cover, .bg-image) :is(.card, .back):is(:hover, :focus-visible) { background: var(--raise); }
 html:is(.alive, .bg-cover, .bg-image) .back { margin-left: 6px; } html:is(.alive, .bg-cover, .bg-image) .list .empty { padding: 22px 26px; border-radius: calc(14px * var(--r)); }
 html:is(.alive, .bg-cover, .bg-image) .row.current .num { color: var(--accent); }
-html:is(.alive, .bg-cover, .bg-image).spill-glo .row .t { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 calc(var(--glo, 0) * 16px) var(--accent), 0 0 9px color-mix(in srgb, var(--night) 60%, transparent); }
+html:is(.alive, .bg-cover, .bg-image).spill-glo .row .t { -webkit-text-stroke-color: var(--night); text-shadow: 0 0 calc(var(--glo, 0) * 16px) var(--accent); }
+html:is(.alive, .bg-cover, .bg-image).spill-glo .row.current .t { text-shadow: none; }   /* the song that's playing is written in the glow's own color: around it the glow would eat it */
 html:is(.alive, .bg-cover, .bg-image).tabs-neon .tabs button:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--night) 66%, transparent); }
+html:is(.alive, .bg-cover, .bg-image).tabs-neon .tabs button[aria-pressed="true"] { background: linear-gradient(color-mix(in srgb, var(--accent) 30%, transparent) 0 0), color-mix(in srgb, var(--night) 66%, transparent); text-shadow: 0 0 1px color-mix(in srgb, var(--night) 60%, transparent), 0 0 9px var(--accent); }   /* the lit tab over a picture: the same dark sheet under its light, and letters that stay sharp (a white halo on a bright sky couldn't be read) */
 html.tabled.npbar.framed:not(.showcase, .stage) .now { background: linear-gradient(color-mix(in srgb, var(--deep) 66%, transparent), color-mix(in srgb, var(--deep) 86%, transparent) 55%); }
 html.tabs-petal .shelf h1 { text-shadow: none; }
 html:is(.alive, .bg-cover, .bg-image).tabs-neon .shelf h1 { text-shadow: 0 0 3px var(--night), 0 0 6px color-mix(in srgb, var(--night) 70%, transparent), 0 0 14px var(--accent), 0 0 34px var(--accent); }
@@ -2774,6 +2793,16 @@ html.stage .lyr-body.plain p { font-size: clamp(18px, 2.8vh, 30px); }
   html.stage .controls { justify-content: center; }
   html.stage.stage-scene .now { background: linear-gradient(color-mix(in srgb, var(--night) 24%, transparent), color-mix(in srgb, var(--night) 80%, transparent) 52%, color-mix(in srgb, var(--night) 88%, transparent)); }
 }
+/* ---------- rooms: the songs as things in a place (rooms.js) ---------- */
+#roomCv { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; display: block; opacity: 0; transition: opacity .6s ease; pointer-events: none; }
+#roomCv.on { opacity: 1; }
+#list.roomed { overflow: hidden; cursor: default; touch-action: none; outline: none; }
+#list.roomed .vrows { opacity: 0; pointer-events: none; }
+#list.roomed .row { pointer-events: none; }
+#list.roomed.grab { cursor: grabbing; }
+#list.roomed.point { cursor: pointer; }
+html.roomon #case, html.roomon #artLayer { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { #roomCv { transition: none; } }
 /* ---------- the sky: the library as stars (sky.js) ---------- */
 dialog.sky { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: #03040A; color: #FFFFFF; overflow: hidden; }
 dialog.sky::backdrop { background: #03040A; }
@@ -2786,7 +2815,14 @@ dialog.sky::backdrop { background: #03040A; }
 .skycard { position: absolute; left: 0; top: 0; --art: 42px; display: flex; gap: 11px; align-items: center; max-width: 330px; padding: 8px 14px 8px 8px; background: var(--raise); color: var(--text); border: 1px solid var(--line); border-radius: calc(12px * var(--r)); box-shadow: 0 14px 44px rgba(0, 0, 0, .55); pointer-events: none; }
 .skycard span { min-width: 0; display: grid; }
 .skycard b, .skycard small, .skynow b, .skynow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.skycard b { font-weight: 600; } .skycard small, .skynow small { color: var(--muted); font-size: 13px; }
+.skycard b { font-weight: 600; } .skycard small, .skynow small { color: var(--muted); font-size: 13px; } .skycard small.what { color: var(--accent); }
+.skynames span.list { font-size: 11px; letter-spacing: .34em; font-weight: 400; color: rgba(190, 212, 255, .82); }
+.skynames span.near { font-size: 11px; letter-spacing: .08em; text-transform: none; color: rgba(255, 255, 255, .72); transition: opacity .35s; }
+.skyhole { position: absolute; right: 22px; top: 74px; width: min(380px, calc(100vw - 44px)); max-height: calc(100vh - 190px); display: flex; flex-direction: column; color: var(--text); background: color-mix(in srgb, var(--raise) 86%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: calc(16px * var(--r)); backdrop-filter: blur(16px); box-shadow: 0 18px 60px rgba(0, 0, 0, .6); }
+.skyhole[hidden] { display: none; }
+.skyhole header { display: flex; align-items: center; gap: 10px; padding: 10px 10px 8px 18px; } .skyhole header b { flex: 1; font-weight: 600; }
+.skyhole ul { list-style: none; margin: 0; padding: 0 8px 8px; overflow-y: auto; } .skyhole li { --art: 38px; display: flex; align-items: center; gap: 11px; padding: 6px 6px 6px 10px; border-radius: calc(10px * var(--r)); } .skyhole li:hover { background: var(--hover); }
+.skyhole li span { flex: 1; min-width: 0; display: grid; } .skyhole li b, .skyhole li small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .skyhole li b { font-weight: 600; } .skyhole li small { color: var(--muted); font-size: 13px; }
 .skytop { position: absolute; top: 18px; left: 22px; right: 22px; display: flex; gap: 10px; align-items: center; pointer-events: none; }
 .skytop > * { pointer-events: auto; }
 .skyfind { width: min(340px, 42vw); height: 40px; display: flex; align-items: center; gap: 9px; padding: 0 14px; color: var(--muted); background: color-mix(in srgb, var(--raise) 78%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: calc(20px * var(--r)); backdrop-filter: blur(12px); }
@@ -2827,7 +2863,7 @@ if (WALL) { document.documentElement.classList.add('wall'); for (const k of ['se
    They live in this window's storage, which belongs to the program showing the page (Loudbox.exe,
    or Edge before it). The helper keeps a copy in Player\state.json, so they come along when that
    program changes, and a new window with empty storage starts from that copy. */
-const STATE_KEYS = ['musicPlayer.v1', 'musicPlayer.look', 'musicPlayer.videos'], STAMP_KEY = 'musicPlayer.savedAt';
+const STATE_KEYS = ['musicPlayer.v1', 'musicPlayer.look', 'musicPlayer.videos'], STAMP_KEY = 'musicPlayer.savedAt', SEEN_KEY = 'musicPlayer.seenAt';   // seenAt: the time on the helper's copy this window last agreed with
 // Each copy carries the time it last changed, so the newer one wins: an old window (Edge's
 // storage from before Loudbox.exe, say) takes the helper's newer copy instead of writing over it.
 const readState = () => { const s = {}; for (const k of STATE_KEYS) { const v = localStorage.getItem(k); if (v !== null) s[k] = v; } return s; };
@@ -2839,28 +2875,85 @@ try {
   x.setRequestHeader('x-music-player', '1');
   x.send();
   const saved = x.status === 200 ? JSON.parse(x.responseText).state : null;
-  const mine = +localStorage.getItem(STAMP_KEY) || 0, theirs = saved && +saved.savedAt || 0;
-  if (saved && (!Object.keys(readState()).length || theirs > mine)) {
+  const mine = +localStorage.getItem(STAMP_KEY) || 0, theirs = saved && +saved.savedAt || 0, own = readState(), has = Object.keys(own).length > 0;
+  if (saved && (!has || theirs > mine)) {
     for (const k of STATE_KEYS) if (typeof saved[k] === 'string') localStorage.setItem(k, saved[k]);
-    localStorage.setItem(STAMP_KEY, String(theirs));
+    // The newer copy wins as a whole. But if this window knew things it never handed over (it was closed too early, or another window
+    // was open at the same time), they are put into it: see stJoin.
+    const more = has && mine !== (+localStorage.getItem(SEEN_KEY) || 0) && stJoinText(own);
+    localStorage.setItem(STAMP_KEY, String(theirs + (more ? 1 : 0))); localStorage.setItem(SEEN_KEY, String(theirs));
   }
 } catch (e) {}
+/* Two copies that grew apart become one. a stays and gets what only b knows: likes, your own titles, artists you joined, where songs begin and end,
+   lyrics timing and places in podcasts from both; plays, the higher number; the history of both, by time. In videos: the later place, watched marks,
+   bookmarks and your own crossovers from both. Everything else is a's. Both return true if a got anything. (A like taken away in one window comes back
+   when the other one still has it: two copies can't tell "never liked" from "not any more".) */
+const stObj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null, stParse = s => { try { return stObj(JSON.parse(s)); } catch (e) { return null; } };
+function stJoin(a, b) {
+  let ch = false;
+  for (const k of ['likes', 'edits', 'merge', 'cuts', 'lyrOff', 'podPos']) { const o = stObj(b[k]); if (!o) continue; const m = stObj(a[k]) || (a[k] = {}); for (const key in o) if (!(key in m)) { m[key] = o[key]; ch = true; } }
+  const p = stObj(b.plays); if (p) { const m = stObj(a.plays) || (a.plays = {}); for (const key in p) if (p[key] > 0 && !(m[key] >= p[key])) { m[key] = p[key]; ch = true; } }
+  if (Array.isArray(b.hist) && b.hist.length) {
+    const h = Array.isArray(a.hist) ? a.hist : (a.hist = []), at = new Map(h.map(e => [e[0] + '|' + e[1], e])); let add = false;
+    for (const e of b.hist) { if (!Array.isArray(e)) continue; const w = at.get(e[0] + '|' + e[1]); if (!w) { h.push(e.slice()); add = true; } else if (e[2] > w[2]) { w[2] = e[2]; ch = true; } }
+    if (add) { h.sort((x, y) => x[1] - y[1]); if (h.length > 20000) h.splice(0, h.length - 20000); ch = true; }   // (sorted in place: the entry of the song that plays stays the same object)
+  }
+  return ch;
+}
+function stJoinV(a, b) {
+  let ch = false; const pos = stObj(b.pos), seen = stObj(b.seen), marks = stObj(b.marks);
+  if (pos) { const m = stObj(a.pos) || (a.pos = {}); for (const key in pos) { const x = pos[key], y = m[key]; if (Array.isArray(x) && (!Array.isArray(y) || (x[2] || 0) > (y[2] || 0))) { m[key] = x; ch = true; } } }
+  if (seen) { const m = stObj(a.seen) || (a.seen = {}); for (const key in seen) if (!(key in m)) { m[key] = seen[key]; ch = true; } }
+  if (marks) { const m = stObj(a.marks) || (a.marks = {}); for (const key in marks) { if (!Array.isArray(marks[key])) continue; const have = Array.isArray(m[key]) ? m[key] : (m[key] = []), n = have.length; for (const t of marks[key]) if (!have.includes(t)) have.push(t); if (have.length > n) { have.sort((x, y) => x - y); ch = true; } } }
+  if (Array.isArray(b.own) && b.own.length) { const m = Array.isArray(a.own) ? a.own : (a.own = []), have = new Set(m.map(x => JSON.stringify(x))); for (const x of b.own) if (!have.has(JSON.stringify(x))) { m.push(x); ch = true; } }
+  return ch;
+}
+// at the start, before anything has read the storage: what's in it now (the helper's newer copy) gets what the old texts knew
+function stJoinText(old) {
+  let ch = false;
+  for (const [k, join] of [['musicPlayer.v1', stJoin], ['musicPlayer.videos', stJoinV]]) { const b = stParse(old[k]); if (!b) continue; const now = localStorage.getItem(k), a = stParse(now); if (!a) { localStorage.setItem(k, old[k]); ch = true; } else if (join(a, b)) { localStorage.setItem(k, JSON.stringify(a)); ch = true; } }
+  return ch;
+}
 let stateSent = null, stateSeen = JSON.stringify(readState()), stateUsed = false, stateTimer = 0;
 // A window nobody has touched yet doesn't count as newer, whatever a new version adds to its settings by
 // itself: it must not win over likes that another window hasn't handed over yet.
 for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { stateUsed = true; }, { capture: true, once: true, passive: true });
-function backupState() {
-  if (WALL) return;
-  const state = readState();
-  if (!Object.keys(state).length) return;
-  const now = JSON.stringify(state);
-  if (now !== stateSeen) { stateSeen = now; if (stateUsed || document.body.classList.contains('playing')) localStorage.setItem(STAMP_KEY, String(Date.now())); }
-  state.savedAt = +localStorage.getItem(STAMP_KEY) || 0;
+let stateAsked = 0, stateBusy = false;
+async function backupState() {
+  if (WALL || stateBusy) return;
+  if (!Object.keys(readState()).length) return;
+  let other = null;
+  // Has another window written since this one last agreed with the helper? Then its copy didn't start from this one's, and handing ours over as it is
+  // would take away what that window liked or played. (Not asked while this window closes, if it was asked a moment ago: the copy has to get out.)
+  if (!(document.hidden && Date.now() - stateAsked < 45000)) {
+    stateBusy = true;
+    try {
+      const r = await fetch('/api/state', { headers: { 'x-music-player': '1' } }), hs = r.ok ? (await r.json()).state : null, ht = hs && +hs.savedAt || 0, mine = +localStorage.getItem(STAMP_KEY) || 0, seen = +localStorage.getItem(SEEN_KEY) || 0;
+      stateAsked = Date.now();
+      if (ht && ht !== seen && ht !== mine) {
+        const a = stParse(hs['musicPlayer.v1']), va = stParse(hs['musicPlayer.videos']);
+        const adds = (a ? stJoin(a, store) : true) | (va ? stJoinV(va, vstore) : true);   // does this window know anything that copy doesn't?
+        const got = (a ? stJoin(store, a) : false) | (va ? stJoinV(vstore, va) : false);    // and the other way round: taken in here, while the window runs
+        if (got) { saveNow(); saveV(); try { renderView(); if (current) $('likeBtn').setAttribute('aria-pressed', !!store.likes[current.key]); } catch (e) { /* not on the page yet */ } }
+        if (ht > mine) {   // theirs is the newer one: its settings stay, ours only adds to it
+          if (adds) { other = { savedAt: ht + 1 }; for (const k of STATE_KEYS) { const v = k === 'musicPlayer.v1' && a ? JSON.stringify(a) : k === 'musicPlayer.videos' && va ? JSON.stringify(va) : typeof hs[k] === 'string' ? hs[k] : localStorage.getItem(k); if (v != null) other[k] = v; } }
+          else localStorage.setItem(SEEN_KEY, String(ht));
+        } else { localStorage.setItem(SEEN_KEY, String(ht)); if (got) localStorage.setItem(STAMP_KEY, String(Math.max(mine + 1, +localStorage.getItem(STAMP_KEY) || 0))); }
+      }
+    } catch (e) { stateBusy = false; return; }   // the helper doesn't answer: nobody to hand it to
+    stateBusy = false;
+  }
+  const state = other || readState();
+  if (!other) {
+    const now = JSON.stringify(state);
+    if (now !== stateSeen) { stateSeen = now; if (stateUsed || document.body.classList.contains('playing')) localStorage.setItem(STAMP_KEY, String(Date.now())); }
+    state.savedAt = +localStorage.getItem(STAMP_KEY) || 0;
+  }
   const body = JSON.stringify({ state });
   if (body === stateSent) return;
   // keepalive: a small copy still gets there while the window is closing (browsers allow 64 KB)
   fetch('/api/state', { method: 'POST', headers: { 'content-type': 'application/json', 'x-music-player': '1' }, body, keepalive: document.hidden && new Blob([body]).size < 60000 })
-    .then(r => { if (r.ok || r.status === 409) stateSent = body; }, () => {});
+    .then(r => { if (r.ok || r.status === 409) stateSent = body; if (r.ok) localStorage.setItem(SEEN_KEY, String(state.savedAt)); }, () => {});
 }
 // What a person just changed (a like, a setting, a set) goes to the helper within two seconds; how far a song is and what gets counted wait for the 20 seconds.
 function backupSoon() {
@@ -3051,11 +3144,14 @@ function lookColors() {
 const calmMQ = matchMedia('(prefers-reduced-motion: reduce)');
 // narrow means 860px or less after the size setting: at 150% a 1200px window is as cramped as an 800px one
 const isNarrow = () => innerWidth / (look.zoom / 100) <= 860;
+// how wide the window is after the size setting, as classes (u1100 = up to 1100 wide, o1400 = 1400 and more): the frames put parts away by them. A media query would count the window's own pixels and get 150 % wrong.
+function widthMarks() { const w = innerWidth / (look.zoom / 100), c = document.documentElement.classList; for (const n of [1000, 1020, 1040, 1080, 1100, 1150, 1180, 1200, 1240]) c.toggle('u' + n, w <= n); c.toggle('o1400', w >= 1400); }
 function applyLook() {
   if (window.smashCheck) smashCheck();
+  if (window.roomSync && applyLook.set !== look.set) { applyLook.set = look.set; queueMicrotask(roomSync); }   // another set: its room opens, the last one's closes (the list itself is not drawn again)
   const L = look, root = document.documentElement, st = root.style, c = lookColors(), k = L.cols;
   // full screen has its own layout, so the bar and narrow layouts wait until it's closed
-  const stage = root.classList.contains('stage'), narrow = isNarrow() && !stage;
+  const stage = root.classList.contains('stage'), narrow = isNarrow() && !stage; widthMarks();
   for (const n in COLOR_VARS) st.setProperty(COLOR_VARS[n], c[n]);
   const light = relLum(hexRgb(c.night)) > .4;
   st.colorScheme = light ? 'light' : 'dark';
@@ -3106,7 +3202,7 @@ function applyLook() {
 }
 calmMQ.addEventListener('change', applyLook);
 addEventListener('resize', () => {
-  const root = document.documentElement, narrow = isNarrow();
+  const root = document.documentElement, narrow = isNarrow(); widthMarks();
   if (root.classList.contains('stage') || root.classList.contains('narrow') === narrow) return;
   root.classList.toggle('narrow', narrow);
   root.classList.toggle('npbar', look.panel === 'bottom' || narrow || root.classList.contains('framed'));
@@ -3159,6 +3255,7 @@ applyLook();
   <symbol id="i-sky" viewBox="0 0 24 24"><path d="M5 16.5l5-9 5.5 4.5 3.5-6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".55"/><circle cx="5" cy="16.5" r="2"/><circle cx="10" cy="7.5" r="2.4"/><circle cx="15.5" cy="12" r="1.7"/><circle cx="19" cy="6" r="1.9"/><circle cx="18.5" cy="18.5" r="1.1"/></symbol>
   <symbol id="i-alike" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><path d="M7.4 7.6a6.4 6.4 0 0 0 0 8.8M16.6 7.6a6.4 6.4 0 0 1 0 8.8M4.3 5a10.4 10.4 0 0 0 0 14M19.7 5a10.4 10.4 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="18.5" cy="12" r="1.8" fill="currentColor"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
 </svg>
 
@@ -3168,7 +3265,7 @@ applyLook();
 <header class="head">
   <div class="shelf">
     <h1 id="plName">Music</h1>
-    <p class="stats"><span id="statSongs"></span><span id="statTime"></span></p>
+    <p class="stats" id="statsP"><span id="statSongs"></span><span id="statTime"></span></p>
     <span class="spacer"></span>
     <button id="newVer" class="pill accent" type="button" hidden></button>
     <button id="updateBtn" class="pill" hidden title="Download new songs from your synced playlists and rescan your Music folder"><svg class="i"><use href="#i-refresh"/></svg>Update library</button>
@@ -3185,6 +3282,7 @@ applyLook();
     <button id="clipBtn" class="iconbtn" aria-pressed="false" title="Clips: save what just happened (G)" aria-label="Clips" hidden><svg class="i"><use href="#i-clip"/></svg></button>
     <button id="phoneBtn" class="iconbtn" title="Phones: your music on yours, and parties with friends" aria-label="Phones and party" hidden><svg class="i"><use href="#i-phone"/></svg></button>
     <button id="keysBtn" class="iconbtn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">?</button>
+    <button id="moreBtn" class="iconbtn" title="More" aria-label="More" aria-haspopup="menu" aria-expanded="false" hidden><svg class="i"><use href="#i-more"/></svg></button>
   </div>
   <div class="bar">
     <nav class="views" aria-label="Views">
@@ -3200,6 +3298,7 @@ applyLook();
         <input id="q" type="search" placeholder="Search songs, artists, albums" aria-label="Search" autocomplete="off" spellcheck="false">
       </label>
       <select id="sort" aria-label="Sort"></select>
+      <button id="roomBtn" class="chip" type="button" aria-pressed="false" hidden><svg class="i"><use href="#i-list"/></svg>List</button>
       <button id="likedOnly" class="chip" aria-pressed="false"><svg class="i"><use href="#i-heart"/></svg>Liked</button>
       <button id="singlesChip" class="chip" aria-pressed="false" title="Show albums with only one song">Singles</button>
       <button id="flChip" class="chip" type="button" hidden title="Type what somebody said and jump to that moment (Q)"><svg class="i"><use href="#i-said"/></svg>Find the line</button>
@@ -3221,7 +3320,7 @@ applyLook();
 <aside class="now" aria-label="Now playing">
   <div class="discwrap" aria-hidden="true">
     <canvas id="viz"></canvas>
-    <div id="disc" class="disc blank"><img id="discArt" alt=""><span class="sheen"></span><span class="hub"></span></div>
+    <div id="disc" class="disc blank"><img id="discOld" class="discold" alt="" hidden><img id="discArt" alt=""><span class="sheen"></span><span class="hub"></span></div>
   </div>
   <div class="meta">
     <button id="npTitle" class="np-title condensed" title="Show in list">Pick a song</button>
@@ -3229,6 +3328,7 @@ applyLook();
     <p id="npAlbum" class="np-album"></p>
   </div>
   <div class="seek">
+    <i id="blendMark" class="blmark" hidden></i>
     <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Song position">
     <div class="times"><span id="tCur">0:00</span><span id="mFx" class="mfx"></span><span id="tDur">0:00</span></div>
   </div>
@@ -3425,7 +3525,7 @@ applyLook();
     <dt><kbd>F11</kbd></dt><dd>Make the window full screen, with everything still on it</dd>
     <dt><kbd>H</kbd></dt><dd>Hide the controls and show the whole background, until you press H again (play, skip and volume keys still work)</dd>
     <dt><kbd>A</kbd></dt><dd>Songs like the playing one, lined up so they flow</dd>
-    <dt><kbd>O</kbd></dt><dd>The sky: your music as stars to fly through</dd>
+    <dt><kbd>O</kbd></dt><dd>The sky: your music as stars, suns and planets to fly through</dd>
     <dt><kbd>T</kbd></dt><dd>Cut a show or a film to the music: the playing song gets its own video</dd>
     <dt><kbd>Y</kbd></dt><dd>Lyrics to sing along</dd>
     <dt><kbd>V</kbd></dt><dd>Karaoke: vocals off or back on</dd>
@@ -3453,6 +3553,7 @@ applyLook();
   <h3>Playing</h3>
   <div class="srowlbl"><label for="xfade">Crossfade between songs</label><output id="xfadeOut" for="xfade"></output></div>
   <input id="xfade" type="range" min="0" max="12" step="1">
+  <label class="switch"><input id="blendChk" type="checkbox"><span>Blend</span><small>Songs run into each other on the beat, like a DJ mixed them.</small></label>
   <div class="srowlbl" style="margin-top:14px"><label for="speedR">Speed</label><output id="speedOut" for="speedR"></output></div>
   <input id="speedR" type="range" min="0" max="14" step="1">
   <p class="lk-note">Faster or slower without changing the pitch. Shortcuts: <kbd>[</kbd> <kbd>]</kbd>, and <kbd>\</kbd> for normal speed.</p>
@@ -3639,11 +3740,13 @@ applyLook();
 </dialog>
 
 <dialog id="skyDlg" class="sky" aria-label="The sky: your music as stars">
-  <div class="skyview" tabindex="0" role="application" aria-label="The sky. Arrow keys turn, W and S fly, comma and period step from star to star, Enter plays the star, Home goes to the playing song, D lets it drift."><div class="skynames" aria-hidden="true"></div><span class="skyring" hidden></span><div class="skycard" hidden></div></div>
+  <div class="skyview" tabindex="0" role="application" aria-label="The sky. Arrow keys turn, W and S fly, comma and period step from sun to planet to star, Enter goes there or plays it, Escape goes back a step, Home goes to the playing song, D lets it drift."><div class="skynames" aria-hidden="true"></div><span class="skyring" hidden></span><div class="skycard" hidden></div></div>
+  <div id="skyHole" class="skyhole" role="group" aria-label="Songs you always skip" hidden></div>
   <div class="skytop">
     <label class="skyfind"><svg class="i"><use href="#i-search"/></svg><input id="skyQ" type="search" placeholder="Find a song or an artist" aria-label="Find in the sky. Enter goes to the first star, Enter again plays it, the arrow keys go to the next one." autocomplete="off" spellcheck="false"><span id="skyHits" aria-live="polite"></span></label>
     <span class="spacer"></span>
-    <button id="skyHome" class="pill" type="button" title="See all of it (Home goes to the playing song)">All of it</button>
+    <button id="skyLines" class="pill" type="button" aria-pressed="false" title="Your playlists as constellations (C)" hidden>Constellations</button>
+    <button id="skyHome" class="pill" type="button" title="One step back, then all of it (Esc; Home goes to the playing song)">All of it</button>
     <button id="skyDrift" class="pill" type="button" aria-pressed="false" title="Travel by itself (D, or double-click the empty sky)">Drift</button>
     <button id="skyClose" class="iconbtn" type="button" title="Back to the music (Esc)" aria-label="Close the sky"><svg class="i"><use href="#i-close"/></svg></button>
   </div>
@@ -3672,6 +3775,7 @@ applyLook();
 </dialog>
 
 <div id="ctx" class="ctx" role="menu" aria-label="Song options" hidden></div>
+<div id="moreMenu" class="ctx" role="menu" aria-label="More" hidden></div>
 
 <dialog id="openDlg" aria-labelledby="openTitle">
   <h2 id="openTitle">Open</h2>
@@ -3873,7 +3977,7 @@ const outStages = [];   // balance and mono, at the very end of the music's and 
 const LEVEL_TARGET = -9.5;
 const defaults = {
   vol: 80, muted: false, shuffle: false, repeat: 'off', likes: {}, plays: {}, last: null,
-  sort: 'order', gsort: 'count', vsort: 'folder', pl: null, view: 'songs', xfade: 4, level: true,
+  sort: 'order', gsort: 'count', vsort: 'folder', pl: null, view: 'songs', xfade: 4, blend: false, level: true,
   eq: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], viz: !REDUCED,
   bal: 0, mono: false, pitch: 0, syncVideo: false,   // balance (−100 left … 100 right), pitch in semitones, Bluetooth delay in videos too
   hist: [], statRange: 7, merge: {},
@@ -3904,7 +4008,7 @@ if (!(store.hpAmt >= 0 && store.hpAmt <= 100)) store.hpAmt = 100;
 store.boost = Math.max(100, Math.min(300, Math.round(+store.boost / 5) * 5 || 100));
 let saveTimer = 0;
 let saveWarned = false;
-const ownPart = () => JSON.stringify({ ...store, last: 0, hist: 0, plays: 0 });   // what a person set, without what playing changes by itself
+const ownPart = () => JSON.stringify({ ...store, last: 0, hist: 0, plays: 0, cuts: 0 });   // what a person set, without what playing changes by itself (cuts: the silence it finds in every song it hears for the first time, one every few seconds)
 let ownSaved = ownPart();
 function saveNow() {
   clearTimeout(saveTimer);
@@ -4691,7 +4795,7 @@ function ensureAudio() {
       d.src = actx.createMediaElementSource(d.el); d.gLev = actx.createGain(); d.gXf = actx.createGain();
       d.gDir = actx.createGain(); d.src.connect(d.gDir); d.gDir.connect(d.gLev); d.gLev.connect(d.gXf); d.gXf.connect(eqNodes[0]);
     }
-    applyVolume();
+    applyVolume(); blendRoute();
     kickViz();
   } catch (e) { console.warn('Web Audio unavailable', e); }
 }
@@ -4702,7 +4806,7 @@ function levelGain(t) {
   return Math.pow(10, Math.max(-10, Math.min(4, LEVEL_TARGET - t.lu)) / 20);
 }
 function applyDeck(d) {
-  d.el.defaultPlaybackRate = d.el.playbackRate = mSpeed;
+  d.el.defaultPlaybackRate = mSpeed; d.el.playbackRate = mSpeed * (d.rate || 1);   // (rate: Blend holds a song at another tempo for a while)
   const lev = store.level ? d.lev : 1;
   if (actx && d.gXf) {
     const now = actx.currentTime;
@@ -4990,6 +5094,7 @@ $('spkGo').addEventListener('click', spkGo); $('spkKeep').addEventListener('clic
 
 /* crossfade */
 let xf = null, xfTimer = 0;
+const bl = { cards: new Map(), bad: new Map(), jobs: new Map(), busy: '', id: 0, w: null, wurl: '', plan: null, st: null, timer: 0, hist: [], log: [], lead: [-.02, -.004], n: 0, fx: false, routed: false, echo: null, noSync: '' };   // Blend, further down
 function stepXfade() {
   if (!xf) return;
   const p = Math.min(1, (performance.now() - xf.start) / xf.dur);
@@ -4999,13 +5104,15 @@ function stepXfade() {
   if (p >= 1) endXfade();
 }
 function endXfade() {
+  if (bl.st) blendStop();
   if (!xf) return;
   const old = decks[xf.from];
   clearInterval(xfTimer); xf = null;
   old.el.pause(); old.el.removeAttribute('src'); old.el.load(); old.level = 1; partsDrop(old);
-  decks[A].level = 1; applyDeck(decks[A]);
+  decks[A].level = 1; applyDeck(decks[A]); if (bl.shown) blendShow(null);
 }
 function maybeCrossfade(el) {
+  if (blendWatch(el)) return;
   if (xf || !store.xfade || store.repeat === 'one' || sleep.mode === 'end' || el.paused || (ab.el === el && ab.b != null)) return;
   const d = el.duration;
   if (!isFinite(d) || d < 20) return;
@@ -5022,6 +5129,325 @@ function maybeCrossfade(el) {
   xfTimer = setInterval(stepXfade, 40);
   playActive();
   setCurrent(t);
+}
+
+/* blend: songs run into each other like a DJ mixed them (Sound settings)
+   Every song gets a card, made once in a worker: its beat (how long, and where it falls, fitted to the kicks of its first
+   and its last minute), its kicks and how loud it is. Two cards make a plan: where the old song breathes, where the new
+   one has to be at that moment, and one of five moves. The new song starts silent on the other deck, its speed is nudged
+   until its beat sits on the old one's, and only then does anybody hear it. What one hears after that is written on the
+   audio clock in one go, so a busy page can't smear it. With Blend off none of this is wired in. */
+const BL = { PREP: 2.6, VINYL: .03, MAX: .08, LOW: -28 };
+// What Blend needs to know about a song, from one channel at 22 kHz. Runs in the worker, next to buildBeatMap.
+function blendCard(x, SR, beatMap) {
+  const n = x.length, dur = n / SR, PI2 = 2 * Math.PI;
+  const band = (type, f, q) => { const w = PI2 * f / SR, c = Math.cos(w), al = Math.sin(w) / (2 * q), a0 = 1 + al, a1 = -2 * c / a0, a2 = (1 - al) / a0, b0 = (type === 'lp' ? (1 - c) / 2 : type === 'hp' ? (1 + c) / 2 : al) / a0, b1 = (type === 'lp' ? 1 - c : type === 'hp' ? -1 - c : 0) / a0, b2 = type === 'bp' ? -b0 : b0, y = new Float32Array(n); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < n; i++) { const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; } return y; };
+  const lo = band('lp', 120, .7), mi = band('bp', 1800, .8), map = beatMap([lo, mi, band('hp', 7000, .7)], SR);
+  const HE = 128, ne = Math.floor(n / HE), le = new Float32Array(ne); for (let i = 0, k = 0; i < ne; i++) { let s = 0; for (const e = k + HE; k < e; k++) s += lo[k] * lo[k]; le[i] = Math.sqrt(s / HE); }
+  const hit = t => { const i = Math.round(t * SR / HE); if (i < 12 || i + 13 >= ne) return 0; let top = 0, was = 0; for (let j = 0; j < 12; j++) { if (le[i + j] > top) top = le[i + j]; was += le[i - 2 - j]; } return Math.max(0, top - was / 12); };   // how much bass arrives at this moment
+  // how loud it is every quarter of a second: all of it, and the middle, where the voices are
+  const H = Math.round(SR / 4), nf = Math.floor(n / H), lv = new Float32Array(nf), mid = new Float32Array(nf);
+  for (let f = 0; f < nf; f++) { let a = 0, b = 0; for (let i = f * H, e = i + H; i < e; i += 2) { a += x[i] * x[i]; b += mi[i] * mi[i]; } lv[f] = Math.sqrt(a * 2 / H); mid[f] = Math.sqrt(b * 2 / H); }
+  for (const c of [lv, mid]) { const top = Array.from(c).sort((p, q) => p - q)[Math.floor(nf * .9)] || 1e-9; for (let i = 0; i < nf; i++) c[i] = Math.min(1.5, c[i] / top); }
+  // The beat. Kicks and snares sit on a grid; the grid that fits them best is found by letting every hit turn a pointer
+  // once per grid step and adding the pointers up: they only add up when the step is right. A tempo read off how the
+  // song repeats (the beat map's) lands on two thirds of the real one for fast songs; this can't.
+  const K = map.kicks, KW = map.kstr, SN = map.snares, SW = map.sstr;
+  const sum = (a, b, tau) => { let re = 0, im = 0, sw = 0; for (let i = 0; i < K.length; i++) { const t = K[i]; if (t < a || t > b) continue; const p = PI2 * t / tau, w = KW[i]; re += w * Math.cos(p); im += w * Math.sin(p); sw += w; } for (let i = 0; i < SN.length; i++) { const t = SN[i]; if (t < a || t > b) continue; const p = PI2 * t / tau, w = .6 * SW[i]; re += w * Math.cos(p); im += w * Math.sin(p); sw += w; } return [Math.hypot(re, im) / (sw || 1), Math.atan2(im, re)]; };
+  const wins = dur > 100 ? [[dur * .3, dur * .3 + 40], [dur * .6, dur * .6 + 40]] : [[0, dur]], sc = []; let top = 0;
+  for (let v = .15; v <= .5; v *= 1.001) { let s = 0; for (const [a, b] of wins) s += sum(a, b, v)[0]; s /= wins.length; sc.push([v, s]); if (s > top) top = s; }
+  let tau = 0; for (const [v, s] of sc) if (s >= .9 * top) tau = v;   // the widest step that still fits: the beat rather than its halves
+  let T = tau; while (T <= .4) T *= 2; while (T > .8) T /= 2;   // counted between 75 and 150 a minute
+  const fit = (a, b) => {
+    let bt = tau, bs = -1; for (let k = -60; k <= 60; k++) { const v = tau * (1 + k * .0002), s = sum(a, b, v)[0]; if (s > bs) { bs = s; bt = v; } }
+    const c = bt; for (let k = -10; k <= 10; k++) { const v = c * (1 + k * .00002), s = sum(a, b, v)[0]; if (s > bs) { bs = s; bt = v; } }
+    const ph0 = sum(a, b, bt)[1] / PI2 * bt, Tl = T / tau * bt, nc = Math.round(Tl / bt); let ph = ph0, best = -1e9, ok = 0, all = 0, nk = 0;
+    for (let j = 0; j < nc; j++) { const f = ph0 + j * bt; let s = 0; for (let t = f + Math.ceil((a - f) / Tl) * Tl; t <= b; t += Tl) s += hit(t); if (s > best) { best = s; ph = f; } }   // which of the steps is the beat: the one the bass hits hardest (the kick drum)
+    for (let i = 0; i < K.length; i++) if (K[i] >= a && K[i] <= b) { const d = (((K[i] - ph0) / bt % 1) + 1.5) % 1 - .5; all += KW[i]; nk++; if (Math.abs(d) * bt < .024) ok += KW[i]; }
+    const k0 = Math.ceil((a - ph0) / bt), k1 = Math.floor((b - ph0) / bt), h = new Float32Array(Math.max(0, k1 - k0 + 1)); for (let k = k0; k <= k1; k++) h[k - k0] = hit(ph0 + k * bt);   // the bass hits on every step, for laying one song's drum pattern over another's
+    return { T: Tl, g: bt, f0: ph0 + k0 * bt, h, ph: ((ph % Tl) + Tl) % Tl, q: nk >= 12 ? ok / all : 0, nk };
+  };
+  const strong = []; for (let i = 0; i < K.length; i++) if (KW[i] >= .35) strong.push(K[i]);
+  return { map, card: { dur, head: tau ? fit(0, Math.min(dur, 75)) : { T: .5, g: .25, f0: 0, h: [], ph: 0, q: 0 }, tail: tau ? fit(Math.max(0, dur - 90), dur) : { T: .5, g: .25, f0: 0, h: [], ph: 0, q: 0 }, k: Float64Array.from(strong), lv, mid } };
+}
+function blendWorker() {
+  if (bl.w) return bl.w;
+  bl.wurl = URL.createObjectURL(new Blob([`${buildBeatMap}\n${blendCard}\nonmessage = e => { const { id, ch } = e.data; try { const x = ch[0]; if (ch[1]) for (let i = 0; i < x.length; i++) x[i] = (x[i] + ch[1][i]) / 2; const r = blendCard(x, 22050, buildBeatMap), tr = []; for (const o of [r.map, r.card]) for (const k in o) if (o[k] && o[k].buffer) tr.push(o[k].buffer); postMessage({ id, map: r.map, card: r.card }, tr); } catch (err) { postMessage({ id }); } };`], { type: 'text/javascript' }));
+  bl.w = new Worker(bl.wurl); bl.w.onmessage = e => { const f = bl.jobs.get(e.data.id); bl.jobs.delete(e.data.id); if (f) f(e.data); }; bl.w.onerror = () => { const fs = [...bl.jobs.values()]; blendRest(); fs.forEach(f => f({})); };
+  return bl.w;
+}
+function blendRest() { if (bl.w) { bl.w.terminate(); bl.w = null; URL.revokeObjectURL(bl.wurl); } bl.jobs.clear(); }
+// one song is heard at a time, the playing one first; the scenes get the same beat map, so nothing is worked out twice
+async function blendHear(t) {
+  if (!t || t.live || t.dur > 1200 || bl.busy || bl.cards.has(t.key) || Date.now() - bl.bad.get(t.key) < 600000) return;
+  bl.busy = t.key;
+  try {
+    await checkSong(t); for (let i = 0; i < 60 && (checking.has(t.key) || mapping); i++) await new Promise(r => setTimeout(r, 200));
+    const url = new URL(srcAt(t), location.href).href; let r = {}; mapping = url;
+    try {
+      const file = await (await fetch(t.src)).arrayBuffer(); decoder = decoder || new OfflineAudioContext(1, 1, 22050);
+      const audio = await decoder.decodeAudioData(file), ch = []; for (let c = 0; c < Math.min(2, audio.numberOfChannels); c++) ch.push(audio.getChannelData(c).slice());
+      r = await new Promise(done => { const id = ++bl.id; bl.jobs.set(id, done); blendWorker().postMessage({ id, ch }, ch.map(c => c.buffer)); setTimeout(() => { if (bl.jobs.delete(id)) done({}); }, 30000); });
+    } catch (e) { /* couldn't be read: it gets a plain fade */ }
+    if (mapping === url) mapping = '';
+    if (r.card) { bl.cards.set(t.key, r.card); while (bl.cards.size > 12) bl.cards.delete(bl.cards.keys().next().value); if (!beatMaps.get(url)) { beatMaps.set(url, r.map); while (beatMaps.size > 4) beatMaps.delete(beatMaps.keys().next().value); } }
+    else bl.bad.set(t.key, Date.now());
+  } finally { bl.busy = ''; }
+}
+function blendFx() {   // each deck gets three knobs (low, middle, high), a sweep and a fader of its own, and the decks share one echo
+  if (bl.fx) return;
+  const bq = (type, f, q) => { const n = actx.createBiquadFilter(); n.type = type; n.frequency.value = f; if (q) n.Q.value = q; n.gain.value = 0; return n; }, g = v => { const n = actx.createGain(); n.gain.value = v; return n; };
+  const e = bl.echo = { in: g(1), dl: actx.createDelay(2), lp: bq('lowpass', 2600, .5), hp: bq('highpass', 280, .5), fb: g(.5), out: g(1) };
+  e.in.connect(e.dl); e.dl.connect(e.lp); e.lp.connect(e.hp); e.hp.connect(e.fb); e.fb.connect(e.dl); e.hp.connect(e.out);
+  for (const d of decks) { const x = d.bx = { lo: bq('lowshelf', 220), mid: bq('peaking', 1100, .8), hi: bq('highshelf', 4200), dry: g(1), hp: bq('highpass', 30, .9), wet: g(0), fad: g(1), send: g(0) };
+    x.lo.connect(x.mid); x.mid.connect(x.hi); x.hi.connect(x.dry); x.dry.connect(x.fad); x.hi.connect(x.hp); x.hp.connect(x.wet); x.wet.connect(x.fad); x.hi.connect(x.send); x.send.connect(e.in); }
+  bl.fx = true;
+  // An ear on both decks, before their knobs: how much bass there is, 350 times a second. With it Blend hears where each song's
+  // kicks really fall against its clock (the browser's stretch moves them by up to 20 ms) instead of trusting the clocks alone.
+  const code = `class BlendEar extends AudioWorkletProcessor { constructor() { super(); this.on = false; this.z = [0, 0, 0, 0]; this.b = new Float32Array(64); this.n = 0; this.a = 1 - Math.exp(-2 * Math.PI * 150 / sampleRate); this.port.onmessage = e => { this.on = !!e.data; this.n = 0; }; }
+    process(ins) { if (!this.on) return true; const z = this.z, a = this.a; for (let d = 0; d < 2; d++) { const c = ins[d], L = c[0], R = c[1] || L; let l1 = z[d * 2], l2 = z[d * 2 + 1], e = 0; if (L) for (let k = 0; k < L.length; k++) { l1 += a * ((L[k] + R[k]) * .5 - l1); l2 += a * (l1 - l2); e += l2 * l2; } z[d * 2] = l1; z[d * 2 + 1] = l2; this.b[this.n * 2 + d] = Math.sqrt(e / 128); }
+      if (++this.n === 32) { this.port.postMessage({ t: currentTime + 128 / sampleRate, e: this.b.slice() }); this.n = 0; } return true; } }
+    registerProcessor('loudbox-blend-ear', BlendEar);`, u = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+  actx.audioWorklet.addModule(u).then(() => { URL.revokeObjectURL(u); const N = 2048, ear = { node: new AudioWorkletNode(actx, 'loudbox-blend-ear', { numberOfInputs: 2, numberOfOutputs: 1 }), v: [new Float32Array(N), new Float32Array(N)], t: new Float64Array(N), w: 0, N, mute: g(0) };
+    ear.node.connect(ear.mute); ear.mute.connect(actx.destination); decks.forEach((d, k) => d.gLev.connect(ear.node, 0, k));
+    ear.node.port.onmessage = m => { const q = 128 / actx.sampleRate, b = m.data.e; for (let j = 0; j < 32; j++) { const w = ear.w++ % N; ear.t[w] = m.data.t - (31.5 - j) * q; ear.v[0][w] = b[j * 2]; ear.v[1][w] = b[j * 2 + 1]; } };
+    bl.ear = ear; if (bl.st && bl.st.phase !== 'glide' && bl.st.p.sync) ear.node.port.postMessage(true); }).catch(() => { URL.revokeObjectURL(u); });
+}
+// Where a deck's bass hits really fall against the grid of its card, in seconds of the song (later is positive); null when there's nothing clear to hear.
+function blendHeard(st, k, c, now) {
+  const E = bl.ear, deck = k ? st.to : st.from, v = E.v[deck], N = E.N, C = st.clk; let re = 0, im = 0, sw = 0, top = 0, big = 0, ci = 0;
+  const n = Math.min(N - 20, E.w - 20); if (n < 100 || !C.length) return null; const o = new Float32Array(n), pos = new Float64Array(n), sm = i => { let s = 0; for (let j = 0; j < 8; j++) s += v[(i - j) % N]; return s / 8; }; let m = 0;   // (smoothed over 20 ms: a bass note alone ripples faster than that)
+  for (let i = E.w - n; i < E.w; i++) { const t = E.t[i % N]; if (t < now - 3 || t < C[0][0]) continue; while (ci < C.length - 1 && C[ci + 1][0] <= t) ci++; const s = C[ci]; o[m] = Math.max(0, sm(i) - sm(i - 8)); pos[m] = s[1 + k] + (t - s[0]) * s[3 + k]; if (o[m] > top) top = o[m]; m++; }
+  if (top < .008) return null;
+  for (let i = 0; i < m; i++) { if (o[i] < .3 * top) continue; const a = 2 * Math.PI * (pos[i] - c.ph) / c.g; re += o[i] * Math.cos(a); im += o[i] * Math.sin(a); sw += o[i]; big++; }
+  return big >= 8 && Math.hypot(re, im) / sw > .6 ? Math.atan2(im, re) / (2 * Math.PI) * c.g : null;
+}
+function blendRoute() {   // Blend on: the decks play through their knobs. Off: they are wired exactly as they always were.
+  const on = !!store.blend && !!actx && !!decks[0].gXf && !WALL; if (on === bl.routed) return; if (on) blendFx(); else if (bl.st || bl.plan) blendQuit(); bl.routed = on;
+  for (const d of decks) { if (on) { d.gLev.disconnect(d.gXf); d.gLev.connect(d.bx.lo); d.bx.fad.connect(d.gXf); } else { d.gLev.disconnect(d.bx.lo); d.bx.fad.disconnect(d.gXf); d.gLev.connect(d.gXf); } }
+  if (on) bl.echo.out.connect(eqNodes[0]); else bl.echo.out.disconnect(eqNodes[0]);
+}
+const blKnobs = x => [[x.lo.gain, 0], [x.mid.gain, 0], [x.hi.gain, 0], [x.dry.gain, 1], [x.wet.gain, 0], [x.send.gain, 0], [x.fad.gain, 1]];
+function blendNeutral(d, at, soft) {   // a deck's knobs back to the middle: at once, or gently when it's sounding
+  if (!d.bx) return; for (const [p, v] of blKnobs(d.bx)) { if (soft) { p.cancelAndHoldAtTime(at); p.setTargetAtTime(v, at, soft); } else { p.cancelScheduledValues(at); p.setValueAtTime(v, at); } } }
+function blendFree(d) { d.rate = 1; if (d.el.preservesPitch === false) d.el.preservesPitch = true; }
+const blSay = (...m) => { bl.log.push([+(actx ? actx.currentTime : 0).toFixed(2), ...m]); if (bl.log.length > 60) bl.log.shift(); };   // what Blend did and why, for whoever asks (bl.log)
+const blLvl = (c, t0, t1) => { let s = 0, n = 0; for (let i = Math.max(0, Math.floor(t0 * 4)); i < Math.min(c.length, Math.ceil(t1 * 4)); i++) { s += c[i]; n++; } return n ? s / n : 0; };
+// the beat a song's first solid run of kicks starts on (after s0), or -1
+const blFirst = (c, s0) => { const k = c.k, T = c.head.T; for (let i = 0; i < k.length && k[i] < s0 + 60; i++) { if (k[i] < s0) continue; let n = 0; for (let j = i; j < k.length && k[j] <= k[i] + 8 * T; j++) n++; if (n >= 5) return c.head.ph + Math.round((k[i] - c.head.ph) / T) * T; } return -1; };
+// Some drum patterns don't say which of their steps is the beat (a kick on one and on two-and-a-half). So the new song may move by a step or two,
+// if its kicks then fall on the old song's kicks more often while both play (from P to S; bS is where the new song is at P).
+const blFit = (ta, hb, P, S, bS, r) => {
+  const floor = c => Array.from(c.h).sort((u, v) => u - v)[c.h.length >> 1] || 0, fa = floor(ta), fb = floor(hb);   // (a bass line hits a little on every step: only what stands out of it counts)
+  const look = (c, t, f) => { const i = Math.round((t - c.f0) / c.g); return i >= 0 && i < c.h.length ? Math.max(0, c.h[i] - f) : 0; }, step = Math.min(ta.g, hb.g / r), sc = s => { let v = 0; for (let t = P; t < S - 1e-6; t += step) v += look(ta, t, fa) * look(hb, bS + s * hb.g + (t - P) * r, fb); return v; };
+  let best = 0, top = sc(0) * 1.3 + 1e-9; for (const s of [1, -1, 2]) { if (Math.abs(s) * hb.g > hb.T * .51) continue; const v = sc(s); if (v > top) { top = v; best = s; } }
+  return best * hb.g;
+};
+// The plan for getting from song a (playing, at pos, its music ends at endA) to song b. All times are places in song a.
+function blendPlan(a, b, pos, endA) {
+  const ca = bl.cards.get(a.key), cb = bl.cards.get(b.key), cutA = cutsOf(a), s0 = podResume(b) || cutsOf(b).start || 0, lenA = endA - cutA.start, durB = b.dur || (cb && cb.dur) || 60;
+  const L = Math.max(.4, Math.min(8, lenA / 3, durB / 3, endA - pos - .3)), p = { bi: b.i, move: 'fade', S: endA, L, Tb: .5, r: 1, s0, sync: false, xStart: endA - L };
+  // an album played in its order is left alone: its songs often run into each other already
+  if (a.album && a.album === b.album && a.pl === b.pl && a.n != null && b.n === a.n + 1 && a.key !== b.key) { p.move = 'none'; return p; }
+  if (lenA < 45 || durB < 30 || !ca) return p;
+  const ta = ca.tail, Tb = ta.q >= .6 ? ta.T : 0, T = Tb || .5, parts = !!(decks[A].p && decks[A].p.want) || !!(partsOn() && (partsOf(b) || {}).ready), canSync = mSpeed === 1 && !parts && !podResume(b);
+  // where the old song breathes: the bar line where it turns clearly quieter for good (its outro); if it plays on to the end, a bar line a little before it
+  let S = endA - 1, M = 0, X = endA - 1;
+  if (Tb) {
+    const k = Array.from(ca.k).filter(t => t < endA - .05), snap = t => ta.ph + Math.round((t - ta.ph) / Tb) * Tb; let j = k.length - 1; while (j > 0 && k[j] - k[j - 1] <= 2.6 * Tb) j--;
+    if (k.length - j >= 8 && k[k.length - 1] > endA - 90) {
+      const rs = snap(k[j]), lv = ca.lv, f1 = Math.min(lv.length - 3, Math.floor(endA * 4) - 3), f0 = Math.max(0, f1 - 360), ref = Array.from(lv.subarray(f0, f1 + 3)).sort((u, v) => u - v)[Math.floor((f1 + 3 - f0) * .75)] || 1, sm = i => (lv[i] + lv[i + 1] + lv[i + 2] + lv[i + 3]) / 4;
+      let q = f1; while (q > f0 && sm(q - 1) < .72 * ref) q--;
+      let S0 = rs + 4 * Tb * Math.round((q / 4 + .4 - rs) / (4 * Tb)); const kEnd = rs + 4 * Tb * Math.ceil((k[k.length - 1] - rs + .25 * Tb) / (4 * Tb));
+      if (q === f0 || q === f1 || endA - S0 < 4 * Tb + .3 || endA - S0 > Math.max(24, 34 * Tb)) S0 = kEnd;   // (a quiet last verse is no outro)
+      const outro = endA - S0;
+      if (outro >= 4 * Tb + .3) { S = X = S0; M = Math.min(32, 4 * Math.floor((outro - .3) / Tb / 4)); }
+      else {   // on a count of eight if there is one, and where the middle (the voice) is calm
+        let best = 1e9; for (let q = 1; q <= 8; q++) { const s = S0 - 4 * q * Tb, room = endA - s - .3; if (room < 8 * Tb) continue; if (room > 21 * Tb) break; const bars = Math.round((s - rs) / Tb / 4), c = (bars % 4 ? bars % 2 ? .3 : .12 : 0) + blLvl(ca.mid, s - 4 * Tb, s + 4 * Tb) * .4 + room / Tb * .004; if (c < best) { best = c; S = s; M = Math.min(16, 4 * Math.floor(room / Tb / 4)); } }
+        X = S0 - 4 * Tb * Math.ceil((S0 - (endA - 2 * Tb)) / (4 * Tb)); if (best === 1e9) S = X;
+      }
+    } else { S = snap(endA - 1.2); if (S > endA - .5) S -= Tb; X = S; }
+  }
+  const hb = cb && cb.head, pair = a.key + '>' + b.key;
+  if (Tb && M >= 4 && hb && hb.q >= .6 && canSync && bl.noSync !== pair) {
+    let r = hb.T / Tb; while (r > 1.42) r /= 2; while (r < .705) r *= 2;
+    if (Math.abs(r - 1) <= BL.MAX) {   // the tempos fit (also at double or half time): a blend on the beat
+      const f = blFirst(cb, s0), aB = f >= 0 ? f : hb.ph + Math.ceil((s0 + .2 - hb.ph) / hb.T) * hb.T;
+      for (const N of Tb <= .52 && bl.n % 2 ? [32, 16, 8] : [16, 8]) {
+        const P = S - N * Tb;
+        for (const q of [0, 1, -1, 2, -2, 3]) {   // the new song's first kick lands on the phrase; if its start is too short or too long for that, a phrase of its own later or earlier
+          const bS0 = aB + 16 * q * hb.T, bS = bS0 + blFit(ta, hb, P, S, bS0, r), lead = (bS - s0) / r; if (bS < s0 || lead < BL.PREP + 2 * Tb || P - lead < pos + .6) continue;
+          const exit = ['swap', 'echo', 'wash'][bl.n % 3], ex = exit === 'wash' && M < 8 ? 'swap' : exit;
+          return { ...p, move: 'blend', exit: ex, sync: true, S, P, N, M, Tb, r, vinyl: Math.abs(r - 1) <= BL.VINYL, bS, xStart: P - lead, xGo: Math.max(P - 8 * Tb, P - lead + BL.PREP), xLast: S - Math.min(8, N / 2) * Tb, pair };
+        }
+      }
+    }
+  }
+  // the tempos don't fit, or there is no clear beat: another way out, and not the one from last time
+  const loud = blLvl(ca.lv, X - 1.5, X) >= .35, f = cb && canSync && hb.q >= .6 && bl.noSync !== pair ? blFirst(cb, s0) : -1, W = Math.max(3, Math.min(6, 8 * T)), opts = [];
+  const open = !!cb && blLvl(cb.lv, s0, s0 + 2.5) >= .4;   // the new song starts loud enough to stand alone at once (a quiet start wants to lie under the old song)
+  if (loud) { if (Tb && f >= s0 + BL.PREP + 1 && f - s0 <= 45 && X - (f - s0) > pos + .6) opts.push('cut'); if (open && X > pos + 1.5 * T + .3) opts.push('echo'); if (open && X - W > pos + .6) opts.push('wash'); }
+  opts.push('fade'); const last = m => bl.hist.lastIndexOf(m), move = opts.sort((u, v) => last(u) - last(v))[0];
+  if (move === 'cut') return { ...p, move, sync: true, vinyl: true, S: X, P: X, Tb: T, bS: f, xStart: X - (f - s0), xGo: Math.max(X - 8 * T, X - (f - s0) + BL.PREP), xLast: X - .8, pair };
+  if (move === 'echo') return { ...p, move, S: X, Tb: T, xStart: X - .06 };
+  if (move === 'wash') return { ...p, move, S: X, Tb: T, W, xStart: X - W };
+  if (Tb && M >= 4 && endA - X >= 3 && X > pos + .3) { p.L = Math.min(open ? 10 : 16, endA - X, lenA / 3, durB / 3); p.S = X + p.L; p.xStart = X; }   // the fade lies over the outro
+  // a new song that starts quietly starts earlier, under the old one, so that it has arrived when the old one is gone
+  if (cb && !open) { let i = Math.floor(s0 * 4); while (i < cb.lv.length && i < (s0 + 25) * 4 && cb.lv[i] < .4) i++; const lead = Math.min(i / 4 - s0 + .5, durB / 3, p.S - pos - .3); if (lead > p.L) p.xStart = p.S - lead; }
+  return p;
+}
+function blendWatch(el) {   // the playing deck asks four times a second; true: Blend looks after the next change of songs
+  if (!actx || !decks[0].gXf) return false;
+  blendRoute(); if (!bl.routed) return false;   // (also when the switch was turned by something other than the switch: settings brought back, another window)
+  if ((bl.st && bl.st.phase !== 'glide') || xf || !current || el.paused) return true;
+  const d = el.duration; if (store.repeat === 'one' || sleep.mode === 'end' || (ab.el === el && ab.b != null) || !isFinite(d) || d < 20) { blendMark(null); return true; }
+  const cut = cutsOf(current), end = Math.min(d, cut.end || d), pos = el.currentTime, nx = upcoming(1)[0], b = nx && tracks[nx.i];
+  blendHear(current);
+  if (!b) {   // what comes next is only known when it's taken (a fresh shuffle, a party vote): a fade, at the last moment
+    blendMark(null); const L = Math.min(6, (end - cut.start) / 3); if (end - pos > L * mSpeed) return true;
+    const i = advance(true); if (i != null) { blendCue({ bi: i, move: 'fade', S: end, L, Tb: .5, r: 1, s0: 0, sync: false, xStart: pos }); bl.st.i = i; }
+    return true;
+  }
+  if (bl.dead === b.key) { blendMark(null); return true; }   // it couldn't be opened a moment ago: the old song plays to its end, and the player deals with the broken one as it always did
+  blendHear(b);
+  const key = [current.key, b.key, end, bl.cards.has(current.key), bl.cards.has(b.key), mSpeed, bl.noSync].join('|');
+  if (!bl.plan || bl.plan.key !== key) { const p = bl.plan = blendPlan(current, b, pos, end); p.key = key; blSay('plan', p.move, p.exit || '', b.title, 'at', +p.xStart.toFixed(1), 'S', +p.S.toFixed(1), 'r', +p.r.toFixed(4)); blendMark(p, d); }
+  if (bl.plan.move !== 'none' && pos >= bl.plan.xStart - 4 * mSpeed) blendCue(bl.plan);
+  return true;
+}
+function blendCue(p) {   // the next song goes on the other deck, silent, and waits for its moment
+  const to = 1 - A, nd = decks[to], t = tracks[p.bi], now = actx.currentTime; if (bl.st) { decks[A].rate = 1; decks[A].el.playbackRate = mSpeed; }   // (a song so short that its tempo was still sliding)
+  blendNeutral(nd, now); nd.bx.fad.gain.setValueAtTime(0, now);
+  nd.el.src = srcAt(t); nd.el.loop = false; nd.level = 1; nd.lev = levelGain(t); blendFree(nd); if (p.sync) { nd.rate = p.r; nd.el.preservesPitch = !p.vinyl; } applyDeck(nd); partsCue(nd, t);
+  // with the pitch kept, a slowed song sounds some 20 ms earlier than its clock says, a sped-up one hardly: allowed for from the start, then heard (blendClock)
+  const st = bl.st = { p, phase: 'cue', from: A, to, ai: current.i, pa: act().currentTime, speed: mSpeed, ok: 0, e: 0, bias: !p.sync || p.vinyl ? 0 : p.r < 1 ? bl.lead[0] : bl.lead[1] };
+  if (p.sync) { st.cA = bl.cards.get(current.key).tail; st.cB = bl.cards.get(t.key).head; st.clk = []; st.hA = []; st.hB = []; st.prior = st.bias; st.heard = 0; if (bl.ear) { bl.ear.w = 0; bl.ear.node.port.postMessage(true); } }
+  st.onErr = () => { if (bl.st === st) { bl.bad.set(t.key, Date.now()); bl.dead = t.key; if (st.phase === 'mix') next(true); else blendStop(); } }; nd.el.addEventListener('error', st.onErr);
+  if (!bl.timer) bl.timer = setInterval(blendTick, 25);
+}
+function blendTick() {
+  const st = bl.st; if (!st) { clearInterval(bl.timer); bl.timer = 0; return; }
+  if (st.phase === 'glide') return blendGlide(st);
+  const p = st.p, a = decks[st.from], b = decks[st.to], pa = a.el.currentTime, pb = b.el.currentTime, now = actx.currentTime;
+  if (st.phase !== 'mix') {
+    // the queue changed, somebody moved in the song, paused it or switched Blend off: the waiting song goes back, and a new plan is made
+    const nx = upcoming(1)[0]; if ((st.i == null && (!nx || nx.i !== p.bi)) || !store.blend || mSpeed !== st.speed || Math.abs(pa - st.pa) > .6 || !current || current.i !== st.ai || a.el.paused) { blSay('back', !nx || nx.i !== p.bi ? 'the next song changed' : Math.abs(pa - st.pa) > .6 ? 'moved in the song' : 'paused or switched off'); return blendStop(); }
+    st.pa = pa;
+    if (p.move === 'echo' && !st.pre && pa >= p.S - p.Tb - .25) { st.pre = true; const T = p.Tb / mSpeed, S = now + (p.S - pa) / mSpeed, e = bl.echo; e.dl.delayTime.setValueAtTime(Math.min(1.9, .75 * T), now); e.fb.gain.setValueAtTime(.58, now); e.out.gain.cancelScheduledValues(now); e.out.gain.setValueAtTime(1, now); blLine(a.bx.send.gain, [Math.max(now, S - T), 0], [S - .1 * T, 1]); }
+    if (st.phase === 'cue') {
+      if (pa < p.xStart - .03 * mSpeed) return;
+      if (b.el.readyState < 3) { if (p.sync && pa > p.xStart + .15) { blSay('back', 'not loaded in time'); blendStop(); } return; }   // too late to land on the beat: plan again
+      b.el.play().catch(() => {}); st.phase = 'run'; if (!p.sync) blendGo(st); return;
+    }
+    blendClock(st, now, pa, pb, b);
+    const err = (pb - (p.bS + (pa - p.P) * p.r)) / p.r - st.bias;   // how far ahead of the old song's beat the new one is, in seconds
+    if (Math.abs(err) > .5 && !b.el.seeking && b.el.readyState >= 3) { b.el.currentTime = Math.max(0, pb - err * p.r + .06 * p.r); st.ok = 0; return; }
+    b.rate = p.r * (1 - Math.max(-.08, Math.min(.08, 2.5 * err))); b.el.playbackRate = b.rate; st.ok = Math.abs(err) < .006 ? st.ok + 1 : 0; st.e = err;
+    if (pa >= p.xGo && st.ok >= 8) return blendGo(st);
+    if (pa >= p.xLast) { bl.noSync = p.pair; blSay('back', 'never settled on the beat', +(err * 1000).toFixed(1)); blendStop(); }   // it never settled on the beat: another move
+    return;
+  }
+  if (b.el.paused && !b.el.ended) return endXfade();   // paused from outside (a media key): the old song doesn't play on alone
+  if (p.sync && !st.free) {
+    if (now >= st.tFree) { st.free = true; if (p.move === 'cut') { b.rate = 1; b.el.playbackRate = mSpeed; } }
+    else if (!a.el.paused && !a.el.ended) { blendClock(st, now, pa, pb, b); const err = (pb - (p.bS + (pa - p.P) * p.r)) / p.r - st.bias, lim = p.vinyl ? .008 : .015; st.e += .2 * (err - st.e); if (Math.abs(err) > .25) return endXfade(); b.rate = p.r * (1 - Math.max(-lim, Math.min(lim, .6 * st.e))); b.el.playbackRate = b.rate; }
+  }
+  if (st.pb != null && Math.abs(pb - st.pb) > .6) return endXfade();   // somebody moved in the new song
+  if (!b.el.paused) st.pb = pb;
+  blendShow(st, now);
+  if (now >= st.tE) blendStop(true);
+}
+function blendClock(st, now, pa, pb, b) {   // what the clocks said when, and four times a second what the ear makes of it
+  const C = st.clk; C.push([now, pa, pb, mSpeed, b.el.playbackRate]); if (C.length > 200) C.shift();
+  if (!bl.ear || now - st.heard < .25) return; st.heard = now;
+  const mid = (h, v) => { if (v != null) { h.push(v); if (h.length > 5) h.shift(); } return h.length ? h.slice().sort((x, y) => x - y)[h.length >> 1] : null; }, dA = mid(st.hA, blendHeard(st, 0, st.cA, now)), dB = mid(st.hB, blendHeard(st, 1, st.cB, now)); if (dA == null || dB == null) return;
+  const lim = st.p.vinyl ? .008 : .025, m = Math.max(st.prior - lim, Math.min(st.prior + lim, dB / st.p.r - dA));   // the new song's kicks against the old one's, beyond what the clocks know
+  st.bias += (st.ears ? .3 : .6) * (m - st.bias); st.ears = (st.ears || 0) + 1;
+}
+const blLine = (prm, ...pts) => { let t = pts[0][0]; prm.cancelScheduledValues(t); prm.setValueAtTime(pts[0][1], t); for (let i = 1; i < pts.length; i++) { t = Math.max(pts[i][0], t + .003); prm.linearRampToValueAtTime(pts[i][1], t); } };
+const blBend = (prm, t0, t1, v0, v1, f) => blLine(prm, ...Array.from({ length: 13 }, (_, i) => [t0 + (t1 - t0) * i / 12, v0 + (v1 - v0) * f(i / 12)]));   // f: the shape, from 0 to 1
+function blendGo(st) {   // from here on the new song is heard, and it is the current one
+  const p = st.p, a = decks[st.from], b = decks[st.to], i = st.i != null ? st.i : advance(true), t = tracks[i];
+  if (i !== p.bi) { blendStop(); if (i != null) load(t, true); return; }
+  st.phase = 'mix'; st.c0 = actx.currentTime; st.a0 = a.el.currentTime; st.key = t.key; st.cover = $('disc').classList.contains('blank') ? '' : $('discArt').getAttribute('src') || ''; A = st.to; xf = { from: st.from, to: st.to, blend: p.move };
+  blendWrite(st); blendMark(null); blSay('go', p.move, p.exit || '', t.title, 'rate', +(b.rate || 1).toFixed(4), 'off by ms', +(st.e * 1000).toFixed(1), 'heard', st.ears || 0); bl.hist.push(p.move); if (bl.hist.length > 40) bl.hist.shift(); bl.noSync = ''; if (p.move === 'blend') bl.n++; radio.natural = t.key;   // (nobody skipped: the radio's host counts skips)
+ 
+  setCurrent(t); $('tDur').textContent = isFinite(b.el.duration) ? fmt(b.el.duration) : 'Live'; if (!seeking) { setRange($('seek'), isFinite(b.el.duration) && b.el.duration ? b.el.currentTime / b.el.duration * 1000 : 0); $('tCur').textContent = fmt(b.el.currentTime); } updatePosition(); syncMiniPlay(); blendShow(st, st.c0);
+}
+function blendWrite(st) {   // the whole move, written on the audio clock
+  const p = st.p, a = decks[st.from].bx, b = decks[st.to].bx, e = bl.echo, now = st.c0, at = x => now + (x - st.a0) / mSpeed, T = p.Tb / mSpeed, S = Math.max(now + .05, at(p.S)), LOW = BL.LOW;
+  const up = u => Math.sin(u * Math.PI / 2), down = u => 1 - Math.cos(u * Math.PI / 2), ease = u => u * u * (3 - 2 * u), echo = (beats, fb) => { e.dl.delayTime.setValueAtTime(Math.min(1.9, beats * T), now); e.fb.gain.cancelScheduledValues(now); e.fb.gain.setValueAtTime(fb, now); e.out.gain.cancelScheduledValues(now); e.out.gain.setValueAtTime(1, now); };
+  st.tS = S; st.tIn = now;
+  if (p.move === 'blend') {
+    const P = Math.max(at(p.P), now + 2 * T), sw0 = S - .5 * T, sw1 = S - .08 * T;
+    // the new song: up under the old one without its bass, the highs a little later; at S the basses swap within half a beat
+    const echoOut = p.exit === 'echo', M = Math.min(p.M, p.exit === 'wash' ? 16 : 32);
+    blBend(b.fad.gain, now, P, 0, .44, ease); b.fad.gain.linearRampToValueAtTime(.5, sw0); b.fad.gain.linearRampToValueAtTime(echoOut ? .84 : .86, S - .02); if (echoOut) { b.fad.gain.linearRampToValueAtTime(.84, S + 6 * T); b.fad.gain.linearRampToValueAtTime(1, S + 12 * T); } else b.fad.gain.linearRampToValueAtTime(1, S + Math.min(8, M) * T);
+    blLine(b.lo.gain, [now, LOW], [sw0, LOW], [sw1, 0]); blLine(b.hi.gain, [now, -8], [P + (S - P) / 2, 0]); blLine(b.mid.gain, [now, -7], [S - 2 * T, -7], [S, 0]);
+    blLine(a.fad.gain, [now, 1], [Math.max(now, P - 4 * T), 1], [P, .78], [S, .78]); blLine(a.lo.gain, [now, 0], [sw0, 0], [sw1, LOW]);   // the old song gives a little, so two kicks at once are never louder than one was
+    if (p.exit === 'echo') {   // the old song plays four more beats without its bass, then leaves as an echo
+      const X = S + 4 * T; echo(.75, .55); e.out.gain.setValueAtTime(.7, now); a.fad.gain.linearRampToValueAtTime(.62, X - .03); a.fad.gain.linearRampToValueAtTime(0, X + .02); blLine(a.send.gain, [X - T, 0], [X - .1 * T, .9], [X + .03, .9], [X + .12, 0]); st.tE = X + .2;
+    } else if (p.exit === 'wash') {   // or thins out from below until only a hiss is left
+      const E = S + M * T; blLine(a.dry.gain, [S - .03, 1], [S, 0]); blLine(a.wet.gain, [S - .03, 0], [S, 1]); a.hp.frequency.cancelScheduledValues(now); a.hp.frequency.setValueAtTime(30, now); a.hp.frequency.setValueAtTime(30, S); a.hp.frequency.exponentialRampToValueAtTime(4500, E);
+      a.fad.gain.linearRampToValueAtTime(.6, S + 2 * T); a.fad.gain.linearRampToValueAtTime(.4, E - T); a.fad.gain.linearRampToValueAtTime(0, E); st.tE = E + .05;
+    } else {   // or simply fades, the highs first
+      const E = S + M * T; a.fad.gain.linearRampToValueAtTime(.56, S + 2 * T); for (let i = 1; i <= 12; i++) a.fad.gain.linearRampToValueAtTime(.56 * Math.cos(i / 12 * Math.PI / 2), S + 2 * T + (E - S - 2 * T) * i / 12); blLine(a.hi.gain, [S, 0], [E, -10]); blLine(a.mid.gain, [S, 0], [E, -4]); st.tE = E + .05;
+    }
+    st.tFree = st.tE = Math.max(st.tE, echoOut ? S + 12 * T : S + Math.min(8, M) * T);
+  } else if (p.move === 'cut') {   // the new song's start plays softly underneath; on its first kick the old song is gone, with one echo thrown after it
+    echo(.5, .4); blLine(b.fad.gain, [now, 0], [Math.max(now + T, S - 4 * T), .4], [S - .03, .5], [S, 1]); blLine(b.lo.gain, [now, LOW], [S - .03, LOW], [S + .02, 0]); blLine(b.hi.gain, [now, -6], [S - .03, -6], [S + .02, 0]);
+    blLine(a.fad.gain, [now, 1], [S - .03, 1], [S + .03, 0]); blLine(a.send.gain, [S - .5 * T, 0], [S - .05, .6], [S + .05, 0]); st.tE = S + .2; st.tFree = S - .01;
+  } else if (p.move === 'echo') {   // the old song's last beat rings on as an echo while the new one starts clean
+    blLine(a.fad.gain, [now, 1], [S - .02, 1], [S + .03, 0]); a.send.gain.cancelScheduledValues(S + .03); a.send.gain.setValueAtTime(1, S + .03); a.send.gain.linearRampToValueAtTime(0, S + .12); b.fad.gain.setValueAtTime(1, now); st.tE = S + .25;
+  } else if (p.move === 'wash') {   // the old song thins out to a hiss while the new one rises under it
+    blLine(a.dry.gain, [now, 1], [now + .03, 0]); blLine(a.wet.gain, [now, 0], [now + .03, 1]); a.hp.frequency.cancelScheduledValues(now); a.hp.frequency.setValueAtTime(30, now); a.hp.frequency.exponentialRampToValueAtTime(3800, S);
+    blLine(a.fad.gain, [now, 1], [S - T, .6], [S + .15, 0]); blBend(b.fad.gain, now, S, 0, 1, up); blLine(b.lo.gain, [now, -14], [now + (S - now) / 2, -14], [S, 0]); st.tE = S + .2;
+  } else {   // a fade, as long as the ending allows
+    const E = Math.max(now + .3, at(p.S)), L = Math.min(p.L / mSpeed, E - now), t0 = E - L, lead = t0 > now + .5, top = lead ? .975 : 1; blLine(a.fad.gain, [now, 1], [t0, top]); for (let i = 1; i <= 12; i++) a.fad.gain.linearRampToValueAtTime(top * Math.cos(i / 12 * Math.PI / 2), t0 + L * i / 12); blLine(a.hi.gain, [t0, 0], [E, -6]);
+    if (lead) { blLine(b.fad.gain, [now, 0], [t0, .22]); for (let i = 1; i <= 12; i++) b.fad.gain.linearRampToValueAtTime(Math.sqrt(.048 + .952 * up(i / 12) ** 2), t0 + L * i / 12); } else blBend(b.fad.gain, now, E, 0, 1, up);   // (the two together are never louder than one)
+    st.tS = E - L / 2; st.tE = E;
+  }
+}
+function blendStop(done) {   // a blend ends: finished, or cut short by a skip, a pause, a seek. endXfade() does the rest.
+  const st = bl.st; if (!st || st.phase === 'glide') return; const now = actx.currentTime, a = decks[st.from], b = decks[st.to], e = bl.echo;
+  b.el.removeEventListener('error', st.onErr); bl.plan = null; bl.st = null; blendMark(null); if (bl.ear) bl.ear.node.port.postMessage(false);
+  if (st.phase !== 'mix') {   // the next song was only waiting: it goes back
+    b.el.pause(); b.el.removeAttribute('src'); b.el.load(); partsDrop(b); blendFree(b); blendNeutral(b, now); if (st.pre) blendNeutral(a, now, .03);
+    if (st.i != null) queue.unshift(st.i);   // it was already taken from the list: it goes back to the front
+    return;
+  }
+  if (st.p.sync && !st.p.vinyl && st.ears > 6) { const k = st.p.r < 1 ? 0 : 1; bl.lead[k] += .4 * (st.bias - bl.lead[k]); }   // what the ear found is where the next one starts
+  // the old deck is silent now and comes back to the middle a moment later, when nothing of it is left in the pipes
+  for (const [prm, v] of blKnobs(a.bx)) { prm.cancelScheduledValues(now); if (prm === a.bx.fad.gain) { prm.setValueAtTime(0, now); prm.setValueAtTime(v, now + .4); } else prm.setValueAtTime(v, now + .4); }
+  blendNeutral(b, now, done ? 0 : .03);
+  if (!done) { e.out.gain.cancelScheduledValues(now); e.out.gain.setTargetAtTime(0, now, .02); }   // cut short: no echo rings on into a pause
+  if (Math.abs((b.rate || 1) - 1) > 1e-4) bl.st = { phase: 'glide', d: b, key: st.key, r: b.rate, u: 0, dur: Math.max(8, Math.min(30, Math.abs(b.rate - 1) * 400)), at: performance.now() };   // back to its own tempo, slowly
+  else b.rate = 1;
+  if (done) endXfade();
+}
+function blendGlide(st) {   // the new song's tempo slides back to its own, too slowly to notice
+  const d = st.d, n = performance.now(), dt = Math.min(.1, (n - st.at) / 1000); st.at = n;
+  if (!current || current.key !== st.key || d.el !== act() || !d.el.getAttribute('src')) { bl.st = null; return; }
+  if (d.el.paused) return;
+  st.u = Math.min(1, st.u + dt / st.dur); const s = st.u * st.u * (3 - 2 * st.u); d.rate = st.u >= 1 ? 1 : 1 + (st.r - 1) * (1 - s); d.el.playbackRate = mSpeed * d.rate;
+  if (st.u >= 1) bl.st = null;
+}
+function blendQuit() {   // the speed was changed, or Blend switched off: everything back to plain, at once
+  if (bl.st && bl.st.phase !== 'glide') endXfade(); bl.st = null; bl.plan = null; for (const d of decks) { blendFree(d); d.el.playbackRate = mSpeed; } blendMark(null);
+}
+const blendEar = () => xf && xf.blend && bl.st && bl.st.phase === 'mix' && actx.currentTime < bl.st.tS ? decks[xf.from].el : act();   // the deck whose beat the scenes follow
+function blendMark(p, d) {   // a tick on the time bar where the next song will come in
+  const m = $('blendMark'), on = !!p && p.move !== 'none' && isFinite(d) && d > 0; m.hidden = !on; if (on) m.style.setProperty('--at', Math.max(0, Math.min(1, (p.xGo || p.xStart) / d)).toFixed(4));
+}
+function blendShow(st, now) {   // the new cover slides over the old one: half way at the hand-over
+  const disc = $('disc'), old = $('discOld');
+  if (!st) { if (bl.shown) { bl.shown = 0; disc.classList.remove('blending'); disc.style.removeProperty('--bl'); old.hidden = true; old.removeAttribute('src'); mFxShow(); } return; }
+  if (!bl.shown) { bl.shown = 1; mFxShow(); if (st.cover) { old.src = st.cover; old.hidden = false; disc.classList.add('blending'); } }
+  const u = now < st.tS ? .5 * (now - st.c0) / Math.max(.05, st.tS - st.c0) : .5 + .5 * Math.min(1, (now - st.tS) / Math.max(.05, st.tE - st.tS)), e = u * u * (3 - 2 * u);
+  if (Math.abs(e - bl.shown) > .002) { bl.shown = e || 1e-6; disc.style.setProperty('--bl', e.toFixed(3)); }
+}
+function setBlend(on) {
+  ensureAudio(); store.blend = !!on; save(); if (!store.blend) { blendQuit(); blendRest(); } blendRoute(); if ($('sound').open) renderSound();
 }
 
 /* ================= playback order ================= */
@@ -5100,7 +5526,7 @@ async function songRescue(el) {
 function load(t, autoplay) {
   endXfade();
   const d = decks[A];
-  d.el.src = srcAt(t); d.el.loop = loopOn(); d.level = 1; d.lev = levelGain(t); applyDeck(d); partsCue(d, t);
+  d.el.src = srcAt(t); d.el.loop = loopOn(); d.level = 1; d.lev = levelGain(t); blendFree(d); applyDeck(d); partsCue(d, t);
   if (autoplay) playActive();
   setCurrent(t);
 }
@@ -5129,6 +5555,8 @@ function toggle() {
   if (act().paused) playActive(); else { endXfade(); act().pause(); }
 }
 function next(auto) {
+  if (!auto && room.on && current && window.Rooms) Rooms.tell('skip', current);
+  if (bl.st && bl.st.i != null && bl.st.phase !== 'mix') blendStop();   // a song Blend had already taken from the list and not started yet goes back first, so the order stays
   const i = advance(auto);
   if (i == null) { endXfade(); act().pause(); act().currentTime = 0; return; }
   load(tracks[i], true);
@@ -5165,6 +5593,7 @@ function toggleLike(t) {
     btn.setAttribute('aria-label', `${liked ? 'Unlike' : 'Like'} ${t.title}`);
   });
   if (current === t) $('likeBtn').setAttribute('aria-pressed', liked);
+  if (room.on && window.Rooms) Rooms.tell('like', t);
   if (likedOnly && !liked && ui.view === 'songs' && !ui.detail) renderView();
   syncMini();
 }
@@ -5548,7 +5977,7 @@ function slWork() {   // the small ones first
 const slSee = new IntersectionObserver(es => {
   for (const e of es) {
     if (!e.isIntersecting) continue;
-    const el = e.target, t = tracks[+el.dataset.i]; slSee.unobserve(el); if (!t) continue;
+    const el = e.target, t = el.dataset.wl != null ? wlFace(+el.dataset.wl) : tracks[+el.dataset.i]; slSee.unobserve(el); if (!t) continue;
     const px = (el.clientWidth || 42) * Math.min(3, devicePixelRatio || 1); slPx[el.className] = slSize(px);
     sleeve(t, px, url => { el.style.backgroundImage = `url(${url})`; }, el.dataset.plain === undefined ? false : el.dataset.plain || true, el.dataset.al, el);
   }
@@ -5623,6 +6052,7 @@ function syncTools() {
   $('q').placeholder = { songs: 'Search songs, artists, albums', artists: 'Search artists', albums: 'Search albums or artists', videos: 'Search videos' }[ui.view] || 'Search';
 }
 function renderView() {
+  queueMicrotask(roomSync);   // a set with a room shows it in place of the list (see rooms)
   syncTools();
   renderHeader();
   if (ui.view === 'videos') { if (!shown.length) shown = scopeTracks().sort(byOrder).map(t => t.i); renderVideos(); return; }
@@ -7731,10 +8161,12 @@ function wlRow(e, p, num, own) {
     + (g.k != null ? `<button type="button" class="pill" data-wplay="${p.key}" aria-label="Play ${esc(epName(p))}"><svg class="i"><use href="#i-play"/></svg>Play</button>` : soon ? '<span class="wno">Not out yet</span>' : own ? '<span class="wno">Not in your videos</span>' : '') + '</div>';
 }
 // the first page: the lists with shows you have, then all of them
+const wlFace = i => { const L = WLISTS[i]; return L && (L.face = L.face || { key: 'watch list ' + (L.id || L.name), title: L.name, artist: '', artists: [], album: L.name, dur: 0 }); };   // what the sleeve drawer needs to know
 function wlCards() {
   const q = showKey($('wlFind').value), n = {}, card = i => {
     const L = WLISTS[i], names = L.shows ? L.shows.map(showName) : [], done = L.groups ? 0 : L.events.filter(e => e.parts.every(p => wlSeen(p.key))).length, rest = names.filter(x => !L.name.includes(x.replace(/ \(\d+\)$/, '')));
-    return `<button type="button" class="wlcard" data-wopen="${i}"><b>${esc(L.name)}</b>${rest.length ? `<small class="wls">${esc(rest.length < names.length - 1 ? 'Also ' + rest.join(', ') : names.join(', '))}</small>` : ''}<small>${L.groups ? 'Every film and series, in release or story order' : `${L.events.length ? plural(L.events.length, 'crossover', 'crossovers') : plural(wlSeasons(L).length, 'season', 'seasons') + ' in order'}${done ? `, ${done} finished` : ''}`}</small></button>`;
+    const also = rest.length ? rest.length < names.length - 1 ? 'Also ' + rest.join(', ') : names.join(', ') : '', url = slKept.get(slId(wlFace(i), 96));
+    return `<button type="button" class="wlcard" data-wopen="${i}"${also ? ` title="${esc(also)}"` : ''}><lb-sleeve data-wl="${i}"${url ? ` style="background-image:url(${url})"` : ''}></lb-sleeve><span><b>${esc(L.name)}</b><small>${L.groups ? 'Every film and series, in order' : `${L.events.length ? plural(L.events.length, 'crossover', 'crossovers') : plural(wlSeasons(L).length, 'season', 'seasons') + ' in order'}${done ? `, ${done} finished` : ''}`}${also ? ' · ' + esc(also) : ''}</small></span></button>`;
   };
   for (const v of videos || []) { const p = epOf(v), k = p && p.show || (filmOf(v) ? 'v' : ''); if (k) n[k] = (n[k] || 0) + 1; }
   const all = WLISTS.map((L, i) => i).filter(i => WLISTS[i].events.length || wlSeasons(WLISTS[i]).length), have = i => WLISTS[i].groups ? Object.keys(n).reduce((t, k) => t + (k[0] === 'v' && (k === 'v' || L_MARVEL.has(k)) ? n[k] : 0), 0) : WLISTS[i].shows.reduce((t, k) => t + (n[k] || 0), 0);
@@ -8330,7 +8762,7 @@ function vVolStep(dir) {
 }
 let vOsdTimer = 0;
 function setMSpeed(x) {
-  mSpeed = Math.max(.25, Math.min(4, x));
+  mSpeed = Math.max(.25, Math.min(4, x)); blendQuit();
   for (const d of decks) d.el.defaultPlaybackRate = d.el.playbackRate = mSpeed;
   setRange($('speedR'), SPEEDS.indexOf(mSpeed) < 0 ? 6 : SPEEDS.indexOf(mSpeed)); $('speedOut').textContent = mSpeed === 1 ? 'Normal' : speedLabel(mSpeed);
   mFxShow();
@@ -8361,6 +8793,7 @@ function abShow() { mFxShow(); if (typeof vMarks === 'function') { vMarks(); con
 // the speed and the loop, shown between the song's times; click one to switch it off
 function mFxShow() {
   const p = [];
+  if (xf && xf.blend) p.push(`<span>${{ blend: 'On the beat', cut: 'Cut on the drop', echo: 'Echo out', wash: 'Filter wash' }[xf.blend] || 'Slow fade'}</span>`);
   if (mSpeed !== 1) p.push(`<button type="button" data-mfx="speed" title="Playing at ${speedLabel(mSpeed)}. Click for normal speed.">${speedLabel(mSpeed)}</button>`);
   if (ab.el && ab.el !== vid && ab.a != null) p.push(`<button type="button" data-mfx="loop" title="A-B loop. Click to stop it.">${ab.b == null ? `A ${fmt(ab.a)} …` : `${fmt(ab.a)}–${fmt(ab.b)}`} ✕</button>`);
   if (partsLive && partsOn()) { const e = partsOf(current), wait = spl.st && spl.st.ready && e && !e.ready && !e.err; p.push(`<button type="button" data-mfx="parts" title="${esc(partsName())}. Click to bring every part back.">${wait ? `Splitting ${Math.round((e.p || 0) * 100)}%` : esc(partsName())} ✕</button>`); }
@@ -9247,6 +9680,7 @@ function discSleeve() {
 }
 // called by applyLook (in the <head>) after every change in Customize
 function lookChanged() {
+  if (typeof fitSoon === 'function') fitSoon();
   setAccent(colOf(current));
   setCoverPic(); discSleeve();
   renderHeader();
@@ -9677,8 +10111,7 @@ const lastAt = (arr, t) => { let lo = 0, hi = arr.length - 1, r = -1; while (lo 
 // the song's position as you hear it: the player's clock, smoothed between its updates, minus the time the
 // sound takes to get through the audio chain and out of the speakers
 const clk = { el: null, ct: -1, at: 0 };
-function songTime(now) {
-  const el = act();
+function songTime(now, el = act()) {
   if (el !== clk.el || el.currentTime !== clk.ct) { clk.el = el; clk.ct = el.currentTime; clk.at = now; }
   const lat = actx ? Math.min(.4, (actx.baseLatency || 0) + (actx.outputLatency || 0)) : 0;
   return clk.ct + (el.paused ? 0 : Math.min(.25, (now - clk.at) / 1000) * (el.playbackRate || 1)) - lat - syncOff();
@@ -9718,10 +10151,10 @@ function beatState(now, dt, playing) {
     onKick: beat.hit, onSnare: false, onHat: false, onDrop: false, kick: beat.pulse, kickStr: beat.pulse, snare: 0, snareStr: 0, hat: 0, drop: 0, energy: beat.level };
   const finish = () => { a.onBeat = a.onKick; a.beatEnv = a.kick; a.onDown = a.onKick && a.kickStr > .75; return a; };
   if (!playing) { a.level = .05; a.bass = a.mid = a.high = a.energy = 0; songPrev = -1; return finish(); }
-  const url = act().src, m = beatMaps.get(url);
+  const ear = blendEar(), url = ear.src, m = beatMaps.get(url);   // (during a blend: the old song until the hand-over)
   if (m === undefined && !mapping && url && !WALL && !/^blob:/.test(url)) mapSong(url);
   if (!m) return finish();
-  const t = songTime(now), tp = songPrev; songPrev = t;
+  const t = songTime(now, ear), tp = songPrev; songPrev = t;
   const jump = tp < 0 || t < tp || t - tp > .3;
   const fresh = arr => { if (jump) return false; const i = lastAt(arr, t); return i >= 0 && arr[i] > tp; };
   const envOf = (arr, str, tau) => { const i = lastAt(arr, t); return i < 0 ? [0, 0] : [str[i] * Math.exp(-(t - arr[i]) / tau), str[i]]; };
@@ -10003,7 +10436,7 @@ function drawFighter(x, y, sc, pose, dir, look, seed, al) {
    every frame with the beat map's kicks, snares, hi-hats and drops and the levels of bass, mids and highs.
    #aliveMD runs the real MilkDrop visualizer (Butterchurn, MIT, in vendor/), which listens to the sound itself.
    If the graphics card can't do it, each set falls back to its drawn version. */
-const glCv = $('aliveGL'), mdCv = $('aliveMD');
+const glCv = $('aliveGL'); let mdCv = $('aliveMD');
 let gl = null;
 const glS = { fail: false, prog: {}, buf: null, kickAt: -1e9, dropAt: -1e9, snareAt: -1e9, kickN: 0, snareN: 0, flow: 0 };
 const GL_UNI = ['R', 'T', 'F', 'kick', 'snare', 'hat', 'drop', 'bass', 'mid', 'high', 'level', 'energy', 'kickT', 'kickN', 'dropT', 'acc', 'night', 'light', 'c1', 'c2', 'c3', 'snareT', 'snareN', 'img', 'imgA', 'scr', 'P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'FL', 'V', 'SW', 'SV', 'SK', 'SN', 'X', 'aux', 'auxA', 'born', 'L1', 'L2', 'FX1', 'FX2'];
@@ -12704,7 +13137,17 @@ function drawShader(name, a, now, dt, W, H) {
   return true;
 }
 // MilkDrop: loaded the first time the Acid Trip set runs with music
-const md = { viz: null, state: '', presets: null, names: [], cur: '', at: -1e9, w: 0, h: 0 };
+const md = { viz: null, state: '', presets: null, names: [], cur: '', at: -1e9, w: 0, h: 0, keep: 60000, last: 0, timer: 0 };
+// A minute after the set was left the visualizer gives back what it holds (tens of MB: its drawing surface, programs and the presets it had made ready).
+// Within the minute coming back costs nothing; later it is built again as it was the first time.
+function mdFree() {
+  if (!md.viz) return;
+  try { md.viz.disconnectAudio(analyser); } catch (e) { /* an older build without it */ }
+  try { const x = (mdCv.getContext('webgl2') || mdCv.getContext('webgl')).getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { /* then the browser takes it with the canvas */ }
+  const c = mdCv.cloneNode(false); c.classList.remove('on'); c.removeAttribute('style'); c.width = c.height = 2; mdCv.replaceWith(c); mdCv = c;   // a canvas can't get a second drawing surface: the next visit starts on a new one
+  md.viz = null; md.presets = null; md.names = []; md.cur = ''; md.w = md.h = 0; md.at = -1e9;
+}
+function mdWatch() { if (md.timer) return; md.timer = setInterval(() => { const now = performance.now(); if (look.pattern === 'swirl' && look.fx !== 'plain') md.last = now; else if (now - md.last > md.keep) { clearInterval(md.timer); md.timer = 0; mdFree(); } }, 2000); }
 function mdLoad() {
   if (md.state) return; md.state = 'loading';
   const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
@@ -12720,6 +13163,7 @@ function mdRender(W, H, a, now) {
       mdCv.width = w; mdCv.height = h; md.viz = B.createVisualizer(actx, mdCv, { width: w, height: h, pixelRatio: 1 }); md.viz.connectAudio(analyser);
       md.presets = BP.getPresets(); md.names = Object.keys(md.presets).sort(); md.w = w; md.h = h; md.at = -1e9; md.cur = '';
     }
+    md.last = performance.now(); mdWatch();
     if (w !== md.w || h !== md.h) { mdCv.width = w; mdCv.height = h; md.viz.setRendererSize(w, h); md.w = w; md.h = h; }
     // a chosen preset stays; otherwise a new one blends in every 45 seconds and on each drop
     const want = look.mdPreset && md.presets[look.mdPreset] ? look.mdPreset : '';
@@ -16749,7 +17193,7 @@ function drawAlive(now) {
   if (gap > 2 && gap < 40) aliveFrame += (gap - aliveFrame) * .05;
   if (++aliveSkip < Math.max(1, Math.round(15 / aliveFrame))) { aliveRaf = requestAnimationFrame(drawAlive); return; }
   aliveSkip = 0;
-  if (gx.on || sky.on) { aliveRaf = requestAnimationFrame(drawAlive); return; }   // a game from the Games window or the sky is in front: the set waits
+  if (gx.on || sky.on || room.on) { aliveRaf = requestAnimationFrame(drawAlive); return; }   // a game from the Games window or the sky is in front: the set waits
   const playing = fxPlaying();
   if (playing) aliveIdle = now;
   // paused, it keeps drifting gently for a while (at half the frame rate), then rests until music plays
@@ -16816,7 +17260,7 @@ function drawAlive(now) {
    Customize, Effects, Scene over the music turns it all off. */
 const SPILL = { abyss: 'bubbles', pond: 'ripple', meadow: 'flies', glitch: 'glitch', volcano: 'quake', titan: 'quake', forge: 'quake', hoard: 'quake', firefight: 'quake', anime: 'quake', casino: 'croupier', sunken: 'wash', alley: 'wash', pirate: 'wash', streamroom: 'wash', haunt: 'wash', starship: 'wash', lantern: 'wash', nightradio: 'wash', wizard: 'wash', northern: 'wash', arena: 'wash', airship: 'wash', tomb: 'wash', lab: 'wash', jungle: 'wash', west: 'wash', dojo: 'wash', comicpage: 'wash', rainp: 'drops', rain: 'drops', smoke: 'smoke', ink: 'ink', metal: 'metal', ooze: 'ooze', lava: 'wax', caustic: 'light' };
 const SPILL_BLEND = { bubbles: 'screen', ripple: 'screen', flies: 'screen', smoke: 'screen', ink: 'lighter', light: 'screen', ooze: 'screen', quake: 'screen', croupier: 'screen', wash: 'screen' };
-const SPILL_ROWS = { bubbles: 'spill-wob', ripple: 'spill-wob', glitch: 'spill-wob spill-gl', quake: 'spill-wob spill-glo', croupier: 'spill-wob spill-glo', wash: 'spill-wob spill-glo', metal: 'spill-wob', ooze: 'spill-wob spill-glo', wax: 'spill-wob spill-glo', ink: 'spill-wob spill-ink', light: 'spill-wob' };
+const SPILL_ROWS = { smoke: '', bubbles: 'spill-wob', ripple: 'spill-wob', glitch: 'spill-wob spill-gl', quake: 'spill-wob spill-glo', croupier: 'spill-wob spill-glo', wash: 'spill-wob spill-glo', metal: 'spill-wob', ooze: 'spill-wob spill-glo', wax: 'spill-wob spill-glo', ink: 'spill-wob spill-ink', light: 'spill-wob' };
 var spillNow = null, spillMouse = null;   // vars, so they can be asked about before this part has run
 addEventListener('pointermove', e => {
   const t = performance.now(), m = spillMouse || (spillMouse = { x: e.clientX, y: e.clientY, vx: 0, vy: 0, at: t }), d = Math.max(8, t - m.at), lim = v => Math.max(-2500, Math.min(2500, v));
@@ -16835,7 +17279,7 @@ function spillTick(dt, a, now) {
   if (!spillNow || spillNow.kind !== kind) {
     spillOff(); spillNow = { kind, st: {} };
     const cv = $('spill'); cv.classList.toggle('on', kind !== 'metal'); cv.style.mixBlendMode = kind === 'ink' ? 'plus-lighter' : kind === 'glitch' ? 'normal' : SPILL_BLEND[kind] || '';
-    if (SPILL_ROWS[kind]) spillRows(spillNow.st, SPILL_ROWS[kind]);
+    if (kind in SPILL_ROWS) spillRows(spillNow.st, SPILL_ROWS[kind]);
   }
   const st = spillNow.st;
   if (kind === 'metal' || kind === 'ooze') spillMetal(st, a, now, kind === 'ooze');
@@ -16845,6 +17289,7 @@ function spillTick(dt, a, now) {
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
   ({ bubbles: spillBubbles, ripple: spillRipple, flies: spillFlies, drops: spillDrops, smoke: spillSmoke, ink: spillSmoke, wax: spillWax, light: spillLight, ooze: spillOoze, glitch: spillGlitch, quake: spillQuake, croupier: spillCroupier, wash: spillWash })[kind](st, g, W, H, Math.min(50, dt), a, now, kind);
+  if (SPILL_WORDS[kind]) spillWords(st, g, W, H, now);
 }
 const rgbaOf = (c, al) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${al.toFixed(3)})`;
 const sstep = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
@@ -16940,7 +17385,7 @@ function spillRows(st, cls) {
     const np = document.querySelector('.now'); if (np) { np.style.removeProperty('--wob'); np.style.removeProperty('--gx'); }
     sw.seen = null; return;
   }
-  root.classList.add(...cls.split(' '));
+  root.classList.add(...cls.split(' ').filter(Boolean));
   sw.seen = new Set(); st.rows = new Set();
   sw.io = new IntersectionObserver(es => { for (const e of es) { if (e.isIntersecting) { st.rows.add(e.target); sw.seen.add(e.target); } else { st.rows.delete(e.target); for (const p of props) e.target.style.removeProperty(p); } } });
   const watch = () => { for (const el of $('list').querySelectorAll('.row, .artist-row')) sw.io.observe(el); for (const el of sw.seen) if (!el.isConnected) { sw.seen.delete(el); st.rows.delete(el); } };   // rows leave the page as the list moves
@@ -16950,6 +17395,65 @@ function spillRowsNow(st) {
   const out = [];
   for (const el of st.rows || []) { if (!el.isConnected) { st.rows.delete(el); continue; } const r = el.getBoundingClientRect(); out.push({ el, r, y: r.top + r.height / 2 }); }
   return out;
+}
+// The words stay in front. Smoke, ink, wax and the light on the seabed are bright enough to swallow a song's name, so
+// every letter in the list, the header and the player's bar (and a hair's breadth around it) is cut out of the
+// picture: the effect passes behind each word and in front of everything else. The letters are drawn once into a
+// small sheet for each row (and one for the header, one for the bar), so a frame only stamps them.
+const SPILL_WORDS = { smoke: 1, ink: 1, wax: 1, light: 1 }, SPILL_STRETCH = { '50%': 'ultra-condensed ', '62.5%': 'extra-condensed ', '75%': 'condensed ', '87.5%': 'semi-condensed ', '112.5%': 'semi-expanded ', '125%': 'expanded ' };
+function spillWords(st, g, W, H, now) {
+  const root = document.documentElement, list = $('list'); if (root.classList.contains('showcase') || !list) return;
+  const z = root.currentCSSZoom || 1, dpr = g.canvas.width / W, w = st.words && st.words.W === W && st.words.H === H && st.words.z === z ? st.words : (st.words = { W, H, z, rows: new WeakMap(), fix: {}, fm: {}, rg: document.createRange() }), rg = w.rg, pad = 5;
+  const read = (q, from, anchor, skipRows) => {   // where the words of one part are, seen from its corner, and their letters onto its sheet
+    const ar = anchor.getBoundingClientRect(), out = q.ws = [], tw = document.createTreeWalker(from, 5, { acceptNode: n => n.nodeType === 3 ? 1 : n.namespaceURI !== 'http://www.w3.org/1999/xhtml' || n.tagName === 'CANVAS' || skipRows && n.matches('.row, .artist-row') ? 2 : 3 });
+    for (let n; out.length < 400 && (n = tw.nextNode());) {
+      const s = n.nodeValue, a = s.search(/\S/); if (a < 0 || s.length > 400) continue;
+      const el = n.parentElement, b = s.trimEnd().length; rg.setStart(n, a); rg.setEnd(n, b);
+      const rs = rg.getClientRects(); if (!rs.length) continue;
+      let lines = [[s.slice(a, b).replace(/\s+/g, ' '), rs[0]]];
+      if (rs.length > 1) { lines = []; const re = /\S+/g; let m, cur = null; while ((m = re.exec(s))) { rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const r = rg.getBoundingClientRect(); if (cur && Math.abs(r.top - cur[1].top) < 3) cur[0] += ' ' + m[0]; else lines.push(cur = [m[0], r]); } }   // a name on two lines: word by word
+      if (lines.every(([, r]) => !r.width || r.bottom < -300 || r.top > (H + 300) * z)) continue;
+      const cs = getComputedStyle(el); if (cs.visibility !== 'visible' || el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const sz = parseFloat(cs.fontSize), f = `${cs.fontStyle} ${cs.fontWeight} ${SPILL_STRETCH[cs.fontStretch] || ''}${sz}px ${cs.fontFamily}`, up = cs.textTransform; let ls = parseFloat(cs.letterSpacing) || 0;
+      let fm = w.fm[f]; if (!fm) { g.font = f; const m = g.measureText('Hg'); fm = w.fm[f] = [m.fontBoundingBoxAscent, m.fontBoundingBoxDescent]; }
+      const box = (cs.display === 'inline' && el.parentElement || el).getBoundingClientRect();
+      for (let [t, r] of lines) {
+        if (!r.width) continue; if (up === 'uppercase') t = t.toUpperCase(); else if (up === 'lowercase') t = t.toLowerCase();
+        const cut = lines.length === 1 && (r.right > box.right + 1 || r.left < box.left - 1);   // a long name that ends in three dots
+        g.font = f; g.letterSpacing = ls + 'px'; let tw = g.measureText(t).width; const d = r.width / z - tw;
+        const y = (r.top - ar.top) / z + (r.height / z + fm[0] - fm[1]) / 2;
+        if (!cut && lines.length === 1 && t.length > 1 && Math.abs(d) > .5 && t.length < 13 && t.length === b - a) {   // figures of equal width (a song's length): each one sits in the middle of its own place
+          for (let i = 0; i < t.length; i++) { if (t[i] === ' ') continue; rg.setStart(n, a + i); rg.setEnd(n, a + i + 1); const cr = rg.getBoundingClientRect(), gw = g.measureText(t[i]).width, x = (cr.left - ar.left) / z + (cr.width / z - gw) / 2; out.push({ t: t[i], f, ls: '0px', tx: pad, dx: x - pad, dy: y - fm[0] - pad, w: Math.ceil(gw + pad * 2), h: Math.ceil(fm[0] + fm[1] + pad * 2), asc: fm[0] }); }
+          continue;
+        }
+        if (!cut && lines.length === 1 && t.length > 1 && Math.abs(d) > .5 && Math.abs(d) < r.width * .2) { ls += d / t.length; tw += d; }   // anything else the sheet would write a little wider or narrower: the page's own width counts
+        const x = (r.left - ar.left) / z;
+        out.push({ t, f, ls: ls.toFixed(2) + 'px', tx: cut ? pad + x - (box.left - ar.left) / z : pad, dx: (cut ? (box.left - ar.left) / z : x) - pad, dy: y - fm[0] - pad, w: Math.ceil((cut ? box.width / z : tw) + pad * 2), h: Math.ceil(fm[0] + fm[1] + pad * 2), asc: fm[0] });
+      }
+    }
+    let x = 0, y = 0, sh = 0, aw = 1; for (const o of out) { if (x && x + o.w > 2000) { x = 0; y += sh; sh = 0; } o.sx = x; o.sy = y; x += o.w; sh = Math.max(sh, o.h); aw = Math.max(aw, x); }
+    const cv = q.cv || (q.cv = document.createElement('canvas')), cw = Math.ceil(aw * dpr), ch = Math.max(1, Math.ceil((y + sh) * dpr)); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, aw + 1, y + sh + 1); c.lineJoin = 'round';
+    for (const o of out) { c.save(); c.beginPath(); c.rect(o.sx, o.sy, o.w, o.h); c.clip(); c.font = o.f; c.letterSpacing = o.ls; const tx = o.sx + o.tx, ty = o.sy + pad + o.asc; c.globalAlpha = .5; c.lineWidth = 7.5; c.strokeText(o.t, tx, ty); c.globalAlpha = 1; c.lineWidth = 3.6; c.strokeText(o.t, tx, ty); c.fillText(o.t, tx, ty); c.restore(); }
+    g.letterSpacing = '0px'; return q;
+  };
+  const put = (q, ox, oy) => { for (const o of q.ws) { const y = oy + o.dy; if (y > -o.h && y < H) g.drawImage(q.cv, o.sx * dpr, o.sy * dpr, o.w * dpr, o.h * dpr, ox + o.dx, y, o.w, o.h); } };
+  g.save(); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-out';
+  const sig = { head: '', now: ($('tCur') || {}).textContent + '|' + (current ? current.key : '') };
+  for (const [k, sel] of [['head', '.head'], ['now', '.now']]) {
+    const e = document.querySelector(sel), r = e && e.getBoundingClientRect(); if (!r || !r.width) continue;
+    let q = w.fix[k]; if (!q || q.e !== e || q.sig !== sig[k] || now - q.at > 900) { q = w.fix[k] = read({ e, at: now, sig: sig[k], cv: q && q.cv }, e, e); }
+    put(q, r.left / z, r.top / z);
+  }
+  const lr = list.getBoundingClientRect(); g.beginPath(); g.rect(lr.left / z, lr.top / z, lr.width / z, lr.height / z); g.clip();   // rows that have slid under the header or the bar are not there
+  for (const el of st.rows || []) {   // each row carries its words with it as it sways
+    if (!el.isConnected) continue; let q = w.rows.get(el); if (!q || now > q.till) { w.rows.set(el, q = read({ cv: q && q.cv }, el, el)); q.till = now + 1400 + Math.random() * 600; }
+    const r = el.getBoundingClientRect(); put(q, r.left / z, r.top / z);
+  }
+  let q = w.fix.list; const top = list.scrollTop, kids = list.childElementCount;   // the rest of the list: cards, headings
+  if (!q || q.kids !== kids || now - q.at > (q.top !== top ? 100 : 900)) q = w.fix.list = read({ at: now, top, kids, cv: q && q.cv }, list, list, true);
+  put(q, lr.left / z, lr.top / z + (q.top - top));
+  g.restore();
 }
 // where the song that's playing is: its cover in the list when it's on screen, otherwise its cover in the player
 function spillSource(st, now, W, H) {
@@ -17867,7 +18371,8 @@ function renderSound() {
   setRange($('boostR'), store.boost); $('boostR').disabled = !GRAPH;
   $('boostOut').textContent = store.boost > 100 ? `${store.boost}%` : 'Off';
   setRange($('xfade'), store.xfade);
-  $('xfadeOut').textContent = store.xfade ? plural(store.xfade, 'second', 'seconds') : 'Off';
+  $('xfadeOut').textContent = store.blend && GRAPH ? 'Blend does it' : store.xfade ? plural(store.xfade, 'second', 'seconds') : 'Off';
+  $('blendChk').checked = !!store.blend && GRAPH; $('blendChk').disabled = !GRAPH; $('xfade').disabled = !!store.blend && GRAPH;
   $('levelChk').checked = store.level; $('vizChk').checked = store.viz;
   $('trimChk').checked = store.trim; $('smartChk').checked = store.smart;
   $('trimChk').disabled = !GRAPH;
@@ -17905,6 +18410,7 @@ $('sound').addEventListener('input', e => {
 });
 $('sound').addEventListener('change', e => {
   if (e.target.id === 'levelChk') { store.level = e.target.checked; decks.forEach(applyDeck); save(); }
+  if (e.target.id === 'blendChk') setBlend(e.target.checked);
   if (e.target.id === 'vizChk') { store.viz = e.target.checked; save(); kickViz(); }
   if (e.target.id === 'monoChk') { ensureAudio(); store.mono = e.target.checked; outStages.forEach(o => applyOut(o)); save(); }
   if (e.target.id === 'btVidChk') { store.syncVideo = e.target.checked; save(); if (vOpen()) vAudApply(); }
@@ -18670,6 +19176,48 @@ listEl.addEventListener('scroll', () => closeCtx(), { passive: true });
 addEventListener('blur', () => closeCtx());
 addEventListener('resize', () => closeCtx());
 
+/* ================= the header's buttons: what has no room in one row waits behind "More" ================= */
+// rarely used ones leave first; a window as narrow as 1000 keeps the name, Open, Customize, Games and More
+const TUCK = ['keysBtn', 'clipBtn', 'phoneBtn', 'skyBtn', 'radioBtn', 'addBtn', 'updateBtn', 'vfBtn', 'toyBtn', 'statsP', 'wlBtn', 'gxBtn', 'lookBtn', 'openBtn'];
+var fitT = 0, fitW = -1;   // (var: a set can change before this line has run)
+function fitShelf() {
+  fitT = 0; const sh = document.querySelector('.head .shelf'), more = $('moreBtn'), menu = $('moreMenu'); if (!sh.offsetWidth) return;
+  for (const id of TUCK) $(id).classList.remove('tucked'); more.hidden = true;
+  const vis = [...sh.children].filter(e => e.offsetWidth || e.classList.contains('spacer')), gap = parseFloat(getComputedStyle(sh).columnGap) || 0, w = new Map(vis.map(e => [e, e.classList.contains('spacer') ? 0 : e.getBoundingClientRect().width / (document.documentElement.currentCSSZoom || 1)]));
+  let need = [...w.values()].reduce((a, b) => a + b, 0) + gap * (vis.length - 1), room = sh.clientWidth - .5, n = 0;
+  if (need > room) { more.hidden = false; need += 36 + gap; for (const id of TUCK) { const e = $(id); if (need <= room) break; if (!w.has(e)) continue; e.classList.add('tucked'); need -= w.get(e) + gap; n++; } }
+  const h1 = $('plName'); for (const id of TUCK) { if (!n || [...sh.children].every(e => e.classList.contains('spacer') || !e.offsetWidth || e.offsetTop < h1.offsetTop + h1.offsetHeight)) break; const e = $(id); if (e.offsetWidth) e.classList.add('tucked'); }   // (a last look: fonts round differently than sums)
+  fitW = sh.clientWidth; if (!menu.hidden) moreClose();
+  // the frame's name plate lies left of the buttons: where they reach it, it goes
+  const root = document.documentElement, now = document.querySelector('.now'), z = root.currentCSSZoom || 1; root.classList.remove('plate-off');
+  if (root.classList.contains('framed') && !root.classList.contains('frame-dash')) { let end = 0; for (const p of ['::before', '::after']) { const c = getComputedStyle(now, p), w = parseFloat(c.width) || 0; if (w && c.display !== 'none') end = Math.max(end, now.getBoundingClientRect().left / z + parseFloat(getComputedStyle(now).paddingLeft) + (parseFloat(c.marginLeft) || 0) + w + (parseFloat(c.paddingLeft) || 0) + (parseFloat(c.paddingRight) || 0)); } if (end && end + 12 > $('shuffleBtn').getBoundingClientRect().left / z) root.classList.add('plate-off'); }
+}
+function fitSoon() { if (!fitT) fitT = requestAnimationFrame(fitShelf); }
+function moreOpen() {
+  const m = $('moreMenu'), b = $('moreBtn'), list = [...document.querySelectorAll('.head .shelf > button.tucked')].filter(e => !e.hidden);
+  m.innerHTML = list.map(e => { const u = e.querySelector('use'), p = e.getAttribute('aria-pressed'); return `<button type="button" role="${p ? 'menuitemcheckbox' : 'menuitem'}" ${p ? `aria-checked="${p}"` : ''} tabindex="-1" data-b="${e.id}"><svg class="i"><use href="${u ? u.getAttribute('href') : '#i-what'}"/></svg><span>${esc(e.getAttribute('aria-label') || e.textContent.trim())}</span></button>`; }).join('');
+  if (!list.length) return; m.hidden = false; b.setAttribute('aria-expanded', 'true');
+  const z = document.documentElement.currentCSSZoom || 1, r = b.getBoundingClientRect(), vw = innerWidth / z;
+  m.style.left = Math.max(6, Math.min(vw - m.offsetWidth - 6, r.right / z - m.offsetWidth)) + 'px'; m.style.top = r.bottom / z + 8 + 'px';
+  m.querySelector('button').focus();
+}
+function moreClose(refocus) { const m = $('moreMenu'); if (m.hidden) return; m.hidden = true; $('moreBtn').setAttribute('aria-expanded', 'false'); if (refocus) $('moreBtn').focus(); }
+$('moreBtn').addEventListener('click', () => $('moreMenu').hidden ? moreOpen() : moreClose());
+$('moreMenu').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; moreClose(true); $(b.dataset.b).click(); });
+$('moreMenu').addEventListener('keydown', e => {
+  const all = [...$('moreMenu').querySelectorAll('button')], k = all.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); all[(k + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length].focus(); }
+  else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); all[e.key === 'Home' ? 0 : all.length - 1].focus(); }
+  else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); moreClose(true); }
+  e.stopPropagation();
+});
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#moreMenu, #moreBtn')) moreClose(); }, true);
+addEventListener('blur', () => moreClose());
+new ResizeObserver(() => { if (document.querySelector('.head .shelf').clientWidth !== fitW) fitSoon(); }).observe(document.querySelector('.head .shelf'));
+let fitSig = '';   // (some buttons get "hidden" written every frame: only a real change counts)
+new MutationObserver(() => { const sh = document.querySelector('.head .shelf'), s = [...sh.children].map(e => e.id === 'moreBtn' ? '' : e.hidden ? 0 : 1).join('') + $('plName').textContent + $('statsP').textContent + $('newVer').textContent; if (s !== fitSig) { fitSig = s; fitSoon(); } }).observe(document.querySelector('.head .shelf'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
+
 /* ================= mini player ================= */
 // A small window that floats on top of other apps (Edge's picture-in-picture for whole pages).
 const MINI_CSS = `
@@ -18826,6 +19374,8 @@ function ckActions() {
   if (radio.ok) { a(store.radio.on ? 'Take Radio Loudwater off the air' : 'Put Radio Loudwater on the air', 'i-air', () => { radioSet(!store.radio.on); toast(store.radio.on ? 'Radio Loudwater is on the air.' : 'Radio Loudwater is off the air.'); }, 'radio loudwater host dj announcer vesper talk voice night program station'); a('Radio Loudwater…', 'i-air', radioOpen, 'radio host dj announcer voice settings night program studio'); }
   if (current) { a('Next song', 'i-next', () => next(false), 'skip forward'); a('Previous song', 'i-prev', prev, 'back last before'); }
   a('Shuffle all songs', 'i-shuffle', shuffleAll, 'random everything play');
+  if (roomSet()) { const off = !!store.roomOff[roomSet()], what = (ROOMS[roomSet()] || 'room').toLowerCase(); a(off ? `Show the songs on the ${what}` : 'Show the songs as a plain list', 'i-list', () => { if (ui.view !== 'songs' && !ui.detail) showView('songs'); roomToggle(); }, 'room wall posters wanted list rows plain view songs place 3d'); }
+  if (roomSet()) { const off = !!store.roomOff[roomSet()], what = (ROOMS[roomSet()] || 'room').toLowerCase(); a(off ? `Show the songs on the ${what}` : 'Show the songs as a plain list', 'i-list', () => { if (ui.view !== 'songs' && !ui.detail) setView('songs'); roomToggle(); }, 'room wall posters wanted list rows plain view songs place 3d'); }
   a(store.shuffle ? 'Turn shuffle off' : 'Turn shuffle on', 'i-shuffle', () => { setShuffle(!store.shuffle); toast(store.shuffle ? 'Shuffle on' : 'Shuffle off'); }, 'shuffle random');
   a({ off: 'Repeat the list', all: 'Repeat this song', one: 'Turn repeat off' }[store.repeat], 'i-repeat', () => { cycleRepeat(); toast({ off: 'Repeat off', all: 'Repeating the list', one: 'Repeating this song' }[store.repeat]); }, 'repeat loop again');
   if (current) {
@@ -18834,6 +19384,7 @@ function ckActions() {
     a('Edit this song’s info', 'i-edit', () => openEdit(current), 'edit rename fix title artist album start end intro outro skip');
     a('Show the playing song in the list', 'i-list', showCurrentInList, 'find locate current now playing');
   }
+  if (GRAPH) a(store.blend ? 'Turn Blend off' : 'Turn Blend on', 'i-disc', () => { setBlend(!store.blend); toast(store.blend ? 'Blend on: songs run into each other on the beat.' : 'Blend off.'); }, 'blend dj mix mixing beat match beatmatch transition crossfade fade echo party');
   for (const [v, l] of [['on', 'Night mode: on'], ['auto', 'Night mode: from 10 PM to 7 AM'], ['off', 'Night mode: off']]) if (store.night !== v) a(l, 'i-moon', () => setNight(v), 'night quiet late compress dynamic evening');
   a(pip ? 'Close the mini player' : 'Mini player', 'i-mini', toggleMini, 'mini small window on top float picture pip');
   a(onStage() ? 'Leave full screen' : 'Full screen', 'i-expand', () => setStage(!onStage()), 'full screen big stage visualizer fullscreen');
@@ -20417,7 +20968,7 @@ $('phoneDlg').addEventListener('close', () => { clearInterval(phoneTimer); api('
    music, and, at a party, the other player: their phone shows the same table and sends its shots. */
 function poolLoad() {
   const M = GAMES[look.pattern]; if (!M || pool.busy || pool.g && pool.f === M.file) return; pool.fail = ''; if (pool.g) { if (poolOn()) pool.g.stop(); pool.g.destroy(); pool.g = null; } pool.busy = true;
-  const load = (f, next) => { if (pool[f + 'In']) return next(); const s = document.createElement('script'); s.src = `games/${f}.js`; s.onload = () => { pool[f + 'In'] = true; next(); }; s.onerror = () => { s.remove(); pool.busy = false; pool.fail = M.file; toast('The game couldn’t be loaded. Run the Loudbox installer again.'); }; document.head.append(s); };
+  const load = (f, next) => { if (pool[f + 'In']) return next(); const s = document.createElement('script'); s.src = `games/${f}.js`; s.onload = () => { pool[f + 'In'] = true; next(); }; s.onerror = () => { s.remove(); pool.busy = false; pool.fail = M.file; gxMissed(); }; document.head.append(s); };
   const make = () => load(M.file, () => {
     pool.busy = false; if (!GAMES[look.pattern] || GAMES[look.pattern].file !== M.file) return; pool.f = M.file;
     pool.g = M.make({ root: $('gameLayer'), base: 'games/', scenes: 'scenes/', sharp: window.sceneScale ? () => 1.6 * sceneScale : 2, audio: () => { ensureAudio(); return actx; }, friends: HELPER && M.party ? { label: 'A friend, on their phone', run: poolInvite } : null, onMode: poolMode, send: m => { if (pool.seat) api('phone', { partyPool: { to: pool.seat, m: { ...m, g: M.file } } }).catch(() => {}); } });
@@ -20463,11 +21014,14 @@ addEventListener('resize', gxLay);
 $('gxBtn').addEventListener('click', gxShow);
 $('gxNight').addEventListener('click', gxNight);
 /* Game night (games/night.js): five short rounds and a scoreboard in front of them. It opens the games through gxOpen like the list does */
-const gxScript = f => pool[f + 'In'] ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = `games/${f}.js`; s.onload = () => { pool[f + 'In'] = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
+// a game's file didn't come: is the file missing, or does the helper that hands the files out not answer any more?
+const gxMissed = () => api('ping').then(() => true, () => false).then(up => toast(up ? 'The game couldn\u2019t be loaded. Run the Loudbox installer again.' : 'The helper isn\u2019t responding. Close the player and open it again from the Loudbox shortcut.'));
+const gxLoading = {};   // (two that ask at the same time get the same one: a script loaded twice breaks)
+const gxScript = f => pool[f + 'In'] ? null : gxLoading[f] || (gxLoading[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = `games/${f}.js`; s.onload = () => { pool[f + 'In'] = true; ok(); }; s.onerror = () => { s.remove(); gxLoading[f] = null; no(); }; document.head.append(s); }));
 function gxClear() { if (poolOn()) pool.g.stop(); if (onStage()) setStage(false); if (toy.armed) toyArm(false); setShowcase(false); }   // whatever else is in front steps aside
 function gxFront() { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); gx.on = true; pool.play = true; document.documentElement.classList.add('gaming', 'gx'); gx.last = performance.now(); gxFit(); cancelAnimationFrame(gx.raf); gx.raf = requestAnimationFrame(gxFrame); }
 async function gxNight() {
-  if (gx.busy) return; $('gxDlg').close(); try { await gxScript('night'); } catch (e) { return toast('The game couldn\u2019t be loaded. Run the Loudbox installer again.'); } if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } gxClear();
+  if (gx.busy) return; $('gxDlg').close(); try { await gxScript('night'); } catch (e) { return gxMissed(); } if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } gxClear();
   if (!gx.n) gx.n = Night.create({ root: $('gxLayer'), games: PLAY, can: k => !!GX[k], pic: k => `games/thumbs/${k}.webp`, open: gxOpen, leave: () => { if (gx.g && gx.g.mode !== 'auto') gx.g.stop(); gxClose(); } });
   gxFront(); gx.n.show();
 }
@@ -20522,14 +21076,16 @@ async function gxOpen(k, night) {
   const [files, make] = GX[k], rest = () => new Promise(r => setTimeout(r));
   /* the first drawing surface of a session wakes the graphics card, and the page would stand still for a tenth of a second or more: so a helper beside the page asks first */
   if (!gx.woke) { gx.woke = true; try { const u = URL.createObjectURL(new Blob(['try{const g=new OffscreenCanvas(1,1).getContext("webgl2");g&&g.getParameter(g.VERSION)}catch(e){}postMessage(1);setTimeout(close,4000)'])), w = new Worker(u); await new Promise(r => { w.onmessage = w.onerror = r; setTimeout(r, 1500); }); URL.revokeObjectURL(u); } catch (e) { /* then the game wakes it */ } }
-  try { for (const f of ['parlor', ...files]) await gxScript(f); await rest(); } catch (e) { gx.busy = false; toast('The game couldn\u2019t be loaded. Run the Loudbox installer again.'); return false; }
+  try { for (const f of ['parlor', ...files]) await gxScript(f); await rest(); } catch (e) { gx.busy = false; gxMissed(); return false; }
   gx.busy = false; if (gx.g && gx.k !== k) { gx.g.destroy(); gx.g = null; } gx.k = k; const was = gx.on; if (!was) { document.documentElement.classList.add('gaming', 'gx'); gxFit(); }   /* the layer has its place before the game is made: a canvas that changes its size afterwards waits an eighth of a second for the graphics card */
   if (!gx.g) gx.g = make({ root: $('gxLayer'), base: 'games/', scenes: 'scenes/', sharp: 2, songs: bitSongs, audio: () => { ensureAudio(); return actx; }, onMode: m => { if (m === 'auto' && !gx.swap) gxClose(); } });
-  if (!gx.g) { if (!was) document.documentElement.classList.remove('gaming', 'gx'); toast('This computer\u2019s graphics can\u2019t draw the game.'); return false; } gxFront(); if (night) gx.g.night(night); else gx.g.menu(undefined, 'front'); return true;   // always on its room, never on the Options somebody left open
+  if (!gx.g) { if (!was) document.documentElement.classList.remove('gaming', 'gx'); toast('This computer\u2019s graphics can\u2019t draw the game.'); return false; } gxCover(k); gxFront(); if (night) gx.g.night(night); else gx.g.menu(undefined, 'front'); return true;   // always on its room, never on the Options somebody left open
 }
+function gxCover(k) { gxUncover(true); const pb = $('gxLayer').querySelector('.pb'); if (!pb || gx.g.ready()) return; const c = gx.cover = document.createElement('div'); c.className = 'gxcover'; c.innerHTML = `<i style="background-image:url(games/thumbs/${k}.webp)"></i>`; pb.parentNode.insertBefore(c, pb); gx.coverN = 0; }   // before the players' bar: the menu and everything else of the game stays in front
+function gxUncover(now) { const c = gx.cover; if (!c) return; gx.cover = null; if (now) c.remove(); else { c.classList.add('gone'); setTimeout(() => c.remove(), 700); } }
 function gxFit() { const b = document.querySelector('.now').getBoundingClientRect(), low = b.top > innerHeight * .5, s = $('gxLayer').style, k = [0, !low && b.left > innerWidth * .4 ? innerWidth - b.left : 0, low ? innerHeight - b.top : 0, !low && b.right < innerWidth * .6 ? b.right : 0].map(v => Math.max(0, Math.round(v)) + 'px').join(' '); if (gx.fit !== k) { gx.fit = k; s.inset = k; } if (gx.g) gx.g.insets({ t: 0, r: 0, b: 0, l: 0 }); }   // the layer is as big as what the player's own panel leaves free
-function gxFrame(now) { if (!gx.on) return; gx.raf = requestAnimationFrame(gxFrame); const dt = Math.max(0, Math.min(50, now - gx.last)); gx.last = now; if (!pal || now - palAt > 400) { palAt = now; readPalette(); } gxFit(); if (!gx.g || gx.n && gx.n.up() && ++gx.skip % 4) return; gx.g.frame(dt / 1000, bit.on ? bitState(now, dt) : beatState(now, dt, fxPlaying()), pal && pal.acc ? pal.acc.map(v => v / 255) : null); }
-function gxClose() { if (!gx.on) return; gx.on = false; bitSongs.done(); if (gx.n && gx.n.up()) gx.n.hide(); if (gx.g && gx.g.night) gx.g.night(null); pool.play = false; cancelAnimationFrame(gx.raf); document.documentElement.classList.remove('gaming', 'gx'); aliveIdle = performance.now(); kickAlive(); }
+function gxFrame(now) { if (!gx.on) return; gx.raf = requestAnimationFrame(gxFrame); const dt = Math.max(0, Math.min(50, now - gx.last)); gx.last = now; if (!pal || now - palAt > 400) { palAt = now; readPalette(); } gxFit(); if (gx.cover && gx.g && gx.g.ready() && ++gx.coverN > 3) gxUncover(); if (!gx.g || gx.n && gx.n.up() && ++gx.skip % 4) return; gx.g.frame(dt / 1000, bit.on ? bitState(now, dt) : beatState(now, dt, fxPlaying()), pal && pal.acc ? pal.acc.map(v => v / 255) : null); }
+function gxClose() { if (!gx.on) return; gx.on = false; gxUncover(true); bitSongs.done(); if (gx.n && gx.n.up()) gx.n.hide(); if (gx.g && gx.g.night) gx.g.night(null); pool.play = false; cancelAnimationFrame(gx.raf); document.documentElement.classList.remove('gaming', 'gx'); aliveIdle = performance.now(); kickAlive(); }
 
 /* ================= the party =================
    Friends vote from their phones. The songs they picked wait in party.songs, most votes first, and play after your own "Play next"
@@ -20717,6 +21273,7 @@ async function soundsLike(t, quiet) {
   }
   if (!list.length) { if (!quiet) toast(`Nothing like “${t.title}” yet.${sndNote(S)}`); return []; }
   base = [t.i, ...list.map(x => x.i)]; order = base.slice(); pos = 0;
+  if (!quiet && room.on && window.Rooms) Rooms.tell('alike', t, list);   // the room shows which ones
   if (current !== t) load(t, true); else renderUpNext();
   if (!quiet) toast(`${plural(list.length, 'song', 'songs')} like “${t.title}” lined up.${sndNote(S)}`);
   return list;
@@ -20739,7 +21296,16 @@ function skyData() {
     const s = keys(t).map(k => sums.get(k)).find(Boolean), near = s !== sums.get('*'); for (let d = 0; d < D; d++) X[i * D + d] = s[d] / s[D] + g() * (near ? .07 : .2);
   });
   rnd();
-  return { n, D, X, heard, heat, lum, tint, group, groupName: gN, folder, folderName: fN, id: T.map(t => t.key), T, left: n - S.n };
+  // what the universe is made of: albums (planets), plays, the songs always skipped (the black hole), age (comets), pace (pulsars), loudness, length, second versions (double stars), playlists (constellations)
+  const album = new Int32Array(n).fill(-1), aN = [], ai = new Map(), plays = new Float32Array(n), skip = new Uint8Array(n), age = new Float32Array(n).fill(9999), bpm = new Float32Array(n), loud = new Float32Array(n).fill(.5), secs = new Float32Array(n), twin = new Int32Array(n).fill(-1), lists = fN.map(name => ({ name, ids: [] })), free = store.skyFree || {}, sk = new Map(), day = Date.now() / 1000;
+  for (const [k, ts, s] of store.hist) { let o = sk.get(k); if (!o) sk.set(k, o = [0, 0]); if (ts > (free[k] || 0)) o[s >= 20 ? 0 : 1]++; }
+  const lus = [], first = new Map(), mark = /\b(live|remix|mix|version|acoustic|demo|edit|remaster(ed)?|cover|unplugged|instrumental|session)\b/i;
+  T.forEach((t, i) => { if (t.album && t.album !== t.pl) album[i] = num(ai, aN, albumKeyOf(t), t.album); plays[i] = playsOf(t); const o = sk.get(t.key); if (o && o[1] >= 3 && o[1] > o[0] * 2) skip[i] = 1; if (t.added) age[i] = Math.max(0, (day - t.added) / 86400);
+    const v = snd.P.get(t.src); if (v) bpm[i] = v[0] + 40; secs[i] = t.dur || 0; if (typeof t.lu === 'number') lus.push([t.lu, i]); lists[folder[i]].ids.push(i);
+    const b = normName(String(t.title).replace(/[([{][^)\]}]*[)\]}]|\s-\s.*$/g, '')); if (b.length < 4) return; const j = first.get(b); if (j == null) first.set(b, i); else if (twin[i] < 0 && twin[j] < 0 && (t.akeys[0] === T[j].akeys[0] ? t.title !== T[j].title || t.album !== T[j].album : mark.test(t.title) || mark.test(T[j].title))) { twin[i] = j; twin[j] = i; } });
+  lus.sort((a, b) => a[0] - b[0]).forEach(([, i], k) => { loud[i] = lus.length > 1 ? k / (lus.length - 1) : .5; });
+  if (n > 40 && age.filter(a => a < 14).length > n * .25) age.fill(9999);   // a library that is new altogether has no news
+  return { n, D, X, heard, heat, lum, tint, group, groupName: gN, folder, folderName: fN, id: T.map(t => t.key), T, left: n - S.n, album, albumName: aN, plays, skip, age, bpm, loud, secs, twin, lists: lists.length > 1 ? lists : [], radio: !!(store.radio && store.radio.on) };
 }
 const skyScript = () => sky.loaded ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'sky.js'; s.onload = () => { sky.loaded = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
 const skySay = (text, keep) => { $('skyNote').textContent = text; clearTimeout(sky.sayT); if (!keep) sky.sayT = setTimeout(skyHint, 6000); };
@@ -20751,11 +21317,13 @@ async function skyOpen(t, from) {
   const dlg = $('skyDlg'), probe = document.createElement('i'); sky.back = was && was.isConnected && was !== document.body ? was : document.activeElement; dlg.showModal();
   probe.style.color = 'var(--accent)'; dlg.append(probe); const acc = (getComputedStyle(probe).color.match(/[\d.]+/g) || [128, 230, 216]).slice(0, 3).map(v => v / 255); probe.remove();
   sky.inst = Sky.create({ box: dlg, reduced: calmMQ.matches || look.motion === 'off', accent: acc, play: skyPlay, say: text => { $('skySay').textContent = text; },
-    name: i => { const x = sky.data.T[i]; return `${x.title}, ${x.artist}`; }, card: i => { const x = sky.data.T[i]; return `${artHTML(x)}<span><b>${esc(x.title)}</b><small>${esc(x.artist)}</small></span>`; },
+    name: i => { const x = sky.data.T[i]; return `${x.title}, ${x.artist}`; }, title: i => sky.data.T[i].title, playAll: skyAlbum, hole: skyHole,
+    card: (i, note) => { const x = sky.data.T[i]; return `${artHTML(x)}<span><b>${esc(x.title)}</b><small>${esc(x.artist)}</small>${note ? `<small class="what">${esc(note)}</small>` : ''}</span>`; },
+    info: (title, line, i) => `${i >= 0 && sky.data.T[i] ? artHTML(sky.data.T[i]) : ''}<span><b>${esc(title)}</b><small>${esc(line)}</small></span>`,
     beat: (now, dt) => { const on = fxPlaying(), a = beatState(now, dt, on); a.playing = on; return a; }, drifting: v => $('skyDrift').setAttribute('aria-pressed', v) });
   if (!sky.inst) { dlg.close(); toast('This computer’s graphics can’t draw the sky.'); return; }
-  sky.on = true; sky.sig = ''; sky.tips = false; $('skyQ').value = ''; $('skyHits').textContent = ''; $('skyDrift').setAttribute('aria-pressed', 'false');
-  sky.inst.set(sky.data = skyData()); skySync(); skyHint(); sky.poll = setInterval(skySync, 300);
+  sky.on = true; sky.sig = ''; sky.tips = false; $('skyQ').value = ''; $('skyHits').textContent = ''; $('skyDrift').setAttribute('aria-pressed', 'false'); $('skyDrift').hidden = calmMQ.matches || look.motion === 'off';   // no journey when motion is reduced
+  sky.inst.set(sky.data = skyData()); $('skyLines').hidden = !sky.data.lists.length; $('skyLines').setAttribute('aria-pressed', !!store.skyLines); sky.inst.lines(store.skyLines); skySync(); skyHint(); sky.poll = setInterval(skySync, 300);
   if (t && !t.guest) { const i = sky.data.T.indexOf(t); if (i >= 0) sky.inst.go(i); }
   dlg.querySelector('.skyview').focus();
 }
@@ -20766,6 +21334,7 @@ function skySync() {
   const ahead = me == null ? [] : [me, ...upcoming(12).map(u => at.get(tracks[u.i].key)).filter(i => i != null)], sig = [me, past.length, ahead.join(), d.n].join('|'), on = !!current && !act().paused;
   if (sig !== sky.sig) { sky.sig = sig; sky.inst.thread(past.slice(-12), ahead); sky.inst.now(me == null ? -1 : me);
     $('skyNow').hidden = !current; if (current) { $('skyArt').innerHTML = artHTML(current); $('skyT').textContent = current.title; $('skyA').textContent = current.artist; } }
+  if (me != null && d.plays && !d.plays[me] && playsOf(current) > 0) { d.plays[me] = playsOf(current); sky.inst.lit(me); }   // played for the first time: its cold world lights up
   if (sky.playing !== on) { sky.playing = on; $('skyPlay').firstElementChild.firstElementChild.setAttribute('href', on ? '#i-pause' : '#i-play'); $('skyPlay').setAttribute('aria-label', on ? 'Pause' : 'Play'); }
 }
 // a click on a star: it plays. If it is on the way already, the way stays; otherwise songs like it follow
@@ -20774,12 +21343,24 @@ async function skyPlay(i) {
   const k = order.indexOf(t.i, pos + 1); if (k > 0 && k - pos <= 12 && !queue.length) { pos = k; load(t, true); skySay(`“${t.title}”`); return; }
   const list = await soundsLike(t, true); if (list) skySay(list.length ? `“${t.title}”, then ${plural(list.length, 'song', 'songs')} like it.` : `“${t.title}”`);
 }
-function skyHeard() { if (!sky.on || sky.re) return; sky.re = setTimeout(() => { sky.re = 0; if (!sky.on) return; sky.inst.set(sky.data = skyData(), true); sky.sig = ''; skySync(); skyFind(); if ($('skyNote').textContent.startsWith('Still') || $('skyNote').textContent.startsWith('Loudbox')) { sky.tips = true; skyHint(); } }, Math.max(4000, Math.min(30000, libTracks().length * 10))); }
+// a click on a planet: the album plays from its first song
+function skyAlbum(ids, name) { const list = ids.map(i => sky.data.T[i]).filter(t => t && t.i >= 0 && tracks[t.i] === t); if (!list.length) return; if (list.includes(current)) { if (act().paused) playActive(); skySay(`“${name}” is playing.`); return; } startWith(list.map(t => t.i), list[0]); skySay(`“${name}”, ${plural(list.length, 'song', 'songs')}.`); }
+// a click on the black hole: who is in there, and a way out for each (its skips are forgotten; the history keeps them)
+function skyHole(ids) {
+  const el = $('skyHole'), list = ids.map(i => sky.data.T[i]).filter(Boolean); el.hidden = false;
+  el.innerHTML = `<header><b>${plural(list.length, 'song', 'songs')} you always skip</b><button class="skyb" type="button" data-x aria-label="Close the list"><svg class="i"><use href="#i-close"/></svg></button></header><ul>${list.map((t, k) => `<li>${artHTML(t)}<span><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></span><button class="pill" type="button" data-k="${k}">Let it out</button></li>`).join('')}</ul>`;
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x != null) { el.hidden = true; $('skyDlg').querySelector('.skyview').focus(); return; } const t = list[+b.dataset.k]; if (!t) return;
+    (store.skyFree || (store.skyFree = {}))[t.key] = Math.floor(Date.now() / 1000); save(); const left = ids.filter((_, k) => k !== +b.dataset.k).map(i => sky.data.T[i].key); sky.inst.set(sky.data = skyData(), true); sky.sig = ''; skySync(); skyFind(); skySay(`“${t.title}” is out. Its skips are forgotten.`);
+    const at = new Map(sky.data.T.map((x, i) => [x.key, i])), rest = left.map(k => at.get(k)).filter(i => i != null); if (rest.length) skyHole(rest); else { el.hidden = true; $('skyDlg').querySelector('.skyview').focus(); } };
+  const b = el.querySelector('li button') || el.querySelector('button'); if (b) b.focus();
+}
+function skyHeard() { if (!sky.on || sky.re) return; sky.re = setTimeout(function again() { sky.re = 0; if (!sky.on) return; if (sky.inst.busy()) { sky.re = setTimeout(again, 1500); return; }   // inside a system, in orbit or at the hole: the sky is laid out again when you are back among the stars
+  sky.inst.set(sky.data = skyData(), true); sky.sig = ''; skySync(); skyFind(); if ($('skyNote').textContent.startsWith('Still') || $('skyNote').textContent.startsWith('Loudbox')) { sky.tips = true; skyHint(); } }, Math.max(4000, Math.min(30000, libTracks().length * 10))); }
 function skyFind(e) { const q = $('skyQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean), d = sky.data, was = sky.hits; if (!q.length) { sky.hits = null; sky.hitAt = -1; sky.inst.find(null); $('skyHits').textContent = ''; if (e && $('skyNote').textContent.startsWith('Enter')) skyHint(); return; } sky.hits = []; d.T.forEach((t, i) => { if (q.every(w => t.hay.includes(w))) sky.hits.push(i); });
   if (was && sky.hitAt >= 0 && was.join() === sky.hits.join()) { sky.inst.find(sky.hits, true); return; }   // the same stars (the sky was only laid out again): the one you stand on stays
   sky.hitAt = -1; if (e) sky.inst.point(-1); sky.inst.find(sky.hits); $('skyHits').textContent = sky.hits.length ? plural(sky.hits.length, 'star', 'stars') : 'Nothing'; }
 function skyClose() {
-  if (!sky.on) return; sky.on = false; clearInterval(sky.poll); clearTimeout(sky.re); sky.re = 0; clearTimeout(sky.sayT); sky.inst.destroy(); sky.inst = null; sky.data = null; sky.hits = null; $('skyArt').innerHTML = '';
+  if (!sky.on) return; sky.on = false; clearInterval(sky.poll); clearTimeout(sky.re); sky.re = 0; clearTimeout(sky.sayT); sky.inst.destroy(); sky.inst = null; sky.data = null; sky.hits = null; $('skyArt').innerHTML = ''; $('skyHole').hidden = true; $('skyHole').innerHTML = ''; $('skyHole').onclick = null;
   aliveIdle = performance.now(); kickAlive(); const b = sky.back; sky.back = null; if (b && b.isConnected) { b.focus(); if (document.activeElement !== b) setTimeout(() => { if (!document.querySelector('dialog[open]') && b.isConnected) b.focus(); }, 0); }
 }
 $('skyDlg').addEventListener('close', skyClose);
@@ -20787,6 +21368,8 @@ $('skyDlg').addEventListener('cancel', e => { if ($('skyQ').value) { e.preventDe
 $('skyQ').addEventListener('input', skyFind);
 $('skyDlg').addEventListener('keydown', e => {
   if (!sky.on) return; const tag = e.target.tagName;
+  // Escape leads back step by step: out of the list, from a planet to its sun, from a sun to everything, and only then out of the sky
+  if (e.key === 'Escape' && !e.defaultPrevented && !(tag === 'INPUT' && $('skyQ').value)) { if (!$('skyHole').hidden) { e.preventDefault(); $('skyHole').hidden = true; $('skyDlg').querySelector('.skyview').focus(); return; } if (sky.inst.back()) { e.preventDefault(); return; } }
   if (e.key === 'Tab') { const all = [...$('skyDlg').querySelectorAll('.skyview, input, button')].filter(x => !x.disabled && x.getClientRects().length), k = all.indexOf(document.activeElement); e.preventDefault(); all[(k + (e.shiftKey ? all.length - 1 : 1)) % all.length].focus(); return; }   // Tab stays in the sky: after the last button comes the first again
   // in the box: Enter flies to the first star found and names it, Enter again plays it; the arrow keys (or Shift+Enter) go on to the others
   if (tag === 'INPUT') { const h = sky.hits, n = h && h.length, up = e.key === 'ArrowUp' || e.shiftKey; if (n && (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault();
@@ -20803,8 +21386,10 @@ $('skyDlg').addEventListener('keydown', e => {
     case 'l': case 'L': if (current) { toggleLike(current); skySay(store.likes[current.key] ? `Liked “${current.title}”` : `Removed “${current.title}” from liked songs`); } break;
     case 'a': case 'A': if (current) $('skyAlike').click(); else skySay('Play a song first.'); break;
     case '/': e.preventDefault(); $('skyQ').focus(); break;
+    case 'c': case 'C': if (!$('skyLines').hidden) $('skyLines').click(); break;
   }
 });
+$('skyLines').addEventListener('click', () => { store.skyLines = !store.skyLines; save(); $('skyLines').setAttribute('aria-pressed', !!store.skyLines); if (sky.inst) sky.inst.lines(store.skyLines); });
 $('skyClose').addEventListener('click', () => $('skyDlg').close());
 $('skyHome').addEventListener('click', () => { if (sky.inst) sky.inst.home(); });
 $('skyDrift').addEventListener('click', () => { if (sky.inst) sky.inst.drift($('skyDrift').getAttribute('aria-pressed') !== 'true'); });
@@ -21176,7 +21761,7 @@ const RadioBrain = (() => {
   // brackets and remaster notes go, signs become words, letters with marks lose them; a name in another script can't be said at all
   function sayable(s, artist) {
     let t = String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[ßæÆøØœŒðþłŁđ]/g, c => FOLD[c]);
-    t = t.replace(/[\(\[\{][^\)\]\}]*[\)\]\}]/g, ' ').replace(/\s[-–—]\s*(\d{4}\s*)?(remaster|remastered|live|single|radio|mono|stereo|album|bonus|deluxe|edit|version|mix|demo)\b.*$/i, ' ');
+    t = t.replace(/<\/?[a-z][^<>]*>/gi, ' ').replace(/[\(\[\{][^\)\]\}]*[\)\]\}]/g, ' ').replace(/\s[-–—]\s*(\d{4}\s*)?(remaster|remastered|live|single|radio|mono|stereo|album|bonus|deluxe|edit|version|mix|demo)\b.*$/i, ' ');
     if (!artist) t = t.replace(/\s(feat\.?|ft\.?|featuring)\s.*$/i, ' ');
     t = t.replace(/\b(feat\.?|ft\.?)(?=\s)/gi, 'featuring').replace(/\bvs\.?(?=\s)/gi, 'versus').replace(/\bw\//gi, 'with ').replace(/\bpt\.?\s*(?=\d)/gi, 'part ').replace(/\bno\.\s*(?=\d)/gi, 'number ').replace(/\bvol\.\s*(?=\d)/gi, 'volume ').replace(/([A-Za-z])!(?=[A-Za-z])/g, '$1i').replace(/#\s*(?=\d)/g, 'number ')
       .replace(/&/g, ' and ').replace(/\+/g, ' and ').replace(/%/g, ' percent').replace(/@/g, ' at ').replace(/[_\/\\|~*^=<>"“”«»]/g, ' ').replace(/[‘’`´]/g, "'").replace(/\s*[;:]\s*/g, ', ').replace(/\.{2,}|…/g, ', ');
@@ -21184,8 +21769,8 @@ const RadioBrain = (() => {
     const odd = (t.match(/[^\x00-\x7f]/g) || []).length, ltr = (t.match(/[A-Za-z0-9]/g) || []).length;
     t = t.replace(/[^\x20-\x7e]/g, ' ').replace(/\s+/g, ' ').replace(/\s+([,.!?])/g, '$1').replace(/^[\s,.\-]+|[\s,\-]+$/g, '');
     if (!ltr || odd > ltr) return { text: '', ok: false, long: false };
-    const w = t.split(' '), long = w.length > 9;
-    return { text: (long ? w.slice(0, 6).join(' ') : t).replace(/[.!?]+$/, ''), ok: true, long };
+    const w = t.split(' '), long = w.length > 9 || t.length > 64; let short = ''; for (const x of w.slice(0, 6)) { if (short && (short + ' ' + x).length > 56) break; short += (short ? ' ' : '') + x.slice(0, 40); }
+    return { text: (long ? short : t).replace(/[.!?]+$/, ''), ok: true, long };
   }
   const hourWord = h => NUM[((h % 12) + 12) % 12];
   function clockWords(d) {   // "ten past four", the way a person on the radio says it
@@ -21433,8 +22018,11 @@ function radioCut(fade = .1) {   // stop talking, now
 }
 // ---------- when to talk: every second to fourth change of song, ending before the singing starts
 function radioNext() { const u = upcoming(1)[0]; return u ? tracks[u.i] : null; }
+// Blend hands over at a moment of its own, earlier than the plain end, and with the new song already some seconds in
+function radioBlend() { const p = bl.routed ? bl.plan : null; return p && p.move !== 'none' && current && String(p.key).startsWith(current.key + '|') ? p : null; }
+function radioInto(next) { const p = radioBlend(); if (!p) return 0; const at = p.sync && p.xGo ? p.bS + (p.xGo - p.P) * p.r : p.s0 || 0; return isFinite(at) ? Math.max(0, at - (cutsOf(next).start || 0)) : 0; }
 function radioChangeAt(el) {   // the moment in this song when the next one begins
-  const d = el.duration; if (!isFinite(d) || d < 20 || loopOn() || sleep.mode === 'end') return null; const cut = cutsOf(current), end = Math.min(d, cut.end || d);
+  const d = el.duration; if (!isFinite(d) || d < 20 || loopOn() || sleep.mode === 'end') return null; const bp = radioBlend(); if (bp) return bp.xGo || bp.xStart; const cut = cutsOf(current), end = Math.min(d, cut.end || d);
   return end - (store.xfade ? Math.min(store.xfade, (end - cut.start) / 3) : 0);
 }
 async function radioFit(c, ok) {   // a plan, spoken, that fits the room; the voice may take longer than its words promised, then a shorter one is written
@@ -21443,16 +22031,17 @@ async function radioFit(c, ok) {   // a plan, spoken, that fits the room; the vo
 async function radioPrepare(next, tX, sig) {
   const el = act(), my = ++radio.run, left = () => (tX - el.currentTime) / (el.playbackRate || 1), tk = RADIO_TALK[store.onair.talk] || RADIO_TALK[1];
   const vin = await radioIntro(next); if (my !== radio.run || radio.decided !== sig) return;
-  const intro = vin == null ? 5 : Math.max(0, Math.min(18, vin - .35)), room = Math.min(15.5, Math.max(0, left() - 2.2) + intro), ev = radio.ev.slice();
+  const intro = vin == null ? 5 : Math.max(0, Math.min(18, vin - radioInto(next) - .35)), room = Math.min(15.5, Math.max(0, left() - 2.2) + intro), ev = radio.ev.slice();
   const mins = typeof sleep.mode === 'number' ? Math.max(1, Math.round((sleep.until - Date.now()) / 60000)) : 0, lastOne = mins > 0 && (sleep.until - Date.now()) / 1000 < left() + (next.dur || 200) + 30;
   const plan = await radioFit({ now: Date.now(), mem: store.onair.mem, prev: current && !current.live ? radioSong(current, true) : null, next: radioSong(next), room, events: ev, hrs: (Date.now() - radio.t0) / 3600000, lib: tracks.length, top: radioTop(), game: radioGame(), sleepLast: lastOne, mins, skn: radio.skn }, () => my === radio.run && radio.decided === sig);
   if (!plan) { if (plan === null) radio.gap = 0; return; }
   // it ends where the singing starts, and begins before the change, so it carries one song into the next; one word sits on the new song's first beat
   const L = plan.len, now = el.currentTime, lf = left(); let s = Math.min(lf + intro - L, lf - Math.min(1.4, L * .5)); if (L < 2.4 && intro > L + 1) s = lf + .5; s = Math.max(s, .35);
   const over = s + L - (lf + intro); if (over > .9 && !(vin == null)) { radio.log.push({ at: Date.now(), dropped: 'late', over: +over.toFixed(2), text: plan.text }); return; }
-  radio.plan = { plan, sig, tX, at: now + s * (el.playbackRate || 1), vin, intro, next: next.key }; radio.gap = tk[1] + Math.floor(Math.random() * (tk[2] - tk[1] + 1));
+  radio.plan = { plan, sig, tX, at: now + s * (el.playbackRate || 1), vin, intro, next: next.key, lag: s - lf }; radio.due = false; radio.gap = tk[1] + Math.floor(Math.random() * (tk[2] - tk[1] + 1));
 }
 function radioTick() {
+  if (radio.live && (document.querySelector('dialog.sky[open]') || document.body) !== $('radioCap').parentNode) radioShow();
   if (!store.onair.on || !radio.ok) return; const el = act(), now = performance.now();
   if (analyser && !radio.live && current && !el.paused) { const b = radio.buf || (radio.buf = new Float32Array(2048)); analyser.getFloatTimeDomainData(b); let s = 0; for (let i = 0; i < 2048; i += 2) s += b[i] * b[i]; const r = Math.sqrt(s / 1024); if (r > .01) radio.mus += (r - radio.mus) * .04; }
   if (radio.live && actx.currentTime > radio.live.end + .3) { const L = radio.live; radio.live = null; radioShow(); for (const s of L.srcs) { try { s.disconnect(); } catch (e) { /* done */ } } }
@@ -21467,6 +22056,10 @@ function radioTick() {
     const was = radio.cur, planned = radio.plan && radio.plan.next === current.key && radio.plan.sig === radio.decided, natural = radio.natural === current.key;
     if (radio.live && !(radio.live.for === current.key)) { radioCut(.12); radio.ev.push('cut'); }
     if (radio.plan && !planned) radio.plan = null;
+    else if (radio.plan && !radio.live) {   // words that belong after the change (one word on the new song's first beat), or that the change overtook: still said if they fit before the singing
+      const p = radio.plan, r = el.playbackRate || 1, wait = Math.max(.1, p.lag), into = Math.max(0, el.currentTime - (cutsOf(current).start || 0)) / r;
+      if (p.vin == null ? p.plan.len < 9 : into + wait + p.plan.len < p.vin + .6) { p.over = true; p.at = el.currentTime + wait * r; } else { radio.plan = null; radio.due = true; }
+    }
     if (was) { radio.played[was.key] = (radio.played[was.key] || 0) + 1; radio.art[was.artist] = (radio.art[was.artist] || 0) + 1; if (!natural) { radio.skn++; if (++radio.skips === 3) radio.ev.push('skip'); } else radio.skips = 0; if (store.likes[was.key] && !radio.wasLiked) radio.ev.push('heart'); }
     if (radio.live && radio.live.for === current.key) { const L = radio.live, e = radio.log[radio.log.length - 1]; if (e && e.id === L.id) { e.songAt = +(actx.currentTime - L.t0).toFixed(2); e.endsAfterStart = +(L.end - actx.currentTime).toFixed(2); e.singingAt = L.vin; e.clear = L.vin == null ? null : +(L.vin - e.endsAfterStart).toFixed(2); } }
     radio.key = current.key + '|' + el.src; radio.cur = current; radio.wasLiked = !!store.likes[current.key]; radio.decided = ''; RadioBrain.song(store.onair.mem, Date.now());
@@ -21474,9 +22067,10 @@ function radioTick() {
   }
   const tX = radioChangeAt(el); if (tX == null) return; const left = (tX - el.currentTime) / (el.playbackRate || 1), next = radioNext();
   if (left < 1.2 && left > -.5) radio.natural = next ? next.key : '';
-  if (radio.plan && !radio.live) { const p = radio.plan, w = (p.at - el.currentTime) / (el.playbackRate || 1); if (p.tX !== tX || !next || next.key !== p.next) { if (Math.abs((p.tX || 0) - tX) > .3 || !next || next.key !== p.next) { radio.plan = null; radio.decided = ''; } } else if (w < .45 && w > -1) { radio.plan = null; radioChain(); radioAir(p.plan, actx.currentTime + Math.max(.05, w)); radio.live.for = p.next; radio.live.vin = p.vin; radio.live.id = now; radio.log.push({ id: now, at: Date.now(), text: p.plan.text, secs: +p.plan.len.toFixed(2), est: +p.plan.est.toFixed(2), kinds: p.plan.kinds.join(' '), next: next.title, startsBeforeChange: +(left - w).toFixed(2) }); radioShow(); } }
+  if (radio.plan && !radio.live) { const p = radio.plan, same = p.over || (next && next.key === p.next && Math.abs(p.tX - tX) <= .3); if (same && !p.over) { p.at += tX - p.tX; p.tX = tX; } const w = (p.at - el.currentTime) / (el.playbackRate || 1);
+    if (!same) { radio.plan = null; radio.decided = ''; radio.due = true; } else if (w <= -1) { radio.plan = null; radio.due = true; } else if (w < .45) { radio.plan = null; radioChain(); radioAir(p.plan, actx.currentTime + Math.max(.05, w)); radio.live.for = p.next; radio.live.vin = p.vin; radio.live.id = now; radio.log.push({ id: now, at: Date.now(), text: p.plan.text, secs: +p.plan.len.toFixed(2), est: +p.plan.est.toFixed(2), kinds: p.plan.kinds.join(' '), next: p.over ? current.title : next.title, startsBeforeChange: p.over ? 0 : +(left - w).toFixed(2) }); radioShow(); } }
   if (!next || radio.live || radio.plan) return; const sig = current.key + '>' + next.key + '@' + tX.toFixed(1);
-  if (radio.decided !== sig && left < 42 && left > 7) { radio.decided = sig; if (radio.gap-- <= 0 || radio.ev.length || (typeof sleep.mode === 'number' && (sleep.until - Date.now()) / 1000 < left + (next.dur || 200) + 30)) radioPrepare(next, tX, sig); }
+  if (radio.decided !== sig && left < 42 && left > 7) { const first = radio.asked !== radio.key; radio.decided = sig; radio.asked = radio.key; if ((first && radio.gap-- <= 0) || radio.due || radio.ev.length || (typeof sleep.mode === 'number' && (sleep.until - Date.now()) / 1000 < left + (next.dur || 200) + 30)) { radio.due = true; radioPrepare(next, tX, sig); } }
 }
 async function radioFirst(t) {   // no song before this one: the words go over its intro, as far as there is one
   const my = ++radio.run, el = act(), N = RadioBrain.night(store.onair.mem, Date.now()); if (N.signed && N.breaks && radio.t0 && Date.now() - radio.t0 > 60000 && !radio.fresh) return; radio.fresh = false;
@@ -21489,7 +22083,9 @@ async function radioFirst(t) {   // no song before this one: the words go over i
 // ---------- the switch, the little window, and the words on the screen
 function radioShow() {
   const on = store.onair.on && radio.ok, live = !!radio.live, b = $('radioBtn'), c = $('radioCap'); b.hidden = !radio.ok; b.setAttribute('aria-pressed', on); b.classList.toggle('live', live); document.documentElement.classList.toggle('onair', live);
-  if (live && store.onair.cap) { $('radioCapT').textContent = radio.live.plan.words; const bar = document.querySelector('.now').getBoundingClientRect(), low = bar.top > innerHeight * .5, side = !low && bar.left > innerWidth * .4; const show = document.documentElement.classList.contains('showcase') && low, strip = show && $('showStrip') ? $('showStrip').getBoundingClientRect().right + 28 : 24;   // with the list away the words sit low, beside the song's card: the meters stay in sight
+  const home = document.querySelector('dialog.sky[open]') || document.body; if (c.parentNode !== home) home.append(c);   // the sky and a cut to the music lie over everything: the words go in there
+  if (live && store.onair.cap && home !== document.body) { $('radioCapT').textContent = radio.live.plan.words; const n = home.querySelector('.skynow:not([hidden])'), r = n && n.getBoundingClientRect(); c.style.bottom = (r && r.height ? Math.max(22, innerHeight - r.top + 14) : 22) + 'px'; c.style.left = innerWidth / 2 + 'px'; c.style.maxWidth = Math.max(280, Math.min(760, innerWidth - 48)) + 'px'; }
+  else if (live && store.onair.cap) { $('radioCapT').textContent = radio.live.plan.words; const bar = document.querySelector('.now').getBoundingClientRect(), low = bar.top > innerHeight * .5, side = !low && bar.left > innerWidth * .4; const show = document.documentElement.classList.contains('showcase') && low, strip = show && $('showStrip') ? $('showStrip').getBoundingClientRect().right + 28 : 24;   // with the list away the words sit low, beside the song's card: the meters stay in sight
     c.style.bottom = (show ? innerHeight - document.querySelector('.now .play').getBoundingClientRect().top + 16 : low ? innerHeight - bar.top + 14 : 22) + 'px'; c.style.left = ((side ? bar.left : innerWidth) / 2) + 'px'; c.style.maxWidth = Math.max(320, Math.min(760, (side ? bar.left : innerWidth) - 2 * strip)) + 'px'; }
   c.classList.toggle('on', live && store.onair.cap);
   if ($('radioDlg').open) { $('radioOn').checked = store.onair.on; $('radioCapOn').checked = store.onair.cap; $('radioSign').classList.toggle('lit', on); $('radioMore').hidden = !store.onair.on; $('radioLast').textContent = radio.said ? `“${radio.said}”` : ''; $('radioLast').hidden = !radio.said || !store.onair.on;
@@ -21637,6 +22233,7 @@ const fanSay = (text, ms) => { fan.said = text; clearTimeout(fan.sayT); fan.sayT
 function fanShowNote() {
   const g = fan.g; let s = fan.said;
   if (!s && g && fan.on) { const some = fan.vids.some(v => ((fan.data.get(v.id) || {}).shots || []).length); s = !some ? `Looking at ${g.name}…` : fan.left > 0 ? `Getting to know ${g.name}: ${Math.max(1, Math.min(99, Math.round(fan.share * 100)))}%` : ''; }
+  if (!s && fan.on && act().ended && !upcoming(1)[0]) s = 'That was the last song. Space plays it again.';
   if ($('fanNote').textContent !== s) $('fanNote').textContent = s;
 }
 // the parts of a video that are never shown: recap, title sequence and credits, as far as they are known, and a guess where they aren't
@@ -21734,7 +22331,7 @@ function fanCtxDo(c) {
   else fanOpen(c === 'vcutall' && q.g ? q.g : fanAlone(videos[q.k]), q.card);
 }
 // ---- the window ----
-$('fanDlg').addEventListener('close', fanClose);
+$('fanDlg').addEventListener('close', fanClose); for (const id of ['skyDlg', 'fanDlg']) $(id).addEventListener('close', () => { if (radio.live) radioShow(); });
 function fanFull() { if (document.fullscreenElement) { setWinFull(false); fan.fs = false; } else { setWinFull(true); fan.fs = true; } }   // the whole window, like F11: a dialog itself can't go full screen
 $('fanDlg').addEventListener('pointermove', fanWake); $('fanDlg').addEventListener('pointerdown', fanWake);
 $('fanDlg').addEventListener('keydown', e => {
@@ -21765,6 +22362,37 @@ $('fanPlay').addEventListener('click', toggle); $('fanNext').addEventListener('c
 $('fanBtn').addEventListener('click', () => fanPickOpen($('fanBtn')));
 // what the player says while this is open (a clip was saved, …) is said in here, where it can be seen
 new MutationObserver(() => { const el = $('toast'); if (fan.on && el.classList.contains('show') && el.textContent !== fan.said) { fanSay(el.textContent); fanWake(); } }).observe($('toast'), { attributes: true, attributeFilter: ['class'], childList: true });
+
+/* ================= rooms: every set shows your songs in its own way =================
+   In a set that has a room (rooms/<set>.js on top of rooms.js) the Songs view, an album, an artist or a mix shows the songs as
+   things in a place: wanted posters on the sheriff's wall in the Wild West. The list itself stays in the page underneath, unseen,
+   so the keyboard and screen readers work on it as always; the room draws what it holds and sends clicks back to it.
+   The List button beside the sort order brings the plain list back; that's remembered for each set (store.roomOff). */
+const ROOMS = { west: 'Wall' };   // set: what the room's button is called
+if (!store.roomOff || typeof store.roomOff !== 'object') store.roomOff = {};
+const room = { on: false, want: '', got: {}, fail: {}, last: null };
+const roomSet = () => { try { const f = new URLSearchParams(location.search).get('room'); if (f && /^[a-z]+$/.test(f)) return f; } catch (e) {} return ROOMS[look.set] ? look.set : ''; };   // ?room=example tries a room in any set
+const roomFile = f => room.got[f] || (room.got[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = () => { s.remove(); room.got[f] = null; no(); }; document.head.append(s); }));
+const roomInfo = () => {   // what is known about every song: plays, skips, when it was last heard and at which hour
+  const m = new Map(), get = k => { let x = m.get(k); if (!x) m.set(k, x = { plays: 0, skips: 0, last: 0, first: 0, hour: -1, day: -1 }); return x; }, byKey = new Map(tracks.map(t => [t.key, t]));
+  for (const [k, ts, s] of store.hist) { const x = get(k), t = byKey.get(k); if (s >= Math.min(30, ((t && t.dur) || 60) / 2)) { if (ts > x.last) { x.last = ts; const d = new Date(ts * 1000); x.hour = d.getHours(); x.day = d.getDay(); } if (!x.first || ts < x.first) x.first = ts; } else if (s >= 1 && s < 20) x.skips++; }
+  for (const k in store.plays) get(k).plays = store.plays[k] || 0; return m; };
+const roomCtx = {
+  play: t => startWith(shown, t), menu: (t, x, y) => openCtx(t, shown, x, y, listEl), like: t => toggleLike(t), queue: t => queueNext(t), liked: t => !!store.likes[t.key], current: () => current, playing: () => !!current && !act().paused,
+  beat: (now, dt) => { const on = fxPlaying(), a = beatState(now, dt, on); a.playing = on; return a; }, parts: () => partsOf(current), info: roomInfo, focus: k => { const r = vlTo(k); if (r && document.activeElement !== r) r.focus({ preventScroll: true }); return r; }, focused: () => { const r = document.activeElement && document.activeElement.closest && document.activeElement.closest('#list .row'); return r && r.dataset.k != null ? +r.dataset.k : -1; },
+  calm: () => calmMQ.matches || look.motion === 'off', quiet: () => !!document.querySelector('dialog[open]') || gx.on || sky.on || vOpen() || document.hidden, sort: () => store.sort, say: s => toast(s), bar: () => document.querySelector('aside.now') };
+async function roomSync() {
+  const set = roomSet(), able = set && !store.roomOff[set] && !room.fail[set] && (ui.view === 'songs' || (ui.detail && ui.view !== 'videos')) && ui.view !== 'videos' && tracks.length > 0, btn = $('roomBtn');
+  btn.hidden = !set || !!room.fail[set] || ui.view !== 'songs' && !ui.detail; if (set) { const off = !!store.roomOff[set]; btn.setAttribute('aria-pressed', off); btn.title = off ? `Show the ${(ROOMS[set] || 'room').toLowerCase()} again` : 'Show the plain list'; }
+  if (!able) { roomHide(); return; }
+  const list = vlOn() ? vl.list : []; room.want = set; listEl.classList.add('roomed'); document.documentElement.classList.add('roomon');
+  if (!window.Rooms || !Rooms.has(set)) { try { await gxScript('parlor'); await gxScript('gl3d'); await roomFile('rooms.js'); await roomFile(`rooms/${set}.js`); } catch (e) { room.fail[set] = true; roomHide(); btn.hidden = true; return; } if (room.want !== set || roomSet() !== set) return roomSync(); }
+  if (!Rooms.show(set, vlOn() ? vl.list : list, roomCtx, { query, detail: !!ui.detail, top: vlOn() ? vl.host.offsetTop : 0 })) { room.fail[set] = true; roomHide(); toast('This computer\u2019s graphics can\u2019t draw the room. Here is the list.'); return; }
+  room.on = true;
+}
+function roomHide(gone) { room.want = ''; if (window.Rooms) Rooms.hide(gone); room.on = false; listEl.classList.remove('roomed'); document.documentElement.classList.remove('roomon'); }
+function roomToggle() { const set = roomSet(); if (!set) return; if (store.roomOff[set]) delete store.roomOff[set]; else store.roomOff[set] = 1; save(); roomSync().then(() => { if (!room.on && current && vlOn()) rowShow(current); }); }
+$('roomBtn').addEventListener('click', roomToggle);
 
 /* ================= start ================= */
 if (WALL) wallStart();

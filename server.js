@@ -1613,7 +1613,7 @@ async function splitFetch() {
 // VERSION is this copy's; a release on GitHub with a higher number is offered, downloaded when you say so, checked against the
 // fingerprint GitHub lists for it, and put in place by the installer that came with it (install.ps1 -Update).
 // Test versions ("2.2.0-beta.1") come before the version they lead to and are only offered to people who asked for them.
-const VERSION = "2.2.0-beta.1";
+const VERSION = "2.2.0-beta.2";
 const RELEASES = Deno.env.get("LOUDBOX_RELEASES") || "https://api.github.com/repos/giesea59/loudbox/releases/latest";   // (another address only for testing)
 const UPDATE_DIR = `${PLAYER_DIR}${SEP}update`;
 const upd = { at: 0, tests: false, latest: null, error: "", on: false, ready: "", message: "" };
