@@ -2903,7 +2903,7 @@ if (WALL) { document.documentElement.classList.add('wall'); for (const k of ['se
    They live in this window's storage, which belongs to the program showing the page (Loudbox.exe,
    or Edge before it). The helper keeps a copy in Player\state.json, so they come along when that
    program changes, and a new window with empty storage starts from that copy. */
-const STATE_KEYS = ['musicPlayer.v1', 'musicPlayer.look', 'musicPlayer.videos'], STAMP_KEY = 'musicPlayer.savedAt', SEEN_KEY = 'musicPlayer.seenAt';   // seenAt: the time on the helper's copy this window last agreed with
+const STATE_KEYS = ['musicPlayer.v1', 'musicPlayer.look', 'musicPlayer.videos'], STAMP_KEY = 'musicPlayer.savedAt', SEEN_KEY = 'musicPlayer.seenAt', SENT_KEY = 'musicPlayer.sentAt';   // seenAt: the time on the helper's copy this window last agreed with
 // Each copy carries the time it last changed, so the newer one wins: an old window (Edge's
 // storage from before Loudbox.exe, say) takes the helper's newer copy instead of writing over it.
 const readState = () => { const s = {}; for (const k of STATE_KEYS) { const v = localStorage.getItem(k); if (v !== null) s[k] = v; } return s; };
@@ -2926,12 +2926,18 @@ try {
 } catch (e) {}
 /* Two copies that grew apart become one. a stays and gets what only b knows: likes, your own titles, artists you joined, where songs begin and end,
    lyrics timing and places in podcasts from both; plays, the higher number; the history of both, by time. In videos: the later place, watched marks,
-   bookmarks and your own crossovers from both. Everything else is a's. Both return true if a got anything. (A like taken away in one window comes back
-   when the other one still has it: two copies can't tell "never liked" from "not any more".) */
+   bookmarks and your own crossovers from both. Everything else is a's. Both return true if a got anything. store.likeAt says when a heart was last
+   pressed (in seconds, below zero when it was taken away): the later press wins, so a like you took away stays away. */
 function stObj(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } function stParse(s) { try { return stObj(JSON.parse(s)); } catch (e) { return null; } }   // functions, not consts: the start above already needs them (as consts they didn't exist yet there, the error was swallowed, and what this window had not handed over was lost)
 function stJoin(a, b) {
   let ch = false;
-  for (const k of ['likes', 'edits', 'merge', 'cuts', 'lyrOff', 'podPos']) { const o = stObj(b[k]); if (!o) continue; const m = stObj(a[k]) || (a[k] = {}); for (const key in o) if (!(key in m)) { m[key] = o[key]; ch = true; } }
+  const la = stObj(a.likeAt) || {}, lb = stObj(b.likeAt) || {}, al = stObj(a.likes) || (a.likes = {}), bl = stObj(b.likes) || {};
+  for (const key of new Set([...Object.keys(bl), ...Object.keys(lb)])) {
+    const x = Math.abs(+la[key] || 0), y = Math.abs(+lb[key] || 0), on = key in bl; if (y < x || on === key in al && x === y || !on && x === y) continue;
+    if (on && !(key in al)) { al[key] = bl[key]; ch = true; } else if (!on && key in al) { delete al[key]; ch = true; }
+    if (y > x) { la[key] = lb[key]; a.likeAt = la; ch = true; }
+  }
+  for (const k of ['edits', 'merge', 'cuts', 'lyrOff', 'podPos']) { const o = stObj(b[k]); if (!o) continue; const m = stObj(a[k]) || (a[k] = {}); for (const key in o) if (!(key in m)) { m[key] = o[key]; ch = true; } }
   const p = stObj(b.plays); if (p) { const m = stObj(a.plays) || (a.plays = {}); for (const key in p) if (p[key] > 0 && !(m[key] >= p[key])) { m[key] = p[key]; ch = true; } }
   if (Array.isArray(b.hist) && b.hist.length) {
     const h = Array.isArray(a.hist) ? a.hist : (a.hist = []), at = new Map(h.map(e => [e[0] + '|' + e[1], e])); let add = false;
@@ -2959,6 +2965,8 @@ let stateSent = null, stateSeen = JSON.stringify(readState()), stateUsed = false
 // itself: it must not win over likes that another window hasn't handed over yet.
 for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { stateUsed = true; }, { capture: true, once: true, passive: true });
 let stateAsked = 0, stateBusy = false;
+// The times on the copies this window handed over. It may be closed before the helper's answer arrives: then the copy there is still its own, not another window's.
+function stSent(at) { let l = []; try { l = JSON.parse(localStorage.getItem(SENT_KEY)) || []; } catch (e) {} if (!Array.isArray(l)) l = []; if (at && l[l.length - 1] !== at) { l = [...l, at].slice(-12); try { localStorage.setItem(SENT_KEY, JSON.stringify(l)); } catch (e) {} } return l; }
 async function backupState() {
   if (WALL || stateBusy) return;
   if (!Object.keys(readState()).length) return;
@@ -2970,7 +2978,8 @@ async function backupState() {
     try {
       const r = await fetch('/api/state', { headers: { 'x-music-player': '1' } }), hs = r.ok ? (await r.json()).state : null, ht = hs && +hs.savedAt || 0, mine = +localStorage.getItem(STAMP_KEY) || 0, seen = +localStorage.getItem(SEEN_KEY) || 0;
       stateAsked = Date.now();
-      if (ht && ht !== seen && ht !== mine) {
+      if (ht && ht !== seen && stSent().includes(ht)) localStorage.setItem(SEEN_KEY, String(ht));
+      else if (ht && ht !== seen && ht !== mine) {
         const a = stParse(hs['musicPlayer.v1']), va = stParse(hs['musicPlayer.videos']);
         const adds = (a ? stJoin(a, store) : true) | (va ? stJoinV(va, vstore) : true);   // does this window know anything that copy doesn't?
         const got = (a ? stJoin(store, a) : false) | (va ? stJoinV(vstore, va) : false);    // and the other way round: taken in here, while the window runs
@@ -2991,6 +3000,7 @@ async function backupState() {
   }
   const body = JSON.stringify({ state });
   if (body === stateSent) return;
+  stSent(state.savedAt);
   // keepalive: a small copy still gets there while the window is closing (browsers allow 64 KB)
   fetch('/api/state', { method: 'POST', headers: { 'content-type': 'application/json', 'x-music-player': '1' }, body, keepalive: document.hidden && new Blob([body]).size < 60000 })
     .then(r => { if (r.ok || r.status === 409) stateSent = body; if (r.ok) localStorage.setItem(SEEN_KEY, String(state.savedAt)); }, () => {});
@@ -5636,7 +5646,8 @@ function cycleRepeat() {
 }
 function toggleLike(t) {
   if (!t) return;
-  if (store.likes[t.key]) delete store.likes[t.key]; else store.likes[t.key] = 1;
+  const la = stObj(store.likeAt) || (store.likeAt = {}), now = Math.round(Date.now() / 1000); if (store.likes[t.key]) { delete store.likes[t.key]; la[t.key] = -now; } else { store.likes[t.key] = 1; la[t.key] = now; }
+  const ks = Object.keys(la); if (ks.length > 4000) for (const k of ks.sort((x, y) => Math.abs(la[x]) - Math.abs(la[y])).slice(0, 1000)) delete la[k];
   save();
   const liked = !!store.likes[t.key];
   listEl.querySelectorAll(`.row[data-i="${t.i}"] .like`).forEach(btn => {
