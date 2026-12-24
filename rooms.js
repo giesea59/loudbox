@@ -62,7 +62,10 @@ function open(set, ctx) {
   const NOINFO = { plays: 0, skips: 0, last: 0, first: 0, hour: -1, day: -1 }, want = [], stale = new Set(); let room = null;
   const size = () => { const dpr = Math.min(2, window.devicePixelRatio || 1), w = window.innerWidth, h = window.innerHeight, b = listEl.getBoundingClientRect(), top = b.top + (r.top || 0); if (w !== r.w || h !== r.h || dpr !== r.dpr) { r.w = w; r.h = h; r.dpr = G.dpr = dpr; cv.width = Math.max(2, Math.round(w * dpr)); cv.height = Math.max(2, Math.round(h * dpr)); r.resized = true; }
     const z = r.zone; if (z.x !== b.left || z.y !== top || z.w !== b.width || z.h !== b.bottom - top) { r.zone = { x: b.left, y: top, w: b.width, h: Math.max(40, b.bottom - top) }; r.resized = true; } };
-  const frame = now => { if (r.dead) return; r.raf = requestAnimationFrame(frame); const dt = clamp((now - r.last) / 1000, 0, .1); r.last = now; if (!r.shown || !r.ready || ctx.quiet() || gl.isContextLost()) return;
+  const frame = now => { if (r.dead) return; r.raf = requestAnimationFrame(frame);
+    // a screen may ask for 240 pictures a second, and the graphics card would run flat out for a wall nobody touches: 60 at rest, 120 while something moves under your hand
+    if (!r.free && now - r.last < (r.drag || r.fling || r.carry || Math.abs(r.vel) > .05 || Math.abs(r.aim - r.pos) > .02 ? 7.4 : 15.4)) return;
+    const dt = clamp((now - r.last) / 1000, 0, .1); r.last = now; if (!r.shown || !r.ready || ctx.quiet() || gl.isContextLost()) return;
     size(); if (r.resized) { r.resized = false; room.size && room.size(); r.pos = clamp(r.pos, ...room.ends()); r.aim = clamp(r.aim, ...room.ends()); }
     // the walk: a spring with weight between where you are and where you want to be; a fling goes on by itself and runs out
     const [lo, hi] = room.ends(); if (r.fling) { r.aim += r.fling * dt; r.fling *= Math.exp(-dt * 2.6); if (Math.abs(r.fling) < .05 || r.aim < lo || r.aim > hi) r.fling = 0; } r.aim = clamp(r.aim, lo, hi);
