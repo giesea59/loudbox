@@ -275,7 +275,7 @@ if(A.z>=4.&&k1>0.)gr=mix(1.,(.9+.27*grain(q*54.,t))*mix(1.,.93+.14*vn(q*190.+vec
 if(A.z>=3.){float nn=1.-abs(2.*fb(q*5.5+vec3(sd,t*.012,0.))-1.);net=pow(nn,7.)*k3;}
 float sup=fb(nl*2.6+vec3(0.,t*.02,sd));um=pen=pl=fbr=fdk=0.;ry=1.;if(A.z>=3.){regions(nl,sd,t);um*=k3;pen*=k3;pl*=k3;fbr*=k1;fdk*=k3*smoothstep(.12,.4,mu);}
 float I=gr*(.9+.2*sup)*(1.+.2*net);I+=pl*(.17+.45*(1.-mu))+fbr*.34;I*=1.-min(.62,fdk*.7);I=mix(I,(.36+.42*ry)*(.8+.2*gr),pen);I=mix(I,.035+.03*ry,um);
-float ld=.42+.58*pow(mu,.6);al=clamp((1.-rr)/max(ew,1e-5),0.,1.);c=fam(I*ld)*7.5*(1.+.3*A.w)*al;}
+float ld=.33+.67*pow(mu,.72);al=clamp((1.-rr)/max(ew,1e-5),0.,1.);c=fam(I*ld)*7.5*(1.+.3*A.w)*al;}
 if(rr>.97&&nr>0.){vec3 pc=normalize(d*b-ctr),pl=rot*pc;/*corona*/float hg=max(rr-1.,0.);
 // the corona: a few long streamers of different length that taper and bend, short fine plumes between them, far fainter than the disc
 vec3 bend=vec3(vn(pl*1.6+sd),vn(pl*1.6+sd+9.),vn(pl*1.6+sd+19.))-.5;vec3 ps=normalize(pl+bend*hg*.3);
@@ -309,9 +309,9 @@ vec3 ry(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x-s*p.z,p.y,s*p.
 float crat(vec3 p){vec3 i=floor(p),f=fract(p);float h=0.;for(int x=0;x<2;x++)for(int y=0;y<2;y++)for(int z=0;z<2;z++){vec3 g=vec3(x,y,z),k=i+g;float r0=.1+.36*h3(k+3.1)*h3(k+5.9);float e=length(g+(vec3(h3(k),h3(k+7.3),h3(k+13.7))-.5)*.6-f)/r0;h+=r0*(-.9*(1.-smoothstep(0.,.9,e))+.5*exp(-(e-1.)*(e-1.)*22.));}return h;}
 float hgt(vec3 p,vec3 sd){return .9*fb(p*2.6+sd)+.55*crat(p*2.1+sd)+.34*crat(p*4.7+sd.yzx)+(A.z>3.5?.2*crat(p*10.3+sd.zxy):0.)+(A.z>4.5?.1*crat(p*23.+sd):0.);}
 float ring(float r,float fw){float x=(r-1.28)/(A.w-1.28);if(x<=0.||x>=1.)return 0.;float s=A.y*17.,lod=smoothstep(.003,.03,fw/(A.w-1.28));float n1=vn(vec3(x*5.+s,s,0.)),n2=vn(vec3(x*19.+s,1.,s)),n3=vn(vec3(x*61.,s,2.)),n4=vn(vec3(x*173.,3.,s));
-float dn=(smoothstep(.2,.6,n1)*.75+.25)*(.5+.5*n2)*mix((.62+.38*n3)*(.7+.45*n4),.8,lod);float g1=.36+.28*fract(s*.37),g2=.12+.14*fract(s*.71);dn*=smoothstep(0.,.016,abs(x-g1)-.012)*(.35+.65*smoothstep(0.,.01,abs(x-g2)-.004));dn*=mix(.3,1.,smoothstep(.08,.2,x));
+float dn=(smoothstep(.2,.6,n1)*.75+.25)*(.5+.5*n2)*mix((.4+.6*n3)*(.55+.7*n4),.78,lod);float g1=.36+.28*fract(s*.37),g2=.12+.14*fract(s*.71);float fx=fw/(A.w-1.28);dn*=mix(smoothstep(0.,.016+fx*2.,abs(x-g1)-.012),1.,.4*lod)*(.35+.65*smoothstep(0.,.01+fx*2.,abs(x-g2)-.004));dn*=mix(.3,1.,smoothstep(.08,.2,x));
 return clamp(dn*1.25,0.,1.)*smoothstep(0.,.02,x)*smoothstep(1.,1.-clamp(2.5*fw/(A.w-1.28),.03,.3),x);}
-float thick(float r,float fw){float x=ring(r,fw);return x*(.05+3.1*x*x);}
+float thick(float r,float fw){float x=ring(r,fw);return x*(.06+4.6*x*x);}
 uniform float sunS;
 uniform vec4 rect;
 vec3 rayB(){vec3 e=ray();if(rect.w>.99)return e;vec2 dv=(gl_FragCoord.xy/res*2.-1.-rect.xy)*tanH;vec3 c=normalize(ctr);float k=dot(c,F);vec3 r1=normalize(R-c*dot(R,c)),u1=normalize(U-c*dot(U,c));u1=normalize(u1-r1*dot(u1,r1)*.5);r1=normalize(r1-u1*dot(u1,r1));
@@ -327,8 +327,8 @@ alb=mix(alb,c3*1.2+.06,ov*.8);alb*=(.72+.28*(1.-nl.y*nl.y))*(.5+.5*pow(mu,.45));
 else if(kind==1){float h=fb(nl*1.9+sd)+.16*(fb(nl*6.3+sd.yzx)-.5),land=smoothstep(C.y,C.y+.015,h),mt=smoothstep(C.y+.05,C.y+.2,h);vec3 sea=c1*mix(.28,.95,smoothstep(C.y-.2,C.y,h));
 vec3 low=mix(c2,c2*vec3(1.25,1.02,.62)+.04,smoothstep(.35,.7,vn(nl*3.7+sd.zxy)));vec3 gd=mix(low,c3,mt)*(.68+.6*vn(nl*12.+sd));gd=mix(gd,vec3(.9),smoothstep(C.y+.24,C.y+.31,h));
 float ice=smoothstep(.72,.82,abs(nl.y)+(h-.5)*.32);alb=mix(mix(sea,gd,land),vec3(.86,.91,.96),ice);spec=(1.-land)*(1.-ice);
-vec3 cp=ry(nl,B.x*.012);cp+=.05*(vec3(vn(cp*5.+sd),vn(cp*5.+sd.yzx),vn(cp*5.+sd.zxy))-.5);float cl=fb(cp*3.1+sd.zyx+.55*fb(cp*1.6+sd));float lo=1.-C.x,cd=smoothstep(lo,lo+.22,cl);
-if(A.z>=4.5){vec3 cq=normalize(cp+sl*.03);float c2s=fb(cq*3.1+sd.zyx+.55*fb(cq*1.6+sd));cs=1.-.5*smoothstep(lo,lo+.22,c2s)*(1.-cd);}
+vec3 cp=ry(nl,B.x*.012);cp+=.05*(vec3(vn(cp*5.+sd),vn(cp*5.+sd.yzx),vn(cp*5.+sd.zxy))-.5);vec3 cw=cp*vec3(1.,1.9,1.);float cl=fb(cw*2.6+sd.zyx+.8*fb(cw*1.5+sd))+.22*(fb(cp*11.+sd.yzx)-.5)+.1*(vn(cp*37.+sd)-.5);float lo=.66-(C.x-.35)*.5,cd=smoothstep(lo,lo+.2,cl);cd*=.55+.45*smoothstep(lo+.05,lo+.3,cl);
+if(A.z>=4.5){vec3 cq=normalize(cp+sl*.03)*vec3(1.,1.9,1.);float c2s=fb(cq*2.6+sd.zyx+.8*fb(cq*1.5+sd));cs=1.-.5*smoothstep(lo,lo+.2,c2s)*(1.-cd);}
 alb=mix(alb*cs,vec3(.96)*(.78+.22*smoothstep(lo,lo+.4,cl)),cd*.94);spec*=1.-cd;
 emi=vec3(1.,.7,.36)*pow(vn(nl*75.+sd),5.)*smoothstep(.48,.7,vn(nl*6.+sd.yxz))*land*(1.-ice)*(1.-cd*.85)*B.y*night*5.;}
 else if(kind==2){vec3 tg=normalize(sl-nl*dot(sl,nl)+1e-4);float h0=hgt(nl,sd),hs=hgt(normalize(nl+tg*.01),sd);bump=clamp((h0-hs)/.01*.17,-.7,.7)*smoothstep(-.12,.25,ndl);
@@ -341,16 +341,16 @@ emi=(mix(vec3(1.,.14,.02),vec3(1.,.6,.16),clamp(gl*1.5,0.,1.))*gl*2.1+vec3(.8,.1
 if(B.z>0.){alb=mix(alb,vec3(.2,.23,.31)*(.45+.9*fb(nl*4.+sd)),B.z*.86);emi*=1.-B.z;spec*=.3;}
 float day=clamp(ndl+bump,0.,1.);day=mix(day,smoothstep(-.14,.62,ndl+bump)*.82,.45*C.z);day=pow(day,.52);float open=max(sunC.r,max(sunC.g,sunC.b))/1.3;
 float sh=1.;if(A.w>0.){float da=dot(sunD,ax);if(abs(da)>1e-4){float ts=-dot(p,ax)/da;if(ts>0.)sh=exp(-thick(length(p+sunD*ts)/rad,.004)/max(abs(da),.12));}}
-vec3 c=alb*sunC*day*sh+emi+alb*(vec3(.062,.07,.1)*(.5+pow(1.-mu,2.)*1.5)*open+(A.w>0.?sunC*.13*pow(max(dot(n,ax)*sign(dot(sunD,ax))*.92+.08,0.),.8)*(.35+.65*smoothstep(-.95,.1,ndl)):vec3(0.)));vec3 hv=normalize(sunD-d);c+=sunC*(pow(max(dot(n,hv),0.),260.)*1.3+pow(max(dot(n,hv),0.),22.)*.05)*spec*step(0.,ndl)*sh;
+vec3 c=alb*sunC*day*sh+emi+alb*(vec3(.062,.07,.1)*(.5+pow(1.-mu,2.)*1.5)*open+(A.w>0.?sunC*.13*pow(max(dot(n,ax)*sign(dot(sunD,ax))*.92+.08,0.),.8)*(.35+.65*smoothstep(-.95,.1,ndl)):vec3(0.)));vec3 hv=normalize(sunD-d);c+=sunC*(pow(max(dot(n,hv),0.),420.)*1.1*(.35+.65*vn(nl*140.+sd))+pow(max(dot(n,hv),0.),24.)*.06)*spec*step(0.,ndl)*sh;
 float fr=pow(1.-mu,3.);c=c*(1.-.4*C.z*fr)+mix(vec3(1.,.4,.14),air,smoothstep(-.12,.4,ndl))*sunC*fr*smoothstep(-.28,.3,ndl)*C.z*.6+air*sunC*day*C.z*.045;
 al=clamp((1.-rr)/max(ew,1e-5),0.,1.);col=c*al;}
 if(C.z>0.&&rr>1.-2.*ew&&rr<1.6&&b>0.){vec3 pc=normalize(d*b-ctr);float ndl=dot(pc,sunD),fwd=pow(max(dot(d,sunD),0.),5.);float g=exp(-max(rr-1.,0.)/(.01+.018*C.z));
 float L=smoothstep(-.32,.22,ndl)*(.45+1.6*fwd)+fwd*fwd*smoothstep(-.75,-.2,ndl)*2.;col+=mix(vec3(1.,.4,.14),air,smoothstep(-.2,.35,ndl))*sunC*g*L*C.z*.5*(1.-al);}
 if(A.w>0.){float dn=dot(d,ax);dn=abs(dn)<1e-5?1e-5:dn;float tr=dot(ctr,ax)/dn,rw=min(fwidth(length(d*tr-ctr)/rad),1.);{if(tr>0.&&tr<length(ctr)+rad*A.w*1.1){vec3 pr=d*tr-ctr;float r=length(pr)/rad;float dens=thick(r,rw);if(dens>0.){
 float open=max(sunC.r,max(sunC.g,sunC.b))/1.3;float bb=dot(pr,sunD),sh=1.;if(bb<0.){float qd=sqrt(max(dot(pr,pr)-bb*bb,0.)),wd=max(-bb*sunS,rad*.006);sh=smoothstep(rad-wd,rad+wd,qd);}
-float sl=dot(sunD,ax),same=step(0.,-sl*dn),fwd=pow(max(dot(d,sunD),0.),4.);float rx=(r-1.28)/(A.w-1.28);vec3 rc=mix(mix(c2,c3,vn(vec3(rx*4.,A.y,3.))),vec3(.82,.76,.66),.55)*(.75+.4*vn(vec3(rx*13.,5.,A.y)));
+float sl=dot(sunD,ax),same=step(0.,-sl*dn),fwd=pow(max(dot(d,sunD),0.),4.);float rx=(r-1.28)/(A.w-1.28);vec3 rc=mix(mix(c2,c3,vn(vec3(rx*4.,A.y,3.))),vec3(.9,.83,.7),.5)*(.72+.5*vn(vec3(rx*13.,5.,A.y)))*(.86+.28*vn(vec3(rx*97.,A.y,8.)));
 float m0=max(abs(sl),.05),m1=max(abs(dn),.05),dm=m0-m1;float ra=1.-exp(-dens/m1),sc=same>.5?m0/(m0+m1)*(1.-exp(-dens*(1./m0+1./m1))):mix(dens/m0*exp(-dens/m0),m0/(abs(dm)<.002?.002:dm)*(exp(-dens/m0)-exp(-dens/m1)),step(.02,abs(dm)));
-vec3 rp=rc*sunC*sh*sc*(same>.5?1.25+.4*fwd:1.0+2.6*fwd)+rc*vec3(.05,.056,.08)*open*ra;
+vec3 rp=rc*sunC*sh*sc*(same>.5?1.65+.45*fwd:1.0+2.6*fwd)+rc*vec3(.05,.056,.08)*open*ra;
 if(tr<tS){col=rp+col*(1.-ra);al=ra+al*(1.-ra);}else{col+=rp*(1.-al);al+=ra*(1.-al);}}}}}
 if(isnan(col.r+col.g+col.b+al)){o=vec4(0.);return;}o=vec4(col*lit,al)*C.w;}`,
     /* The black hole. Every line of sight that passes it is bent toward it, so the picture behind it (painted before, and handed in
@@ -371,7 +371,7 @@ for(int i=0;i<96;i++){float r2=dot(x,x),r=sqrt(r2);if(r<rm){rm=r;xp=x;}if(r<1.){
 v=normalize(v-1.5*h2*x/(r2*r2*r)*exp(-r2/170.)*ds);vec3 xn=x+v*ds;float s0=dot(x,ax),s1=dot(xn,ax);if(s0*s1<0.){vec3 hit=mix(x,xn,s0/(s0-s1));if(nc==0){vec4 c=disc(hit,v,clamp((fw-.025)*9.,0.,.85));acc.rgb+=(1.-acc.a)*c.rgb;acc.a+=(1.-acc.a)*c.a;}else if(nc==1){h2c=hit;v2=v;}nc++;}x=xn;}
 {float ok=nc>1?1.:0.,lone=min(fwidth(ok),1.);vec3 q2=rot*h2c;float dr=fwidth(length(q2.xz));if(nc>1&&lone<1.){vec4 c=disc(h2c,v2,1.)*(1.-lone)*smoothstep(4.5,1.8,dr);acc.rgb+=(1.-acc.a)*c.rgb;acc.a+=(1.-acc.a)*c.a;}}   // the second picture of the disc, under the hole, with soft edges: where it grows as thin as a pixel it fades out, and the ring of light takes over
 float bm=sqrt(h2)-2.598,edge=dead?0.:clamp(bm/fw*.8,0.,1.);vec3 gx=dFdx(v),gy=dFdy(v);float gm=max(length(gx),length(gy));if(gm>.03){gx*=.03/gm;gy*=.03/gm;}
-vec3 back=dead?vec3(0.):.25*(bgAt(v+gx*.375+gy*.125)+bgAt(v-gx*.125+gy*.375)+bgAt(v-gx*.375-gy*.125)+bgAt(v+gx*.125-gy*.375))*edge*smoothstep(-.1,.55,dot(v,d));
+vec3 back=dead?vec3(0.):.25*(bgAt(v+gx*.375+gy*.125)+bgAt(v-gx*.125+gy*.375)+bgAt(v-gx*.375-gy*.125)+bgAt(v+gx*.125-gy*.375))*edge*mix(smoothstep(-.1,.55,dot(v,d)),1.,smoothstep(.06,.25,fw));
 float dop=1.+.6*dot(normalize(cross(ax,xp)+1e-5),-d),rw=max(fw*1.1,.035),ringL=exp(-(bm-rw)*(bm-rw)/(rw*rw))*min(1.,.05/rw+.25);back+=vec3(1.,.78,.5)*ringL*dop*dop*dop*(.9+A.z*3.);
 vec3 col=acc.rgb+(1.-acc.a)*back;if(isnan(col.r+col.g+col.b)){o=vec4(0.);return;}o=vec4(mix(bgAt(d),col,A.y),1.);}`,
     /* A comet's tail: a ribbon from the head, away from the nearest sun. Two of them: the gas tail, thin, straight and blue, in
@@ -630,7 +630,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       rect[0] = x; rect[1] = y; rect[2] = hx; rect[3] = hy; sc[0] = (x + 1) * st.cw / 2; sc[1] = (1 - y) * st.ch / 2; sc[2] = st.ch / 2 / TH / z; return true; }
     const eye = pr => { if (pr.eye === st.frames) return; pr.eye = st.frames; gl.uniform3fv(pr.u.R, bas.r); gl.uniform3fv(pr.u.U, bas.u); gl.uniform3fv(pr.u.F, bas.f); gl.uniform2f(pr.u.tanH, TH * W / H, TH); gl.uniform2f(pr.u.res, W, H); };
     const spinM = (ax, ex, ez, a) => { const c = Math.cos(a), s = Math.sin(a); for (let k = 0; k < 3; k++) { m3[k * 3] = ex[k] * c + ez[k] * s; m3[k * 3 + 1] = ax[k]; m3[k * 3 + 2] = -ex[k] * s + ez[k] * c; } return m3; };
-    const detail = rpx => clamp((rpx < 10 ? 2 : rpx < 36 ? 3 : rpx < 110 ? 4 : rpx < 320 ? 5 : 6) - (5 - st.det), 2, 6);
+    const detail = rpx => clamp((rpx < 5 ? 2 : rpx < 12 ? 3 : rpx < 28 ? 4 : rpx < 80 ? 5 : 6) - (5 - st.det), 2, 6);   // small balls are cheap: they get detail down to the pixel
 
     function frame(t) {
       if (st.dead) return; st.raf = requestAnimationFrame(frame); if (st.rest && !st.bench && t - st.last < 40) return; const t0 = performance.now(), dt = Math.min(.05, Math.max(0, (t - (st.last || t)) / 1000)); st.last = t; st.t += dt; if (!calm) st.tu += dt; st.frames++; size(); if (!S) return;
@@ -674,7 +674,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
             sa.ax = norm([gauss(Math.random) * .5, 1, gauss(Math.random) * .5]); sa.e1 = norm(cross(sa.ax, [.2, .1, 1])); sa.e2 = cross(sa.ax, sa.e1); } }
         else { sa.t += dt; for (let c = 0; c < 3; c++) { sa.rel[c] += sa.v[c] * dt; sa.p[c] = cam.p[c] + sa.rel[c]; } if (sa.t > sa.dur) { sa.on = false; sa.next = 45 + 50 * Math.random(); } else if (frameOf(sa.p, sa.rad * 1.2, sc)) { const lamp = (sa.t % 1.7) < .11 ? 1 : 0; bodies.push({ k: 'sat', o: sa, d: sc[3], x: sc[0], y: sc[1], r: sa.rad * sc[2] * .8, fade: smooth(0, 1.5, sa.t) * smooth(sa.dur, sa.dur - 2, sa.t), rect: rect.slice(), c: tmp.slice(), lamp }); if (lamp) hot = true; } } }
       bodies.sort((a, b) => b.d - a.d); if (st.noLens) hot = false; st.hot = hot; for (let j = 0; j < bodies.length; j++) { const b = bodies[j]; if (b.k !== 'sun') continue; let see = 1; for (let q = j + 1; q < bodies.length; q++) { const c = bodies[q]; if (c.k !== 'planet' && c.k !== 'moon') continue; const dd = Math.hypot(b.x - c.x, b.y - c.y), ov = clamp((b.r + c.r - dd) / (2 * Math.min(b.r, c.r) + 1e-6), 0, 1); see *= 1 - ov * Math.min(1, (c.r / b.r) ** 2); } cov += b.cov * see; }
-      const exT = 1 / (1 + 3.8 * (1 - Math.exp(-Math.pow(cov / .09, 1.5)))); st.ex += (exT - st.ex) * (1 - Math.exp(-dt * (exT < st.ex ? 3 : 1.4))); if (calm) st.ex = exT;
+      const exT = 1 / (1 + 3.8 * (1 - Math.exp(-Math.pow(cov / .055, 1.4)))); st.ex += (exT - st.ex) * (1 - Math.exp(-dt * (exT < st.ex ? 3 : 1.4))); if (calm) st.ex = exT;
       if (dynDirty) { gl.bindBuffer(gl.ARRAY_BUFFER, dynB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, S.dyn); if ((st.frames & 7) === 0 && nPast + nAhead) thread(st.pastIds, st.aheadIds); } if (st.sunDirty) { st.sunDirty = false; gl.bindBuffer(gl.ARRAY_BUFFER, sunD); gl.bufferSubData(gl.ARRAY_BUFFER, 0, S.sunDy); }
       // where every star is on the window (for the mouse, the names and the ring)
       { const scr = S.scr, pos = S.pos, hw = st.cw / 2, hh = st.ch / 2, m = st.mixT, sb = S.star, dy = S.dyn, moving = m < 1, e2 = m * m * (3 - 2 * m); for (let i = 0; i < S.n; i++) { let x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (moving) { const b = i * 11; x = sb[b] + (x - sb[b]) * e2; y = sb[b + 1] + (y - sb[b + 1]) * e2; z = sb[b + 2] + (z - sb[b + 2]) * e2; }
@@ -754,7 +754,8 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
     far2 = () => { const pr = P.gal, q = pr.u; gl.useProgram(pr.p); eye(pr); gl.bindVertexArray(vFull); for (const g of GAL) { const z = dot(g.c, bas.f); if (z < .2) continue; const x = dot(g.c, bas.r) / (z * TH * W / H), y = dot(g.c, bas.u) / (z * TH), hx = g.size * 1.7 / (z * TH * W / H), hy = g.size * 1.7 / (z * TH); if (Math.abs(x) - hx > 1 || Math.abs(y) - hy > 1) continue;
       gl.uniform4f(q.rect, x, y, hx, hy); gl.uniform3fv(q.c, g.c); gl.uniform3fv(q.e1, g.e1); gl.uniform3fv(q.e2, g.e2); gl.uniform3fv(q.nrm, g.n); gl.uniform3fv(q.c1, g.c1); gl.uniform3fv(q.c2, g.c2); gl.uniform4f(q.A, g.size, g.wind, g.seed, g.lum * Math.pow(1 / st.ex, .75)); gl.uniform4f(q.B, st.tu * g.spin * Math.sign(g.wind), 0, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } };
     // the black hole needs the picture behind it: a copy of what is painted so far
-    holeDraw = b => { const h = b.o, pr = P.hole, q = pr.u; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb2); gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, copyTex, 0); { const m = 1.45, x0 = clamp(Math.floor((b.rect[0] - b.rect[2] * m + 1) * W / 2), 0, W), x1 = clamp(Math.ceil((b.rect[0] + b.rect[2] * m + 1) * W / 2), 0, W), y0 = clamp(Math.floor((b.rect[1] - b.rect[3] * m + 1) * H / 2), 0, H), y1 = clamp(Math.ceil((b.rect[1] + b.rect[3] * m + 1) * H / 2), 0, H); if (x1 > x0 && y1 > y0) gl.blitFramebuffer(x0, y0, x1, y1, x0, y0, x1, y1, gl.COLOR_BUFFER_BIT, gl.NEAREST); } gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    // light that passes the hole comes from up to a quarter of the window away: the copy of the sky behind it must reach that far, or the hole wears a dark halo
+    holeDraw = b => { const h = b.o, pr = P.hole, q = pr.u; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb2); gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, copyTex, 0); { const m = 1.45, bend = .4 / TH, mx = b.rect[2] * m + bend * H / W, my = b.rect[3] * m + bend, x0 = clamp(Math.floor((b.rect[0] - mx + 1) * W / 2), 0, W), x1 = clamp(Math.ceil((b.rect[0] + mx + 1) * W / 2), 0, W), y0 = clamp(Math.floor((b.rect[1] - my + 1) * H / 2), 0, H), y1 = clamp(Math.ceil((b.rect[1] + my + 1) * H / 2), 0, H); if (x1 > x0 && y1 > y0) gl.blitFramebuffer(x0, y0, x1, y1, x0, y0, x1, y1, gl.COLOR_BUFFER_BIT, gl.NEAREST); } gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(pr.p); eye(pr); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, copyTex); gl.uniform1i(q.bg, 0); gl.uniform4fv(q.rect, b.rect); gl.uniform3f(q.ctr, b.c[0], b.c[1], b.c[2]); gl.uniform1f(q.rs, h.rs); gl.uniformMatrix3fv(q.rot, false, spinM(h.ax, h.e1, h.e2, 0)); gl.uniform4f(q.A, st.tu, b.fade, Math.exp(-Math.max(0, st.tu - h.gulp) / 1.3), 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     const ribbon = (() => { const a = []; for (let k = 0; k <= 20; k++) a.push(k / 20, -1, k / 20, 1); return buf(new Float32Array(a)); })(), vRib = vao([ribbon, [0, 2, 0, 0]]);
     extras = dt => { const U = S.U;
