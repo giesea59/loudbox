@@ -65,7 +65,7 @@ function open(set, ctx) {
   const frame = now => { if (r.dead) return; r.raf = requestAnimationFrame(frame);
     // a screen may ask for 240 pictures a second, and the graphics card would run flat out for a wall nobody touches: 60 at rest, 120 while something moves under your hand
     if (!r.free && now - r.last < (r.drag || r.fling || now < r.hot || r.carry || Math.abs(r.vel) > .05 || Math.abs(r.aim - r.pos) > .02 ? 7.4 : 15.4)) return;
-    const dt = clamp((now - r.last) / 1000, 0, .1); r.last = now; if (!r.shown || !r.ready || ctx.quiet() || gl.isContextLost()) return;
+    const dt = clamp((now - r.last) / 1000, 0, .1); r.last = now; if (!r.shown || !r.ready || ctx.quiet() || gl.isContextLost() || r.waits) return;
     size(); if (r.resized) { r.resized = false; room.size && room.size(); r.pos = clamp(r.pos, ...room.ends()); r.aim = clamp(r.aim, ...room.ends()); }
     // the walk: a spring with weight between where you are and where you want to be; a fling goes on by itself and runs out
     const [lo, hi] = room.ends(); if (r.fling) { r.aim += r.fling * dt; r.fling *= Math.exp(-dt * 2.6); if (Math.abs(r.fling) < .05 || r.aim < lo || r.aim > hi) r.fling = 0; } r.aim = clamp(r.aim, lo, hi);
@@ -74,7 +74,7 @@ function open(set, ctx) {
     const f = ctx.focused(); if (f !== r.sel) { r.sel = f; if (f >= 0) { r.fling = 0; r.go(f); } } const c = ctx.current(), ci = c ? r.at.get(c.key) : undefined, cur = ci == null ? -1 : ci; if (c !== r.song) { const old = r.song; r.song = c; r.cur = cur; if (room.on) room.on('play', c, cur, old); } r.cur = cur;
     const a = ctx.beat(now, dt); r.t += dt; r.mid = room.mid ? room.mid() : r.pos; r.cards.now++; want.length = 0;
     const f3 = { dt, now, a, pos: r.pos, vel: r.vel, hover: r.armed ? -1 : r.carry ? r.carry.k : r.hover, part: r.part, armed: r.armed, sel: r.sel, cur: r.cur, playing: ctx.playing(), calm: ctx.calm(), carry: r.carry };
-    W.clear(); const views = room.frame(f3); if (!views) return; r.view = views[0]; W.render(views, { dt }); r.frames++; if (!r.first) { r.first = performance.now() - r.born; cv.classList.add('on'); }
+    W.clear(); const views = room.frame(f3); if (!views) return; r.view = views[0]; W.render(views, { dt }); r.frames++; if (!r.first) { if (!r.asked) { r.asked = r.waits = true; Promise.race([W.settle(), new Promise(ok => setTimeout(ok, 900))]).then(() => { r.waits = false; r.last = performance.now(); }); } else { r.first = performance.now() - r.born; cv.classList.add('on'); } }   // the first picture is shown when everything in it is there: the far mountains used to pop in
     // a few cards a picture: the stale ones in sight first, then the nearest that have none
     const t0 = performance.now(), quick = r.vel * r.vel > 600; let made = 0, best; const lim = quick ? 4 : 2.2;   // walking fast: rough cards (the room's paint gets quick = true), painted properly when you slow down
     while (made < 6 && performance.now() - t0 < lim) { best = -1; let bf = 1e9, st = false; for (let i = 0; i < want.length; i += 2) { const k = want[i], t = r.list[k], s = r.cards.by.get(t.key), isStale = !!s && (stale.has(t.key) || (!!s.quick && !quick)); if (s && !isStale) continue; const far = want[i + 1] + (s ? 0 : 0) - (isStale && want[i + 1] < 12 ? 1000 : 0); if (far < bf) { bf = far; best = k; st = isStale; } } if (best < 0) break; const t = r.list[best]; stale.delete(t.key); const k = best, s = r.cards.put(t.key, 0, (g, w, h) => room.paint(g, t, k, w, h, quick)); if (!s) break; s.quick = quick; made++; }
