@@ -3148,6 +3148,7 @@ const isNarrow = () => innerWidth / (look.zoom / 100) <= 860;
 function widthMarks() { const w = innerWidth / (look.zoom / 100), c = document.documentElement.classList; for (const n of [1000, 1020, 1040, 1080, 1100, 1150, 1180, 1200, 1240]) c.toggle('u' + n, w <= n); c.toggle('o1400', w >= 1400); }
 function applyLook() {
   if (window.smashCheck) smashCheck();
+  if (window.roomSync && applyLook.set !== look.set) { applyLook.set = look.set; queueMicrotask(roomSync); }   // another set: its room opens, the last one's closes (the list itself is not drawn again)
   const L = look, root = document.documentElement, st = root.style, c = lookColors(), k = L.cols;
   // full screen has its own layout, so the bar and narrow layouts wait until it's closed
   const stage = root.classList.contains('stage'), narrow = isNarrow() && !stage; widthMarks();
@@ -21015,7 +21016,8 @@ $('gxNight').addEventListener('click', gxNight);
 /* Game night (games/night.js): five short rounds and a scoreboard in front of them. It opens the games through gxOpen like the list does */
 // a game's file didn't come: is the file missing, or does the helper that hands the files out not answer any more?
 const gxMissed = () => api('ping').then(() => true, () => false).then(up => toast(up ? 'The game couldn\u2019t be loaded. Run the Loudbox installer again.' : 'The helper isn\u2019t responding. Close the player and open it again from the Loudbox shortcut.'));
-const gxScript = f => pool[f + 'In'] ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = `games/${f}.js`; s.onload = () => { pool[f + 'In'] = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
+const gxLoading = {};   // (two that ask at the same time get the same one: a script loaded twice breaks)
+const gxScript = f => pool[f + 'In'] ? null : gxLoading[f] || (gxLoading[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = `games/${f}.js`; s.onload = () => { pool[f + 'In'] = true; ok(); }; s.onerror = () => { s.remove(); gxLoading[f] = null; no(); }; document.head.append(s); }));
 function gxClear() { if (poolOn()) pool.g.stop(); if (onStage()) setStage(false); if (toy.armed) toyArm(false); setShowcase(false); }   // whatever else is in front steps aside
 function gxFront() { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); gx.on = true; pool.play = true; document.documentElement.classList.add('gaming', 'gx'); gx.last = performance.now(); gxFit(); cancelAnimationFrame(gx.raf); gx.raf = requestAnimationFrame(gxFrame); }
 async function gxNight() {
