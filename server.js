@@ -1409,9 +1409,12 @@ async function fanApi(req, path, body) {
     // them; a short one is looked at whole right away
     for (const e of es) { if (fanDone(e)) continue;
       if (e.dur <= 300) { for (let a = 0; a < e.dur - .5; a += 60) if (!fanHas(e, a, Math.min(e.dur, a + 60))) fanQueue.push({ e, a, b: Math.min(e.dur, a + 60), quick: true }); continue; }
-      if (e.dur <= 900) { for (let a = 0, k = 0; a < e.dur - .5; a += 60, k++) { const b = Math.min(e.dur, a + 60); if (!fanHas(e, a, b)) fanQueue.push(k % 4 ? { e, a, b } : { e, a, b, quick: true }); } fanQueue.sort((x, y) => !!y.quick - !!x.quick); continue; }
+      if (e.dur <= 900) {   // a third of every minute: the beginning (the song starts there), the end, then spread wide; after that the rest from the beginning
+        const n = Math.ceil((e.dur - 2) / 60), ord = [...new Set([0, 1, n - 1, 2])].filter((k) => k < n); while (ord.length < n) { let bk = 0, bd = -1; for (let k = 0; k < n; k++) { const d = Math.min(...ord.map((o) => Math.abs(o - k))); if (d > bd) { bd = d; bk = k; } } ord.push(bk); }
+        for (const k of ord) { const a = k * 60, b = Math.min(e.dur, a + 20); if (!fanHas(e, a, b)) fanQueue.push({ e, a, b, quick: true }); }
+        for (let k = 0; k < n; k++) { const a = k * 60 + 20, b = Math.min(e.dur, a + 40); if (b > a + .5 && !fanHas(e, a, b)) fanQueue.push({ e, a, b }); } continue; }
       const a0 = Math.min(40, e.dur * .03), a1 = e.dur * .94 - 60, at = (k, l) => Math.floor(a0 + (a1 - a0) * (k + [0, .5, .25, .75, .12, .62][l]) / 11);
-      for (const k of [0, 11, 5, 2, 8, 1, 3, 4, 6, 7, 9, 10]) { const a = at(k, 0); if (!fanHas(e, a, a + 20)) fanQueue.push({ e, a, b: a + 20, quick: true }); }
+      for (const k of [0, 1, 11, 5, 2, 8, 3, 4, 6, 7, 9, 10]) { const a = at(k, 0); if (!fanHas(e, a, a + 20)) fanQueue.push({ e, a, b: a + 20, quick: true }); }
       for (let l = 0; l <= more; l++) for (let k = 0; k < (l ? 11 : 12); k++) { const a = at(k, l), b = a + 60; if (e.heavy && (k & 1) || fanHas(e, a, b)) continue; fanQueue.push({ e, a: l ? a : a + 20, b }); } }
   }
   fanNext(); clearTimeout(fanTick); fanTick = setTimeout(fanNext, 21_000);
