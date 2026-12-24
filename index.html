@@ -5203,8 +5203,8 @@ function blendWrite(st) {   // the whole move, written on the audio clock
     blLine(a.dry.gain, [now, 1], [now + .03, 0]); blLine(a.wet.gain, [now, 0], [now + .03, 1]); a.hp.frequency.cancelScheduledValues(now); a.hp.frequency.setValueAtTime(30, now); a.hp.frequency.exponentialRampToValueAtTime(3800, S);
     blLine(a.fad.gain, [now, 1], [S - T, .6], [S + .15, 0]); blBend(b.fad.gain, now, S, 0, 1, up); blLine(b.lo.gain, [now, -14], [now + (S - now) / 2, -14], [S, 0]); st.tE = S + .2;
   } else {   // a fade, as long as the ending allows
-    const E = Math.max(now + .3, at(p.S)), L = Math.min(p.L / mSpeed, E - now), t0 = E - L; blBend(a.fad.gain, t0, E, 1, 0, down); blLine(a.hi.gain, [t0, 0], [E, -6]);
-    if (t0 > now + .5) { blLine(b.fad.gain, [now, 0], [t0, .3]); for (let i = 1; i <= 12; i++) b.fad.gain.linearRampToValueAtTime(.3 + .7 * up(i / 12), t0 + L * i / 12); } else blBend(b.fad.gain, now, E, 0, 1, up);
+    const E = Math.max(now + .3, at(p.S)), L = Math.min(p.L / mSpeed, E - now), t0 = E - L, lead = t0 > now + .5, top = lead ? .975 : 1; blLine(a.fad.gain, [now, 1], [t0, top]); for (let i = 1; i <= 12; i++) a.fad.gain.linearRampToValueAtTime(top * Math.cos(i / 12 * Math.PI / 2), t0 + L * i / 12); blLine(a.hi.gain, [t0, 0], [E, -6]);
+    if (lead) { blLine(b.fad.gain, [now, 0], [t0, .22]); for (let i = 1; i <= 12; i++) b.fad.gain.linearRampToValueAtTime(Math.sqrt(.048 + .952 * up(i / 12) ** 2), t0 + L * i / 12); } else blBend(b.fad.gain, now, E, 0, 1, up);   // (the two together are never louder than one)
     st.tS = E - L / 2; st.tE = E;
   }
 }
