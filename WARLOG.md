@@ -26,10 +26,12 @@ A fresh session can carry on from this file alone. Nothing private belongs in he
 | Wave | What | State |
 |---|---|---|
 | 1 | Eight new games, "Sounds like this" and the sky map, "Find the line", covers and drawn sleeves, the sleep bug, big libraries, test versions in the updater, readable words over every scene, new menus for all 42 games, the big stage | all merged here, step by step, each step with a health check; two test rounds done (11 and 2 faults, all mended); **out since 23 Dec, 14:04 as [2.2.0-beta.1](https://github.com/giesea59/loudbox/releases/tag/v2.2.0-beta.1)**, a test version, "latest" stayed v2.1.0 |
-| 2 | Radio Loudwater, Blend, Fan edit, the worst bug (B11, speed of the list) | Radio is merged in the arena (its voice was measured, never heard); Blend, Fan edit and the speed are being built |
-| 3 | bugs, speed, memory, consistency only, then the first stable 2.2.0 if all five gates hold | started beside wave 2 (`briefs/bugs.md`, ten points) |
-| 4 | Tug of war with people from photographs, Bass Hills from photographs, brick breaker in a hall with stained glass, the scene maker | briefs written |
-| 5 | The band, Sing for points, Song court or Channels | |
+| 2 | Radio Loudwater, Blend, Cut to the music (fan edit), the worst bug (B11, speed of the list) | Radio and the first round of Cut to the music are merged in the arena (ca7ab33, all long tests clean); Blend and the speed are being built. Out as 2.2.0-beta.2 |
+| 3 | bugs, speed, memory, consistency only, then the first stable 2.2.0 if all five gates hold | runs beside wave 2 (`briefs/bugs.md`, ten points; point 1 is done) |
+| 4 | **Asked for by the owner on 23 Dec: "a visual overhaul of the other themes like the sky, which changes how songs are displayed" and "more going on in the sky, like planets and suns"** | the sky (`briefs/sky2.md`) is being built; then the rooms (`briefs/rooms.md`): Wild West (songs are wanted posters) with the engine, Wizard's Study (books on shelves), Lantern Festival (paper lanterns), Pirate Storm (a sea chart), Classic (record crates), Mad Lab (jars). Each room comes out in the next test version as soon as it passes |
+| 5 | Cut to the music round 2, tug of war with photographed people, brick breaker's glass hall, sing for points | briefs are ready; they wait behind the rooms |
+| 6 | bugs only, final stable version, final report by 24 Dec, 11 PM Central | |
+| later | Bass Hills, The band (both wait for pictures), scene maker, channels, song court | |
 
 ## Backlog
 
@@ -88,6 +90,7 @@ Points from 1 to 10. Risk: 10 is dangerous. Checked against the code of 2.1.0 on
 
 ## Decisions
 
+- 23 Dec, 11:30 PM: the connection was gone from 2:35 PM to 11:20 PM, all builders stopped, nothing was lost. The owner's two requests (themes, sky) go before the rest of the backlog.
 - 23 Dec: a test version is cut with `node tools/publish.js <version> <notes> "<title>" --really`: final zip, clean install, update rehearsal in the real window, tag, upload, checksum, "latest" unchanged. It stops at the first thing that isn't right.
 - 23 Dec: at most four builders and two testers at once. The week's usage limit is the wall, not the computer; more agents also spoil each other's speed measurements and pile up merges.
 - 23 Dec: a wave's testers get a frozen copy of the arena, so merging can go on beside them. Finishing the open wave goes before starting the next one's builders when the usage window runs low.
