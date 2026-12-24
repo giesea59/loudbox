@@ -457,7 +457,7 @@ const mv = (p, s) => [p[0] + s, p[1], p[2]], RC = [[1.9, 1.35, 2.9], [.55, .34, 
 
 return {
   L, K, cand, PIC, carry: true,
-  async open() {
+  async open() { setl = 0; warm = 0; paceT = 0;
     seePtr = e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.at = performance.now(); }; window.addEventListener('pointermove', seePtr, { passive: true });
     // a press on the room must not hand the keyboard to the list's first row (the walk would run off to the start of the list before the click is over)
     noFocus = e => { if (e.target === listEl) e.preventDefault(); }; listEl.addEventListener('mousedown', noFocus);
@@ -489,10 +489,13 @@ return {
       for (const at of [1, 4, 5]) cell(at, () => { for (let i = 0; i < 46; i++) { const x = (rnd() - .5) * 36, y = (rnd() - .5) * 36, r = 5 + rnd() * 11, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.2)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } });   // dust, steam
       cell(2, () => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, 0, 2.2, 13, 0, 0, 7); g.fill(); });                                                                                                                                  // a spark
       cell(3, () => { g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283, r = 9 + rnd() * 9; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); });                                           // a scrap of paper
-      W.sheet = { tex: W.tex(c, { noFlip: true }), cells: 4 }; }
+      W.sheet = { tex: W.tex(c, { noFlip: true }), cells: 4 }; mat.bookNo.emisMap = W.sheet.tex; }   // (a book without a card never looks at it; but this way all books are one program, and that one takes the longest to build)
     W.env = tx.env; W.envTurn = Math.PI; W.envGain = 0; W.envTint = [1, 1, 1]; W.sun.disc = 0; W.sun.color = [0, 0, 0]; W.shadow.on = false; W.lights = [];
     motes = Array.from({ length: 56 }, (_, i) => { const moonM = i % 2 === 0; return moonM ? { moon: true, s: 1.2 + hash('ms', i) * 2.6, x: (hash('mx', i) - .5) * 1.1, z: (hash('mz', i) - .5) * 1.8, r: .004 + hash('mr', i) * .005, w: .15 + hash('mw', i) * .3, ph: hash('mp', i) * 20 } : { x: (hash('mx', i) - .5) * 1.7, y: (hash('my', i) - .5) * 1.1, z: (hash('mz', i) - .35) * .9, r: .0022 + hash('mr', i) * .004, w: .2 + hash('mw', i) * .4, ph: hash('mp', i) * 20 }; });
     W.fog = { color: [0, 0, 0], density: 0, near: 50, z: 0, fall: 0 }; Object.assign(W.post, { bloom: .045, from: 1.5, exposure: 1, vig: .12, grain: .024, sat: 1.05, con: 1, blur: 0 });
+    // while the pictures are still coming, the card already builds the programs: one picture with a speck of everything, that nobody sees
+    { const at = add3(EYE, FW, 2), s = 1e-4, M = new Float32Array([s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, at[0], at[1], at[2], 1]), I1 = new Float32Array([s, 0, 0, at[0], 0, s, 0, at[1], 0, 0, s, at[2], 0, 0, 0, .5]); W.clear();
+      for (const m of [mat.room, mat.desk, mat.owl, mat.quill]) W.add(mesh.flame, m, M); let i = 0; for (const m of [mat.bookNo, mat.wood, mat.flame, mat.ribbon, mat.bird]) W.many(mesh.flame, m, I1, 1, { cast: false }, 'pre' + i++); try { W.render([{ eye: EYE, at, fov: 1, near: .1, far: 60 }], { dt: 0 }); } catch (e) {} W.clear(); }
     const all = [...Object.values(tx.room), ...Object.values(tx.desk), tx.oakC, tx.oakN, tx.env]; await Promise.all(all.map(t => t.done));
   },
   size() { const z = R.zone, H = R.h, w = R.w, foc = Math.max(H * 1.256, w >= 1000 ? Math.min(960, w * .87) : w * .8, w * .633), th = w / 2 / foc, first = !mesh.bay; L.foc = foc; L.fov = 2 * Math.atan(H / 2 / foc);
