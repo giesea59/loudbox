@@ -4,9 +4,9 @@
    the wall (the wall is y = 0 and looks at -y), z up, metres. The walk is counted in columns of posters. */
 Rooms.add('west', R => {
 const W = R.W, gl = R.gl, { hash, clamp } = Rooms, mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const PW = .30, PH = .45, PX = .372, PZ = .535, FOV = .50, YAW = .20;
+const PW = .30, PH = .45, PX = .372, PZ = .535, FOV = .72, YAW = .13;
 const L = { rows: 2, cols: 0, slots: 0, slotOf: new Int32Array(0), songAt: new Int32Array(0), boards: [], D: 4, Hw: 2, half: 4, zTop: 2, zMid: 1.5, eyeZ: 1.5 };
-let wallMesh, posterMesh, wallMat, pageMats = [], inst = [], paper = null, evening = 0;
+let wallMesh, posterMesh, shadeMesh, shadeMat, wallMat, pageMats = [], inst = [], paper = null, evening = 0;
 const sun = { az: 1.02, el: .13 };
 
 /* ---------- where everything hangs ---------- */
@@ -20,47 +20,51 @@ const NOISE = `float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43
 const WALL = `uniform float eve; ${NOISE}
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
   float bw = .215, x = P.x/bw, id = floor(x), f = fract(x), r1 = h1(vec2(id, 3.)), r2 = h1(vec2(id, 7.)), r3 = h1(vec2(id, 11.));
-  float wdt = .5 - abs(f - .5), gap = smoothstep(.0, .022, wdt - .008*r1);                       // the dark slit between two boards
-  vec2 g = vec2(P.x*38. + r1*40., P.z*1.6 + r2*30.); float grain = fbm(g + vec2(fbm(g*.35)*3.5, 0.)), fine = n2(vec2(P.x*420. + r3*9., P.z*9.));
-  float knot = smoothstep(.72, .9, n2(vec2(id*3.1 + P.x*2., P.z*.9 + r2*8.)))*smoothstep(.2, .8, grain);
-  vec3 dry = mix(vec3(.30, .235, .18), vec3(.47, .40, .32), grain), old = mix(vec3(.16, .12, .095), vec3(.36, .31, .27), fine);
-  vec3 col = mix(dry, old, .45 + .3*(r1 - .5))*(.72 + .5*r2); col = mix(col, vec3(.09, .065, .05), knot*.8);
-  col *= .8 + .2*fine; float streak = fbm(vec2(P.x*3.3, P.z*.35)); col *= mix(.62, 1.08, smoothstep(.25, .7, streak));  // rain has run down it for years
-  col = mix(col, vec3(.50, .39, .28), smoothstep(.75, .15, P.z)*.55*fbm(vec2(P.x*2., P.z*5.)));              // the street's dust low down
-  col *= mix(1., .55, smoothstep(2.25, 2.9, P.z));                                                           // under the porch roof
-  float crack = smoothstep(.012, .0, abs(fract(P.x/bw + (n2(vec2(P.z*.7, id))-.5)*.25 + r3) - .5) - .0)*step(.82, r2)*.0;
-  s.base = col*gap*(1. - crack); s.rough = mix(.92, .7, grain*fine); s.ao = mix(.25, 1., gap);
-  float e = .0025; float hx = fbm(g + vec2(38.*e, 0.) + vec2(fbm((g + vec2(38.*e, 0.))*.35)*3.5, 0.)) - grain;
-  float bev = (smoothstep(.06, .0, f) - smoothstep(.94, 1., f));                                             // the boards' rounded edges and their own twist
-  s.n = normalize(s.n + vec3(1., 0., 0.)*(-hx*2.2 - bev*.55 + (r1 - .5)*.10) + vec3(0., 0., 1.)*((r3 - .5)*.05 + (n2(vec2(P.x*30., P.z*60.)) - .5)*.12));
+  float wdt = (.5 - abs(f - .5))*bw, gap = smoothstep(.002 + .003*r1, .0065 + .004*r1, wdt + (n2(vec2(P.z*7., id)) - .5)*.0025);          // the dark slit between two boards
+  vec2 g = vec2(P.x*19. + r1*40., P.z*.8 + r2*30.); float warp = fbm(g*vec2(.4, .9)); g.x += warp*3.2; float grain = fbm(g), fine = n2(vec2(g.x*7., P.z*5.)), fine2 = n2(vec2(g.x*31., P.z*11.));
+  float kn = n2(vec2(id*3.1 + P.x*3.3, P.z*1.1 + r2*8.)), knot = smoothstep(.80, .93, kn);
+  vec3 sil = mix(vec3(.10, .095, .09), vec3(.36, .34, .31), smoothstep(.2, .8, grain)*.65 + fine*.35);     // silver-grey where the sun has had it for years
+  vec3 brn = mix(vec3(.075, .055, .042), vec3(.27, .20, .14), grain);                                         // brown where it was sheltered
+  vec3 col = mix(sil, brn, smoothstep(.35, .75, r1*.6 + fbm(vec2(P.x*.9, P.z*.6))*.6)); col *= .5 + .8*r2*r2; col = mix(col, vec3(.035, .026, .02), knot*.85);
+  col *= .72 + .4*fine2; float streak = fbm(vec2(P.x*5.3 + r3*3., P.z*.3)); col *= mix(.5, 1.1, smoothstep(.22, .68, streak));     // rain has run down it for years
+  float crk = smoothstep(.0035, .0, abs(fract(x*1. + (n2(vec2(P.z*1.3, id*7.)) - .5)*.18 + r3) - .5)*bw)*step(.55, r2)*smoothstep(.35, .6, n2(vec2(P.z*.8 + r1*9., id)));   // a board split along its grain
+  col *= 1. - crk*.85;
+  // two nails a board on each rail, each with its rust
+  for (int i = 0; i < 2; i++){ float zn = (i == 0 ? .78 : 2.02) + (r3 - .5)*.05; for (int j = 0; j < 2; j++){ vec2 d = vec2((f - (j == 0 ? .2 : .8) - (r1 - .5)*.08)*bw, P.z - zn - (h1(vec2(id, float(j) + 20.)) - .5)*.03); float head = smoothstep(.0052, .0036, length(d)); col = mix(col, vec3(.028, .022, .02), head); float run = smoothstep(.006, .0, abs(d.x))*smoothstep(.0, -.012, d.y)*smoothstep(-.16 - .1*r2, -.01, d.y); col = mix(col, vec3(.20, .085, .03), run*.55); } }
+  col = mix(col, vec3(.40, .30, .20), smoothstep(.95, .25, P.z)*.6*smoothstep(.25, .7, fbm(vec2(P.x*2., P.z*5.))));              // the street's dust low down
+  s.base = col*mix(.03, 1., gap); s.rough = mix(.95, .72, grain*fine); s.ao = mix(.15, 1., gap)*mix(1., .5, smoothstep(2.1, 2.9, P.z));
+  vec2 g2 = g + vec2(.14, 0.); float hx = fbm(g2) - grain, bev = smoothstep(.013, .0, f*bw) - smoothstep(.013, .0, (1. - f)*bw);
+  s.n = normalize(s.n + vec3(1., 0., 0.)*(-hx*2.4 - (fine - .5)*.2 + bev*.9 + (r1 - .5)*.14 + crk*(fract(x + r3) < .5 ? .5 : -.5)) + vec3(0., 0., 1.)*((r3 - .5)*.07 + (fine2 - .5)*.16));
 }`;
-const PAPER_V = `uniform vec4 gust; float vh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); } float n2(vec2 x){ vec2 i = floor(x), f = fract(x); f = f*f*(3. - 2.*f); return mix(mix(vh(i), vh(i + vec2(1, 0)), f.x), mix(vh(i + vec2(0, 1)), vh(i + vec2(1, 1)), f.x), f.y); }
-void bend(inout vec3 p, inout vec3 n, vec4 c){
-  float seed = TI.w, press = TI.z, v = u.y, h = u.x;
-  float wave = sin(p.x*1.7 - time*1.9 + sin(time*.37)*2.) * .5 + .5; wave = wave*wave;
-  float fl = n2(vec2(p.x*.9 - time*.8, seed*31.)) ; float front = exp(-pow((p.x - gust.x)/gust.z, 2.))*gust.y;
-  float amt = (gust.w*(.25 + wave*.75)*(.4 + fl) + front)*(1. - press);
-  float side = fract(seed*7.3) < .5 ? h : 1. - h;                    // one lower corner is the looser one
-  float low = smoothstep(.35, 1., v), cor = low*low*smoothstep(.15, 1., side)*(.5 + fract(seed*3.7));
-  float belly = sin(v*3.14159)*sin(h*3.14159)*(.25 + .25*sin(time*(2.3 + seed*2.) + seed*40.));
-  float lift = (cor*.075 + belly*.012*low)*amt + (1. - press)*(.0035*low + .004*cor);
-  lift += cor*.004*sin(time*(9. + seed*5.) + v*9.)*amt;                // the loose corner shivers
-  p.y -= lift; n = normalize(n + vec3((side == h ? -1. : 1.)*cor*amt*.9, 0., cor*amt*.8));
-}`;
+const VN = `float vh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); } float n2(vec2 x){ vec2 i = floor(x), f = fract(x); f = f*f*(3. - 2.*f); return mix(mix(vh(i), vh(i + vec2(1, 0)), f.x), mix(vh(i + vec2(0, 1)), vh(i + vec2(1, 1)), f.x), f.y); }`;
+// how far a point of the sheet stands off the wall: its own curl, the wind, the gust; flat under your hand. h, v: across and down the sheet
+const LIFT = `uniform vec4 gust; ${VN}
+float lift(vec3 p, float h, float v, float seed, float press){
+  float wave = sin(p.x*1.7 - time*1.9 + sin(time*.37)*2.)*.5 + .5; wave *= wave;
+  float fl = n2(vec2(p.x*.9 - time*.8, seed*31.)), front = exp(-pow((p.x - gust.x)/gust.z, 2.))*gust.y, amt = gust.w*(.2 + wave*.8)*(.35 + fl) + front;
+  float loose = fract(seed*7.3) < .5 ? h : 1. - h, low = smoothstep(.12, 1., v), s2 = fract(seed*3.7), s3 = fract(seed*11.3);
+  float cor = low*low*smoothstep(.1, 1., loose), cor2 = low*low*low*smoothstep(.3, 1., 1. - loose);
+  float curl = cor*(.006 + .03*s2*s2) + cor2*(.003 + .012*s3) + sin(v*3.14159)*sin(h*3.14159)*(.002 + .006*s3) + low*.003;   // no sheet lies flat after a summer
+  float wind = (cor*.085 + cor2*.03 + sin(v*3.14159)*sin(h*3.14159)*.014*low*(.6 + .4*sin(time*(2.3 + seed*2.) + seed*40.)))*amt + cor*.005*sin(time*(9. + seed*5.) + v*9.)*amt;
+  return (curl + wind)*(1. - press*.93) + .0012; }`;
+const PAPER_V = `${LIFT}
+void bend(inout vec3 p, inout vec3 n, vec4 c){ p.y -= lift(p, u.x, u.y, TI.w, TI.z); }`;
+const SHADE_V = `uniform vec2 sunS; ${LIFT}
+void bend(inout vec3 p, inout vec3 n, vec4 c){ vec2 q = clamp(u*1.5 - .25, 0., 1.); float l = lift(p, q.x, q.y, TI.w, TI.z); p.x += l*sunS.x; p.z -= l*sunS.y; p.y = -.0006; }`;
+const SHADE = `void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec2 q = U*1.5 - .25, d = max(abs(q - .5) - .5, 0.)*vec2(.30, .45);
+  float a = smoothstep(.022, .0, length(d)); s.base = vec3(0.); s.alpha = a*a*.62; s.rough = 1.; s.sun = 0.; s.ao = 0.; s.emis = vec3(0.); }`;
 const PAPER = `uniform vec4 grid; uniform vec2 pad0; uniform float eve; ${NOISE}
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
-  float cell = floor(TI.x + .5); vec2 uv = (vec2(mod(cell, grid.x), floor(cell/grid.x))*grid.zw*1. + pad0) + U*grid.zw - vec2(0.);
-  uv = pad0 + vec2(mod(cell, grid.x), floor(cell/grid.x))*(grid.zw + pad0*2.) + U*grid.zw;
+  float cell = floor(TI.x + .5); vec2 uv = pad0 + vec2(mod(cell, grid.x), floor(cell/grid.x))*(grid.zw + pad0*2.) + U*grid.zw;
   vec4 t = texture(emap, uv); if (t.a < .4) discard;
   float tone = clamp((t.a - .6)/.3, 0., 1.), pic = smoothstep(.95, .9, t.a); vec3 paper = mix(vec3(.50, .385, .235), vec3(.86, .80, .68), tone), c = t.rgb;
   if (pic > .01){ float l = dot(c, vec3(.3, .55, .15)), n = hh(floor(U*vec2(260., 390.))), k = smoothstep(.22, .62, l*1.1 + (n - .5)*.42);
     vec3 ink = paper*mix(vec3(.13, .10, .08), vec3(1.), k), full = c*mix(vec3(1.), paper*1.25, .45); c = mix(c, mix(ink, full, TI.y), pic); }
-  float seed = TI.w; vec2 q = U*vec2(2., 3.) + seed*50.; float cr = fbm(q*2.3), cr2 = fbm(q*2.3 + vec2(.012, 0.)), cr3 = fbm(q*2.3 + vec2(0., .012));
-  float fib = n2(U*vec2(700., 90.) + seed*9.);
-  s.base = c*(.93 + .07*fib); s.alpha = 1.; s.rough = .93; s.sss = .5; s.emis = vec3(0.);
-  s.n = normalize(s.n + (dFdx(P)/max(length(dFdx(P)), 1e-6))*(cr2 - cr)*9. + vec3(0., 0., 1.)*(cr3 - cr)*9.);
+  float seed = TI.w; vec2 q = U*vec2(2., 3.) + seed*50.; float cr = fbm(q*2.3), cr2 = fbm(q*2.3 + vec2(.02, 0.)), cr3 = fbm(q*2.3 + vec2(0., .02)), fib = n2(U*vec2(700., 90.) + seed*9.);
+  s.base = c*(.93 + .07*fib)*.82; s.alpha = 1.; s.rough = .93; s.sss = .6; s.emis = vec3(0.);
+  vec3 fx = dFdx(P), fy = dFdy(P), gn = normalize(cross(fx, fy)); if (dot(gn, eye - P) < 0.) gn = -gn;                 // the sheet as it really hangs, and its creases
+  s.n = normalize(mix(s.n, gn, .85) + vec3(1., 0., 0.)*(cr2 - cr)*5. + vec3(0., 0., 1.)*(cr3 - cr)*5.);
 }`;
-
 /* ---------- old paper, made once: fibres and blotches every poster is rubbed with ---------- */
 function makePaper() { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), d = g.createImageData(256, 256); let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 65536; i++) { const v = 118 + rnd() * 30 + rnd() * rnd() * 40 | 0; d.data[i * 4] = v; d.data[i * 4 + 1] = v; d.data[i * 4 + 2] = v; d.data[i * 4 + 3] = 255; } g.putImageData(d, 0, 0);
@@ -139,7 +143,7 @@ function paint(g, t, k, cw, ch) {
 const holes = new Map();   // this evening's shots: song -> [[x, y, r], …] on its sheet
 
 /* ---------- shapes ---------- */
-function grid(nx, nz) { const a = [], n = [], uu = [], c = [], ix = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const h = i / nx, v = j / nz; a.push((h - .5) * PW, 0, (.5 - v) * PH); n.push(0, -1, 0); uu.push(h, v); c.push(1, 1, 1, 1); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const p = j * (nx + 1) + i; ix.push(p, p + nx + 1, p + 1, p + 1, p + nx + 1, p + nx + 2); } return W.mesh({ a, n, u: uu, c, i: ix }); }
+function grid(nx, nz, big = 1) { const a = [], n = [], uu = [], c = [], ix = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const h = i / nx, v = j / nz; a.push((h - .5) * PW * big, 0, (.5 - v) * PH * big); n.push(0, -1, 0); uu.push(h, v); c.push(1, 1, 1, 1); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const p = j * (nx + 1) + i; ix.push(p, p + nx + 1, p + 1, p + 1, p + nx + 1, p + nx + 2); } return W.mesh({ a, n, u: uu, c, i: ix }); }
 function quad(x0, x1, z0, z1, y = 0) { return W.mesh({ a: [x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1], n: [0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0], u: [0, 1, 1, 1, 1, 0, 0, 0], c: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], i: [0, 1, 2, 0, 2, 3] }); }
 
 /* ---------- the room ---------- */
@@ -148,17 +152,17 @@ function env() { const c = document.createElement('canvas'); c.width = 256; c.he
   const sx = 256 * (.5 + Math.atan2(-Math.sin(sun.az), -Math.cos(sun.az)) / 6.283), gr = g.createRadialGradient(sx, 60, 0, sx, 60, 70); gr.addColorStop(0, 'rgba(255,220,150,1)'); gr.addColorStop(.25, 'rgba(255,150,70,.6)'); gr.addColorStop(1, 'rgba(255,120,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 128); return c; }
 return {
   async open() {
-    paper = makePaper(); posterMesh = grid(6, 9); wallMesh = quad(-1, 1, 0, 1);
+    paper = makePaper(); posterMesh = grid(6, 9); shadeMesh = grid(9, 13, 1.5); wallMesh = quad(-1, 1, 0, 1); shadeMat = { code: SHADE, vcode: SHADE_V, decal: true, noShadow: true, rough: 1, u: { gust: [0, 0, 1, 0], sunS: [0, 0] } };
     wallMat = { code: WALL, rough: .9, u: { eve: 0 } };
-    W.env = W.tex(env(), { env: true }); W.envGain = 1.2; W.sun.color = [5.2, 3.1, 1.5]; W.sun.disc = 0; W.amb = [.02, .018, .03];
+    W.env = W.tex(env(), { env: true }); W.envGain = 0; W.envTint = [.34, .34, .4]; W.sun.color = [2.7, 1.8, .98]; W.sun.disc = 0; W.amb = [.0, .0, .0];
     W.fog = { color: [.9, .55, .3], density: .004, near: 6, z: 0, fall: .02 }; W.shadow.near = 7; W.shadow.far = 30;
-    Object.assign(W.post, { bloom: .05, exposure: 1.05, vig: .28, grain: .02, sat: 1.05, con: 1.06, blur: 0 });
+    Object.assign(W.post, { bloom: .04, exposure: 1, vig: .3, grain: .02, sat: 1.04, con: 1.05, blur: 0 });
   },
   size() {   // how many rows the window takes, how far back you stand, how big a poster is on the glass
     const z = R.zone, rows = clamp(Math.round(z.h / 262), 2, 4); L.rows = rows; L.Hw = rows * PZ * 1.03 / (z.h / R.h); L.D = L.Hw / 2 / Math.tan(FOV / 2); L.zMid = 1.52; L.zTop = L.zMid + (rows - 1) * PZ / 2;
     L.eyeZ = L.zMid + ((z.y + z.h / 2) - R.h / 2) / R.h * L.Hw; L.half = L.Hw * R.w / R.h / 2 / PX; L.px = R.h / L.Hw;   // columns to each side of the middle, pixels a metre at the wall
     const ph = PH * L.px * R.dpr, cw = ph > 500 ? 384 : ph > 360 ? 320 : ph > 260 ? 256 : 208; R.sheets(cw, cw * 1.5, 7);
-    const C = R.cards; pageMats = []; this.lay(R.n, {}); },
+    pageMats = []; W.shadow.near = L.D * 1.9; W.shadow.far = 40; this.lay(R.n, {}); },
   lay(n, o) { const rows = L.rows; L.slotOf = new Int32Array(n); for (let i = 0; i < n; i++) L.slotOf[i] = i; L.slots = n; L.cols = Math.ceil(n / rows); L.songAt = null; },
   ends() { const a = L.half - 1.2, b = Math.max(a, L.cols - 1 - L.half + 1.6); return [Math.min(a, (L.cols - 1) / 2), Math.max(b, Math.min(a, (L.cols - 1) / 2))]; },
   see(k) { return colOf(L.slotOf[k]); }, mid() { return clamp(Math.round(R.pos) * L.rows, 0, Math.max(0, R.n - 1)); }, page() { return Math.max(L.rows, Math.floor(L.half * 2 - 1) * L.rows); }, wheel() { return 1.6; }, perPx() { return 1 / (PX * L.px); },
@@ -178,7 +182,8 @@ return {
       const pg = s ? s.page : -1; if (pg < 0) continue; const I = inst[pg] || (inst[pg] = new Float32Array(16 * 260)), n = counts[pg] || 0; if (n >= 260) continue; const co = Math.cos(p.rot), si = Math.sin(p.rot), o = n * 16;
       I[o] = co; I[o + 1] = 0; I[o + 2] = si; I[o + 3] = p.x; I[o + 4] = 0; I[o + 5] = 1; I[o + 6] = 0; I[o + 7] = p.y; I[o + 8] = -si; I[o + 9] = 0; I[o + 10] = co; I[o + 11] = p.z; I[o + 12] = s.cell; I[o + 13] = cl; I[o + 14] = fl; I[o + 15] = hash(t.key, 9); counts[pg] = n + 1; }
     const gust = [0, 0, 1, f.calm ? .15 : .55 + .25 * Math.sin(R.t * .23) + f.a.bass * .5];
-    for (let pg = 0; pg < counts.length; pg++) if (counts[pg]) { const m = pageMats[pg] || (pageMats[pg] = { emisMap: C.pages[pg].tex, code: PAPER, vcode: PAPER_V, two: true, rough: .93, u: { gust, eve: 0, grid: [C.cols, C.rows, C.cw / C.side, C.ch / C.side], pad0: [2 / C.side, 2 / C.side] } }); m.u.gust = gust; W.many(posterMesh, m, inst[pg], counts[pg], {}, 'pg' + pg); }
+    shadeMat.u.gust = gust; shadeMat.u.sunS = [Math.tan(sun.az), Math.tan(el) / Math.cos(sun.az)];
+    for (let pg = 0; pg < counts.length; pg++) if (counts[pg]) { const m = pageMats[pg] || (pageMats[pg] = { emisMap: C.pages[pg].tex, code: PAPER, vcode: PAPER_V, two: true, rough: .93, u: { gust, eve: 0, grid: [C.cols, C.rows, C.cw / C.side, C.ch / C.side], pad0: [2 / C.side, 2 / C.side] } }); m.u.gust = gust; W.many(posterMesh, m, inst[pg], counts[pg], {}, 'pg' + pg); W.again(shadeMesh, shadeMat, counts[pg], { cast: false }, 'pg' + pg); }
     return [{ eye, at, fov: FOV, near: .3, far: 400 }]; },
   on(what, t, k) {},
   close() { colour.clear(); flat.clear(); holes.clear(); },

@@ -1,0 +1,43 @@
+# How a room is made
+
+A room shows the songs of a set as things in a place. It is one file, `rooms/<set>.js`, on top of `rooms.js`.
+`rooms/example.js` is the plainest one there can be (70 lines, try it with `?room=example` behind the address);
+`rooms/west.js` is a full one. To give a set its room: write the file, add the set to `ROOMS` in index.html
+(section "rooms": `{ west: 'Wall', study: 'Shelf' }`, the word is for the tooltip), done. Folders are already in the installers' lists.
+
+## What you get (`R`, handed to your function in `Rooms.add('<set>', R => ({ … }))`)
+- `R.W`: the 3D world of `games/gl3d.js` on a canvas behind the whole page (`R.gl` too). x right, y away, z up, metres. You set `W.env`
+  (a must: a small canvas will do), sun, fog, `W.post`; every picture you `W.add`/`W.many` your things. The base calls `W.clear()` and `W.render()`.
+- `R.list`: the songs to show, in order (`t.key`, `t.title`, `t.artist`, `t.album`, `t.cover`, `t.dur`, `t.year`, `t.added`), `R.n` how many.
+  It is whatever the list would show: all songs, a playlist, Liked, an album, a search, any sort order.
+- **The walk:** `R.pos` is where you are, in your own unit (columns, shelves, miles); `R.vel` how fast. The base moves it with weight toward
+  `R.aim` (wheel, drag with a fling, keys, the playing song). `R.go(k, now)` walks to the k-th song.
+- **Cards:** the picture of a song as a texture. `R.sheets(w, h, pages)` once per window size, then `R.card(k, far)` every picture for every
+  song in sight: it gives `{ page, cell }` or null, and the base has your `paint(g, t, k, w, h)` draw the missing ones, the nearest first,
+  at most a few a picture, so nothing hitches. Sheets: `R.cards.pages[page].tex` (use it as `emisMap`), read it in your shader with
+  `Rooms.CARD` (`vec4 card(vec2 U)`, the cell comes in `TI.x`) and `Rooms.cardU(R)`. `R.fresh(t)` paints one again.
+- `R.cover(t, k)`: the cover as a small picture (256) or null; then it is on its way and the card is painted again when it has come.
+- `R.info(t)`: `{ plays, skips, last, first, hour, day }`. `R.ctx.liked(t)`, `R.ctx.current()`, `R.ctx.playing()`, `R.ctx.parts()`.
+- `R.zone`: where the list would be, in window pixels: put what matters there, the header and the player bar lie over the rest.
+  `R.w`, `R.h`, `R.dpr`. `R.ray(x, y)` and `R.spot([x, y, z])` go between window and world.
+- `Rooms.hash(text, salt)` (0…1, always the same), `Rooms.lines(text, m, width)` (m lines broken at the spaces, never inside a word).
+
+## What you must give back
+- `open()` (async: make meshes and materials), `size()` (the window changed: call `R.sheets`), `lay(n, was)` (a new list),
+  `ends()` ([first, last] place of the walk), `see(k)` (the place from which the k-th song is seen), `page()`, `wheel()` (places a notch),
+  `perPx()` (places a pixel of dragging), `paint(g, t, k, w, h)`, `hit(x, y)` → `{ k, part }` or null (`part: 'like'` likes instead of plays),
+  `frame(f)` → `[{ eye, at, fov }]`, `close()` (give everything back that isn't the world's).
+- Optional: `step(k, key)` (where an arrow key goes), `mid()` (the song in the middle), `carry: true` (a thing can be dragged onto the
+  player bar: it plays next), `on(what, t, k, more)` for `'play'`, `'skip'`, `'like'`, `'press'`, `'let'`, `'alike'`.
+- `frame(f)` gets `f.dt`, `f.pos`, `f.vel`, `f.hover`, `f.sel` (the keyboard's song), `f.cur` (the playing one), `f.playing`, `f.calm`
+  (reduced motion: nothing moves by itself), `f.carry`, and `f.a`: the music (`kick`, `snare`, `bass`, `onKick`, `onDrop`, `drop`, `level`,
+  `vox`, `drm`, `bas`, `oth` when the song is split). The song should play the room; without music it still lives.
+
+## What the base does for you
+The page's own list stays in the page, unseen, so screen readers and the keyboard have a normal list: arrows, Enter, Home, End, Page,
+Shift+letter (jump), Escape. Click plays, right-click opens the song's menu, the search box and the sort order just give you a new list.
+The scene of the set waits while you draw. One minute out of sight, or leaving the set, and everything is given back.
+
+## The bar
+`lab/next/BAR.md`: a still that could be a photo, four things alive at different speeds, one moment worth sending, under 50 ms to the hand.
+Only what is near exists: 15,000 songs must walk as lightly as 24. Never stop the music: no long work in one piece.
