@@ -20557,7 +20557,7 @@ $('phoneDlg').addEventListener('close', () => { clearInterval(phoneTimer); api('
    music, and, at a party, the other player: their phone shows the same table and sends its shots. */
 function poolLoad() {
   const M = GAMES[look.pattern]; if (!M || pool.busy || pool.g && pool.f === M.file) return; pool.fail = ''; if (pool.g) { if (poolOn()) pool.g.stop(); pool.g.destroy(); pool.g = null; } pool.busy = true;
-  const load = (f, next) => { if (pool[f + 'In']) return next(); const s = document.createElement('script'); s.src = `games/${f}.js`; s.onload = () => { pool[f + 'In'] = true; next(); }; s.onerror = () => { s.remove(); pool.busy = false; pool.fail = M.file; toast('The game couldn’t be loaded. Run the Loudbox installer again.'); }; document.head.append(s); };
+  const load = (f, next) => { if (pool[f + 'In']) return next(); const s = document.createElement('script'); s.src = `games/${f}.js`; s.onload = () => { pool[f + 'In'] = true; next(); }; s.onerror = () => { s.remove(); pool.busy = false; pool.fail = M.file; gxMissed(); }; document.head.append(s); };
   const make = () => load(M.file, () => {
     pool.busy = false; if (!GAMES[look.pattern] || GAMES[look.pattern].file !== M.file) return; pool.f = M.file;
     pool.g = M.make({ root: $('gameLayer'), base: 'games/', scenes: 'scenes/', sharp: window.sceneScale ? () => 1.6 * sceneScale : 2, audio: () => { ensureAudio(); return actx; }, friends: HELPER && M.party ? { label: 'A friend, on their phone', run: poolInvite } : null, onMode: poolMode, send: m => { if (pool.seat) api('phone', { partyPool: { to: pool.seat, m: { ...m, g: M.file } } }).catch(() => {}); } });
@@ -20603,11 +20603,13 @@ addEventListener('resize', gxLay);
 $('gxBtn').addEventListener('click', gxShow);
 $('gxNight').addEventListener('click', gxNight);
 /* Game night (games/night.js): five short rounds and a scoreboard in front of them. It opens the games through gxOpen like the list does */
+// a game's file didn't come: is the file missing, or does the helper that hands the files out not answer any more?
+const gxMissed = () => api('ping').then(() => true, () => false).then(up => toast(up ? 'The game couldn\u2019t be loaded. Run the Loudbox installer again.' : 'The helper isn\u2019t responding. Close the player and open it again from the Loudbox shortcut.'));
 const gxScript = f => pool[f + 'In'] ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = `games/${f}.js`; s.onload = () => { pool[f + 'In'] = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
 function gxClear() { if (poolOn()) pool.g.stop(); if (onStage()) setStage(false); if (toy.armed) toyArm(false); setShowcase(false); }   // whatever else is in front steps aside
 function gxFront() { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); gx.on = true; pool.play = true; document.documentElement.classList.add('gaming', 'gx'); gx.last = performance.now(); gxFit(); cancelAnimationFrame(gx.raf); gx.raf = requestAnimationFrame(gxFrame); }
 async function gxNight() {
-  if (gx.busy) return; $('gxDlg').close(); try { await gxScript('night'); } catch (e) { return toast('The game couldn\u2019t be loaded. Run the Loudbox installer again.'); } if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } gxClear();
+  if (gx.busy) return; $('gxDlg').close(); try { await gxScript('night'); } catch (e) { return gxMissed(); } if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } gxClear();
   if (!gx.n) gx.n = Night.create({ root: $('gxLayer'), games: PLAY, can: k => !!GX[k], pic: k => `games/thumbs/${k}.webp`, open: gxOpen, leave: () => { if (gx.g && gx.g.mode !== 'auto') gx.g.stop(); gxClose(); } });
   gxFront(); gx.n.show();
 }
@@ -20662,7 +20664,7 @@ async function gxOpen(k, night) {
   const [files, make] = GX[k], rest = () => new Promise(r => setTimeout(r));
   /* the first drawing surface of a session wakes the graphics card, and the page would stand still for a tenth of a second or more: so a helper beside the page asks first */
   if (!gx.woke) { gx.woke = true; try { const u = URL.createObjectURL(new Blob(['try{const g=new OffscreenCanvas(1,1).getContext("webgl2");g&&g.getParameter(g.VERSION)}catch(e){}postMessage(1);setTimeout(close,4000)'])), w = new Worker(u); await new Promise(r => { w.onmessage = w.onerror = r; setTimeout(r, 1500); }); URL.revokeObjectURL(u); } catch (e) { /* then the game wakes it */ } }
-  try { for (const f of ['parlor', ...files]) await gxScript(f); await rest(); } catch (e) { gx.busy = false; toast('The game couldn\u2019t be loaded. Run the Loudbox installer again.'); return false; }
+  try { for (const f of ['parlor', ...files]) await gxScript(f); await rest(); } catch (e) { gx.busy = false; gxMissed(); return false; }
   gx.busy = false; if (gx.g && gx.k !== k) { gx.g.destroy(); gx.g = null; } gx.k = k; const was = gx.on; if (!was) { document.documentElement.classList.add('gaming', 'gx'); gxFit(); }   /* the layer has its place before the game is made: a canvas that changes its size afterwards waits an eighth of a second for the graphics card */
   if (!gx.g) gx.g = make({ root: $('gxLayer'), base: 'games/', scenes: 'scenes/', sharp: 2, songs: bitSongs, audio: () => { ensureAudio(); return actx; }, onMode: m => { if (m === 'auto' && !gx.swap) gxClose(); } });
   if (!gx.g) { if (!was) document.documentElement.classList.remove('gaming', 'gx'); toast('This computer\u2019s graphics can\u2019t draw the game.'); return false; } gxCover(k); gxFront(); if (night) gx.g.night(night); else gx.g.menu(undefined, 'front'); return true;   // always on its room, never on the Options somebody left open
