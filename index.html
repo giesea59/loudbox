@@ -20789,7 +20789,7 @@ async function clipTurn() {
 }
 // a clip is one or the other, the scene or the edit (they can be packed in two ways, which don't go into one video): what was on last, and for ten seconds after an edit was closed still the edit
 function clipPart(all) { const parts = []; for (const c of all) { const p = parts[parts.length - 1]; if (p && p[0].fan === c.fan) p.push(c); else parts.push([c]); } const last = parts[parts.length - 1]; return parts.slice().reverse().find(p => p.length >= (p === last && !p[0].fan && parts.length > 1 ? 10 : 4) * CLIP_FPS) || parts.sort((p, q) => q.length - p.length)[0]; }
-function clipStop() { if (clip.enc) { try { clip.enc.close(); } catch (e) {} } clip.enc = null; clip.cv = clip.g = null; clip.ch = []; clip.pcm = []; clip.due = 0; if (clip.tap) clip.tap.port.postMessage(false); }
+function clipStop() { if (clip.enc) { try { clip.enc.close(); } catch (e) {} } clip.enc = null; clip.cv = clip.g = null; clip.real = 0; clip.ch = []; clip.pcm = []; clip.due = 0; if (clip.tap) clip.tap.port.postMessage(false); }
 function clipSync() { if (store.clips && clipCan()) { if (actx && !clip.enc && !act().paused) clipStart(); if (!clip.raf) clip.raf = requestAnimationFrame(clipLoop); } else if (clip.enc) clipStop(); }
 // where the scene is in the window: all of it, or the screen of a machine
 function clipArea() { if (!glassBox || window.fanOn) return [0, 0, innerWidth, innerHeight]; const r = glassEl.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }
@@ -20797,11 +20797,12 @@ function clipArea() { if (!glassBox || window.fanOn) return [0, 0, innerWidth, i
 function clipFrame(now, scene) {
   if (!clip.enc || clip.enc.state !== 'configured' || !fxPlaying() || vOpen()) return; let n = Math.floor((now - clip.t0) * CLIP_FPS / 1000 + .12); if (n <= clip.n) return;
   if (n > clip.n + 9) { clip.t0 = now - (clip.n + 1) * 1000 / CLIP_FPS; n = clip.n + 1; }   // after a pause it simply goes on where it stopped
-  if (clip.enc.encodeQueueSize > 6) return; clip.n = n; clip.at = now; const lat = Math.min(.4, (actx.baseLatency || 0) + (actx.outputLatency || 0)) + syncOff();
+  if (clip.enc.encodeQueueSize > 6) return; clip.n = n; clip.at = now; if (scene && scene !== 'hold') clip.real = now; const lat = Math.min(.4, (actx.baseLatency || 0) + (actx.outputLatency || 0)) + syncOff();
   clipDraw(now, scene); clip.times.set(n, [actx.currentTime - lat, clip.fan]); const f = new VideoFrame(clip.cv, { timestamp: Math.round(n * 1e6 / CLIP_FPS) }); clip.enc.encode(f, { keyFrame: clip.turn || !clip.ch.length || n % 45 === 0 }); f.close(); clip.turn = false;
   if (clip.due && clipHave() >= clip.due) { clip.due = 0; clipSave(); }
 }
-function clipLoop(now) { clip.raf = 0; if (!store.clips) return; if (now - clip.at > 60 && clip.enc) clipFrame(now, false); clip.raf = requestAnimationFrame(clipLoop); }
+window.clipPic = (cv, now) => { if (store.clips && clip.enc && !gx.on) clipFrame(now, cv); };   // a room or the sky was just drawn (rooms.js, sky.js)
+function clipLoop(now) { clip.raf = 0; if (!store.clips) return; if (now - clip.at > 60 && clip.enc) clipFrame(now, now - (clip.real || -9e9) < 1500 ? 'hold' : false);   /* a picture that is only late stays standing: the cover comes when nothing has been drawn for a while */ clip.raf = requestAnimationFrame(clipLoop); }
 const clipFont = (px, w = 700) => `${w} ${px}px ${getComputedStyle(document.body).fontFamily}`;
 function clipCover(g, im, x, y, s, r) { g.save(); g.beginPath(); g.roundRect(x, y, s, s, r); g.clip(); if (im) { const k = Math.min(im.naturalWidth, im.naturalHeight); g.drawImage(im, (im.naturalWidth - k) / 2, (im.naturalHeight - k) / 2, k, k, x, y, s, s); } else { g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(x, y, s, s); } g.restore(); }
 function clipCard() {   // the song's name in the corner, and the picture behind everything for when no scene is showing: painted once a song
@@ -20815,9 +20816,10 @@ function clipCard() {   // the song's name in the corner, and the picture behind
   paint(null); if (t && t.cover) { im.onload = () => paint(im); im.src = t.cover; } else if (t) sleeve(t, 384, url => { im.onload = () => paint(im); im.src = url; });
 }
 function clipDraw(now, scene) {
+  if (scene === 'hold') return;
   clipCard(); const g = clip.g, W = clip.w, H = clip.h, over = c => { if (!c.width || !c.height) return; const k = Math.max(W / c.width, H / c.height), w = c.width * k, h = c.height * k; g.drawImage(c, (W - w) / 2, (H - h) / 2, w, h); };
   g.globalAlpha = 1; g.drawImage(clip.back, 0, 0); const el = act(), u = el.duration ? el.currentTime / el.duration : 0;
-  if (scene === 'fan') over(fan.inst.canvas); else if (scene) { for (const c of [mdCv, glCv]) if (c.classList.contains('on')) over(c); if (!aliveCv.classList.contains('thru')) over(aliveCv); if (pool.up) over(pool.g.el.firstChild); } else {
+  if (scene === 'fan') over(fan.inst.canvas); else if (scene && scene.getContext) over(scene); else if (scene) { for (const c of [mdCv, glCv]) if (c.classList.contains('on')) over(c); if (!aliveCv.classList.contains('thru')) over(aliveCv); if (pool.up) over(pool.g.el.firstChild); } else {
     const s = H * .50, x = W * .5 - s / 2, y = H * .15; clipCover(g, clip.pic, x, y, s, 18); if (freq && analyser) { analyser.getByteFrequencyData(freq); const N = 56, bw = W * .62 / N, hz = actx.sampleRate / analyser.fftSize; g.fillStyle = clip.accent; for (let k = 0; k < N; k++) { const a = Math.floor(40 * 300 ** (k / N) / hz), b = Math.max(a + 1, Math.ceil(40 * 300 ** ((k + 1) / N) / hz)); let v = 0; for (let i = a; i < b && i < freq.length; i++) v = Math.max(v, freq[i]); const l = 4 + Math.pow(Math.max(0, v / 255 - .25) / .75, 1.5) * H * .10; g.beginPath(); g.roundRect(W * .19 + k * bw, H * .755 - l / 2, bw * .56, l, bw * .28); g.fill(); } } }
   const tc = $('toyCv'); if (scene && scene !== 'fan' && tc.style.display === 'block' && tc.width) { const [ax, ay, aw, ah] = clipArea(), q = tc.width / innerWidth, k = Math.max(W / aw, H / ah); g.save(); g.drawImage(tc, ax * q, ay * q, aw * q, ah * q, (W - aw * k) / 2, (H - ah * k) / 2, aw * k, ah * k); g.restore(); }
   if (clip.card) g.drawImage(clip.card, 0, H - 190); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, H - 5, W, 5); g.fillStyle = clip.accent; g.fillRect(0, H - 5, W * u, 5);

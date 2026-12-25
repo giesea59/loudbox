@@ -78,7 +78,7 @@ function open(set, ctx) {
     // a few cards a picture: the stale ones in sight first, then the nearest that have none
     const t0 = performance.now(), quick = r.vel * r.vel > 600; let made = 0, best; const lim = quick ? 4 : 2.2;   // walking fast: rough cards (the room's paint gets quick = true), painted properly when you slow down
     while (made < 6 && performance.now() - t0 < lim) { best = -1; let bf = 1e9, st = false; for (let i = 0; i < want.length; i += 2) { const k = want[i], t = r.list[k], s = r.cards.by.get(t.key), isStale = !!s && (stale.has(t.key) || (!!s.quick && !quick)); if (s && !isStale) continue; const far = want[i + 1] + (s ? 0 : 0) - (isStale && want[i + 1] < 12 ? 1000 : 0); if (far < bf) { bf = far; best = k; st = isStale; } } if (best < 0) break; const t = r.list[best]; stale.delete(t.key); const k = best, s = r.cards.put(t.key, 0, (g, w, h) => room.paint(g, t, k, w, h, quick)); if (!s) break; s.quick = quick; made++; }
-    if (stale.size > 400) stale.clear(); };
+    if (stale.size > 400) stale.clear(); if (window.clipPic) clipPic(cv, now); };
 
   /* the hand */
   const at = e => room && r.ready ? room.hit(e.clientX, e.clientY) : null, T = k => r.list[k];
