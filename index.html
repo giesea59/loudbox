@@ -3592,6 +3592,7 @@ applyLook();
     <dt><kbd>1</kbd>–<kbd>6</kbd></dt><dd>Songs, mixes, artists, albums, stats, videos</dd>
     <dt><kbd>/</kbd></dt><dd>Search</dd>
     <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd></dt><dd>Move through the list and play</dd>
+    <dt><kbd>Shift</kbd> <kbd>Enter</kbd></dt><dd>In the list: go to the song’s artist, with <kbd>Ctrl</kbd> instead: to its album</dd>
   </dl>
   <p style="color:var(--muted);margin:14px 0 0">Right-click a song for more options. Your laptop's media keys work too.</p>
   <form method="dialog" class="dlgbtns"><span class="spacer"></span><button class="pill accent">Close</button></form>
@@ -19178,11 +19179,12 @@ $('editDlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.targe
 
 /* ================= right-click menu ================= */
 let ctxT = null, ctxList = null, ctxBack = null;
-function openCtx(t, list, x, y, from) {
+function openCtx(t, list, x, y, from, kind) {   // kind: 'artist' or 'album' when their name was right-clicked, not a song
   ctxT = t; ctxList = list; ctxBack = from;
   const liked = !!store.likes[t.key], m = $('ctx'), hasAlbum = t.album && t.album !== t.pl;
   const item = (c, icon, label) => `<button type="button" role="menuitem" tabindex="-1" data-c="${c}"><svg class="i"><use href="#${icon}"/></svg><span>${esc(label)}</span></button>`;
-  m.innerHTML = item('play', 'i-play', 'Play') + item('next', 'i-queue', 'Play next') + (HELPER && !t.guest ? item('sounds', 'i-alike', 'Songs like this') : '') + item('like', 'i-heart', liked ? 'Remove from liked songs' : 'Like')
+  m.innerHTML = kind ? item(kind, kind === 'album' ? 'i-disc' : 'i-person', `Go to ${kind === 'album' ? t.album : t.artists[0]}`) + '<hr>' + item('all' + kind, 'i-play', 'Play all') + item('mix' + kind, 'i-shuffle', 'Shuffle') + (kind === 'album' ? '<hr>' + item('artist', 'i-person', `Go to ${t.artists[0]}`) : '')
+    : item('play', 'i-play', 'Play') + item('next', 'i-queue', 'Play next') + (HELPER && !t.guest ? item('sounds', 'i-alike', 'Songs like this') : '') + item('like', 'i-heart', liked ? 'Remove from liked songs' : 'Like')
     + '<hr>' + item('artist', 'i-person', `Go to ${t.artists[0]}`) + (hasAlbum ? item('album', 'i-disc', `Go to ${t.album}`) : '')
     + (HELPER && !t.guest ? item('sky', 'i-sky', 'Find it in the sky') : '')
     + (fanCan() ? item('fan', 'i-cut', 'Cut a show to this song…') : '')
@@ -19229,6 +19231,7 @@ $('ctx').addEventListener('click', e => {
   else if (c === 'like') { toggleLike(t); toast(store.likes[t.key] ? `Liked “${t.title}”` : `Removed “${t.title}” from liked songs`); }
   else if (c === 'artist') goDetail('artist', t.akeys[0]);
   else if (c === 'album') goDetail('album', albumKeyOf(t));
+  else if (/^(all|mix)(artist|album)$/.test(c)) { const al = c.endsWith('album'), key = al ? albumKeyOf(t) : t.akeys[0]; playGroup(libTracks().filter(q => al ? albumKeyOf(q) === key : q.akeys.includes(key)).sort(byOrder), c[0] === 'm'); }
   else if (c === 'sounds') soundsLike(t);
   else if (c === 'sky') skyOpen(t, ctxBack);
   else if (c === 'fan') { if (t !== current) startWith(ctxList && ctxList.includes(t.i) ? ctxList : [t.i], t); fanPickOpen(ctxBack); }
@@ -19645,7 +19648,9 @@ listEl.addEventListener('keydown', e => {
   if (to != null && row.dataset.k != null) {
     e.preventDefault();
     const r = vlTo(Math.max(0, Math.min(vl.list.length - 1, to))); if (r) r.focus({ preventScroll: true });
-  } else if (e.key === 'Enter' && e.target === row) { e.preventDefault(); startWith(shown, tracks[+row.dataset.i]); }
+  } else if (e.key === 'Enter' && e.target === row) { e.preventDefault(); const t = tracks[+row.dataset.i];
+    if (e.shiftKey || e.ctrlKey) { if (e.shiftKey) goDetail('artist', t.akeys[0]); else goDetail('album', albumKeyOf(t)); requestAnimationFrame(() => { const r = vlTo(Math.max(0, shown.indexOf(t.i))); if (r) r.focus({ preventScroll: true }); }); return; }   // Shift: its artist, Ctrl: its album; the keyboard stays on the same song
+    startWith(shown, t); }
 });
 $('upnext').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -23604,7 +23609,8 @@ const roomInfo = () => {   // what is known about every song: plays, skips, when
   for (const [k, ts, s] of store.hist) { const x = get(k), t = byKey.get(k); if (s >= Math.min(30, ((t && t.dur) || 60) / 2)) { if (ts > x.last) { x.last = ts; const d = new Date(ts * 1000); x.hour = d.getHours(); x.day = d.getDay(); } if (!x.first || ts < x.first) x.first = ts; } else if (s >= 1 && s < 20) x.skips++; }
   for (const k in store.plays) get(k).plays = store.plays[k] || 0; return m; };
 const roomCtx = {
-  play: t => startWith(shown, t), menu: (t, x, y, back) => openCtx(t, shown, x, y, back || listEl), like: t => toggleLike(t), queue: t => queueNext(t), liked: t => !!store.likes[t.key], current: () => current, playing: () => !!current && !act().paused,
+  play: t => startWith(shown, t), menu: (t, x, y, back, kind) => openCtx(t, shown, x, y, back || listEl, kind), go: (kind, t) => goDetail(kind, kind === 'album' ? albumKeyOf(t) : t.akeys[0]),
+  tip: (text, x, y) => { const el = $('tip'), z = document.documentElement.currentCSSZoom || 1; el.hidden = !text; if (!text) return; el.textContent = text; const half = el.offsetWidth / 2 + 8; el.style.left = Math.max(half, Math.min(innerWidth / z - half, x / z)) + 'px'; el.style.top = Math.max(el.offsetHeight + 6, y / z) + 'px'; }, like: t => toggleLike(t), queue: t => queueNext(t), liked: t => !!store.likes[t.key], current: () => current, playing: () => !!current && !act().paused,
   beat: (now, dt) => { const on = fxPlaying(), a = beatState(now, dt, on); a.playing = on; return a; }, parts: () => partsOf(current), info: roomInfo, focus: k => { const r = vlTo(k); if (r && document.activeElement !== r) r.focus({ preventScroll: true }); return r; }, focused: () => { const r = document.activeElement && document.activeElement.closest && document.activeElement.closest('#list .row'); return r && r.dataset.k != null ? +r.dataset.k : -1; },
   calm: () => calmMQ.matches || look.motion === 'off', quiet: () => !!document.querySelector('dialog[open]') || gx.on || sky.on || vOpen() || document.hidden, sort: () => store.sort, say: s => toast(s), bar: () => document.querySelector('aside.now') };
 async function roomSync() {
