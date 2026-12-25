@@ -29,6 +29,9 @@ The owner asked for it on 25 Dec: they can test the phone now, the PC not for a 
 - **Queue**: "Add to the queue" goes right behind the "Play next" songs, ahead of what was queued during earlier songs; several queued during one song keep their order (`Added.java`, and the same rule in `phone/app.js`). The PC has only "Play next", which already does that.
 - **Test channel**: the owner allowed test builds on the public GitHub page. Each is a **pre-release** with its own tag `test-android-<n>` and the file `Loudbox-Test.apk`. Only "Loudbox Test" looks for them (`Updates.test`). The real app and the PC ask `releases/latest`, which never gives a pre-release. Never reuse, move or delete such a tag. **Nothing is published yet**: a cloud session may not create releases (GitHub answers 403), so it takes the laptop, or the owner on GitHub's own page. Build 6 went to the owner as a file; the first one worth publishing is build 7, because builds up to 5 can't look for updates. The search was tried on GitHub's real answer and on made-up lists; downloading and installing over GitHub: not tested.
 
+- The games and `phone/app.js` part is also on `warlord/beta2` (check fine, smoke 17 of 17; the car still moves off with W and shows no touch buttons; the two-player fix was only looked at on the phone page).
+- Emulator: build 6 without its `lib` folder (that part is for real phone chips only) installs over an older test build, keeps its songs and starts without a crash. Its pages can't be seen there.
+
 ### Making the next test build
 1. `LOUDBOX_BUILD=<n+1>` and `node android/build.js test`, same key folder as before (certificate `f6e61811…`). 2. Search the unpacked file for names, addresses and folders. 3. Pre-release `test-android-<n+1>` on the pushed commit, `prerelease=true`, `make_latest=false`, file `Loudbox-Test.apk` (exactly that name). From the laptop, not from the cloud. 4. `releases/latest` must still say what it said before.
 
