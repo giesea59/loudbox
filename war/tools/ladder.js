@@ -1,0 +1,11 @@
+// node ladder.js <worktree name> <port> <outfile> <commit> [<commit> ...] : climbs a history merge by merge. For every commit: put the copy on it, start it afresh, check.js and smoke.js. One line per step, PASS or FAIL at the end.
+// This is the proof behind "one branch at a time": what is merged into warlord/main has passed at every single step.
+const cp = require('child_process'), fs = require('fs'), path = require('path'); const [, , name, port, out, ...steps] = process.argv, WAR = path.join(__dirname, '..'), dir = path.join(WAR, 'wt', name, 'Music/Player'); fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, '');
+const run = (c, a, t = 240000) => { const r = cp.spawnSync(c, a, { encoding: 'utf8', timeout: t, windowsHide: true, cwd: WAR }); return { ok: r.status === 0, text: (r.stdout || '') + (r.stderr || '') }; }, line = s => { fs.appendFileSync(out, s + '\n'); console.log(s); }; let bad = 0;
+for (const c of steps) {
+  run(process.execPath, ['tools/war.js', 'down', name]); const g = run('git', ['-C', dir, 'checkout', '-q', '--detach', c]); if (!g.ok) { bad++; line(`FAIL ${c} can't be checked out: ${g.text.trim().slice(0, 200)}`); continue; }
+  const title = run('git', ['-C', dir, 'log', '-1', '--format=%s']).text.trim(); run(process.execPath, ['tools/war.js', 'up', name]); const ch = run(process.execPath, ['tools/check.js', dir]), of = path.join(path.dirname(out), 'ladder-' + c);
+  let sm = run(process.execPath, ['tools/smoke.js', port, of]); let again = ''; if (!/^PASS/m.test(sm.text)) { const first = sm.text; sm = run(process.execPath, ['tools/smoke.js', port, of + '-again']); again = '  (second try; first: ' + (first.match(/^FAIL.*$/m) || ['no answer'])[0].slice(0, 160) + ')'; fs.writeFileSync(of + '-first.txt', first); }
+  const ok = ch.ok && /^PASS/m.test(sm.text); if (!ok) bad++; line(`${ok ? 'ok  ' : 'FAIL'} ${c}  ${title.slice(0, 90)}  | ${ch.text.trim().split('\n').pop()} | ${(sm.text.match(/^(PASS|FAIL).*$/gm) || ['no verdict']).slice(-1)[0].slice(0, 200)}${again}`); fs.writeFileSync(of + '.txt', sm.text);
+}
+run(process.execPath, ['tools/war.js', 'down', name]); line(bad ? `FAIL ${bad} of ${steps.length}` : `PASS ${steps.length} of ${steps.length}`); process.exit(bad ? 1 : 0);

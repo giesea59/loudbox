@@ -39,3 +39,5 @@
 !/WARLOG.md
 !/.gitattributes
 /android/lib/
+# only on warlord/cloud: notes, briefs and test tools, checked for private data
+!/war/

@@ -1,0 +1,4 @@
+## Lantern Festival
+1. **The lanterns near the top that show songs** can hardly be read: the owner's picture is missing, so find every lantern with writing in the upper half (queue, next songs, the playing one after its lift-off, names in the last row) at 2560x1600 with 3,000 songs and measure: 3:1 at least, letters 13 px at least, never behind the header.
+2. **Fish**: the koi in the water and the fish lanterns. Look at them large. A koi bends as it swims, has scales, fins one can see through, lies under the water's skin; a fish lantern is paper over ribs with painted scales and a face somebody made with love. Then every other item on the rafts, by the same measure: the weakest three made anew.
+3. **From the testers**: with every song that starts the picture tilts up to the moon and all songs are out of sight for 2 to 5.5 s. Any movement of the mouse, X, or a second skip within 10 s ends or omits it (wt/arena/scratch/e1/a3.js).

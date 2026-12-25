@@ -1,0 +1,6 @@
+## Pirate Storm
+1. **Click an artist's name: the artist**, not a song (their songs; the same place as a click on an artist elsewhere in the app); hover shows what a click will do; albums' names likewise; right-click fits. Keyboard too.
+2. **The loupe jitters**: find out why (follows the hand in steps? a second layout? rounding?), then weight: it glides and settles, the picture in it stands still when the hand does. Measure the path from picture to picture.
+3. **Search and filters change the chart itself**, like the posters fly in the Wild West: islands that don't fit sink or sail off, those that fit gather into a new small chart you can read at once; cleared: all go home. Playlists, Liked and the order menu too.
+4. **Life**: on the chart, drawn in its own ink but moving: two ships fire at each other and one sinks, a merchantman gets boarded and changes its flag, a kraken, a chase round an island; each a small story with beginning and end, seldom two at once, never over names, never the same twice in ten minutes. On the real sea of the drop: ships on the horizon, a broadside in the distance, lightning behind sails, wreckage.
+Merge note: your own commit 0d28ed2 is not in beta2 yet; keep it.

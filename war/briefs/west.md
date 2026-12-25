@@ -1,0 +1,3 @@
+## Wild West
+1. **Holes that touch become one bigger, torn hole** (west-holes.png: three round ones in a row with splinters like one comb): wood between them breaks out, the edge runs around all of them, splinters point away from the middle, light or the dark room shows through; many shots in one place tear a plank; paper tears the same way. Reset mends them as before.
+2. **The background**: mesas, desert, sky and town beyond the wall are flat. Near, middle, far: scrub, fence, wagon tracks, a windmill that turns, a train or riders now and then, layered rock with shadows, real evening clouds. Look out at both ends of the street and with a search that leaves few posters.

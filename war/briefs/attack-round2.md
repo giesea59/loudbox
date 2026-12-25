@@ -1,0 +1,10 @@
+# Beta 2, second and last round (24 Dec, 8:40 PM). Test in this order, stop after about 60 minutes of work.
+Made-up songs only. The owner's Music/Player and Videos folders are off limits, reading included. No real download of the 374 MB voice.
+Four browser places for the whole computer: start two scripts at once at most, and make each script finish in about a minute.
+**New since the first round**
+1. **Four sets are rooms now:** Lantern Festival (rafts on a river, newest and least tested), Pirate Storm (islands on a chart; X floods it), Wizard's Study (books; X polymorphs), Wild West (posters; X shoots). For each: first opening, click plays, right-click, search with many, few and no finds, X, Z while X is on and after, skip during it, the List button, playlists, albums and back, going from room to room quickly, 1100x700 and 420x640, keyboard only, reduced motion, 1, 3 and 300 songs, very long names. Writing readable (3:1)? Anything over anything?
+2. **Cut to the music** (key T, needs a made-up video in the copy's Videos folder): open, new cut (R), next song, leave, clip (G), pause.
+3. **Likes:** the later press wins (store.likeAt). Two windows, unlike right after the start, close at once.
+4. **Songs that skip themselves** and the second quiet try; Play after the helper was gone (e1's g1.js); the voice download that stalls or is damaged (voices3.js): the first round's findings are said to be mended. Repeat your predecessor's scripts (wt/arena/scratch/e1, e2; they have port 43300 inside lib.js) and say which still fail.
+5. Small ones said to be mended: sky with 1 to 8 songs, sky buttons under the mouse and in narrow windows, a second game straight from the first, bullet holes in the air, caption after changing the set, Reset button after Z.
+**Old features (executioner 2):** the start of the next song takes about 112 ms instead of 61 ms in 2.1.0 (your predecessor's F1, cause unknown): find the cause if it takes less than 20 minutes. Memory: 20 visits to every room by turns, games and the sky in between.
