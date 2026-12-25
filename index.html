@@ -2832,6 +2832,8 @@ html.stage .lyr-body.plain p { font-size: clamp(18px, 2.8vh, 30px); }
 #list.roomed { overflow: hidden; cursor: default; touch-action: none; outline: none; }
 #list.roomed .vrows { opacity: 0; pointer-events: none; }
 #list.roomed .row { pointer-events: none; }
+#list.roomed .detail { pointer-events: none; }   /* (the page of an artist or album lies over the whole room: only its own things take the hand) */
+#list.roomed .detail > :not(.vrows) { pointer-events: auto; }
 #list.roomed.grab { cursor: grabbing; }
 #list.roomed.point { cursor: pointer; }
 html.roomon #case, html.roomon #artLayer { visibility: hidden; }
