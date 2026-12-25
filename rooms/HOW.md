@@ -28,7 +28,8 @@ A room shows the songs of a set as things in a place. It is one file, `rooms/<se
 ## What you must give back
 - `open()` (async: make meshes and materials), `size()` (the window changed: call `R.sheets`), `lay(n, was)` (a new list),
   `ends()` ([first, last] place of the walk), `see(k)` (the place from which the k-th song is seen), `page()`, `wheel()` (places a notch),
-  `perPx()` (places a pixel of dragging), `paint(g, t, k, w, h)`, `hit(x, y)` → `{ k, part }` or null (`part: 'like'` likes instead of plays),
+  `perPx()` (places a pixel of dragging), `paint(g, t, k, w, h)`, `hit(x, y)` → `{ k, part }` or null (`part: 'like'` likes instead of plays; `part: 'artist'` or `'album'`: a click goes to that song's artist or album, a right-click gets their menu;
+  give `say` ("Go to …") and `x`, `y` in the window with it, and the base shows the words there while the hand is on it),
   `frame(f)` → `[{ eye, at, fov }]`, `close()` (give everything back that isn't the world's).
 - Optional: `step(k, key)` (where an arrow key goes), `mid()` (the song in the middle), `carry: true` (a thing can be dragged onto the
   player bar: it plays next), `on(what, t, k, more)` for `'play'`, `'skip'`, `'like'`, `'press'`, `'let'`, `'alike'` (more: the songs like t).
