@@ -32,6 +32,8 @@ The owner asked for it on 25 Dec: they can test the phone now, the PC not for a 
 - The games and `phone/app.js` part is also on `warlord/beta2` (check fine, smoke 17 of 17; the car still moves off with W and shows no touch buttons; the two-player fix was only looked at on the phone page).
 - Emulator: build 6 without its `lib` folder (that part is for real phone chips only) installs over an older test build, keeps its songs and starts without a crash. Its pages can't be seen there.
 
+**The owner's decision, 25 Dec, evening: test builds are NOT published on GitHub; they go to the owner as files in the chat.** Step 3 and 4 below only if the owner changes their mind.
+
 ### Making the next test build
 Ask the owner for the test key: they have it as a file, with the made-up songs and a note on how to use both. It is not the real app's key and never goes on GitHub.
 
