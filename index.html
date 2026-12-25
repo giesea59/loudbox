@@ -5616,6 +5616,8 @@ function toggle() {
     const first = store.shuffle ? list[Math.floor(Math.random() * list.length)] : list[0];
     startWith(list, tracks[first]); return;
   }
+  const el = act(), d = decks[A], at = el.currentTime;
+  if (el.paused && el.error && el.getAttribute('src')) { d.again = ''; el.load(); applyDeck(d); if (at > 1 && !current.live) el.currentTime = at; }   // it couldn't be opened a while ago (the helper was gone): try again from where it stood
   if (act().paused) playActive(); else { endXfade(); act().pause(); }
 }
 function next(auto) {
