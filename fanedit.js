@@ -2,7 +2,8 @@
    "cut to the music" there). Nothing here knows the player: index.html hands over the song's beat map and the shots the helper found
    in the videos, and this file is the director and the cutting room.
      const f = Fanedit.create({ box, clock: now => seconds of the song as you hear them, playing: () => bool, reduced, piece: (id, t, d) => a
-                                promise of { url, from } for a few seconds of a video Edge can't open (from: where in the video it begins), frame: (now, canvas) => after every picture })
+                                promise of { url, from } for a few seconds of a video Edge can't open (from: where in the video it begins), frame: (now, canvas) => after every picture,
+                                every: () => true: draw sixty pictures a second whether something changed or not (somebody records them) })
      f.shots([{ id, url, needs, w, h, dur, shots, talk, act, say, hit, skip, more }])   what can be shown, in the order of the story; call again whenever more is known
      f.song({ title, artist, map, dur, mood: [r, g, b], title: bool })   a new edit; f.map(map) when the beat map came later
      f.mood([r, g, b])  f.again()  f.ahead()  f.stay(yes: no song comes after this one, the last picture stays)  f.drive() (how hard the song drives, 0 to 1)  f.stats()  f.destroy()
@@ -182,9 +183,9 @@ void main(){
     { const N = 256, a = new Float32Array(N * N), px = new Uint8Array(N * N * 4), Rg = rng(99); for (let i = 0; i < N * N; i++) a[i] = (Rg() + Rg() + Rg() + Rg() - 2) * .5;   // the grain: noise with a bell shape, a little soft
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = a[y * N + x] * .62 + (a[y * N + (x + 1) % N] + a[(y + 1) % N * N + x] + a[y * N + (x + N - 1) % N] + a[(y + N - 1) % N * N + x]) * .19, i = (y * N + x) * 4; px[i] = px[i + 1] = px[i + 2] = clamp(128 + v * 150, 0, 255); px[i + 3] = 255; }
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); }
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); let grainAt = 0, gx = 0, gy = 0;
-    // ---- the pictures between the pictures (see FLOW): the last four pictures of one slowed-down video, small copies of them, and how things moved between two ----
-    const tw = { ok: !!gl2 && !!gl.getExtension('EXT_color_buffer_float'), made: false, pg: null, todo: null, vs: null, slot: null, tok: 0, ring: [], n: 0, pair: '', step: .042, usual: 0, stepAt: 0, twice: false, twiceAt: -1e9, m: -1, at: 0, px: null, two: [0, 0, 0, 0], cb: 0 };
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); let grainAt = 0, gx = 0, gy = 0;   // (the grain changes with the film's pictures)
+    // ---- the pictures between the pictures (see FLOW): the last pictures of one slowed-down video, small copies of them, and how things moved between two ----
+    const tw = { ok: !!gl2 && !!gl.getExtension('EXT_color_buffer_float'), made: false, pg: null, todo: null, vs: null, slot: null, tok: 0, ring: [], k: 0, seen: -1, was: -1, wait: [], n: 0, pair: '', step: .042, usual: 0, stepAt: 0, twice: false, twiceAt: -1e9, m: -1, at: 0, px: null, two: [0, 0, 0, 0], cb: 0 };
     // its programs are made while the song runs, by the browser's own helpers and one after the other, long before the drop needs them: made on the spot they would cost a third of a second
     const par = gl.getExtension('KHR_parallel_shader_compile'), twDone = p => !par || gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR);
     function twMake() {
@@ -194,24 +195,33 @@ void main(){
         if (k && !was) { const p = gl.createProgram(), f = gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(f, FLOW[k]); gl.compileShader(f); gl.attachShader(p, tw.vs); gl.attachShader(p, f); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); gl.deleteShader(f); tw.pg[k] = { p }; return false; }
         if (k) { const p = was.p; if (!twDone(p)) return false; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link ' + k); gl.useProgram(p); gl.uniform1i(gl.getUniformLocation(p, 'A'), 6); gl.uniform1i(gl.getUniformLocation(p, 'B'), 7); gl.uniform1i(gl.getUniformLocation(p, 'P'), 5); for (const u of ['px', 'pp', 'two']) was[u] = gl.getUniformLocation(p, u); gl.useProgram(prog); tw.todo.shift(); return false; }
         const plain = (w, h, half) => { const t = tex(6); gl.texImage2D(gl.TEXTURE_2D, 0, half ? gl.RGBA16F : gl.RGBA, w, h, 0, gl.RGBA, half ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null); return t; };
-        tw.lv = [[160, 90], [80, 45], [40, 23]]; tw.fb = gl.createFramebuffer(); tw.ring = Array.from({ length: 4 }, () => ({ t: -1, tx: tex(6), sm: tw.lv.map(l => plain(l[0], l[1])) })); tw.fl = [plain(40, 23, true), plain(80, 45, true), plain(160, 90, true), plain(160, 90, true), plain(40, 23, true), plain(80, 45, true)]; tw.px = new Uint8Array(40 * 23 * 4); tw.made = true;
+        tw.lv = [[160, 90], [80, 45], [40, 23]]; tw.fb = gl.createFramebuffer(); tw.ring = Array.from({ length: 6 }, () => ({ t: -1, due: -1, sync: null, pb: gl.createBuffer(), tx: tex(6), sm: tw.lv.map(l => plain(l[0], l[1])) })); tw.fl = [plain(40, 23, true), plain(80, 45, true), plain(160, 90, true), plain(160, 90, true), plain(40, 23, true), plain(80, 45, true)]; tw.px = new Uint8Array(40 * 23 * 4); for (const r of tw.ring) { gl.bindBuffer(gl.PIXEL_PACK_BUFFER, r.pb); gl.bufferData(gl.PIXEL_PACK_BUFFER, tw.px.length, gl.STREAM_READ); } gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); tw.made = true;
         gl.bindFramebuffer(gl.FRAMEBUFFER, tw.fb); twFlow(tw.ring[0], tw.ring[1]); twPass('small', tw.fl[2], 160, 90, tw.ring[0].tx); twEnd();   // once dry: the first use of a program is slow
       } catch (e) { console.warn('Loudbox, slow motion: ' + e.message); tw.ok = false; gl.useProgram(prog); } return tw.made;
     }
     const twBind = (u, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); };
     function twPass(k, out, w, h, a, b, p, pw, ph) { const g = tw.pg[k]; gl.useProgram(g.p); if (p) twBind(5, p); if (b) twBind(7, b); twBind(6, a); gl.uniform2f(g.px, 1 / w, 1 / h); if (g.pp) gl.uniform2f(g.pp, 1 / (pw || w), 1 / (ph || h)); if (g.two) gl.uniform4f(g.two, tw.two[0], tw.two[1], tw.two[2], tw.two[3]); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, out, 0); gl.viewport(0, 0, w, h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     const twEnd = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(prog); };
-    // a slowed-down shot begins to roll: from now on every picture the video shows is kept
+    // a slowed-down shot begins to roll: from now on every picture the video shows is kept. What the smallest copy of it looks like is asked
+    // for and read a moment later, when the graphics card has it: waiting for it on the spot cost the page a fifth of its time
+    const twDrop = () => { for (const r of tw.wait) if (r.sync) { gl.deleteSync(r.sync); r.sync = null; } tw.wait.length = 0; };
     function twFor(s) {
-      if (!s.el.requestVideoFrameCallback || !tw.made) return; tw.slot = s; tw.tok = s.tok; tw.pair = ''; tw.n = 0; tw.usual = 0; tw.m = -1; tw.twice = false; tw.twiceAt = -1e9; for (const r of tw.ring) r.t = -1; const el = s.el, tok = s.tok;
-      const got = (now, md) => { if (dead || lost || tw.slot !== s || s.tok !== tok) return; tw.cb = el.requestVideoFrameCallback(got); const r = tw.ring[tw.n++ % 4], was = tw.ring[(tw.n + 2) % 4].t; if (was >= 0 && md.mediaTime <= was) { tw.n--; return; } if (was >= 0 && md.mediaTime - was < .12) tw.step = md.mediaTime - was;
-        r.t = md.mediaTime; twBind(6, r.tx); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el); } catch (e) { r.t = -1; return; }
+      if (!s.el.requestVideoFrameCallback || !tw.made) return; tw.slot = s; tw.tok = s.tok; tw.pair = ''; tw.n = 0; tw.usual = 0; tw.m = -1; tw.seen = tw.was = -1; tw.twice = false; tw.twiceAt = -1e9; for (const r of tw.ring) r.t = -1; twDrop(); const el = s.el, tok = s.tok;
+      const got = (now, md) => { if (dead || lost || tw.slot !== s || s.tok !== tok) return; tw.cb = el.requestVideoFrameCallback(got); twRead(now); if (md.mediaTime <= tw.seen || tw.wait.length > 3) return; tw.seen = md.mediaTime;
+        const r = tw.ring[tw.k++ % tw.ring.length]; r.t = -1; r.due = md.mediaTime; twBind(6, r.tx); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el); } catch (e) { return; }
         gl.bindFramebuffer(gl.FRAMEBUFFER, tw.fb); let from = r.tx; tw.lv.forEach(([w, h], i) => { twPass('small', r.sm[i], w, h, from); from = r.sm[i]; });
-        // a hidden cut (the finder can miss one between two views of the same thing): nothing is ever put in between those two
-        const px = new Uint8Array(tw.px.length); gl.readPixels(0, 0, 40, 23, gl.RGBA, gl.UNSIGNED_BYTE, px); twEnd(); let d = 0; for (let i = 0; i < px.length; i += 4) d += Math.abs(px[i] - tw.px[i]) + Math.abs(px[i + 1] - tw.px[i + 1]) + Math.abs(px[i + 2] - tw.px[i + 2]); d /= px.length * .75 * 255;
-        // many videos hold a picture twice now and then (film made into 30 a second): the second one is left out, and what's drawn runs a little further behind
-        if (tw.n > 2 && !tw.twice && d < .0025 && d < tw.usual * .12) { tw.n--; r.t = -1; tw.twice = true; tw.twiceAt = now; return; } tw.twice = false; tw.px = r.px = px; r.d = tw.n > 1 ? d : 0; r.cut = tw.n > 3 && d > .03 && d > tw.usual * 2.6; if (!r.cut) tw.usual = tw.n > 2 ? mixN(tw.usual, d, .3) : d; };
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, r.pb); gl.readPixels(0, 0, 40, 23, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); r.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); twEnd(); gl.flush(); tw.wait.push(r); };
       tw.cb = el.requestVideoFrameCallback(got);
+    }
+    function twRead(now) {   // the pictures whose small copy has arrived, in their order: now they can be used
+      while (tw.wait.length) {
+        const r = tw.wait[0], w = gl.clientWaitSync(r.sync, 0, 0); if (w === gl.TIMEOUT_EXPIRED) return; tw.wait.shift(); gl.deleteSync(r.sync); r.sync = null; if (w === gl.WAIT_FAILED) continue;
+        const px = new Uint8Array(tw.px.length); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, r.pb); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, px); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); tw.n++; let d = 0; for (let i = 0; i < px.length; i += 4) d += Math.abs(px[i] - tw.px[i]) + Math.abs(px[i + 1] - tw.px[i + 1]) + Math.abs(px[i + 2] - tw.px[i + 2]); d /= px.length * .75 * 255;
+        // many videos hold a picture twice now and then (film made into 30 a second): the second one is left out, and what's drawn runs a little further behind
+        if (tw.n > 2 && !tw.twice && d < .0025 && d < tw.usual * .12) { tw.n--; tw.twice = true; tw.twiceAt = now; continue; }
+        // a hidden cut (the finder can miss one between two views of the same thing): nothing is ever put in between those two
+        tw.twice = false; tw.px = r.px = px; r.d = tw.n > 1 ? d : 0; r.cut = tw.n > 3 && d > .03 && d > tw.usual * 2.6; if (!r.cut) tw.usual = tw.n > 2 ? mixN(tw.usual, d, .3) : d; if (tw.was >= 0 && r.due - tw.was < .12) tw.step = r.due - tw.was; tw.was = r.t = r.due;
+      }
     }
     // the two movements most of a picture is made of (what's behind, and who is in front of it), from the smallest copies: they keep the
     // search from getting lost in things that look alike (trees, windows)
@@ -226,8 +236,8 @@ void main(){
       const [L0, L1, L2] = tw.lv, f = tw.fl; const small = [L2[0], L2[1], a.sm[2], b.sm[2]], mid = [L1[0], L1[1], a.sm[1], b.sm[1]], big = [L0[0], L0[1], a.sm[0], b.sm[0]]; gl.bindFramebuffer(gl.FRAMEBUFFER, tw.fb); twPass('find', f[0], ...small); twPass('far', f[4], ...small, f[0]); twPass('vote', f[0], ...small, f[4]); twPass('vote', f[4], ...small, f[0]); twPass('fine', f[1], ...mid, f[4], L2[0], L2[1]); twPass('far', f[5], ...mid, f[1]); twPass('vote', f[1], ...mid, f[5]); twPass('vote', f[5], ...mid, f[1]); twPass('fine', f[3], ...big, f[5], L1[0], L1[1]); twPass('far', f[2], ...big, f[3]); twPass('vote', f[3], ...big, f[2]); twPass('part', f[2], ...big, f[3]); twPass('even', f[3], ...big, f[2]); twEnd(); }
     // the two pictures around this moment of the video, and how far it is from one to the other (0 to 1); null: just draw the video
     function twNow(s, rate) {
-      if (tw.slot !== s || tw.tok !== s.tok) return null; // what's drawn has a clock of its own, a picture and a half behind the video (two and a half where pictures come twice); it goes a little slower or faster until that's right, it never jumps
-      const nw = performance.now(), ct = s.el.currentTime, lag = (ct - tw.m) / tw.step, c = clamp(1 + (lag - (nw - tw.twiceAt < 1200 ? 2.5 : 1.6)) * .8, .55, 1.45); if (tw.m < 0 || lag < -.5 || lag > 6 || nw - tw.at > 200) tw.m = ct - tw.step * 1.6; else tw.m += (nw - tw.at) / 1000 * s.el.playbackRate * c; tw.at = nw; const m = tw.m; let a = null, b = null, top = null; for (const r of tw.ring) { if (r.t < 0) continue; if (!top || r.t > top.t) top = r; if (r.t <= m && (!a || r.t > a.t)) a = r; if (r.t > m && (!b || r.t < b.t)) b = r; }
+      if (tw.slot !== s || tw.tok !== s.tok) return null; // what's drawn has a clock of its own, two pictures behind the video (three where pictures come twice); it goes a little slower or faster until that's right, it never jumps
+      const nw = performance.now(); twRead(nw); const ct = s.el.currentTime, lag = (ct - tw.m) / tw.step, c = clamp(1 + (lag - (nw - tw.twiceAt < 1200 ? 2.9 : 2)) * .8, .55, 1.45); if (tw.m < 0 || lag < -.5 || lag > 6 || nw - tw.at > 200) tw.m = ct - tw.step * 2; else tw.m += (nw - tw.at) / 1000 * s.el.playbackRate * c; tw.at = nw; const m = tw.m; let a = null, b = null, top = null; for (const r of tw.ring) { if (r.t < 0) continue; if (!top || r.t > top.t) top = r; if (r.t <= m && (!a || r.t > a.t)) a = r; if (r.t > m && (!b || r.t < b.t)) b = r; }
       if (!top) return null; if (!a || !b || b.t - a.t > .13) return { a: a && !b ? a : b || top, b: null, u: 0 }; const k = clamp((.97 - rate) / .2, 0, 1); let u = (m - a.t) / (b.t - a.t); u = mixN(u < .5 ? 0 : 1, u, k); if (b.cut) return { a, b: null, u: 0 }; if (u < .02) return { a, b: null, u: 0 }; if (u > .98) return { a: b, b: null, u: 0 };
       const key = a.t + '|' + b.t; if (tw.pair !== key) { tw.pair = key; tw.two = twTwo(a.px, b.px); twFlow(a, b); }
       return { a, b, u };
@@ -236,9 +246,9 @@ void main(){
 
     // ---- the videos that take turns ----
     const slots = Array.from({ length: POOL }, (_, k) => { const el = document.createElement('video'); el.muted = true; el.defaultMuted = true; el.volume = 0; el.playsInline = true; el.preload = 'auto'; el.disablePictureInPicture = true; const s = { k, el, src: '', item: null, ready: false, rolling: false, base: 0, want: 0, since: 0, tok: 0, blob: '', busy: false, vn: 0, vat: 0 }; const seen = () => { s.vn++; s.vat = performance.now(); if (!dead) el.requestVideoFrameCallback(seen); }; if (el.requestVideoFrameCallback) el.requestVideoFrameCallback(seen); el.addEventListener('error', () => { if (s.item && el.getAttribute('src')) failed(s, 'error'); }); return s; });
-    let files = [], pool = [], scenes = [], byId = new Map(), song = null, items = [], ix = -1, cur = null, old = null, raf = 0, last = 0, tPrev = -1, t0 = 0, seed = (Date.now() ^ Math.random() * 1e9) | 0, R = rng(seed), W = 0, H = 0, band = 1, bandRest = 1, hasPic = false, picAt = 0, pieceBusy = 0, dead = false, hidden = document.hidden, cutN = 0, drawn = 0;
+    let files = [], pool = [], scenes = [], byId = new Map(), song = null, items = [], ix = -1, cur = null, old = null, raf = 0, last = 0, tPrev = -1, t0 = 0, seed = (Date.now() ^ Math.random() * 1e9) | 0, R = rng(seed), W = 0, H = 0, band = 1, bandRest = 1, hasPic = false, picAt = 0, anew = true, shownN = -1, opening = false, pieceBusy = 0, dead = false, hidden = document.hidden, cutN = 0, drawn = 0;
     const used = new Map(), pieces = new Map(), bad = new Set(), st = { cuts: [], due: 0, missed: 0, taken: 0, lost: [], standins: 0, closer: 0, frames: 0, late: 0, worst: 0, opened: 0, failed: 0, gaps: [], gestures: [] };
-    let stays = false, story = null, flashes = [], pre = null, short = false, darkAt = .1, lookS = .9, lookC = .3, wide = false, wideUntil = -1, titleLow = false;
+    let stays = false, story = null, flashes = [], pre = null, short = false, darkAt = .1, lookS = .9, lookC = .3, wide = false, wideUntil = -1, titleLow = false, lookAt = 0, lookD = 0;
     const newStory = () => ({ phr: new Map(), plan: new Map(), seen: [], recent: [], end: '', front: -1, climax: null, top: '', keep: new Map(), talks: 0, matched: false, pushed: false, at: null, since: 0, n: new Map() });
 
     // how wide the picture is between its bars: as wide as cinema if the video is; a TV picture would lose a quarter of its height that way (and
@@ -250,14 +260,14 @@ void main(){
       const w = box.clientWidth || 1, h = box.clientHeight || 1, k = Math.min(window.devicePixelRatio || 1, 1920 / w, 1.5); W = Math.max(2, Math.round(w * k)); H = Math.max(2, Math.round(h * k));
       // a wide window gets the cinema's bars; an upright or narrow one is filled, and the picture is cut to where the people are
       const a = W / H, w0 = shape(), A = a >= 1.6 ? Math.max(a, w0) : a <= 1.3 ? a : mixN(a, w0, ease((a - 1.3) / .3)), was = bandRest; bandRest = Math.min(1, (W / A) / H); if (was !== bandRest || band > 1) band = bandRest;
-      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); titleDraw(); }
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; anew = true; gl.viewport(0, 0, W, H); titleDraw(); }
     }
     const ro = new ResizeObserver(() => size()); ro.observe(box);
 
     // the opening title, set like in a cinema: the name wide and calm, the artist small under it; in the middle, or in the lower
     // third when somebody's face is in the middle
     function titleDraw() {
-      if (lost) return; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+      if (lost) return; anew = true; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
       if (song && song.title && song.showTitle) {
         const fam = getComputedStyle(box).fontFamily || 'sans-serif', words = song.title.toUpperCase().split(/\s+/).filter(Boolean), bh = H * bandRest, top = Math.round(Math.min(bh * .082, W * .05)); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff';
         const wide = (tx, px) => { g.font = `600 ${px}px ${fam}`; g.letterSpacing = (px * .3).toFixed(1) + 'px'; return g.measureText(tx).width; };
@@ -544,7 +554,7 @@ void main(){
       tone(sg.mood); titleDraw();
     }
     // the song's color, for the shadows; the highlights lean a little the other way (a gray cover gives the old teal and warm)
-    function tone(m) { if (!song) return; m = m || [.4, .6, .9]; const mx = Math.max(m[0], m[1], m[2], .01), mn = Math.min(m[0], m[1], m[2]), c = mx - mn < .08 * mx ? [.42, .72, 1] : m.map(v => v / mx), l = .299 * c[0] + .587 * c[1] + .114 * c[2]; song.sh = c.map(v => clamp(.5 + (v - l) * .9, 0, 1)); song.hi = c.map(v => clamp(1 - (v - l) * .16, .86, 1.1)); }
+    function tone(m) { if (!song) return; anew = true; m = m || [.4, .6, .9]; const mx = Math.max(m[0], m[1], m[2], .01), mn = Math.min(m[0], m[1], m[2]), c = mx - mn < .08 * mx ? [.42, .72, 1] : m.map(v => v / mx), l = .299 * c[0] + .587 * c[1] + .114 * c[2]; song.sh = c.map(v => clamp(.5 + (v - l) * .9, 0, 1)); song.hi = c.map(v => clamp(1 - (v - l) * .16, .86, 1.1)); }
     function seat(t) {   // after a jump: the cut we are in, and nothing prepared for the old place
       ix = lastLE(items.map(x => x.t), t); if (cur && cur !== items[ix]) cur.stale = true; const keep = items.slice(Math.max(0, ix), ix + 5);   // what stands ready for the next cuts stays
       for (const s of slots) if (s.item && s.item !== cur && s.item !== pre && s.item !== (old && old.item) && !keep.includes(s.item)) { s.item.slot = null; if (s.item.t < t - .05) s.item.shot = null; release(s); }
@@ -590,10 +600,17 @@ void main(){
         const u = clamp((t - it.t) / it.len, 0, 1); let r = it.ramp ? it === cur ? rampRate(u) * it.ramp : 1 : it.rate; if (it.hold && it === cur && !o.reduced) { const k = it.t + it.len - t; if (k < it.per) r *= mixN(.1, 1, ease(clamp(k / it.per, 0, 1))); } it.now = r; const left = it.out - (el.currentTime + s.base), time = it.stale ? 1 : it.t + it.len + it.tail - t;
         if (left < r * Math.max(.05, time)) r = Math.max(.07, left / Math.max(.05, time)); r = clamp(r, .07, 4); if (Math.abs(el.playbackRate - r) > .02) el.playbackRate = r; }
       // the bars: they open fast and close slowly
-      { const want = wide && t < wideUntil && t >= 0 ? 1 : bandRest; if (wide && t >= wideUntil) wide = false; if (Math.abs(band - want) > .0005) band += (want - band) * (1 - Math.exp(-dt / (want > band ? 110 : 900))); else band = want; }
+      { const want = wide && t < wideUntil && t >= 0 ? 1 : bandRest; if (wide && t >= wideUntil) wide = false; opening = Math.abs(band - want) > .0005; if (opening) band += (want - band) * (1 - Math.exp(-dt / (want > band ? 110 : 900))); else band = want; }
       // a screen that shows 144 or 240 pictures a second gets 60 of them drawn; a cut is drawn at once
       if (!tw.made && tw.ok && hasPic && !cutNow && now - picAt > 4000 && now - tw.stepAt > 250) { tw.stepAt = now; twMake(); }
-      if (cutNow || now - drawn > 15.4) { drawn = now; draw(now, t, playing); if (o.frame) o.frame(now, cv); }
+      if (cutNow || now - drawn > 15.4 && (anew || moves(now, t))) { drawn = now; draw(now, t, playing); if (o.frame) o.frame(now, cv); }
+    }
+    // A film has 24 pictures a second. Something is drawn when the next one is there, or while something moves by itself: a title, a dissolve,
+    // the bars, a gesture, slow motion. That's a third of the work, and other programs need the graphics card too
+    function moves(now, t) {
+      const it = cur, s = it && it.slot; if (!s || !s.el.requestVideoFrameCallback || o.every && o.every()) return true; if (s.vn !== shownN || now - drawn > 250) return true;
+      if (now - picAt < 1000 || now - t0 < 6000 || old || opening || now - lookAt < 2500 || it.ramp || it.rate < .92 || it.push || it.land && t - it.t < .6 || it.hold && it.t + it.len - t < it.per + .05 || it.last && song && t > song.dur - 2.8) return true;
+      const nx = items[ix + 1]; return !!(nx && nx.mix && t > nx.t - nx.mix / 2 - .03);
     }
     // which part of a video's frame is shown: inside the file's own picture (no bars, no logo), as wide as ours, closer by z, and where
     // something has to go, it's not the people: the shot knows where the eye goes
@@ -610,7 +627,7 @@ void main(){
       held.k = held.s === s && held.n === s.vn ? held.k + 1 : 1; held.s = s; held.tok = s.tok; held.n = s.vn; st.taken++; try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.el); } catch (e) {}
     }
     function draw(now, t, playing) {
-      const it = cur, s = it && it.slot, tt = (now - t0) / 1000; let zoom = 1, dim = 1, mixv = 0, fb = [1, 1], tn = null;
+      const it = cur, s = it && it.slot, tt = (now - t0) / 1000, fresh = anew || !s || s.vn !== shownN; anew = false; shownN = s ? s.vn : -1; let zoom = 1, dim = 1, mixv = 0, fb = [1, 1], tn = null;
       if (it && s && s.el.readyState >= 2) {
         if ((it.ramp || it.rate < .92) && (tn = twNow(s, it.now || 1))) { twBind(0, tn.a.tx); if (tn.b) { twBind(4, tn.b.tx); twBind(5, tw.fl[3]); st.tween = (st.tween || 0) + 1; } }
         else { gl.activeTexture(gl.TEXTURE0); take(s, now); }
@@ -625,8 +642,8 @@ void main(){
       const nx = items[ix + 1]; if (it && nx && nx.mix && nx.slot && nx.slot.rolling && nx.slot.el.readyState >= 2 && t > nx.t - nx.mix / 2) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texs[1]); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, nx.slot.el); } catch (e) {} mixv = ease(clamp((t - (nx.t - nx.mix / 2)) / nx.mix, 0, 1)); fb = fit(nx.slot.el, 1, nx); }
       const ta = song && song.showTitle ? ease(clamp((tt - .35) / 1.1, 0, 1)) * (1 - ease(clamp((tt - 4.6) / 1.2, 0, 1))) : 0, out = it && it.last && song && song.dur > 0 ? 1 - (stays ? .4 : 1) * ease(clamp((t - (song.dur - 2.6)) / 2.2, 0, 1)) : 1, fade = (hasPic ? ease(clamp((now - picAt) / 900, 0, 1)) : 0) * out;
       // one grade for the whole song; the loud parts have a little more color and a harder curve, what is remembered in the bridge is pale
-      { const ws = !it ? .92 : it.back ? .5 : it.tier === LOUD ? 1 : it.tier === MOVING ? .92 : .84, wc = !it ? .3 : it.tier === LOUD ? .4 : it.tier === MOVING ? .3 : .22; lookS += (ws - lookS) * .04; lookC += (wc - lookC) * .04; }
-      gl.uniform2f(U.between, tn ? tn.u : 0, tn && tn.b ? 1 : 0); gl.uniform4f(U.fb, fb[0], fb[1], fb[2] || 0, fb[3] || 0); gl.uniform2f(U.res, W, H); gl.uniform1f(U.band, band); gl.uniform1f(U.mixv, mixv); if (playing && now - grainAt > 41) { grainAt = now; gx = Math.random(); gy = Math.random(); } gl.uniform2f(U.goff, gx, gy); gl.uniform1f(U.gsize, Math.max(.75, W / 2100));
+      { const ws = !it ? .92 : it.back ? .5 : it.tier === LOUD ? 1 : it.tier === MOVING ? .92 : .84, wc = !it ? .3 : it.tier === LOUD ? .4 : it.tier === MOVING ? .3 : .22; if (Math.abs(ws - lookS) + Math.abs(wc - lookC) > .004) { if (!lookAt || now - lookAt > 2500) lookAt = now; const k = 1 - Math.exp(-Math.min(100, now - lookD) / 400); lookS += (ws - lookS) * k; lookC += (wc - lookC) * k; } lookD = now; }
+      gl.uniform2f(U.between, tn ? tn.u : 0, tn && tn.b ? 1 : 0); gl.uniform4f(U.fb, fb[0], fb[1], fb[2] || 0, fb[3] || 0); gl.uniform2f(U.res, W, H); gl.uniform1f(U.band, band); gl.uniform1f(U.mixv, mixv); if (playing && (fresh && now - grainAt > 30 || now - grainAt > 58)) { grainAt = now; gx = Math.random(); gy = Math.random(); } gl.uniform2f(U.goff, gx, gy); gl.uniform1f(U.gsize, Math.max(.75, W / 2100));
       gl.uniform1f(U.dim, dim * (1 - .3 * ta)); gl.uniform1f(U.sat, lookS); gl.uniform1f(U.con, lookC); gl.uniform1f(U.grain, .05); gl.uniform1f(U.hal, 1.6); gl.uniform1f(U.titleA, ta); gl.uniform1f(U.fade, fade);
       const hi = song ? song.hi : [1, 1, 1], sd = song ? song.sh : [.5, .5, .5]; gl.uniform3f(U.hi, hi[0], hi[1], hi[2]); gl.uniform3f(U.sh, sd[0], sd[1], sd[2]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -646,7 +663,7 @@ void main(){
       stats: () => Object.assign({}, st, { short, pre: !!pre, band: +band.toFixed(3), views: files.map(f => f.view), cutsPlanned: items.length, shots: pool.length, scenes: scenes.length, climax: story && story.climax ? +story.climax.pos.toFixed(3) : null, dropT: items.dropT, plot: story ? [...story.plan].map(([k, c]) => k + ':' + c.t.toFixed(0)).join(' ') : '', list: scenes.map(c => [+c.t.toFixed(0), c.shots.length, c.looks, +c.hot.toFixed(2), +c.top.toFixed(2), +c.tk.toFixed(2), +c.pos.toFixed(3)]), between: tw.ok ? tw.made ? 'on' : 'ready' : 'no', now: ix, tier: cur ? cur.tier : -1, pic: hasPic, files: files.length, drive: song ? +(song.drive || 0).toFixed(2) : 0, talks: story ? story.talks : 0, dead: files.filter(f => f.dead).map(f => f.id), slots: slots.map(s => (s.item ? (s.rolling ? 'r' : s.ready ? 'k' : 's') : '-') + s.el.readyState).join(' ') }),
       destroy() {
         dead = true; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', onHide); cv.removeEventListener('webglcontextlost', onLost);
-        for (const s of slots) { s.tok++; try { s.el.pause(); } catch (e) {} s.el.removeAttribute('src'); try { s.el.load(); } catch (e) {} s.item = null; } for (const p of pieces.values()) URL.revokeObjectURL(p.url); pieces.clear(); tw.slot = null; if (tw.made) { for (const r of tw.ring) { gl.deleteTexture(r.tx); r.sm.forEach(t => gl.deleteTexture(t)); } tw.fl.forEach(t => gl.deleteTexture(t)); gl.deleteFramebuffer(tw.fb); for (const k in tw.pg) gl.deleteProgram(tw.pg[k].p); }
+        for (const s of slots) { s.tok++; try { s.el.pause(); } catch (e) {} s.el.removeAttribute('src'); try { s.el.load(); } catch (e) {} s.item = null; } for (const p of pieces.values()) URL.revokeObjectURL(p.url); pieces.clear(); tw.slot = null; if (tw.made) { twDrop(); for (const r of tw.ring) { gl.deleteBuffer(r.pb); gl.deleteTexture(r.tx); r.sm.forEach(t => gl.deleteTexture(t)); } tw.fl.forEach(t => gl.deleteTexture(t)); gl.deleteFramebuffer(tw.fb); for (const k in tw.pg) gl.deleteProgram(tw.pg[k].p); }
         for (const t of texs) gl.deleteTexture(t); gl.deleteBuffer(quad); gl.deleteProgram(prog); const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); cv.remove(); items = []; pool = []; scenes = []; byId = new Map(); files = []; cur = old = null; story = null;
       },
     };
