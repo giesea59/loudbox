@@ -6,7 +6,7 @@ A fresh session can carry on from this file alone. Nothing private belongs in he
 ## Carry on from here
 
 - **Started from** tag `v2.1.0` (6853ab8). `main` was eight commits behind it, so `warlord/main` was made from the tag.
-- **Ends** 24 December 2026, 11 PM Central, or when the owner says stop. Then finish or shelve the open wave and write the final report.
+- **No end date** since 24 December: the owner wants it to go on, at a pace that leaves usage for their other projects (NOTES.md in the war room has the line for the week).
 - **Off limits:** the owner's installed copy (its folder is read-only for us), their songs, likes and settings; force-pushes, rewritten history, deleted tags or releases; spending money; the Solfege code of a friend (no written permission yet); friend play (pull request 8) until the owner has tried it; an Android release (it can't be tested here).
 - **The war room** is a folder of its own, `%USERPROFILE%\Loudbox-War` (not in the repo):
   - `repo` this clone, always on `warlord/main`. Only the Warlord merges.
@@ -26,11 +26,11 @@ A fresh session can carry on from this file alone. Nothing private belongs in he
 | Wave | What | State |
 |---|---|---|
 | 1 | Eight new games, "Sounds like this" and the sky map, "Find the line", covers and drawn sleeves, the sleep bug, big libraries, test versions in the updater, readable words over every scene, new menus for all 42 games, the big stage | all merged here, step by step, each step with a health check; two test rounds done (11 and 2 faults, all mended); **out since 23 Dec, 14:04 as [2.2.0-beta.1](https://github.com/giesea59/loudbox/releases/tag/v2.2.0-beta.1)**, a test version, "latest" stayed v2.1.0 |
-| 2 | Radio Loudwater, Blend, Cut to the music (fan edit), the worst bug (B11, speed of the list) | Radio and the first round of Cut to the music are merged in the arena (ca7ab33, all long tests clean); Blend and the speed are being built. Out as 2.2.0-beta.2 |
+| 2 | Night radio The 11:40 (host Cora, town Vesper), Blend, Cut to the music, speed of the list | all merged in `warlord/beta2`; comes out as 2.2.0-beta.2 |
 | 3 | bugs, speed, memory, consistency only, then the first stable 2.2.0 if all five gates hold | runs beside wave 2 (`briefs/bugs.md`, ten points; point 1 is done) |
-| 4 | **Asked for by the owner on 23 Dec: "a visual overhaul of the other themes like the sky, which changes how songs are displayed" and "more going on in the sky, like planets and suns"** | the sky (`briefs/sky2.md`) is being built; then the rooms (`briefs/rooms.md`): Wild West (songs are wanted posters) with the engine, Wizard's Study (books on shelves), Lantern Festival (paper lanterns), Pirate Storm (a sea chart), Classic (record crates), Mad Lab (jars). Each room comes out in the next test version as soon as it passes |
+| 4 | **Asked for by the owner on 23 Dec: other sets show the songs in their own way, more going on in the sky** | four rooms are built (Wild West, Wizard's Study, Pirate Storm, Lantern Festival) and the livelier sky; the owner looked at them on 25 Dec and everything they named was built the same day, by the laptop in the morning and a cloud session in the afternoon. In `warlord/beta2`. Still to build: Classic (record crates), Mad Lab (jars) |
 | 5 | Cut to the music round 2, tug of war with photographed people, brick breaker's glass hall, sing for points | briefs are ready; they wait behind the rooms |
-| 6 | bugs only, final stable version, final report by 24 Dec, 11 PM Central | |
+| 6 | bugs only, then the first stable 2.2.0 | after 2.2.0-beta.2 |
 | later | Bass Hills, The band (both wait for pictures), scene maker, channels, song court | |
 
 ## Backlog
@@ -86,6 +86,7 @@ Points from 1 to 10. Risk: 10 is dangerous. Checked against the code of 2.1.0 on
 | B13 | A game controller lying on the desk can press Play in a game's menu | 2.1 | wave 3, small |
 | B9 | On windows about 1100 wide the player bar's labels touch, and with the radio the buttons at the top wrap into two rows; at 1067x667 (page size 150 %) the player bar covers the list in framed sets | 2.1 | wave 3 |
 | B10 | Memory rises once by 30 MB in the first minutes of restless use, then stays | 2.1 | wave 3, small |
+| B14 | Street race, only in the simplified street for slow machines and phones: the shine of the lamps on the wet road sometimes ends in a straight edge. Seen three times with the pictures held at 30 a second on the big card, not once on the small one; the full street has no such edge | 2.2 beta | wave 3 |
 | B6 | With only the helper frozen a playing song stalls when its buffer runs out (83 s) and the notice comes after 110 s | 1.0 | open, small |
 
 ## Decisions
@@ -100,6 +101,7 @@ Points from 1 to 10. Risk: 10 is dangerous. Checked against the code of 2.1.0 on
 
 ## Test results
 
+- 25 Dec, everything for 2.2.0-beta.2 together (4d38190), on the laptop with its own graphics card and 3,000 songs: 17 of 17 checks, 225 to 239 pictures a second in the song list; the four rooms and the sky used for 45 to 64 seconds each (search, skips, list, set change) without one pause of the music; all 42 games opened, played and closed twice, no error; Street race driven with keys alone and by two on the big card; updating an older test copy keeps likes and 129 settings. Found by looking: white specks on the storm sea of Pirate Storm (the hollows of the waves were cut flat and mirrored the lamp), mended, measured 5.3 before and 1.7 after in the same place.
 - 23 Dec, second test round on the finished wave: the street race did not open a second time in one window (mended; now every game is opened twice in the same window by `tools/allgames.js`: 42 of 42), a game opened on its Options when they had been left open (mended). Everything of 2.1.0 held: 23 checks of playing, a party with two guests, share codes, settings written by 2.1.0 read value by value, the big stage in 16 sets, words in 23 looks at three sizes. Slower over heavy scenes: B11.
 - 23 Dec, the update rehearsal in the real window (Loudbox.exe of 2.1.0 on an invisible desktop, driven like a person would): likes, volume, equalizer, own titles, the set, plays and the half-watched video are all there after the update, in the same window and in a new browser; 40 media files unchanged to the byte.
 - 23 Dec, two windows against each other (`tools/two-windows.js`): two likes made half a second before closing survive another window opening in between (the version before lost them: 5 likes became 3).
