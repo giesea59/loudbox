@@ -8,7 +8,7 @@ This branch (`warlord/cloud` = `warlord/beta2` + this folder) is for working onl
 | `warlord/main` | the war's main line | 2.2.0-beta.1, published |
 | `warlord/beta2` (f0c4b3c) | 2.2.0-beta.2 with everything below merged in | check + smoke PASS after each merge, on Linux without a graphics card. The owner's Loudbox still runs bb56efd. NOT published |
 | `warlord/wizard`, `sky3`, `pirate`, `west`, `lantern`, `fanedit` | the rooms, the sky, clips | all merged into beta2, nothing open on them but the look on the laptop |
-| `warlord/mobile` | the Android app on today's Loudbox: all games, the four rooms with a finger, Night Radio, a separate "Loudbox Test" that updates itself from pre-releases `test-android-<n>` | see `logs/mobile.md`; not merged into beta2 |
+| `warlord/mobile` | the Android app on today's Loudbox: all games, the four rooms with a finger, Night Radio, a separate "Loudbox Test" that can update itself from pre-releases `test-android-<n>` (none published yet: needs the laptop) | see `logs/mobile.md`; not merged into beta2 |
 
 What each builder did and measured: `logs/`. What the two testers found and what became of it: `logs/testers-round3.md`.
 
