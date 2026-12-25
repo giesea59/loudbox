@@ -10,6 +10,7 @@ fs.rmSync(OUT, { recursive: true, force: true }); for (const d of ['', 'scenes',
 const rep = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error(n + 'x ' + a.slice(0, 90)); s = s.replace(a, () => b); };
 rep("const WALL = /[?&]wall\\b/.test(location.search);", "const WALL = true;");
 s = s.replace(/const wallCh = [^\n]+?, wallHad/, 'const wallCh = { postMessage() {} }, wallHad');
+rep("skySay(d.left ? (", "skySay(!WALL && d.left ? ("); rep("'Drag to turn, roll the wheel to fly, click a star to play it.'", "'Drag to turn, two fingers to fly, tap a star to play it.'");   // the sky, with a finger
 rep('function ensureAudio() {', 'function ensureAudio() {\n  if (WALL) return;   // the app makes the sound, not this page');
 rep("if (window.clipReady) clipFrame(now, kind !== 'none');", "if (window.sceneDrew) sceneDrew(now, kind);");
 rep("const q = Math.min(1.5, window.devicePixelRatio || 1) * (look.fxDetail === 'high' || (paintedOn(name)", "const q = (window.sceneScale || 1) * Math.min(1.5, window.devicePixelRatio || 1) * (look.fxDetail === 'high' || (paintedOn(name)");
@@ -63,7 +64,7 @@ fs.writeFileSync(OUT + 'kit.js', `const KIT = ${JSON.stringify(KIT)}, SPILLS = $
   fs.writeFileSync(OUT + 'games.js', `/* The games, taken from the PC player (index.html) when the app is built. */\n${between('const PLAY = [', '\n];')}\n];\n${line('const GX = {')}\nconst GAMES = {}; for (const k in GX) GAMES[k] = { files: ['parlor', ...GX[k][0]], make: GX[k][1] };\nfor (const [set, [play, over, file]] of Object.entries(${JSON.stringify(of)})) { const g = GAMES[set] || (GAMES[set] = { files: ['parlor', file], make: GX.stardeck[1] }); g.play = play; g.over = !!over; }\n`); }
 
 // ---------- the rooms: the songs of a set as things in a place, the PC's files (scene.js opens them)
-fs.mkdirSync(OUT + 'rooms'); fs.copyFileSync(P + 'rooms.js', OUT + 'rooms.js'); for (const f of fs.readdirSync(P + 'rooms')) if (!/\.md$|^example/.test(f)) fs.copyFileSync(P + 'rooms/' + f, OUT + 'rooms/' + f);
+fs.mkdirSync(OUT + 'rooms'); for (const f of ['rooms.js', 'sky.js', 'sky-things.js', 'sky-shapes.js', 'sky-shapes.bin']) fs.copyFileSync(P + f, OUT + f); for (const f of fs.readdirSync(P + 'rooms')) if (!/\.md$|^example/.test(f)) fs.copyFileSync(P + 'rooms/' + f, OUT + 'rooms/' + f);
 fs.appendFileSync(OUT + 'games.js', `const ROOMS = ${/const ROOMS = (\{[^}]*\})/.exec(src)[1]};\n`);
 
 // ---------- the sound sums
