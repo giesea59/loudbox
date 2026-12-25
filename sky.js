@@ -655,7 +655,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       else if (ms < 4.6 && (st.per || 0) < .0185 && st.t > (st.holdUp || 0)) { if (sc < 1) { st.scale = Math.min(1, sc + .15); W = 0; } else if (st.noLens) st.noLens = false; else if (st.det < 6) st.det++; else if (sc < top - .01 && ms < 3) { st.scale = Math.min(top, sc + .25); W = 0; } }   // more only while the window really gets its pictures on time
       if (was !== st.det + '/' + (st.scale || 1) + '/' + !!st.noLens || st.gpuN >= 16) { st.gpuN = 0; st.gpu = 0; } }
     function frame(t) {
-      if (st.dead) return; st.raf = requestAnimationFrame(frame); if (!st.bench && t - st.last < (st.rest ? 40 : st.down || held.size || (st.mv && !st.drift) ? 7.4 : 15.4)) return;   /* 60 pictures a second are enough while nobody steers (screens ask for up to 240), 120 while somebody does */ const t0 = performance.now(), dt = Math.min(.05, Math.max(0, (t - (st.last || t)) / 1000)); st.last = t; st.t += dt; if (!calm) st.tu += dt; st.frames++; size(); if (!S) return;
+      if (st.dead) return; st.raf = requestAnimationFrame(frame); if (!st.bench && t - st.last < (st.rest ? 40 : st.down || held.size || (st.mv && !st.drift) ? 7.4 : 15.4)) return;   /* 60 pictures a second are enough while nobody steers (screens ask for up to 240), 120 while somebody does */ const t0 = performance.now(), dt = Math.min(.05, Math.max(0, (t - (st.last || t)) / 1000)); st.last = t; st.t += dt; if (!calm && !st.held) st.tu += dt; st.frames++; size(); if (!S) return;
       if (st.mixT < 1) st.mixT = calm ? 1 : Math.min(1, (t - st.mixAt) / 2600);
       const U = S.U, moved = move(dt); st.mv = moved; if (cam.ref) { for (let c = 0; c < 3; c++) { const dd = cam.ref.p[c] - cam.refP[c]; cam.p[c] += dd; cam.tp[c] += dd; cam.refP[c] = cam.ref.p[c]; } }
       // held keys, then the slow journey when nobody has touched it for a minute
@@ -837,6 +837,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       sat() { if (S) S.data.radio = true; if (st.sat) st.sat.next = 0; else st.sat = { next: 0, on: false, p: [0, 0, 0], rel: [0, 0, 0], v: [0, 0, 0], rad: .0058, ax: [0, 1, 0], e1: [1, 0, 0], e2: [0, 0, 1], t: 0 }; },
       bodiesNow: () => st.bodies.map(b => ({ k: b.k, x: b.x, y: b.y, r: b.r, d: b.d })),
       pin(d) { st.pin = d > 0; if (st.pin) { st.det = d; st.noLens = false; if ((st.scale || 1) !== 1) { st.scale = 1; W = 0; } } },   // a fixed level of detail, for pictures
+      clock(t) { st.held = t != null; if (st.held) st.tu = t; return st.tu; },   // the planets' clock stands still at t, for two pictures of the same moment
       busy() { if (!S) return false; if (st.down || st.at || cam.ref || st.rise || st.mixT < 1) return true; return !!(st.drift && st.trip && st.trip.kind && st.trip.kind !== 'wide'); },   // somebody is inside a system, in orbit or at the hole: no time to lay the sky out again
       peekOpen: k => S && S.U.suns[k] ? S.U.suns[k].open : -1,
       hurry() { cam.p = cam.tp.slice(); cam.v = [0, 0, 0]; cam.yaw = cam.tyaw; cam.pitch = cam.tpitch; cam.vyaw = cam.vpitch = 0; if (st.rise) st.rise.t = 99; },
