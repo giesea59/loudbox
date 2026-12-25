@@ -1,29 +1,29 @@
-# Start here (saved 25 Dec 2026, 10:20, when the laptop went off)
+# Start here (first saved 25 Dec 2026, 10:20, when the laptop went off; brought up to date by the cloud session the same evening)
 
 This branch (`warlord/cloud` = `warlord/beta2` + this folder) is for working only. **Never merge `war/` into `warlord/main` or `main`.**
 
-## Branches
+## Branches (25 Dec, evening, after the cloud session)
 | Branch | What | State |
 |---|---|---|
 | `warlord/main` | the war's main line | 2.2.0-beta.1, published |
-| `warlord/beta2` (bb56efd) | 2.2.0-beta.2: rooms, sky, radio, video edits | runs on the owner's Loudbox, NOT published |
-| `warlord/wizard` (3a96d17) | Wizard's Study: books, owl, lyrics or dancing ink, turning case | all points done, tested by its builder; not checked by anybody else, not merged |
-| `warlord/sky3` (87e2ac5) | sky: ships with jobs, harbor, diner's kitchen, background | all points committed; open: smoke, long guard run, twenty openings, calm mode, final pictures |
-| `warlord/pirate` (4758c70) | Pirate Storm: artist click, loupe, chart re-arranges, stories on chart and sea | all four points committed; open: final tests |
-| `warlord/west` (8646151) | Wild West: torn holes, background | last commit is work in progress, NOT tested; read `git log warlord/beta2..warlord/west` |
-| `warlord/fanedit` (8efe38d) | video edits on Intel chips | last commit NOT tested to the end |
-| `warlord/lantern` (d0a9a4e) | Lantern Festival | already in beta2; the new points in `briefs/lantern.md` are NOT started |
+| `warlord/beta2` (f0c4b3c) | 2.2.0-beta.2 with everything below merged in | check + smoke PASS after each merge, on Linux without a graphics card. The owner's Loudbox still runs bb56efd. NOT published |
+| `warlord/wizard`, `sky3`, `pirate`, `west`, `lantern`, `fanedit` | the rooms, the sky, clips | all merged into beta2, nothing open on them but the look on the laptop |
+| `warlord/mobile` | the Android app on today's Loudbox: all games, the four rooms with a finger, Night Radio, a separate "Loudbox Test" | see `logs/mobile.md`; not merged into beta2 |
 
-All were cut from bb56efd or are merged with it. Points: `briefs/`. What each builder did and measured: `logs/`.
+What each builder did and measured: `logs/`. What the two testers found and what became of it: `logs/testers-round3.md`.
 
 ## Order
-1. Finish west and pirate (two builders at once at most, usage in good limits), then lantern.
-2. Two testers who built nothing (`briefs/attack-round2.md`, `briefs/built-beta2.md`), then merge one branch at a time into `warlord/beta2`, `tools/check.js` + `tools/smoke.js` after each.
-3. Later: Classic (record crates) and Mad Lab (jars): `briefs/room-*.md`, `briefs/ready-*.md`.
+1. Laptop: look at everything in "What needs the laptop". Take the new `tools/` first (the old ones named their 3,000 songs wrongly).
+2. Then, on the owner's word: install, zip, update rehearsal, publish beta 2.
+3. Phone: `logs/mobile.md`, "Open".
+4. Later: Classic (record crates) and Mad Lab (jars): `briefs/room-*.md`, `briefs/ready-*.md`.
 
 ## What needs the laptop
 - The look at every room and the sky on the RTX at 2560x1600 (1.5) with 3,000 songs. Without it nothing here counts as finished: the speckled books were only to be seen there.
 - Speed on real graphics chips, sound, the Loudbox window itself, `share/make-zip.ps1`, the update rehearsal, publishing beta 2, installing on the owner's Loudbox (only on their word, each time).
+
+- `warlord/west` 8646151 was saved in the middle of work: the laptop's own `wt/west/scratch` may hold files up to 24 minutes newer. Look before clearing anything there.
+- The Intel path of the clips (`fanedit`, 8efe38d) was never run on an Intel chip to the end.
 
 ## Rules that count everywhere
 - `BAR.md` word for word; `GOBLIN.md` for builders. `<war>` and `<home>` stand for folders on the laptop: the tools drive Edge on Windows and need other paths (and Chromium) elsewhere. index.html has CRLF line ends, rooms/*.js and sky-things.js have LF.
