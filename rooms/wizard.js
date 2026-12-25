@@ -108,7 +108,8 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
         base *= 1. - .45*smoothstep(1.34, 1., rr)*(1. - wax); gm *= 1. - wax;
         float st = smoothstep(.1, .0, abs(cos(an*2.5))*rr - .22)*step(rr, .62) + smoothstep(.06, .0, abs(rr - .7)), cloud = vn(sd*420. + seed*60.); base = mix(base, mix(vec3(.105, .0065, .008), vec3(.185, .013, .012), cloud)*(1. - .5*st), wax); rough = mix(rough, .30 + .22*cloud, wax); ao = mix(ao, 1. - .35*st, wax);
         n = normalize(n + (dPx/max(length(dPx), 1e-7)*sd.x + dPy/max(length(dPy), 1e-7)*sd.y)/sr*wax*(.55*smoothstep(.72, 1., rr) - .5*smoothstep(.10, .0, abs(rr - .64)))); }
-      if (pale) base = mix(base, vec3(.020, .011, .008), min(1., gm*1.3)*.97); else { base = mix(base, vec3(1., .74, .32)*(.85 + .25*fl), gm); metal = gm*.6; rough = mix(rough, .3 + .25*fl, gm); }
+      float ink = pale ? smoothstep(.7, .3, lab) : 0.;   // ink on pale leather, gold on dark leather and on every label
+      base = mix(mix(base, vec3(1., .74, .32)*(.85 + .25*fl), gm), mix(base, vec3(.020, .011, .008), min(1., gm*1.3)*.97), ink); metal = gm*.6*(1. - ink); rough = mix(rough, .3 + .25*fl, gm*(1. - ink));
       ao *= .30 + .70*smoothstep(0., .20, min(w, 1. - w)); base *= .62 + .38*smoothstep(0., .16, min(w, 1. - w));
       n = bump(n, normalize(vec3((bandH(u - .005) - bandH(u + .005))*1.15 + (gr - .5)*.16*(1. - gm) + (vn(vec2(u*70., w*7. + seed*9.)) - .5)*.10, (bl - .5)*.12, 1.)), U); }
     else { vec2 q = O.xy*vec2(.345, .235); float w = fwidth(q.x) + fwidth(q.y), gm = tool(q, seed, w)*(kind < .92 ? 1. : .8), fl = vn(q*420. + seed*70.); gm *= mix(1., smoothstep(.10, .5, fl*.7 + bl*.5), .35 + .5*wear); float rub = smoothstep(.022, .0, min(.1725 - abs(q.x), .1175 - abs(q.y)))*(.35 + .65*wear)*smoothstep(.3, .7, fl); base = mix(base, base*1.9 + .03, rub*.6);
