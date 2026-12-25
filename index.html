@@ -5133,7 +5133,7 @@ $('spkGo').addEventListener('click', spkGo); $('spkKeep').addEventListener('clic
 
 /* crossfade */
 let xf = null, xfTimer = 0;
-const holds = { from: '', start: null };   // The 11:40: after this song the next one waits for the host's last word (Long stories)
+const holds = { from: '', start: null, moved: null };   // The 11:40: after this song the next one waits for the host's last word (Long stories)
 const bl = { cards: new Map(), bad: new Map(), jobs: new Map(), busy: '', id: 0, w: null, wurl: '', plan: null, st: null, timer: 0, hist: [], log: [], lead: [-.02, -.004], n: 0, fx: false, routed: false, echo: null, noSync: '' };   // Blend, further down
 function stepXfade() {
   if (!xf) return;
@@ -5164,7 +5164,7 @@ function maybeCrossfade(el) {
   const i = advance(true);
   if (i == null) return;
   const t = tracks[i], from = A, to = 1 - A, nd = decks[to];
-  nd.el.src = srcAt(t); nd.el.loop = false; nd.level = 0; nd.lev = levelGain(t); applyDeck(nd); partsCue(nd, t);
+  nd.again = ''; nd.el.src = srcAt(t); nd.el.loop = false; nd.level = 0; nd.lev = levelGain(t); applyDeck(nd); partsCue(nd, t);
   A = to;
   xf = { from, to, start: performance.now(), dur: len * 1000 };
   xfTimer = setInterval(stepXfade, 40);
@@ -5226,7 +5226,7 @@ async function blendHear(t) {
     await checkSong(t); for (let i = 0; i < 60 && (checking.has(t.key) || mapping); i++) await new Promise(r => setTimeout(r, 200));
     const url = new URL(srcAt(t), location.href).href; let r = {}; mapping = url;
     try {
-      const file = await (await fetch(t.src)).arrayBuffer(); decoder = decoder || new OfflineAudioContext(1, 1, 22050);
+      const file = await (await fetch(t.src, { cache: 'no-store' })).arrayBuffer(); decoder = decoder || new OfflineAudioContext(1, 1, 22050);
       const audio = await decoder.decodeAudioData(file), ch = []; for (let c = 0; c < Math.min(2, audio.numberOfChannels); c++) ch.push(audio.getChannelData(c).slice());
       r = await new Promise(done => { const id = ++bl.id; bl.jobs.set(id, done); blendWorker().postMessage({ id, ch }, ch.map(c => c.buffer)); setTimeout(() => { if (bl.jobs.delete(id)) done({}); }, 30000); });
     } catch (e) { /* couldn't be read: it gets a plain fade */ }
@@ -5363,7 +5363,7 @@ function blendCue(p) {   // the next song goes on the other deck, silent, and wa
   // with the pitch kept, a slowed song sounds some 20 ms earlier than its clock says, a sped-up one hardly: allowed for from the start, then heard (blendClock)
   const st = bl.st = { p, phase: 'cue', from: A, to, ai: current.i, pa: act().currentTime, speed: mSpeed, ok: 0, e: 0, bias: !p.sync || p.vinyl ? 0 : p.r < 1 ? bl.lead[0] : bl.lead[1] };
   if (p.sync) { st.cA = bl.cards.get(current.key).tail; st.cB = bl.cards.get(t.key).head; st.clk = []; st.hA = []; st.hB = []; st.prior = st.bias; st.heard = 0; if (bl.ear) { bl.ear.w = 0; bl.ear.node.port.postMessage(true); } }
-  st.onErr = () => { if (bl.st === st) { bl.bad.set(t.key, Date.now()); bl.dead = t.key; if (st.phase === 'mix') next(true); else blendStop(); } }; nd.el.addEventListener('error', st.onErr);
+  st.onErr = () => { if (bl.st === st) { bl.bad.set(t.key, Date.now()); bl.dead = t.key; if (st.phase !== 'mix') blendStop(); } }; nd.el.addEventListener('error', st.onErr);
   if (!bl.timer) bl.timer = setInterval(blendTick, 25);
 }
 function blendTick() {
@@ -5567,7 +5567,7 @@ async function songRescue(el) {
 function load(t, autoplay) {
   endXfade();
   const d = decks[A];
-  d.el.src = srcAt(t); d.el.loop = loopOn(); d.level = 1; d.lev = levelGain(t); blendFree(d); d.held = false; applyDeck(d); partsCue(d, t);
+  d.again = ''; d.el.src = srcAt(t); d.el.loop = loopOn(); d.level = 1; d.lev = levelGain(t); blendFree(d); d.held = false; applyDeck(d); partsCue(d, t);
   if (autoplay) playActive();
   if (holds.from) holds.start(d, autoplay ? t : null);
   setCurrent(t);
@@ -5680,7 +5680,7 @@ async function checkSong(t) {
   try {
     let r;
     // a long mix would need gigabytes of memory to check, and could crash the page: it plays as it is
-    if (!(t.dur > 1200)) { try { r = await fetch(t.src); } catch (e) { return; } }   // the helper isn't answering: try again later
+    if (!(t.dur > 1200)) { try { r = await fetch(t.src, { cache: 'no-store' }); } catch (e) { return; } }   // the helper isn't answering: try again later
     try {
       if (!r || !r.ok) throw new Error('missing or too long');
       decoder = decoder || new OfflineAudioContext(1, 1, 22050);
@@ -10141,7 +10141,7 @@ async function mapSong(url) {
   let m = null;
   try {
     const SR = 22050;
-    const file = await (await fetch(url)).arrayBuffer();
+    const file = await (await fetch(url, { cache: 'no-store' })).arrayBuffer();
     const audio = await new OfflineAudioContext(1, 1, SR).decodeAudioData(file);
     if (current && act().src === url) slLearn(current, audio);
     // three bands at once: kick and bass, snare and voice, hi-hats and cymbals
@@ -19763,11 +19763,17 @@ decks.forEach(d => {
     next(true);
   });
   el.addEventListener('error', async () => {
-    if (!mine() || !current || !el.getAttribute('src')) return;
+    const src = el.getAttribute('src'), same = () => mine() && el.error && el.getAttribute('src') === src;   // (asking the helper takes a moment: the next song may be on by then, and it isn't to blame)
+    if (!mine() || !current || !src) return;
     if (await songRescue(el)) return;
     // If the helper is gone, every song fails: say so once instead of skipping through the list.
-    if (HELPER && !(await helperAnswers())) { setHelper(false); el.pause(); return; }
-    if (!mine()) return;
+    if (HELPER && !(await helperAnswers())) { if (!same()) return; setHelper(false); el.pause(); return; }
+    if (!same()) return;
+    if (d.again !== src) {   // once more, without a word, from where it was, and under another address: what came under the first one is remembered for minutes
+      const on = !el.paused || el.autoplay, at = el.currentTime, was = el.src, [file, from] = src.split('#');
+      if (current.live || /^blob:|\?/.test(file)) el.load(); else { el.src = file + '?2' + (from ? '#' + from : ''); holds.moved(was, el.src); }
+      d.again = el.getAttribute('src'); applyDeck(d); if (at > 1 && !current.live) el.currentTime = at; if (on) playActive(); return;
+    }
     errStreak++;
     if (errStreak >= 5) {
       toast(HELPER ? 'Several songs in a row wouldn’t play. Click Update library at the top to rescan your music.'
@@ -22931,7 +22937,7 @@ async function radioScan(t) {
     else if (L && L.length > 5 && till) { const W = L.filter(x => x.text), a = W[0], z = W[W.length - 1], after = L.find(x => x.t > z.t && !x.text); if (a && z.t - off < till) { r.v = Math.max(0, a.t - off - from - .3); r.o = Math.max(0, till - (after ? after.t - off : z.t - off + Math.min(9, Math.max(3, z.text.split(/\s+/).length * .55)))  - 1); } }
     if (r.v == null) {
       for (let i = 0; i < 40 && mapping; i++) await new Promise(ok => setTimeout(ok, 250));
-      const SR = 11025, file = await (await fetch(t.src)).arrayBuffer(); if (run !== radio.run) return r;
+      const SR = 11025, file = await (await fetch(t.src, { cache: 'no-store' })).arrayBuffer(); if (run !== radio.run) return r;
       const audio = await new OfflineAudioContext(1, 1, SR).decodeAudioData(file), end = Math.min(audio.duration, cut.end || audio.duration);
       const band = async (at, secs) => {
         const n = Math.floor(secs * SR); if (n < SR) return null; const oc = new OfflineAudioContext(2, n, SR), src = oc.createBufferSource(), merge = oc.createChannelMerger(2), hp = oc.createBiquadFilter(), lp = oc.createBiquadFilter(); src.buffer = audio;
@@ -23087,6 +23093,7 @@ function radioAir(plan, t0, sample) {   // on the air at t0 (the sound clock's t
 function radioHold(d, t) { const L = radio.live, H = radio.hold; radio.hold = null; holds.from = ''; if (!H || !L || L.sample || !t || t.key !== H.next || !L.plan.hold || L.end - actx.currentTime < .9) return; d.held = true; d.el.playbackRate = 0; radio.held = { d, src: d.el.src, until: L.end - .3, from: actx.currentTime }; const w = radio.held; setTimeout(() => { if (radio.held === w) radioFree(); }, (w.until - actx.currentTime) * 1000); }
 function radioFree() { const w = radio.held; radio.hold = null; holds.from = ''; if (!w) return; radio.held = null; w.d.held = false; applyDeck(w.d); if (radio.log.length) radio.log[radio.log.length - 1].waited = +(actx.currentTime - w.from).toFixed(2); }
 holds.start = radioHold;
+holds.moved = (was, now) => { if (radio.held && radio.held.src === was) radio.held.src = now; if (current && radio.key === current.key + '|' + was) radio.key = current.key + '|' + now; };   // the same song under another address (its second try)
 function radioCut(fade = .1) {   // stop talking, now
   radioFree();
   const L = radio.live, c = radio.chain; if (!c) return; radio.live = null; radio.hear = '';

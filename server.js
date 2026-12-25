@@ -110,7 +110,9 @@ async function serveFile(req, path, allowIndex = true) {
   }
   const type = TYPES[path.split(".").pop().toLowerCase()] || "application/octet-stream";
   const size = info.size;
-  const headers = { "content-type": type, "accept-ranges": "bytes", "cache-control": "no-cache", "x-content-type-options": "nosniff" };
+  // songs and films never go into the browser's cache: when a player and a whole fetch (the search for silence, the beats) ask for the same file within a few thousandths of a second,
+  // the cache hands the player an empty answer, and the song is skipped as broken
+  const headers = { "content-type": type, "accept-ranges": "bytes", "cache-control": /^(audio|video)\//.test(type) ? "no-store" : "no-cache", "x-content-type-options": "nosniff" };
   if (req.method === "HEAD") return new Response(null, { headers: { ...headers, "content-length": String(size) } });
   const range = req.headers.get("range");
   const file = await Deno.open(path);
