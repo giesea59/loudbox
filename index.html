@@ -19445,8 +19445,7 @@ function ckActions() {
     for (const [id, h] of Object.entries(RadioBrain.HOSTS)) if (id !== radioHost()) a(`${h.name} at the radio’s desk`, 'i-air', () => { radioPick(id); toast(store.onair.on ? `${h.name} takes over at the next song.` : `${h.name} is at the desk. ${STATION} is off the air.`); }, 'radio 1140 eleven forty host voice change dj announcer ' + h.name.toLowerCase()); }
   if (current) { a('Next song', 'i-next', () => next(false), 'skip forward'); a('Previous song', 'i-prev', prev, 'back last before'); }
   a('Shuffle all songs', 'i-shuffle', shuffleAll, 'random everything play');
-  if (roomSet()) { const off = !!store.roomOff[roomSet()], what = (ROOMS[roomSet()] || 'room').toLowerCase(); a(off ? `Show the songs on the ${what}` : 'Show the songs as a plain list', 'i-list', () => { if (ui.view !== 'songs' && !ui.detail) setView('songs'); roomToggle(); }, 'room wall posters wanted list rows plain view songs place 3d'); }
-  if (roomSet()) { const off = !!store.roomOff[roomSet()], what = (ROOMS[roomSet()] || 'room').toLowerCase(); a(off ? `Show the songs on the ${what}` : 'Show the songs as a plain list', 'i-list', () => { if (ui.view !== 'songs' && !ui.detail) setView('songs'); roomToggle(); }, 'room wall posters wanted list rows plain view songs place 3d'); }
+  if (roomSet()) { const off = !!store.roomOff[roomSet()], what = (ROOMS[roomSet()] || 'room').toLowerCase(); a(off ? `Show the songs ${what === 'library' ? 'in' : 'on'} the ${what}` : 'Show the songs as a plain list', 'i-list', () => { if (ui.view !== 'songs' && !ui.detail) setView('songs'); roomToggle(); }, 'room wall posters wanted list rows plain view songs place 3d'); }
   a(store.shuffle ? 'Turn shuffle off' : 'Turn shuffle on', 'i-shuffle', () => { setShuffle(!store.shuffle); toast(store.shuffle ? 'Shuffle on' : 'Shuffle off'); }, 'shuffle random');
   a({ off: 'Repeat the list', all: 'Repeat this song', one: 'Turn repeat off' }[store.repeat], 'i-repeat', () => { cycleRepeat(); toast({ off: 'Repeat off', all: 'Repeating the list', one: 'Repeating this song' }[store.repeat]); }, 'repeat loop again');
   if (current) {
@@ -23595,7 +23594,7 @@ new MutationObserver(() => { const el = $('toast'); if (fan.on && el.classList.c
    things in a place: wanted posters on the sheriff's wall in the Wild West. The list itself stays in the page underneath, unseen,
    so the keyboard and screen readers work on it as always; the room draws what it holds and sends clicks back to it.
    The List button beside the sort order brings the plain list back; that's remembered for each set (store.roomOff). */
-const ROOMS = { west: 'Wall', pirate: 'Chart', wizard: 'Library' };   // set: what the room's button is called
+const ROOMS = { west: 'Wall', pirate: 'Chart', wizard: 'Library', lantern: 'River' };   // set: what the room's button is called
 if (!store.roomOff || typeof store.roomOff !== 'object') store.roomOff = {};
 const room = { on: false, want: '', got: {}, fail: {}, last: null };
 const roomSet = () => { try { const f = new URLSearchParams(location.search).get('room'); if (f && /^[a-z]+$/.test(f)) return f; } catch (e) {} return ROOMS[look.set] ? look.set : ''; };   // ?room=example tries a room in any set
@@ -23605,7 +23604,7 @@ const roomInfo = () => {   // what is known about every song: plays, skips, when
   for (const [k, ts, s] of store.hist) { const x = get(k), t = byKey.get(k); if (s >= Math.min(30, ((t && t.dur) || 60) / 2)) { if (ts > x.last) { x.last = ts; const d = new Date(ts * 1000); x.hour = d.getHours(); x.day = d.getDay(); } if (!x.first || ts < x.first) x.first = ts; } else if (s >= 1 && s < 20) x.skips++; }
   for (const k in store.plays) get(k).plays = store.plays[k] || 0; return m; };
 const roomCtx = {
-  play: t => startWith(shown, t), menu: (t, x, y) => openCtx(t, shown, x, y, listEl), like: t => toggleLike(t), queue: t => queueNext(t), liked: t => !!store.likes[t.key], current: () => current, playing: () => !!current && !act().paused,
+  play: t => startWith(shown, t), menu: (t, x, y, back) => openCtx(t, shown, x, y, back || listEl), like: t => toggleLike(t), queue: t => queueNext(t), liked: t => !!store.likes[t.key], current: () => current, playing: () => !!current && !act().paused,
   beat: (now, dt) => { const on = fxPlaying(), a = beatState(now, dt, on); a.playing = on; return a; }, parts: () => partsOf(current), info: roomInfo, focus: k => { const r = vlTo(k); if (r && document.activeElement !== r) r.focus({ preventScroll: true }); return r; }, focused: () => { const r = document.activeElement && document.activeElement.closest && document.activeElement.closest('#list .row'); return r && r.dataset.k != null ? +r.dataset.k : -1; },
   calm: () => calmMQ.matches || look.motion === 'off', quiet: () => !!document.querySelector('dialog[open]') || gx.on || sky.on || vOpen() || document.hidden, sort: () => store.sort, say: s => toast(s), bar: () => document.querySelector('aside.now') };
 async function roomSync() {
