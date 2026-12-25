@@ -1929,20 +1929,24 @@ const VOICE_ENGINE = (() => { const [prog, model] = VOICE_PACK.files.map((f) => 
   name: "Kokoro", run: [`${prog}/bin/sherpa-onnx-offline-tts.exe`, `--kokoro-model=${k("model.onnx")}`, `--kokoro-voices=${k("voices.bin")}`, `--kokoro-tokens=${k("tokens.txt")}`, `--kokoro-data-dir=${k("espeak-ng-data")}`, `--kokoro-lexicon=${model}/lexicon-{english}-en.txt`, "--kokoro-length-scale={slow}", "--tts-silence-scale=1", "--num-threads=4", "--sid={sid}", "--output-filename={out}", "{text}"],
   // am_michael, af_heart, bm_george, bf_emma, am_puck, by their numbers in this package
   hosts: { vesper: { sid: 16, english: "us", slow: 1.04, breath: .35, rest: 110 }, cora: { sid: 3, english: "us", slow: 1, breath: .25 }, hollis: { sid: 26, english: "gb", slow: 1.14, breath: .6, rest: 280 }, fig: { sid: 21, english: "gb", slow: 1.04, breath: .45, pitch: .94 }, pip: { sid: 18, english: "us", slow: 1, breath: .4, pitch: 1.16 } } }; })();
-const voiceGet = { on: false, step: "", message: "", child: null, run: 0 };
-const voiceState = () => ({ can: WIN, have: !!radioDoor, name: radioDoor ? radioDoor.name : "", size: radioDoor ? radioDoor.size : 0, own: !!radioDoor && radioDoor.dir === VOICE_HOME, total: VOICE_TOTAL, got: radioDoor ? 0 : VOICE_PACK.files.reduce((n, f) => n + Math.min(f[1], fileSize(voicePart(f))), 0), on: voiceGet.on, step: voiceGet.step, message: voiceGet.message });
+const voiceGet = { on: false, step: "", message: "", child: null, run: 0, seen: 0, at: 0 };
+function voiceQuiet() { const g = VOICE_PACK.files.reduce((n, f) => n + fileSize(voicePart(f)), 0), now = Date.now(); if (g !== voiceGet.seen || !voiceGet.on) { voiceGet.seen = g; voiceGet.at = now; } return voiceGet.on && voiceGet.step === "get" && now - voiceGet.at > 7000; }   // nothing has come in for a while (the window asks all the time while it loads)
+const voiceState = () => ({ quiet: voiceQuiet(), can: WIN, have: !!radioDoor, name: radioDoor ? radioDoor.name : "", size: radioDoor ? radioDoor.size : 0, own: !!radioDoor && radioDoor.dir === VOICE_HOME, total: VOICE_TOTAL, got: radioDoor ? 0 : VOICE_PACK.files.reduce((n, f) => n + Math.min(f[1], fileSize(voicePart(f))), 0), on: voiceGet.on, step: voiceGet.step, message: voiceGet.message });
 async function voiceFetch() {
-  if (voiceGet.on || radioDoor || !WIN) return; const my = ++voiceGet.run; Object.assign(voiceGet, { on: true, step: "get", message: "" }); const gone = (p) => { try { Deno.removeSync(p, { recursive: true }); } catch { /* not there */ } }, stopped = () => { if (!voiceGet.on || voiceGet.run !== my) throw new Error(""); };
+  if (voiceGet.on || radioDoor || !WIN) return; const my = ++voiceGet.run; Object.assign(voiceGet, { on: true, step: "get", message: "", at: Date.now() }); const gone = (p) => { try { Deno.removeSync(p, { recursive: true }); } catch { /* not there */ } }, stopped = () => { if (!voiceGet.on || voiceGet.run !== my) throw new Error(""); };
   const go = async (cmd, args) => { voiceGet.child = new Deno.Command(cmd, { args, stdin: "null", stdout: "piped", stderr: "null" }).spawn(); try { const r = await voiceGet.child.output(); stopped(); return r; } finally { voiceGet.child = null; } };
   try {
     Deno.mkdirSync(VOICE_GET, { recursive: true });
     const free = Number(decode((await go("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `[IO.DriveInfo]::new('${VOICES_DIR.slice(0, 1)}').AvailableFreeSpace`])).stdout)); if (free > 0 && free < 1e9) throw new Error("There isn't enough room on this drive. The voices need 1 GB.");
     for (const f of VOICE_PACK.files) {
       const to = voicePart(f);
-      for (let tries = 0; ; tries++) {
-        voiceGet.step = "get"; if (fileSize(to) > f[1]) gone(to); let code = 0; if (fileSize(to) < f[1]) code = (await go(CURL, ["-fsSL", "--connect-timeout", "20", "-C", "-", "-o", to, VOICE_PACK.from + f[0]])).code;
-        if (fileSize(to) === f[1]) { voiceGet.step = "check"; const h = (await import("node:crypto")).createHash("sha256"); for await (const c of (await Deno.open(to)).readable) h.update(c); stopped(); if (h.digest("hex") === f[2]) break; gone(to); code = 0; }
-        if (tries === 3) throw new Error(code ? "The download didn't go through. It goes on where it stopped when you try again." : "The download was damaged. Try again.");
+      // tries: how often in a row nothing much came (a line that says nothing for 20 seconds counts as broken off). bad: how often the whole file was there and wasn't the right one: then it's fetched once more from the start, and no more
+      for (let tries = 0, bad = 0; ;) {
+        voiceGet.step = "get"; if (fileSize(to) > f[1]) gone(to); const had = fileSize(to); let code = 0;
+        if (had < f[1]) code = (await go(CURL, ["-fsSL", "--connect-timeout", "20", "--speed-limit", "200", "--speed-time", "20", "--max-filesize", String(f[1]), "-C", "-", "-o", to, VOICE_PACK.from + f[0]])).code;
+        if (fileSize(to) === f[1]) { voiceGet.step = "check"; const h = (await import("node:crypto")).createHash("sha256"); for await (const c of (await Deno.open(to)).readable) h.update(c); stopped(); if (h.digest("hex") === f[2]) break; code = 0; }
+        if (!code || code === 63) { gone(to); if (++bad > 1) throw new Error("The download came out damaged twice, so nothing was changed. Try again another day."); }   // (63: it's bigger than it should be)
+        else if (fileSize(to) - had > 1e6) tries = 0; else if (++tries > 3) throw new Error(fileSize(to) > 1e6 ? "The connection broke off. What is here already is kept." : "Nothing came through. Is this computer online?");
         await new Promise((ok) => setTimeout(ok, 1500)); stopped();
       }
     }
