@@ -20749,7 +20749,8 @@ function partsCue(d, t) {   // a song was put on this deck: if its parts are the
 function partsDrop(d) { if (!d.p) return; d.p.run++; d.p.want = false; d.p.el.pause(); d.p.el.removeAttribute('src'); d.p.url = ''; if (actx) partsAudible(d, false, .001); }
 for (const d of decks) {
   const el = d.el, p = () => d.p && d.p.want ? d.p : null;
-  el.addEventListener('playing', () => { if (p()) partsAlign(d); else if (d === decks[A]) partsPlay(); });   // (the first song after opening: its parts were found before there was any sound) el.addEventListener('pause', () => { if (p()) { d.p.run++; d.p.el.pause(); } });
+  el.addEventListener('playing', () => { if (p()) partsAlign(d); else if (d === decks[A]) partsPlay(); });   // (the first song after opening: its parts were found before there was any sound)
+  el.addEventListener('pause', () => { if (p()) { d.p.run++; d.p.el.pause(); } });
   el.addEventListener('seeked', () => { if (p()) partsAlign(d); }); el.addEventListener('ratechange', () => { if (p()) d.p.el.playbackRate = el.playbackRate; });
 }
 setInterval(() => { const d = decks[A], p = d.p; if (p && p.want && p.on && !d.el.paused && !d.el.seeking && Math.abs(p.el.currentTime - d.el.currentTime) > .09) partsAlign(d); }, 4000);
