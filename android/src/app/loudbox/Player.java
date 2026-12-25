@@ -69,6 +69,11 @@ final class Player {
   void playList(List<String> keys, String key, String label) {
     if (keys.isEmpty()) return; base = new ArrayList<>(keys); from = label == null ? "" : label; arrange(key); fromQueue = false; failures = 0; open(order.get(pos), true, 0);
   }
+  // a list in this very order, shuffle or not (songs like this). When its first song is the one playing, that song just goes on
+  void line(List<String> keys, String label) {
+    if (keys.isEmpty()) return; base = new ArrayList<>(keys); order = new ArrayList<>(keys); pos = 0; from = label == null ? "" : label; fromQueue = false; failures = 0;
+    if (deck != null && keys.get(0).equals(deck.key)) { dropNext(); remember(); changed(); } else open(order.get(0), true, 0);
+  }
   private void arrange(String key) {
     if (shuffle) { List<String> rest = new ArrayList<>(base); if (key != null) rest.remove(key); Collections.shuffle(rest); if (key != null) rest.add(0, key); order = rest; pos = 0; }
     else { order = new ArrayList<>(base); pos = key == null ? 0 : Math.max(0, order.indexOf(key)); }

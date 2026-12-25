@@ -29,11 +29,11 @@ async function roomIn(m) {
   try { await gxScript('parlor'); await gxScript('gl3d'); await roomFile('rooms.js'); await roomFile(`rooms/${m.set}.js`); } catch (e) { return roomFail(); } if (!R0.on || R0.set !== m.set) return;
   if (!Rooms.show(m.set, list, rctx, { query: '', detail: false, top: 0 })) return roomFail(); room.on = true; const R = Rooms.now; document.body.append(R.cv); const t0 = performance.now(); (function look() { if (!R0.on || Rooms.now !== R) return; if (R.fail || R.cv.width > 2 && R.gl.isContextLost()) return roomFail(); if (R.first) { say({ room: 'here' }); setTimeout(() => { if (R0.on && Rooms.now === R && !R.drag && !R.fling) R.go(R.cur >= 0 ? R.cur : 0); }, 500); return; }   /* and then a walk to the song that plays, or to the first */ if (performance.now() - t0 > 40000) return roomFail(); setTimeout(look, 120); })();
 }
-function roomOut() { if (T0.on) roomToy(false); R0.on = false; clearTimeout(R0.hold); if (window.Rooms) Rooms.hide(true); room.on = false; listEl.classList.remove('roomed'); document.documentElement.classList.remove('roomon'); kickAlive(); }
+function roomOut() { if (T0.on) toyOut(false); R0.on = false; clearTimeout(R0.hold); if (window.Rooms) Rooms.hide(true); room.on = false; listEl.classList.remove('roomed'); document.documentElement.classList.remove('roomon'); kickAlive(); }
 function roomFail() { roomOut(); say({ room: 'fail' }); }
 // the room's own toy (X on the PC): six-shooter, flood, polymorph, lanterns set free. While it is out, a finger plays with it and doesn't walk
 const T0 = { on: false, id: null, marked: false, t: 0, st: {} };
-function roomToy(on) { on = !!on && R0.on && !!window.Rooms; if (T0.id != null) { Rooms.up(...T0.at, T0.st); T0.id = null; } T0.on = on && Rooms.arm(true, T0.st = {}); if (!on && window.Rooms && Rooms.armed) Rooms.arm(false, T0.st); const r = T0.on && Rooms.now.room; say({ room: 'toy', on: T0.on, name: r ? r.toyName : '', text: r ? String(r.toySay || '').split(/(?<=\.) /)[0].replace(/^Click/, 'Tap') : '' }); }
+function toyOut(on) { on = !!on && R0.on && !!window.Rooms; if (T0.id != null) { Rooms.up(...T0.at, T0.st); T0.id = null; } T0.on = on && Rooms.arm(true, T0.st = {}); if (!on && window.Rooms && Rooms.armed) Rooms.arm(false, T0.st); const r = T0.on && Rooms.now.room; say({ room: 'toy', on: T0.on, name: r ? r.toyName : '', text: r ? String(r.toySay || '').split(/(?<=\.) /)[0].replace(/^Click/, 'Tap') : '' }); }
 listEl.addEventListener('pointerdown', e => { if (!T0.on) return; e.stopImmediatePropagation(); e.preventDefault(); if (T0.id != null) return; T0.id = e.pointerId; T0.at = [e.clientX, e.clientY]; Rooms.down(...T0.at, T0.st); }, true);
 listEl.addEventListener('pointermove', e => { if (!T0.on) return; e.stopImmediatePropagation(); if (e.pointerId !== T0.id) return; T0.at = [e.clientX, e.clientY]; Rooms.move(...T0.at, T0.st); }, true);
 for (const k of ['pointerup', 'pointercancel']) listEl.addEventListener(k, e => { if (!T0.on) return; e.stopImmediatePropagation(); if (e.pointerId !== T0.id) return; T0.id = null; Rooms.up(e.clientX, e.clientY, T0.st); }, true);
@@ -47,10 +47,40 @@ listEl.addEventListener('pointerdown', e => { two.set(e.pointerId, [e.clientX, e
 listEl.addEventListener('pointermove', e => { if (!two.has(e.pointerId)) return; two.set(e.pointerId, [e.clientX, e.clientY]); if (two.size < 2 && !apart) return; e.stopImmediatePropagation(); if (two.size < 2) return; const R = window.Rooms && Rooms.now, s = spread(), d = Math.log(s / apart); if (!R || !R.ready || R.room.wheel() || Math.abs(d) < .02) return; apart = s; const [a, b] = [...two.values()]; listEl.dispatchEvent(new WheelEvent('wheel', { deltaY: -d * 520, clientX: (a[0] + b[0]) / 2, clientY: (a[1] + b[1]) / 2, bubbles: true, cancelable: true })); }, true);
 for (const k of ['pointerup', 'pointercancel']) listEl.addEventListener(k, e => { if (e.pointerType === 'pinch') return; two.delete(e.pointerId); if (!apart) return; e.stopImmediatePropagation(); if (!two.size) apart = 0; }, true);
 addEventListener('contextmenu', e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
-addEventListener('message', e => { const m = e.data && e.data.loudbox; if (!m) return; if ('toy' in m) roomToy(m.toy); if (m.mend && R0.on && window.Rooms) Rooms.mend(); if (m.room) roomIn(m.room); else if (m.room === null && R0.on) roomOut(); if (m.zone && R0.on) { listEl.style.top = m.zone[0] + 'px'; listEl.style.bottom = m.zone[1] + 'px'; } if (m.liked) { const t = R0.by.get(m.liked[0]); R0.likes[m.liked[1] ? 'add' : 'delete'](m.liked[0]); if (t && room.on && window.Rooms) Rooms.tell('like', t); } });
+addEventListener('message', e => { const m = e.data && e.data.loudbox; if (!m) return; if ('toy' in m) toyOut(m.toy); if (m.mend && R0.on && window.Rooms) Rooms.mend(); if (m.room) roomIn(m.room); else if (m.room === null && R0.on) roomOut(); if (m.zone && R0.on) { listEl.style.top = m.zone[0] + 'px'; listEl.style.bottom = m.zone[1] + 'px'; } if (m.liked) { const t = R0.by.get(m.liked[0]); R0.likes[m.liked[1] ? 'add' : 'delete'](m.liked[0]); if (t && room.on && window.Rooms) Rooms.tell('like', t); } });
+/* ---------- songs like this: the phone listens to its own songs with the PC's ear (soundPrint), one at a time while the app is open; never
+   during a game and not on a low battery. The app keeps what was heard; the PC's own soundsLike picks the songs and puts them in order ---------- */
+const E0 = { all: [], i: 0, add: {}, n: 0, quiet: false, bat: null, w: null, bad: new Set(), chain: Promise.resolve() }, alikePC = soundsLike, srcOf = k => 'song/' + encodeURIComponent(k), rest = ms => new Promise(r => setTimeout(r, ms)); renderUpNext = () => {}; /* the app has that list */ if (navigator.getBattery) navigator.getBattery().then(b => { E0.bat = b; }, () => {});
+const earOff = () => { if (E0.w) { E0.w.terminate(); E0.w = null; } }, earKeep = () => { if (E0.n) { say({ heard: E0.add }); E0.add = {}; E0.n = 0; } };
+const earAsk = x => new Promise(done => {
+  if (!E0.w) { const u = URL.createObjectURL(new Blob([`${buildBeatMap}\n${soundPrint}\nonmessage = e => { let v = null; try { v = soundPrint(e.data, 22050, buildBeatMap); } catch (err) {} postMessage(v); };`], { type: 'text/javascript' })); E0.w = new Worker(u); URL.revokeObjectURL(u); }
+  const late = setTimeout(() => { earOff(); done(null); }, 40000); E0.w.onmessage = e => { clearTimeout(late); done(e.data); }; E0.w.onerror = () => { clearTimeout(late); earOff(); done(null); }; E0.w.postMessage(x, [x.buffer]);
+});
+const hear = (k, dur) => E0.chain = E0.chain.then(async () => {
+  const src = srcOf(k), SR = 22050; if (snd.P.has(src)) return true; if (E0.bad.has(src) || dur > 1500) return false;
+  try {
+    const r = await fetch(src, { cache: 'no-store' }); if (!r.ok) throw 0; const au = await new OfflineAudioContext(1, 1, SR).decodeAudioData(await r.arrayBuffer()), n = au.length, s = au.duration, C = au.numberOfChannels;
+    const cuts = (s > 80 ? [[Math.round(s * .25), 30], [Math.round(s * .58), 30]] : [[0, 70]]).map(([a, l]) => [a * SR, Math.max(0, Math.min(l * SR, n - a * SR))]), x = new Float32Array(cuts.reduce((a, c) => a + c[1], 0)); if (x.length < SR * 5) throw 0;   // the same minute the PC listens to
+    for (let c = 0; c < C; c++) { const d = au.getChannelData(c); let o = 0; for (const [a, l] of cuts) { for (let i = 0; i < l; i++) x[o + i] += d[a + i] / Math.sqrt(C); o += l; } }
+    const v = await earAsk(x); if (!v) throw 0; snd.P.set(src, v); snd.S = null; E0.add[k] = btoa(String.fromCharCode(...v)); if (++E0.n >= 6) earKeep(); skyHeard(); return true;
+  } catch (e) { E0.bad.add(src); return false; }
+});
+async function earStep() {
+  const low = E0.bat && !E0.bat.charging && E0.bat.level < .3; let wait = deck.c.paused ? 700 : 1600;
+  if (document.hidden || E0.quiet || low || window.sceneLight || mapping) wait = 3000; else { while (E0.i < E0.all.length && (snd.P.has(srcOf(E0.all[E0.i][0])) || E0.bad.has(srcOf(E0.all[E0.i][0])))) E0.i++; if (E0.i < E0.all.length) await hear(...E0.all[E0.i++]); else { earKeep(); earOff(); wait = 20000; } }
+  setTimeout(earStep, wait);
+}
+setTimeout(earStep, 8000);
+// the songs that fit t, in the PC's order, out of T. A song nobody has listened to yet gets five seconds
+async function lineUp(T, t) {
+  if (!snd.P.has(t.src)) await Promise.race([hear(t.key, t.dur), rest(5000)]); if (!snd.P.has(t.src)) snd.bad.set(t.src, Date.now()); const was = [tracks, current, base, order, pos]; let p; tracks = T; current = t;
+  try { p = alikePC(t, true); } finally { [tracks, current, base, order, pos] = was; } return (await p) || [];
+}
+async function alikeIn(m) { const T = m.songs.map((s, i) => ({ ...roomSong(s), i, pl: s.p || '' })), t = T.find(x => x.key === m.k); if (!t) return; store.hist = m.late; const list = await lineUp(T, t); say({ alike: m.k, ks: list.map(x => x.key), n: T.filter(x => snd.P.has(x.src)).length, all: T.length }); earKeep(); }
+addEventListener('message', e => { const m = e.data && e.data.loudbox; if (!m) return; if ('quiet' in m) E0.quiet = m.quiet; if (m.ear) { E0.all = m.ear.songs; E0.i = 0; for (const [k] of E0.all) { const h = m.ear.have[k]; if (h && !snd.P.has(srcOf(k))) { const v = Uint8Array.from(atob(h), c => c.charCodeAt(0)); if (v.length === 74 && v[3] === 1) snd.P.set(srcOf(k), v); } } snd.S = null; } if (m.alike) alikeIn(m.alike); });
 /* ---------- the sky (the PC's sky.js and its window): every song a star. What is picked there, the app plays ---------- */
 const S0 = { on: false, at: new Map(), next: [] }, skyDlg = $('skyDlg');
-soundsLike = async t => { const d = sky.data, D = d.D, X = d.X, o = t.i * D, far = tracks.map((x, i) => { let s = 0; for (let k = 0; k < D; k++) s += (X[i * D + k] - X[o + k]) ** 2; return [s, i]; }).sort((a, b) => a[0] - b[0]).slice(0, 41); /* the song, then the stars around it */ say({ sky: 'play', k: t.key, ks: [t.key, ...far.map(f => tracks[f[1]].key).filter(k => k !== t.key)] }); return []; }; startWith = (list, t) => say({ sky: 'play', k: t.key, ks: list.map(i => tracks[i].key) }); next = () => say({ sky: 'next' }); playActive = () => say({ sky: 'toggle' });
+soundsLike = async t => { say({ sky: 'play', k: t.key, ks: [t.key], line: true }); const T = tracks, list = await lineUp(T, t); if (S0.on && tracks === T && list.length) say({ sky: 'line', k: t.key, ks: [t.key, ...list.map(x => x.key)] }); return list; }; startWith = (list, t) => say({ sky: 'play', k: t.key, ks: list.map(i => tracks[i].key) }); next = () => say({ sky: 'next' }); playActive = () => say({ sky: 'toggle' });
 upcoming = n => S0.next.slice(0, n).map(k => S0.at.get(k)).filter(Boolean).map(t => ({ i: t.i }));
 skyDlg.addEventListener('click', e => { if (!e.target.closest('#skyPlay')) return; e.stopImmediatePropagation(); say({ sky: 'toggle' }); }, true);
 skyDlg.addEventListener('close', () => { document.documentElement.classList.remove('insky'); tracks = []; if (S0.on) { S0.on = false; say({ sky: 'closed' }); } kickAlive(); });

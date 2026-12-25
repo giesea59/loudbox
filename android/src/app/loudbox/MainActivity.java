@@ -145,6 +145,7 @@ public final class MainActivity extends Activity {
       case "sleep": player.setSleep(m.optInt("min")); break;
       case "wake": if (m.optBoolean("on")) ask(); Wake.set(this, m); break;
       case "wakeup": switch (m.optString("how")) { case "up": Wake.up(this); break; case "more": Wake.more(this); break; case "stop": Wake.stop(this); break; case "test": ask(); Wake.test(this); break; default: break; } break;
+      case "line": ask(); player.line(strings(m.optJSONArray("keys")), m.optString("from")); break;
       case "add": player.add(m.optString("k"), m.optBoolean("first")); break;
       case "remove": player.remove(m.optInt("i"), m.optBoolean("queued")); break;
       case "jump": player.jump(m.optInt("i"), m.optBoolean("queued")); break;
