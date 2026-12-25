@@ -84,7 +84,7 @@ function open(set, ctx) {
   const at = e => room && r.ready ? room.hit(e.clientX, e.clientY) : null, T = k => r.list[k];
   const point = e => { if (r.carry || r.drag || r.armed) return; const h = e.pointerType === 'touch' ? null : at(e), k = h ? h.k : -1, part = h ? h.part || '' : ''; if (k !== r.hover || part !== r.part) { r.hover = k; r.part = part; listEl.classList.toggle('point', k >= 0); } };
   let down = null;
-  const pd = e => { if (e.button > 0 || !r.shown || e.target !== listEl) return; if (e.pointerType === 'mouse') e.preventDefault();   // (the press must not move the keyboard's place: the room would walk there under the pointer)
+  const pd = e => { if (!r.shown || e.target !== listEl) return; if (e.pointerType === 'mouse') e.preventDefault(); if (e.button > 0) return;   // (the press must not move the keyboard's place: the room would walk there under the pointer)
     const h = at(e); down = { x: e.clientX, y: e.clientY, k: h ? h.k : -1, part: h ? h.part || '' : '', t: performance.now(), id: e.pointerId, moved: false, pos: r.aim, lx: e.clientX, lt: performance.now(), v: 0 }; r.fling = 0; try { listEl.setPointerCapture(e.pointerId); } catch (x) {} if (room.on && h) room.on('press', T(h.k), h.k); };
   const pm = e => { if (!down || e.pointerId !== down.id) return point(e); const dx = e.clientX - down.x, dy = e.clientY - down.y;
     if (!down.moved && Math.hypot(dx, dy) > 7) { down.moved = true; if (down.k >= 0 && room.carry && dy > Math.abs(dx) * 1.2) { r.carry = { k: down.k, t: T(down.k), x: e.clientX, y: e.clientY, over: false }; listEl.classList.add('grab'); } else { r.drag = true; listEl.classList.add('grab'); r.hover = -1; } }
@@ -95,7 +95,7 @@ function open(set, ctx) {
     if (e.type === 'pointercancel' || d.k < 0) return; const h = at(e); if (!h || h.k !== d.k) return; const t = T(d.k); if (!t) return;
     if (h.part === 'like') { ctx.like(t); r.fresh(t); if (room.on) room.on('like', t, d.k); } else { r.sel = d.k; ctx.focus(d.k); ctx.play(t); } };
   const wheel = e => { if (!r.shown || !r.ready || e.ctrlKey) return; e.preventDefault(); const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); r.fling = 0; const [lo, hi] = room.ends(); r.aim = clamp((Math.abs(r.aim - r.pos) > room.wheel() * 12 ? r.aim : r.aim) + d / 100 * room.wheel() * (e.shiftKey ? 8 : 1), lo, hi); };
-  const menu = e => { if (!r.shown || e.target !== listEl) return; const h = at(e); if (!h) return; e.preventDefault(); e.stopPropagation(); ctx.menu(T(h.k), e.clientX, e.clientY); };
+  const menu = e => { if (!r.shown || e.target !== listEl) return; const h = at(e); if (!h) return; e.preventDefault(); e.stopPropagation(); ctx.menu(T(h.k), e.clientX, e.clientY, { isConnected: true, focus() { r.sel = h.k; ctx.focus(h.k); } }); };   // (when the menu closes, the keyboard's place is that song, not the first row: the room would walk to its beginning)
   let typed = '', typedAt = 0;
   const key = e => { if (!r.shown || !r.ready || e.altKey || e.ctrlKey || e.metaKey) return; const row = e.target.closest && e.target.closest('.row'); if (!row || row.dataset.k == null) return; const k = +row.dataset.k, n = r.n; let to = null;
     if (/^Arrow|^Page|^Home$|^End$/.test(e.key)) to = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : e.key === 'PageDown' ? k + room.page() : e.key === 'PageUp' ? k - room.page() : room.step ? room.step(k, e.key) : k + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1);
