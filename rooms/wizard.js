@@ -544,7 +544,7 @@ let warm = 0; function warmUp() { if (warm++ > 40) return; pages(); mat.pgR.emis
   for (const [m, a] of [['bird', 'bird'], ['ribbon', 'ribbon'], ['owlet', 'owlet'], ['thread', 'thread'], ['plate', 'plate']]) { if (a === 'plate') { plateCell('A'); } if (a === 'thread') mat.thread.u.eyeP = EYE; W.many(mesh[m], mat[a], a === 'thread' ? new Float32Array([o[0], o[1], o[2] - .3, 0, o[0] + s, o[1], o[2] - .3, 0, 0, 0, 0, 0, 0, 0, 0, 0]) : I1, 1, { cast: false }, 'w' + a); } }
 const mv = (p, s) => [p[0] + s, p[1], p[2]], RC = [[1.9, 1.35, 2.9], [.55, .34, 1.5]];
 
-let eyeW = 1, eyeT = 0; const eyeO = [0, 0];
+let eyeW = 1, eyeT = 0; const eyeO = [0, 0], eyeP = [0, 0];
 return {
   L, K, cand, PIC, carry: true,
   async open() { setl = 0; warm = 0; paceT = 0;
@@ -619,7 +619,8 @@ return {
     const now = R.t, pos = f.pos, a = f.a, dt = f.dt, calm = f.calm, kick = a.kick || 0, bass = a.bass || 0, shR = -L.sh, shD = L.dk;
     // you stand still, but nobody stands like a post: the head goes a hand's breadth with the hand
     // but not while the case turns: then the eye rests where it is, so that nothing moves but the case; afterwards it takes up the hand from there, without a jump
-    const turnsNow = R.drag || Math.abs(f.vel) > .01 || Math.abs(R.aim - pos) > .004; eyeW = turnsNow ? 0 : Math.min(1, eyeW + dt * .7); eyeT += dt * eyeW; { const near = performance.now() - ptr.at < 8000 && !calm, wx = (near ? clamp(ptr.x / R.w * 2 - 1, -1, 1) : 0) * .034, wy = -(near ? clamp(ptr.y / R.h * 2 - 1, -1, 1) : 0) * .018, e = Math.min(1, dt * 2.2) * eyeW; if (turnsNow) { eyeO[0] = wx - sway[0]; eyeO[1] = wy - sway[1]; } else { sway[0] += (wx - eyeO[0] - sway[0]) * e; sway[1] += (wy - eyeO[1] - sway[1]) * e; const q = Math.exp(-dt / 9); eyeO[0] *= q; eyeO[1] *= q; } }
+    const turnsNow = R.drag || Math.abs(f.vel) > .01 || Math.abs(R.aim - pos) > .004; eyeW = turnsNow ? 0 : Math.min(1, eyeW + dt * .7); eyeT += dt * eyeW; { const near = !calm && ptr.at > 0, wx = (near ? clamp(ptr.x / R.w * 2 - 1, -1, 1) : 0) * .034, wy = -(near ? clamp(ptr.y / R.h * 2 - 1, -1, 1) : 0) * .018, e = Math.min(1, dt * 2.2) * eyeW; if (turnsNow) { eyeO[0] = wx - sway[0]; eyeO[1] = wy - sway[1]; } else { sway[0] += (wx - eyeO[0] - sway[0]) * e; sway[1] += (wy - eyeO[1] - sway[1]) * e; const q = Math.exp(-Math.hypot(wx - eyeP[0], wy - eyeP[1]) / .016); eyeO[0] *= q; eyeO[1] *= q; } eyeP[0] = wx; eyeP[1] = wy; }   // (the room only moves when the hand does: no gliding back by itself, not after a turn, not when the pointer has rested a while)
+   
     const brx = calm ? 0 : Math.sin(eyeT * .31) * .003, sx = (sway[0] + brx) * L.mar, sz = (sway[1] + (calm ? 0 : Math.sin(eyeT * .47 + 1) * .002)) * L.mar, eye = [L.ex + sx, EYE[1], EYE[2] + sz], at = [L.ex, EYE[1] + FW[1] * 2.05, EYE[2] + FW[2] * 2.05];   // (the books stay under the pointer, the room behind them moves)
     // the flames: every one breathes for itself; those on the desk lean from what flies past and duck when a book claps shut
     cand.lean += ((calm ? 0 : Math.sin(now * .7) * .10 + Math.sin(now * 2.9) * .05) + clamp(cand.gust, -1.6, 1.6) - cand.lean) * Math.min(1, dt * 7); const wob = (i, k = 1) => calm ? 1 : 1 - .13 * k + .13 * k * Math.sin(now * (7.1 + i * 1.37 % 5) + i * 2.1) * Math.sin(now * (3.7 + i * .83 % 3) + i), duck = 1 - .45 * Math.min(1, Math.abs(cand.gust) * .6);
