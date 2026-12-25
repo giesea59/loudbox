@@ -75,11 +75,13 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec4 k = texture(pK, U,
   s.alpha = a; s.emis = film(c); }`;
 /* A book's own numbers (its colour, wear, seal, how it is lit: several packed into one) must reach every dot of it exactly. The engine hands them on as values that are blended between the corners,
    and NVIDIA's cards round while they blend: a number that sits on a boundary (a book never played: wear 0) fell to the other side dot by dot, black specks all over it. So they come flat, unblended */
-const FLAT_V = 'flat out vec4 TF;\n', FLAT = 'flat in vec4 TF;\n#define TI TF\n', BOOK_V = FLAT_V + 'void bend(inout vec3 p, inout vec3 n, vec4 c){ TF = mt; }';
-const BOOK = FLAT + Rooms.CARD + LIBS + `
+const FLAT_V = 'flat out vec4 TF;\n', FLAT = 'flat in vec4 TF;\n#define TI TF\n', BOOK_V = FLAT_V + 'flat out vec3 TC;\nvoid bend(inout vec3 p, inout vec3 n, vec4 c){ TF = mt; TC = vec3(m0.w, m1.w, m2.w); }';
+// (a compartment is a wedge and a book is not: what of a book reaches past the middle of an upright would stand in the neighbour's compartment)
+const BOOK = FLAT + 'flat in vec3 TC;\n' + Rooms.CARD + LIBS + `
 vec4 cardB(vec2 uv){ int cell = int(TI.x + .5), cols = int(grid.x + .5); return texture(emap, pad0 + vec2(float(cell % cols), float(cell/cols))*(grid.zw + pad0*2.) + uv*grid.zw, -.7); }   // (a little sharper than the card would be given)
 float bandH(float u){ float bd = min(min(abs(u - .03), abs(u - .072)), min(abs(u - .928), abs(u - .97))); return smoothstep(.0125, .004, bd); }
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){
+  if (dot(TC.xy, TC.xy) < (RO - .02)*(RO - .02) && TC.z < drum.y + 2.*PITCH - BT && TC.z > drum.y - .05){ float bc = (floor((atan(TC.x, -TC.y) - drum.w)/AB + drum.x + .5) - drum.x)*AB + drum.w, cb = cos(bc), sb = sin(bc); if (abs(P.x*cb + P.y*sb) > (P.x*sb - P.y*cb)*${GL(Math.tan(AB / 2))}) discard; }
   float seed = TI.w, pk = TI.y; vec3 col = vec3(mod(pk, 32.), mod(floor(pk/32.), 32.), floor(pk/1024.))/31.; col *= col;
   float f = TI.z, wear = mod(f, 16.)/15., hot = mod(floor(f/16.), 16.)/15., dim = mod(floor(f/256.), 16.)/15., flags = mod(floor(f/4096.), 4.), thk = .04 + mod(floor(f/16384.), 64.)*.0006, touch = floor(f/1048576.), fresh = mod(flags, 2.);
   float kind = fract(seed*7.31); bool pale = kind >= .92 || dot(col, vec3(.3, .55, .15)) > .175; float part = C.r, rough = .62, metal = 0., ao = 1.; vec3 v = normalize(eye - P), n = normalize(s.n), base, dPx = dFdx(P), dPy = dFdy(P);
