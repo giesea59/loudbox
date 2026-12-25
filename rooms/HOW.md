@@ -23,14 +23,14 @@ A room shows the songs of a set as things in a place. It is one file, `rooms/<se
 - `R.info(t)`: `{ plays, skips, last, first, hour, day }`. `R.ctx.liked(t)`, `R.ctx.current()`, `R.ctx.playing()`, `R.ctx.parts()`.
 - `R.zone`: where the list would be, in window pixels: put what matters there, the header and the player bar lie over the rest.
   `R.w`, `R.h`, `R.dpr`. `R.ray(x, y)` and `R.spot([x, y, z])` go between window and world.
-- `Rooms.hash(text, salt)` (0…1, always the same), `Rooms.lines(text, m, width)` (m lines broken at the spaces, never inside a word).
+- `Rooms.hash(text, salt)` (0…1, always the same), `Rooms.lines(text, m, width)` (m lines broken at the spaces; inside a word only where nothing else is left: Japanese, Chinese, Thai, and words of more than 16 letters).
 
 ## What you must give back
 - `open()` (async: make meshes and materials), `size()` (the window changed: call `R.sheets`), `lay(n, was)` (a new list),
   `ends()` ([first, last] place of the walk), `see(k)` (the place from which the k-th song is seen), `page()`, `wheel()` (places a notch),
   `perPx()` (places a pixel of dragging), `paint(g, t, k, w, h)`, `hit(x, y)` → `{ k, part }` or null (`part: 'like'` likes instead of plays),
   `frame(f)` → `[{ eye, at, fov }]`, `close()` (give everything back that isn't the world's).
-- Optional: `step(k, key)` (where an arrow key goes), `mid()` (the song in the middle), `carry: true` (a thing can be dragged onto the
+- Optional: `sorted: true` (the room groups its songs by the order chosen: `lay` also comes when another order leaves the row of songs as it was), `step(k, key)` (where an arrow key goes), `mid()` (the song in the middle), `carry: true` (a thing can be dragged onto the
   player bar: it plays next), `on(what, t, k, more)` for `'play'`, `'skip'`, `'like'`, `'press'`, `'let'`, `'alike'` (more: the songs like t).
 - `frame(f)` gets `f.dt`, `f.pos`, `f.vel`, `f.hover`, `f.sel` (the keyboard's song), `f.cur` (the playing one), `f.playing`, `f.calm`
   (reduced motion: nothing moves by itself), `f.carry`, and `f.a`: the music (`kick`, `snare`, `bass`, `onKick`, `onDrop`, `drop`, `level`,
