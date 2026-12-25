@@ -22,3 +22,10 @@ Two testers who had built nothing, on all branches together. "old" = also in the
 Not proven: speckled patches in the pirate sea in one picture. Look for them on the laptop.
 
 Not tested by anybody: speed, sound by ear, the RTX, 240 Hz, the Loudbox window.
+
+## beta2 after all merges (25 Dec, evening, cloud)
+- `room-guard.js`, 70 s each in lantern, pirate, west and wizard, a busy hand on the room all the time: the music never paused, stalled or jumped; listeners and memory stay level.
+- `allsets.js`: all 64 sets open with a song playing, no errors. The one "jump" at 178 s is the check itself starting its song again near the end.
+- `allgames.js`: 29 games open, start and close without an error. 25 are marked BAD only because the check wants more than 20 pictures a second, which drawing on the processor can't give. Run it again on the laptop.
+- `drive.js`: `play()` closes an open room first; after a guard the last room stayed open and the click for a song landed in it.
+- `warlord/mobile` is ahead of beta2 (the app, and touch in `sky.js`). Before merging it: look at the sky with a mouse on the PC.

@@ -16,6 +16,13 @@ The owner asked for it on 25 Dec: they can test the phone now, the PC not for a 
 - On a real phone: the owner installed build 1; nothing else is known yet. Speed, smoothness, screen off, battery: open.
 - The Android emulator starts without processor help and installs the app, but its web view crashes on an empty page too. It is no use for looking at pages.
 
+## Added in builds 4 and 5
+- **The sky with a finger** (button beside the song count): one finger turns, two fly, holding a star shows its name, a tap plays it and the songs that fit follow. `sky.js` got the touch code and stands farther back in an upright window; both are only on `warlord/mobile`.
+- **The rooms' toys** (round button, top right in a room): six-shooter, flood, polymorph, lanterns set free; a second button puts everything back.
+- **Songs like this** (hold a song, or the button in Up next): the phone listens to its own songs with the PC's `soundPrint`, one at a time while the app is open, never during a game, under 30 % battery only while charging. Kept in `localStorage` (`loudbox-ear`). Against the PC's own numbers for four test songs: practically the same. The song that plays goes on (`Player.line`).
+- `android/lib` (playlists from links) is in: Maven answered, checksum right. Not tried on a phone.
+- Last test build sent: 5. The next one needs `LOUDBOX_BUILD=6` or higher.
+
 ## Open
-1. The sky with a finger. 2. "Songs like this" on the phone. 3. Blend. 4. Finding a line of the lyrics. 5. The radio. 6. The rooms' toys (X). 7. `android/lib` (playlists from links) is not in the test build: Maven answered 429.
+1. Blend: the phone's player is Android's own, it has a crossfade but can't match beats; that would need a new sound engine. 2. Finding a line of the lyrics: the PC doesn't send lyrics to the phone yet. 3. The radio.
 Cutting films to the music stays a PC thing.
