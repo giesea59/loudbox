@@ -75,13 +75,13 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec2 q = P.xy; vec3 v =
   for (int i = 0; i < 6; i++){ vec2 a = q - ring[i].xy; float r = length(a), u = time - ring[i].z; if (u < 0. || u > 4. || ring[i].w <= 0.) continue; float x = r - u*.42; g += a/max(r, .01)*sin(x*42.)*exp(-x*x*70.)*ring[i].w*exp(-u*1.1)*smoothstep(0., .06, r); }   // rings: something fell in, something came up
   s.n = normalize(vec3(-g, 1.)); s.base = vec3(.003, .006, .010); s.rough = .08; s.mirror = 0.; s.ao = 1.; vec3 L0 = near_(P);
   // koi under the surface, seen where the lanterns light the water
-  vec3 koiC = vec3(0.); float koiM = 0.; if (q.y < 7. && q.y > -3.) for (int i = 0; i < 2; i++){ vec2 cs = vec2(5.5, 2.6), off = float(i)*vec2(.5, .37), c = q/cs + off + g*.35; ivec2 ci = ivec2(floor(c)); float hh = ih(ci + ivec2(i*31, 5)); if (hh > .5) continue;
-    float tt = time*(.16 + hh*.2) + hh*40.; vec2 pos = (vec2(ci) + .5 - off)*cs + vec2(sin(tt)*1.9, sin(tt*1.7 + hh*9.)*.6), dir = normalize(vec2(cos(tt)*1.9, cos(tt*1.7 + hh*9.)*1.02)), l = vec2(dot(q - pos, dir), dot(q - pos, vec2(-dir.y, dir.x)));
+  vec3 koiC = vec3(0.); float koiM = 0.; if (q.y < 7. && q.y > -3.) for (int i = 0; i < 2; i++){ vec2 cs = vec2(3.6, 1.9), off = float(i)*vec2(.5, .37), c = q/cs + off + g*.35; ivec2 ci = ivec2(floor(c)); float hh = ih(ci + ivec2(i*31, 5)); if (hh > .62) continue;
+    float tt = time*(.16 + hh*.2) + hh*40.; vec2 pos = (vec2(ci) + .5 - off)*cs + vec2(sin(tt)*1.25, sin(tt*1.7 + hh*9.)*.42), dir = normalize(vec2(cos(tt)*1.25, cos(tt*1.7 + hh*9.)*.714)), l = vec2(dot(q - pos, dir), dot(q - pos, vec2(-dir.y, dir.x)));
     l.y += sin(l.x*13. - time*5. + hh*20.)*.02*smoothstep(.1, -.25, l.x); float wd = .062*smoothstep(-.3, -.05, l.x)*smoothstep(.22, .0, l.x) + .040*smoothstep(-.2, -.3, l.x)*smoothstep(-.37, -.3, l.x), m = smoothstep(.016, -.016, abs(l.y) - wd)*step(-.37, l.x)*step(l.x, .22);
     koiC = mix(koiC, mix(vec3(.95, .26, .04), vec3(.9, .82, .70), step(.5, vn(l*vec2(9., 14.) + hh*30.))), m); koiM = max(koiM, m); }
   float nv = max(dot(s.n, v), 0.), F = .022 + .978*pow(1. - nv, 5.); F = min(F*1.25, 1.);
   vec3 deep = vec3(.0035, .0075, .013)*(1.2 - far) + vec3(.050, .026, .010)*L0*(.55 + .9*h);                                              // the water itself, lit a little way down
-  deep = mix(deep, koiC*(L0*vec3(.20, .15, .11) + vec3(.004, .006, .010)), koiM*.85);
+  deep = mix(deep, koiC*(L0*vec3(.62, .46, .32) + vec3(.012, .016, .024)), koiM*.9);
 #ifdef MIRROR
   // what the ripples throw back: the farther, the longer it is drawn toward you
   vec2 p0 = gl_FragCoord.xy*px; vec3 m = vec3(0.); float wsum = 0.; vec2 g2 = vec2(vn(q*vec2(1.7, 5.) + time*.3) - .5, vn(q*vec2(2.1, 6.3) - time*.37 + 9.) - .5)*.05;
