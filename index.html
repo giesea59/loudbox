@@ -1316,7 +1316,7 @@ html.npbar.frame-lantern .pwr::after { content: "MOON"; }
   box-shadow: 0 8px 28px rgba(0, 0, 0, .4), inset 0 0 0 1px color-mix(in srgb, var(--text) 11%, transparent); opacity: 0; pointer-events: none; transition: opacity .4s, translate .4s; }
 .radiocap.on { opacity: 1; translate: -50% 0; }
 .radiocap b { flex: none; text-transform: uppercase; font: 700 10px/1 Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .16em; color: var(--air); white-space: nowrap; translate: 0 -1px; }
-.radiocap b::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--air); box-shadow: 0 0 8px var(--air); animation: airdot 1.6s ease-in-out infinite; }
+.radiocap b::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--air); box-shadow: 0 0 8px var(--air); } .radiocap.on b::before { animation: airdot 1.6s ease-in-out infinite; }
 @keyframes airdot { 50% { opacity: .45; } }
 html.calm .radiocap b::before { animation: none; }
 html.stage .radiocap, html.gaming .radiocap { display: none; }
@@ -19248,7 +19248,7 @@ addEventListener('resize', () => closeCtx());
 
 /* ================= the header's buttons: what has no room in one row waits behind "More" ================= */
 // rarely used ones leave first; a window as narrow as 1000 keeps the name, Open, Customize, Games and More
-const TUCK = ['keysBtn', 'clipBtn', 'phoneBtn', 'skyBtn', 'radioBtn', 'addBtn', 'updateBtn', 'vfBtn', 'toyBtn', 'statsP', 'wlBtn', 'gxBtn', 'lookBtn', 'openBtn'];
+const TUCK = ['keysBtn', 'clipBtn', 'fanBtn', 'phoneBtn', 'skyBtn', 'radioBtn', 'addBtn', 'updateBtn', 'vfBtn', 'toyBtn', 'statsP', 'wlBtn', 'gxBtn', 'lookBtn', 'openBtn'];
 var fitT = 0, fitW = -1;   // (var: a set can change before this line has run)
 function fitShelf() {
   fitT = 0; const sh = document.querySelector('.head .shelf'), more = $('moreBtn'), menu = $('moreMenu'); if (!sh.offsetWidth) return;
@@ -22050,12 +22050,12 @@ const RadioBrain = (() => {
       "|Hi. I'm Cora. This is {s}.",
       "|{s}. It's Cora. Hi.",
       "take|Hi, it's Cora. I've got the desk now. [p] Who had this chair? It's gone right up. Hang on. [p] There. {s}.",
-      "take|It's Cora. I was downstairs, and I could hear that you were still up. [p] Move over. This is {s}.",
+      "take,late|It's Cora. I was downstairs, and I could hear that you were still up. [p] Move over. This is {s}.",
       "take|This is {s}, and now it's me. Cora. [p] I brought a pie. I brought two, actually. Forget I said that.",
     ],
     id: [
       "|Cora. {s}.", "|This is {s}.", "|{s}, out of Vesper.", "|Okay. Next.", "|Ooh. This one.", "|Stay on.", "|Go on, then.", "|Still me.", "|Right. Song.", "|Hang on, I'm eating. [p] Okay.",
-      "|That's enough from me.", "|{s}. Cora. Vesper. In any order you like.", "|Shh. It's starting.", "|I'll shut up.", "|Okay, this.", "|Still up? Me too.", "|One more.", "|Turn this up a bit.",
+      "|That's enough from me.", "|{s}. Cora. Vesper. In any order you like.", "|Shh. It's starting.", "|I'll shut up.", "|Okay, this.", "late|Still up? Me too.", "|One more.", "|Turn this up a bit.",
     ],
     bk: [
       "|That was {pt}. I stood up for that.", "|{pt}, by {pa}. You can open your eyes now.", "|That was {pa}. I know. I know.", "|{pt}. {pa}. I sang the high bit. You're welcome.",
@@ -22157,7 +22157,7 @@ const RadioBrain = (() => {
     ],
     mu: [
       "|There's a couple on the pier having a fight, with ice creams in their hands. [p] Oh. Oh, no. [p] They're sharing now. We're all right.",
-      "|I can see into the dance school from here. There's one man still practicing. [p] He's awful. He's having the best night of his life.",
+      "late|I can see into the dance school from here. There's one man still practicing. [p] He's awful. He's having the best night of his life.",
       "|Somebody on Turner's Row has got this on. I can tell. The curtain's moving in time. [p] Hello, Turner's Row.",
       "|Somebody's walking a really big dog down Fish Street. Or it's the other way round. [p] The dog's got the keys.",
       "|There's a taxi outside, and nobody's getting in, and nobody's getting out. The light's on inside. [p] They're talking. I'd give anything.",
@@ -23192,7 +23192,7 @@ async function radioPrepare(next, tX, sig, quietly) {
 function radioTick() {
   if (radio.live) { const w = radioWords(actx.currentTime); if (w !== radio.cue) { radio.cue = w; $('radioCapT').textContent = w; } }
   const gk = gx.on ? gx.k : pool.play ? pool.f : ''; if (gk) radio.been[gk] = Date.now();
-  if (radio.live && (document.querySelector('dialog.sky[open]') || document.body) !== $('radioCap').parentNode) radioShow();
+  if (radio.live && (radio.set !== look.set || (document.querySelector('dialog.sky[open]') || document.body) !== $('radioCap').parentNode)) { if (radio.set !== look.set) setTimeout(radioShow, 500); radio.set = look.set; radioShow(); }   // another set has its buttons somewhere else
   if (!store.onair.on || !radio.ok) return; const el = act(), now = performance.now();
   if (analyser && !radio.live && current && !el.paused) { const b = radio.buf || (radio.buf = new Float32Array(2048)); analyser.getFloatTimeDomainData(b); let s = 0; for (let i = 0; i < 2048; i += 2) s += b[i] * b[i]; const r = Math.sqrt(s / 1024); if (r > .01) radio.mus += (r - radio.mus) * .04; }
   if (radio.live && actx.currentTime > radio.live.end + .3) radioDone(radio.live);
