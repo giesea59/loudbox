@@ -33,6 +33,8 @@ The owner asked for it on 25 Dec: they can test the phone now, the PC not for a 
 - Emulator: build 6 without its `lib` folder (that part is for real phone chips only) installs over an older test build, keeps its songs and starts without a crash. Its pages can't be seen there.
 
 ### Making the next test build
+Ask the owner for the test key: they have it as a file, with the made-up songs and a note on how to use both. It is not the real app's key and never goes on GitHub.
+
 1. `LOUDBOX_BUILD=<n+1>` and `node android/build.js test`, same key folder as before (certificate `f6e61811…`). 2. Search the unpacked file for names, addresses and folders. 3. Pre-release `test-android-<n+1>` on the pushed commit, `prerelease=true`, `make_latest=false`, file `Loudbox-Test.apk` (exactly that name). From the laptop, not from the cloud. 4. `releases/latest` must still say what it said before.
 
 ## Open
