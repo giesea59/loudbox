@@ -154,9 +154,12 @@ layout(location=0) in vec2 q; uniform vec3 part; out vec2 v; void main(){v=q*par
     deepF: `#version 300 es
 precision highp float; in vec2 v; uniform mat3 face; out vec4 o; ${NOISE}
 const mat3 TW=mat3(0.,.8,.6,-.8,.36,-.48,-.6,-.48,.64);
+// slopes instead of heights on the grid: folds of heights run along the grid and make boxes and curtains out of clouds
+vec3 g3(vec3 p){uvec3 q=uvec3(ivec3(p))*uvec3(1597334673u,3812015801u,2798796415u);uint n=(q.x^q.y^q.z)*1597334673u;n^=n>>15;n*=2246822519u;n^=n>>13;return vec3(uvec3(n>>22,n>>12,n>>2)&1023u)/511.5-1.;}
+float gn(vec3 x){vec3 i=floor(x),r=x-i,f=r*r*r*(r*(r*6.-15.)+10.);vec4 a,b;for(int k=0;k<4;k++){vec3 c=vec3(k&1,k>>1,0.);a[k]=dot(g3(i+c),r-c);c.z=1.;b[k]=dot(g3(i+c),r-c);}a=mix(a,b,f.z);a.xy=mix(a.xz,a.yw,f.x);return 1.5*mix(a.x,a.y,f.y);}
 void main(){vec3 d=normalize(face*vec3(v,1.));vec3 w=d+.3*(vec3(vn(d*1.9+11.),vn(d*1.9+23.),vn(d*1.9+37.))+.5*vec3(vn(d*4.1+5.),vn(d*4.1+9.),vn(d*4.1+13.))-.75);
-{vec3 z=TW*w;w+=.11*(vec3(vn(z*5.3+3.),vn(z*5.3+19.),vn(z*5.3+31.))-.5)+.03*(vec3(vn(z.yzx*13.+7.),vn(z.yzx*13.+27.),vn(z.yzx*13.+47.))-.5);}vec3 p=TW*w*3.1;float a=.5,s=0.,k=1.;for(int i=0;i<7;i++){float n=1.-abs(2.*vn(p)-1.);n*=n;s+=n*a*k;k=min(1.,n*1.5);p=TW*p*2.13+vec3(3.1,7.7,1.3);a*=.56;}
-p=TW*w*2.3+vec3(9.,4.,2.);a=.5;float t=0.;for(int i=0;i<7;i++){t+=a*abs(2.*vn(p)-1.);p=TW*p*2.09+vec3(1.9,5.3,8.1);a*=.55;}o=vec4(s/1.05,t/.85,0.,1.);}`,
+{vec3 z=TW*w;w+=.055*vec3(gn(z*5.3+3.),gn(z*5.3+19.),gn(z*5.3+31.))+.015*vec3(gn(z.yzx*13.+7.),gn(z.yzx*13.+27.),gn(z.yzx*13.+47.));}vec3 p=TW*w*3.1;float a=.5,s=0.,k=1.;for(int i=0;i<7;i++){float n=1.-abs(gn(p));n*=n;s+=n*a*k;k=min(1.,n*1.5);p=TW*p*2.13+vec3(3.1,7.7,1.3);a*=.56;}
+p=TW*w*2.3+vec3(9.,4.,2.);a=.5;float t=0.;for(int i=0;i<7;i++){t+=a*abs(gn(p));p=TW*p*2.09+vec3(1.9,5.3,8.1);a*=.55;}o=vec4(s-.107,1.61*t+.026,0.,1.);}`,
     // the glow of the music: one soft cloud for every handful of songs, added up on a small canvas
     puffV: `#version 300 es
 layout(location=0) in vec2 q; layout(location=1) in vec4 a; layout(location=2) in vec4 c;
