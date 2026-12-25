@@ -26,6 +26,7 @@
   <symbol id="i-set" viewBox="0 0 24 24"><rect class="ln" x="4" y="4.5" width="16" height="15" rx="3"/><path class="ln" d="m4.5 16 4.6-4.6 3.6 3.6 2.6-2.6 4.2 4.2"/><circle cx="15.2" cy="8.8" r="1.5"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path class="ln" d="M9 17.2V6.4l10-2v10.8"/><circle class="ln" cx="6.6" cy="17.2" r="2.4"/><circle class="ln" cx="16.6" cy="15.2" r="2.4"/></symbol>
   <symbol id="i-game" viewBox="0 0 24 24"><path class="ln" d="M7.6 7.5h8.8a4.6 4.6 0 0 1 4.4 5.9l-.9 3.1a2.3 2.3 0 0 1-3.9.9l-1.6-1.9H9.6L8 17.4a2.3 2.3 0 0 1-3.9-.9l-.9-3.1a4.6 4.6 0 0 1 4.4-5.9z"/><path class="ln" d="M8.2 10.3v3.4M6.5 12h3.4"/><circle cx="15.4" cy="11" r="1.05"/><circle cx="17.4" cy="13" r="1.05"/></symbol>
+  <symbol id="i-room" viewBox="0 0 24 24"><path class="ln" d="M3.5 6 9 8.2v8.6L3.5 19zM20.5 6 15 8.2v8.6l5.5 2.2zM9 8.2h6M9 16.8h6"/></symbol>
   <symbol id="i-pc" viewBox="0 0 24 24"><rect class="ln" x="3.5" y="5" width="17" height="11" rx="2"/><path class="ln" d="M9 19.5h6M12 16v3.5"/></symbol>
 </svg>
 
@@ -36,7 +37,7 @@
     <div class="line"><button id="back" class="ib" aria-label="Back" hidden><svg><use href="#i-back"/></svg></button><h1 id="title">Music</h1><span id="count"></span><button class="ib" data-toy hidden><svg><use href="#i-boom"/></svg></button></div>
     <input id="q" type="search" placeholder="Search songs, artists and albums" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search your music">
     <nav id="tabs" aria-label="Views"><button data-view="songs">Songs</button><button data-view="artists">Artists</button><button data-view="playlists">Playlists</button><button data-view="liked">Liked</button></nav>
-    <div id="tools"><button id="playAll" class="pill accent"><svg><use href="#i-play"/></svg>Play</button><button id="shuffleAll" class="pill"><svg><use href="#i-shuffle"/></svg>Shuffle</button>
+    <div id="tools"><button id="playAll" class="pill accent"><svg><use href="#i-play"/></svg>Play</button><button id="shuffleAll" class="pill"><svg><use href="#i-shuffle"/></svg>Shuffle</button><button id="roomBtn" class="pill" hidden><svg><use href="#i-room"/></svg><span></span></button>
       <select id="sort" aria-label="Sort by"><option value="order">Playlist order</option><option value="title">Title</option><option value="artist">Artist</option><option value="new">Newest first</option></select></div>
   </header>
   <div id="roll"><div id="empty" hidden><h2>No music here yet</h2><p>Bring your playlists over from Loudbox on your PC. They stay on this phone, so they play anywhere.</p><button id="emptyPc" class="big">Get music from my PC</button><button id="emptyPhone" class="big two">Use the music on this phone</button></div>
@@ -46,6 +47,8 @@
 <div id="bar" hidden><button id="barOpen" aria-label="Now playing"><span class="art"></span><span class="what"><b></b><small></small></span></button><span class="ks"><button id="barPlay" class="cb play" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button><button id="barNext" class="cb" aria-label="Next song"><svg class="i"><use href="#i-next"/></svg></button></span><i id="barLine"></i></div>
 
 <nav id="nav" aria-label="Main"><button id="toMusic" data-go=""><svg><use href="#i-note"/></svg>Music</button><button id="toGames" data-go="games"><svg><use href="#i-game"/></svg>Games</button><button id="toLook" data-go="look"><svg><use href="#i-set"/></svg>Look</button><button id="toSound" data-go="sound"><svg><use href="#i-sound"/></svg>Sound</button><button id="toPc" data-go="pc"><svg><use href="#i-pc"/></svg>My PC<em id="copyDot" hidden></em><em id="updDot" hidden></em></button></nav>
+
+<section id="room" aria-label="Your songs in this set" hidden><header class="line"><button class="ib" data-back aria-label="Back to the list"><svg><use href="#i-back"/></svg></button><span class="what"><b id="roomName"></b><small></small></span></header><p>Opening…</p></section>
 
 <section id="now" role="dialog" aria-label="Now playing" hidden>
   <div id="touch"></div>

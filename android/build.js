@@ -10,7 +10,10 @@ const files = (d, e) => fs.readdirSync(d, { withFileTypes: true }).flatMap(x => 
 console.log(run('node', [path.join(A, 'build-www.js')])); const O = path.join(B, 'apk'); fs.rmSync(O, { recursive: true, force: true }); for (const d of ['gen', 'classes', 'dex', 'assets']) fs.mkdirSync(path.join(O, d), { recursive: true }); fs.cpSync(path.join(B, 'www'), path.join(O, 'assets', 'www'), { recursive: true });
 if (TEST && process.env.LOUDBOX_SEED) fs.cpSync(process.env.LOUDBOX_SEED, path.join(O, 'assets', 'seed'), { recursive: true });   // songs and library.json as Library.java keeps them
 const MF = path.join(O, 'AndroidManifest.xml'); fs.writeFileSync(MF, fs.readFileSync(path.join(A, 'AndroidManifest.xml'), 'utf8').replace(/android:label="Loudbox"/g, m => TEST ? 'android:label="Loudbox Test"' : m));
-run(aapt, ['compile', '--dir', path.join(A, 'res'), '-o', path.join(O, 'res.zip')]);
+const RES = TEST ? path.join(O, 'res') : path.join(A, 'res'); if (TEST) {   // the test version's icon the other way round: dark bars on orange
+  fs.cpSync(path.join(A, 'res'), RES, { recursive: true }); const ed = (f, g) => { f = path.join(RES, f); fs.writeFileSync(f, g(fs.readFileSync(f, 'utf8'))); };
+  ed('values/app.xml', t => t.replace('</resources>', '<color name="test">#FFA63E</color></resources>')); ed('mipmap-anydpi-v26/icon.xml', t => t.replace('@color/night', '@color/test')); ed('drawable/iconfront.xml', t => t.replace(/android:fillColor="#[0-9A-F]{6}"/g, 'android:fillColor="#1C1833"')); }
+run(aapt, ['compile', '--dir', RES, '-o', path.join(O, 'res.zip')]);
 run(aapt, ['link', '-o', path.join(O, 'a.apk'), '-I', JAR, '--manifest', MF, ...(TEST ? ['--rename-manifest-package', 'app.loudbox.test'] : []), '--java', path.join(O, 'gen'), '--version-name', NAME, '--version-code', String(CODE), '--min-sdk-version', '28', '--target-sdk-version', '36', path.join(O, 'res.zip')]);
 const w = run(java('javac'), ['--release', '17', '-encoding', 'UTF-8', '-Xlint:-options', '-cp', JAR, '-d', path.join(O, 'classes'), ...files(path.join(A, 'src'), '.java'), ...files(path.join(O, 'gen'), '.java')]); if (w) console.log(w);
 run(java('java'), ['-cp', path.join(T, 'lib', 'd8.jar'), 'com.android.tools.r8.D8', '--release', '--min-api', '28', '--lib', JAR, '--output', path.join(O, 'dex'), ...files(path.join(O, 'classes'), '.class')]);
