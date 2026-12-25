@@ -28,7 +28,7 @@ vec3 fire(float k){ return mix(vec3(1., .27, .045), vec3(1., .64, .25), clamp(k,
 `;
 const SKY = `uniform float time; uniform vec3 moonD; ${NZ}
 void heaven(inout vec3 c, vec3 d){ float el = d.z, az = atan(d.x, d.y), up = clamp(el, 0., 1.);
-  vec3 col = mix(vec3(.010, .017, .050), vec3(.034, .050, .108), pow(1. - up, 5.)); col += vec3(.13, .055, .022)*exp(-up*12.)*.6;             // the town's glow low in the air
+  vec3 col = mix(vec3(.007, .020, .070), vec3(.020, .053, .150), pow(1. - up, 5.)); col += vec3(.13, .055, .022)*exp(-up*12.)*.34;             // the town's glow low in the air
   float ca = dot(d, moonD), ang = acos(clamp(ca, -1., 1.)); vec3 rt = normalize(cross(moonD, vec3(0., 0., 1.))), uv = cross(rt, moonD); vec2 q = vec2(dot(d, rt), dot(d, uv))/.034; float r = length(q);
   // thin cloud, drifting: silver where the moon is behind it
   vec2 cp = vec2(az*3.2, el*11.) + vec2(time*.006, 0.); float cl = fb(cp + fb(cp*2.3 + 7.)*.9), dens = smoothstep(.44, .80, cl)*smoothstep(.0, .10, el)*smoothstep(.75, .25, el);
@@ -36,13 +36,13 @@ void heaven(inout vec3 c, vec3 d){ float el = d.z, az = atan(d.x, d.y), up = cla
   vec2 sp = vec2(az, asin(clamp(el, -1., 1.)))*130.; ivec2 si = ivec2(floor(sp)); float sh = ih(si), sr = length(fract(sp) - .15 - .7*vec2(ih(si + 7), ih(si + 13))), sw = max(fwidth(sp.x)*.85, .02);
   col += vec3(.8, .85, 1.)*smoothstep(sw, 0., sr)*pow(sh, 14.)*2.6*(.7 + .3*sin(time*(1.5 + sh*4.) + sh*60.))*(1. - dens)*smoothstep(.0, .1, el);
   float hal = exp(-ang*11.)*.10 + exp(-ang*34.)*.16; col += vec3(.45, .56, .78)*hal*(.75 + .5*cl);
-  vec3 cc = vec3(.030, .042, .078) + vec3(.60, .68, .82)*(exp(-ang*5.)*.16 + exp(-ang*15.)*.42)*(.25 + .75*(1. - smoothstep(.50, .92, cl))); col = mix(col, cc, dens*.85);
+  vec3 cc = vec3(.022, .046, .108) + vec3(.60, .68, .82)*(exp(-ang*5.)*.16 + exp(-ang*15.)*.42)*(.25 + .75*(1. - smoothstep(.50, .92, cl))); col = mix(col, cc, dens*.85);
   if (r < 1.02){ float fw = fwidth(r)*1.5; vec2 mq = q*1.25; float mar = fb(mq*1.35 + 4.2), cr = vn(q*8. + 2.), rays = fb(q*5. + 9.), alb = mix(.34, 1., smoothstep(.36, .60, mar))*(.84 + .22*cr + .14*rays), limb = pow(max(1. - r*r, 0.), .16);
     col = mix(col, vec3(1., .95, .84)*1.55*alb*limb, smoothstep(1., 1. - fw, r)*(1. - dens*.62)); }
   // mountains behind the town, two ridges in the haze
   float h1 = .075 + .13*fb(vec2(az*2.1 + 3., 1.)) + .012*vn(vec2(az*23., 2.)), h2 = .035 + .07*fb(vec2(az*4.3 + 9., 5.)) + .005*vn(vec2(az*110., 3.));
-  if (el < h1) col = mix(vec3(.036, .047, .088), vec3(.019, .028, .058), smoothstep(0., h1, el))*(1. + .5*max(0., vn(vec2(az*60. + el*90., el*40.)) - .4));
-  if (el < h2) col = mix(vec3(.036, .040, .066), vec3(.012, .018, .036), smoothstep(0., h2, el));
+  if (el < h1) col = mix(vec3(.024, .046, .112), vec3(.011, .027, .074), smoothstep(0., h1, el))*(1. + .5*max(0., vn(vec2(az*60. + el*90., el*40.)) - .4));
+  if (el < h2) col = mix(vec3(.023, .036, .082), vec3(.007, .017, .046), smoothstep(0., h2, el));
   // lanterns that were let go earlier tonight, far up
   for (int l = 0; l < 3; l++){ float S = l == 0 ? 8. : l == 1 ? 15. : 32., sz = l == 0 ? .070 : .1, sp2 = l == 0 ? .008 : l == 1 ? .005 : .003; vec2 g = vec2(az*S + float(l)*3.7, el*S - time*sp2*S); ivec2 gi = ivec2(floor(g)) + ivec2(l*91, 0); float hh = ih(gi);
     float sw2 = vn(vec2(gi)*(l == 0 ? .45 : .30) + float(l)*9.); if (hh > (l == 0 ? .26 : .80)*smoothstep(.36, .74, sw2) || el < h1 + .01) continue; vec2 o = .2 + .6*vec2(ih(gi + 3), ih(gi + 5)); o.x += sin(time*.25 + hh*40.)*.06; vec2 p = (fract(g) - o)/sz; p.x += .06*sin(time*.4 + hh*70.)*p.y; float w2 = p.y > .2 ? .52 - .55*(p.y - .2)*(p.y - .2)/.18*.42 : .36 + .22*smoothstep(-.62, .2, p.y), sd = max(abs(p.x) - w2, abs(p.y) - .62), e = max(fwidth(g.y)/sz*1.2, .06);
@@ -51,7 +51,7 @@ void heaven(inout vec3 c, vec3 d){ float el = d.z, az = atan(d.x, d.y), up = cla
 /* A lantern, a raft, a scroll of paper: what a corner is stands in its colour's red (paper from .55 up, .6 petals, .8 red paper, .25 bamboo and boards, .4 lacquer), green: something is printed here (where: U1).
    TI: the card's cell, how the flame burns, 1 liked + how often it was lit (0 to .95), a seed */
 const LAN = `${NZ}${GLOWS}${Rooms.CARD} uniform sampler2D own; uniform vec3 sky0;
-void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec3 n = normalize(N); if (dot(n, eye - P) < 0.) n = -n; s.n = n; float seed = TI.w, fl = TI.y, liked = step(1., TI.z), wear = fract(TI.z), lit = min(fl, 1.), low = mix(.66, 1., lit) + max(fl - 1., 0.)*.6;
+void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec3 n = normalize(N); if (dot(n, eye - P) < 0.) n = -n; s.n = n; float seed = TI.w, fl = TI.y, liked = step(.975, TI.z), wear = max(TI.z - liked, 0.), lit = min(fl, 1.), low = mix(.66, 1., lit) + max(fl - 1., 0.)*.6;
   vec3 l = texture(own, U).rgb, alb = texture(map, U).rgb; float main_ = l.r*l.r*fl, name_ = l.g*l.g*low*(1. + (fract(seed*11.3) - .5)*1.15*(clamp((O.x + .03)/.40, 0., 1.)*2. - 1.)), k = (main_*2.0 + .10*fl)*step(O.x, -.05) + (name_*1.45 + .10*low)*step(-.05, O.x) + (main_ + name_)*.2; bool nm = O.x > -.05, paper = C.r > .55;
   if (paper){ vec3 pr = vec3(1.), tint = vec3(1.); float thick = 1.; bool petal = C.r < .7;
     float cl = fb(U*41. + seed*9.);
@@ -80,7 +80,7 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec2 q = P.xy; vec3 v =
     l.y += sin(l.x*13. - time*5. + hh*20.)*.02*smoothstep(.1, -.25, l.x); float wd = .062*smoothstep(-.3, -.05, l.x)*smoothstep(.22, .0, l.x) + .040*smoothstep(-.2, -.3, l.x)*smoothstep(-.37, -.3, l.x), m = smoothstep(.016, -.016, abs(l.y) - wd)*step(-.37, l.x)*step(l.x, .22);
     koiC = mix(koiC, mix(vec3(.95, .26, .04), vec3(.9, .82, .70), step(.5, vn(l*vec2(9., 14.) + hh*30.))), m); koiM = max(koiM, m); }
   float nv = max(dot(s.n, v), 0.), F = .022 + .978*pow(1. - nv, 5.); F = min(F*1.25, 1.);
-  vec3 deep = vec3(.0035, .0075, .013)*(1.2 - far) + vec3(.050, .026, .010)*L0*(.55 + .9*h);                                              // the water itself, lit a little way down
+  vec3 deep = vec3(.0026, .0085, .021)*(1.2 - far) + vec3(.050, .026, .010)*L0*(.55 + .9*h);                                              // the water itself, lit a little way down
   deep = mix(deep, koiC*(L0*vec3(.62, .46, .32) + vec3(.012, .016, .024)), koiM*.9);
 #ifdef MIRROR
   // what the ripples throw back: the farther, the longer it is drawn toward you
@@ -90,13 +90,13 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec2 q = P.xy; vec3 v =
 #else
   s.emis = deep;
 #endif
-  s.emis += vec3(.010, .015, .028)*F*(.3 + .7*h);                                                                                          // the night sky lies on it even where no light does
+  s.emis += vec3(.006, .019, .052)*F*(.3 + .7*h);                                                                                          // the night sky lies on it even where no light does
   float fx = (P.x - mix(eye.x, fw.x, clamp(P.y/60., 0., 1.)))/(3. + P.y*.16); s.emis += fwc*fw.y*exp(-fx*fx)*smoothstep(.52, .86, h + .25*vn(q*vec2(3., 11.)))*smoothstep(3., 16., P.y)*.8; s.rough = 1.; s.base = vec3(0.); }`;   // fireworks, the second time: in the river
 /* a strip of the far bank: its lamps (they breathe, and the kick goes through them), the moon on it, the haze over the water at its foot */
 const STRIP = `${NZ} uniform sampler2D moonT; uniform vec4 st, at, dr, fw; uniform vec3 haze, fwc;
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ float v = (P.z - st.y)/(st.z - st.y); vec2 q = vec2(P.x/st.x, mix(at.x, at.y, v)); vec4 a = texture(map, q); if (a.a < dr.y || v < 0. || v > 1.) discard; vec3 m = texture(moonT, q).rgb, l = a.rgb*3.;
   float hot = max(l.r, .001); vec2 cell = vec2(P.x/1.7, P.z/1.5); float br = vn(cell + vec2(0., time*.9))*.5 + vn(cell*2.3 + vec2(time*2.1, 0.))*.5; l *= at.z*(.80 + .40*br + dr.x*.5*step(.55, vn(floor(cell)*3.7)));
-  l.g += l.r*.055*(1. - smoothstep(.2, .9, l.g/max(l.r, .001))); float fd = (P.x - fw.x)/26.; vec3 col = l + m*.5*at.w + m*fwc*fw.y*1.5*exp(-fd*fd)*smoothstep(-1., 7., P.z); float hz = haze.x*exp(-max(P.z, 0.)*haze.y); col = mix(col, vec3(.050, .040, .052) + vec3(.035, .016, .006)*vn(vec2(P.x*.13, time*.05)), clamp(hz + haze.z, 0., .9)); s.base = vec3(0.); s.emis = col; s.alpha = a.a; s.rough = 1.; }`;
+  l.g += l.r*.055*(1. - smoothstep(.2, .9, l.g/max(l.r, .001))); float fd = (P.x - fw.x)/26.; vec3 col = l + m*vec3(.37, .51, .70)*at.w + m*fwc*fw.y*1.5*exp(-fd*fd)*smoothstep(-1., 7., P.z); float hz = haze.x*exp(-max(P.z, 0.)*haze.y); col = mix(col, vec3(.030, .038, .072) + vec3(.035, .016, .006)*vn(vec2(P.x*.13, time*.05)), clamp(hz + haze.z, 0., .9)); s.base = vec3(0.); s.emis = col; s.alpha = a.a; s.rough = 1.; }`;
 const BRIDGE = `${NZ}${GLOWS}
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ vec3 t = texture(map, U).rgb*2.5; float hot = smoothstep(1.2, 2.2, t.r); s.base = vec3(0.); s.rough = 1.; s.emis = t*(1. - hot*.16*(1. - vn(vec2(P.y*1.7 + P.z, time*2.3)))*2.) + t*near_(vec3(P.xy, .2))*2.5*(1. - hot); }`;
 // a small lantern far out: paper in a dark frame, bright low down where its flame is
