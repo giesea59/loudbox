@@ -5601,7 +5601,6 @@ function setCurrent(t) {
   // find this song's silence now, and the next one's, so its crossfade lands right
   checkSong(t).then(() => { const n = upcoming(1)[0]; if (n) checkSong(tracks[n.i]); });
   partsShow(); clearTimeout(spl.later); spl.later = setTimeout(partsTick, 900);   // skipping through songs shouldn't split them all
-  if (window.fanOn) fanSong();   // a cut to the music starts its new edit on this very moment, not when it next looks
 }
 function playActive() {
   ensureAudio();
@@ -20820,7 +20819,7 @@ partsLive = true; if (HELPER) setTimeout(splitCheck, partsOn() ? 50 : 2500);   /
    is drawn once more, smaller, and packed by the graphics card; the last half minute stays in memory and nothing is written until
    you ask. The sound is taken before the volume and the headphone tuning, so a clip sounds right for whoever gets it. The helper
    turns it into one file, small enough for a Discord message. */
-const CLIP_FPS = 30, clip = { cv: null, g: null, w: 0, h: 0, cfg: null, enc: null, cs: null, ch: [], pcm: [], t0: 0, n: -1, c: 0, at: -1e9, raf: 0, tap: null, busy: false, due: 0, card: null, key: '', words: null, saved: null, starting: false };
+const CLIP_FPS = 30, clip = { cv: null, g: null, w: 0, h: 0, cfg: null, enc: null, cs: null, ch: [], pcm: [], t0: 0, n: -1, c: 0, at: -1e9, raf: 0, tap: null, busy: false, due: 0, card: null, key: '', words: null, saved: null, starting: false, soft: false, turn: false };
 if (![15, 30, 60].includes(store.clipSecs)) store.clipSecs = 30;
 const clipCan = () => HELPER && GRAPH && typeof VideoEncoder === 'function' && typeof AudioWorkletNode === 'function';
 const clipHave = () => clip.ch.length / CLIP_FPS;
@@ -20835,24 +20834,35 @@ async function clipStart() {   // the encoder and the tap on the sound; both sta
       await actx.audioWorklet.addModule(url); URL.revokeObjectURL(url); const n = new AudioWorkletNode(actx, 'loudbox-tap', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] }), hush = actx.createGain(); hush.gain.value = 0; analyser.connect(n); n.connect(hush); hush.connect(actx.destination);
       n.port.onmessage = ({ data }) => { clip.pcm.push(data); const keep = data[0] - store.clipSecs - 14; while (clip.pcm.length && clip.pcm[0][0] < keep) clip.pcm.shift(); }; clip.tap = n;
     } else clip.tap.port.postMessage(true);
-    const asp = Math.max(1.2, Math.min(2.4, clipArea()[2] / clipArea()[3] || 16 / 9)); clip.h = 720; clip.w = Math.round(720 * asp / 16) * 16; clip.cfg = null;
-    for (const [codec, hw] of [['avc1.64002A', 'prefer-hardware'], ['avc1.42E02A', 'no-preference'], ['vp8', 'no-preference']]) { const c = { codec, width: clip.w, height: clip.h, bitrate: 9e6, framerate: CLIP_FPS, latencyMode: 'realtime', hardwareAcceleration: hw }; if (codec[0] === 'a') c.avc = { format: 'annexb' }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) { clip.cfg = c; break; } } catch (e) {} }
-    if (!clip.cfg) throw new Error('This computer can’t record video.'); clip.cv = new OffscreenCanvas(clip.w, clip.h); clip.g = clip.cv.getContext('2d', { alpha: false }); clip.key = ''; clipReset();
-    clip.enc = new VideoEncoder({ output: (c, m) => { const u = new Uint8Array(c.byteLength); c.copyTo(u); const n = Math.round(c.timestamp * CLIP_FPS / 1e6); clip.ch.push({ n, c: clip.times.get(n) || 0, key: c.type === 'key', u }); clip.times.delete(n); if (m && m.decoderConfig && m.decoderConfig.colorSpace) clip.cs = m.decoderConfig.colorSpace; const keep = (store.clipSecs + 3) * CLIP_FPS; if (clip.ch.length > keep + 150) clip.ch.splice(0, clip.ch.length - keep); }, error: e => { console.warn('Loudbox clips: ' + e.message); clipStop(); } }); clip.times = new Map();
+    clip.h = 720; clip.w = clipWide(); clip.soft = !!window.fanOn; clip.cfg = await clipCfg(clip.soft); if (!clip.cfg) throw new Error('This computer can’t record video.'); clip.cv = new OffscreenCanvas(clip.w, clip.h); clip.g = clip.cv.getContext('2d', { alpha: false }); clip.key = ''; clipReset();
+    clip.enc = new VideoEncoder({ output: (c, m) => { const u = new Uint8Array(c.byteLength); c.copyTo(u); const n = Math.round(c.timestamp * CLIP_FPS / 1e6); if (m && m.decoderConfig && m.decoderConfig.colorSpace) clip.cs = m.decoderConfig.colorSpace; const w = clip.times.get(n) || [0, clip.soft]; clip.ch.push({ n, c: w[0], soft: w[1], cs: clip.cs, key: c.type === 'key', u }); clip.times.delete(n); const keep = (store.clipSecs + 3) * CLIP_FPS; if (clip.ch.length > keep + 150) clip.ch.splice(0, clip.ch.length - keep); }, error: e => { console.warn('Loudbox clips: ' + e.message); clipStop(); } }); clip.times = new Map();
     clip.enc.configure(clip.cfg);
   } catch (e) { console.warn('Loudbox clips: ' + e.message); store.clips = false; save(); clipStop(); toast(e.message || 'Clips don’t work on this computer.'); }
-  clip.starting = false; clipShow();
+  clip.starting = false; clipShow(); clipTurn();
 }
+const clipWide = () => { const a = clipArea(); return Math.round(720 * Math.max(1.2, Math.min(2.4, a[2] / a[3] || 16 / 9)) / 16) * 16; };
+async function clipCfg(soft) {   // the graphics card packs the pictures; soft: the processor does
+  for (const [codec, hw] of [...(soft ? [['avc1.64002A', 'prefer-software'], ['avc1.42E02A', 'prefer-software']] : []), ['avc1.64002A', 'prefer-hardware'], ['avc1.42E02A', 'no-preference'], ['vp8', 'no-preference']]) { const c = { codec, width: clip.w, height: clip.h, bitrate: 9e6, framerate: CLIP_FPS, latencyMode: 'realtime', hardwareAcceleration: hw }; if (codec[0] === 'a') c.avc = { format: 'annexb' }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch (e) {} }
+  return null;
+}
+// While a film is cut to the music, the processor packs the pictures: Intel's encoder leaves black holes in one of four of them as long as
+// films run on the same graphics card. What was recorded so far stays (clipPart); only a first clip or a picture of another shape begins anew.
+async function clipTurn() {
+  if (!clip.enc || clip.starting || clip.soft === !!window.fanOn) return; const enc = clip.enc, due = clip.due, soft = !!window.fanOn; if (due || clipWide() !== clip.w || clip.cfg.codec[0] !== 'a') { clipStop(); clip.due = due; return clipStart(); }
+  const c = await clipCfg(soft); if (!c || c.codec[0] !== 'a' || clip.enc !== enc || enc.state !== 'configured' || soft !== !!window.fanOn || soft === clip.soft) return; enc.configure(clip.cfg = c); clip.soft = soft; clip.turn = true;
+}
+// a clip is one or the other, the scene or the edit (they're packed in two ways): what was on last, and for ten seconds after an edit was closed still the edit
+function clipPart(all) { const parts = []; for (const c of all) { const p = parts[parts.length - 1]; if (p && p[0].soft === c.soft) p.push(c); else parts.push([c]); } const last = parts[parts.length - 1]; return parts.slice().reverse().find(p => p.length >= (p === last && !p[0].soft && parts.length > 1 ? 10 : 4) * CLIP_FPS) || parts.sort((p, q) => q.length - p.length)[0]; }
 function clipStop() { if (clip.enc) { try { clip.enc.close(); } catch (e) {} } clip.enc = null; clip.cv = clip.g = null; clip.ch = []; clip.pcm = []; clip.due = 0; if (clip.tap) clip.tap.port.postMessage(false); }
 function clipSync() { if (store.clips && clipCan()) { if (actx && !clip.enc && !act().paused) clipStart(); if (!clip.raf) clip.raf = requestAnimationFrame(clipLoop); } else if (clip.enc) clipStop(); }
 // where the scene is in the window: all of it, or the screen of a machine
-function clipArea() { if (!glassBox) return [0, 0, innerWidth, innerHeight]; const r = glassEl.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }
+function clipArea() { if (!glassBox || window.fanOn) return [0, 0, innerWidth, innerHeight]; const r = glassEl.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }
 // called right after the scene was drawn (its picture is gone again once the frame is on the screen), and by clipLoop when there is no scene
 function clipFrame(now, scene) {
   if (!clip.enc || clip.enc.state !== 'configured' || !fxPlaying() || vOpen()) return; let n = Math.floor((now - clip.t0) * CLIP_FPS / 1000 + .12); if (n <= clip.n) return;
   if (n > clip.n + 9) { clip.t0 = now - (clip.n + 1) * 1000 / CLIP_FPS; n = clip.n + 1; }   // after a pause it simply goes on where it stopped
   if (clip.enc.encodeQueueSize > 6) return; clip.n = n; clip.at = now; const lat = Math.min(.4, (actx.baseLatency || 0) + (actx.outputLatency || 0)) + syncOff();
-  clipDraw(now, scene); clip.times.set(n, actx.currentTime - lat); const f = new VideoFrame(clip.cv, { timestamp: Math.round(n * 1e6 / CLIP_FPS) }); clip.enc.encode(f, { keyFrame: !clip.ch.length || n % 45 === 0 }); f.close();
+  clipDraw(now, scene); clip.times.set(n, [actx.currentTime - lat, clip.soft]); const f = new VideoFrame(clip.cv, { timestamp: Math.round(n * 1e6 / CLIP_FPS) }); clip.enc.encode(f, { keyFrame: clip.turn || !clip.ch.length || n % 45 === 0 }); f.close(); clip.turn = false;
   if (clip.due && clipHave() >= clip.due) { clip.due = 0; clipSave(); }
 }
 function clipLoop(now) { clip.raf = 0; if (!store.clips) return; if (now - clip.at > 60 && clip.enc) clipFrame(now, false); clip.raf = requestAnimationFrame(clipLoop); }
@@ -20873,7 +20883,7 @@ function clipDraw(now, scene) {
   g.globalAlpha = 1; g.drawImage(clip.back, 0, 0); const el = act(), u = el.duration ? el.currentTime / el.duration : 0;
   if (scene === 'fan') over(fan.inst.canvas); else if (scene) { for (const c of [mdCv, glCv]) if (c.classList.contains('on')) over(c); if (!aliveCv.classList.contains('thru')) over(aliveCv); if (pool.up) over(pool.g.el.firstChild); } else {
     const s = H * .50, x = W * .5 - s / 2, y = H * .15; clipCover(g, clip.pic, x, y, s, 18); if (freq && analyser) { analyser.getByteFrequencyData(freq); const N = 56, bw = W * .62 / N, hz = actx.sampleRate / analyser.fftSize; g.fillStyle = clip.accent; for (let k = 0; k < N; k++) { const a = Math.floor(40 * 300 ** (k / N) / hz), b = Math.max(a + 1, Math.ceil(40 * 300 ** ((k + 1) / N) / hz)); let v = 0; for (let i = a; i < b && i < freq.length; i++) v = Math.max(v, freq[i]); const l = 4 + Math.pow(Math.max(0, v / 255 - .25) / .75, 1.5) * H * .10; g.beginPath(); g.roundRect(W * .19 + k * bw, H * .755 - l / 2, bw * .56, l, bw * .28); g.fill(); } } }
-  const tc = $('toyCv'); if (scene && tc.style.display === 'block' && tc.width) { const [ax, ay, aw, ah] = clipArea(), q = tc.width / innerWidth, k = Math.max(W / aw, H / ah); g.save(); g.drawImage(tc, ax * q, ay * q, aw * q, ah * q, (W - aw * k) / 2, (H - ah * k) / 2, aw * k, ah * k); g.restore(); }
+  const tc = $('toyCv'); if (scene && scene !== 'fan' && tc.style.display === 'block' && tc.width) { const [ax, ay, aw, ah] = clipArea(), q = tc.width / innerWidth, k = Math.max(W / aw, H / ah); g.save(); g.drawImage(tc, ax * q, ay * q, aw * q, ah * q, (W - aw * k) / 2, (H - ah * k) / 2, aw * k, ah * k); g.restore(); }
   if (clip.card) g.drawImage(clip.card, 0, H - 190); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, H - 5, W, 5); g.fillStyle = clip.accent; g.fillRect(0, H - 5, W * u, 5);
   // the line being sung, when the lyrics are open
   const li = lyr.state === 'synced' && document.querySelector('.now').classList.contains('lyr-on') && lyr.lines[lyr.idx], tx = li ? (li.text || (li.words || []).map(w => w.w).join('')).trim() : ''; if (tx) { g.save(); g.font = clipFont(Math.min(38, W * .9 / Math.max(1, tx.length) * 2), 700); g.textAlign = 'center'; g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 14; g.fillStyle = '#fff'; g.fillText(tx, W / 2, H * .72, W * .92); g.restore(); }
@@ -20885,12 +20895,12 @@ async function clipSave() {
   if (clipHave() < 4) return toast('Let it play for a few seconds first.');
   clip.busy = true; clipShow(); toast('Saving the clip…');
   try {
-    await clip.enc.flush(); const all = clip.ch.slice(), want = store.clipSecs * CLIP_FPS, last = all[all.length - 1].n; let i = all.findIndex(c => c.n > last - want); while (i > 0 && !all[i].key) i--; while (i < all.length && !all[i].key) i++; const fr = all.slice(i); if (fr.length < 60) throw new Error('There isn’t enough to save yet.');
+    await clip.enc.flush(); const all = clipPart(clip.ch), want = store.clipSecs * CLIP_FPS, last = all[all.length - 1].n; let i = all.findIndex(c => c.n > last - want); while (i > 0 && !all[i].key) i--; while (i < all.length && !all[i].key) i++; const fr = all.slice(i); if (fr.length < 60) throw new Error('There isn’t enough to save yet.');
     const n0 = fr[0].n, frames = last - n0 + 1, secs = Math.min(store.clipSecs, frames / CLIP_FPS), skip = frames / CLIP_FPS - secs, sr = actx.sampleRate, pcm = new Float32Array(Math.ceil(frames / CLIP_FPS * sr) * 2);
     const put = (from, at, len) => { for (const [c, b] of clip.pcm) { const o = Math.round((c - from) * sr); if (o >= len || o + b.length / 2 <= 0) continue; const s = Math.max(0, -o), e = Math.min(b.length / 2, len - o); pcm.set(b.subarray(s * 2, e * 2), (at + o + s) * 2); } };
     for (let s = 0; s < fr.length;) { let e = s; while (e + 1 < fr.length && Math.abs(fr[e + 1].c - fr[s].c - (fr[e + 1].n - fr[s].n) / CLIP_FPS) < .12) e++; const at = Math.round((fr[s].n - n0) / CLIP_FPS * sr), end = e + 1 < fr.length ? Math.round((fr[e + 1].n - n0) / CLIP_FPS * sr) : pcm.length / 2; put(fr[s].c, at, end - at); s = e + 1; }   // one stretch at a time: a pause cuts the sound where it cuts the picture
     // the frames in the simplest wrapping there is (IVF): a header, then size, number and data of each
-    let size = 32; for (const c of fr) size += 12 + c.u.length; const t = current, meta = new TextEncoder().encode(JSON.stringify({ name: t ? [t.title, t.artist].filter(Boolean).join(' - ') : 'Loudbox', secs, skip, rate: sr, video: size, full: !!(clip.cs && clip.cs.fullRange), matrix: (clip.cs && clip.cs.matrix) || 'bt709', small: store.clipSmall !== false, copy: store.clipCopy !== false }));
+    let size = 32; const cs = fr[fr.length - 1].cs; for (const c of fr) size += 12 + c.u.length; const t = current, meta = new TextEncoder().encode(JSON.stringify({ name: t ? [t.title, t.artist].filter(Boolean).join(' - ') : 'Loudbox', secs, skip, rate: sr, video: size, full: !!(cs && cs.fullRange), matrix: (cs && cs.matrix) || 'bt709', small: store.clipSmall !== false, copy: store.clipCopy !== false }));
     const body = new Uint8Array(4 + meta.length + size + pcm.byteLength), dv = new DataView(body.buffer); dv.setUint32(0, meta.length, true); body.set(meta, 4); let o = 4 + meta.length; const four = s => { for (const ch of s) body[o++] = ch.charCodeAt(0); };
     const h0 = o; four('DKIF'); dv.setUint16(h0 + 6, 32, true); o = h0 + 8; four(clip.cfg.codec[0] === 'a' ? 'H264' : 'VP80'); dv.setUint16(h0 + 12, clip.w, true); dv.setUint16(h0 + 14, clip.h, true); dv.setUint32(h0 + 16, CLIP_FPS, true); dv.setUint32(h0 + 20, 1, true); dv.setUint32(h0 + 24, fr.length, true); o = h0 + 32; for (const c of fr) { dv.setUint32(o, c.u.length, true); dv.setUint32(o + 4, c.n - n0, true); body.set(c.u, o + 12); o += 12 + c.u.length; } body.set(new Uint8Array(pcm.buffer), o);
     const r = await (await fetch('/api/clip', { method: 'POST', headers: { 'x-music-player': '1' }, body })).json(); if (!r.ok) throw new Error(r.message || 'The clip couldn’t be saved.'); clip.saved = r.name; toast(r.copied ? 'Clip saved and copied. Paste it into Discord with Ctrl+V.' : 'Clip saved in your Videos folder, under Loudbox clips.');
@@ -23385,7 +23395,7 @@ void main(){
    where the song is calm, faster and faster towards a drop. fanedit.js is the director and draws the picture (loaded when this is
    first opened); the helper finds the shots of each video ("cut to the music" in server.js). Here: what can be picked, the window,
    and telling the director about the song. The sound is only the song. */
-const fan = { on: false, busy: false, loaded: false, inst: null, g: null, vids: [], data: new Map(), have: {}, left: 0, share: 0, key: '', src: '', mapped: false, poll: 0, askAt: 0, asking: false, back: null, quietT: 0, sayT: 0, said: '', skipAt: 0, skipBusy: false, playing: null, pickBack: null, fs: false, k: -1, songs: 0, aheadKey: '', cutFrom: 0, more: 0, done: false, last: false, lastT: 0, lastKey: '', pickShow: '', pickSeason: null };
+const fan = { on: false, busy: false, loaded: false, inst: null, g: null, vids: [], data: new Map(), have: {}, left: 0, share: 0, key: '', src: '', mapped: false, poll: 0, askAt: 0, asking: false, back: null, quietT: 0, sayT: 0, said: '', skipAt: 0, skipBusy: false, playing: null, pickBack: null, fs: false, k: -1, songs: 0, aheadKey: '', cutFrom: 0, more: 0, done: false, last: false, lastT: 0, lastKey: '', newAt: 0, pickShow: '', pickSeason: null };
 function fanCan() { return HELPER && typeof WebGLRenderingContext === 'function'; }   // a function, because the header and the Videos tab ask before this part has run
 const fanScript = () => fan.loaded ? null : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'fanedit.js'; s.onload = () => { fan.loaded = true; ok(); }; s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
 // what can be picked: every show with all its episodes, and every other video by itself
@@ -23411,9 +23421,13 @@ function fanShowNote() {
   if (!s && fan.on && fan.done) s = 'That was the last song. Space plays it again.';
   if ($('fanNote').textContent !== s) $('fanNote').textContent = s;
 }
+// Another song: it has to be heard first, its edit is planned right after its first note. Planning takes the page some hundredths of a second,
+// and the music would begin that much later. Until then the last picture goes on.
+const fanNew = () => !!current && (current.key !== fan.key || act().src !== fan.src);
+function fanHeard(now) { const el = act(); if (!fan.newAt) fan.newAt = now; return !el.paused && el.currentTime > .04 || now - fan.newAt > 700; }
 // where the song is. After the last one of the list the player goes back to its beginning and waits: the edit stays on its last picture
 function fanClock(now) {
-  const el = act(), t = songTime(now), key = current ? current.key : '';
+  const el = act(), t = songTime(now), key = current ? current.key : ''; if (fan.key && fanNew()) { if (fanHeard(now)) setTimeout(fanSong, 0); return fan.lastT; }
   if (el.paused && el.currentTime < .05 && fan.lastKey === key && (fan.done || fan.lastT > 5 && fan.lastT > el.duration - 3 && !upcoming(1)[0])) { fan.done = true; return fan.lastT; }
   fan.done = false; fan.lastT = t; fan.lastKey = key; return t;
 }
@@ -23442,7 +23456,7 @@ function fanMood(t) {
   const im = new Image(); im.onload = () => { try { const c = new OffscreenCanvas(12, 12), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 12, 12); const d = g.getImageData(0, 0, 12, 12).data, s = [0, 0, 0]; let n = 0; for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), w = (mx - Math.min(d[i], d[i + 1], d[i + 2])) / 255 + .04; s[0] += d[i] * w; s[1] += d[i + 1] * w; s[2] += d[i + 2] * w; n += w * 255; } set(s.map(v => v / n)); } catch (e) { /* the grade keeps its own color */ } }; im.src = t.cover;
 }
 function fanSong() {
-  const t = current, el = act(); if (!t || !fan.inst) return; if (t.key === fan.key && el.src === fan.src) return; fan.key = t.key; fan.src = el.src;
+  const t = current, el = act(); if (!t || !fan.inst) return; if (t.key === fan.key && el.src === fan.src) return; fan.key = t.key; fan.src = el.src; fan.newAt = 0;
   fan.cutFrom++; if (fan.songs++ && store.fanWhole && fan.g && fan.g.show && fan.g.ks.length > 1) { const ks = fan.g.ks; fan.k = ks[(ks.indexOf(fan.k) + 1) % ks.length]; fanUse(); }   // "Mix the whole show": the next song, the next episode
   const m = el.src ? beatMaps.get(el.src) : null; fan.mapped = !!m;
   fan.inst.song({ title: t.title, artist: t.now || t.artist || '', map: m || null, lu: t.lu, dur: el.duration > 0 && isFinite(el.duration) ? el.duration : t.dur || 0 }); fanMood(t);
@@ -23450,7 +23464,7 @@ function fanSong() {
 }
 function fanTick() {
   if (!fan.on) return; const el = act(), now = performance.now(), on = !!current && !el.paused;
-  if (current && (current.key !== fan.key || el.src !== fan.src)) fanSong();
+  if (fanNew()) { if (fanHeard(now)) fanSong(); }
   else if (current && !fan.mapped) { const m = beatMaps.get(fan.src); if (m) { fan.mapped = true; fan.inst.map(m, el.duration); } else if (m === undefined && !mapping && el.duration > 0 && el.duration < 3600) mapSong(fan.src); }
   const some = fan.vids.some(v => ((fan.data.get(v.id) || {}).shots || []).length);
   if (!fan.asking && (!some || fan.left > 0) && now - fan.askAt > (some ? 3000 : 300)) fanAsk();
@@ -23483,13 +23497,13 @@ async function fanOpen(g, from, k) {
   fan.inst = Fanedit.create({ box: dlg.querySelector('.skyview'), clock: fanClock, playing: () => !!current && !act().paused, reduced: calmMQ.matches || look.motion === 'off', piece: fanPiece,
     frame: now => { if (store.clips && clip.enc) clipFrame(now, 'fan'); }, fail: () => { if (fan.on) { $('fanDlg').close(); toast('The graphics stopped. Open it again.'); } } });
   if (!fan.inst) { dlg.close(); toast('This computer’s graphics can’t do this.'); return; }
-  fan.on = window.fanOn = true; fan.playing = null; fan.key = fan.src = fan.aheadKey = fan.lastKey = ''; fan.songs = 0; fan.done = fan.last = false; kickAlive();
+  fan.on = window.fanOn = true; fan.playing = null; fan.key = fan.src = fan.aheadKey = fan.lastKey = ''; fan.songs = 0; fan.done = fan.last = false; kickAlive(); clipTurn();
   if (!current || act().paused) toggle();
   fanSet(g, k); fanSong(); fan.poll = setInterval(fanTick, 250); fanWake(); wakeSync(); dlg.querySelector('.skyview').focus();
 }
 function fanClose() {
   if (!fan.on) return; fan.on = window.fanOn = false; if (fan.fs && document.fullscreenElement) setWinFull(false); fan.fs = false; clearInterval(fan.poll); clearTimeout(fan.quietT); clearTimeout(fan.sayT); fan.said = ''; fan.inst.destroy(); fan.inst = null; fan.data.clear(); fan.have = {}; fan.vids = []; fan.g = null; $('fanArt').innerHTML = ''; $('fanNote').textContent = '';
-  api('fanedit/stop', {}).catch(() => {}); aliveIdle = performance.now(); kickAlive(); wakeSync();
+  api('fanedit/stop', {}).catch(() => {}); aliveIdle = performance.now(); kickAlive(); wakeSync(); clipTurn();
   const b = fan.back; fan.back = null; if (b && b.isConnected) { b.focus(); if (document.activeElement !== b) setTimeout(() => { if (!document.querySelector('dialog[open]') && b.isConnected) b.focus(); }, 0); }
 }
 // ---- picking one ----
