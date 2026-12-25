@@ -6,7 +6,7 @@ This branch (`warlord/cloud` = `warlord/beta2` + this folder) is for working onl
 | Branch | What | State |
 |---|---|---|
 | `warlord/main` | the war's main line | 2.2.0-beta.1, published |
-| `warlord/beta2` (f0c4b3c) | 2.2.0-beta.2 with everything below merged in | check + smoke PASS after each merge, on Linux without a graphics card. The owner's Loudbox still runs bb56efd. NOT published |
+| `warlord/beta2` (a56560e, 25 Dec 3:12 PM) | 2.2.0-beta.2 with everything below merged in, plus racing with a thumb and the two-player fix. Since 3:20 PM the laptop works on it and looks at it on the RTX; the cloud session leaves it alone | check + smoke PASS after each merge, on Linux without a graphics card. The owner's Loudbox still runs bb56efd. NOT published |
 | `warlord/wizard`, `sky3`, `pirate`, `west`, `lantern`, `fanedit` | the rooms, the sky, clips | all merged into beta2, nothing open on them but the look on the laptop |
 | `warlord/mobile` | the Android app on today's Loudbox: all games, the four rooms with a finger, Night Radio, a separate "Loudbox Test" that can update itself from pre-releases `test-android-<n>` (none published yet: needs the laptop) | see `logs/mobile.md`; not merged into beta2 |
 
@@ -24,6 +24,10 @@ What each builder did and measured: `logs/`. What the two testers found and what
 
 - `warlord/west` 8646151 was saved in the middle of work: the laptop's own `wt/west/scratch` may hold files up to 24 minutes newer. Look before clearing anything there.
 - The Intel path of the clips (`fanedit`, 8efe38d) was never run on an Intel chip to the end.
+
+## Not looked at on the RTX yet, from the cloud's last commit
+- Street race with keys (here it only crawled: the car moves off with W), and Street race for two: in `games/gl3d.js` `once()` each half now clears only its own part. Seen only in the simple picture on the phone page.
+- `sky.js` on `warlord/mobile` has touch code and stands farther back in an upright window. It is not in beta2 and wants a look with a mouse before it is merged.
 
 ## Rules that count everywhere
 - `BAR.md` word for word; `GOBLIN.md` for builders. `<war>` and `<home>` stand for folders on the laptop: the tools drive Edge on Windows and need other paths (and Chromium) elsewhere. index.html has CRLF line ends, rooms/*.js and sky-things.js have LF.
