@@ -3,7 +3,7 @@
    const D = RaceDrive(R) (R: the lap, from RaceTown); D.car(spec) makes one; D.step(cars, dt) moves them all, 120 times a second; D.drive(car, cars, dt) is a computer driver's hands and feet.
    A car's own axes: r to the right, f forward. Turning is positive to the right, like the wheel. */
 const RaceDrive = R => {
-const { L } = R, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, sgn = v => v < 0 ? -1 : 1, G = 9.81, WALL = .42;
+const { L } = R, clamp = (v, a, b) => v < a ? a : v > b ? b : v, near = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), mix = (a, b, t) => a + (b - a) * t, sgn = v => v < 0 ? -1 : 1, G = 9.81, WALL = .42;
 /* the six cars. a, b: how far ahead and behind the middle the axles are; h: how high the weight sits; bal: how much of the grip the front has; quick: how fast the wheel follows your hands; soft: how much the
    body leans; hang: how willingly it stays in a slide; ring: circles it is made of when cars touch (how far ahead, how wide); eye: where the driver's view is; far: how much farther back and higher the camera sits */
 const SPEC = {
@@ -89,8 +89,30 @@ const near_ = [], RQ = {}; function drive(c, cars, dt) { const w = c.who, I = c.
   I.boost = c.boost > (I.boost ? .05 : .6) && bend < .004 && Math.abs(lerpAt(kl, c.s + v * 1.6)) < .008 && v > 20 && slow > 90 ? 1 : 0;
   /* stuck against something: back out */
   if (v < 1.5 && !c.hold) { w.stuck = (w.stuck || 0) + dt; } else if (!(w.back > 0)) w.stuck = 0; if (w.stuck > 1.6) { w.back = 1.1; w.stuck = 0; } if (w.back > 0) { w.back -= dt; I.gas = 0; I.brake = 1; I.steer = -I.steer; } }
+/** a thumb on glass instead of a wheel and pedals. f: { v: steering -1…1, b: Brake is held, d: Drift is held, n: Boost is held }. The gas looks after itself: it eases off before a bend that can't be taken this fast,
+    the more so the more help there is (on Pro a little: there is no pedal to feel). Brake only ever brakes, and leaves the front wheels enough to steer with. Drift brings the car down to what the bend takes, lets the back go once you turn,
+    and holds the slide with the gas for as long as the bend lasts; your thumb decides how far round it hangs. With help the wheel leans towards where the road goes, and away from a wall you're about to touch */
+const TQ = {}, TW = {}; function thumb(c, f, dt) { const I = c.in, v = c.speed, aid = clamp(c.help, 0, 1), be = Math.abs(c.beta), lock = mix(.60, .105, clamp((v - 4) / 46, 0, 1) ** .62), turn = c.S.turn || 1;
+  /* no more wheel than the tires can use, and unless you hold Drift, less of it once the back steps out: it's caught for you */
+  const st = f.v * (f.d ? 1 : mix(1, clamp(((c.S.a + c.S.b) * 11.5 / Math.max(v * v, 1) + .13) / lock, .4, 1) * (f.v * c.beta < 0 ? 1 - .7 * clamp((be - .08) / .25, 0, 1) : 1), aid));
+  /* how fast it may be now, so that softer brakes than a driver's still bring it down in time */
+  let can = lerpAt(vmax, c.s + v * .1); for (const t of [.45, .9, 1.5, 2.2]) { const x = v * t, q = lerpAt(vmax, c.s + x); can = Math.min(can, Math.sqrt(q * q + 2 * 5.4 * Math.max(0, x - v * .25))); } can *= turn;
+  /* where the road goes: the look ahead the drivers have, from the side of the road you're on */
+  const look = 7 + v * .42, a = R.at(c.s + look, clamp(c.d * .6, -c.hw + 2, c.hw - 2), TQ), go = c.yaw + c.beta * .75, tx = a.p[0] - c.x, ty = a.p[1] - c.y, al = Math.atan2(tx * Math.cos(go) - ty * Math.sin(go), tx * Math.sin(go) + ty * Math.cos(go)), road = v > 4 ? clamp(Math.atan(2 * (c.S.a + c.S.b) * Math.sin(al) / Math.max(5, Math.hypot(tx, ty))) / lock * 1.25, -1, 1) : 0;
+  /* where it will be against the walls in a moment, the way it slides and turns now */
+  const g = R.at(c.s, c.d, TW), T = .62, sb = Math.sin(c.beta), cb = Math.cos(c.beta), side = c.vx * g.r[0] + c.vy * g.r[1], d1 = c.d + side * T + .5 * (g.k * v * v + c.ay * cb - c.ax * sb) * T * T, over = Math.abs(d1) - (c.hw - 1.5), shy = v > 6 && over > 0 && Math.sign(d1) === Math.sign(side) ? clamp(over / 2.4, 0, 1) * aid : 0;
+  if (shy) { const p = shy * Math.sign(d1) * dt * 3.4; c.vx -= g.r[0] * p; c.vy -= g.r[1] * p; }   // and a little push back towards the road
+  const bend = Math.max(Math.abs(lerpAt(kl, c.s + v * .25)), Math.abs(lerpAt(kl, c.s + v * .7))), slides = be > .16, lean = slides && (bend < .007 || !f.d) ? .8 * aid : (f.d ? .45 : .38) * aid; I.steer = near(I.steer, clamp(st + (road - st) * lean - Math.sign(d1) * shy * 1.3, -1, 1), 16, dt);
+  const fast = v - can * mix(1.24, .92, aid); I.boost = f.n ? 1 : 0; I.hand = 0; I.brake = 0; I.gas = clamp(1 - fast / 2, 0, 1) * (1 - .8 * shy); if (fast > 1.2 || shy > .4) I.brake = Math.max(clamp((fast - 1.2) / 5, 0, 1), bend > .007 ? shy * .6 : 0) * aid * (1 - .45 * Math.min(1, Math.abs(I.steer)));
+  if (f.n) { if (fast < mix(30, 3, aid)) { I.gas = 1; I.brake = 0; } else I.boost = 0; }   // no boost into a bend that can't be taken
+  if (f.b) { I.gas = 0; I.brake = 1 - .5 * Math.min(1, Math.abs(I.steer)) * clamp(v / 14, 0, 1); f.pull = 0; return; }
+  if (!f.d) { f.pull = f.cut = 0; return; }
+  /* sideways: first the speed, then a pull at the hand brake until the back comes round, then the gas; and straight again when the road is */
+  const top = can * mix(.98, .82, aid); if (f.cut > 0) f.cut -= dt;
+  if (bend > .008 && Math.abs(st) > .22 && v > 9 && !slides && v < top * 1.06 && !(f.cut > 0)) { I.hand = 1; I.gas = .45; I.brake = 0; f.pull = (f.pull || 0) + dt; if (f.pull > .5) { f.cut = .5; f.pull = 0; } }
+  else { f.pull = 0; I.gas = slides ? .85 : v > top ? .2 : 1; I.brake = v > top ? slides ? clamp((v - top) / 12, 0, .3) : clamp((v - top) / 4, .1, .9) : 0; } }
 /** everything, dt seconds on. wet: how slippery it is */
 let rest = 0; function step(cars, dt, before) { rest = Math.min(rest + dt, .1); let n = 0; for (const c of cars) { /* slipstream: close behind somebody, in their wake */ let tow = 0; for (const o of cars) { if (o === c) continue; let e = o.far - c.far; e -= Math.round(e / L) * L; if (e > 4.5 && e < 30 && Math.abs(o.d - c.d) < 1.5 && c.speed > 22) tow = Math.max(tow, 1 - (e - 4.5) / 25.5); } c.tow += (tow - c.tow) * (1 - Math.exp(-dt * 3)); }
   while (rest >= 1 / 120) { rest -= 1 / 120; n++; for (const c of cars) { if (before) before(c, 1 / 120); if (c.hold) { c.in.gas ? c.rpm += (c.S.idle + c.in.gas * 5200 - c.rpm) * .05 : c.rpm += (c.S.idle - c.rpm) * .04; body(c, 1 / 120); continue; } move(c, 1 / 120); } for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) bump(cars[i], cars[j]); } return n; }
-return { SPEC, car, step, drive, pose, line: { off, kl, vmax, ds, n: LN, at: lerpAt }, clamp, mix, L };
+return { SPEC, car, step, drive, thumb, pose, line: { off, kl, vmax, ds, n: LN, at: lerpAt }, clamp, mix, L };
 };

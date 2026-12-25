@@ -30,7 +30,7 @@ import org.json.JSONObject;
  *  downloaded, checked, and put in place by Android, which only takes it if it's signed with the same key as this one. Once you have
  *  allowed Loudbox to install its updates, that happens by itself while nothing plays and the app isn't open. */
 final class Updates {
-  private static final String RELEASES = "https://api.github.com/repos/giesea59/loudbox/releases/latest", FILES = "https://github.com/giesea59/loudbox/releases/download/", DONE = "app.loudbox.INSTALLED";
+  private static final String RELEASES = "https://api.github.com/repos/giesea59/loudbox/releases/latest", FILES = "https://github.com/giesea59/loudbox/releases/download/", TESTS = "https://api.github.com/repos/giesea59/loudbox/releases?per_page=30", DONE = "app.loudbox.INSTALLED";
   private static Updates one;
   static Updates get(Context c) { if (one == null) one = new Updates(c.getApplicationContext()); return one; }
   private final Context app; private final Handler main = new Handler(Looper.getMainLooper()); Runnable listener;
@@ -47,21 +47,34 @@ final class Updates {
   }
   private static int[] parts(String v) { String[] s = v.split("-beta\\."), n = s[0].split("\\."); return new int[] { Integer.parseInt(n[0]), Integer.parseInt(n[1]), Integer.parseInt(n[2]), s.length > 1 ? Integer.parseInt(s[1]) : Integer.MAX_VALUE }; }
 
+  /** "Loudbox Test" (build.js test) has its own builds on GitHub: pre-releases tagged test-android-7, which neither the real app nor the PC ever
+   *  looks at. Gives { name, address, sha256, size } of the newest one after build mine, or null. */
+  static String[] test(JSONArray l, int mine) throws Exception {
+    String[] best = null; for (int i = 0; i < l.length(); i++) {
+      JSONObject r = l.getJSONObject(i); String tag = r.optString("tag_name"); if (!tag.matches("test-android-\\d{1,6}") || r.optBoolean("draft")) continue; int n = Integer.parseInt(tag.substring(13)); JSONArray a = r.optJSONArray("assets"); if (n <= mine || a == null) continue;
+      for (int k = 0; k < a.length(); k++) { JSONObject x = a.getJSONObject(k); String d = x.optString("digest"), w = x.optString("browser_download_url"); if (x.optString("name").equals("Loudbox-Test.apk") && d.matches("sha256:[0-9a-f]{64}") && w.startsWith(FILES + tag + "/")) { mine = n; best = new String[] { "Test " + n, w, d.substring(7), String.valueOf(x.optLong("size")) }; } }
+    } return best;
+  }
+  /** The build in "2.2.0-beta.2 test 7". */
+  static int build(String v) { return v.matches(".* test \\d{1,6}") ? Integer.parseInt(v.substring(v.lastIndexOf(' ') + 1)) : 0; }
+
   // ---------- looking ----------
   private static HttpURLConnection open(String u) throws Exception { HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection(); c.setConnectTimeout(6000); c.setReadTimeout(20000); c.setUseCaches(false); c.setRequestProperty("User-Agent", "Loudbox"); return c; }
-  private static JSONObject json(String u) throws Exception { HttpURLConnection c = open(u); if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode()); try (InputStream in = c.getInputStream()) { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[16384]; int n; while ((n = in.read(b)) > 0 && o.size() < 2_000_000) o.write(b, 0, n); return new JSONObject(o.toString("UTF-8")); } }
+  private static JSONObject json(String u) throws Exception { return new JSONObject(text(u)); }
+  private static String text(String u) throws Exception { HttpURLConnection c = open(u); if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode()); try (InputStream in = c.getInputStream()) { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[16384]; int n; while ((n = in.read(b)) > 0 && o.size() < 2_000_000) o.write(b, 0, n); return o.toString("UTF-8"); } }
   void look(final boolean asked) {
-    if (Library.test(app)) { if (asked) { error = "The test version doesn’t update by itself."; tell(); } return; }
+    final boolean test = Library.test(app);
     if (busy || installing) return; final long now = System.currentTimeMillis(); if (!asked && (ready || now - prefs().getLong("updPc", 0) < 900000L)) return; busy = true; error = ""; tell();
     new Thread(() -> {
       String mine = CrashLog.version(app), best = mine, u = "", s = ""; long z = 0; boolean pc = false, heard = false;
-      String base = prefs().getString("pc", ""); if (!base.isEmpty()) try { JSONObject o = json(base + "/app.json"); heard = true; String v = o.optString("version"); if (newer(v, best) && o.optString("sha256").matches("[0-9a-f]{64}")) { best = v; u = base + "/Loudbox.apk"; s = o.getString("sha256"); z = o.optLong("size"); pc = true; } } catch (Exception e) { /* it's off, or an older Loudbox */ }
+      if (test) try { String[] t = test(new JSONArray(text(TESTS)), build(mine)); heard = true; if (t != null) { best = t[0]; u = t[1]; s = t[2]; z = Long.parseLong(t[3]); } } catch (Exception e) { /* no internet just now */ }
+      String base = test ? "" : prefs().getString("pc", ""); if (!base.isEmpty()) try { JSONObject o = json(base + "/app.json"); heard = true; String v = o.optString("version"); if (newer(v, best) && o.optString("sha256").matches("[0-9a-f]{64}")) { best = v; u = base + "/Loudbox.apk"; s = o.getString("sha256"); z = o.optLong("size"); pc = true; } } catch (Exception e) { /* it's off, or an older Loudbox */ }
       prefs().edit().putLong("updPc", now).apply();
-      if (asked || now - prefs().getLong("updNet", 0) > 86400000L) try {
+      if (!test && (asked || now - prefs().getLong("updNet", 0) > 86400000L)) try {
         JSONObject r = json(RELEASES); heard = true; prefs().edit().putLong("updNet", now).apply(); String v = r.optString("tag_name").replaceFirst("^v", ""); JSONArray a = r.optJSONArray("assets");
         if (newer(v, best) && a != null) for (int i = 0; i < a.length(); i++) { JSONObject x = a.getJSONObject(i); String d = x.optString("digest"), w = x.optString("browser_download_url"); if (x.optString("name").equals("Loudbox.apk") && d.matches("sha256:[0-9a-f]{64}") && w.startsWith(FILES)) { best = v; u = w; s = d.substring(7); z = x.optLong("size"); pc = false; } }
       } catch (Exception e) { /* no internet just now */ }
-      if (u.isEmpty()) { latest = ""; ready = false; if (asked && !heard) error = "Neither your PC nor GitHub could be reached."; else if (asked) error = "This is the newest version."; file().delete(); busy = false; tell(); return; }
+      if (u.isEmpty()) { latest = ""; ready = false; if (asked && !heard) error = test ? "GitHub couldn’t be reached." : "Neither your PC nor GitHub could be reached."; else if (asked) error = "This is the newest version."; file().delete(); busy = false; tell(); return; }
       if (!best.equals(latest)) ready = false; latest = best; url = u; sha = s; size = z; fromPc = pc; busy = false; tell();
       if (!ready && (pc || asked || !((ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE)).isActiveNetworkMetered())) load(false);   // by itself only where it costs no mobile data
     }).start();

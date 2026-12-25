@@ -37,7 +37,7 @@ final class Player {
 
   // ---- the list
   private List<String> order = new ArrayList<>(), base = new ArrayList<>();
-  final List<String> queue = new ArrayList<>();
+  final Added queue = new Added();
   private int pos; private boolean fromQueue;
   boolean shuffle; String repeat = "off", from = "";
   int fadeSeconds = 4; boolean even = true;
@@ -94,7 +94,7 @@ final class Player {
   private static void drop(Deck d) { if (d == null || d.mp == null) return; MediaPlayer m = d.mp; d.mp = null; try { m.reset(); } catch (Exception e) { /* already gone */ } m.release(); }
   private void dropNext() { if (next != null) { if (chained && deck != null && deck.mp != null) try { deck.mp.setNextMediaPlayer(null); } catch (Exception e) { /* it had ended */ } drop(next); } next = null; chained = false; }
 
-  private void open(String key, boolean go, int at) {   // this song, now
+  private void open(String key, boolean go, int at) { if (deck == null || !key.equals(deck.key)) queue.song();   // this song, now
     dropNext(); drop(fading); fading = null; drop(deck); deck = make(key, go, at);
     if (deck == null) { playing = false; if (go) failedSkip(); changed(); return; }
     if (go) { playing = true; Service.start(app); } changed();
@@ -134,11 +134,11 @@ final class Player {
 
   // ---------- what comes next ----------
   private String peek(boolean wrap) {   // sets nextQueued and nextPos
-    while (!queue.isEmpty() && lib.song(queue.get(0)) == null) queue.remove(0); if (!queue.isEmpty()) { nextQueued = true; return queue.get(0); }
+    while (!queue.isEmpty() && lib.song(queue.get(0)) == null) queue.out(0); if (!queue.isEmpty()) { nextQueued = true; return queue.get(0); }
     nextQueued = false; for (int i = pos + 1; i < order.size(); i++) if (lib.song(order.get(i)) != null) { nextPos = i; return order.get(i); }
     if (wrap) for (int i = 0; i < order.size(); i++) if (lib.song(order.get(i)) != null) { nextPos = i; return order.get(i); } return null;
   }
-  private void take() { if (nextQueued) { if (!queue.isEmpty()) queue.remove(0); fromQueue = true; } else { pos = nextPos; fromQueue = false; } }
+  private void take() { queue.song(); if (nextQueued) { if (!queue.isEmpty()) queue.out(0); fromQueue = true; } else { pos = nextPos; fromQueue = false; } }
   void skip(boolean auto) {
     if (auto && repeat.equals("one") && deck != null) { open(deck.key, true, 0); return; }
     String k = peek(!auto || repeat.equals("all")); if (k == null) { if (deck != null) open(deck.key, false, 0); hold(); return; } take(); open(k, true, 0);
@@ -185,9 +185,9 @@ final class Player {
   void setFade(int s) { fadeSeconds = Math.max(0, Math.min(12, s)); dropNext(); remember(); changed(); }
   void setEven(boolean on) { even = on; volume(deck); remember(); changed(); }
   void setSleep(int minutes) { sleepAt = minutes < 0 ? -1 : minutes == 0 ? 0 : System.currentTimeMillis() + minutes * 60000L; if (deck != null && fading == null) { deck.level = 1; volume(deck); } changed(); }
-  void add(String k, boolean first) { if (first) queue.add(0, k); else queue.add(k); dropNext(); if (deck == null) { List<String> l = new ArrayList<>(); l.add(k); queue.remove(k); playList(l, k, ""); } remember(); changed(); }
-  void remove(int i, boolean queued) { if (queued) { if (i < queue.size()) queue.remove(i); } else { int j = pos + 1 + i; if (j < order.size()) base.remove(order.remove(j)); } dropNext(); remember(); changed(); }
-  void jump(int i, boolean queued) { if (queued) { for (int k = 0; k < i && !queue.isEmpty(); k++) queue.remove(0); if (queue.isEmpty()) return; String k = queue.remove(0); fromQueue = true; open(k, true, 0); } else { int j = pos + 1 + i; if (j >= order.size()) return; pos = j; fromQueue = false; open(order.get(j), true, 0); } }
+  void add(String k, boolean first) { if (deck == null) { List<String> l = new ArrayList<>(); l.add(k); playList(l, k, ""); return; } if (first) queue.next(k); else queue.queue(k); dropNext(); remember(); changed(); }
+  void remove(int i, boolean queued) { if (queued) { if (i < queue.size()) queue.out(i); } else { int j = pos + 1 + i; if (j < order.size()) base.remove(order.remove(j)); } dropNext(); remember(); changed(); }
+  void jump(int i, boolean queued) { if (queued) { for (int k = 0; k < i && !queue.isEmpty(); k++) queue.out(0); if (queue.isEmpty()) return; String k = queue.out(0); fromQueue = true; open(k, true, 0); } else { int j = pos + 1 + i; if (j >= order.size()) return; pos = j; fromQueue = false; open(order.get(j), true, 0); } }
   void libraryChanged() { if (deck != null && lib.song(deck.key) == null) { drop(deck); deck = null; playing = false; } dropNext(); changed(); }
 
   JSONObject state() {
@@ -214,11 +214,11 @@ final class Player {
 
   // ---------- where you stopped ----------
   private void remember() {
-    try { JSONObject o = new JSONObject(); o.put("order", new JSONArray(order)); o.put("base", new JSONArray(base)); o.put("queue", new JSONArray(queue)); o.put("pos", pos); o.put("k", key()); o.put("at", at()); o.put("shuffle", shuffle); o.put("repeat", repeat); o.put("from", from); o.put("fade", fadeSeconds); o.put("even", even); o.put("fq", fromQueue); lib.write("player.json", o.toString()); } catch (Exception e) { /* it just starts fresh next time */ }
+    try { JSONObject o = new JSONObject(); o.put("order", new JSONArray(order)); o.put("base", new JSONArray(base)); o.put("queue", new JSONArray(queue)); o.put("nexts", queue.nexts()); o.put("pos", pos); o.put("k", key()); o.put("at", at()); o.put("shuffle", shuffle); o.put("repeat", repeat); o.put("from", from); o.put("fade", fadeSeconds); o.put("even", even); o.put("fq", fromQueue); lib.write("player.json", o.toString()); } catch (Exception e) { /* it just starts fresh next time */ }
   }
   private static List<String> strings(JSONArray a) { List<String> l = new ArrayList<>(); if (a != null) for (int i = 0; i < a.length(); i++) l.add(a.optString(i)); return l; }
   private void restore() {
     String t = lib.read("player.json"); if (t == null) return;
-    try { JSONObject o = new JSONObject(t); order = strings(o.optJSONArray("order")); base = strings(o.optJSONArray("base")); queue.addAll(strings(o.optJSONArray("queue"))); pos = Math.max(0, Math.min(o.optInt("pos"), Math.max(0, order.size() - 1))); shuffle = o.optBoolean("shuffle"); repeat = o.optString("repeat", "off"); from = o.optString("from"); fadeSeconds = o.optInt("fade", 4); even = o.optBoolean("even", true); fromQueue = o.optBoolean("fq"); String k = o.optString("k", ""); if (!k.isEmpty() && lib.song(k) != null) { deck = make(k, false, o.optInt("at")); } } catch (Exception e) { /* it just starts fresh */ }
+    try { JSONObject o = new JSONObject(t); order = strings(o.optJSONArray("order")); base = strings(o.optJSONArray("base")); queue.back(strings(o.optJSONArray("queue")), o.optInt("nexts")); pos = Math.max(0, Math.min(o.optInt("pos"), Math.max(0, order.size() - 1))); shuffle = o.optBoolean("shuffle"); repeat = o.optString("repeat", "off"); from = o.optString("from"); fadeSeconds = o.optInt("fade", 4); even = o.optBoolean("even", true); fromQueue = o.optBoolean("fq"); String k = o.optString("k", ""); if (!k.isEmpty() && lib.song(k) != null) { deck = make(k, false, o.optInt("at")); } } catch (Exception e) { /* it just starts fresh */ }
   }
 }
