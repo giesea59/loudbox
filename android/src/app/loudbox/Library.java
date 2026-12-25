@@ -29,7 +29,12 @@ final class Library {
   static final class Song { String key, title, artist, album, list, color, ext; int seconds, number; double loud; long added; File file, coverAt; Uri uri; boolean cover; }
   private final Context app; final File songs, covers; private Map<String, Song> map = new LinkedHashMap<>(); JSONArray lists = new JSONArray(), likes = new JSONArray(); boolean usePhone;
 
-  Library(Context c) { app = c; songs = new File(c.getFilesDir(), "songs"); covers = new File(c.getFilesDir(), "covers"); songs.mkdirs(); covers.mkdirs(); usePhone = prefs().getBoolean("phoneMusic", false); load(); }
+  Library(Context c) { app = c; songs = new File(c.getFilesDir(), "songs"); covers = new File(c.getFilesDir(), "covers"); songs.mkdirs(); covers.mkdirs(); usePhone = prefs().getBoolean("phoneMusic", false); if (test(c) && !new File(c.getFilesDir(), "library.json").isFile()) seed("seed", c.getFilesDir()); load(); }
+  static boolean test(Context c) { return c.getPackageName().endsWith(".test"); }   // "Loudbox Test", beside the real app (build.js test)
+  private void seed(String from, File to) {   // the test version brings a few made-up songs along
+    try { String[] in = app.getAssets().list(from); if (in == null) return; if (in.length == 0) { try (InputStream i = app.getAssets().open(from); FileOutputStream o = new FileOutputStream(to)) { byte[] b = new byte[65536]; int n; while ((n = i.read(b)) > 0) o.write(b, 0, n); } return; } to.mkdirs(); for (String f : in) seed(from + "/" + f, new File(to, f)); }
+    catch (Exception e) { CrashLog.note("test songs", e); }
+  }
   android.content.SharedPreferences prefs() { return app.getSharedPreferences("loudbox", Context.MODE_PRIVATE); }
   synchronized Song song(String k) { return k == null ? null : map.get(k); }
   synchronized int size() { return map.size(); }

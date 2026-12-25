@@ -16,7 +16,7 @@ module.exports = s => {
     ["const smashAway = () => UI.documentElement.classList.contains('showcase');", 'const smashAway = () => UW.toyAway();'],
     ["const h1 = U$('plName')", 'const h1 = UW.toyTitle(), hr = h1.getBoundingClientRect()'], ['if (!vis(r)) continue; const s = UI', 'if (!vis(r) || r.left > hr.right - 3) continue; const s = UI'],
     ["for (const row of UL.querySelectorAll('.row')) {", 'for (const row of UW.toyRows()) {'], ["row.querySelector('img.art')", "row.querySelector('.art img')"], ["row.querySelector('.t')", "row.querySelector('.what b')"], ["row.querySelector('.a')", "row.querySelector('.what small')"],
-    ['`.row[data-i="${D.b.row.dataset.i}"]`', '`.row[data-k="${CSS.escape(D.b.row.dataset.k)}"]`'], ['if (r) r.click();', "if (r) r.querySelector('.tapme').click();"], ['dataset.i)', 'dataset.k)', 2],
+    ['`.row[data-i="${D.b.row.dataset.i}"]`', '`.row[data-k="${CSS.escape(D.b.row.dataset.k)}"]`'], ['if (r) r.click();', "if (r) r.querySelector('.tapme').click();"], ['dataset.i)', 'dataset.k)', 3],
     ["'#lookBtn, dialog, #ctx, .vplayer'", "'#toyBar, [data-toy], #toast, .page, #menu'"], ["'#lookBtn, #toyBtn, #phoneBtn, #clipBtn, dialog, #ctx, .vplayer'", "'#toyBar, [data-toy], #toast, .page, #menu'"],
     ["el.id === 'lookBtn' || el.id === 'toyBtn'", 'false'], ["U$('lookBtn').getBoundingClientRect()", "U$('toyBar').getBoundingClientRect()"], ["for (const k of [keep, U$('toyBtn').getBoundingClientRect()])", 'for (const k of [keep])'],
     ["if (!smash.on || e.button || smashAway()", "if (!smash.on || !smash.toy && !window.smashArm || e.button || smashAway()"],
@@ -24,7 +24,8 @@ module.exports = s => {
     ["U$('toyBtn').addEventListener('click', () => toyArm(!toy.armed));", ''], ["U$('lookDlg').close(); ", ''],
     ["const want = look.pattern === 'smash' && ", "const want = look.pattern === 'smash' && (window.smashArm || smash.loose > 0) && "], ['new MutationObserver(smashCheck).observe(UI.documentElement', 'new MutationObserver(smashCheck).observe(document.documentElement'],
     ['.observe(UL, { childList: true })', ".observe(U$('list'), { childList: true })"],
-    ["if (toy.armed && !UI.querySelector('dialog[open]')) T.cursor(", 'if (toy.armed && toy.m.at && (toy.m.down || now - toy.m.at < 700)) T.cursor('],
+    ["const row = b.row.isConnected ? b.row : rowFor(tracks[+b.row.dataset.i]);", 'const row = b.row.isConnected ? b.row : UL.querySelector(`.row[data-k="${CSS.escape(b.row.dataset.k)}"]`);'],
+    ["if (toy.armed && (!toy.room || toy.over) && !UI.querySelector('dialog[open]')) T.cursor(", 'if (toy.armed && toy.m.at && (toy.m.down || now - toy.m.at < 700)) T.cursor('],
     ['if (smash.toy) smashSet(false); else if (smash.on && !smash.loose) smashCollect();', 'if (smash.toy || !window.smashArm) smashSet(false); else if (smash.on && !smash.loose) smashCollect();'],
     // a button the app shows larger (zoom) counts its own pixels: what moves it has to as well
     ['const s = (b.sc != null && b.sc < 1 ?', 'const z = b.part ? b.el.currentCSSZoom || 1 : 1, s = (b.sc != null && b.sc < 1 ?'], ["`translate(${t[0].toFixed(1)}px, ${t[1].toFixed(1)}px) rotate(${b.a.toFixed(4)}rad)${s}`", "`translate(${(t[0] / z).toFixed(1)}px, ${(t[1] / z).toFixed(1)}px) rotate(${b.a.toFixed(4)}rad)${s}`"],

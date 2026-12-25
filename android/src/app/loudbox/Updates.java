@@ -51,6 +51,7 @@ final class Updates {
   private static HttpURLConnection open(String u) throws Exception { HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection(); c.setConnectTimeout(6000); c.setReadTimeout(20000); c.setUseCaches(false); c.setRequestProperty("User-Agent", "Loudbox"); return c; }
   private static JSONObject json(String u) throws Exception { HttpURLConnection c = open(u); if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode()); try (InputStream in = c.getInputStream()) { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[16384]; int n; while ((n = in.read(b)) > 0 && o.size() < 2_000_000) o.write(b, 0, n); return new JSONObject(o.toString("UTF-8")); } }
   void look(final boolean asked) {
+    if (Library.test(app)) { if (asked) { error = "The test version doesn’t update by itself."; tell(); } return; }
     if (busy || installing) return; final long now = System.currentTimeMillis(); if (!asked && (ready || now - prefs().getLong("updPc", 0) < 900000L)) return; busy = true; error = ""; tell();
     new Thread(() -> {
       String mine = CrashLog.version(app), best = mine, u = "", s = ""; long z = 0; boolean pc = false, heard = false;
