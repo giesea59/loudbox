@@ -2833,7 +2833,8 @@ html.stage .lyr-body.plain p { font-size: clamp(18px, 2.8vh, 30px); }
 #list.roomed .vrows { opacity: 0; pointer-events: none; }
 #list.roomed .row { pointer-events: none; }
 #list.roomed.grab { cursor: grabbing; }
-#list.roomed.point { cursor: pointer; }
+#list.roomed.point, #list.roomed.leafy { cursor: pointer; }
+.bookmark { position: fixed; left: 0; top: 0; z-index: 1; width: 74px; height: 50px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: calc(8px * var(--r)); } html:not(.roomon) .bookmark, html.stage .bookmark { display: none; }
 html.roomon #case, html.roomon #artLayer { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { #roomCv { transition: none; } }
 /* ---------- the sky: the library as stars (sky.js) ---------- */
@@ -18778,6 +18779,7 @@ function lookTabHTML() {
       <p class="lk-note">Pick a ready mix, or change any of the five colors to make your own. The scene paints with three at a time and drifts slowly through all five.</p>` : ''}
       ${look.pattern === 'swirl' ? `<div class="lk-row"><label class="lk-lbl" for="lk-mdPreset">Visualizer preset</label><select id="lk-mdPreset" class="field" data-k="mdPreset"><option value="">Shuffle: a new one on each drop</option>${md.names.map(n => `<option value="${esc(n)}"${look.mdPreset === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div><p class="lk-note">${md.names.length ? md.names.length + ' MilkDrop presets.' : 'The list fills in once music has played with this set on.'}</p>` : ''}
       ${look.pattern === 'stars' ? lkSeg('spaceBg', 'Backdrop', [['made', 'Generated'], ['picture', 'Your picture']]) + `<p class="lk-note">${look.bgImage ? 'Your picture hangs your background picture far behind the flight: kicks push into it, a drop streaks it into hyperspace, and black holes bend it. Space photos look best.' : 'Your picture needs a background picture. Choosing it lets you add one.'}</p>` : ''}
+      ${roomSet() === 'wizard' ? `<div class="lk-row"><span class="lk-lbl" id="lbl-book">The open book</span><div class="seg" role="radiogroup" aria-labelledby="lbl-book">${[['words', 'Lyrics'], ['ink', 'Dancing ink']].map(([v, l]) => `<button type="button" role="radio" data-book="${v}" aria-checked="${(v === 'ink') === !!store.bookInk}">${l}</button>`).join('')}</div></div><p class="lk-note">Dancing ink: the quill draws the song, and every kick makes it leap. Songs without lyrics always get it. The red ribbon on the book switches too.</p>` : ''}
       ${look.pattern === 'grid' ? lkSeg('arcadeGame', 'Game', [['lanes', 'Lanes'], ['runner', 'Runner'], ['shooter', 'Shooter'], ['bricks', 'Bricks'], ['pinball', 'Pinball']]) + '<p class="lk-note">Lanes: gems fall to the beat. Runner: race from downtown over rooftops, through a subway and down a highway to a bridge at sunrise, a new area at each big moment of the song, jumping hurdles and sliding under drones while a big drone chases you in the loud parts. Shooter: fly through stages (nebula, asteroids, a planet, a space station) blasting a ship on every beat, with a different boss at each big moment, power-up capsules and your results at the end. Bricks: the ball breaks a brick on every beat through stage after stage of shaped walls in an order picked by the song, with a boss wall at each big moment, gold capsules (wide paddle, lasers, fireball) and multiball. Pinball: on a painted table, the ball strikes bumpers, targets, the top lanes and the ramp on every beat, the flippers catch it and fire on the beat, and each big moment is a jackpot that starts multiball.</p>' : ''}
       ${look.pattern === 'grid' ? lkSeg('arcadePlayers', 'Players', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']]) + '<p class="lk-note">How many play the Arcade game at once. Player 1 never misses; the others slip now and then, so the lead changes hands.</p>' : ''}
       <h3>Your art</h3>
@@ -19032,6 +19034,7 @@ $('lookBody').addEventListener('click', e => {
     const again = $('lookBody').querySelector(`[data-theme="${th.dataset.theme}"]`); if (again) again.focus();
     return;
   }
+  const bk = t.closest('[data-book]'); if (bk) { if (bk.getAttribute('aria-checked') !== 'true') bookPage(bk.dataset.book === 'ink'); return; }
   const seg = t.closest('.seg [data-k]');
   if (seg) {
     const redo = seg.dataset.k === 'slideMode';   // this one changes which rows there are
@@ -19446,6 +19449,7 @@ function ckActions() {
   if (current) { a('Next song', 'i-next', () => next(false), 'skip forward'); a('Previous song', 'i-prev', prev, 'back last before'); }
   a('Shuffle all songs', 'i-shuffle', shuffleAll, 'random everything play');
   if (roomSet()) { const off = !!store.roomOff[roomSet()], what = (ROOMS[roomSet()] || 'room').toLowerCase(); a(off ? `Show the songs ${what === 'library' ? 'in' : 'on'} the ${what}` : 'Show the songs as a plain list', 'i-list', () => { if (ui.view !== 'songs' && !ui.detail) setView('songs'); roomToggle(); }, 'room wall posters wanted list rows plain view songs place 3d'); }
+  if (roomSet() === 'wizard') a(store.bookInk ? 'Lyrics in the open book' : 'Dancing ink in the open book', 'i-lyrics', () => bookPage(!store.bookInk), 'book page ribbon quill ink dance bounce beat lyrics words wizard study write');
   a(store.shuffle ? 'Turn shuffle off' : 'Turn shuffle on', 'i-shuffle', () => { setShuffle(!store.shuffle); toast(store.shuffle ? 'Shuffle on' : 'Shuffle off'); }, 'shuffle random');
   a({ off: 'Repeat the list', all: 'Repeat this song', one: 'Turn repeat off' }[store.repeat], 'i-repeat', () => { cycleRepeat(); toast({ off: 'Repeat off', all: 'Repeating the list', one: 'Repeating this song' }[store.repeat]); }, 'repeat loop again');
   if (current) {
@@ -23597,6 +23601,8 @@ new MutationObserver(() => { const el = $('toast'); if (fan.on && el.classList.c
 const ROOMS = { west: 'Wall', pirate: 'Chart', wizard: 'Library', lantern: 'River' };   // set: what the room's button is called
 if (!store.roomOff || typeof store.roomOff !== 'object') store.roomOff = {};
 const room = { on: false, want: '', got: {}, fail: {}, last: null };
+// Wizard’s Study: what the open book shows on its right page, the song's lyrics or ink that dances to the music (store.bookInk). Songs without words always get the ink.
+function bookPage(ink) { store.bookInk = !!ink; save(); $('lookBody').querySelectorAll('[data-book]').forEach(b => b.setAttribute('aria-checked', (b.dataset.book === 'ink') === store.bookInk)); if (room.on && window.Rooms && Rooms.now && Rooms.now.set === 'wizard') Rooms.tell('book'); else toast(ink ? 'Ink dances in the open book.' : 'The open book shows the lyrics.'); }
 const roomSet = () => { try { const f = new URLSearchParams(location.search).get('room'); if (f && /^[a-z]+$/.test(f)) return f; } catch (e) {} return ROOMS[look.set] ? look.set : ''; };   // ?room=example tries a room in any set
 const roomFile = f => room.got[f] || (room.got[f] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = () => { s.remove(); room.got[f] = null; no(); }; document.head.append(s); }));
 const roomInfo = () => {   // what is known about every song: plays, skips, when it was last heard and at which hour
