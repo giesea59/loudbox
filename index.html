@@ -2871,6 +2871,7 @@ dialog.sky .pill[aria-pressed="true"]:hover { filter: brightness(1.07); }
 .skynow > span:nth-child(2) { min-width: 0; display: grid; margin-right: 6px; } .skynow b { font-weight: 600; }
 .skyb { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--text); flex: none; } .skyb:hover { background: var(--hover); } .skyb .i { width: 21px; height: 21px; }
 .skynote { position: absolute; right: 26px; bottom: 28px; max-width: 44vw; margin: 0; text-align: right; font-size: 13px; color: rgba(255, 255, 255, .66); text-shadow: 0 0 8px rgba(0, 0, 0, .9); pointer-events: none; }
+#skyAlike .wd { font-style: normal; } @media (max-width: 560px) { #skyAlike .wd { display: none; } }   /* a narrow window: the song's name needs the place */
 @media (max-width: 720px) { #skyDlg .skytop { flex-wrap: wrap; } #skyDlg .skytop .spacer { display: none; } #skyDlg .skyfind { flex: 1 1 0; min-width: calc(100% - 60px); width: auto; } #skyClose { order: 1; } #skyLines, #skyHome, #skyDrift { order: 2; } #skyDlg .skynote { left: 24px; right: 24px; bottom: 92px; max-width: none; } #skyDlg .skynow { right: 22px; } }
 .skysay { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* cut to the music */
@@ -3811,7 +3812,7 @@ applyLook();
   </div>
   <div id="skyNow" class="skynow" hidden><span id="skyArt"></span><span><b id="skyT"></b><small id="skyA"></small></span>
     <button id="skyPlay" class="skyb" type="button" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button><button id="skyNext" class="skyb" type="button" title="Next (N)" aria-label="Next"><svg class="i"><use href="#i-next"/></svg></button>
-    <button id="skyAlike" class="pill" type="button" title="Line up songs like the playing one (A)"><svg class="i"><use href="#i-alike"/></svg>Songs like this</button></div>
+    <button id="skyAlike" class="pill" type="button" aria-label="Songs like this" title="Line up songs like the playing one (A)"><svg class="i"><use href="#i-alike"/></svg><i class="wd">Songs like this</i></button></div>
   <p id="skyNote" class="skynote"></p><p id="skySay" class="skysay" aria-live="polite"></p>
 </dialog>
 
