@@ -210,7 +210,7 @@ void main(){
       const got = (now, md) => { if (dead || lost || tw.slot !== s || s.tok !== tok) return; tw.cb = el.requestVideoFrameCallback(got); twRead(now); if (md.mediaTime <= tw.seen || tw.wait.length > 3) return; tw.seen = md.mediaTime;
         const r = tw.ring[tw.k++ % tw.ring.length]; r.t = -1; r.due = md.mediaTime; twBind(6, r.tx); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el); } catch (e) { return; }
         gl.bindFramebuffer(gl.FRAMEBUFFER, tw.fb); let from = r.tx; tw.lv.forEach(([w, h], i) => { twPass('small', r.sm[i], w, h, from); from = r.sm[i]; });
-        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, r.pb); gl.readPixels(0, 0, 40, 23, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); r.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); twEnd(); gl.flush(); tw.wait.push(r); };
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, r.pb); gl.readPixels(0, 0, 40, 23, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); r.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); twEnd(); gl.flush(); if (r.sync) tw.wait.push(r); };   // (none: the graphics just stopped)
       tw.cb = el.requestVideoFrameCallback(got);
     }
     function twRead(now) {   // the pictures whose small copy has arrived, in their order: now they can be used
