@@ -2839,6 +2839,8 @@ dialog.sky .pill[aria-pressed="true"] { background: var(--accent); color: var(--
 .skynote { position: absolute; right: 26px; bottom: 28px; max-width: 44vw; margin: 0; text-align: right; font-size: 13px; color: rgba(255, 255, 255, .66); text-shadow: 0 0 8px rgba(0, 0, 0, .9); pointer-events: none; }
 .skysay { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* cut to the music */
+/* it covers everything: what lies behind it rests. The little bars on the playing song alone had the whole page laid out and painted anew in every picture */
+body:has(> #fanDlg[open]) > :not(dialog, svg) { visibility: hidden; } body:has(> #fanDlg[open]) .eq i { animation: none; } body:has(> #fanDlg[open]) #discArt { animation-play-state: paused; }
 dialog.fan, dialog.fan::backdrop { background: #000; }
 dialog.fan .skytop, dialog.fan .skynow, dialog.fan .skynote { transition: opacity .5s; }
 dialog.fan.quiet { cursor: none; }
@@ -9893,7 +9895,7 @@ function updatePosition() {
 const canvas = $('viz'), g2 = canvas.getContext('2d');
 let vizRaf = 0, vizW = -1, vizH = 0;   // the canvas is measured once and again when its size changes, not in every picture (asking makes the browser lay out the page)
 new ResizeObserver(() => { const was = vizW; vizW = canvas.offsetWidth; vizH = canvas.offsetHeight; if (!was !== !vizW) kickViz(); }).observe(canvas);
-function vizOn() { if (vizW < 0) { vizW = canvas.offsetWidth; vizH = canvas.offsetHeight; } return !!(store.viz && analyser && !act().paused && !document.hidden && vizW); }
+function vizOn() { if (vizW < 0) { vizW = canvas.offsetWidth; vizH = canvas.offsetHeight; } return !!(store.viz && analyser && !act().paused && !document.hidden && !window.fanOn && vizW); }
 function kickViz() { if (!vizRaf && vizOn()) vizRaf = requestAnimationFrame(drawViz); if (!vizOn()) clearViz(); if (window.aliveReady) kickAlive(); }
 function clearViz() { g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, canvas.width, canvas.height); }
 function drawViz() {
@@ -22335,7 +22337,7 @@ async function fanOpen(g, from, k) {
   closeCtx(); if (vOpen()) closeVideo(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
   const dlg = $('fanDlg'); fan.back = was && was.isConnected && was !== document.body ? was : null; dlg.showModal();
   fan.inst = Fanedit.create({ box: dlg.querySelector('.skyview'), clock: fanClock, playing: () => !!current && !act().paused, reduced: calmMQ.matches || look.motion === 'off', piece: fanPiece,
-    frame: now => { if (store.clips && clip.enc) clipFrame(now, 'fan'); }, fail: () => { if (fan.on) { $('fanDlg').close(); toast('The graphics stopped. Open it again.'); } } });
+    every: () => !!(store.clips && clip.enc), frame: now => { if (store.clips && clip.enc) clipFrame(now, 'fan'); }, fail: () => { if (fan.on) { $('fanDlg').close(); toast('The graphics stopped. Open it again.'); } } });
   if (!fan.inst) { dlg.close(); toast('This computer’s graphics can’t do this.'); return; }
   fan.on = window.fanOn = true; fan.playing = null; fan.key = fan.src = fan.aheadKey = fan.lastKey = ''; fan.songs = 0; fan.done = fan.last = false; kickAlive(); clipTurn();
   if (!current || act().paused) toggle();
@@ -22343,7 +22345,7 @@ async function fanOpen(g, from, k) {
 }
 function fanClose() {
   if (!fan.on) return; fan.on = window.fanOn = false; if (fan.fs && document.fullscreenElement) setWinFull(false); fan.fs = false; clearInterval(fan.poll); clearTimeout(fan.quietT); clearTimeout(fan.sayT); fan.said = ''; fan.inst.destroy(); fan.inst = null; fan.data.clear(); fan.have = {}; fan.vids = []; fan.g = null; $('fanArt').innerHTML = ''; $('fanNote').textContent = '';
-  api('fanedit/stop', {}).catch(() => {}); aliveIdle = performance.now(); kickAlive(); wakeSync(); clipTurn();
+  api('fanedit/stop', {}).catch(() => {}); aliveIdle = performance.now(); kickViz(); kickAlive(); wakeSync(); clipTurn();
   const b = fan.back; fan.back = null; if (b && b.isConnected) { b.focus(); if (document.activeElement !== b) setTimeout(() => { if (!document.querySelector('dialog[open]') && b.isConnected) b.focus(); }, 0); }
 }
 // ---- picking one ----
