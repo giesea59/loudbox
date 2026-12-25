@@ -1,7 +1,7 @@
 // node music.js <worker 0..n-1> <workers> : makes the test library (made-up songs with real drums, bass, chords and a melody), once.
 // Everything here is invented: titles, artists, notes. Output: ../test/base/Music/<Folder>/<file>, covers inside the files.
 const fs = require('fs'), path = require('path'), cp = require('child_process');
-const FF = path.join(process.env.USERPROFILE || '', 'Downloads/ytdlp-tools/ffmpeg.exe'), BASE = path.join(__dirname, '../test/base/Music');
+const FF = process.platform === 'win32' ? path.join(process.env.USERPROFILE || '', 'Downloads/ytdlp-tools/ffmpeg.exe') : 'ffmpeg', BASE = path.join(__dirname, '../test/base/Music');
 const SONGS = [ // folder, title, artist, album, bpm, key (semitones from A), minor?, seconds, style, format, year
   ['Night Drive', 'Paper Lanterns', 'The Tin Harbor', 'Low Tide Radio', 96, 0, 1, 158, 'chill', 'm4a', 2021], ['Night Drive', 'Six Miles of Neon', 'Velvet Antenna', 'Six Miles', 118, 3, 1, 172, 'synth', 'm4a', 2023],
   ['Night Drive', 'Cold Engine', 'Marrow & Pine', 'Garage Light', 104, 5, 1, 141, 'rock', 'mp3', 2019], ['Night Drive', 'Last Exit, Loudwater', 'Velvet Antenna', 'Six Miles', 124, 8, 1, 187, 'house', 'm4a', 2023],
