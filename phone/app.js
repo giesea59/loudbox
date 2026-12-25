@@ -31,7 +31,7 @@ const canPlay = {};
 for (const x in CODECS) canPlay[x] = !!el.canPlayType(CODECS[x]);
 const playable = t => !!t && canPlay[t.x] !== false;
 
-let now = null, order = [], pos = -1, queue = [], base = [], fromQueue = false;
+let now = null, order = [], pos = -1, queue = [], base = [], fromQueue = false, nexts = 0, fresh = 0;
 // now: the song that's loaded; order: the list being played, pos: where in it; queue: songs you added, which go
 // first (fromQueue: now is one of those); base: the list before shuffling
 
@@ -79,7 +79,7 @@ async function loadLibrary() {
   for (const l of lib.lists) playlists.push({ name: String(l.name), list: l.keys.map(k => byKey.get(k)).filter(Boolean) });
   playlists.sort((a, b) => collator.compare(a.name, b.name));
   const has = k => byKey.has(k), here = order[pos];
-  order = order.filter(has); base = base.filter(has); queue = queue.filter(has); pos = Math.max(0, order.indexOf(here));
+  order = order.filter(has); base = base.filter(has); nexts = queue.slice(0, nexts).filter(has).length; fresh = 0; queue = queue.filter(has); pos = Math.max(0, order.indexOf(here));
   if (now && has(now.k)) now = byKey.get(now.k);
   const cant = tracks.filter(t => !playable(t)).length;
   $('note').hidden = !cant;
@@ -208,7 +208,7 @@ $('menu').addEventListener('click', e => {
   if (what === 'next' || what === 'queue') {
     if (!playable(t)) toast('This phone’s browser can’t play that song’s format.');
     else if (!now) playFrom([t.k]);
-    else { if (what === 'next') queue.unshift(t.k); else queue.push(t.k); remember(); toast(what === 'next' ? 'Plays next.' : 'Added to the queue.'); }
+    else { if (what === 'next') { queue.unshift(t.k); nexts++; } else queue.splice(nexts + fresh++, 0, t.k); remember(); toast(what === 'next' ? 'Plays next.' : 'Added to the queue.'); }
   } else if (what === 'like') toggleLike(t);
   else if (what === 'artist') afterBack = () => { const g = artists().find(x => plain(x.name) === plain(t.artists[0])); if (g) openDetail({ kind: 'artist', ...g }); };
   back();
@@ -234,12 +234,14 @@ function playFrom(keys, key) {
 let startAt = 0, lastTime = 0, failures = 0;
 function load(t, play, at = 0) {
   if (!t) return;
-  now = t; startAt = lastTime = at; stopRetry();
+  if (now !== t) fresh = 0; now = t; startAt = lastTime = at; stopRetry();
   el.src = '/song/' + encodeURIComponent(t.k) + (play ? '' : '?wait');   // "wait": not playing yet, so the PC needn't stay awake for it
   if (play) el.play().catch(() => { /* paused by the system, or it failed: "error" below deals with that */ });
   showNow(); remember();
 }
 el.addEventListener('loadedmetadata', () => { if (startAt > 1 && startAt < el.duration - 1) el.currentTime = startAt; startAt = 0; tick(); });
+// songs you queue go right behind the "Play next" ones (nexts), ahead of what was queued during earlier songs; fresh: how many since this song began, they keep their order
+function unqueue(at, n) { const out = queue.splice(at, n); for (let i = 0; i < out.length; i++) { if (at < nexts) nexts--; else if (at < nexts + fresh) fresh--; } return out; }
 // where the next song is: { q } in the queue or { i } in the list
 function upcoming(wrap) {
   const q = queue.findIndex(k => playable(byKey.get(k))); if (q >= 0) return { q };
@@ -252,7 +254,7 @@ function next(auto) {
   const n = upcoming(!auto || mem.repeat === 'all');
   if (!n) { load(now, false); return; }   // the list is over: stop, ready to play the last song again
   fromQueue = n.q != null;
-  if (fromQueue) load(byKey.get(queue.splice(0, n.q + 1).pop()), true);
+  if (fromQueue) load(byKey.get(unqueue(0, n.q + 1).pop()), true);
   else { pos = n.i; load(byKey.get(order[pos]), true); }
 }
 function prev() {
@@ -369,9 +371,9 @@ function showUpNext() {
     const t = byKey.get(k); if (!t) return;
     ul.append(row(playable(t) ? '' : 'cant', t, t.t, yours ? `${t.a} · added by you` : t.a, () => {
       if (!playable(t)) return;
-      fromQueue = yours; if (yours) queue.splice(0, i + 1); else pos = i;
+      fromQueue = yours; if (yours) unqueue(0, i + 1); else pos = i;
       load(t, true); $('queue').scrollTop = 0;
-    }, { icon: 'close', label: `Remove ${t.t}`, run: () => { if (yours) queue.splice(i, 1); else { order.splice(i, 1); base = base.filter(b => b !== k); } remember(); } }));
+    }, { icon: 'close', label: `Remove ${t.t}`, run: () => { if (yours) unqueue(i, 1); else { order.splice(i, 1); base = base.filter(b => b !== k); } remember(); } }));
   };
   queue.forEach((k, i) => add(k, i, true));
   order.slice(pos + 1, pos + 61).forEach((k, i) => add(k, pos + 1 + i, false));
@@ -392,7 +394,7 @@ if ('mediaSession' in navigator) {
 }
 
 /* ---------- picking up where you stopped ---------- */
-function remember() { mem.last = now && { k: now.k, at: 0, base, order, pos, queue, fromQueue }; rememberTime(); showUpNext(); }
+function remember() { mem.last = now && { k: now.k, at: 0, base, order, pos, queue, nexts, fromQueue }; rememberTime(); showUpNext(); }
 function rememberTime() { if (mem.last && now && mem.last.k === now.k) mem.last.at = startAt || Math.floor(el.currentTime) || 0; save(); }
 el.addEventListener('pause', rememberTime);
 addEventListener('pagehide', rememberTime);
@@ -415,7 +417,7 @@ async function start() {
   const l = mem.last, has = k => byKey.has(k);
   if (!now && l && has(l.k) && Array.isArray(l.order)) {
     const here = l.order[l.pos];
-    base = (l.base || []).filter(has); queue = (l.queue || []).filter(has); fromQueue = !!l.fromQueue;
+    base = (l.base || []).filter(has); nexts = (l.queue || []).slice(0, l.nexts || 0).filter(has).length; queue = (l.queue || []).filter(has); fromQueue = !!l.fromQueue;
     order = l.order.filter(has); pos = Math.max(0, order.indexOf(here));
     load(byKey.get(l.k), false, l.at || 0);
   }
