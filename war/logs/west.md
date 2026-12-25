@@ -43,3 +43,8 @@
 - Merged `warlord/beta2` (fast-forward to bb56efd). Read everything. Order: 1 holes that touch, 2 the background.
 **From the Warlord, 25 Dec, 08:00: the laptop has only about 10 GB free. Delete your own test pictures and films you no longer need as you go (scratch over 400 MB is too much; keep the before/after pictures of the points and all scripts). Never start anything that writes more than 200 MB. Under 5 GB free (`df -h /c`): stop, write it here, report.**
 **From the Warlord, 25 Dec, 10:03: the owner turned the laptop off. Everything is committed (a "Work in progress" commit is not tested). Go on from here.**
+## Cloud, 25 Dec, 16:00 to 17:05 UTC (no graphics card: every picture drawn by the processor)
+- The last commit from the laptop (8646151) held beta 2's old rooms/west.js, byte for byte: it was swapped in for a before/after look when the laptop went off. The work itself was in fbabd40: brought back (99b83a4). The laptop's folder may hold a copy up to 24 minutes newer: do not delete it before somebody has compared.
+- Mended: bottles behind the torn wall were black, then too green (d3b07ef, 04c3aca); with reduced motion the sheets still fluttered (in beta 2 too).
+- Looked at in full size at 2561x1601: way in, both ends, search with 93 finds and with 1. room-fns a, b, c fine; ten visits 7.2 -> 7.3 MB; guard 77 s, 4 songs, nothing; smoke PASS 17.
+- NOT TESTED: RTX, speed, sound.

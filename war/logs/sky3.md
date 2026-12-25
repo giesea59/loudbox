@@ -43,3 +43,8 @@ Looked at the final pictures. FOUND: the new clouds have straight upright and le
 **From the Warlord, 25 Dec, 09:40: finish what you have open, commit, report. If the only thing missing is a look at the RTX (the owner is playing on it), report done = true and name the ready script: I do that look myself. No new improvements beyond the owner's points.**
 5. COMMITTED: the standing picture is mended (see git log). Card time old/new by turns at det 4, 2561x1601: whole view 7.5, 5.2 / 11.9, 5.7; harbor 187, 142 / 170, 162; diner 153, 120 / 70, 80 ms. Pictures the same as before: dec25/q-cmp-b.png, q-cmp-in.png, q-cmp-o.png (left before, right after). NEXT: smoke, guard 610 s, twenty openings, calm mode, final pictures.
 **From the Warlord, 25 Dec, 10:03: the owner turned the laptop off. Everything is committed (a "Work in progress" commit is not tested). Go on from here.**
+## Cloud, 25 Dec, 17:15 to 17:35 UTC: the open tests
+- FOUND AND MENDED (0100e81), in beta 2 too: when all shapes near a place came before the first step of getting ready was done, the drawing never got ready and the place stayed invisible until something new came near (diner, 50 s).
+- Harbor, diner (far and near), liner, whale, background looked at in full size at 1600x900 (sky-test.js look): good. Twenty openings 7 -> 8.2 (5) -> 8.3 MB, nodes 4,868 -> 4,990, listeners 415. Reduced motion: only film grain (under 4 of 255). Smoke PASS 17.
+- Guard 88 s, 6 songs: no pause, no jump; one start of a new song took 0.9 to 1.2 s (drawn by the processor; beta 2 0.3 to 0.4). The ten minutes on the laptop were before 87e2ac5: to be run again there.
+- NOT TESTED: RTX, speed, sound.
