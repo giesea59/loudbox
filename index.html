@@ -18590,7 +18590,7 @@ const SETS = {
     colors: { night: '#050A06', deep: '#020503', raise: '#0D1A10', raise2: '#132617', line: '#1E3A24', text: '#C8FFD0', muted: '#7FD08E', dim: '#4F8A5B' } } },
   comic:     { name: 'Comic Book', group: 'Simple', look: { frame: 'comic', theme: 'midnight', accentMode: 'fixed', accent: '#FF7A2E', font: 'bahnschrift', headFont: 'heavy', tabStyle: 'manga', pattern: 'comicpage', bg: 'plain',
     colors: { night: '#0B0D0F', deep: '#060708', raise: '#13171A', raise2: '#1A2024', line: '#2C383C', text: '#F3EAD6', muted: '#B4BDB6', dim: '#76827F' } } },
-  voyage:    { name: 'Sailing Ship', group: 'Adventure', look: { frame: 'cabin', theme: 'ocean', accentMode: 'fixed', accent: '#E3B341', font: 'bahnschrift', headFont: 'banner', tabStyle: 'scroll', pattern: 'voyage', bg: 'glow',
+  voyage:    { name: 'Sailing Ship', group: 'Nature', look: { frame: 'cabin', theme: 'ocean', accentMode: 'fixed', accent: '#E3B341', font: 'bahnschrift', headFont: 'banner', tabStyle: 'scroll', pattern: 'voyage', bg: 'glow',
     colors: { night: '#0E1A2B', deep: '#0A1320', raise: '#17283F', raise2: '#1E3350', line: '#2A4262', text: '#F4E9D2', muted: '#C9B994', dim: '#8F8466' } } },
   sakura:    { name: 'Cherry Blossoms', group: 'Nature', look: { frame: 'lacquer', theme: 'sunset', accentMode: 'fixed', accent: '#FF9EC4', font: 'segoe', headFont: 'script', tabStyle: 'petal', pattern: 'petals', bg: 'glow',
     colors: { night: '#1E1426', deep: '#170F1E', raise: '#2C1D37', raise2: '#382545', line: '#452D55', text: '#FFF0F6', muted: '#E2B9CF', dim: '#A9839A' } } },
@@ -18911,7 +18911,7 @@ function lookTabHTML() {
       <p class="lk-note">Moving: the background comes alive and dances to the music. Still: the same look without motion. Plain: just the player, in the theme’s colors.</p>
       ${lkSeg('fxDetail', 'Effect detail', [['low', 'Light'], ['mid', 'Normal'], ['high', 'Sharp']])}
       <p class="lk-note">How finely the moving backgrounds are drawn. Light is easiest on the battery.</p>
-      ${lkSwitch('spill', 'Scene over the music', 'Rain on the glass in front of your songs, fireflies gathering round the one playing, ripples from a koi pond rocking them, smoke rising from the one playing, ink dripping onto it, Glitch tearing them apart, wax bouncing round them, sunlight dancing on them, and in Liquid Metal and Meltdown the songs ride the bass.', 'pattern=' + Object.keys(SPILL).join(','))}
+      ${lkSwitch('spill', 'Scene over the music', 'Rain on the glass in front of your songs, fireflies gathering round the one playing, ripples from a koi pond rocking them, smoke rising from the one playing, ink dripping onto it, Glitch tearing them apart, wax bouncing round them, sunlight dancing on them, and in Liquid Metal and Toxic Slime the songs ride the bass.', 'pattern=' + Object.keys(SPILL).join(','))}
       ${wallCan() ? `<label class="switch"><input type="checkbox" id="wallChk"${store.wall ? ' checked' : ''}><span>On the desktop too</span><small>The scene plays behind your desktop icons, in time with the music. It rests whenever a window covers it, and goes away when you close Loudbox. Shortcut: D.</small></label>` : ''}
       <div class="lk-row"><span class="lk-lbl">Beat sync</span><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <button type="button" class="field" data-act="syncNudge" data-d="-10" style="cursor:pointer;width:auto" aria-label="Earlier by 10 ms">−</button>
