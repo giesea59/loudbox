@@ -221,7 +221,7 @@ function create(o) {
     if ((barT -= dt) <= 0 && U.on() && S.cl.gust) { barT = .5; bar(); }
     if (S.fly) { S.fly.t = (S.fly.t || 0) + dt; for (const f of S.side) f.t = Math.min(f.T, (f.t || 0) + dt); if (S.fly.t >= S.fly.T) landed(); }
     if (U.open() && U.on()) return; if (N && N.many) { for (const f of S.shots) { f.t += dt; if (f.t >= f.T) { f.done = 1; N.land(f, f.r); tally(f.r, !f.r.off && f.r.pts > 0); } } if (S.shots.some(f => f.done)) S.shots = S.shots.filter(f => !f.done); }
-    S.t += real; if (N) N.tick(real, m, dt); else if (odd()) oddTick(dt, m); if (on() && S.phase === 'ready' && N && (N.plate && !N.plate().near.ok || N.need && !N.need().ok) && (S.wt = (S.wt || 0) + real) < 6) S.t = 0;   /* the first time its picture is still on the way */
+    S.t += real; if (N) N.tick(real, m, dt); else if (odd()) oddTick(dt, m); if (on() && S.phase === 'ready' && N && N.plate && !N.plate().near.ok && (S.wt = (S.wt || 0) + real) < 6) S.t = 0;   /* the first time its picture is still on the way */
     if (S.phase === 'free') { demo(dt); return; }
     dt = real; if (S.phase === 'ready' && S.t > (N && N.wait || (S.n[S.turn] % ARR === 0 ? 1.3 : .5))) aimStart();
     else if (S.phase === 'aim') {
@@ -363,7 +363,7 @@ function create(o) {
     if (U.net && o.send) o.send({ k: 'hit', r }); fire(r); return true;
   }
   function oddAim() {
-    const m = md(); S.draw = 0; S.full = false; S.held = 0; S.phase = 'aim'; S.t = 0; S.cpu = null; if (mode()) { mode().aim(); S.aim0 = S.aim.slice(); return bar(); } if (!S.mp || me().cpu) S.aim = m === 'crow' ? [(R() - .5) * .8, -.35] : [0, m === 'clay' ? .3 : -.4]; S.aim0 = S.aim.slice(); if (m === 'crow') { S.drop = time; S.ate = false; } if (m === 'clay') { S.left = 2; S.thrown = false; S.got = 0; } bar();
+    const m = md(); S.draw = 0; S.full = false; S.held = 0; S.phase = 'aim'; S.t = 0; S.cpu = null; if (mode()) { mode().aim(); if (U.free && mode().many) S.left = 1e9; S.aim0 = S.aim.slice(); return bar(); } if (!S.mp || me().cpu) S.aim = m === 'crow' ? [(R() - .5) * .8, -.35] : [0, m === 'clay' ? .3 : -.4]; S.aim0 = S.aim.slice(); if (m === 'crow') { S.drop = time; S.ate = false; } if (m === 'clay') { S.left = 2; S.thrown = false; S.got = 0; } bar();
   }
   function oddLanded(F, r) {
     S.fly = null; S.phase = 'show'; S.t = 0; S.last = r; if (mode()) { mode().land(F, r); return tally(r, !r.off && r.pts > 0); }
