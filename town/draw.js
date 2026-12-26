@@ -39,14 +39,14 @@ float litAt(vec2 p){ if (Lw.x + Lw.y + Lw.z < .004) return 0.; vec3 m = textureL
 // one lamp: it burns a little up and down in its own time, some go with the bass; late at night many windows are dark
 float lampOf(float id){ float a = sin(T.x * (.35 + .9 * id) + id * 47.) * .07 + sin(T.x * (1.7 + id * 2.3) + id * 91.) * .03; return 1. + M.w * (a + (id > .4 ? M.x * .20 : 0.)); }
 // c the color, la how much of a lamp it is, id its number, gl the light of the lamps round here, sky how much sky it is, lit whether the place is pointed at, br whether it is a place at all
+float farG = 0., aurG = 0.;   // for finish(): how far away this is (at night the far land is as dark as the sky over it), and how much of it is northern lights
 vec3 finish(vec3 c, float la, float id, vec3 gl, float sky, float lit, float br){
   float k = T.y, on = step(.004, id);
   c *= 1. + la * (lampOf(id) - 1.) * on;
-  c *= 1. + la * br * D.y * M.w * (.5 + .5 * sin(T.x * 1.15 + id * 5.)) * (.55 + M.x * .7);
-  float warm = clamp((c.r - c.b) * 3.2, 0., 1.), own = clamp(la + lum(gl) * 5. + warm * .8, 0., 1.);
-  vec3 dark = mix(vec3(1.), vec3(.30, .39, .60), k * (1. - own)); vec3 nsky = mix(vec3(.36, .52, .95) * (lum(c) * .42 + .006), c * 1.04, smoothstep(.012, .07, c.g - max(c.b, c.r)));   // (green in the sky is the northern lights: the night is theirs)
-  c = mix(c * dark, mix(c, nsky, k), sky);
-  c *= 1. - smoothstep(0., .16, la) * on * step(id, k * .5) * .80 * (1. - lit);   // (take.py gives the numbers under .5 only to small windows of houses)
+  c *= 1. + la * br * D.y * M.w * (.5 + .5 * sin(T.x * 1.15 + id * 5.)) * (.30 + M.x * .45); c = min(c, .82) + .18 * (1. - exp(-max(c - .82, 0.) / .18));
+  float warm = clamp((c.r - c.b) * 3.2, 0., 1.), own = clamp(la + lum(gl) * 5. + warm * .8 + smoothstep(.5, .78, lum(c)), 0., 1.);
+  vec3 dark = mix(vec3(1.), vec3(.30, .39, .60), k * (1. - own)); vec3 nsky = mix(vec3(.36, .52, .95) * (lum(c) * .42 + .006), c * 1.04, aurG);
+  c = mix(c * dark, mix(c, nsky, k), max(sky, farG * (1. - clamp(la + lum(gl) * 5. + smoothstep(.55, .8, lum(c)), 0., 1.))));
   float g = lum(c); vec3 morn = mix(vec3(g), c, .68) * vec3(1.30, 1.36, 1.46) + vec3(.030, .038, .052); c = mix(c, morn * (1. - la * .18), T.z);
   vec3 up = c * (1.26 + 1.5 * gl) + c * la * .55 + lum(c) * la * .12; vec3 over = max(up - .74, 0.); up = min(up, .74) + .26 * (1. - exp(-over / .26));   // what gets too bright goes toward white, like on film
   c = mix(c * (1. - .30 * D.x * (1. - lit)), up, lit);
@@ -73,14 +73,14 @@ void main(){
   float al = k < .5 ? 1. : smoothstep(.2, .8, k < 1.5 ? ct.r : k < 2.5 ? ct.g : ct.b); if (al < .004) discard;
   vec3 cw = k > n - .5 || p.y < 0. ? vec3(0.) : textureLod(cut, uv, 2.2).rgb; float nr = k < .5 ? cw.r : k < 1.5 ? cw.g : cw.b, hid = smoothstep(.015, .16, nr);   // something nearer stands here, or a hair beside: this layer shows what is behind it
   vec4 m = textureLod(msk, uv, 0.); float hz = p.x >= Lo.x && p.x < Lo.y ? Lo.z : A.z, below = smoothstep(hz, hz + 2., p.y), sky = p.y < 0. ? 1. : m.r * (1. - below), wat = p.y < 0. ? 0. : m.r * below * (1. - hid), la = p.y < 0. ? 0. : m.g * (1. - hid), side = min(p.x, A.x - p.x), lit = litAt(p) * (1. - hid) * (Rn > 0. ? smoothstep(0., 50., side) : 1.); vec2 q = vec2(U0 + p.x, p.y);
-  vec3 c = vec3(0.), up = vec3(0.);
+  vec3 c = vec3(0.), up = vec3(0.); if (k < .5 && p.y < hz) sky = max(sky, hid);   // behind what stands against the sky is sky
   if (sky > .003) {
     vec3 top = Rn > 0. ? mix(textureLod(pic, vec2(uv.x, .012), 4.5).rgb, textureLod(rim, vec2(q.x / Rn, .5), 0.).rgb, smoothstep(40., -420., p.y)) : textureLod(pic, vec2(uv.x, .012), 4.5).rgb; if (p.y < 0.) up = above(q, top); else {
       float sb = min(textureLod(msk, uv, 4.).r, textureLod(msk, uv, 5.5).r), am = M.w * smoothstep(1., .25, p.y / A.z) * smoothstep(.93, 1., sb) * smoothstep(0., 300., side);   // the clouds go on slowly, each height in its own time; what stands in front of them, the horizon and the joins hold still
       vec2 cl = vec2(26. * sin(T.x * .019 + p.y * .006 + U0) + 9. * sin(T.x * .043 + p.y * .017 + p.x * .004), 3. * sin(T.x * .031 + p.x * .008)) * am; up = textureGrad(pic, uv + cl * px, gx, gy).rgb;
       if (hid > 0.) up = mix(up, textureLod(beh, uv, 0.).rgb, hid); up = mix(above(q, top), up, smoothstep(0., 60., p.y)); }
     float air = lum(up), h = 1. - p.y / A.z, soft = 0.; if (p.y > 0. && Lw.x + Lw.y + Lw.z > .004) { vec3 w = textureLod(mrk, uv, 4.6).rgb * Lw.xyz; soft = max(w.x, max(w.y, w.z)) * (Rn > 0. ? smoothstep(0., 300., side) : 1.); }   // the sky is lit softly, and what shines in it most
-    up = finish(up, 0., 0., vec3(0.), 1., Lw.w * smoothstep(260., -200., p.y) * .999, 0.); up *= 1. + soft * D.x * (.25 + 1.1 * smoothstep(.16, .5, air)); up = up / (1. + .22 * soft * up); float hi = smoothstep(.15, 1.6, h);
+    if (T.y > 0. && p.y > 0.) { vec3 b = textureLod(pic, uv, 3.4).rgb; aurG = smoothstep(-.035, .15, b.g - max(b.b, b.r)); } up = finish(up, 0., 0., vec3(0.), 1., Lw.w * smoothstep(260., -200., p.y) * .999, 0.); up *= 1. + soft * D.x * (.25 + 1.1 * smoothstep(.16, .5, air)); up = up / (1. + .22 * soft * up); float hi = smoothstep(.15, 1.6, h);
     up += stars(q, mix(.10, 1., hi) * (1. + T.y * .8)) * smoothstep(.30, .13, air) * smoothstep(.12, .7, h) * (1. + T.y * .5) * (1. - T.z * .75) * smoothstep(.5, 1., sky);
     up *= 1. + Lw.w * .45 * smoothstep(200., -260., p.y);
   }
@@ -96,7 +96,8 @@ void main(){
     if (T.w > 0.) { vec2 e = px * .75; vec3 b = textureLod(pic, s + vec2(e.x, 0.), 0.).rgb + textureLod(pic, s - vec2(e.x, 0.), 0.).rgb + textureLod(pic, s + vec2(0., e.y), 0.).rgb + textureLod(pic, s - vec2(0., e.y), 0.).rgb, x = c - b * .25; c = max(c + clamp(x * T.w, -.07, .07), 0.); }   // larger than it was painted: its edges stay crisp
     if (hid > 0.) c = mix(c, textureLod(beh, uv, 0.).rgb, hid);
     if (wat > .01) { float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), hi = smoothstep(.22, .7, mx) * smoothstep(.10, .34, mx - mn); c *= 1. + w * (.13 + hi * .55); c += vec3(.008, .012, .018) * max(0., w) * (1. - T.y * .6); }   // a lamp's reflection breaks up more than the sky's
-    vec3 g = textureLod(glw, uv, 0.).rgb * (1. - hid); g *= g * .9 + .25;
+    float off = smoothstep(0., .14, la) * step(.004, m.b) * step(m.b, T.y * .5) * (1. - lit); if (off > 0.) { c = mix(c, min(c, textureLod(pic, uv, 4.4).rgb * .72), off); la *= 1. - off; }   // late at night many windows are dark (take.py gives the numbers under .5 only to small windows of houses)
+    farG = .9 * smoothstep(170., 0., p.y - A.z); vec3 g = textureLod(glw, uv, 0.).rgb * (1. - hid); g *= g * .9 + .25;
     c = finish(c, la, m.b, g, 0., lit, textureLod(plm, uv, 0.).r);
   }
   c = mix(c, up, sky); o = vec4(grain(c), 1.) * al * D.w;
