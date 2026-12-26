@@ -251,6 +251,11 @@ export const setMark = (p, id, o) => ({ ...p, marks: p.marks.map(m => m.id === i
 export const name = (p, s) => s === p.name ? p : { ...p, name: s };
 export function format(p, o) { const q = { ...p, w: Math.round((o.w || p.w) / 2) * 2, h: Math.round((o.h || p.h) / 2) * 2, rate: o.rate || p.rate }; return q.w === p.w && q.h === p.h && q.rate[0] === p.rate[0] && q.rate[1] === p.rate[1] ? p : tidy(q); }
 
+// only what lies before t, for the finished file: sound that would go on is faded out over its last second
+export function until(p, t) { const cs = Object.values(p.clips).filter(c => stop(c) > t && c.at < t); let q = drop(p, Object.keys(p.clips).filter(id => p.clips[id].at >= t)); q = put(q, cs.map(c => { const n = endTo(p, { ...c, fo: 0 }, t); if (c.kind === 'sound') n.fo = Math.min(TICK, Math.round(n.len / 3)); if (n.fi > n.len - n.fo) n.fi = n.len - n.fo; return n; })); return tidy(q, true); }
+// only what lies between a and b, moved to the beginning
+export function part(p, a, b) { let q = p; for (const tr of p.tracks) { q = carve(q, tr.id, b, Infinity); q = carve(q, tr.id, 0, a); } return tidy(put(q, Object.values(q.clips).map(c => ({ ...c, at: c.at - a }))), true); }
+
 /* ---------- what's seen and heard: the preview and the finished file both ask here ---------- */
 /* The layers of picture number n, from the lowest to the highest. A layer is { c, d, st } (clip, how far in it, where in its media) or, in a transition, { join, k, a: layer, b: layer }.
    st is asked for the middle of the picture: at an edge a rounding would sometimes show the picture before. */
