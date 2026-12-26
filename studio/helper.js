@@ -186,7 +186,7 @@ export function studioHelper({ WIN, SEP, PLAYER_DIR, VIDEOS_DIR, tool, json, log
       j.watch = setInterval(() => { if (Date.now() - j.at > 120_000) { log("studio: an unfinished video was given up"); jobEnd(j); } }, 10_000); return json({ ok: true, job: id, name });
     }
     if (what === "show") { const p = `${OUT}${SEP}${String(body.name || "").replace(/[\\/]/g, "")}`; if (exists(p)) reveal(p); return json({ ok: true }); }
-    const j = jobs.get(q.get("job") || body?.job); if (!j) return json({ ok: false, message: "This video isn't being made any more." }, 410); j.at = Date.now();
+    const j = jobs.get(q.get("job") || (body && body.job)); if (!j) return json({ ok: false, message: "This video isn't being made any more." }, 410); j.at = Date.now();
     if (what === "sound") { const b = new Uint8Array(await req.arrayBuffer()), f = await Deno.open(j.pcm, { create: true, append: true }); try { for (let k = 0; k < b.length;) k += await f.write(b.subarray(k)); } finally { f.close(); } j.heard += b.length; return json({ ok: true }); }
     if (what === "pics") {
       if (!j.child) {
