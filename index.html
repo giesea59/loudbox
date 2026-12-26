@@ -2355,7 +2355,7 @@ html.alive #alive { display: block; }
 #alive.thru { visibility: hidden; }   /* still drawn, but shown by the GPU through glass instead (Terminal, Neon Arcade) */
 #aliveGL, #aliveMD { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; display: none; }
 /* The scene over the music (the Fluid sets): a layer above the player that never takes a click. In Liquid Metal
-   it stays empty, and the songs themselves ride the ripples (--wob, set on each row on screen as the wave passes). */
+   and most Worlds it stays away, and the songs themselves ride the ripples (--wob, set on each row on screen as the wave passes). */
 #spill { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 8; pointer-events: none; display: none; }
 #spill.on { display: block; }
 html.spill-wob .row, html.spill-wob .artist-row, html.spill-wob .now { translate: var(--wob, 0px) 0; } html.spill-wob .list { overflow-x: hidden; }   /* (a row pushed to the right must not bring a sideways scroll bar for a moment) */
@@ -16130,7 +16130,7 @@ const PAINTED = {
   meadow:  { pic: 'scenes/meadow.jpg', P0: [.56, .5, .56, 2], P2: [.8, 1, .2, 0],
     sway: [[.44, .06, .9, .63, .705, .66, -.0006, .55], [-.1, .66, 1.1, 1.1, .5, 1, .0025, .5, 'grass']], flies: { top: .5, n: 70 } },
 };
-FX.pool = FX.hockey = FX.bowling = FX.darts = FX.hoops = FX.kick = FX.golf = FX.pingpong = FX.whack = FX.skee = FX.gallery = { init() { return {}; }, draw(s, W, H, dt, a, now) { poolFrame(dt, a, now); } };   // games of their own, see games/ and "the games" below
+FX.pool = FX.hockey = FX.bowling = FX.darts = FX.hoops = FX.kick = FX.golf = FX.pingpong = FX.whack = FX.skee = FX.gallery = { bare: true, init() { return {}; }, draw(s, W, H, dt, a, now) { poolFrame(dt, a, now); } };   // games of their own, see games/ and "the games" below
 for (const k in PAINTED) FX[k] = { gl: PAINTED[k].gl || 'painted', init(W, H) { return paintedInit(k, W, H); }, step(st, W, H, dt, a, now) { paintedStep(st, dt, a, now); }, draw() {}, over(st, W, H, dt, a, now) { paintedOver(st, W, H, dt, a, now); } };
 // what the shader is showing (worked out here so the layer above lines up with it), and the swaying parts
 const SPACE_VIEWS = [1, 2, 3, 4, 5].map(n => `scenes/space-${n}.jpg`), bridgeAt = { view: 0 };   // where the bridge has jumped to: 0 is the ringed planet it starts at
@@ -17268,7 +17268,7 @@ function arcadePic(name = 'arcade') {
   return o.ok ? o.im : null;
 }
 
-let aliveQuiet = false;
+let aliveQuiet = false, aliveBare = false;   // bare: nothing has been drawn on the drawing layer since it was wiped (the set is a shader and nothing else, or has its own canvas), so it isn't laid over the picture. (Not in Classic: with nothing at all behind the songs the browser would smooth their letters another way)
 // In a frame the background is drawn on its screen only, at the screen's size, and the frame's light (and its
 // rev counter, its marquee) move with the kicks
 let glassBox = null;
@@ -17316,15 +17316,15 @@ function drawAlive(now) {
   if ((gpuScene && !thru) || !fx.fps || fresh || now - lastPaint >= 1000 / fx.fps - 4 || a.onKick || a.onSnare || a.onDrop) {
     lastPaint = now;
     ag.setTransform(dpr, 0, 0, dpr, 0, 0); ag.globalAlpha = 1; ag.globalCompositeOperation = 'source-over';
-    ag.clearRect(0, 0, W, H);
-    const shown = gpuScene && !thru && drawShader(fx.gl, a, now, dt, W, H);
+    if (!aliveBare) ag.clearRect(0, 0, W, H);
+    const shown = gpuScene && !thru && drawShader(fx.gl, a, now, dt, W, H); aliveBare = shown ? !fx.over : !!fx.bare;
     if (!thru) glCv.classList.toggle('on', !!shown);
     if (!shown) { fx.draw(fxState, W, H, dt, a, now); glScr.fresh = true; } else if (fx.over) fx.over(fxState, W, H, dt, a, now);
   }
   let glass = false;
   if (thru) { glScr.lines = H / fx.screen; glass = drawShader(fx.gl, a, now, dt, W, H); glCv.classList.toggle('on', glass); }
   if (pool.up && !(GAMES[kind] && !GAMES[kind].over && GAMES[kind].file === pool.f)) poolHide();
-  aliveCv.classList.toggle('thru', glass);   // the drawing itself steps out of sight: the glass is showing it
+  aliveCv.classList.toggle('thru', glass || aliveBare);   // the drawing itself steps out of sight: the glass is showing it, or there is nothing on it
   spillTick(dt, a, now); if (window.clipReady) clipFrame(now, kind !== 'none'); if (partyLive && party.look) { party.look = false; partyView(); }
   aliveRaf = requestAnimationFrame(drawAlive);
 }
@@ -17344,7 +17344,7 @@ function drawAlive(now) {
    Caustics: the sunlight on the seabed plays across the songs themselves, and they sway like weed in the current.
    Customize, Effects, Scene over the music turns it all off. */
 const SPILL = { abyss: 'bubbles', pond: 'ripple', meadow: 'flies', glitch: 'glitch', volcano: 'quake', titan: 'quake', forge: 'quake', hoard: 'quake', firefight: 'quake', anime: 'quake', casino: 'croupier', sunken: 'wash', alley: 'wash', pirate: 'wash', streamroom: 'wash', haunt: 'wash', starship: 'wash', lantern: 'wash', nightradio: 'wash', wizard: 'wash', northern: 'wash', arena: 'wash', airship: 'wash', tomb: 'wash', lab: 'wash', jungle: 'wash', west: 'wash', dojo: 'wash', comicpage: 'wash', rainp: 'drops', rain: 'drops', smoke: 'smoke', ink: 'ink', metal: 'metal', ooze: 'ooze', lava: 'wax', caustic: 'light' };
-const SPILL_BLEND = { bubbles: 'screen', ripple: 'screen', flies: 'screen', smoke: 'screen', ink: 'lighter', light: 'screen', ooze: 'screen', quake: 'screen', croupier: 'screen', wash: 'screen' };
+const SPILL_BLEND = { bubbles: 'screen', ripple: 'screen', flies: 'screen', smoke: 'screen', ink: 'lighter', light: 'screen', ooze: 'screen', quake: 'screen', croupier: 'screen' };
 const SPILL_ROWS = { smoke: '', bubbles: 'spill-wob', ripple: 'spill-wob', glitch: 'spill-wob spill-gl', quake: 'spill-wob spill-glo', croupier: 'spill-wob spill-glo', wash: 'spill-wob spill-glo', metal: 'spill-wob', ooze: 'spill-wob spill-glo', wax: 'spill-wob spill-glo', ink: 'spill-wob spill-ink', light: 'spill-wob' };
 var spillNow = null, spillMouse = null;   // vars, so they can be asked about before this part has run
 addEventListener('pointermove', e => {
@@ -17363,17 +17363,17 @@ function spillTick(dt, a, now) {
   if (!kind) return spillOff();
   if (!spillNow || spillNow.kind !== kind) {
     spillOff(); spillNow = { kind, st: {} };
-    const cv = $('spill'); cv.classList.toggle('on', kind !== 'metal'); cv.style.mixBlendMode = kind === 'ink' ? 'plus-lighter' : kind === 'glitch' ? 'normal' : SPILL_BLEND[kind] || '';
+    const cv = $('spill'); cv.classList.toggle('on', kind !== 'metal' && kind !== 'wash'); cv.style.mixBlendMode = kind === 'ink' ? 'plus-lighter' : kind === 'glitch' ? 'normal' : SPILL_BLEND[kind] || '';
     if (kind in SPILL_ROWS) spillRows(spillNow.st, SPILL_ROWS[kind]);
   }
   const st = spillNow.st;
   if (kind === 'metal' || kind === 'ooze') spillMetal(st, a, now, kind === 'ooze');
-  if (kind === 'metal') return;
+  if (kind === 'metal') return; if (kind === 'wash') return spillWash(st, now, innerWidth, innerHeight, Math.min(50, dt), a);   // these only move the songs: the layer stays away
   const cv = $('spill'), dpr = Math.min(2, (window.devicePixelRatio || 1) * (document.documentElement.currentCSSZoom || 1)), W = cv.clientWidth, H = cv.clientHeight;
   if (!W || !H) return;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
-  ({ bubbles: spillBubbles, ripple: spillRipple, flies: spillFlies, drops: spillDrops, smoke: spillSmoke, ink: spillSmoke, wax: spillWax, light: spillLight, ooze: spillOoze, glitch: spillGlitch, quake: spillQuake, croupier: spillCroupier, wash: spillWash })[kind](st, g, W, H, Math.min(50, dt), a, now, kind);
+  ({ bubbles: spillBubbles, ripple: spillRipple, flies: spillFlies, drops: spillDrops, smoke: spillSmoke, ink: spillSmoke, wax: spillWax, light: spillLight, ooze: spillOoze, glitch: spillGlitch, quake: spillQuake, croupier: spillCroupier })[kind](st, g, W, H, Math.min(50, dt), a, now, kind);
   if (SPILL_WORDS[kind]) spillWords(st, g, W, H, now);
 }
 const rgbaOf = (c, al) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${al.toFixed(3)})`;
@@ -17651,7 +17651,7 @@ function spillGlitch(st, g, W, H, dt, a, now) {
 
 // The other Worlds: the list is part of the scene. Each song on screen glows with its own band of the sound, low notes at the top,
 // and every kick runs out from the song that's playing as a ripple that nudges the ones it passes; a drop sends a big one.
-function spillWash(st, g, W, H, dt, a, now) {
+function spillWash(st, now, W, H, dt, a) {
   const rows = spillRowsNow(st).sort((p, q) => p.y - q.y), sec = Math.min(.05, dt / 1000), src = spillSource(st, now, W, H), v = liveBands(st, a, sec), n = rows.length; st.waves = st.waves || [];
   if (a.onKick) st.waves.push({ at: now, amp: 3.5 + 4 * (a.kickStr || .6), dir: (st.k = -(st.k || 1)) }); if (a.onDrop) st.waves.push({ at: now, amp: 22, dir: 1, big: 1 }); st.waves = st.waves.filter(w => now - w.at < 1600);
   rows.forEach(({ el, y }, i) => { let o = 0, l = .55 * Math.pow(v[Math.min(7, i * 8 / Math.max(8, n) | 0)], 1.4); for (const w of st.waves) { const t = (now - w.at) / 1000 - Math.abs(y - src.y) / 1500; if (t > 0) { const e = Math.exp(-t / .16); o += w.dir * w.amp * e * Math.sin(t * 24); l += (w.big ? 1.1 : .22) * Math.exp(-t / .28); } } el.style.setProperty('--wob', Math.max(-24, Math.min(24, o)).toFixed(1) + 'px'); el.style.setProperty('--glo', Math.min(1.5, l).toFixed(2)); });
