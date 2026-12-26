@@ -11,7 +11,7 @@
 const Archery = (() => {
 const { clamp, mix, ease, V, pose, qMul, qAxis, lathe, crate, join, table, room } = Parlor, R = Math.random;
 const CAM = { eye: [0, 0, 1.55], at: [0, 30, 1.85], up: [0, 0, 1], tx: .3, ty: .2, near: .3, far: 150 };
-const AS = 2.4, TILT = 12 * Math.PI / 180,   /* AS: arrows are drawn this much bigger than life, so they read from the line */
+const TILT = 12 * Math.PI / 180,
   ZC = 1.25, RB = .62, RF = .40, GR = 9.8, VMAX = 58, ARR = 3, CHN = ['Easy', 'Normal', 'Hard', 'Pro'];
 let ENDS = 3;
 /* the targets: the three bosses on their stands, leaning back, and the board on the rail (it slides HALF either way of x) */
@@ -55,12 +55,8 @@ function create(o) {
   pickEl.addEventListener('pointerdown', e => e.stopPropagation()); pickEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { e.stopPropagation(); pickTg(+b.dataset.i); } });
   const { G, snd } = U, RM = room(G, CAM), B = o.base || 'games/', KP = KIT.paint(G, RM), base = G.texture(B + 'archery-base.jpg'), glow = G.texture(B + 'archery-glow.jpg'), mask = G.texture(B + 'archery-mask.jpg'), nears = [0, 1, 2, 3].map(i => G.texture(B + 'archery-near' + i + '.jpg'));
   // ---- the live things: arrows (whole, and the part that sticks out of a boss), straw, the flags, the board on the rail
-  const CARB = [.05, .05, .058, .32], STEEL = [.62, .62, .64, .25], NOCK = [.9, .86, .78, .4];
-  const VANE = [[.95, .42, .06, .55], [.12, .55, .98, .55], [.25, .78, .30, .55]], COCK = [.95, .92, .85, .55];
-  const vanes = (c, z0) => join(...[0, 1, 2].map(k => turnZ(crate(.0007, .0105, .034, k ? c : COCK, [0, .0045 + .0105, z0 + .034]), k * 2.0944)));
-  const arrowM = c => G.mesh(join(lathe([[0, 0, NOCK], [.0042, .002, NOCK], [.0042, .016, CARB], [.0040, .70, STEEL], [.0036, .705, STEEL], [0, .725]], 14), lathe([[.0047, .14, c], [.0047, .175]], 14), vanes(c, .025)));
-  const stubM = c => G.mesh(join(lathe([[0, 0, NOCK], [.0042, .002, NOCK], [.0042, .016, CARB], [.0040, .50, CARB], [0, .501]], 14), lathe([[.0047, .14, c], [.0047, .175]], 14), vanes(c, .025)));
-  const AM = VANE.map(arrowM), SM = VANE.map(stubM), strawM = G.mesh(crate(.0012, .0012, .018, [.62, .48, .2, .8])), flagM = G.cloth(26);
+  const DA = KIT.darts(G, KP); let big = 1.4;   /* big: how much larger than life the arrows are drawn, so that they still read on a small screen */
+  const strawM = G.mesh(crate(.0012, .0012, .018, [.62, .48, .2, .8])), flagM = G.cloth(26);
   const RING = [[.95, .70, .06], [.95, .70, .06], [.80, .07, .05], [.80, .07, .05], [.03, .38, .78], [.03, .38, .78], [.03, .03, .035], [.03, .03, .035], [.86, .84, .78], [.86, .84, .78]];
   const faceP = []; for (let i = 0; i < 10; i++) { const r0 = RF * i / 10, r1 = RF * (i + 1) / 10, c = [...RING[i], .7], ln = i >= 6 && i < 8 ? [.75, .74, .7, .7] : [.03, .03, .03, .7]; faceP.push([r0 + (i ? .0015 : 0), 0, c], [r1 - .0015, 0, ln]); } faceP.push([RF + .012, 0]);
   const WD = [.30, .18, .08, .6], WD2 = [.22, .13, .06, .6], IR = [.08, .08, .09, .4];
@@ -92,6 +88,8 @@ function create(o) {
     /* a bow with a sight of its own comes up to your eye as you draw: its sight (or, without any, the arrow's point) goes to where you aim. Its picture ends at the lower edge of the glass, so it grows a little where it has to */
     const info = bowsOf(own), see = sightNow(), P = info && (see === 'none' ? info.tip : own === 'walnut' ? null : info.sight), xb = own === 'cross', want = P && p === 'aim' && !me().cpu ? xb ? +(S.draw >= 1) : ease(clamp((S.draw - .1) / .75, 0, 1)) : 0; bow.al = want > bow.al && !xb ? want : mix(bow.al, want, 1 - Math.exp(-dt * 9));   /* the crossbow comes up once it is loaded, so you see the loading */ bow.own = own; let m = 1, Xc = X, Yc = Y, a2 = a;
     if (P && bow.al > .002) { const al = bow.al, u = e - i, pt = [0, 1].map(j => mix(P[i][j], P[i + 1][j], u)), x0 = x + (pt[0] - .5) * pw, y0 = y + (pt[1] - 1) * ph; if (p === 'aim') { const sg = sight(), q = G.at(...at(tgi(), sg[0], sg[1])); bow.q = [q[0], q[1]]; } const q = bow.q || [x0, y0], g = info.glass && see !== 'none' ? info.glass.r * pw : 0, least = see === 'scope' ? .27 : see === 'lens' ? .155 : 0; m = mix(1, Math.max(1, (H + 3 - q[1]) / Math.max(1, (1 - pt[1]) * ph), g ? least * Math.min(W, H) / g : 1), al); const xx = mix(x0, q[0], al), yy = mix(y0, q[1], al); Xc = xx + (X - x0) * m; Yc = yy + (Y - y0) * m; a2 = a * (1 - al); bow.glass = g * m; bow.gx = xx; bow.gy = yy; }
+    if (p === 'aim') {   /* where its point is on the screen, and where it points: the arrow leaves from there */
+      const T = (info || WALNUT).tip, u = e - i, on_ = (a, b) => { const dx = (a - (BX[0] + BX[2]) / 2) * pw * m, dy = (b - (BX[1] + BX[3]) / 2) * ph * m; return [Xc + dx * Math.cos(a2) - dy * Math.sin(a2), Yc + dx * Math.sin(a2) + dy * Math.cos(a2)]; }, t = on_(mix(T[i][0], T[i + 1][0], u), mix(T[i][1], T[i + 1][1], u)), v = on_(.5, .5); bow.tip = [mix(t[0], v[0], .33), mix(t[1], v[1], .33)]; bow.px = pw * m * 1.0723 / 1.5; }
     if (n < 1) G.layer(bowE, Xc, Yc, w * m, h * m, { a: a2, tint: c, T2: bowF[0], k: ease(clamp(n * 2.4 - 1.1, 0, 1)) }); else G.layer(bowF[i], Xc, Yc, w * m, h * m, { a: a2, tint: c, T2: bowF[i + 1], k: e - i });
   }
   const on = () => U && U.on(), md = () => on() ? U.run : 'range', odd = () => md() !== 'range', MODE = {}, mode = () => MODE[md()] || null;
@@ -163,7 +161,7 @@ function create(o) {
   const twang = () => { snd.wake(); snd.tone(.11, 120, .22, { to: 92, type: 'triangle', atk: .003 }); snd.noise(.07, 1400, .3, { to: 300, q: .7, atk: .01 }); snd.noise(.05, 3000, .03, { type: 'highpass' }); };
   function fire(r, far) {
     const L = [.04, .9, 1.42]; S.phase = 'fly'; S.t = 0; S.draw = 0; S.full = false; S.held = 0; drag = null; S.cpu = null; S.shot = clock; if (r.slow) S.slow = 1; U.hint('');
-    const N = mode(), of = r => { const F = { r, L, T: r.t * 1.2, i: r.i, k: Math.min(2, r.who | 0), roll: R() * 6.3, end: null }; if (TG[r.i].z) F.E = N ? () => N.end(r) : () => oddEnd(r); return F; }; S.fly = of(r); S.side = (r.ex || []).map(x => of(Object.assign(x, { who: r.who }))); if (U.on()) S.n[S.turn]++;
+    const N = mode(), of = r => { const F = { r, L, T: r.t * 1.2, i: r.i, k: Math.min(2, r.who | 0), b: rigOf(S.turn).b, roll: R() * 6.3, end: null }; if (TG[r.i].z) F.E = N ? () => N.end(r) : () => oddEnd(r); return F; }; S.fly = of(r); S.side = (r.ex || []).map(x => of(Object.assign(x, { who: r.who }))); if (U.on()) S.n[S.turn]++;
     if (on() && !far) beatOf(r); twang();
     if (U.touch && navigator.vibrate && U.on() && !me().cpu && !me().far) navigator.vibrate(12);
   }
@@ -177,8 +175,8 @@ function create(o) {
   /** an arrow arrives in a boss, or flies past it into the grass */
   function stick(F, r) {
     const g = TG[r.i]; let hit;
-    if (r.off) { const P = at(r.i, r.u, r.v), d = V.norm(V.sub(P, F.L)); hit = { i: r.i, u: r.u, v: r.v, k: F.k, who: r.who | 0, off: true, x: P[0] + d[0] * 3, y: g.y + 2.5 + R() * 4, t: 0, d }; snd.noise(.05, 600, .12, { type: 'lowpass', to: 200 }); }
-    else { const P = at(r.i, r.u, r.v), d = V.norm(add(V.sub(P, F.L), [0, 0, -.03 * g.y])); hit = { i: r.i, u: r.u, v: r.v, k: F.k, who: r.who | 0, off: false, x: 0, y: 0, t: 0, d, burn: r.fire ? 6 : 0 };
+    if (r.off) { const P = at(r.i, r.u, r.v), d = V.norm(V.sub(P, F.L)); hit = { i: r.i, u: r.u, v: r.v, k: F.k, b: F.b, who: r.who | 0, off: true, x: P[0] + d[0] * 3, y: g.y + 2.5 + R() * 4, t: 0, d }; snd.noise(.05, 600, .12, { type: 'lowpass', to: 200 }); }
+    else { const P = at(r.i, r.u, r.v), d = V.norm(add(V.sub(P, F.L), [0, 0, -.03 * g.y - 4.9 * r.t * r.t])); hit = { i: r.i, u: r.u, v: r.v, k: F.k, b: F.b, who: r.who | 0, roll: rollOf(F), off: false, x: 0, y: 0, t: 0, d, burn: r.fire ? 6 : 0 };
       snd.noise(.32, 240, .14, { type: 'lowpass', to: 70 }); snd.tone(.16, 95, .12, { to: 55 }); snd.noise(.06, 2600, .05, { type: 'highpass' });
       for (let j = 0; j < 9; j++) { const a = R() * 6.2832, s = .4 + R() * 1.2; bits.push({ p: add(P, frame(r.i).n, .01), v: [Math.cos(a) * s, -.4 - R() * .8, Math.sin(a) * s + .6], q: [R() - .5, R() - .5, R() - .5, 1], w: [(R() - .5) * 30, (R() - .5) * 30, (R() - .5) * 30], t: 0, i: r.i, rel: [r.u, r.v] }); }
       if (U.touch && navigator.vibrate && U.on() && !me().cpu && !me().far) navigator.vibrate(r.pts >= 9 ? [18, 30, 18] : 16); }
@@ -244,7 +242,7 @@ function create(o) {
     const N = mode(); if (close && N) { [p, s] = N.look(w, h, s0); s = Math.max(s, s0); } else if (close && g.z) { if (i === 4) { p = RM.pic(g.x, g.y, U.up ? 1.6 : 1.7); s = Math.max(s0, Math.min(h * .95 / (2.15 / g.y), w * .96 / (2 / g.y))); } else { p = RM.pic(0, 30, 1.6); s = s0; } }
     if (!view.ok) { view.s = s; view.a = p[0]; view.b = p[1]; view.ok = true; }
     const k = 1 - Math.exp(-(dt || .016) * (close ? 2.6 : 1.8)); view.s = Math.exp(mix(Math.log(view.s), Math.log(s), k)); view.a = mix(view.a, p[0], k); view.b = mix(view.b, p[1], k);
-    const S2 = view.s; low_ = mix(low_, close && sightNow() === 'none' ? .13 : 0, k); let cx = I.l + w / 2 - view.a * S2, cy = top + h / 2 + h * low_ + view.b * S2; cx = clamp(cx, W - S2 * CAM.tx, S2 * CAM.tx); cy = clamp(cy, H - S2 * CAM.ty, S2 * CAM.ty); RM.look(S2, cx, cy, 0); cf = S2 / s0;
+    const S2 = view.s; low_ = mix(low_, close && sightNow() === 'none' ? .13 : 0, k); let cx = I.l + w / 2 - view.a * S2, cy = top + h / 2 + h * low_ + view.b * S2; cx = clamp(cx, W - S2 * CAM.tx, S2 * CAM.tx); cy = clamp(cy, H - S2 * CAM.ty, S2 * CAM.ty); RM.look(S2, cx, cy, 0); cf = S2 / s0; big = mix(big, clamp(.78 * (close ? g.y : 30) / s / G.dpr / .001, 1.2, 2.2), k);
   }
   const M4 = (a, b, c, p) => new Float32Array([a[0], a[1], a[2], 0, b[0], b[1], b[2], 0, c[0], c[1], c[2], 0, p[0], p[1], p[2], 1]);
   const FLN = 26, flagA = new Float32Array(FLN * 6 + 6), flagN = new Float32Array(FLN * 6 + 6), flagC = new Float32Array(FLN * 8 + 8), ONE = M4([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]);
@@ -258,10 +256,26 @@ function create(o) {
     }
     flagM.fill(flagA, flagN, flagC); G.draw(flagM, ONE, { shine: .2 });
   }
-  function arrow(a) {   /* an arrow in a target (or in the grass behind it), quivering for a moment after it lands */
-    const q0 = toward(a.d, a.k * 2.1), wob = .05 * Math.sin(a.t * 46) * Math.exp(-a.t * 7), q = qMul(qAxis(1, 0, 0, wob), q0);
-    if (a.off) { const d2 = V.norm(add(a.d, [0, 0, -.5])); G.draw(SM[a.k], pose(add([a.x, a.y, 0], d2, -.22 * AS), toward(d2, a.k), AS), { shine: .5 }); return; }
-    const P = at(a.i, a.u, a.v); G.draw(SM[a.k], pose(add(P, a.d, -.5 * AS), q, AS), { shine: .5 });
+  /* an arrow in a target (or in the grass behind it), quivering for a moment after it lands. bowOf: whose it is; two: the second player's, if both shoot the same bow; seen: how much of it looks out of the straw */
+  const bowOf = a => a.b || rigOf(a.who | 0).b, two2 = a => (a.who | 0) === 1 && (S.phase === 'free' || U.who.length > 1 && rigOf(0).b === rigOf(1).b), dice = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return x - Math.floor(x); }, seen = (b, u, v) => { const h = dice(u, v), L = DA.len(b); return DA.bolt(b) ? L * (.52 + .10 * h) : L - .17 - .12 * h; };
+  /** one arrow that stands in something: P where it went in, d which way it flew */
+  function dart(a, P, d) { const b = bowOf(a), w = .05 * Math.sin(a.t * 46) * Math.exp(-a.t * 7), e = V.norm(add(d, [w * .3, 0, w])), h = dice(a.u || P[0], a.v || P[2]), s = seen(b, a.u || P[0], a.v || P[2]); DA.draw(b, two2(a), pose(add(P, e, -s * big), toward(e, a.roll == null ? h * 6.3 : a.roll), big), { cut: s, sd: h * 9, back: [.50, .40, .29] }); }   /* back: what the bright straw behind it gives back */
+  function arrow(a) {
+    if (a.off) { const b = bowOf(a), d2 = V.norm(add(a.d, [.10 * (dice(a.x, a.y) - .5), 0, -.42])), s = DA.len(b) - .13; DA.draw(b, two2(a), pose(add([a.x, a.y, 0], d2, -s * big), toward(d2, dice(a.x, a.y) * 6), big), { cut: s, grass: .10, sd: a.x }); return; }
+    dart(a, at(a.i, a.u, a.v), a.d);
+  }
+  /** its shadow on the straw, thrown by the lamps on the left: sharp where it stands, soft where its feathers are */
+  function arrowShade(a) {
+    const b = bowOf(a), D = KIT.DARTS[b], f = frame(a.i), P = at(a.i, a.u, a.v), s = seen(b, a.u, a.v), T = add(P, a.d, -s * big), l = G.lights[0], v = V.sub(T, l), h = -.5 * V.dot(f.n, V.sub(T, P)) / V.dot(f.n, v), E = add(T, v, h), e = V.sub(E, P), eu = V.dot(e, f.r), ev = V.dot(e, f.u); let k = 1; while (k > .15 && (a.i === 3 ? Math.max(Math.abs(a.u + eu * k), Math.abs(a.v + ev * k)) > .52 : Math.hypot(a.u + eu * k, a.v + ev * k) > RB * .98)) k -= .05;
+    const p = G.at(...P), q = G.at(...add(P, e, k)), px = view.s / TG[a.i].y * big, fall = Math.min(1, a.t * 9); DA.shade(p[0], p[1], q[0], q[1], D.r * px, k > .9 ? D.vane[2] * px * .5 : 0, [1 - (D.vane[0] + D.vane[1]) / s, 1 - D.vane[0] / s], .50 * fall); G.spot(p[0], p[1], D.r * px * 2.6, D.r * px * 2.6, [0, 0, 0], .5 * fall, 'shade', 0);
+  }
+  /* an arrow on its way. It leaves where the point of the one you held was, as large as you held it there and along its line; so it is never drawn nearer than the front of the bow. The range is seen through a longer lens than your hands: that's why the start lies a few meters down the lawn */
+  const rollOf = F => (DA.bolt(F.b) ? 0 : 1.3) + (F.t || 0) * (9 + F.roll / F.T);   /* it starts as you held it, and turns */
+  function leave(F) { const D = TG[F.i].y, own = bow.tip && bow.up > .4 && on() && !me().far, [X, Y] = own ? bow.tip : [G.W * .52, G.H * 1.05], y0 = own ? clamp(big * view.s / bow.px, 1.7, D * .45) : D * .22, v = RM.ray(X, Y); F.A = add(CAM.eye, v, y0 / Math.max(.2, v[1])); }
+  function onWay(F) {
+    const u = clamp((F.t || 0) / F.T, 0, 1), r = F.r, g = TG[F.i], hit = !r.off && !g.z, E = F.E ? F.E() : r.off ? add(at(r.i, r.u, r.v), V.norm(V.sub(at(r.i, r.u, r.v), F.L)), 2) : at(r.i, r.u, r.v), A = F.A, s = seen(F.b, r.u, r.v) * big, arc = 4.9 * F.T * F.T / 4 / 1.44 * .55 * Math.pow(1 - A[1] / Math.max(E[1], A[1] + 1), 2);   /* drawn lower than life, so it stays in the close view */
+    const dE = V.norm(add(V.sub(E, A), [0, 0, -4 * arc])), B = add(E, dE, -s), pos = t => add(add(A, V.sub(B, A), t), [0, 0, arc * 4 * t * (1 - t)]), P = pos(u), sh = .012 * Math.sin(F.t * 95) * Math.exp(-F.t * 9), d = V.norm(add(V.sub(pos(u + .01), pos(u - .01)), [sh * .01 * E[1], 0, sh * .006 * E[1]])); let cut = 9;
+    if (hit) { const f = frame(r.i); cut = V.dot(f.n, V.sub(E, P)) / V.dot(f.n, d) / big; } return { P, d, cut, roll: rollOf(F) };
   }
   function scene(k, night, g, faces) {
     const i = tgi(), close = cf > 1.6, N = mode(), P = N && N.plate ? N.plate() : null, near = faces && faces.ok ? faces : nears[i] || nears[0], NX = faces && faces.ok ? FACEX[i] : NEARX[i];
@@ -271,11 +285,9 @@ function create(o) {
     G.solid(); if (N && N.arrows) N.arrows();
     if (P) { if (N.wind) flag(i); } else for (let j = 0; j < 3; j++) flag(j);
     if (md() !== 'rocket' && !P) { const bx = railX(S.rt); G.draw(boardM, pose([bx, TG[3].y, ZC], [0, 0, 0, 1]), { shine: .4 }); }
-    if (odd() && !N) oddSolid(); for (const a of S.stuck) if (a.i !== 4) arrow(a);
+    if (odd() && !N) oddSolid(); for (const a of S.stuck) if (a.i < 4 && !a.off) arrowShade(a); G.flush(); for (const a of S.stuck) if (a.i !== 4) arrow(a); G.solid();
     for (const b of bits) { const P = b.i === 3 ? b.p : b.p; G.draw(b.m || strawM, pose(P, b.q.map(x => x / Math.hypot(...b.q)), b.s || 1), { shine: b.c ? .9 : .2, tint: b.c, al: clamp((.9 - b.t) * 3, 0, 1) }); }
-    const lit = []; for (const F of S.fly ? [S.fly, ...S.side, ...S.shots] : S.shots) { const u = clamp((F.t || 0) / F.T, 0, 1), r = F.r, E = F.E ? F.E() : r.off ? add(at(r.i, r.u, r.v), V.norm(V.sub(at(r.i, r.u, r.v), F.L)), 2) : at(r.i, r.u, r.v), arc = 4.9 * F.T * F.T / 4 / 1.44 * .55;   /* drawn lower than life, so it stays in the close view */
-      const pos = t => add(add(F.L, V.sub(E, F.L), t), [0, 0, arc * 4 * t * (1 - t)]), P = pos(u), d = V.norm(V.sub(pos(Math.min(1, u + .01)), pos(Math.max(0, u - .01))));
-      if (u > .02) G.draw(AM[F.k], pose(add(P, d, -.72 * AS), toward(d, F.roll + F.t * 9), AS), { shine: .6 }); if (r.fire && u > .02) lit.push(P); }
+    const lit = []; for (const F of S.fly ? [S.fly, ...S.side, ...S.shots] : S.shots) { if (!F.A) continue; const w = onWay(F); DA.draw(F.b || 'walnut', two2(F.r), pose(w.P, toward(w.d, w.roll), big), { cut: w.cut, sd: F.roll }); if (F.r.fire) lit.push(add(w.P, w.d, DA.len(F.b) * .8 * big)); }
     G.flush(); for (const P of lit) burn(P, .13, .9); for (const a of S.stuck) if (a.burn > 0 && !a.off) burn(add(at(a.i, a.u, a.v), [0, -.12, 0]), .34, Math.min(1, a.burn)); if (odd()) { oddOver(k); G.flush(); }
   }
   /** a flame standing in the world: how wide (meters), how strong */
@@ -286,6 +298,7 @@ function create(o) {
   const lens = { k: 0, q: [0, 0], see: '' };
   function draw(m, dt) {
     if (!U.layout()) return; look(dt); const k = m.kick || 0, i = tgi(), night = md() === 'rocket' ? .36 : 1, g = .35 + .4 * k + .2 * (m.bass || 0) + .6 * flash, live = U.on() && S.phase === 'aim' && !me().far && (mine() || me().cpu) && (md() !== 'clay' && !(mode() && mode().many) || S.left > 0), see = me().cpu ? 'ring' : sightNow();
+    for (const F of S.fly ? [S.fly, ...S.side, ...S.shots] : S.shots) if (!F.A) leave(F);
     G.begin(); scene(k, night, g); drawBow(dt, k, night);
     const sg = sight(), P = at(i, sg[0], sg[1]), q = G.at(...P), Z = (KIT.SIGHTS[see] || {}).z; if (live && Z) face(i);
     const want = live && Z && !U.open() ? ease(clamp(bow.own === 'cross' ? (bow.al - .2) / .7 : (S.draw - .25) / .55, 0, 1)) : 0; lens.k = want > lens.k ? mix(lens.k, want, 1 - Math.exp(-dt * 18)) : mix(lens.k, want, 1 - Math.exp(-dt * 14)); if (want) { lens.q = q; lens.see = see; }
@@ -358,7 +371,7 @@ function create(o) {
   function oddLoose() {
     const N = mode(), many = md() === 'clay' || N && N.many; if (S.phase !== 'aim' || S.draw < .3 || many && S.left < 1 || N && N.can && !N.can()) { S.draw = 0; S.full = false; return false; }
     const pw = armed(), draw = S.draw, one = sg => N ? N.shot(sg, draw) : oddShot(sg, draw), r = special(pw, sight(), one); r.who = S.turn;
-    if (many) { S.left--; S.run_++; S.n[S.turn]++; for (const x of [...(r.ex || []), r]) { if (r.fire) x.fire = 1; S.shots.push({ r: x, L: [.04, .9, 1.42], T: x.t * 1.2, t: 0, i: x.i, k: S.turn, roll: R() * 6, ...(N ? { E: () => N.end(x) } : {}) }); } beatOf(r); S.draw = 0; S.full = false; S.held = 0; S.shot = clock; drag = null; if (N) N.bar(); U.hint(''); twang(); return true; }
+    if (many) { S.left--; S.run_++; S.n[S.turn]++; for (const x of [...(r.ex || []), r]) { if (r.fire) x.fire = 1; S.shots.push({ r: x, L: [.04, .9, 1.42], T: x.t * 1.2, t: 0, i: x.i, k: S.turn, b: rigOf(S.turn).b, roll: R() * 6, ...(N ? { E: () => N.end(x) } : {}) }); } beatOf(r); S.draw = 0; S.full = false; S.held = 0; S.shot = clock; drag = null; if (N) N.bar(); U.hint(''); twang(); return true; }
     if (U.net && o.send) o.send({ k: 'hit', r }); fire(r); return true;
   }
   function oddAim() {
@@ -369,14 +382,14 @@ function create(o) {
     if (r.i === 4 && r.hit === 'snack' && S.ate) r.hit = ''; const who = S.turn, P = oddEnd(r), d = V.norm(V.sub(P, F.L)); let say = '', big = false;
     if (r.i === 4) {
       const k = S.rung[who]; S.nerve = 0;
-      if (r.hit === 'snack') { r.pts = (k + 1) * (r.fire ? 2 : 1); S.ate = true; if (r.fire) S.blaze = { t: 1.6 }; S.hopV = .9; S.fruits = S.fruits.slice(-5); S.fruits.push({ k, p: P, v: [gauss() * .5, 9, 2.4], a: 0, t: 0, arrow: F.k }); burst(P, JUICE[k], 16); S.rung[who] = k < 5 ? k + 1 : U.free ? 0 : 5; say = `${SNACK[k][0]} ${r.pts}`; big = true; snd.noise(.3, 900, .1, { to: 260, type: 'lowpass' }); snd.tone(.10, 440 + k * 90, .16, { type: 'triangle' }); snd.tone(.09, 660 + k * 130, .2, { at: .08, type: 'triangle' }); if (U.touch && navigator.vibrate && me().you) navigator.vibrate(18); }
-      else if (r.hit) { r.pts = -2; S.rung[who] = Math.max(0, k - 1); S.ow = 1.6; if (r.hit === 'hat') S.hopV = 2.3; S.stuck = S.stuck.filter(a => a.i === 4).slice(-9); S.stuck.push({ i: 4, lx: r.lx, lz: r.lz, k: F.k, d, t: 0, hat: r.hit === 'hat' }); say = `${say2[r.hit]}. −2`; snd.noise(.3, 260, .12, { type: 'lowpass', to: 80 }); snd.tone(.09, 210, .3, { to: 120, type: 'triangle' });
+      if (r.hit === 'snack') { r.pts = (k + 1) * (r.fire ? 2 : 1); S.ate = true; if (r.fire) S.blaze = { t: 1.6 }; S.hopV = .9; S.fruits = S.fruits.slice(-5); S.fruits.push({ k, p: P, v: [gauss() * .5, 9, 2.4], a: 0, t: 0, b: F.b, two: two2(r) }); burst(P, JUICE[k], 16); S.rung[who] = k < 5 ? k + 1 : U.free ? 0 : 5; say = `${SNACK[k][0]} ${r.pts}`; big = true; snd.noise(.3, 900, .1, { to: 260, type: 'lowpass' }); snd.tone(.10, 440 + k * 90, .16, { type: 'triangle' }); snd.tone(.09, 660 + k * 130, .2, { at: .08, type: 'triangle' }); if (U.touch && navigator.vibrate && me().you) navigator.vibrate(18); }
+      else if (r.hit) { r.pts = -2; S.rung[who] = Math.max(0, k - 1); S.ow = 1.6; if (r.hit === 'hat') S.hopV = 2.3; S.stuck = S.stuck.filter(a => a.i === 4).slice(-9); S.stuck.push({ i: 4, lx: r.lx, lz: r.lz, k: F.k, b: F.b, who: r.who | 0, roll: rollOf(F), d, t: 0, hat: r.hit === 'hat' }); say = `${say2[r.hit]}. −2`; snd.noise(.3, 260, .12, { type: 'lowpass', to: 80 }); snd.tone(.09, 210, .3, { to: 120, type: 'triangle' });
         for (let j = 0; j < 12; j++) { const a = R() * 6.2832, s = .4 + R() * 1.2; bits.push({ p: P.slice(), v: [Math.cos(a) * s, -.4 - R() * .8, Math.sin(a) * s + .6], q: [R() - .5, R() - .5, R() - .5, 1], w: [(R() - .5) * 30, (R() - .5) * 30, (R() - .5) * 30], t: 0 }); } }
       else { say = 'Nothing but air'; snd.noise(.05, 600, .12, { type: 'lowpass', to: 200 }); }
       S.score[who] = Math.max(0, S.score[who] + r.pts); if (r.pts > 0) S.gold++;
     } else {
       if (r.rk != null && S.rk[r.rk].on) r.rk = null; if (r.rk != null) { light(S.rk[r.rk], who); const k = S.rk[r.rk]; let more = 0; if (r.fire && !k.crate) for (const q of S.rk.filter(q => !q.on && !q.crate).sort((a, b) => Math.hypot(a.x - k.x, a.y - k.y) - Math.hypot(b.x - k.x, b.y - k.y)).slice(0, 2)) { light(q, who, -.3); more += q.pts; } r.pts = k.crate ? S.rk.filter(q => !q.on).length + 3 : k.pts; if (k.crate) { let n = 0; for (const q of S.rk) if (!q.on) light(q, who, -.35 - .17 * n++); say = `The whole crate. ${r.pts}`; } else { r.pts += more; say = String(r.pts); } big = true; S.gold++; }
-      else { S.stuck = S.stuck.slice(-9); S.stuck.push({ i: 6, off: true, x: P[0], y: P[1], k: F.k, d, t: 0, z: P[2] }); say = P[2] > .3 ? 'Into the trees' : 'In the grass'; snd.noise(.12, 500, .1, { type: 'lowpass', to: 160 }); }
+      else { S.stuck = S.stuck.slice(-9); S.stuck.push({ i: 6, off: true, x: P[0], y: P[1], k: F.k, b: F.b, who: r.who | 0, d, t: 0, z: P[2] }); say = P[2] > .3 ? 'Into the trees' : 'In the grass'; snd.noise(.12, 500, .1, { type: 'lowpass', to: 160 }); }
       S.score[who] += r.pts;
     }
     tally(r, r.pts > 0); bar(); if (!r.side || r.pts > 0) U.say(say, 1200, big);
@@ -472,8 +485,8 @@ function create(o) {
       G.draw(C.body, pose(at0(0, 0, 0), Q), { shine: .35 }); G.draw(C.head, pose(hc, HQ, sq), { shine: .3 }); const ex = clamp((S.aim[0]) * .02, -.012, .012), ez = clamp((S.aim[1] - .1) * .02, -.01, .012), o = S.ow > .2 || S.nerve > .5; for (const s of [-1, 1]) G.draw(C.eye, pose(hp([s * .062 + ex, -.158, .022 + ez]), HQ, o ? 1.18 : 1), { shine: 1 }); G.draw(o ? C.oh : C.grin, pose(hc, HQ), { shine: .4 });
       const tilt = qMul(HQ, qAxis(0, 1, 0, .06 + S.hop * 1.2)), hz = [0, .005, .135 + S.hop], ho = hp(hz); G.draw(C.hat, pose(ho, tilt), { shine: .35 });
       if (S.phase !== 'over' && !S.ate) { const k = S.rung[S.turn], r = SNACK[k][1], d = clamp((time - S.drop) / .38, 0, 1), up = (1 - d * d) * 1.5, wob = d >= 1 ? 1 + .12 * Math.exp(-(time - S.drop - .38) * 9) * Math.cos((time - S.drop - .38) * 30) : 1; G.draw(snack(k), pose(add(ho, Parlor.qRot(tilt, [0, 0, .197 + r * .9 + up])), qMul(tilt, qAxis(0, 0, 1, .5)), wob), { shine: 1.1 }); }
-      for (const s of S.stuck) if (s.i === 4) { const P = s.hat ? add(at0(s.lx, -.12, s.lz), [0, 0, S.hop]) : at0(s.lx, -.06, s.lz), wob = .05 * Math.sin(s.t * 46) * Math.exp(-s.t * 7), q = qMul(qMul(Q, qAxis(1, 0, 0, wob)), toward(s.d, s.k * 2.1)); G.draw(SM[s.k], pose(add(P, Parlor.qRot(qMul(Q, qAxis(1, 0, 0, wob)), s.d), -.46 * AS), q, AS), { shine: .5 }); }
-      for (const f of S.fruits) { const q = qAxis(1, 0, 0, f.a); G.draw(snack(f.k), pose(f.p, q), { shine: 1 }); const d = Parlor.qRot(q, [0, .98, -.2]); G.draw(AM[f.arrow], pose(add(f.p, d, -.36 * AS), toward(d), AS), { shine: .5 }); }
+      for (const s of S.stuck) if (s.i === 4) { dart(s, s.hat ? add(at0(s.lx, -.12, s.lz), [0, 0, S.hop]) : at0(s.lx, -.06, s.lz), Parlor.qRot(Q, s.d)); } G.solid();
+      for (const f of S.fruits) { const q = qAxis(1, 0, 0, f.a); G.draw(snack(f.k), pose(f.p, q), { shine: 1 }); const d = Parlor.qRot(q, [0, .98, -.2]); DA.draw(f.b || 'walnut', f.two, pose(add(f.p, d, -DA.len(f.b) * .55 * big), toward(d), big)); G.solid(); }
     } else if (m === 'clay') { for (const b of S.birds) if (b.t >= 0) G.draw(birdM, pose([b.x, 26, b.z], qMul(qAxis(0, 1, 0, clamp(b.vx * .09, -.4, .4)), qMul(qAxis(1, 0, 0, .62), qAxis(0, 0, 1, b.r))), BR), { shine: .9 }); }
     else for (const k of S.rk) { if (k.crate) { const x = railX(S.rt); if (!k.on || k.t < 0) G.draw(boxM(), pose([x, 40, .12], [0, 0, 0, 1]), { shine: .5 }); continue; } if (k.done) continue; const q = qAxis(0, 1, 0, k.tilt), j = k.on && !k.up ? .01 * Math.sin(time * 70) : 0; G.draw(rocketM(k.kind), pose([k.x + k.tilt * k.z + j, k.y, k.z], q), { shine: .8 }); }
   }
@@ -483,7 +496,7 @@ function create(o) {
       for (const d of S.dust) { const P = G.at(d.x, 26, d.z - d.t * .4), s = view.s / 26 * (.25 + d.t * .7); G.spot(P[0], P[1], s, s, [.55, .30, .16], .30 * (1 - d.t), 'shade', 0); }
       if (S.cl === CHL[0] && S.phase === 'aim' && S.left && !me().cpu) for (const b of S.birds) if (b.t > .1) { const p = bird(b, .36 * (VMAX / q_().v)), P = G.at(p[0], 26, p[1]); G.spot(P[0], P[1], 12, 12, [0, 0, 0], .3, 'ring', 0); G.spot(P[0], P[1], 11, 11, [1, .86, .5], .7, 'ring', 0); }
     }
-    if (m !== 'rocket') return; for (const a of S.stuck) if (a.i === 6 && a.t < 5) flame([a.x, a.y, .22], .9 * Math.min(1, 5 - a.t)); if (S.fly) { const F = S.fly, u = clamp(F.t / F.T, 0, 1), P = add(add(F.L, V.sub(F.E ? F.E() : F.L, F.L), u), [0, 0, 4.9 * F.T * F.T / 4 / 1.44 * .55 * 4 * u * (1 - u)]); if (u > .02) flame(P, 1); }
+    if (m !== 'rocket') return; for (const a of S.stuck) if (a.i === 6 && a.t < 5) flame([a.x, a.y, .22], .9 * Math.min(1, 5 - a.t)); if (S.fly && S.fly.A) { const w = onWay(S.fly); flame(add(w.P, w.d, DA.len(S.fly.b) * .85 * big), 1); }
     for (const p of S.sp) { const u = p.t / p.life, x = RM.cx + p.a * view.s, y = RM.cy - p.b * view.s, tw = u > .55 ? .55 + .45 * Math.sin(p.t * 60 + p.a * 999) : 1, al = (1 - u * u) * tw, h = clamp(.5 - p.t * 2.4, 0, .5), c = p.c.map(v => mix(v, 1, h)), l = view.s * .2, w = p.w * clamp(view.s / 2100, .7, 1.6) * (1.25 - u * .6); G.line(x + p.va * l * .05, y - p.vb * l * .05, x - p.va * l, y + p.vb * l, w, w * .4, c, al, 'tail', 1); G.spot(x, y, w * 1.15, w * 1.15, c.map(v => mix(v, 1, .22)), al, 'disc', 1); }
   }
   // ---- the mouse, the trackpad and the keyboard: aim, hold until the bow is all the way back (the gold), let go
@@ -516,7 +529,7 @@ function create(o) {
   const two = () => U.who.length > 1, live = () => on() && !U.free && S.phase !== 'over';
   const pages = KIT.page(U, { base: B, rigs: () => rigs, late: live, over: () => S && S.phase === 'over', set(i, r) { rigs[i] = r; keep.set('archery-rig', JSON.stringify(rigs.map(tell))); snd.wake(); snd.tone(.05, 220, .10, { to: 330, type: 'triangle' }); if (r.b !== 'walnut' || r.v !== 'ring') { bowsFile(); pics(r.b); } if (on() && U.free) { S.rigs = seats(); glassWork(); if (S.phase === 'aim') { S.draw = 0; S.full = false; S.shot = -9; } } } });
   { const menu = U.menu; U.menu = (...a) => { menu(...a); const l = U.$('.mn .pmlinks'); if (l && !U.night) { const r = rigs[0], b = document.createElement('button'); b.type = 'button'; b.dataset.do = 'bow'; b.textContent = 'Your bow'; b.title = KIT.BOWS[r.b].n + ', ' + KIT.STRENGTH[r.s].n; const at = l.querySelector('[data-do=howto]'); if (at) l.insertBefore(b, at); else l.append(b); } pwBar(); }; }
-  Object.assign(MODE, KIT.modes({ get S() { return S; }, U, G, RM, snd, view, gauss, TG, KP, CHL, CHN, ringOf, base: B, small: small === 's', me, frame, at, railX, FU, SM, toward, windTxt, over, newWind, q: q_, loose: () => { S.arm = S.arm || ''; return loose(); }, pullBack, onBeat: () => clock - lastK < .12, time: () => time, drop: () => { drag = null; breath = false; }, clear: () => { bits = []; }, push: b => bits.push(b), burn,
+  Object.assign(MODE, KIT.modes({ get S() { return S; }, U, G, RM, snd, view, gauss, TG, KP, CHL, CHN, ringOf, base: B, small: small === 's', me, frame, at, railX, FU, dart, rollOf, toward, windTxt, over, newWind, q: q_, loose: () => { S.arm = S.arm || ''; return loose(); }, pullBack, onBeat: () => clock - lastK < .12, time: () => time, drop: () => { drag = null; breath = false; }, clear: () => { bits = []; }, push: b => bits.push(b), burn,
     chips: (P, n) => { for (let j = 0; j < n; j++) { const a = R() * 6.2832, k = .4 + R() * 1.2; bits.push({ p: P.slice(), v: [Math.cos(a) * k, -.5 - R(), Math.sin(a) * k + .7], q: [R() - .5, R() - .5, R() - .5, 1], w: [(R() - .5) * 30, (R() - .5) * 30, (R() - .5) * 30], t: 0, ...(md() === 'foam' ? { m: chipJ, c: [.78, .66, .46], s: .5 + R() * .5 } : {}) }); } }, once: f => { let v = null; return () => v || (v = f()); } }));
   return U.api({ T: { get S() { return S; }, shoot, fire, loose, sight, get view() { return view; }, bird, crowAt, railAt, now: () => time, bang, light, get rigs() { return rigs; }, set(i, b, s, v, p) { rigs[i] = KIT.rig(b, s, v, p); keep.set('archery-rig', JSON.stringify(rigs.map(tell))); if (on()) S.rigs = seats(); }, arm, special, KIT, bow, lens, mode, get clock() { return clock; }, TG, pages }, state, frame(dt, m) { if (!G.size()) return; if (!G.VP) look(dt); tick(dt, m); draw(m, dt); }, ready: () => base.ok && glow.ok,
     join(m, i) { U.seat(m, i); S = fresh(); load(m); if (o.send) o.send({ k: 'rig', r: tell(rigs[0]) }); },
