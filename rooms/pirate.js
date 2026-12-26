@@ -1294,6 +1294,8 @@ return {
       // the song nearest the middle of what you see (covers and the like are fetched from there outward)
       } else if (chart) { for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) ask(0, i, j, 0); pump(); }
     return [view]; },
+  /** is the chart on the table? Before that the room isn't shown: a slow computer used to see bare boards for some seconds */
+  whole() { if (!R.n && !lib.length) return true; if (!chart || coming) return false; for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) if (!tiles.has(i * 1024 + j)) return false; return true; },
   // X: the hand lets the sea in where it is held down
   toyName: 'Flood', toySay: 'Hold the chart and the sea comes in there. Let go and it takes the islands along. Z dries it.',
   arm(on, S) { armed = on; if (on) { armS = S || null; tideOpen(); if (armS) Object.defineProperty(armS, 'l', { get: () => 0, set() {}, configurable: true, enumerable: true }); /* (the page's own flood stays away) */ } else { letGo(); if (armS) Object.defineProperty(armS, 'l', { value: 0, writable: true, configurable: true, enumerable: true }); armS = null; } },

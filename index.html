@@ -2833,11 +2833,11 @@ html.stage .lyr-body.plain p { font-size: clamp(18px, 2.8vh, 30px); }
 /* ---------- rooms: the songs as things in a place (rooms.js) ---------- */
 #roomCv { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; display: block; opacity: 0; transition: opacity .6s ease; pointer-events: none; }
 #roomCv.on { opacity: 1; }
-#list.roomed { overflow: hidden; cursor: default; touch-action: none; outline: none; }
-#list.roomed .vrows { opacity: 0; pointer-events: none; }
-#list.roomed .row { pointer-events: none; }
-#list.roomed .detail { pointer-events: none; }   /* (the page of an artist or album lies over the whole room: only its own things take the hand) */
-#list.roomed .detail > :not(.vrows) { pointer-events: auto; }
+#list.inroom { overflow: hidden; cursor: default; touch-action: none; outline: none; }
+#list .vrows { transition: opacity .5s; } #list.inroom .vrows { opacity: 0; pointer-events: none; }   /* (until the room can be seen the plain list stays, and works) */
+#list.inroom .row { pointer-events: none; }
+#list.inroom .detail { pointer-events: none; }   /* (the page of an artist or album lies over the whole room: only its own things take the hand) */
+#list.inroom .detail > :not(.vrows) { pointer-events: auto; }
 #list.roomed.grab { cursor: grabbing; }
 #list.roomed.point, #list.roomed.leafy { cursor: pointer; }
 .bookmark { position: fixed; left: 0; top: 0; z-index: 1; width: 74px; height: 50px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: calc(8px * var(--r)); } html:not(.roomon) .bookmark, html.stage .bookmark { display: none; }
@@ -20924,7 +20924,7 @@ function clipDraw(now, scene) {
   if (scene === 'hold') return;
   clipCard(); const g = clip.g, W = clip.w, H = clip.h, over = c => { if (!c.width || !c.height) return; const k = Math.max(W / c.width, H / c.height), w = c.width * k, h = c.height * k; g.drawImage(c, (W - w) / 2, (H - h) / 2, w, h); };
   g.globalAlpha = 1; g.drawImage(clip.back, 0, 0); const el = act(), u = el.duration ? el.currentTime / el.duration : 0;
-  if (scene === 'fan') over(fan.inst.canvas); else if (scene && scene.getContext) over(scene); else if (scene) { for (const c of [mdCv, glCv]) if (c.classList.contains('on')) over(c); if (!aliveCv.classList.contains('thru')) over(aliveCv); if (pool.up) over(pool.g.el.firstChild); } else {
+  if (scene === 'fan') over(fan.inst.canvas); else if (scene && scene.getContext) over(scene); else if (scene) { for (const c of [mdCv, glCv]) if (c.classList.contains('on')) over(c); if (!aliveCv.classList.contains('thru')) over(aliveCv); if (pool.up && pool.g) over(pool.g.el.firstChild); } else {
     const s = H * .50, x = W * .5 - s / 2, y = H * .15; clipCover(g, clip.pic, x, y, s, 18); if (freq && analyser) { analyser.getByteFrequencyData(freq); const N = 56, bw = W * .62 / N, hz = actx.sampleRate / analyser.fftSize; g.fillStyle = clip.accent; for (let k = 0; k < N; k++) { const a = Math.floor(40 * 300 ** (k / N) / hz), b = Math.max(a + 1, Math.ceil(40 * 300 ** ((k + 1) / N) / hz)); let v = 0; for (let i = a; i < b && i < freq.length; i++) v = Math.max(v, freq[i]); const l = 4 + Math.pow(Math.max(0, v / 255 - .25) / .75, 1.5) * H * .10; g.beginPath(); g.roundRect(W * .19 + k * bw, H * .755 - l / 2, bw * .56, l, bw * .28); g.fill(); } } }
   const tc = $('toyCv'); if (scene && scene !== 'fan' && tc.style.display === 'block' && tc.width) { const [ax, ay, aw, ah] = clipArea(), q = tc.width / innerWidth, k = Math.max(W / aw, H / ah); g.save(); g.drawImage(tc, ax * q, ay * q, aw * q, ah * q, (W - aw * k) / 2, (H - ah * k) / 2, aw * k, ah * k); g.restore(); }
   if (clip.card) g.drawImage(clip.card, 0, H - 190); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, H - 5, W, 5); g.fillStyle = clip.accent; g.fillRect(0, H - 5, W * u, 5);
@@ -21113,7 +21113,7 @@ function poolFrame(dt, a) {   // called for every picture while the set is on
   const bar = document.querySelector('.now').getBoundingClientRect(), play = poolOn(); pool.g.insets({ b: WALL ? 0 : bar.top > innerHeight * .5 ? innerHeight - bar.top : 0, r: !WALL && bar.top <= innerHeight * .5 && bar.left > innerWidth * .4 ? innerWidth - bar.left : 0, t: WALL || play ? 0 : $('tools').getBoundingClientRect().bottom * .55 });
   pool.g.frame(dt / 1000, a, pal && pal.acc ? pal.acc.map(v => v / 255) : null);
 }
-function poolHide() { if (pool.up) { clearTimeout(pool.rest); pool.rest = setTimeout(() => { if (pool.up || !pool.g || poolOn() || pool.play || pool.wait || pool.seat) return; pool.g.destroy(); pool.g = null; }, GAME_REST); } pool.up = false; $('gameLayer').classList.remove('on'); if (pool.g && (poolOn() || pool.play)) pool.g.stop(); }
+function poolHide() { if (pool.up) { clearTimeout(pool.rest); pool.rest = setTimeout(function rest() { if (pool.up || !pool.g || poolOn()) return; if (pool.play || pool.wait || pool.seat) { pool.rest = setTimeout(rest, 60000); return; } pool.g.destroy(); pool.g = null; }, GAME_REST); } pool.up = false; $('gameLayer').classList.remove('on'); if (pool.g && (poolOn() || pool.play)) pool.g.stop(); }
 function poolPlay() { const M = GAMES[look.pattern]; if (!M) return; if (!aliveOn()) return toast('Set Effects to Moving in Customize to play.'); if (onStage()) setStage(false); if (!pool.g || pool.f !== M.file) { pool.then = true; return poolLoad(); } if (poolOn() || pool.play) return pool.g.stop(); if (toy.armed) toyArm(false); setShowcase(false); poolMode('menu'); pool.g.menu(); }
 function poolGo(k) { if (look.pattern !== k) pickSet(GAMES[k].set); setTimeout(poolPlay, 120); }
 function poolMode(m) { if (m !== 'auto' && !pool.play && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); pool.play = m !== 'auto'; document.documentElement.classList.toggle('gaming', pool.play); if (m === 'auto') { if (pool.seat || pool.wait) { pool.seat = null; pool.wait = false; partyPush(true); partyCard(); } } else { aliveIdle = performance.now(); kickAlive(); } }
