@@ -11,3 +11,8 @@ Brief: briefs/garage.md. Own files: games/race-garage.js (all of it), later the 
 - Next: scratch/hours.js, a new driver's evenings simulated with the model person; tune prices, pay, levels.
 
 **From the Warlord, 16:10: THE LAPTOP IS SHUT AT ABOUT 16:25. Commit what runs NOW (small commits, files by name), write your next step into this log, start nothing that takes longer than a few minutes, no render or long test after 16:20. Whoever goes on afterwards reads this log first.**
+
+## 26 Dec, evening, in the cloud: a new builder
+- Read all of it. The book rewritten: the loss of a sale stands in the thing's own entry (before: a counter of its own; two windows that sold or raced the same thing lost money). A window whose garage vanished takes a new name for its count. Cars of a newer version stay paid for. A gift that was bought before gives its price back. A private window keeps it while it's open.
+- scratch/keep/kit.js (street, driving and garage without a page), book.js: 241,596 checks over 2,000 random stories with up to four windows and the helper between them, all fine. The same test on the old file finds four faults.
+- Next: person.js (the model person), hours.js (a new driver's evenings), tuning.
