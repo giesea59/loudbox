@@ -8,10 +8,10 @@
    it returns { lands, at, guests, homes, n, ms }
      lands     downtown, fair, old, sports, river, woods, mountain, dry, sea, coast -> { id, name, corners, artists, visits, songs, plays, kinds }
                artists: in order, the ones for the best places first. visits: a small library leaves lands empty; the ones who come closest hang there too
-     an artist { key, name, songs (tracks), n, plays, land, corner, rank, size 0..3 (0 the land's landmark), home (where they'd belong), away (that land was full), kind, kindName, why, sure 0..1 }
+     an artist { key, name, songs (tracks), n, plays, land, corner, rank, size 0..3 (0 the land's landmark), home (where they'd belong most), away (that land was full, and here they belong only a little), kind, kindName, why, sure 0..1 }
                why: own, tag, list, folder, company, words, sound, ear, or name (nothing known, a steady choice)
      at        key of an artist -> the artist        guests: who is only heard on songs of others -> [name, the artist they are with]
-     homes     to be stored and given back in own.homes. Whoever has a home keeps it: new songs, new artists and more plays never move anybody.
+     homes     to be stored and given back in own.homes (the very same object when nothing is new). Whoever has a home keeps it: new songs, new artists and more plays never move anybody.
                Only who was placed without anything known about them moves once, when their songs have been heard.
    TownMusic.because(artist)  why they live there, in plain words        TownMusic.find(town, text)  artists for a search, best first
    TownMusic.kindOf(name)  a well-known artist's kinds                   TownMusic.genreOf(text)  what a genre tag means */
@@ -168,10 +168,10 @@ function lands(library, plays, sound, own) {
     else loose.push(a);
   }
   // 3. the others: where they belong, but a land gets dearer the fuller it is. The big ones choose first, so every land gets its share of them
-  const lean = H && leaning(A, H), price = (l, w) => { const T = Math.max(6, (all + w) / L), x = load[l] / T; return .3 * x * x; };
+  const lean = H && leaning(A, H), price = (l, w) => { const T = Math.max(6, (all + w) / L), x = load[l] / T; return .2 * x * x; };
   const feel = (a, l) => a.cost[l] * (.15 + .85 * a.sure) + (lean ? lean(a, l) : 0) + .22 * hash(a.key + LET[l]) * (1.2 - a.sure);
   for (const a of loose) { let b = 0, bc = Infinity; for (let l = 0; l < L; l++) { const c = feel(a, l) + price(l, a.w); if (c < bc) { bc = c; b = l; } } into(a, b); }
-  // 4. no land stays empty: the ones who mind least go there, a bigger name first
+  // 4. no land stays empty: the ones who mind least go there, and every land has at least one of the bigger names
   const floor = N >= L ? Math.max(Math.min(6, Math.floor(N / L)), Math.floor(.3 * N / L)) : 0;
   if (loose.length) for (let round = 0; round < floor; round++) for (let l = 0; l < L; l++) {
     if (num[l] > round) continue; let b = null, bc = Infinity;
@@ -179,15 +179,16 @@ function lands(library, plays, sound, own) {
     if (!b) { for (const a of loose) { if (a.l === l || num[a.l] <= round + 1) continue; const c = feel(a, l) - feel(a, a.l); if (c < bc) { bc = c; b = a; } } }
     if (b) { outof(b); into(b, l); }
   }
+  if (loose.length && N >= 3 * L) { const big = new Int32Array(L), top = N / 4; for (const a of A) if (a.i < top) big[a.l]++; for (let l = 0; l < L; l++) { if (big[l]) continue; let b = null, bc = Infinity; for (const a of loose) { if (a.i >= top || big[a.l] < 3 || num[a.l] <= floor) continue; const c = feel(a, l) - feel(a, a.l); if (c < bc) { bc = c; b = a; } } if (b) { big[b.l]--; big[l]++; outof(b); into(b, l); } } }
   // 5. the corner: their kind's own, unless that one is crowded
   for (const a of A) if (a.c < 0) { const l = a.l, k = a.kind >= 0 ? KS[a.kind] : null, w = k ? k.home === l ? k.corner : +CORNER[LET[l]][k.fam] : Math.floor(a.h * 3); let b = 0, bc = Infinity; for (let c = 0; c < 3; c++) { const x = corners[l * 3 + c] / (num[l] / 3 + 1), v = (c === w ? 0 : 1) + .55 * x * x; if (v < bc) { bc = v; b = c; } } a.c = b; corners[l * 3 + b]++; }
 
   // 6. in order, and what to remember
-  const out = {}, homes = { ...before }, at = new Map(); IDS.forEach(id => { out[id] = { id, name: LANDS[id].name, corners: LANDS[id].corners, artists: [], visits: [], songs: 0, plays: 0, kinds: [] }; });
+  const out = {}, at = new Map(); let homes = before; const keep = (k, v) => { if (before[k] === v) return; if (homes === before) homes = { ...before }; homes[k] = v; }; IDS.forEach(id => { out[id] = { id, name: LANDS[id].name, corners: LANDS[id].corners, artists: [], visits: [], songs: 0, plays: 0, kinds: [] }; });
   for (const a of A) {
     const id = IDS[a.l], known = a.kind >= 0 ? KS[a.kind] : null; a.q = Math.round((Math.log2(1 + a.n) + .8 * Math.log2(1 + a.plays)) * 2) / 2;   // in steps, so that one more play doesn't change the order
-    if (!a.said) homes[a.key] = LET[a.l] + a.c + (a.sure < .4 ? '~' : '') + (a.why === 'sound' && known ? 's.' + known.id : '');
-    const r = { key: a.key, name: a.name, songs: a.songs, n: a.n, plays: a.plays, land: id, corner: a.c, rank: 0, size: 3, home: a.home < 0 ? id : IDS[a.home], away: a.home >= 0 && a.home !== a.l && !a.said, kind: known ? known.id : '', kindName: known ? known.name : '', why: a.why, sure: Math.round(a.sure * 100) / 100, q: a.q, h: a.h };
+    if (!a.said) keep(a.key, LET[a.l] + a.c + (a.sure < .4 ? '~' : '') + (a.why === 'sound' && known ? 's.' + known.id : ''));
+    const r = { key: a.key, name: a.name, songs: a.songs, n: a.n, plays: a.plays, land: id, corner: a.c, rank: 0, size: 3, home: a.home < 0 ? id : IDS[a.home], away: a.home >= 0 && !a.said && a.cost[a.l] - a.cost[a.home] > .7, kind: known ? known.id : '', kindName: known ? known.name : '', why: a.why, sure: Math.round(a.sure * 100) / 100, q: a.q, h: a.h };
     a.r = r; at.set(a.key, r); const o = out[id]; o.artists.push(r); o.songs += a.n; o.plays += a.plays;
   }
   for (const id of IDS) {
