@@ -19871,7 +19871,7 @@ document.addEventListener('keydown', ensureAudio, true);
 listEl.addEventListener('click', e => {
   const tgt = e.target;
   if (tgt.closest('[data-clear]')) { clearFilters(); renderView(); return; }
-  if (tgt.closest('[data-back]')) { if (room.to) roomGo(room.to); else stepBack(); return; }   // back where you were
+  if (tgt.closest('[data-back]')) { if (!(room.to && roomGo(room.to))) stepBack(); return; }   // back where you were
   const un = tgt.closest('[data-unmerge]');
   if (un) {
     const k = un.dataset.unmerge, name = mergedNames.get(k) || k;
@@ -23956,9 +23956,11 @@ const roomCtx = {
   calm: () => document.documentElement.classList.contains('calm'), quiet: () => !!document.querySelector('dialog[open]') || gx.on || sky.on || vOpen() || document.hidden, sort: () => store.sort, say: s => toast(s), bar: () => document.querySelector('aside.now') };
 function roomGo(t) { const f = stepTo(t); return !!f && stepGo(f, t); }
 function roomWhole(t) { ui.view = 'songs'; ui.detail = null; store.view = 'songs'; clearFilters(); pl = '*'; store.pl = pl; room.back = { song: t.key }; save(); renderHeader(); renderView(); listEl.scrollTop = 0; }
-function roomLure(t) { t = t && ui.detail && ui.detail.from ? t : null; if (t === room.to || !ui.detail) return; room.to = t; const b = listEl.querySelector('.back span'); if (b) b.textContent = t ? roomSails(t) : stepWord(ui.detail.from); }
+function roomLure(t) { t = t && ui.detail && ui.detail.from ? t : null; if (t === room.to || !ui.detail) return; room.to = t; roomWord(); }
+function roomWord() { const b = ui.detail && listEl.querySelector('.back span'), w = b && (room.to ? roomSails(room.to) : stepWord(ui.detail.from)); if (b && b.textContent !== w) b.textContent = w; }   // (also when another set or the plain list comes in front)
 const roomSails = t => `Sails to ${t.guest ? t.title : t.artists[0]}`, roomBack = () => { const b = room.back; room.back = null; return b; };
 async function roomSync() {
+  roomWord();
   const set = roomSet(), able = set && !store.roomOff[set] && !room.fail[set] && (ui.view === 'songs' || (ui.detail && ui.view !== 'videos')) && ui.view !== 'videos' && tracks.length > 0, btn = $('roomBtn');
   btn.hidden = !set || !!room.fail[set] || ui.view !== 'songs' && !ui.detail; if (set) { const off = !!store.roomOff[set]; btn.setAttribute('aria-pressed', off); btn.title = off ? `Show the ${(ROOMS[set] || 'room').toLowerCase()} again` : 'Show the plain list'; }
   if (set === 'sky') { roomHide(); return skyTheme(able); } skyAway();
@@ -23968,7 +23970,7 @@ async function roomSync() {
   if (!Rooms.show(set, vlOn() ? vl.list : list, roomCtx, { query, detail: !!ui.detail, top: vlOn() ? vl.host.offsetTop : 0, back: roomBack() })) { room.fail[set] = true; roomHide(); toast('This computer\u2019s graphics can\u2019t draw the room. Here is the list.'); return; }
   room.on = true; if (toy.armed && !toy.room) toyArm(false); toySync();
 }
-function roomHide(gone) { room.want = ''; room.back = room.to = null; if (toy.room) roomArm(false); if (window.Rooms) Rooms.hide(gone); room.on = false; listEl.classList.remove('roomed'); document.documentElement.classList.remove('roomon'); }
+function roomHide(gone) { room.want = ''; room.back = null; if (room.to) { room.to = null; roomWord(); } if (toy.room) roomArm(false); if (window.Rooms) Rooms.hide(gone); room.on = false; listEl.classList.remove('roomed'); document.documentElement.classList.remove('roomon'); }
 function roomToggle() { const set = roomSet(); if (!set) return; if (set === 'sky' && sky.front) skyKeep(); if (store.roomOff[set]) delete store.roomOff[set]; else store.roomOff[set] = 1; save(); roomSync().then(() => { if (!room.on && current && vlOn()) rowShow(current); }); }
 /* X in a room: a room that has arm(on), down/move/up (or shoot) and mend() is played with itself: the six-shooter shoots the wall, not the list.
    The set's own toy lends its cursor and its state (toy.st: the six rounds); Reset (Z, or the button in Customize) calls the room's mend(). A room without them falls back to the list. */
