@@ -344,6 +344,7 @@ button.srow:hover { background: var(--raise); }
 .srow .t { font-weight: 600; }
 .srow .a, .srow .v { color: var(--muted); font-size: 13px; }
 .srow .v { font-variant-numeric: tabular-nums; text-align: right; }
+.srow .v small { display: block; font-size: 12px; opacity: .8; }
 .rank { color: var(--dim); font-variant-numeric: tabular-nums; text-align: right; font-size: 13px; }
 .share { display: block; height: 4px; border-radius: calc(2px * var(--r)); background: var(--line); margin-top: 6px; }
 .share i { display: block; height: 100%; border-radius: calc(2px * var(--r)); background: var(--accent); }
@@ -6375,8 +6376,8 @@ function statsData(days) {
       ar.sec += s;
     }
   }
-  if (!days) for (const t of byKey.values()) { const p = store.plays[t.key]; if (!(p > 0)) continue; const so = songs.get(t.key); if (!so) songs.set(t.key, { t, plays: p, sec: 0 }); else if (p > so.plays) { plays += p - so.plays; so.plays = p; } }   // (of all time: the plain count goes back further than the listening history)
   const topSongs = [...songs.values()].filter(x => x.t && x.plays).sort((a, b) => b.plays - a.plays || b.sec - a.sec).slice(0, 10);
+  if (days) { const top = new Map(topSongs.map(x => [x.t.key, x])); for (const x of topSongs) x.ever = 0; for (const [k, , s] of store.hist) { const x = top.get(k); if (x) x.ever += listens(x.t, s); } }   // (how often in all, beside how often these days)
   const topArtists = [...artists.values()].sort((a, b) => b.sec - a.sec).slice(0, 8);
   const recent = [];
   for (let k = store.hist.length - 1; k >= 0 && recent.length < 12; k--) {
@@ -6407,8 +6408,8 @@ function renderStats() {
     <div class="shead"><p class="headline condensed">You listened for ${durText(s.total)} ${when}.</p>
     <p class="subline">${plural(s.plays, 'song', 'songs')} played, by ${plural(s.artistCount, 'artist', 'artists')}. You listen most around ${hourName(peak)}.</p></div>
     <div class="scols">
-      <section class="sblock"><h3>Top songs</h3><ol data-list>${s.topSongs.map((x, k) => `<li><button class="srow" data-si="${x.t.i}"><span class="rank">${k + 1}</span>${artHTML(x.t)}<span><span class="t">${esc(x.t.title)}</span><span class="a">${esc(x.t.artist)}</span></span><span class="v">${plural(x.plays, 'play', 'plays')}</span></button></li>`).join('') || '<li class="subline">Songs you play for 30 seconds or more show up here.</li>'}</ol></section>
-      <section class="sblock"><h3>Top artists</h3><ol>${s.topArtists.map((a, k) => `<li class="artist-row"><span class="rank">${k + 1}</span><span class="aname"><button class="alink" data-artist="${esc(a.key)}">${esc(a.name)}</button><span class="share" aria-hidden="true"><i style="width:${Math.max(3, a.sec / maxA * 100)}%"></i></span></span><span class="v">${durText(a.sec)}</span></li>`).join('')}</ol></section>
+      <section class="sblock"><h3>Top songs${days ? `, last ${days} days` : ', all time'}</h3><ol data-list>${s.topSongs.map((x, k) => `<li><button class="srow" data-si="${x.t.i}"><span class="rank">${k + 1}</span>${artHTML(x.t)}<span><span class="t">${esc(x.t.title)}</span><span class="a">${esc(x.t.artist)}</span></span><span class="v">${plural(x.plays, 'play', 'plays')}${x.ever > x.plays ? `<small>${x.ever} in all</small>` : ''}</span></button></li>`).join('') || '<li class="subline">Songs you play for 30 seconds or more show up here.</li>'}</ol></section>
+      <section class="sblock"><h3>Top artists${days ? `, last ${days} days` : ', all time'}</h3><ol>${s.topArtists.map((a, k) => `<li class="artist-row"><span class="rank">${k + 1}</span><span class="aname"><button class="alink" data-artist="${esc(a.key)}">${esc(a.name)}</button><span class="share" aria-hidden="true"><i style="width:${Math.max(3, a.sec / maxA * 100)}%"></i></span></span><span class="v">${durText(a.sec)}</span></li>`).join('')}</ol></section>
       <section class="sblock"><h3>When you listen</h3>
         <div class="hours" role="img" aria-label="Listening time by hour of day">${hourBars}</div>
         <div class="haxis" aria-hidden="true"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span></div>
@@ -20039,7 +20040,8 @@ decks.forEach(d => {
       if (step > 0 && step < Math.max(1.5, went * 1.1 + .5)) session.entry[2] = Math.round((session.entry[2] + step) * 10) / 10;
       session.pos = el.currentTime; session.at = now;
     }
-    if (current && !counted && el.currentTime >= Math.min(30, (isFinite(dur) ? dur : 60) / 2)) {
+    // by what was heard, not by where the song stands: a window that opens again in the middle of a song used to count it every time
+    if (current && !counted && session && session.entry && session.entry[2] >= Math.min(30, (isFinite(dur) ? dur : 60) / 2)) {
       counted = true; store.plays[current.key] = playsOf(current) + 1; save();
     }
     if (current && Date.now() - lastSaved > 5000) { lastSaved = Date.now(); store.last = { key: current.key, time: el.currentTime }; save(); }
