@@ -44,9 +44,9 @@ vec3 finish(vec3 c, float la, float id, vec3 gl, float sky, float lit, float br)
   c *= 1. + la * (lampOf(id) - 1.) * on;
   c *= 1. + la * br * D.y * M.w * (.5 + .5 * sin(T.x * 1.15 + id * 5.)) * (.55 + M.x * .7);
   float warm = clamp((c.r - c.b) * 3.2, 0., 1.), own = clamp(la + lum(gl) * 5. + warm * .8, 0., 1.);
-  vec3 dark = mix(vec3(1.), vec3(.30, .39, .60), k * (1. - own)); vec3 nsky = vec3(.36, .52, .95) * (lum(c) * .42 + .006);
+  vec3 dark = mix(vec3(1.), vec3(.30, .39, .60), k * (1. - own)); vec3 nsky = mix(vec3(.36, .52, .95) * (lum(c) * .42 + .006), c * 1.04, smoothstep(.012, .07, c.g - max(c.b, c.r)));   // (green in the sky is the northern lights: the night is theirs)
   c = mix(c * dark, mix(c, nsky, k), sky);
-  c *= 1. - la * on * step(id, k * .5) * .82 * (1. - lit);
+  c *= 1. - smoothstep(0., .16, la) * on * step(id, k * .5) * .80 * (1. - lit);   // (take.py gives the numbers under .5 only to small windows of houses)
   float g = lum(c); vec3 morn = mix(vec3(g), c, .68) * vec3(1.30, 1.36, 1.46) + vec3(.030, .038, .052); c = mix(c, morn * (1. - la * .18), T.z);
   vec3 up = c * (1.26 + 1.5 * gl) + c * la * .55 + lum(c) * la * .12; vec3 over = max(up - .74, 0.); up = min(up, .74) + .26 * (1. - exp(-over / .26));   // what gets too bright goes toward white, like on film
   c = mix(c * (1. - .30 * D.x * (1. - lit)), up, lit);
