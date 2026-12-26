@@ -4,7 +4,7 @@
    and played at the right speed: nothing loops, and no two seconds are the same. Around it: tires that squeal by how much they slip, wind, road, water, brakes, walls and bumps, the turbo, the others going past
    with their own engines, the people, the street that gives it all back, the tunnel.
    RaceVoice(rate) does all the sound work, without a browser (the workshop plays it too). It runs in an audio context of its own, on its own thread: whatever happens here, the music never notices.
-   const E = RaceSound(o.audio, U.snd, base); E.on(pan, gain); E.tick(car, dt, quiet, cars, cam); E.hit(blow); E.off(); */
+   const E = RaceSound(o.audio, U.snd); E.on(pan, gain); E.tick(car, dt, quiet, cars, cam); E.hit(blow); E.off(); */
 const RaceVoice = sr => {
 const RS = 32000, ST = RS / sr, bank = {}, TAU = 2 * Math.PI, clamp = (v, a, b) => v < a ? a : v > b ? b : v; let seed = 12345; const rnd = () => { seed = seed * 1103515245 + 12345 & 0x7fffffff; return seed / 0x7fffffff; };
 /** a sample between the samples */
@@ -43,7 +43,7 @@ const V = { me, them, run, bank,
 return V; };
 if (typeof registerProcessor === 'function') registerProcessor('race-sound', class extends AudioWorkletProcessor { constructor() { super(); this.v = RaceVoice(sampleRate); this.live = true; this.port.onmessage = e => { const m = e.data; if (m.end) this.live = false; else if (m.load) this.v.load(m.load, m.d, m.m); else { if (m.own) this.v.own(m.own, m.start); if (m.other) m.other.forEach((id, i) => this.v.other(i, id)); if (m.set) this.v.set(m.set); } }; } process(_, [o]) { if (o[0]) this.v.play(o[0], o[1] || o[0], o[0].length); return this.live; } });
 
-const RaceSound = (get, snd, base = 'games/') => {
+const RaceSound = (get, snd, base = RaceSound.base || 'games/') => {
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, H = RaceSound, LV = { soft: [.345, 0], full: [.85, 1], off: [0, 0] };
 /* which car has which engine; a spec can name its own (sound: 'six'). air: what its turbo does when the gas goes, spit: how much it crackles */
 const CAR = { coupe: 'six', hatch: 'four', muscle: 'eight', saloon: 'flat', wedge: 'ten', truck: 'diesel' }, KIND = { six: { air: ['blow0', 'blow1'], whistle: 1, spit: 1 }, four: { spit: .7, amp: 1.45 }, eight: { spit: 1.2 }, flat: { spit: .9, amp: 1.22 }, ten: { spit: 1, amp: .8 }, diesel: { air: ['blow2'], whistle: 1.1, spit: 0 } }, eng = k => k.S.sound || CAR[k.kind] || 'six';
@@ -80,4 +80,5 @@ let load = 0, boost = 0, was = 0, hot = 0, gear = 0, thump = 0, cheer = 0, grid 
 return E; };
 /** what the workshop packed: the samples found by the mark at the beginning (every decoder starts a little earlier or later), as whole numbers; the turns are written as steps from one to the next */
 RaceSound.open = (a, m) => { let z = 0; for (let i = 0; i < Math.min(a.length, 9600); i++) if (Math.abs(a[i]) > Math.abs(a[z])) z = i; const s0 = z - m.mark, d = new Float32Array(a.length + 8); for (let i = Math.max(0, -s0); i < a.length && i + s0 < a.length; i++) d[i] = a[i + s0]; const parts = m.parts.map(p => { if (!p.T) return p; let x = p.t0; const T = [x]; for (const q of p.T) T.push(x += q / 8); return { ...p, T }; }); return { d, m: { ...m, parts } }; };
+if (typeof document === 'object' && document.currentScript) RaceSound.base = document.currentScript.src.replace(/[^/]*$/, '');   // the files lie next to this one
 if (typeof module === 'object') module.exports = { RaceVoice, RaceSound };
