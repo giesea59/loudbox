@@ -352,6 +352,11 @@ const inflate = u => { let p = 10, f = u[3]; if (f & 4) p += 2 + u[p] + (u[p + 1
     for (;;) { const s = sym(L); if (s < 256) out[o++] = s; else if (s === 256) break; else { const len = LB[s - 257] + bits(LE[s - 257]), ds = sym(D), d = DB[ds] + bits(DE[ds]); for (let i = 0; i < len; i++, o++) out[o] = out[o - d]; } } }
   return out.buffer; };
 const raw = async r => { if (!r.ok) throw new Error(r.url.split('/').pop() + ' ' + r.status); const b = await r.arrayBuffer(), u = new Uint8Array(b); if (u[0] !== 31 || u[1] !== 139 || u[2] !== 8) return b; if (!raw.slow && self.DecompressionStream) try { return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); } catch (e) { /* the long way then */ } return inflate(u); };
-return { clamp, mix, ease, clean, V, mul, view, lens, pose, qMul, qTurn, qAxis, qRot, painter, lathe, globe, crate, join, sounds, table, room, raw };
+/* How long there is for one picture on this screen (in seconds), asked once a picture: a game or a room aims at 60 pictures a second, but a screen only takes one on its own beat.
+   At 144 Hz a room at rest draws every third (20.8 ms), at 100 Hz every second (20 ms), and a 50 Hz screen has only 50: none of that is a slow card. The beat itself is measured, the short ones count; slower than 40 a second is never taken for a screen. */
+const beat = (() => { let tick = 0, q = [], asked = false, due = 1 / 60; const heard = g => { if (g < .002 || g > .1) return; q.push(g); if (q.length < 24) return; const m = q.sort((a, b) => a - b)[4]; q = []; tick = tick ? Math.min(tick * 1.0004, m) : m; const t = Math.min(tick, .025); due = t > .0129 ? t : t * Math.ceil(.0159 / t - .05); ask.tick = t; };
+  if (typeof requestAnimationFrame === 'function') { let l = 0, n = 60; const f = t => { if (l) heard((t - l) / 1000); l = t; if (n--) requestAnimationFrame(f); }; requestAnimationFrame(f); }   /* the first second, before there is a picture that keeps the card busy */
+  const ask = () => { if (!asked && typeof document !== 'undefined') { const n = document.timeline && document.timeline.currentTime; if (n != null) { asked = true; requestAnimationFrame(t => { asked = false; heard((t - n) / 1000); }); } } return due; }; ask.tick = 1 / 60; return ask; })();
+return { beat, clamp, mix, ease, clean, V, mul, view, lens, pose, qMul, qTurn, qAxis, qRot, painter, lathe, globe, crate, join, sounds, table, room, raw };
 })();
 if (typeof module !== 'undefined') module.exports = Parlor;

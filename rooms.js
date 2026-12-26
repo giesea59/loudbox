@@ -65,7 +65,7 @@ function open(set, ctx) {
     const z = r.zone; if (z.x !== b.left || z.y !== top || z.w !== b.width || z.h !== b.bottom - top) { r.zone = { x: b.left, y: top, w: b.width, h: Math.max(40, b.bottom - top) }; r.resized = true; } };
   const frame = now => { if (r.dead) return; r.raf = requestAnimationFrame(frame);
     // a screen may ask for 240 pictures a second, and the graphics card would run flat out for a wall nobody touches: 60 at rest, 120 while something moves under your hand
-    if (!r.free && now - r.last < (r.drag || r.fling || now < r.hot || r.carry || Math.abs(r.vel) > .05 || Math.abs(r.aim - r.pos) > .02 ? 7.4 : 15.4)) return;
+    if (!r.free && now - r.last < (r.drag || r.fling || now < r.hot || r.carry || Math.abs(r.vel) > .05 || Math.abs(r.aim - r.pos) > .02 ? 7.4 : Math.min(15.4, Parlor.beat() * 930))) return;   // (a 75 Hz screen: every picture, or it would be 37 a second)
     const dt = clamp((now - r.last) / 1000, 0, .1); r.last = now; if (!r.shown || !r.ready || ctx.quiet() || gl.isContextLost() || r.waits) return;
     size(); if (r.resized) { r.resized = false; room.size && room.size(); r.pos = clamp(r.pos, ...room.ends()); r.aim = clamp(r.aim, ...room.ends()); }
     // the walk: a spring with weight between where you are and where you want to be; a fling goes on by itself and runs out
