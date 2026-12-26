@@ -13197,6 +13197,24 @@ function glScreen() {
   }
   return glScr;
 }
+// The graphics card's own clock: how long it works on the picture of a scene, asked now and then and never waited for. glS.ms: the middle of the last times
+// at this size, in ms (null until it is known, or where the card has no clock). It sees the shader alone, not the layers and words over it.
+// glS.meter = false: nobody asks (a tool lays its own clock round the drawing, two at once are not allowed; the phone app counts its pictures instead).
+glS.meter = true; glS.ms = null;
+const glClock = { gl: null, ext: null, q: null, n: 0, size: '', took: [] };
+function clockStart(size) {   // true: this picture is timed
+  const C = glClock; if (C.gl !== gl) Object.assign(C, { gl, ext: gl.getExtension('EXT_disjoint_timer_query_webgl2'), q: null });
+  if (C.size !== size) { C.size = size; C.took.length = 0; glS.ms = null; C.old = !!C.q; }   // another scene or another size: what is still on its way doesn't count
+  if (!C.ext || !glS.meter || typeof window.sceneScale === 'number') return false;
+  if (C.q) {
+    if (!gl.getQueryParameter(C.q, gl.QUERY_RESULT_AVAILABLE)) return false;
+    const bad = gl.getParameter(C.ext.GPU_DISJOINT_EXT), ms = gl.getQueryParameter(C.q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(C.q); C.q = null;
+    if (!bad && !C.old && ms > 0 && ms < 400) { C.took.push(ms); if (C.took.length > 15) C.took.shift(); if (C.took.length > 4) glS.ms = [...C.took].sort((x, y) => x - y)[C.took.length >> 1]; }
+    C.old = false;
+  }
+  if (++C.n % 4) return false;
+  C.q = gl.createQuery(); if (!C.q) return false; gl.beginQuery(C.ext.TIME_ELAPSED_EXT, C.q); return true;
+}
 // draws one scene; false means it couldn't, and the caller draws the set by hand instead
 function drawShader(name, a, now, dt, W, H) {
   if (!SHADERS[name] || !glInit()) return false;
@@ -13224,7 +13242,7 @@ function drawShader(name, a, now, dt, W, H) {
     if (u.X) gl.uniform4fv(u.X, paintedLive.x); if (u.aux && sc.aux) { const ok = glAuxOn(paintedKey()); gl.uniform1i(u.aux, 1); f1('auxA', ok ? glAux.asp || 1 : 0); } f1('SN', paintedLive.n); if (sc.bind) sc.bind(u); if (u.FL) gl.uniform4fv(u.FL, paintedLive.fl);
   }
   if (!tx) f1('imgA', 0); if (tx) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tx.tex); if (u.img) gl.uniform1i(u.img, 0); f1('imgA', tx.asp); }
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const timed = clockStart(prn + w + 'x' + h); gl.drawArrays(gl.TRIANGLES, 0, 3); if (timed) gl.endQuery(glClock.ext.TIME_ELAPSED_EXT);
   return true;
 }
 // MilkDrop: loaded the first time the Acid Trip set runs with music
