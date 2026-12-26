@@ -11,3 +11,8 @@
    (15:40) time.js and ui.js written, not tried yet. NEXT: studio.js (window, keys, saving), shelf.js (material), panel.js (what is selected), studio.css.
 
 **From the Warlord, 16:10: THE LAPTOP IS SHUT AT ABOUT 16:25. Commit what runs NOW (small commits, files by name), write your next step into this log, start nothing that takes longer than a few minutes, no render or long test after 16:20. Whoever goes on afterwards reads this log first.**
+
+## In the cloud (26 Dec, evening), next builder, on 86d112f
+5. (16:33) The engine runs here: ffmpeg and ffprobe are found on the path (tool() falls back to it), nothing to change for Windows. Test films and tests written again: scratch/keep/mkfilms.cjs (every picture carries its number as a bar code), code.cjs, lab.cjs, index.cjs (helper's list of pictures against ffprobe: 22 films, off by at most .6 of 1/240000 s), t1.cjs, t1b.cjs, t2.cjs.
+   FOUND AND MENDED (media.js, Reel): when the hand went on while a decoder was being emptied, or went back to before the place where this run had begun, a picture that is there was written down as missing for good, and the one before it was shown. t1b.cjs (rushing to and fro for 12 s, then standing still): 3 to 9 pictures a film believed missing before, 0 after, 0 wrong of 40.
+   NEXT: export against preview (t2.cjs), then the window.
