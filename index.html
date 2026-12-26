@@ -20958,7 +20958,8 @@ document.addEventListener('keydown', e => {
     case '?': $('keys').showModal(); break;
   }
 });
-// the mouse's back button: one step back on an artist's page (and never out of the player)
+// the mouse's back button: one step back on an artist's page (and never out of the player: a room that keeps the press for itself would let the browser have it)
+for (const ev of ['pointerdown', 'pointerup']) addEventListener(ev, e => { if (e.button === 3) e.stopImmediatePropagation(); }, true);
 for (const ev of ['mousedown', 'mouseup']) addEventListener(ev, e => { if (e.button !== 3) return; e.preventDefault(); if (ev === 'mouseup' && !vOpen() && !onStage() && !pool.play && !gx.on && !document.querySelector('dialog[open]') && $('ctx').hidden && !toy.armed) stepBack(); }, true);
 window.addEventListener('beforeunload', () => {
   saveVideoPos();
