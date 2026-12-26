@@ -22,6 +22,10 @@ def sign(id, view, land, what, size, *faces, place=None):
     s = dict(id=id, view=view, land=land, what=what, size=size); place and s.update(place=place); s['faces'] = list(faces); assert id not in [t['id'] for t in OUT], id; OUT.append(s)
     for f in s['faces']: b, (w, h) = f['box'], SIZES[view]; b[2], b[3] = min(b[2], w - b[0]), min(b[3], h - b[1])   # nothing beyond the picture
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'surfaces.py')).read())
+for k in [*CORNER, *FROM, *GUEST]:
+    if k not in [s['id'] for s in OUT]: print('no such sign:', k)
+for s in OUT:   # which corner of its land, from how many artists on, whether it is the land's place for guests, how many it takes at once
+    i = s['id']; i in CORNER and s.update(corner=CORNER[i]); i in FROM and s.update({'from': FROM[i]}); i in GUEST and s.update(guest=1); n = [f['look']['n'] for f in s['faces'] if f.get('draw') == 'rowOf']; n and s.update(takes=n[0]); F = s.pop('faces'); s['faces'] = F
 P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../test/worldmenu/ring/signs.json')
 json.dump(dict(note='Surfaces of the town that carry a name or a sleeve, in pixels of the ring pictures. Fields: lab/town/signs/README.txt. Written by lab/town/signs/make.py', signs=OUT), open(P, 'w'), separators=(',', ':'))
 n = {}; [n.setdefault(s['land'], []).append(s['size']) for s in OUT]; print(len(OUT), 'signs,', sum(len(s['faces']) for s in OUT), 'faces;', ' '.join(f"{k} {len(v)} ({v.count(1)}/{v.count(2)}/{v.count(3)})" for k, v in n.items()), os.path.getsize(P) // 1024, 'KB')

@@ -77,6 +77,20 @@ def wallamps():
     tin = mat('rust', (.10, .062, .045), .6, .5, noise=.5, scale=14.) if T.get('tin') else None
     for x, z, o in T['lamps']: gooseneck(x, -z, o, watts=T['watts'], col=T['color'], r=T.get('r', .19), shade=tin)
     wallplane()
+def signlamp(x, z, out, ax, az, watts, col, r, shade, foot=.17):   # a sign painter's lamp: an iron foot on a block that is screwed to the wall, a pipe that comes out and up and hangs its shade over, aimed at the letters. The light is strongest where it is aimed and fades without an edge
+    iron = mat('iron', (.05, .048, .046), .55, .45); block = mat('block', (.12, .085, .06), .85, noise=.4, scale=9.); white = mat('enamel', (.80, .78, .70), .35); W = Vector((x, 0, z)); e = Vector((x + (ax - x) * .06, -out, z + .16))
+    box(W + Vector((0, -.03, 0)), (foot * 1.5, .06, foot * 2.3), block, None, .008); lathe([(0, .0), (foot * .52, .0), (foot * .52, .022), (foot * .24, .045), (.030, .09), (0, .09)], iron, W + Vector((0, -.06, 0)), (0, -1, 0))
+    P = [W + Vector((0, -.06, 0)), W + Vector((0, -.14, .0))]; n = 14
+    for i in range(1, n + 1): t = i / n; P.append(Vector((x + (e.x - x) * t, -.14 - (out - .14) * t, z + .30 * math.sin(math.pi * min(1, t * .98)) ** .8 * (1 - .25 * t) + .16 * t)))
+    tube(P, .021, iron); tube([W + Vector((0, -.02, .42)), P[8]], .009, iron); box(W + Vector((0, -.015, .42)), (.06, .03, .06), iron, None, .004)
+    d = (Vector((ax, 0, az)) - e).normalized(); h = e - d * .02; lathe([(0, -.13), (.035, -.125), (.05, -.10), (.055, -.03), (.13, .02), (r * .95, .12), (r, .16), (r * 1.03, .165)], shade, h, d); lathe([(r * .985, .158), (r * .92, .118), (.12, .03), (.03, .006)], white, h, d); bulb(h + d * .09, .04, col, watts * .012, 45.)
+    l = bpy.data.lights.new('s', 'SPOT'); l.color = col; l.energy = watts; l.spot_size = math.radians(T.get('cone', 116)); l.spot_blend = 1.; l.shadow_soft_size = .09; o = bpy.data.objects.new('s', l); o.matrix_world = Matrix.Translation(h + d * .20) @ (-d).to_track_quat('Z', 'Y').to_matrix().to_4x4(); S.collection.objects.link(o); LAMPS.append(o)
+def signlamps():
+    shade = mat('rust', (.10, .062, .045), .6, .5, noise=.5, scale=14.) if T.get('tin') else mat('green', (.030, .055, .045), .32, 0.)
+    if T.get('batten'):   # a board along the wall the lamps stand on
+        a, b, z = T['batten']; wood = mat('wood', (.13, .095, .07), .85, noise=.45, bump=.3, scale=7.); box(Vector(((a + b) / 2, -.03, -z)), (b - a, .06, .17), wood, None, .008)
+    for x, z, out, ax, az, w in T['lamps']: signlamp(x, -z, out, ax, -az, w, T['color'], T.get('r', .19), shade)
+    wallplane()
 def corners(P):   # the panel's four corners as the picture sees them -> its quad
     V = VW_; info['quad'] = [[round(V['cx'] + V['f'] * p.x / p.y, 2), round(V['cy'] + V['f'] * (V['H'] - p.z) / p.y, 2)] for p in P]
 def floor(size=30): bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=size); g = obj(bm, 'ground', mat('g', (1, 1, 1), 1.)); g.location = ground(*T['at']); SURF.append(g)

@@ -10,8 +10,8 @@ VIEWS = {
 WARM = (1., .60, .27)
 THINGS = {
  'roadboard': dict(view='7-coast', box=[1490, 1190, 340, 230], build='billboard', at=(1652, 1392), turn=-20, w=17., h=5.6, up=3.7, lamps=5, color=(1., .84, .62), watts=1500),
- 'gable': dict(view='near-oldtown', box=[480, 352, 275, 355], build='wallamps', wall=dict(quad=[[508, 384], [735, 402.5], [738, 683], [514.5, 650]], width=6.), lamps=[(.72, 1.22, .72), (5.02, 1.60, .72), (2.62, -.18, .62)], color=WARM, watts=34),
- 'saloon': dict(view='5-dry', box=[545, 930, 262, 200], build='wallamps', tin=True, r=.27, wall=dict(quad=[[568, 952], [783, 965.5], [793, 1121], [579, 1106]], width=8.), lamps=[(.62, 1.02, .95), (3.12, 1.02, .95), (5.62, 1.02, .95)], color=(1., .58, .24), watts=75),
+ 'gable': dict(view='near-oldtown', box=[480, 352, 275, 355], build='signlamps', wall=dict(quad=[[508, 384], [735, 402.5], [738, 683], [514.5, 650]], width=6.), lamps=[(1.16, 1.70, 1.25, 1.55, 3.9, 250), (5.62, 1.95, 1.25, 4.35, 4.1, 250), (3.55, -.62, 1.0, 2.52, 1.25, 105)], color=WARM),
+ 'saloon': dict(view='5-dry', box=[545, 930, 262, 200], build='signlamps', tin=True, r=.25, wall=dict(quad=[[568, 952], [783, 965.5], [793, 1121], [579, 1106]], width=8.), batten=(1.98, 6.38, 1.22), lamps=[(2.5, 1.22, 1.35, 1.35, 4.1, 300), (4.25, 1.22, 1.35, 3.35, 4.1, 300), (6.0, 1.22, 1.35, 5.3, 4.1, 300)], color=(1., .58, .24)),
  'bridge': dict(view='2-river', box=[930, 905, 245, 100], build='cloth', bent=True, wall=dict(quad=[[950, 925.5], [1155, 925.5], [1155, 985], [950, 985]], width=8.3), w=8.3, h=2.41, lamps=[(.55 + .92 * i, 1.05, -.42) for i in range(9)], color=(1., .42, .20), watts=34, fill=(4.1, -5.5, -3.2, (1., .62, .34), 42)),
  'folding1': dict(view='near-fair', box=[985, 1232, 190, 228], build='folding', at=(1078, 1418), turn=-24, watts=9),
  'folding2': dict(view='near-fair', box=[1075, 1018, 130, 182], build='folding', at=(1138, 1172), turn=18, watts=9),
