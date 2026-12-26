@@ -19,7 +19,7 @@ const LIGHT = `uniform vec3 KB[26], KP[26], paintA, paintB, helm, ahead; uniform
 vec3 lampE(vec3 p, vec3 n){ vec3 c = vec3(0.); for (int i = 0; i < 6; i++){ vec3 l = lampP[i].xyz - p; float d2 = dot(l, l); l *= inversesqrt(d2); c += lampC[i]*.46*max(l.z, 0.)*max(dot(n, l)*.92 + .08, 0.)/(d2 + 2.); } return c; }
 /* the nearest signs, with sharp edges: they slide over the paint as you pass. And what the wet road under the car gives back of the street, for all that looks down */
 uniform vec4 neoP[5]; uniform vec3 neoC[5]; vec3 neonIn(vec3 p, vec3 d, float w){ vec3 c = vec3(0.); for (int i = 0; i < 5; i++){ vec3 l = neoP[i].xyz - p; float t = dot(l, d); if (t < .5) continue; vec3 o = d*t - l; float s = w*t + .03, q = max(length(o.xy) - neoP[i].w*.38, abs(o.z) - neoP[i].w); c += neoC[i]*(1. - smoothstep(-s*.5, s, q))*.4/(.4 + s*s); } return c; }
-vec3 wetIn(vec3 p, vec3 d, float lod){ float k = 1. + d.z; return around(p, vec3(d.xy, .03 - d.z), lod)*(.06 + .74*k*k*k); }
+vec3 wetIn(vec3 p, vec3 d, float lod){ float k = 1. + d.z; return around(p, vec3(d.xy, .03 - d.z), lod)*(.06 + .74*k*k*k)*(.12 + .88*rainy); }
 `;
 /* a wheel: hub: its middle and how big it is, axis: which way it looks, spinB: how much of a turn it goes round while the shutter is open. The upper half stands in its house, the foot on the road: both get less light.
    The tire: a tread cut into blocks, ribs on its wall and a name going round it; what goes round fast runs into one */
