@@ -13236,6 +13236,15 @@ function clockStart(size) {   // true: this picture is timed
   if (++C.n % 4) return false;
   C.q = gl.createQuery(); if (!C.q) return false; gl.beginQuery(C.ext.TIME_ELAPSED_EXT, C.q); return true;
 }
+// The scenes' clocks (T: seconds, F: faster while it is louder) start over after an hour, before the card's numbers get coarse. A scene is full of waves that don't fit into an hour, so the
+// picture would jump. For four seconds it is drawn twice then, by the old clock and by the new one, and the new one fades in over the old. When a set is chosen the clock starts over unseen.
+glS.hour = { t: 0, f: 0, t0: 0, f0: 0, at: 0 };
+function glHour(now, fresh) {
+  const h = glS.hour || (glS.hour = { t: 0, f: 0, t0: 0, f0: 0, at: 0 }), s = now / 1000, lim = fresh ? 1200 : 3600;
+  if (fresh || now - h.at > 4000) h.at = 0;
+  if (!h.at && (s - h.t > lim || glS.flow - h.f > lim)) { h.t0 = h.t; h.f0 = h.f; h.t = s; h.f = glS.flow; h.at = fresh ? 0 : now; }
+  return h;
+}
 // draws one scene; false means it couldn't, and the caller draws the set by hand instead
 function drawShader(name, a, now, dt, W, H) {
   if (!SHADERS[name] || !glInit()) return false;
@@ -13250,7 +13259,7 @@ function drawShader(name, a, now, dt, W, H) {
   gl.viewport(0, 0, w, h); gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, glS.buf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const u = pr.u, f1 = (k, v) => { if (u[k]) gl.uniform1f(u[k], v); }, f3 = (k, c) => { if (u[k]) gl.uniform3f(u[k], c[0] / 255, c[1] / 255, c[2] / 255); };
   if (u.R) gl.uniform2f(u.R, w, h);
-  f1('T', now / 1000 % 3600); f1('F', glS.flow % 3600); { const key = pr === glS.prog.still ? '' : name + paintedKey(); if (glS.bornK !== key) { glS.bornK = key; glS.bornT = 0; } else glS.bornT = Math.min(1, glS.bornT + Math.min(34, dt) / 900); f1('born', glS.bornT); }
+  let hr; { const key = pr === glS.prog.still ? '' : name + paintedKey(); hr = glHour(now, glS.bornK !== key); if (glS.bornK !== key) { glS.bornK = key; glS.bornT = 0; } else glS.bornT = Math.min(1, glS.bornT + Math.min(34, dt) / 900); f1('born', glS.bornT); }
   for (const k of ['kick', 'snare', 'hat', 'drop', 'bass', 'mid', 'high', 'level', 'energy']) f1(k, a[k] || 0);
   f1('kickT', Math.min(10, (now - glS.kickAt) / 1000)); f1('dropT', Math.min(10, (now - glS.dropAt) / 1000)); f1('kickN', glS.kickN % 1000); f1('snareT', Math.min(10, (now - glS.snareAt) / 1000)); f1('snareN', glS.snareN % 1000);
   f3('acc', pal.acc); f3('night', pal.night); { const sk = silkNow(now); f3('c1', sk[0]); f3('c2', sk[1]); f3('c3', sk[2]); } f1('light', pal.light ? 1 : 0);
@@ -13263,7 +13272,9 @@ function drawShader(name, a, now, dt, W, H) {
     if (u.X) gl.uniform4fv(u.X, paintedLive.x); if (u.aux && sc.aux) { const ok = glAuxOn(paintedKey()); gl.uniform1i(u.aux, 1); f1('auxA', ok ? glAux.asp || 1 : 0); } f1('SN', paintedLive.n); if (sc.bind) sc.bind(u); if (u.FL) gl.uniform4fv(u.FL, paintedLive.fl);
   }
   if (!tx) f1('imgA', 0); if (tx) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tx.tex); if (u.img) gl.uniform1i(u.img, 0); f1('imgA', tx.asp); }
-  const timed = clockStart(prn + w + 'x' + h); gl.drawArrays(gl.TRIANGLES, 0, 3); if (timed) gl.endQuery(glClock.ext.TIME_ELAPSED_EXT);
+  if (hr.at) { f1('T', now / 1000 - hr.t0); f1('F', glS.flow - hr.f0); gl.drawArrays(gl.TRIANGLES, 0, 3); const x = (now - hr.at) / 4000; gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, x * x * (3 - 2 * x)); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); }
+  f1('T', now / 1000 - hr.t); f1('F', glS.flow - hr.f);
+  const timed = !hr.at && clockStart(prn + w + 'x' + h); gl.drawArrays(gl.TRIANGLES, 0, 3); if (timed) gl.endQuery(glClock.ext.TIME_ELAPSED_EXT); if (hr.at) gl.disable(gl.BLEND);
   return true;
 }
 // MilkDrop: loaded the first time the Acid Trip set runs with music
@@ -16177,7 +16188,7 @@ const casinoRot = { i: 0, since: 0, out: 0, up: 0 }, paintedKey = () => look.pat
 const paintedLive = { x: new Float32Array(96), sw: new Float32Array(32), sv: new Float32Array(32), sk: new Float32Array(8), n: 0, fl: new Float32Array(4) };
 const paintedOn = name => { const sc = PAINTED[paintedKey()]; return !!sc && (sc.gl || 'painted') === name; };
 function paintedView(sc, W, H, asp, now, a) {
-  const T = now / 1000 % 3600, k = Math.exp(-Math.min(10, (now - glS.kickAt) / 1000) * 4), dk = (a.drop || 0) * Math.exp(-Math.min(10, (now - glS.dropAt) / 1000) * 1.2);
+  const T = now / 1000, k = Math.exp(-Math.min(10, (now - glS.kickAt) / 1000) * 4), dk = (a.drop || 0) * Math.exp(-Math.min(10, (now - glS.dropAt) / 1000) * 1.2);
   const z = (sc.near || 1) * (1.04 + .012 * Math.sin(T * .043) + .006 * k + .02 * dk), sa = W / H;
   const sx = (sa > asp ? 1 : sa / asp) / z, sy = (sa > asp ? asp / sa : 1) / z, cl = (v, m) => Math.min(1 - m / 2, Math.max(m / 2, v));
   return glS.pv = { cx: cl(sc.P0[0] + Math.sin(T * .021) * .004, sx), cy: cl(sc.P0[1] + Math.cos(T * .017) * .004, sy), sx, sy };
