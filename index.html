@@ -2389,7 +2389,7 @@ html.tabs-scroll .tabs button[aria-pressed="true"]::before { content: "✕"; col
 html.tabs-scroll .shelf h1 { text-transform: uppercase; letter-spacing: 2px; text-shadow: 0 2px 0 rgba(0, 0, 0, .35); padding-bottom: 8px; background: linear-gradient(90deg, var(--accent) 55%, transparent 0) left bottom / 16px 3px repeat-x; }
 /* Comic panel: white boxes with a thick outline and a hard shadow, a loud outlined name */
 html.tabs-manga .tabs button { background: #fff; color: #111; border: 2.5px solid #111; border-radius: calc(3px * var(--r)); box-shadow: 3px 3px 0 #111; font: 400 15px/1.2 var(--marker); text-transform: uppercase; transform: skewX(-8deg); padding: 5px 13px; }
-html.tabs-manga .tabs button[aria-pressed="true"] { background: var(--accent); color: #fff; text-shadow: 1px 1px 0 #111; }
+html.tabs-manga .tabs button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 html.tabs-manga .tabs button:hover { transform: skewX(-8deg) translate(-1px, -1px); box-shadow: 4px 4px 0 #111; }
 html.tabs-manga .shelf h1 { text-transform: uppercase; color: var(--accent); -webkit-text-stroke: 2px #111; paint-order: stroke fill; text-shadow: 4px 4px 0 #111; letter-spacing: 1px; transform: skewX(-6deg) rotate(-2deg); }
 /* Neon sign: glowing outlines, a lit-up name */
@@ -2438,6 +2438,7 @@ html.alive:not(.bg-cover, .bg-image, [class*="pat-"]) { --face: transparent; --f
 :where(html:is(.alive, .bg-cover, .bg-image, .roomon)) :where(.views button, .stats, .tabs button) { text-shadow: 0 0 1px var(--night), 0 0 2px var(--night), 0 0 4px var(--night), 0 0 7px var(--night), 0 0 13px color-mix(in srgb, var(--night) 80%, transparent); }
 :where(html:is(.alive, .bg-cover, .bg-image, .roomon)) :where(.pill, .chip, .iconbtn, .field, .search, select, input, .tabs button[aria-pressed="true"], .seg) { text-shadow: none; }
 :where(html:is(.tabs-scroll, .tabs-manga, .tabs-tape, .tabs-petal)) :where(.tabs button) { text-shadow: none; }
+html:is(.alive, .bg-cover, .bg-image, .roomon) :is(.views button, .stats) { -webkit-text-stroke: 4px color-mix(in srgb, var(--night) 88%, transparent); paint-order: stroke fill; }   /* the soft shade alone lost against a chandelier */
 html:is(.alive, .bg-cover, .bg-image, .roomon) :is(.row .a, .row .al, .views button:not([aria-current="page"], :hover), .stats) { color: color-mix(in srgb, var(--muted) 45%, var(--text)); }
 html:is(.alive, .bg-cover, .bg-image, .roomon) .row :is(.dur, .num) { color: color-mix(in srgb, var(--muted) 72%, var(--text)); }
 /* song rows: every row is a slat of the same sheet. The hairline between two slats is a thinner border, so it's part of the row's own height (the list counts on equal rows) */
@@ -2463,7 +2464,7 @@ html:is(.alive, .bg-cover, .bg-image, .roomon) .back { margin-left: 6px; } html:
 html:is(.alive, .bg-cover, .bg-image, .roomon) .row.current .num { color: var(--accent); }
 html:is(.alive, .bg-cover, .bg-image, .roomon).spill-glo .row .t { -webkit-text-stroke-color: var(--night); text-shadow: 0 0 calc(var(--glo, 0) * 16px) var(--accent); }
 html:is(.alive, .bg-cover, .bg-image, .roomon).spill-glo .row.current .t { text-shadow: none; }   /* the song that's playing is written in the glow's own color: around it the glow would eat it */
-html:is(.alive, .bg-cover, .bg-image, .roomon).tabs-neon .tabs button:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--night) 66%, transparent); }
+html:is(.alive, .bg-cover, .bg-image, .roomon).tabs-neon .tabs button:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--night) 78%, transparent); color: color-mix(in srgb, var(--accent) 66%, #fff); text-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent); -webkit-text-stroke: 2px color-mix(in srgb, var(--night) 80%, transparent); paint-order: stroke fill; }
 html:is(.alive, .bg-cover, .bg-image, .roomon).tabs-neon .tabs button[aria-pressed="true"] { background: linear-gradient(color-mix(in srgb, var(--accent) 30%, transparent) 0 0), color-mix(in srgb, var(--night) 66%, transparent); text-shadow: 0 0 1px color-mix(in srgb, var(--night) 60%, transparent), 0 0 9px var(--accent); }   /* the lit tab over a picture: the same dark sheet under its light, and letters that stay sharp (a white halo on a bright sky couldn't be read) */
 html.tabled.npbar.framed:not(.showcase, .stage) .now { background: linear-gradient(color-mix(in srgb, var(--deep) 66%, transparent), color-mix(in srgb, var(--deep) 86%, transparent) 55%); }
 html.tabs-petal .shelf h1 { text-shadow: none; }
