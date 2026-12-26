@@ -1,5 +1,5 @@
 'use strict';
-/* What Street race sounds like. The engines are real ones, worked out: share/bake-race-sounds.js simulates cylinders, valves and the pressure waves in the pipes, and writes for every engine a long pull with gas,
+/* What Street race sounds like. The engines are real ones, worked out: share/race-sounds simulates cylinders, valves and the pressure waves in the pipes, and writes for every engine a long pull with gas,
    a long roll without, idling, the start and the pops (race-snd-<engine>.mp3, with the table of its turns inside). Here every single turn of the crankshaft is picked anew from there, near the revs it has now,
    and played at the right speed: nothing loops, and no two seconds are the same. Around it: tires that squeal by how much they slip, wind, road, water, brakes, walls and bumps, the turbo, the others going past
    with their own engines, the people, the street that gives it all back, the tunnel.
