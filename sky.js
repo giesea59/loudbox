@@ -247,7 +247,7 @@ float pul=step(1.5,e.y),ey=mix(e.y,.5,pul);float k=1.+tw*(.16*sin(t*(3.1+ey*3.)+
 float ph=fract(t*(e.y-2.)+e.x);k*=mix(1.,.25+4.*exp(-pow(min(ph,1.-ph)*7.,2.)),pul*tw);
 float wd=(distance(p,wave.xyz)-wave.w*.95)/(.12+wave.w*.05);lum*=1.+wk*6.*exp(-wd*wd);
 float ld=distance(p,lit.xyz);lum*=1.+step(ld,.0004)*14.*exp(-lit.w*.8);
-float flux=lum*k/(d*d*fall+.053);float s=sqrt(flux)*dpr;s=mix(s,max(s,mix(1.25,2.7,hail)*dpr)*(1.+mix(.4,.9,hail)*exp(-flareT*2.2)),m*search);float core=clamp(s,.0,26.*dpr);
+float flux=max(lum*k/(d*d*fall+.053),me*mix(30.+22.*now.w,3.5,smoothstep(5.,34.,d)));/* the one you hear is always the one you see first, among five thousand too */float s=sqrt(flux)*dpr;s=mix(s,max(s,mix(1.25,2.7,hail)*dpr)*(1.+mix(.4,.9,hail)*exp(-flareT*2.2)),m*search);float core=clamp(s,.0,26.*dpr);
 float half_=max(core*9.,4.*dpr);float fade=smoothstep(.004,.05,d)*min(1.,s*s/(.2*dpr*dpr));
 uv=q;col=vec4(c.rgb,fade);sc=vec3(max(max(smoothstep(2.2,7.,s/dpr),m*search*.85*hail),me*(.9+.5*now.w)),e.w*smoothstep(2.6,4.2,s/dpr)*(1.-me),ex*ex);
 gl_Position=h.w>.002&&fade>.002?vec4(h.xy+q*half_/res*2.*h.w,h.zw):vec4(2.,2.,2.,1.);}`,
@@ -512,8 +512,14 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
     const posOf = (i, out) => { const a = S.pos, b = i * 3; out[0] = a[b]; out[1] = a[b + 1]; out[2] = a[b + 2]; return out; };
 
     /* New songs, or the same ones heard better: lay the sky out again. With glide the stars travel from their old places. */
+    // a new layout knows no left and no right: it may come out turned or mirrored. It is laid over the old one the way the songs in both fit best, so the sky keeps its shape
+    function settle(L, data, old) {
+      let a = 0, b = 0, c = 0, d = 0, y = 0; const P = L.pos, Q = old.pos; for (let i = 0; i < data.n; i++) { const j = old.at.get(data.id[i]); if (j == null) continue; const x = P[i * 3], z = P[i * 3 + 2], u = Q[j * 3], w = Q[j * 3 + 2]; a += u * x + w * z; b += w * x - u * z; c += u * x - w * z; d += w * x + u * z; y += P[i * 3 + 1] * Q[j * 3 + 1]; }
+      const m = Math.hypot(c, d) > Math.hypot(a, b) ? -1 : 1, t = m > 0 ? Math.atan2(b, a) : Math.atan2(d, c), cs = Math.cos(t), sn = Math.sin(t), up = y < 0 ? -1 : 1, turn = (A, k) => { const x = A[k], z = A[k + 2] * m; A[k] = x * cs - z * sn; A[k + 1] *= up; A[k + 2] = x * sn + z * cs; };
+      for (let i = 0; i < data.n; i++) turn(P, i * 3); for (let k = 0; k < L.k; k++) turn(L.cen, k * 4);
+    }
     function set(data, glide, laid) {
-      wake(); const L = laid || layout(data.X, data.n, data.D), n = data.n, old = S, R = rng(4242);
+      wake(); const L = laid || layout(data.X, data.n, data.D), n = data.n, old = S, R = rng(4242); if (old && old.at && data.id && n > 3) settle(L, data, old);
       const star = new Float32Array(n * 11), dyn = new Float32Array(n * 4), colr = new Float32Array(n * 3), lumA = new Float32Array(n);
       // the glow: a few clouds for every group of songs, as bright as the group is dense, in the color its stars have together
       const puffs = [], PR = rng(n + 17), tot = Math.max(1, n), thin = clamp(.72 + n / 3000, .72, 1);   // a handful of songs is a thin veil, thousands a thick cloud
@@ -754,11 +760,12 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
         if (!same(a, st.at)) { st.at = a; if (o.place) o.place(a ? a.k : ''); } const ref = a && (a.k === 'planet' || a.k === 'thing') ? a.o : null; if (ref !== cam.ref) { cam.ref = ref; if (ref) cam.refP = ref.p.slice(); }
         if (a && a.k === 'thing') TH3.outside(a.o, cam.tp);
         for (const s of U.suns) { let d = dist(cam.tp, s.p), min = s.rad * 1.9; if (d < min) for (let c = 0; c < 3; c++) cam.tp[c] = s.p[c] + (cam.tp[c] - s.p[c] || .001) / (d || 1) * min; if (s.open > .5) for (const p of s.planets) { d = dist(cam.tp, p.p); min = p.rad * 1.3; if (d < min) for (let c = 0; c < 3; c++) cam.tp[c] = p.p[c] + (cam.tp[c] - p.p[c] || .001) / (d || 1) * min; } } }
+      if (st.follow && cam.rate < 5 && !st.trip && dist(cam.p, cam.tp) < .6) cam.rate = Math.min(5, cam.rate + dt * 2);   // arrived: a moon is not to run away from the eye
       if (st.look && !st.down || st.look && st.down && st.down.c) look(st.look(), cam.p);
       // the view follows its aim like a weight on a spring: it gets going, and it settles
       { const w = cam.rate, e = Math.exp(-w * dt); for (let c = 0; c < 3; c++) { const d = cam.p[c] - cam.tp[c], q = (cam.v[c] + w * d) * dt; cam.v[c] = (cam.v[c] - w * q) * e; cam.p[c] = cam.tp[c] + (d + q) * e; }
         if (Math.abs(cam.p[0] - cam.tp[0]) + Math.abs(cam.p[1] - cam.tp[1]) + Math.abs(cam.p[2] - cam.tp[2]) < 2e-5 && Math.abs(cam.v[0]) + Math.abs(cam.v[1]) + Math.abs(cam.v[2]) < 2e-5) { cam.p[0] = cam.tp[0]; cam.p[1] = cam.tp[1]; cam.p[2] = cam.tp[2]; cam.v[0] = cam.v[1] = cam.v[2] = 0; }
-        const wa = Math.max(w, 2.5), ea = Math.exp(-wa * dt); let d = cam.yaw - cam.tyaw; d -= Math.round(d / TAU) * TAU; let q = (cam.vyaw + wa * d) * dt; cam.vyaw = (cam.vyaw - wa * q) * ea; cam.yaw = cam.tyaw + (d + q) * ea; d = cam.pitch - cam.tpitch; q = (cam.vpitch + wa * d) * dt; cam.vpitch = (cam.vpitch - wa * q) * ea; cam.pitch = cam.tpitch + (d + q) * ea; let dy = cam.yaw - cam.tyaw; dy -= Math.round(dy / TAU) * TAU; if (Math.abs(dy) + Math.abs(cam.pitch - cam.tpitch) < 1e-5 && Math.abs(cam.vyaw) + Math.abs(cam.vpitch) < 1e-5) { cam.yaw = cam.tyaw; cam.pitch = cam.tpitch; cam.vyaw = cam.vpitch = 0; } }
+        let d = cam.yaw - cam.tyaw; d -= Math.round(d / TAU) * TAU; const wa = Math.max(w, 2.5 + (st.follow ? 4 * smooth(1.1, .3, Math.abs(d)) : 0)), ea = Math.exp(-wa * dt);   /* what is flown to is held in the middle once it's in view */ let q = (cam.vyaw + wa * d) * dt; cam.vyaw = (cam.vyaw - wa * q) * ea; cam.yaw = cam.tyaw + (d + q) * ea; d = cam.pitch - cam.tpitch; q = (cam.vpitch + wa * d) * dt; cam.vpitch = (cam.vpitch - wa * q) * ea; cam.pitch = cam.tpitch + (d + q) * ea; let dy = cam.yaw - cam.tyaw; dy -= Math.round(dy / TAU) * TAU; if (Math.abs(dy) + Math.abs(cam.pitch - cam.tpitch) < 1e-5 && Math.abs(cam.vyaw) + Math.abs(cam.vpitch) < 1e-5) { cam.yaw = cam.tyaw; cam.pitch = cam.tpitch; cam.vyaw = cam.vpitch = 0; } }
       // the camera
       const cp = Math.cos(cam.pitch), f = bas.f = [Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), -Math.cos(cam.yaw) * cp], r = bas.r = [Math.cos(cam.yaw), 0, Math.sin(cam.yaw)], u = bas.u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
       const th = TH, asp = W / H, nearZ = .002, farZ = 400, A = 1 / (th * asp), B = 1 / th, Cc = -(farZ + nearZ) / (farZ - nearZ), Dd = -2 * farZ * nearZ / (farZ - nearZ), e = cam.p, tx = -(r[0] * e[0] + r[1] * e[1] + r[2] * e[2]), ty = -(u[0] * e[0] + u[1] * e[1] + u[2] * e[2]), tz = f[0] * e[0] + f[1] * e[1] + f[2] * e[2];
