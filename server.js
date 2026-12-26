@@ -146,7 +146,7 @@ function log(msg) {
 }
 
 // ---------- keeping the helper open while a player window is ----------
-// Each player window holds GET /api/alive open. The helper writes to it every 15 s, so a
+// Each player window holds GET /api/alive open. The helper writes to it every 5 s, so a
 // closed window is noticed within seconds, and a sleeping or throttled window still counts.
 // The same connection carries volume-button skips to the window ("key next" / "key prev").
 let aliveConns = 0;
@@ -167,7 +167,7 @@ function aliveStream(id) {
       if (phone?.isOn()) ctl.enqueue(enc.encode("phone\n"));
       // a file opened with Loudbox before this window was ready
       for (const o of pendingOpen.splice(0)) ctl.enqueue(enc.encode(`open ${JSON.stringify(o)}\n`));
-      timer = setInterval(() => { try { ctl.enqueue(enc.encode(".\n")); } catch { close(); } }, 15_000);
+      timer = setInterval(() => { try { ctl.enqueue(enc.encode(".\n")); } catch { close(); } }, 5_000);
     },
     cancel: close,
   }), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });

@@ -3372,7 +3372,7 @@ applyLook();
     <div id="jobProg" class="jprog"><i></i></div>
   </div>
   <div id="notice" class="jobbar final notice" role="alert" hidden>
-    <div class="jtext"><b>The player’s helper stopped</b><span>Songs can’t load without it. Close this window and open Loudbox again from your desktop or Start menu.</span></div>
+    <div class="jtext"><b>The player’s helper isn’t answering</b><span>Songs can’t load without it. When it’s back, the music goes on by itself. If this is still here in a minute, close this window and open Loudbox again from your desktop or Start menu.</span></div>
   </div>
 </header>
 
@@ -18238,8 +18238,10 @@ function setHelper(up) {
   if (helperUp === up) return;
   helperUp = up;
   $('notice').hidden = up;
-  if (up) movePicturesOut();
+  if (up) { movePicturesOut(); songBack(); }
 }
+let songCut = null;   // the song that broke off because the helper was gone: { key, at, on }
+function songBack() { const c = songCut, el = act(); songCut = null; if (!c || !current || current.key !== c.key || !el.error) return; el.load(); applyDeck(decks[A]); if (c.at > 1 && !current.live) el.currentTime = c.at; if (c.on) playActive(); }
 const helperAnswers = () => fetch('/api/ping', { headers: { 'x-music-player': '1' }, cache: 'no-store', signal: AbortSignal.timeout(4000) })
   .then(r => r.ok, () => false);
 // The same connection brings "key next" / "key prev" when a volume button is double-pressed.
@@ -18273,10 +18275,14 @@ async function identifyWindow() {
 async function keepAlive() {
   let fails = 0;
   for (;;) {
-    // After the computer slept, the connection can look open and be dead: the helper speaks every 15 s,
-    // so 50 s of nothing means connect again.
-    const cut = new AbortController(); let heard = Date.now();
-    const watch = setInterval(() => { if (Date.now() - heard > 50000) cut.abort(); }, 10000);
+    // The helper speaks every 5 s. After 10 s of nothing it's asked: if it answers, only this connection is dead
+    // (the computer slept) and is made again; if it doesn't, it hangs, and that's said while the song still has some in store.
+    const cut = new AbortController(); let heard = Date.now(), tick = heard, late = false, asked = false;
+    const watch = setInterval(async () => {
+      const now = Date.now(), gap = now - tick > 8000; tick = now; if (asked || now - heard < 10000) return;
+      if (gap && !late) { late = true; return; } late = false;   // this page itself was asleep: the helper gets a moment to speak
+      asked = true; if (!(await helperAnswers())) setHelper(false); cut.abort();
+    }, 2000);
     try {
       const r = await fetch('/api/alive?id=' + windowId, { headers: { 'x-music-player': '1' }, cache: 'no-store', signal: cut.signal });
       if (!r.ok || !r.body) throw new Error('alive ' + r.status);
@@ -18284,7 +18290,7 @@ async function keepAlive() {
       fails = 0; setHelper(true); syncVolKeys(true); identifyWindow(); if (netTok) netReady(true);   // a restarted helper has a new web token
       let buf = '';
       for (;;) {
-        // the helper says it's still here every 15 s, and sends volume-button skips
+        // the helper says it's still here every 5 s, and sends volume-button skips
         const { value, done } = await reader.read();
         if (done) break;
         heard = Date.now(); buf += value;
@@ -19811,7 +19817,7 @@ decks.forEach(d => {
     if (!mine() || !current || !src) return;
     if (await songRescue(el)) return;
     // If the helper is gone, every song fails: say so once instead of skipping through the list.
-    if (HELPER && !(await helperAnswers())) { if (!same()) return; setHelper(false); el.pause(); return; }
+    if (HELPER && !(await helperAnswers())) { if (!same()) return; songCut = { key: current.key, at: el.currentTime, on: !el.paused || el.autoplay }; setHelper(false); el.pause(); return; }
     if (!same()) return;
     if (d.again !== src) {   // once more, without a word, from where it was, and under another address: what came under the first one is remembered for minutes
       const on = !el.paused || el.autoplay, at = el.currentTime, was = el.src, [file, from] = src.split('#');
