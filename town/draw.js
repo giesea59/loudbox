@@ -82,7 +82,7 @@ void main(){
     float air = lum(up), h = 1. - p.y / A.z, soft = 0.; if (p.y > 0. && Lw.x + Lw.y + Lw.z > .004) { vec3 w = textureLod(mrk, uv, 4.6).rgb * Lw.xyz; soft = max(w.x, max(w.y, w.z)) * (Rn > 0. ? smoothstep(0., 300., side) : 1.); }   // the sky is lit softly, and what shines in it most
     if (T.y > 0. && p.y > 0.) { vec3 b = textureLod(pic, uv, 3.4).rgb; aurG = smoothstep(-.035, .15, b.g - max(b.b, b.r)); } up = finish(up, 0., 0., vec3(0.), 1., Lw.w * smoothstep(260., -200., p.y) * .999, 0.); up *= 1. + soft * D.x * (.25 + 1.1 * smoothstep(.16, .5, air)); up = up / (1. + .22 * soft * up); float hi = smoothstep(.15, 1.6, h);
     up += stars(q, mix(.10, 1., hi) * (1. + T.y * .8)) * smoothstep(.30, .13, air) * smoothstep(.12, .7, h) * (1. + T.y * .5) * (1. - T.z * .75) * smoothstep(.5, 1., sky);
-    up *= 1. + Lw.w * .45 * smoothstep(200., -260., p.y);
+    up *= 1. + Lw.w * .14 * smoothstep(320., -500., p.y);
   }
   if (sky < .997) {
     vec2 d = vec2(0.); float w = 0.;
