@@ -2327,9 +2327,9 @@ html:where(.u1100).npbar.kit.framed .pwr::after, html:where(.u1100).npbar.frame-
 
 /* the copy behind the desktop's icons: nothing but the scene, over the whole screen */
 html.wall, html.wall body { overflow: hidden; background: #000; }
-html.wall body > :not(#alive, #aliveGL, #aliveMD, #artLayer, #gameLayer, script, style) { display: none !important; }
+html.wall body > :not(#alive, #aliveGL, #aliveMD, #artLayer, #gameLayer, #skyBox, script, style) { display: none !important; }
 html.wall :is(#alive, #aliveGL, #aliveMD) { inset: 0 !important; width: 100% !important; height: 100% !important; border-radius: 0 !important; z-index: 0; }
-html.wall #gameLayer { z-index: 0; }
+html.wall :is(#gameLayer, #skyView) { z-index: 0; } html.wall #skyView::after { display: none; }
 html.wall body::before { inset: -90px !important; }
 /* ---------- backgrounds ---------- */
 html.bg-plain .now { background: var(--deep); }
@@ -20997,7 +20997,9 @@ function wallSend(all) {   // from the player: always the clock, the rest only w
   if (WALL || !store.wall || !wallCh) return; const now = performance.now(), el = act(), m = { clock: { at: performance.timeOrigin + now, pos: songTime(now), rate: el.playbackRate || 1, paused: !fxPlaying(), dur: el.duration || 0 } };
   const put = (k, v) => { if (all || wallHad[k] !== v) { wallHad[k] = v; return true; } }, t = current, map = beatMaps.get(el.src), e = partsOf(t), env = store.partsFollow && e && e.env, lk = JSON.stringify(look), mix = store.mix.join();
   if (put('src', el.src) && t) m.song = { src: el.src, t: { key: t.key, src: t.src, title: t.title, artist: t.artist, album: t.album, cover: t.cover, col: t.col, artists: t.artists, dur: t.dur } };
-  if (map && put('map', map)) m.map = map; if (put('env', env || null)) m.env = env || null; if (put('mix', mix)) m.mix = store.mix; if (put('look', lk)) m.look = lk; wallCh.postMessage(m);
+  if (map && put('map', map)) m.map = map; if (put('env', env || null)) m.env = env || null; if (put('mix', mix)) m.mix = store.mix; if (put('look', lk)) m.look = lk;
+  if (look.pattern === 'sky' && sky.on && sky.data) { if (put('sky', sky.data)) { m.sky = Object.assign({}, sky.data); for (const k of ['T', 'of', 'at', 'gi', 'ai']) delete m.sky[k]; } if (put('way', sky.sig) || m.sky) m.way = sky.way; }   // where the stars stand, and the way through them: the copy has no songs of its own
+  wallCh.postMessage(m);
 }
 function wallSet(on, quiet) {
   if (on && !wallCan()) return toast(IN_APP ? 'Close Loudbox and open it again, then this works.' : 'This needs the Loudbox app on Windows.');
@@ -21018,6 +21020,7 @@ function wallStart() {
     if (m.look) { look = Object.assign({}, look, JSON.parse(m.look), { zoom: 100 }); applyLook(); }
     if (m.song) { el.src = m.song.src; current = m.song.t; setCoverPic(); setAccent(colOf(current)); partsAt.clear(); for (const k of beatMaps.keys()) if (k !== el.src) beatMaps.delete(k); }
     if (m.map) beatMaps.set(el.src, m.map); if (m.mix) store.mix = m.mix; if ('env' in m && current) { if (m.env) partsAt.set(partsSrc(current), { ready: true, env: m.env }); else partsAt.delete(partsSrc(current)); }
+    if (m.sky) { sky.got = m.sky; if (sky.on) skyFill(!!sky.data); } if (m.way) { sky.way = m.way; if (sky.on) skyWay(); }
     if (m.clock) { const was = el.c.paused; Object.assign(el.c, m.clock); document.body.classList.toggle('playing', !el.c.paused); if (was !== el.c.paused) kickAlive(); }
   };
   const ask = first => wallCh.postMessage({ hello: !!first, t: wallNow() }); ask(true); setInterval(() => ask(!current), 5000);
@@ -21487,7 +21490,7 @@ async function skyTheme(front) {
     sky.busy = false; if (!sky.want) return; if (!skyMake()) { room.fail.sky = true; toast('This computer’s graphics can’t draw the sky. Here is the list.'); return roomSync(); }
   }
   clearTimeout(sky.gone); sky.gone = 0;
-  if (!sky.on) { sky.on = true; sky.inst.off(false); sky.poll = setInterval(skySync, 300); requestAnimationFrame(() => requestAnimationFrame(() => $('skyBox').classList.toggle('on', sky.on))); if (sky.data && sky.data.of === tracks) { sky.sig = ''; sky.playing = null; } else skyFill(); skyPose(); skySync(); if (sky.front) skyHint(); }
+  if (!sky.on) { sky.on = true; sky.inst.off(false); sky.poll = setInterval(skySync, 300); requestAnimationFrame(() => requestAnimationFrame(() => $('skyBox').classList.toggle('on', sky.on))); if (sky.data && sky.data.of === tracks) { sky.sig = ''; sky.playing = null; } else skyFill(); skyPose(); skySync(); if (sky.front) skyHint(); if (sky.front && sky.hits && sky.hits.length && !sky.goal) { sky.inst.frameOn(sky.hits); sky.flew = performance.now(); } }
   if (sky.goal) { const k = sky.goal; sky.goal = ''; skyShine(true); skyGo(tracks.find(t => t.key === k)); } else skyShine();
 }
 // what of the page belongs to the sky right now
@@ -21505,19 +21508,21 @@ function skyPose() {
   // the controls are hidden: the sky goes on a journey, until somebody comes back
   if (film !== !!sky.film) { sky.film = film; if (film) { if (!sky.inst.state().drift) { sky.tour = true; sky.inst.drift(true); } } else if (sky.tour) { sky.tour = false; sky.inst.drift(false); } }
 }
-function skyFill(glide) { sky.heard = 0; sky.laid = performance.now(); sky.sig = ''; sky.inst.set(sky.data = skyData(), glide); $('skyLines').hidden = !sky.data.lists.length; $('skyLines').setAttribute('aria-pressed', !!store.skyLines); sky.inst.lines(!!store.skyLines); sky.shine = null; skyShine(true); }
+function skyFill(glide) { if (WALL) { if (sky.got) { sky.data = sky.got; sky.inst.set(sky.data, glide); skyWay(); } return; } sky.heard = 0; sky.laid = performance.now(); sky.sig = ''; sky.inst.set(sky.data = skyData(), glide); $('skyLines').hidden = !sky.data.lists.length; $('skyLines').setAttribute('aria-pressed', !!store.skyLines); sky.inst.lines(!!store.skyLines); sky.shine = null; skyShine(true); }
+const skyWay = () => { if (sky.way && sky.data) { sky.inst.thread(sky.way[1], sky.way[2]); sky.inst.now(sky.way[0]); } };
 function skyMake() {
   const box = $('skyBox'), probe = document.createElement('i');
   probe.style.color = 'var(--accent)'; box.append(probe); const acc = (getComputedStyle(probe).color.match(/[\d.]+/g) || [128, 230, 216]).slice(0, 3).map(v => v / 255); probe.remove(); sky.calm = skyCalm(); sky.playing = null;
   return sky.inst = Sky.create({ box, hand: $('skyPad'), reduced: sky.calm, accent: acc, play: skyPlay, say: text => { $('skySay').textContent = text; }, menu: skyMenu, due: () => typeof Parlor === 'object' ? Parlor.beat() * 1000 : 16.7,
     quiet: () => gx.on || pool.play || !!window.fanOn || (vOpen() && !WALL) || (WALL && wallRest),
-    name: i => { const x = sky.data.T[i]; return `${x.title}, ${x.artist}`; }, title: i => sky.data.T[i].title, playAll: skyAlbum, hole: skyHole,
+    name: i => { const x = sky.data.T ? sky.data.T[i] : { title: '', artist: '' }; return `${x.title}, ${x.artist}`; }, title: i => sky.data.T ? sky.data.T[i].title : '', playAll: skyAlbum, hole: skyHole,
     card: (i, note) => { const x = sky.data.T[i]; return `${artHTML(x)}<span><b>${esc(x.title)}</b><small>${esc(x.artist)}</small>${note ? `<small class="what">${esc(note)}</small>` : ''}</span>`; },
     info: (title, line, i) => `${i >= 0 && sky.data.T[i] ? artHTML(sky.data.T[i]) : ''}<span><b>${esc(title)}</b><small>${esc(line)}</small></span>`,
     beat: (now, dt) => { const on = fxPlaying(), a = beatState(now, dt, on); a.playing = on; return a; }, tones: skyTones, drifting: v => { $('skyDrift').setAttribute('aria-pressed', v); if (!v) sky.tour = false; } });
 }
 // made anew where it stood: the graphics card was away, or motion was switched off or on
-function skyAgain() { const at = sky.inst.keep(); try { sky.inst.destroy(); } catch (e) { /* its things are gone already */ } if (!skyMake()) { sky.inst = null; return false; } skyFill(); sky.inst.resume(at); sky.film = false; skyPose(); return true; }
+function skyAgain() { const at = sky.inst.keep(); try { sky.inst.destroy(); } catch (e) { /* its things are gone already */ } if (!skyMake()) { sky.inst = null; return false; } skyFill(); sky.film = false; sky.inst.resume(at); skyPose();
+  if (sky.data && !WALL) { const me = current ? sky.data.at.get(current.key) : null; if (sky.hits && sky.hits.length > 1 && !(at.on >= 0)) sky.inst.frameOn(sky.hits); else if (me != null && !at.drift && !at.at) sky.inst.go(me); else return true; sky.inst.hurry(); } return true; }   // (the stars may stand elsewhere now: what was in view is looked up again, not the old place)
 /* What the list shows is what shines, the rest of the sky is dimmed: a playlist, a search, the liked songs, an album. "Most played" and "Recently added" leave nothing out,
    so there the first fifty shine. The view goes to where all of it can be seen. */
 function skyShine(still) {
@@ -21532,13 +21537,13 @@ function skyShine(still) {
 }
 // the playing song, the way it came tonight and the way the queue goes: looked at three times a second, drawn when something changed
 function skySync() {
-  if (!sky.on || !sky.inst || document.hidden) return; const now = performance.now(), n = sky.heard || 0; if (WALL) return;
+  if (!sky.on || !sky.inst || document.hidden && !store.wall) return; if (WALL) { if (fxPlaying()) sky.inst.wake(); return; } const now = performance.now(), n = sky.heard || 0;
   // the songs were read again, or more of them have been heard: the sky is laid out anew, but not while somebody is in the middle of it, and not all the time
   if (sky.data.of !== tracks || n && !sky.inst.busy() && sky.inst.handled() > 8000 && (n >= Math.max(5, (sky.data.n - sky.data.left) * .08) && now - sky.laid > 25000 || now - sky.laid > 300000)) skyFill(true);
   const d = sky.data, me = current && !current.guest ? d.at.get(current.key) : null, since = Date.now() / 1000 - 8 * 3600, on = !!current && !act().paused; d.radio = !!store.onair.on; if (on) sky.inst.wake();
   const past = []; for (let k = store.hist.length - 1; k >= 0 && store.hist[k][1] >= since && past.length < 13; k--) { const i = d.at.get(store.hist[k][0]); if (i != null && past[past.length - 1] !== i) past.push(i); } past.reverse(); if (me != null && past[past.length - 1] !== me) past.push(me);
   const ahead = me == null ? [] : [me, ...upcoming(12).map(u => tracks[u.i] && d.at.get(tracks[u.i].key)).filter(i => i != null)], sig = [me, past.join(), ahead.join('_'), d.n].join('|');
-  if (sig !== sky.sig) { sky.sig = sig; sky.inst.thread(past.slice(-12), ahead); const mine = sky.click; sky.click = false;   // the view goes with the music, unless somebody is just looking round, or at what was found
+  if (sig !== sky.sig) { sky.sig = sig; sky.way = [me == null ? -1 : me, past.slice(-12), ahead]; sky.inst.thread(sky.way[1], ahead); const mine = sky.click; sky.click = false;   // the view goes with the music, unless somebody is just looking round, or at what was found
     if (me !== sky.me || d !== sky.meOf) { const same = me === sky.me; sky.me = me; sky.meOf = d; sky.inst.now(me == null ? -1 : me, false, same || !mine && (sky.inst.handled() < 12000 || sky.hits && now - (sky.flew || -1e9) < 15000)); } }
   if (me != null && !d.plays[me] && playsOf(current) > 0) { d.plays[me] = playsOf(current); sky.inst.lit(me); }   // played for the first time: its cold world lights up
   const el = act(), orb = me == null && !current ? 0 : Math.round((el.duration ? el.currentTime / el.duration : 0) * 180) * 2; if (orb !== sky.orb) { sky.orb = orb; $('playBtn').style.setProperty('--orb', orb + 'deg'); }

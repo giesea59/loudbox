@@ -918,7 +918,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       front(on) { on = on !== false; if (on === st.front) return; st.front = on; labels.style.display = on ? '' : 'none'; if (!on) { st.hover = st.focus = null; st.mx = -1; st.down = null; held.clear(); show(null); } wake(); },
       off(on) { st.off = !!on; if (st.off) { cancelAnimationFrame(st.raf); st.raf = 0; clearTimeout(st.late); st.late = 0; st.hover = st.focus = null; show(null); } else { st.last = 0; wake(); } }, handled: () => performance.now() - st.handAt,   // milliseconds since a hand was on it
       // where the eye is and where it looks, to stand there again when the sky had to be made anew (the graphics card was away)
-      keep: () => ({ p: cam.p.slice(), yaw: cam.yaw, pitch: cam.pitch, drift: st.drift }),
+      keep: () => ({ p: cam.p.slice(), yaw: cam.yaw, pitch: cam.pitch, drift: st.drift, on: st.follow ? st.follow.i : -1, at: st.at ? st.at.k : '' }),
       resume(k) { touched(); st.fresh = 0; st.at = null; cam.ref = null; st.look = null; cam.p = k.p.slice(); cam.tp = k.p.slice(); cam.v = [0, 0, 0]; cam.yaw = cam.tyaw = k.yaw; cam.pitch = cam.tpitch = k.pitch; cam.vyaw = cam.vpitch = 0; if (k.drift) drift(true); },
       point(i) { st.focus = S && i >= 0 && i < S.n ? { k: 'star', i } : null; st.hover = null; st.ringL = null; },   // the star the card stands on until the mouse moves: Enter plays it
       home() { touched(); if (!back()) goHome(); }, all() { touched(); goHome(); },
