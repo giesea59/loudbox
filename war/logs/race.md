@@ -1,0 +1,2 @@
+# Street race: the pieces as one game (warlord/race, port 43850, from warlord/racedrive 70c50fb)
+- 16:21 Joined racecars 6099343, racesound c700b6f, racelook 800fa0c. One conflict (games/race.js, three places): racedrive's challenge words and onChallenge beside racelook's street menu; racelook's change()/weather() with racecars' post (con 1, lift [.0006,.0007,.0014]); in stir() racecars' smoke, racelook's spray, racesound's hits. Next: look at it, drive it, measure.
