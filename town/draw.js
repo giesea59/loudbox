@@ -11,6 +11,7 @@
    So the picture stands in layers like scenery on a stage: S(c, n) says how large something that near is drawn, and near things pass faster than far ones.
 
    const D = TownDraw.create({ canvas, base: 'town/', views: { '1-town': 2688, … }, life: TOWN_LIFE });    null when the graphics can't do it
+   sky: { at: { id: where it begins }, R }: the views whose sky goes on all the way round
    await D.load(id, now)   D.has(id)   D.free(id)   D.near(id, x, y)   D.destroy()
    D.begin(c, w, h)   then for every stage that is seen   D.frame(c, stage, alpha)     stage = { ids: ['1-town', …], X: [where each begins], W: [widths], R: all of it, closed }
    c = { u, v, z, T, w, h, dpr, t, dt, night, pale, beat, calm, dim, breathe, lit: [a, b, c, up] }     u, v: what the window's middle looks at, in pixels of the pictures; z: window
@@ -47,8 +48,8 @@ vec3 finish(vec3 c, float la, float id, vec3 gl, float sky, float lit, float br)
   c = mix(c * dark, mix(c, nsky, k), sky);
   c *= 1. - la * on * step(id, k * .5) * .82 * (1. - lit);
   float g = lum(c); vec3 morn = mix(vec3(g), c, .68) * vec3(1.30, 1.36, 1.46) + vec3(.030, .038, .052); c = mix(c, morn * (1. - la * .18), T.z);
-  vec3 up = c * (1.22 + 3.6 * gl) + c * la * 1.1; float m = max(up.r, max(up.g, up.b)); up *= m > .72 ? (.72 + .28 * (1. - exp(-(m - .72) / .28))) / m : 1.;
-  c = mix(c * (1. - .42 * D.x * (1. - lit)), up, lit);
+  vec3 up = c * (1.26 + 1.5 * gl) + c * la * .55 + lum(c) * la * .12; vec3 over = max(up - .74, 0.); up = min(up, .74) + .26 * (1. - exp(-over / .26));   // what gets too bright goes toward white, like on film
+  c = mix(c * (1. - .30 * D.x * (1. - lit)), up, lit);
   return c;
 }
 vec3 grain(vec3 c){ uvec2 q = uvec2(gl_FragCoord.xy); float a = float(h1(q + uint(int(T.x * 24.) * 7919)) >> 8u) / 16777215., b = float(h1(q.yx + 911u + uint(int(T.x * 24.) * 104729)) >> 8u) / 16777215.; return c + (a + b - 1.) * 2. / 255.; }
@@ -56,7 +57,7 @@ vec3 grain(vec3 c){ uvec2 q = uvec2(gl_FragCoord.xy); float a = float(h1(q + uin
 const VS = HEAD + `layout(location=0) in vec3 a; uniform vec4 C; uniform vec4 F; out vec2 p;
 void main(){ float w = 1. - C.w * a.z, s = C.z * (1. - C.w * .45) / w; vec2 q = vec2((a.x + C.x) * s, (a.y - C.y) * s) / F.xy; p = a.xy; gl_Position = vec4(q.x * w, -q.y * w, 0., w); }`;
 const FS = HEAD + SHARED + `
-in vec2 p; out vec4 o; uniform float K; uniform sampler2D pic, beh, cut, msk, glw, plm;
+in vec2 p; out vec4 o; uniform float K; uniform sampler2D pic, beh, cut, msk, glw, plm, rim; uniform float Rn;   // rim: the color of the sky over the pictures all the way round, very soft; Rn: how long the way round is
 // the stars: whole numbers for dice, one star to a cell, as large as a pixel or two of the window whatever the zoom
 vec3 stars(vec2 q, float dens){ vec3 s = vec3(0.); float px = 1. / D.z;
   for (int i = 0; i < 2; i++) { float cs = i == 0 ? 17. : 43.; ivec2 c = ivec2(floor(q / cs)) + i * 771; float a = h01(c), b = h01(c + 4001), e = h01(c + 9111); if (a > dens * (i == 0 ? .34 : .42)) continue;
@@ -71,13 +72,13 @@ void main(){
   vec2 uv = p / A.xy, px = 1. / A.xy, gx = dFdx(uv), gy = dFdy(uv); float k = K, n = A.w; vec3 ct = n > 0. ? textureGrad(cut, uv, gx, gy).rgb : vec3(0.); if (p.y < 0.) ct = vec3(0.);   // (the gradients are taken here, once: inside a branch they would be wrong along its edge)
   float al = k < .5 ? 1. : smoothstep(.2, .8, k < 1.5 ? ct.r : k < 2.5 ? ct.g : ct.b); if (al < .004) discard;
   float nr = k > n - .5 ? 0. : k < .5 ? ct.r : k < 1.5 ? ct.g : ct.b, hid = smoothstep(.02, .3, nr);   // something nearer stands here: this layer shows what is behind it
-  vec4 m = textureLod(msk, uv, 0.); float hz = p.x >= Lo.x && p.x < Lo.y ? Lo.z : A.z, below = smoothstep(hz, hz + 2., p.y), sky = p.y < 0. ? 1. : m.r * (1. - below), wat = p.y < 0. ? 0. : m.r * below * (1. - hid), la = p.y < 0. ? 0. : m.g * (1. - hid), lit = litAt(p), side = min(p.x, A.x - p.x); vec2 q = vec2(U0 + p.x, p.y);
+  vec4 m = textureLod(msk, uv, 0.); float hz = p.x >= Lo.x && p.x < Lo.y ? Lo.z : A.z, below = smoothstep(hz, hz + 2., p.y), sky = p.y < 0. ? 1. : m.r * (1. - below), wat = p.y < 0. ? 0. : m.r * below * (1. - hid), la = p.y < 0. ? 0. : m.g * (1. - hid), lit = litAt(p) * (1. - hid), side = min(p.x, A.x - p.x); vec2 q = vec2(U0 + p.x, p.y);
   vec3 c = vec3(0.), up = vec3(0.);
   if (sky > .003) {
-    vec3 top = textureLod(pic, vec2(uv.x, .035), 6.).rgb; if (p.y < 0.) up = above(q, top); else {
+    vec3 top = Rn > 0. ? mix(textureLod(pic, vec2(uv.x, .012), 4.5).rgb, textureLod(rim, vec2(q.x / Rn, .5), 0.).rgb, smoothstep(40., -420., p.y)) : textureLod(pic, vec2(uv.x, .012), 4.5).rgb; if (p.y < 0.) up = above(q, top); else {
       float sb = textureLod(msk, uv, 4.).r, a = fract(T.x / 96.), b = fract(a + .5), am = M.w * 30. * (1.25 - uv.y * 3.) * smoothstep(.86, 1., sb) * smoothstep(0., 90., side); // the clouds go on slowly: two pictures of them take turns
       up = am < .2 ? textureGrad(pic, uv, gx, gy).rgb : mix(textureGrad(pic, uv - vec2((b - .5) * am, 0.) * px, gx, gy).rgb, textureGrad(pic, uv - vec2((a - .5) * am, 0.) * px, gx, gy).rgb, 1. - abs(2. * a - 1.));
-      if (hid > 0.) up = mix(up, textureLod(beh, uv, 0.).rgb, hid); up = mix(above(q, top), up, smoothstep(0., 150., p.y)); }
+      if (hid > 0.) up = mix(up, textureLod(beh, uv, 0.).rgb, hid); up = mix(above(q, top), up, smoothstep(0., 60., p.y)); }
     float air = lum(up), h = 1. - p.y / A.z; up = finish(up, 0., 0., vec3(0.), 1., max(lit, Lw.w * smoothstep(260., -200., p.y)) * .999, 0.); float hi = smoothstep(.15, 1.6, h);
     up += stars(q, mix(.10, 1., hi) * (1. + T.y * .8)) * smoothstep(.30, .13, air) * smoothstep(.12, .7, h) * (1. + T.y * .5) * (1. - T.z * .75) * smoothstep(.5, 1., sky);
     up *= 1. + lit * .5 + Lw.w * .45 * smoothstep(200., -260., p.y);
@@ -107,7 +108,7 @@ void main(){ vec4 c = texture(tex, t); if (c.a < .004) discard; float b = max(c.
 
 function create(o) {
   const cv = o.canvas, gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', desynchronized: false }); if (!gl) return null;
-  const views = new Map(), soft = new Map(); let dead = false, draws = 0, last = null;
+  const views = new Map(), soft = new Map(), canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }; let dead = false, draws = 0, last = null;
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
   function prog(v, f) { const p = gl.createProgram(), a = sh(gl.VERTEX_SHADER, v), b = sh(gl.FRAGMENT_SHADER, f); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p); const P = { p, u: null, on() { if (!P.u) { if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { const log = gl.getShaderInfoLog(a) + gl.getShaderInfoLog(b) + gl.getProgramInfoLog(p); if (gl.isContextLost()) return null; throw Error(log.slice(0, 900)); } gl.deleteShader(a); gl.deleteShader(b); P.u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const m = gl.getActiveUniform(p, i).name; P.u[m.replace('[0]', '')] = gl.getUniformLocation(p, m); } } gl.useProgram(p); return P.u; } }; return P; }
   const land = prog(VS, FS), piece = prog(PV, PF);   // (both are made while the first picture is still being read)
@@ -130,25 +131,37 @@ function create(o) {
     V.wait = (async () => {
       const J = V.J = await (await get(id + '.json')).json(), P = [['pic', '', 2], ['msk', '-m', 1], ['glw', '-g', 0]]; if (J.cuts) P.push(['cut', '-c', 1], ['beh', '-b', 1]);
       const B = P.map(p => bmp(id + p[1] + '.webp')); B.forEach(b => b.catch(() => {}));
-      for (let i = 0; i < P.length; i++) { const b = await B[i]; if (dead || views.get(id) !== V) { b.close(); continue; } if (!now) await breath(); if (dead || views.get(id) !== V) { b.close(); continue; } if (P[i][0] === 'cut') V.map = small(b, J); V.t[P[i][0]] = tex(b, false, P[i][2]); b.close(); }
+      for (let i = 0; i < P.length; i++) { const b = await B[i]; if (dead || views.get(id) !== V) { b.close(); continue; } if (!now) await breath(); if (dead || views.get(id) !== V) { b.close(); continue; } if (P[i][0] === 'cut') { V.map = small(b, J); V.alone = alone(b, J); } V.t[P[i][0]] = tex(b, false, P[i][2]); b.close(); }
       if (dead || views.get(id) !== V) { drop(V); return false; } V.net = J.near.map((_, k) => net(J, k));
       for (const L of o.life || []) if (L.view === id) try { const x = await L.make(kit(V)); if (dead || views.get(id) !== V) { x && x.free && x.free(); return false; } if (x) (V.life || (V.life = [])).push({ ...x, layer: L.layer || 0 }); } catch (e) { console.warn('town: ' + L.id + ': ' + e.message); }
       V.ok = true; V.at = performance.now(); if (now) V.at -= 1e4; return true;
     })(); V.wait.catch(() => { if (views.get(id) === V) views.delete(id); drop(V); }); return V.wait;
   }
   /* every view, very small and soft: seen for the moment until the real one is there, or in a flight across the land */
-  async function stand(id) { if (soft.has(id)) return; soft.set(id, null); try { const b = await bmp(id + '-s.webp'); if (dead) { b.close(); return; } const w = o.views[id], ys = [0, 190, 379, 600, 820, 1060, 1290, 1512], J = { id, w, h: 1512, hz: 379, cuts: 0, grid: [8, 7], ys, rows: [0], ends: [1512], near: [ys.flatMap(y => Array(9).fill(Math.max(0, (y - 379) / 1133)))] }; soft.set(id, { id, J, t: { pic: tex(b, false, 1) }, net: [net(J, 0)] }); b.close(); } catch (e) { /* then the sky's color stands there for a moment */ } }
+  async function stand(id) { if (soft.has(id)) return; soft.set(id, null); try { const b = await bmp(id + '-s.webp'); if (dead) { b.close(); return; } const w = o.views[id], ys = [0, 190, 379, 600, 820, 1060, 1290, 1512], J = { id, w, h: 1512, hz: 379, cuts: 0, grid: [8, 7], ys, rows: [0], ends: [1512], near: [ys.flatMap(y => Array(9).fill(Math.max(0, (y - 379) / 1133)))] }; soft.set(id, { id, J, t: { pic: tex(b, false, 1) }, net: [net(J, 0)] }); sky1(id, b); } catch (e) { /* then the sky's color stands there for a moment */ } }
+  // everything that stands free, as a see-through picture a quarter of the size: for lighting a ship without the water round it
+  function alone(b, J) { const c = canvas(Math.round(J.w / 4), Math.round(J.h / 4)), x = c.getContext('2d'), w = c.width, h = c.height; x.drawImage(b, 0, 0, w, h); const d = x.getImageData(0, 0, w, h), q = d.data; for (let i = 0; i < q.length; i += 4) q[i + 3] = q[i]; x.putImageData(d, 0, 0); return c; }
+  /* one soft strip of the sky's color over the whole ring, made of the small pictures */
+  const rimC = canvas(256, 1), rimX = rimC.getContext('2d', { willReadFrequently: true }), rimS = {}; let rim = null;
+  function sky1(id, b) { if (!o.sky || !(id in o.sky.at)) return; const x0 = o.sky.at[id] / o.sky.R * 256, w = o.views[id] / o.sky.R * 256; rimS[id] = [b, x0, w]; const c = canvas(256, 1), x = c.getContext('2d'); let sum = null; x.imageSmoothingQuality = 'high'; for (const k in rimS) { const [im, a, n] = rimS[k]; x.drawImage(im, 0, 0, im.width, Math.max(1, im.height * .06), a, 0, n, 1); }
+    const d = x.getImageData(0, 0, 256, 1).data, out = new Uint8ClampedArray(1024); for (let i = 0; i < 256; i++) for (let k = 0; k < 3; k++) { let v = 0, n = 0; for (let j = -40; j <= 40; j++) { const g = Math.exp(-j * j / 500), q = (i + j + 256) % 256 * 4; if (!d[q + 3]) continue; v += d[q + k] * g; n += g; } out[i * 4 + k] = n ? v / n : 20; out[i * 4 + 3] = 255; } rimX.putImageData(new ImageData(out, 256, 1), 0, 0); if (rim) gl.deleteTexture(rim); rim = tex(rimC, true, 0); }
   // which layer is in front at a point: a small copy of the silhouettes, for the hand
   function small(b, J) { const c = document.createElement('canvas'), w = c.width = 336, h = c.height = Math.round(336 * J.h / J.w), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0, w, h); return { w, h, d: x.getImageData(0, 0, w, h).data }; }
   function near(id, x, y, layer) { const V = views.get(id), J = V && V.J; if (!J) return y > 379 ? (y - 379) / 1133 * .8 : 0; let k = layer; if (k == null) { k = 0; if (V.map && y > 0) { const m = V.map, i = (Math.min(m.h - 1, Math.max(0, y / J.h * m.h | 0)) * m.w + Math.min(m.w - 1, Math.max(0, x / J.w * m.w | 0))) * 4; for (let c = 0; c < J.cuts; c++) if (m.d[i + c] > 127) k = c + 1; } }
     const [gx] = J.grid, ys = J.ys, N = J.near[Math.min(k, J.near.length - 1)], a = Math.max(0, Math.min(gx - .001, x / J.w * gx)), i = Math.floor(a), u = a - i; let j = 0; while (j < ys.length - 2 && ys[j + 1] < y) j++; const b = Math.max(0, Math.min(1, (y - ys[j]) / (ys[j + 1] - ys[j]))), g = r => N[r * (gx + 1) + i] * (1 - u) + N[r * (gx + 1) + i + 1] * u; return g(j) * (1 - b) + g(j + 1) * b; }
-  function drop(V) { for (const k in V.t) gl.deleteTexture(V.t[k]); V.t = {}; if (V.plm) gl.deleteTexture(V.plm); if (V.mrk) gl.deleteTexture(V.mrk); V.plm = V.mrk = null; V.sig = ''; for (const n of V.net || []) { gl.deleteVertexArray(n.va); gl.deleteBuffer(n.b); gl.deleteBuffer(n.e); } V.net = null; for (const x of V.life || []) if (x.free) x.free(); V.life = null; V.ok = false; }
+  function drop(V) { for (const k in V.t) gl.deleteTexture(V.t[k]); V.t = {}; if (V.plm) gl.deleteTexture(V.plm); if (V.mrk) gl.deleteTexture(V.mrk); V.plm = V.mrk = null; V.sig = ''; for (const n of V.net || []) { gl.deleteVertexArray(n.va); gl.deleteBuffer(n.b); gl.deleteBuffer(n.e); } V.net = V.map = V.alone = null; for (const x of V.life || []) if (x.free) x.free(); V.life = null; V.ok = false; }
   function free(id) { const V = views.get(id); if (!V) return; views.delete(id); drop(V); }
-  // outlines, drawn small and soft into one channel each. groups = [[outline, …], …], an outline = [x, y, x, y, …]
-  const pad = document.createElement('canvas'), pen = pad.getContext('2d', { willReadFrequently: false });
-  function outlines(J, groups, k) { const w = pad.width = Math.round(J.w / k), h = pad.height = Math.round(J.h / k); pen.globalCompositeOperation = 'lighter'; pen.filter = `blur(${(7 / k).toFixed(2)}px)`; pen.lineJoin = 'round'; pen.lineWidth = 9 / k; groups.forEach((L, i) => { if (!L || !L.length) return; pen.fillStyle = pen.strokeStyle = ['#f00', '#0f0', '#00f'][i]; pen.beginPath(); for (const p of L) { for (let j = 0; j < p.length; j += 2) pen[j ? 'lineTo' : 'moveTo'](p[j] / k, p[j + 1] / k); pen.closePath(); } pen.fill(); pen.stroke(); }); return pad; }
-  function spots(id, list) { const V = views.get(id); if (!V || !V.J) return; if (V.plm) gl.deleteTexture(V.plm); V.plm = tex(outlines(V.J, [list], 8), false, 0); }
-  function mark(id, sig, groups) { const V = views.get(id); if (!V || !V.J || V.sig === sig) return; V.sig = sig; if (V.mrk) gl.deleteTexture(V.mrk); V.mrk = sig ? tex(outlines(V.J, groups, 4), false, 0) : null; }
+  /* Places drawn small and soft, one channel for each group: groups = [[{ out: [[x, y, x, y, …], …] }, …], …]. What stands free (a ship, a tower) shines itself, not the air round it: its outline
+     is cut with the view's own silhouettes, and only a little falls on what is round it */
+  const pad = canvas(1, 1), one = canvas(1, 1), pen = pad.getContext('2d'), nib = one.getContext('2d', { willReadFrequently: true });
+  function free3(V, q) { if (q.free != null || !V.map) return q.free || 0; const m = V.map; let n = 0, on = 0; for (const p of q.out) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); } for (let j = 0; j < 14; j++) for (let i = 0; i < 14; i++) { const x = x0 + (x1 - x0) * (i + .5) / 14, y = y0 + (y1 - y0) * (j + .5) / 14; let ins = false; for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) if ((p[a + 1] > y) !== (p[b + 1] > y) && x < (p[b] - p[a]) * (y - p[a + 1]) / (p[b + 1] - p[a + 1]) + p[a]) ins = !ins; if (!ins) continue; n++; const k = (Math.min(m.h - 1, Math.max(0, y / V.J.h * m.h | 0)) * m.w + Math.min(m.w - 1, Math.max(0, x / V.J.w * m.w | 0))) * 4; if (m.d[k] > 127) on++; } } return q.free = n && on / n > .3 ? 1 : 0; }
+  function outlines(V, groups, k) {
+    const J = V.J, w = pad.width = Math.round(J.w / k), h = pad.height = Math.round(J.h / k); one.width = w; one.height = h; pen.globalCompositeOperation = 'lighter';
+    groups.forEach((L, i) => { if (!L || !L.length) return; for (const cut of [0, 1]) { const Q = L.filter(q => free3(V, q) === cut); if (!Q.length) continue; nib.globalCompositeOperation = 'source-over'; nib.clearRect(0, 0, w, h); nib.filter = `blur(${((cut ? 5 : 11) / k).toFixed(2)}px)`; nib.fillStyle = nib.strokeStyle = ['#f00', '#0f0', '#00f'][i]; nib.lineJoin = 'round'; nib.lineWidth = (cut ? 14 : 6) / k; nib.beginPath(); for (const q of Q) for (const p of q.out) { for (let j = 0; j < p.length; j += 2) nib[j ? 'lineTo' : 'moveTo'](p[j] / k, p[j + 1] / k); nib.closePath(); } nib.fill('nonzero'); nib.stroke(); nib.filter = 'none';
+      if (cut) { pen.globalAlpha = .16; pen.drawImage(one, 0, 0); nib.globalCompositeOperation = 'destination-in'; nib.drawImage(V.alone, 0, 0, w, h); } pen.globalAlpha = 1; pen.drawImage(one, 0, 0); } });
+    pen.globalCompositeOperation = 'destination-over'; pen.fillStyle = '#000'; pen.fillRect(0, 0, w, h); return pad; }
+  function spots(id, list) { const V = views.get(id); if (!V || !V.J) return; if (V.plm) gl.deleteTexture(V.plm); V.plm = tex(outlines(V, [list], 8), false, 0); }
+  function mark(id, sig, groups) { const V = views.get(id); if (!V || !V.J || V.sig === sig) return; V.sig = sig; if (V.mrk) gl.deleteTexture(V.mrk); V.mrk = sig ? tex(outlines(V, groups, 4), false, 0) : null; }
   let U0 = 0, how = 1;   // where the view being drawn begins, and how much of it is there
   function shared(u, V, c) {
     const J = V.J, b = c.beat, l = c.lit || [0, 0, 0, 0], m = V.mrk; gl.uniform4f(u.A, J.w, J.h, J.hz, J.cuts); gl.uniform4f(u.T, c.t % 9600, c.night || 0, c.pale || 0, Math.max(0, Math.min(.85, (c.z * c.dpr - .92) * 1.5))); gl.uniform4f(u.M, b ? b.bass : 0, b ? b.kick : 0, b ? b.level : 0, c.calm ? 0 : 1); gl.uniform4f(u.D, c.dim || 0, c.breathe == null ? 1 : c.breathe, c.z * c.dpr, how); gl.uniform1f(u.U0, U0); gl.uniform3f(u.Lo, ...(J.low || [0, 0, 0])); gl.uniform4f(u.Lw, m ? l[0] : 0, m ? l[1] : 0, m ? l[2] : 0, l[3] || 0);
@@ -168,13 +181,13 @@ function create(o) {
     g.ids.forEach((id, i) => { if (!inSight(g, i, c)) return; const V = views.get(id), off = offset(g, i, c), a = V && V.ok ? Math.min(1, (now - V.at) / 380) : 0; if (a < 1) { const s = soft.get(id); if (s) list.push([s, off, alpha, g.X[i]]); if (!V || !V.ok) all = false; } if (a > 0) list.push([V, off, alpha * (a < 1 ? a * a * (3 - 2 * a) : 1), g.X[i]]); });
     for (let k = 0; k < 4; k++) for (const [V, off, al, x0] of list) {
       if (k >= V.J.near.length) continue; const u = land.on(); if (!u) return all; U0 = x0; how = al; shared(u, V, c); gl.uniform4f(u.C, off, c.v, c.z, c.T); gl.uniform4f(u.F, c.w / 2, c.h / 2, 0, 0); gl.uniform1f(u.K, k);
-      ['pic', 'beh', 'cut', 'msk', 'glw'].forEach((q, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, V.t[q] || none); gl.uniform1i(u[q], i); }); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, V.plm || none); gl.uniform1i(u.plm, 5);
+      ['pic', 'beh', 'cut', 'msk', 'glw'].forEach((q, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, V.t[q] || none); gl.uniform1i(u[q], i); }); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, V.plm || none); gl.uniform1i(u.plm, 5); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, rim || none); gl.uniform1i(u.rim, 8); gl.uniform1f(u.Rn, rim && g.closed && Object.keys(rimS).length === g.ids.length ? g.R : 0);
       if (k || al < 1) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND); gl.bindVertexArray(V.net[k].va); gl.drawElements(gl.TRIANGLES, V.net[k].n, gl.UNSIGNED_SHORT, 0);
       for (const x of V.life || []) if (x.layer === k) x.draw(c, off);
     }
     gl.bindVertexArray(null); return all;
   }
-  function destroy() { if (dead) return; dead = true; for (const id of [...views.keys()]) free(id); for (const V of soft.values()) if (V) drop(V); soft.clear(); for (const t of [nzT, none]) gl.deleteTexture(t); gl.deleteProgram(land.p); gl.deleteProgram(piece.p); gl.deleteBuffer(qb); gl.deleteVertexArray(quad); const e = gl.getExtension('WEBGL_lose_context'); if (e && !gl.isContextLost()) { cv.dataset.gone = 1; e.loseContext(); } }
+  function destroy() { if (dead) return; dead = true; for (const id of [...views.keys()]) free(id); for (const V of soft.values()) if (V) drop(V); soft.clear(); for (const k in rimS) rimS[k][0].close(); if (rim) gl.deleteTexture(rim); for (const t of [nzT, none]) gl.deleteTexture(t); gl.deleteProgram(land.p); gl.deleteProgram(piece.p); gl.deleteBuffer(qb); gl.deleteVertexArray(quad); const e = gl.getExtension('WEBGL_lose_context'); if (e && !gl.isContextLost()) { cv.dataset.gone = 1; e.loseContext(); } }
   return { gl, load, free, near, spots, mark, stand, begin, frame, destroy, offset, inSight, has: id => !!(views.get(id) && views.get(id).ok), asked: id => views.has(id), J: id => { const V = views.get(id); return V && V.J; }, count: () => draws, kinds: () => views.size };
 }
 window.TownDraw = { create, S };
