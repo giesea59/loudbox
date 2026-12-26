@@ -73,7 +73,7 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
   Good night for a dark clock that keeps the PC awake); the Android app rings with the phone locked. Under Sleep.
 - **Android app (new in 2.0, early):** copies the playlists you pick from your PC to your phone, so they play anywhere, with the
   lock screen, the scenes, the games and the tuning. Over your own network. Once the music is on the phone the PC isn't needed:
-  the app keeps your playlist links up to date by itself (the ones your PC has, and any you paste in), and your set can be the
+  the app keeps your playlist links up to date by itself (the ones your PC has, and any you paste in), and your theme can be the
   phone's live wallpaper, on the home screen and the lock screen. It finds its own updates, on your PC first and then on GitHub, and puts them in place once you allow it.
   For 64-bit phones (most phones from 2017 on).
 - **Videos:** plays the videos in your Videos folder and any other folders you choose (Downloads,

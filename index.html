@@ -510,6 +510,7 @@ select.field { padding: 0 10px; }
 .phok { margin: 14px 0 0; color: var(--accent); }
 .phsec { margin-top: 18px; border-top: 1px solid var(--line); }
 @media (max-width: 480px) { .phpair { flex-direction: column; align-items: flex-start; } }
+@media (max-width: 480px) { #roomBtn:not([hidden]), #roomBtn:not([hidden]) ~ #likedOnly { font-size: 0; gap: 0; } #tools:has(#roomBtn:not([hidden])) > select { flex: 0 1 84px; min-width: 0; } }   /* a room's List button beside the search: only the pictures of both stay, or nothing is left to type in */
 /* the party on the screen: the code to join, friends' names where they aim and hit */
 #partyLayer { position: fixed; inset: 0; z-index: 82; pointer-events: none; overflow: hidden; }
 #partyCard { position: fixed; z-index: 60; right: calc(var(--ms, 0px) + 22px); bottom: calc(var(--chin, 0px) + var(--stat, 0px) + 22px); display: flex; align-items: center; gap: 14px; padding: 12px 16px 12px 12px; border-radius: 16px; background: color-mix(in srgb, var(--night) 88%, transparent); box-shadow: 0 8px 30px rgba(0, 0, 0, .45); color: var(--text); }
@@ -1474,7 +1475,7 @@ html.frame-airship { --mt: 22px; --ms: 22px; --chin: 106px; --stat: 46px; --mr: 
   --xw: 32px; --xh: 30px; --xr: 50%; --xbg: radial-gradient(circle at 38% 30%, #E8C27A, #8A5A1E 80%); --xbd: 1.5px solid #4A2E10; --xon: #FF7A3A;
   --led: #FF9A4A; --led-off: #3A2412; --kn-on: #FFB060; --kn-off: #3A2412; --pwr: #FF9A4A;
   --kn-cap: linear-gradient(#3A2412, #3A2412) 50% 3px / 2px 9px no-repeat, radial-gradient(circle at 50% 30%, #F2CF8A, #8A5A1E 76%);
-  --plate: "\2699  SKY GALLEON"; --plate-font: 700 13px/1 "Sitka Banner", Georgia, serif; --plate-ls: .2em; --plate-c: #3A2412; }
+  --plate: "\2699  AIRSHIP"; --plate-font: 700 13px/1 "Sitka Banner", Georgia, serif; --plate-ls: .2em; --plate-c: #3A2412; }
 html.npbar.frame-airship .now::before { padding: 6px 16px; border-radius: 3px; background: radial-gradient(circle, #5A3812 1.5px, transparent 2px) 5px 50% / calc(100% - 10px) 100% space no-repeat, linear-gradient(#F2CF8A, #C9903A); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 6px rgba(0, 0, 0, .6); }
 html.npbar.frame-airship .play { border: 0; border-radius: 50%; position: relative; box-shadow: 0 0 calc(6px + var(--b, 0) * 16px) rgba(255, 170, 80, .7); animation: none; }
 html.npbar.frame-airship .play::before { content: ""; position: absolute; left: 50%; bottom: 50%; width: 2px; height: 20px; margin-left: -1px; background: #C8281E; transform-origin: 50% 100%; rotate: calc(-120deg + var(--b, 0) * 240deg); transition: rotate .08s; pointer-events: none; opacity: .55; }
@@ -1598,7 +1599,7 @@ html.frame-anime { --mt: 22px; --ms: 22px; --chin: 106px; --stat: 46px; --mr: 6p
   --ksh: 0 3px 8px rgba(0, 0, 0, .6); --ksh-on: 0 0 14px rgba(127, 227, 255, .8); --kp: 2px;
   --pw: 78px; --ph: 50px; --pc: #0A0810; --pbg: linear-gradient(115deg, #FFFFFF, #CFF4FF 45%, #7FE3FF); --pif: none; --xw: 34px; --xh: 30px; --xr: 0px; --xbg: linear-gradient(115deg, #241C2E, #0B0912); --xbd: 0; --xon: #7FE3FF;
   --led: #7FE3FF; --led-off: #1C2530; --kn-on: #7FE3FF; --kn-off: #241C2E; --pwr: #FF5A3C; --kn-cap: linear-gradient(#FFFFFF, #7FE3FF) 50% 4px / 2px 9px no-repeat, radial-gradient(circle at 40% 28%, #453650, #0B0912 72%);
-  --plate: "ECLIPSE DUEL"; --plate-font: italic 800 13px/1 Bahnschrift, "Arial Narrow", sans-serif; --plate-ls: .16em; --plate-c: #FFFFFF; }
+  --plate: "SWORD FIGHT"; --plate-font: italic 800 13px/1 Bahnschrift, "Arial Narrow", sans-serif; --plate-ls: .16em; --plate-c: #FFFFFF; }
 html.npbar.frame-anime :is(.cb, .extras > button, .vol > button) { clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); }
 html.npbar.frame-anime .now::before { padding: 8px 22px; background: linear-gradient(115deg, #B3172B, #5A0A1C); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 html.npbar.frame-anime .play { border: 0; box-shadow: none; filter: drop-shadow(0 0 calc(4px + var(--b, 0) * 16px) rgba(127, 227, 255, .9)); animation: none; }
@@ -2583,7 +2584,7 @@ input[type=color].sw::-webkit-color-swatch { border-radius: 50%; }
 .setcard { position: relative; display: flex; flex-direction: column; text-align: left; border-radius: calc(10px * var(--r)); overflow: hidden; background: var(--tn); color: var(--tt); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent); scroll-margin: 120px 0 24px; }
 .sc-pic { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: linear-gradient(150deg, color-mix(in srgb, var(--ta) 34%, var(--tn)), var(--tn) 70%); }
 .sc-pic img { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale .35s ease-out; }
-.sc-pic::after { content: ""; position: absolute; inset: 74% 0 -1px; background: linear-gradient(transparent, var(--tn)); }
+.sc-pic::after { content: ""; position: absolute; inset: 74% -1px 0; background: linear-gradient(transparent, var(--tn) calc(100% - 3px)); }   /* (full color a little before the edge: at 150 % a hairline of the picture showed under it) */
 .setcard:hover .sc-pic img { scale: 1.05; }
 .setcard b { position: relative; display: block; margin-top: -5px; padding: 0 12px 9px; font: 400 18px/1.25 var(--tf); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .th-last .setcard b { font-size: 15.5px; padding: 0 10px 7px; }
@@ -3185,7 +3186,7 @@ const GAMES = {
   gallery: { file: 'gallery', set: 'gallery', play: 'Shoot tin ducks', parlor: true, make: o => Gallery.create(o), hay: 'shooting gallery tin ducks cork gun fair midway' },
   starship: { file: 'asteroids', set: 'stardeck', play: 'Shoot asteroids', parlor: true, over: true, make: o => Asteroids.create(o), hay: 'asteroids space shooter ship lasers' },
   bridge: { file: 'asteroids', set: 'starship', play: 'Shoot asteroids', parlor: true, over: true, make: o => Asteroids.create(o) } };
-const PATTERNS = { none: 'None', sky: 'The sky (your songs as stars)', nightradio: 'Night radio (painted)', pool: 'Pool table (play it)', hockey: 'Air hockey (play it)', bowling: 'Bowling alley (play it)', darts: 'Dartboard (play it)', hoops: 'Basketball hoops (play it)', kick: 'Football stadium (play it)', golf: 'Putting green (play it)', pingpong: 'Ping pong table (play it)', whack: 'Gopher booth (play it)', skee: 'Alley roll (play it)', gallery: 'Shooting gallery (play it)', ribbons: 'Painted ribbons', meadow: 'Summer meadow (painted)', pond: 'Koi pond (painted)', glitch: 'Glitch', waves: 'Waves', dots: 'Comic fight', comicpage: 'Comic page (painted)', streamroom: 'Stream room (painted)', firefight: 'Firefight (painted)', hoard: 'Dragon\u2019s hoard (painted)', alley: 'Neon alley (painted)', haunt: 'Haunted manor (painted)', titan: 'Sea titan (painted)', forge: 'Dwarven forge (painted)', starship: 'Starship bridge (painted)', sunken: 'Sunken city (painted)', lantern: 'Lantern festival (painted)', pirate: 'Pirate storm (painted)', wizard: 'Wizard\u2019s study (painted)', northern: 'Northern lights (painted)', arena: 'Arena concert (painted)', airship: 'Sky galleon (painted)', tomb: 'Pharaoh\u2019s tomb (painted)', lab: 'Mad lab (painted)', jungle: 'Jungle temple (painted)', west: 'Wild west (painted)', casino: 'Casino jackpot (painted)', volcano: 'Volcano isle (painted)', smash: 'Smash: a wall to wreck', anime: 'Eclipse duel (painted)', dojo: 'Taiko dojo (painted)', grid: 'Grid', stars: 'Stars', petals: 'Petals', scan: 'Scan lines', swirl: 'Swirl', smoke: 'Smoke', ink: 'Ink in water', metal: 'Liquid metal', ooze: 'Radioactive ooze', aurora: 'Aurora', plasma: 'Plasma', lava: 'Lava lamp', embers: 'Embers', caustic: 'Caustics', oil: 'Oil slick', kaleido: 'Kaleidoscope', storm: 'Thunderstorm', snow: 'Snowfall', deepsea: 'Jellyfish (shader)', abyss: 'Shipwreck (painted)', bridge: 'Starship bridge (painted)', blackhole: 'Black hole', rain: 'Rain on glass', outrun: 'Outrun', voyage: 'Night voyage (painted)', coast: 'Neon coast (painted)', snowp: 'Snowy cabin (painted)', stormp: 'Prairie storm (painted)', aurorap: 'Aurora lake (painted)', rainp: 'Rainy street (painted)', photo: 'Living picture (uses your background picture)' };
+const PATTERNS = { none: 'None', sky: 'The sky (your songs as stars)', nightradio: 'Night radio (painted)', pool: 'Pool table (play it)', hockey: 'Air hockey (play it)', bowling: 'Bowling alley (play it)', darts: 'Dartboard (play it)', hoops: 'Basketball hoops (play it)', kick: 'Football stadium (play it)', golf: 'Putting green (play it)', pingpong: 'Ping pong table (play it)', whack: 'Gopher booth (play it)', skee: 'Alley roll (play it)', gallery: 'Shooting gallery (play it)', ribbons: 'Painted ribbons', meadow: 'Summer meadow (painted)', pond: 'Koi pond (painted)', glitch: 'Glitch', waves: 'Waves', dots: 'Comic fight', comicpage: 'Comic page (painted)', streamroom: 'Gaming room (painted)', firefight: 'Night battle (painted)', hoard: 'Dragon\u2019s hoard (painted)', alley: 'Neon alley (painted)', haunt: 'Haunted manor (painted)', titan: 'Sea monster (painted)', forge: 'Dwarven forge (painted)', starship: 'Starship bridge (painted)', sunken: 'Sunken city (painted)', lantern: 'Lantern festival (painted)', pirate: 'Pirate storm (painted)', wizard: 'Wizard\u2019s study (painted)', northern: 'Northern lights (painted)', arena: 'Arena concert (painted)', airship: 'Airship (painted)', tomb: 'Pharaoh\u2019s tomb (painted)', lab: 'Mad scientist\u2019s lab (painted)', jungle: 'Jungle temple (painted)', west: 'Wild west (painted)', casino: 'Casino jackpot (painted)', volcano: 'Volcano isle (painted)', smash: 'Smash: a wall to wreck', anime: 'Anime sword fight (painted)', dojo: 'Taiko drums (painted)', grid: 'Grid', stars: 'Stars', petals: 'Petals', scan: 'Scan lines', swirl: 'Swirl', smoke: 'Smoke', ink: 'Ink in water', metal: 'Liquid metal', ooze: 'Toxic slime', aurora: 'Aurora', plasma: 'Plasma', lava: 'Lava lamp', embers: 'Embers', caustic: 'Sunlit seabed', oil: 'Oil slick', kaleido: 'Kaleidoscope', storm: 'Thunderstorm', snow: 'Snowfall', deepsea: 'Jellyfish (shader)', abyss: 'Shipwreck (painted)', bridge: 'Starship bridge (painted)', blackhole: 'Black hole', rain: 'Rain on glass', outrun: 'Neon beach', voyage: 'Sailing ship (painted)', coast: 'Neon coast (painted)', snowp: 'Snowy cabin (painted)', stormp: 'Prairie storm (painted)', aurorap: 'Aurora lake (painted)', rainp: 'Rainy street (painted)', photo: 'Living picture (uses your background picture)' };
 const PIC_URL = /^pictures\/[0-9a-f]{16}\.(jpg|png|webp|gif)$/, FONT_URL = /^fonts\/[0-9a-f]{16}\.(woff2|woff|ttf|otf)$/, ANIM_URL = /^anims\/[0-9a-f]{16}\.json$/;
 const LOOK_DEFAULTS = {
   theme: '2am', colors: {}, accentMode: 'cover', accent: '#86E3D6',
@@ -3438,8 +3439,8 @@ applyLook();
 </header>
 
 <div id="skyPad" tabindex="0" role="application" aria-label="The sky. Arrow keys turn, W and S fly, comma and period step from sun to planet to star, Enter goes there or plays it, Escape goes back a step, Home goes to the playing song, D lets it drift, C draws your playlists as constellations. The songs are in the list after this." hidden></div>
-<main id="list" class="list" tabindex="0" aria-label="Music"></main>
 <div id="skyBar" role="group" aria-label="The sky" hidden><button id="skyLines" type="button" aria-pressed="false" title="Your playlists as constellations">Constellations</button><button id="skyHome" type="button" title="One step back, then all of it (Esc)">All of it</button><button id="skyDrift" type="button" aria-pressed="false" title="Travel by itself (or double-click the empty sky)">Drift</button><button id="skyBack" type="button" hidden></button></div>
+<main id="list" class="list" tabindex="0" aria-label="Music"></main>
 <div id="skyHole" class="skyhole" role="group" aria-label="Songs you always skip" hidden></div><p id="skyNote" class="skynote" hidden></p><p id="skySay" class="skysay" aria-live="polite"></p>
 
 <aside class="now" aria-label="Now playing">
@@ -18877,8 +18878,8 @@ const shelfCards = () => [...shelf.el.querySelectorAll('.setcard')].filter(c => 
 function shelfFocus(card) { for (const c of card.parentNode.children) c.tabIndex = c === card ? 0 : -1; card.focus({ preventScroll: true }); card.scrollIntoView({ block: 'nearest' }); }
 function shelfStops() { for (const g of shelf.el.querySelectorAll('.sets')) { const c = [...g.children].filter(x => !x.hidden), on = c.find(x => x.getAttribute('aria-checked') === 'true') || c[0]; for (const x of g.children) x.tabIndex = x === on ? 0 : -1; } }
 function shelfFind(q) {
-  shelf.q = q.trim(); const words = shelf.q.toLowerCase().replace(/[’']/g, '').split(/\s+/).filter(Boolean); let n = 0;
-  for (const s of shelf.el.querySelectorAll('section')) { let any = false; for (const c of s.querySelectorAll('.setcard')) { const hay = themeHay(c.dataset.set, SETS[c.dataset.set]), hit = words.every(w => hay.includes((w.length < 4 ? ' ' : '') + w)); c.hidden = !hit; if (hit) { any = true; if (s.dataset.group) n++; } } s.hidden = !any || (!s.dataset.group && words.length > 0); }
+  shelf.q = q.trim(); const words = shelf.q.toLowerCase().replace(/[’']/g, '').split(/[\s-]+/).filter(Boolean), one = w => [w, w.replace(/ies$/, 'y'), w.replace(/es$/, ''), w.replace(/s$/, '')].filter((v, i, L) => v.length > 2 && L.indexOf(v) === i || v === w); let n = 0;   // pirates finds the pirate, ping-pong finds ping pong
+  for (const s of shelf.el.querySelectorAll('section')) { let any = false; for (const c of s.querySelectorAll('.setcard')) { const hay = themeHay(c.dataset.set, SETS[c.dataset.set]).replace(/-/g, ' '), hit = words.every(w => one(w).some(v => hay.includes((v.length < 4 ? ' ' : '') + v))); c.hidden = !hit; if (hit) { any = true; if (s.dataset.group) n++; } } s.hidden = !any || (!s.dataset.group && words.length > 0); }
   const none = shelf.el.querySelector('.th-none'); none.hidden = n > 0; if (!n) none.textContent = `No theme called “${shelf.q}”.`;
   $('lookBody').classList.toggle('finding', words.length > 0); $('lookBody').scrollTop = 0; shelfStops(); shelfSpy(); if (words.length) { lkSay(n === 1 ? '1 theme.' : `${n} themes.`); clearTimeout(sayTimer); shelf.said = true; } else if (shelf.said) { shelf.said = false; $('lkStatus').textContent = 'Changes show right away and are saved.'; }
 }
@@ -18952,7 +18953,7 @@ function lookTabHTML() {
       <p class="lk-note">Stickers can be PNG, WebP or GIF pictures, or Lottie animation files (.json).</p>
       <h3>Fine-tune this theme</h3>
       ${lkSelect('tabStyle', 'Playlist names and tabs', Object.fromEntries(Object.entries(TAB_STYLES).map(([k, v]) => [k, [v]])))}
-      ${lkSelect('pattern', 'Background pattern', Object.fromEntries(Object.entries(PATTERNS).map(([k, v]) => [k, [v]])))}
+      ${look.set === 'sky' ? '' : lkSelect('pattern', 'Background pattern', Object.fromEntries(Object.entries(PATTERNS).filter(([k]) => k !== 'sky' || look.pattern === 'sky').map(([k, v]) => [k, [v]])))}
       ${lkSelect('headFont', 'Font for big titles', HEAD_FONTS)}
       <div class="lk-row" data-if="headFont=user"><div class="lk-inline"><button type="button" class="pill" data-act="pickFont">Choose a font file…</button>
         <span class="lk-note">${look.userFont ? 'Your font is set.' : 'A .ttf, .otf or .woff file.'}</span></div></div>
@@ -21638,7 +21639,7 @@ function skyAgain() { const at = sky.inst.keep(); try { sky.inst.destroy(); } ca
 function skyShine(still) {
   if (!sky.on || !sky.inst || !sky.data || WALL) return; const d = sky.data, list = vlOn() ? vl.list : []; let L = list, ids = null;
   if (sky.front && tracks.length) { const by = ui.view === 'songs' && !ui.detail && !query ? store.sort : ''; if ((by === 'plays' || by === 'added') && L.length > 60) { L = L.slice(0, 50); if (by === 'plays') L = L.filter(t => playsOf(t) > 0); if (!L.length) L = list; } if (L.length < d.n) ids = L.map(t => d.at.get(t.key)).filter(i => i != null); }
-  const sig = ids ? ids.join() : ''; if (sig === sky.shine) return; const had = sky.hits; sky.shine = sig; sky.hits = ids; sky.inst.find(ids, still); if (still) return;
+  const sig = ids ? 'i' + ids.join() : ''; if (sig === sky.shine) return;   /* (nothing found isn't the same as nothing asked) */ const had = sky.hits; sky.shine = sig; sky.hits = ids; sky.inst.find(ids, still); if (still) return;
   clearTimeout(sky.flyT); sky.flyT = setTimeout(() => {
     if (!sky.on || !sky.front || sky.shine !== sig) return; const q = ui.detail;
     if (ids) { if (!ids.length) return; sky.flew = performance.now(); if (q && q.type === 'artist' && sky.inst.toSun(d.gi.get(q.key))) return; if (q && q.type === 'album' && sky.inst.toPlanet(d.ai.get(q.key))) return; sky.inst.frameOn(ids); }
@@ -21683,7 +21684,7 @@ function skyHole(ids) {
 function skyHeard() { sky.heard = (sky.heard || 0) + 1; }
 /* The ways in: O, "Find it in the sky", the search palette. They put the theme on and fly to the song; the theme you had is kept aside (only what a set changes),
    and Escape or the words "Back to …" bring it back. Picking a theme yourself ends that. */
-const skyKeys = () => ['frame', 'set', ...Object.keys(SETS.sky.look)], skyBackName = () => `Back to ${store.skyBack && store.skyBack.name || 'the other theme'}`;
+const skyKeys = () => ['frame', 'set', 'silkMode', 'silkD', 'silkE', ...Object.keys(SETS.sky.look)], skyBackName = () => `Back to ${store.skyBack && store.skyBack.name || 'the other theme'}`;
 function skyOpen(t) {
   if (!libTracks().length) { toast('The sky needs songs. Add some music first.'); return; } closeCtx(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
   if (look.set !== 'sky') { const kept = {}; for (const k of skyKeys()) if (look[k] !== undefined) kept[k] = JSON.parse(JSON.stringify(look[k])); store.skyBack = { name: SETS[look.set] ? SETS[look.set].name : '', look: kept }; pickSet('sky'); }
