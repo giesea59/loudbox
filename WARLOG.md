@@ -80,13 +80,17 @@ Points from 1 to 10. Risk: 10 is dangerous. Checked against the code of 2.1.0 on
 | B4 | Big libraries: with 5,000 songs the list runs at 14 pictures a second and every song change stalls for a second | 1.0 | mended, wave 1: 134 to 146 pictures a second with 1,000 to 15,000 songs (before: 73, 12 and 4) |
 | B5 | Small words over bright or busy scenes can't be read (225 kinds of words in 63 sets under a contrast of 3, many invisible) | 2.0 | mended, wave 1: songs 32 to 5 kinds, albums 78 to 1, mixes 45 to 2; the rest are four sets that draw their effect in front of the words (B8) |
 | B7 | Two windows with storages of their own (a browser and Loudbox.exe) could lose the last likes and settings: the copy went to the helper every 20 seconds, and a window that was only opened counted as newer | 1.4 | mended, wave 1; found by the update rehearsal. Left: both open and both changed at the same time, then the later one wins as a whole |
-| B8 | Smoke, ink, lava lamp and caustics draw their effect in front of the words | 2.0 | wave 3 |
+| B8 | Smoke, ink, lava lamp and caustics draw their effect in front of the words | 2.0 | mended, 2.2.0-beta.2 |
 | B11 | Over heavy moving scenes the song list draws fewer pictures a second than 2.1.0 when something else uses the graphics card too (Alley: 90 against 170 to 200 at rest, 50 against 75 to 84 while scrolling; 10 to 35 % in the others). Alone on the card it stays over 200 at rest. Cause not found; it is not the faces under the words | 2.2 beta 1 | the worst known bug: wave 2 |
 | B12 | Older games hold the page for 0.3 to 0.65 seconds the first time they open (pool, coin pusher, bowling, air hockey, boxing, gallery) | 2.0 | wave 3 |
-| B13 | A game controller lying on the desk can press Play in a game's menu | 2.1 | wave 3, small |
-| B9 | On windows about 1100 wide the player bar's labels touch, and with the radio the buttons at the top wrap into two rows; at 1067x667 (page size 150 %) the player bar covers the list in framed sets | 2.1 | wave 3 |
-| B10 | Memory rises once by 30 MB in the first minutes of restless use, then stays | 2.1 | wave 3, small |
+| B13 | A game controller lying on the desk can press Play in a game's menu | 2.1 | mended, 2.2.0-beta.2 |
+| B9 | On windows about 1100 wide the player bar's labels touch, and with the radio the buttons at the top wrap into two rows; at 1067x667 (page size 150 %) the player bar covers the list in framed sets | 2.1 | mended, 2.2.0-beta.2 |
+| B10 | Memory rises once by 30 MB in the first minutes of restless use, then stays | 2.1 | mended, 2.2.0-beta.2 |
 | B14 | Street race, only in the simplified street for slow machines and phones: the shine of the lamps on the wet road sometimes ends in a straight edge. Seen three times with the pictures held at 30 a second on the big card, not once on the small one; the full street has no such edge | 2.2 beta | wave 3 |
+| B15 | The gap between two songs grew from about 61 to 112 ms (without crossfade) | 2.2 beta | wave 3, running |
+| B16 | After the graphics card was lost (sleep, a new driver) three of the four rooms, the sky and the games stay black; the wizard's room comes back | 2.2 beta | wave 3, running |
+| B17 | Memory grows over many games and sets (3.7 to 61.7 MB after 8 games and 14 sets) | ? | wave 3, running |
+| B18 | The music stopped once for 0.7 seconds when the sky opened (one of 262 rounds) | 2.2 beta | wave 3, running |
 | B6 | With only the helper frozen a playing song stalls when its buffer runs out (83 s) and the notice comes after 110 s | 1.0 | open, small |
 
 ## Decisions
