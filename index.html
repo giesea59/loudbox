@@ -32,7 +32,9 @@
   --row-pad: 6px;
   --card: 150px;                /* artist and album pictures */
   color-scheme: dark;
-  transition: --accent .7s ease, --glow .7s ease;
+  /* the color moves in 20 small steps (with the curve of "ease"), not in every picture: each step works out the styles of the whole page again, 5 ms at a time */
+  --stairs: linear(0.031 0% 5%, 0.088 5% 10%, 0.171 10% 15%, 0.274 15% 20%, 0.382 20% 25%, 0.485 25% 30%, 0.576 30% 35%, 0.654 35% 40%, 0.721 40% 45%, 0.778 45% 50%, 0.825 50% 55%, 0.865 55% 60%, 0.898 60% 65%, 0.925 65% 70%, 0.947 70% 75%, 0.964 75% 80%, 0.978 80% 85%, 0.988 85% 90%, 0.995 90% 95%, 0.999 95% 100%, 1 100%);
+  transition: --accent .7s var(--stairs), --glow .7s var(--stairs);
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -9717,9 +9719,12 @@ function hslRgb(h, s, l) {
   const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
   return [f(0), f(8), f(4)];
 }
+// the accent this song gets, not the one it has at this moment of the way there
+const accentNow = () => document.documentElement.style.getPropertyValue('--accent').trim() || '#86E3D6';
 // The accent follows the cover (or is one color you picked). From the cover, it's made as bright
 // as the theme allows while accent-colored text stays easy to read on the background.
-function setAccent(hex) {
+function setAccent(hex, wait) {   // (wait: the new song goes first. While the color moves the page is busy, and the song would start later)
+  document.documentElement.style.transitionDelay = wait ? '.25s' : '';
   const bg = hexRgb(lookColors().night);
   let rgb;
   if (look.accentMode === 'fixed') rgb = hexRgb(look.accent);
@@ -9766,7 +9771,7 @@ function showNow() {
   $('npAlbum').textContent = t ? [t.album && t.album !== t.title ? t.album : '', t.year].filter(Boolean).join(', ') : '';
   const disc = $('disc'), art = $('discArt'); document.documentElement.classList.toggle('sleeved', !!t && !t.cover);
   if (t && t.cover) { art.src = t.cover; disc.classList.remove('blank'); } else { art.removeAttribute('src'); disc.classList.add('blank'); discSleeve(); }
-  setAccent(colOf(t));
+  setAccent(colOf(t), true);
   setCoverPic();
   $('likeBtn').setAttribute('aria-pressed', !!(t && store.likes[t.key]));
   document.title = t ? `${t.title} – ${t.now || t.artist}` : 'Loudbox';
@@ -19372,7 +19377,7 @@ async function toggleMini() {
 function syncMini() {
   if (!pip) return;
   const d = pip.document, cs = getComputedStyle(document.documentElement), root = d.documentElement.style, t = current;
-  for (const v of ['--night', '--deep', '--raise', '--text', '--muted', '--accent', '--on-accent', '--hover', '--sans', '--marker', '--r']) root.setProperty(v, cs.getPropertyValue(v));
+  for (const v of ['--night', '--deep', '--raise', '--text', '--muted', '--accent', '--on-accent', '--hover', '--sans', '--marker', '--r']) root.setProperty(v, v === '--accent' ? accentNow() : cs.getPropertyValue(v));
   root.colorScheme = cs.colorScheme;
   const img = d.getElementById('mArt'), put = pic => { root.setProperty('--pic', pic ? `url("${pic}")` : 'none'); if (pic) { img.src = pic; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; } };
   if (t && !t.cover) { if (img.dataset.k !== t.key) put(''); sleeve(t, 384, url => { if (pip && current === t) { put(url); img.dataset.k = t.key; } }); } else { put(t ? new URL(t.cover, location.href).href : ''); img.dataset.k = ''; }
@@ -20890,7 +20895,7 @@ function clipLoop(now) { clip.raf = 0; if (!store.clips) return; if (now - clip.
 const clipFont = (px, w = 700) => `${w} ${px}px ${getComputedStyle(document.body).fontFamily}`;
 function clipCover(g, im, x, y, s, r) { g.save(); g.beginPath(); g.roundRect(x, y, s, s, r); g.clip(); if (im) { const k = Math.min(im.naturalWidth, im.naturalHeight); g.drawImage(im, (im.naturalWidth - k) / 2, (im.naturalHeight - k) / 2, k, k, x, y, s, s); } else { g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(x, y, s, s); } g.restore(); }
 function clipCard() {   // the song's name in the corner, and the picture behind everything for when no scene is showing: painted once a song
-  const t = current, st = getComputedStyle(document.documentElement), key = [t && t.key, look.pattern, clip.w].join(); if (key === clip.key) return; clip.key = key; const W = clip.w, H = clip.h, im = new Image(); clip.accent = st.getPropertyValue('--accent').trim() || '#86E3D6'; clip.night = st.getPropertyValue('--night').trim() || '#100E18';
+  const t = current, st = getComputedStyle(document.documentElement), key = [t && t.key, look.pattern, clip.w].join(); if (key === clip.key) return; clip.key = key; const W = clip.w, H = clip.h, im = new Image(); clip.accent = accentNow(); clip.night = st.getPropertyValue('--night').trim() || '#100E18';
   const paint = pic => {
     if (clip.key !== key || !clip.cv) return; const c = new OffscreenCanvas(W, 190), g = c.getContext('2d'), sh = g.createLinearGradient(0, 0, 0, 190); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.72)'); g.fillStyle = sh; g.fillRect(0, 0, W, 190);
     const fit = (s, px, w, max) => { g.font = clipFont(px, w); if (g.measureText(s).width <= max) return s; while (s.length > 1 && g.measureText(s + '…').width > max) s = s.slice(0, -1); return s.trimEnd() + '…'; }; clipCover(g, pic, 30, 88, 76, 8); g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; const ti = t ? t.title : '', ar = t ? t.now || t.artist || '' : ''; g.fillText(fit(ti, 28, 700, W * .62), 124, 122); g.fillStyle = 'rgba(255,255,255,.78)'; g.fillText(fit(ar, 19, 600, W * .62), 124, 149);
