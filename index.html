@@ -2656,6 +2656,19 @@ html.light .pill.warn, html.light .lk-body .pill.warn { color: #A4452C; }
 #edErr { color: #F2A37B; min-height: 1.2em; margin: 10px 0 0; font-size: 13.5px; }
 html.light #edErr { color: #A4452C; }
 
+/* ---------- the town: themes and games as places in Vesper (town/) ---------- */
+dialog.town { inset: 0; width: 100vw; height: 100vh; width: calc(100vw / var(--pz, 1)); height: calc(100vh / var(--pz, 1)); max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; overflow: hidden; outline: 0; } dialog.town::backdrop { background: none; } dialog.town.bye { opacity: 0; transition: opacity .24s; pointer-events: none; }
+#townBox { position: absolute; inset: 0; outline: 0; touch-action: none; user-select: none; cursor: grab; opacity: 0; } .tw-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tw-list { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tw-card { position: absolute; left: 0; top: 0; z-index: 2; display: flex; flex-direction: column; width: max-content; max-width: 280px; padding: 7px; border-radius: calc(14px * var(--r)); background: color-mix(in srgb, var(--raise) 95%, transparent); color: var(--text); box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent) inset, 0 14px 40px rgba(0, 0, 0, .5); opacity: 0; pointer-events: none; transition: opacity .16s; }
+.tw-card.on { opacity: 1; } .tw-card img { display: block; border-radius: calc(9px * var(--r)); object-fit: cover; margin-bottom: 5px; } .tw-card b { padding: 1px 7px 4px; font: 600 20px/1.2 var(--tf, inherit); } .tw-card small { padding: 0 7px 5px; margin-top: -2px; color: var(--muted); font-size: 13.5px; } .tw-card.zone { padding: 6px 7px 3px; }
+.tw-bar { position: absolute; z-index: 3; left: 0; right: 0; top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 16px 18px 0; opacity: 0; translate: 0 -8px; transition: opacity .3s, translate .3s; pointer-events: none; } dialog.town.on .tw-bar { opacity: 1; translate: none; } dialog.town.on .tw-bar > * { pointer-events: auto; }
+.tw-bar .seg, .tw-bar .search, .tw-bar .iconbtn, .tw-bar .pill:not(.accent), .tw-jump button { background: color-mix(in srgb, var(--night) 84%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent); } .tw-bar .search:focus-within { box-shadow: 0 0 0 2px var(--accent); } .tw-bar .seg { flex: none; flex-wrap: nowrap; } .tw-bar .seg button { padding: 6px 13px; }
+.tw-bar .search { flex: 0 1 230px; min-width: 150px; } .tw-bar .iconbtn, .tw-bar .pill { flex: none; } .tw-jump { display: flex; flex: 1 1 0; gap: 5px; min-width: 0; } .tw-jump button { flex: none; height: 34px; padding: 0 11px; border-radius: calc(17px * var(--r)); color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; } .tw-jump button:hover { color: var(--text); } .tw-jump button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.tw-side { display: flex; flex: none; align-items: center; gap: 8px; margin-left: auto; } @media (max-width: 1500px) { .tw-jump { order: 9; flex-basis: 100%; } } @media (max-width: 1080px) { .tw-bar { gap: 8px; } .tw-bar .search { flex-basis: 160px; min-width: 120px; } #twNight { display: none; } }
+#twNote { position: absolute; z-index: 3; left: 50%; bottom: 22px; translate: -50% 0; margin: 0; padding: 8px 16px; border-radius: calc(18px * var(--r)); background: color-mix(in srgb, var(--night) 88%, transparent); color: var(--text); font-size: 14.5px; opacity: 0; transition: opacity .25s; pointer-events: none; } #twNote.on { opacity: 1; } html.calm :is(.tw-bar, .tw-card, dialog.town.bye) { transition: none; }
+.tw-switch { flex: none; flex-wrap: nowrap; } .lk-title .tw-switch { margin-left: auto; margin-right: 10px; } .lk-title .tw-switch button { padding: 4px 11px; } #lookDlg:not(.wide) .tw-switch { display: none; } .gx-top { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; } .gx-top h2 { flex: 1; margin: 0; } .gx-top .tw-switch button { padding: 5px 13px; }
+
 /* ---------- quick search (Ctrl+K) ---------- */
 /* ---------- find the line ---------- */
 dialog.fl { padding: 0; width: min(max(1240px, 62vw), calc(100vw - 48px)); height: min(max(800px, 68vh), calc(100vh - 48px)); max-width: none; max-height: none; overflow: hidden; }
@@ -3645,7 +3658,7 @@ applyLook();
     <dt><kbd>S</kbd> <kbd>R</kbd></dt><dd>Shuffle, repeat</dd>
     <dt><kbd>L</kbd></dt><dd>Like the playing song</dd>
     <dt><kbd>E</kbd></dt><dd>Sound settings</dd>
-    <dt><kbd>C</kbd></dt><dd>Customize colors, layout and text</dd>
+    <dt><kbd>C</kbd></dt><dd>Themes, as a town or a list, and everything to customize</dd>
     <dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Quick search: songs, artists, mixes and actions</dd>
     <dt><kbd>Q</kbd></dt><dd>Find the line: type what somebody said in a video, or a line of a song, and jump to that moment</dd>
     <dt><kbd>F</kbd></dt><dd>The big stage: the visualizer on the whole screen (videos go full screen)</dd>
@@ -3738,10 +3751,20 @@ applyLook();
   <form method="dialog" class="dlgbtns"><span class="spacer"></span><button class="pill">Close</button><button type="button" id="spkGo" class="pill accent">Start</button><button type="button" id="spkKeep" class="pill accent" hidden>Use it</button></form>
 </dialog>
 <dialog id="gxDlg" aria-labelledby="gxTitle">
-  <h2 id="gxTitle">Games</h2>
+  <div class="gx-top"><h2 id="gxTitle">Games</h2><div class="seg tw-switch" role="radiogroup" aria-label="Show as"><button type="button" role="radio" data-tw="town" aria-checked="false">Town</button><button type="button" role="radio" data-tw="list" aria-checked="true">List</button></div></div>
   <button type="button" id="gxNight" class="gxnight"><span><b>Game night</b><small>Five short games and one scoreboard. Two of you here, or you against the computer.</small></span><i style="background-image:url(games/thumbs/axe.webp)"></i><i style="background-image:url(games/thumbs/hoops.webp)"></i><i style="background-image:url(games/thumbs/pinball.webp)"></i><i style="background-image:url(games/thumbs/tennis.webp)"></i><i style="background-image:url(games/thumbs/claw.webp)"></i></button>
   <div id="gxList"></div>
   <form method="dialog" class="dlgbtns"><span class="spacer"></span><button class="pill">Close</button></form>
+</dialog>
+<dialog id="townDlg" class="town" aria-label="Vesper">
+  <div id="townBox" tabindex="-1" autofocus></div>
+  <div class="tw-bar">
+    <div class="seg" id="twMode" role="radiogroup" aria-label="What to look for"><button type="button" role="radio" data-m="themes">Themes</button><button type="button" role="radio" data-m="games">Games</button></div>
+    <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="twFind" type="search" placeholder="Find a place" aria-label="Find a place" autocomplete="off" spellcheck="false"></label>
+    <div class="tw-jump" id="twJump" role="group" aria-label="Show where they are"></div>
+    <div class="tw-side"><button type="button" class="pill" id="twNight">Game night</button><button type="button" class="pill" id="twLook">Customize</button><div class="seg tw-switch" role="radiogroup" aria-label="Show as"><button type="button" role="radio" data-tw="town" aria-checked="true">Town</button><button type="button" role="radio" data-tw="list" aria-checked="false">List</button></div><button type="button" class="iconbtn" id="twClose" title="Close (Esc)" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
+  </div>
+  <p id="twNote" role="status"></p>
 </dialog>
 <dialog id="napDlg" aria-labelledby="napTitle">
   <h2 id="napTitle">Sleep and wake-up</h2>
@@ -3795,7 +3818,7 @@ applyLook();
 </dialog>
 <dialog id="lookDlg" class="drawer" aria-labelledby="lookTitle">
   <div class="lk-top">
-    <div class="lk-title"><h2 id="lookTitle">Customize</h2><button id="lookClose" class="iconbtn" type="button" title="Close (Esc)" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="lk-title"><h2 id="lookTitle">Customize</h2><div class="seg tw-switch" role="radiogroup" aria-label="Show as"><button type="button" role="radio" data-tw="town" aria-checked="false">Town</button><button type="button" role="radio" data-tw="list" aria-checked="true">List</button></div><button id="lookClose" class="iconbtn" type="button" title="Close (Esc)" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
     <button id="smashReset" class="pill sm-reset" type="button" hidden><svg class="i"><use href="#i-refresh"/></svg>Put everything back</button>
     <p id="lkStatus" class="lk-note" role="status" aria-live="polite">Changes show right away and are saved.</p>
     <div class="lk-tabs" role="tablist" aria-label="Customize">
@@ -17412,7 +17435,7 @@ function drawAlive(now) {
   if (!aliveOn()) { kickAlive(); return; }
   if (!due(now, 60)) { aliveRaf = requestAnimationFrame(drawAlive); return; }
   if (look.pattern === 'sky') { if (aliveKind !== 'sky') { aliveKind = 'sky'; glCv.classList.remove('on'); mdCv.classList.remove('on'); aliveCv.classList.remove('thru'); ag.setTransform(1, 0, 0, 1, 0, 0); ag.clearRect(0, 0, aliveCv.width, aliveCv.height); spillOff(); } return; }   // the sky draws itself (sky.js); kickAlive starts this again with the next set
-  if (gx.on || sky.on || room.on) { aliveRaf = requestAnimationFrame(drawAlive); return; }   // a game from the Games window or the sky is in front: the set waits
+  if (gx.on || sky.on || room.on || town.over) { aliveRaf = requestAnimationFrame(drawAlive); return; }   // a game from the Games window or the sky is in front: the set waits
   const playing = fxPlaying();
   if (playing) aliveIdle = now;
   // paused, it keeps drifting gently for a while (at half the frame rate), then rests until music plays
@@ -19212,7 +19235,7 @@ async function pickFont(file) {
 }
 const lookCode = () => { const o = JSON.parse(JSON.stringify(look)); delete o.saved; delete o.setArt; delete o.bgImage; delete o.userFont; return btoa(unescape(encodeURIComponent(JSON.stringify(o)))); };
 
-$('lookBtn').addEventListener('click', openLook);
+$('lookBtn').addEventListener('click', () => themesOpen());
 $('lookClose').addEventListener('click', () => $('lookDlg').close());
 $('lookDlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });   // a click beside the panel
 $('lookDlg').addEventListener('close', () => { saveLookNow(); kickViz(); });
@@ -19713,7 +19736,7 @@ function ckActions() {
   if (sleep.mode) a('Turn the sleep timer off', 'i-moon', () => { setSleep(0); toast('Sleep timer off.'); }, 'sleep cancel');
   if (HELPER) { if (current && !current.guest) a('Songs like this one', 'i-alike', () => soundsLike(current), 'similar alike sounds like more same mood vibe energy tempo radio station mix fits flow queue'); a(sky.front ? 'Fly to the playing song' : 'The Sky: your music as stars', 'i-sky', () => skyOpen(current), 'sky map stars galaxy universe space night similar alike explore fly constellation library theme'); if (look.set === 'sky' && store.skyBack) a(skyBackName(), 'i-sky', skyReturn, 'sky leave close theme before return'); }
   a('Your Wrapped', 'i-spark', openWrap, 'wrapped recap year review stats top');
-  a('Customize colors, layout and text', 'i-palette', openLook, 'customize theme look style font colors layout settings appearance');
+  a('Themes', 'i-palette', () => themesOpen(), 'theme themes town vesper look scene background map menu'); a('Customize colors, layout and text', 'i-palette', openLook, 'customize theme look style font colors layout settings appearance');
   for (const id in THEMES) a(`Colors: ${THEMES[id].name}`, 'i-palette', () => setTheme(id), 'color scheme look dark light');
   for (const id in SETS) if (look.set !== id) a(`Theme: ${SETS[id].name}`, 'i-palette', () => { pickSet(id); toast(SETS[id].name); }, 'look scene background ' + themeHay(id, SETS[id]));
   a('Sound settings', 'i-sliders', () => { renderSound(); $('sound').showModal(); }, 'sound equalizer eq crossfade bass volume level silence');
@@ -19725,7 +19748,7 @@ function ckActions() {
   if (clipCan()) { a(`Save the last ${store.clipSecs} seconds as a clip`, 'i-clip', clipSave, 'clip record video capture share discord replay g'); a('Clips…', 'i-clip', () => { $('clipDlg').showModal(); clipShow(); }, 'clip settings length video discord record'); }
   if (HELPER) a('Look for a new version of Loudbox', 'i-refresh', () => verLook('now').then(v => { if (v && v.latest) verOpen(); else toast((v && v.error) || 'Couldn’t look for a new version.'); }), 'update version upgrade new release whats new changelog');
   for (const k in GAMES) if (GAMES[k].hay) a(GAMES[k].play, 'i-boom', () => poolGo(k), GAMES[k].hay + ' game play friends');
-  a('Games', 'i-pad', gxShow, 'games play arcade all'); for (const [, list] of PLAY) for (const [k, n, hook] of list) if (!GAMES[k] && GX[k]) a(`Play ${n}`, 'i-pad', () => gxOpen(k), hook + ' game play ' + (GXWORDS[k] || ''));
+  a('Games', 'i-pad', () => gamesOpen(), 'games play arcade all town vesper'); for (const [, list] of PLAY) for (const [k, n, hook] of list) if (!GAMES[k] && GX[k]) a(`Play ${n}`, 'i-pad', () => gxOpen(k), hook + ' game play ' + (GXWORDS[k] || ''));
   if (HELPER) { a('Play on your phone', 'i-phone', openPhone, 'phone mobile iphone android wifi pair qr code'); a(party.on ? 'End the party' : 'Start a party: friends vote from their phones', 'i-phone', () => { if (party.on) partySwitch(false); else { openPhone(); partySwitch(true); } }, 'party friends guests vote phones jukebox qr code join'); }
   a('Mono on or off', 'i-sliders', () => { ensureAudio(); store.mono = !store.mono; outStages.forEach(o => applyOut(o)); save(); toast(store.mono ? 'Mono: both ears hear everything.' : 'Stereo.'); }, 'mono stereo balance one ear');
   a('Pitch back to normal', 'i-sliders', () => { store.pitch = 0; applyPitch(); save(); toast('Pitch: normal.'); }, 'pitch key transpose semitone');
@@ -20902,7 +20925,7 @@ document.addEventListener('keydown', e => {
     case 'r': case 'R': cycleRepeat(); toast({ off: 'Repeat off', all: 'Repeating the list', one: 'Repeating this song' }[store.repeat]); break;
     case 'l': case 'L': if (current) { toggleLike(current); toast(store.likes[current.key] ? `Liked “${current.title}”` : `Removed “${current.title}” from liked songs`); } break;
     case 'e': case 'E': renderSound(); $('sound').showModal(); break;
-    case 'c': case 'C': if (onStage()) setStage(false); openLook(); break;
+    case 'c': case 'C': if (onStage()) setStage(false); themesOpen(); break;
     case 'f': case 'F': setStage(!onStage()); break;
     case 'h': case 'H': { const cl = document.documentElement.classList;
       if (onStage()) { if (stageH) setStage(false); }
@@ -21366,7 +21389,7 @@ function gxShow() { const L = $('gxList'); if (!L.children.length) for (const [n
 /* The kinds of games share one grid of equal cards: a long kind takes rows of the same length (13 as 7 and 6, not 8 and 5), and the short ones (Race, Board, Party, Space) stand beside it instead of each alone in a row */
 function gxLay() { const L = $('gxList'), W = L.clientWidth; if (!W || !$('gxDlg').open) return; const C = Math.max(2, Math.floor((W + 14) / 152)); L.style.gridTemplateColumns = `repeat(${C}, minmax(0, 1fr))`; for (const s of L.children) { const n = s.lastChild.children.length, rows = Math.ceil(n / C), per = Math.min(C, Math.ceil(n / rows)); s.style.gridColumn = 'span ' + per; s.style.gridRow = 'span ' + rows; s.lastChild.style.gridTemplateColumns = `repeat(${per}, minmax(0, 1fr))`; } }
 addEventListener('resize', gxLay);
-$('gxBtn').addEventListener('click', gxShow);
+$('gxBtn').addEventListener('click', () => gamesOpen());
 $('gxNight').addEventListener('click', gxNight);
 /* Game night (games/night.js): five short rounds and a scoreboard in front of them. It opens the games through gxOpen like the list does */
 // a game's file didn't come: is the file missing, or does the helper that hands the files out not answer any more?
@@ -21709,7 +21732,7 @@ function skyMake() {
   const box = $('skyBox'), probe = document.createElement('i');
   probe.style.color = 'var(--accent)'; box.append(probe); const acc = (getComputedStyle(probe).color.match(/[\d.]+/g) || [128, 230, 216]).slice(0, 3).map(v => v / 255); probe.remove(); sky.calm = skyCalm(); sky.playing = null;
   return sky.inst = Sky.create({ box, hand: $('skyPad'), reduced: sky.calm, accent: acc, play: skyPlay, say: text => { $('skySay').textContent = text; }, menu: skyMenu, due: () => typeof Parlor === 'object' ? Parlor.beat() * 1000 : 16.7,
-    quiet: () => gx.on || $('gxDlg').open || pool.play || !!window.fanOn || (vOpen() && !WALL) || (WALL && wallRest),
+    quiet: () => gx.on || $('gxDlg').open || town.over || pool.play || !!window.fanOn || (vOpen() && !WALL) || (WALL && wallRest),
     name: i => { const x = sky.data.T ? sky.data.T[i] : { title: '', artist: '' }; return `${x.title}, ${x.artist}`; }, title: i => sky.data.T ? sky.data.T[i].title : '', playAll: skyAlbum, hole: skyHole,
     card: (i, note) => { const x = sky.data.T[i]; return `${artHTML(x)}<span><b>${esc(x.title)}</b><small>${esc(x.artist)}</small>${note ? `<small class="what">${esc(note)}</small>` : ''}</span>`; },
     info: (title, line, i) => `${i >= 0 && sky.data.T[i] ? artHTML(sky.data.T[i]) : ''}<span><b>${esc(title)}</b><small>${esc(line)}</small></span>`,
@@ -23940,6 +23963,66 @@ function roomArm(on) {
 }
 $('roomBtn').addEventListener('click', roomToggle);
 
+/* ================= the town =================
+   Themes and Games are places in Vesper, and choosing one is going there. The land itself is in town/ (land.js: what is where, draw.js: the picture, life.js: what moves in it, town.js: the
+   camera, the hand, the names). Here is its window: the way in and out, the search, the groups, and the switch to the list, which stays complete and is what a small window gets. */
+const town = { inst: null, mode: 'themes', on: false, over: false, busy: false, fail: false, calm: false, gone: 0, group: '', said: 0, hour: null };
+const townZoom = () => document.documentElement.currentCSSZoom || 1, townCan = () => !WALL && !town.fail && innerWidth / townZoom() >= 880 && innerHeight / townZoom() >= 520;
+const townFont = s => s.look.headFont === 'same' ? (FONTS[s.look.font] || FONTS.segoe)[1] : HEAD_FONTS[s.look.headFont][1], townGame = {}; for (const [kind, list] of PLAY) for (const [k, name, hook] of list) townGame[k] = { name, hook, kind };
+function themesOpen() { if (!store.menuList && townCan()) townOpen('themes'); else townList('themes'); }
+function gamesOpen() { if (!store.menuList && townCan()) townOpen('games'); else townList('games'); }
+function townList(mode) { for (const b of document.querySelectorAll('.lk-title .tw-switch, .gx-top .tw-switch')) b.hidden = !townCan(); if (mode === 'games') return gxShow(); lookTab = 'sets'; openLook(); }
+// a place that is a theme and a game: Themes opens the theme, Games the game
+function townName(t, g) { const game = town.mode === 'games' ? !!g : !t, kind = game ? town.mode === 'games' ? '' : 'Game' : town.mode === 'games' ? 'Theme' : ''; return { name: game ? townGame[g].name : SETS[t].name, kind, say: kind.toLowerCase(), font: game ? '' : townFont(SETS[t]), pic: game ? { src: `games/thumbs/${g}.webp`, w: 116, h: 146 } : { src: `scenes/pick-${t}.webp`, w: 226, h: 127 } }; }
+const townPlaces = () => LAND.places.map(([district, t, g, where]) => ({ key: t || g, theme: SETS[t] ? t : '', game: GX[g] ? g : '', district, where })).filter(p => p.theme || p.game).map(p => ({ ...p, ...townName(p.theme, p.game) }));
+function townSay(text, ms = 3200) { const n = $('twNote'); n.textContent = text; n.classList.toggle('on', !!text); clearTimeout(town.said); if (text) town.said = setTimeout(() => n.classList.remove('on'), ms); }
+async function townOpen(mode) {
+  if (town.on || town.busy) return; town.busy = true; town.mode = mode; clearTimeout(town.gone); closeCtx(); const dlg = $('townDlg'), calm = document.documentElement.classList.contains('calm'), t0 = performance.now(), no = () => { town.busy = town.on = false; town.fail = true; last(townFree); dlg.close(); townList(mode); }, last = f => { try { f(); } catch (e) { /* its things are gone already */ } };
+  dlg.classList.remove('on', 'bye'); dlg.style.setProperty('--pz', townZoom()); dlg.showModal(); $('townBox').focus({ preventScroll: true }); town.on = true;
+  try { for (const f of ['land', 'draw', 'life', 'town']) await roomFile(`town/${f}.js`); if (town.inst && town.calm !== calm) townFree();
+    if (!town.inst) { town.calm = calm; town.inst = await Town.create({ box: $('townBox'), places: townPlaces(), calm, here: () => look.set, open: townGo, left: () => townShut(), covered: () => { town.over = true; }, leaving: () => { dlg.classList.remove('on'); townSay(''); }, stay: () => { dlg.classList.add('on'); },
+      top: () => $('twJump').getBoundingClientRect().bottom / townZoom() + 12, beat: (now, dt) => beatState(now, dt, fxPlaying()), hour: () => { if (town.hour != null) return town.hour; const d = new Date(); return d.getHours() + d.getMinutes() / 60; }, due: () => refresh.tick || 8, say: text => { $('twNote').textContent = text; }, inside: d => { if (d) townSay(''); } }); if (!town.inst) return no(); }
+    else { town.inst.rename(p => townName(p.theme, p.game)); town.inst.sleep(false); }
+    townBar(); if (!await town.inst.ready(look.set) && !town.inst.draw.gl.isContextLost()) return no();
+  } catch (e) { console.warn('town: ' + e.message); return no(); }
+  town.busy = false; if (!dlg.open) return; town.inst.come(look.set); dlg.classList.add('on'); town.took = performance.now() - t0;
+}
+function townBar() {
+  const games = town.mode === 'games', G = games ? PLAY.map(([g, list]) => [g, list.map(x => x[0])]) : themeGroups().map(([g, list]) => [g, list.map(x => x[0])]); town.group = ''; $('twFind').value = ''; town.inst.find(null); $('twNight').hidden = !games; $('twLook').hidden = games; $('townDlg').setAttribute('aria-label', games ? 'Vesper: games' : 'Vesper: themes');
+  for (const b of $('twMode').children) { const on = b.dataset.m === town.mode; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
+  $('twJump').replaceChildren(...G.map(([g, list]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = g; b.setAttribute('aria-pressed', false); b.addEventListener('click', () => { const on = town.group !== g; town.group = on ? g : ''; $('twFind').value = ''; for (const c of $('twJump').children) c.setAttribute('aria-pressed', on && c === b); const n = town.inst.find(on ? townPlaces().filter(p => list.includes(games ? p.game : p.theme)).map(p => p.key) : null, 'most'); townSay(on ? `${n} places shine.` : ''); }); return b; }));
+}
+const townHay = p => ` ${p.theme ? themeHay(p.theme, SETS[p.theme]) : ''} ${p.game ? `${townGame[p.game].name} ${townGame[p.game].hook} ${townGame[p.game].kind} ${GXWORDS[p.game] || ''}` : ''} ${LAND.districts[p.district]} `.toLowerCase().replace(/[’']/g, '').replace(/-/g, ' ');
+function townFind(q) {   // the same rules as the list's search; what is called that comes before what only has to do with it
+  const text = q.trim().toLowerCase().replace(/[’']/g, ''), words = text.split(/[\s-]+/).filter(Boolean), one = w => [w, w.replace(/ies$/, 'y'), w.replace(/es$/, ''), w.replace(/s$/, '')].filter((v, i, L) => v.length > 2 && L.indexOf(v) === i || v === w); town.group = ''; for (const c of $('twJump').children) c.setAttribute('aria-pressed', false); if (!words.length) { town.inst.find(null); townSay(''); return []; }
+  const rank = p => { const n = [p.theme && SETS[p.theme].name, p.game && townGame[p.game].name].filter(Boolean).map(x => x.toLowerCase().replace(/[’']/g, '')); return n.some(x => x === text) ? 0 : n.some(x => x.startsWith(text)) ? 1 : n.some(x => x.includes(text)) ? 2 : 3; }, hits = townPlaces().filter(p => { const hay = townHay(p); return words.every(w => one(w).some(v => hay.includes((v.length < 4 ? ' ' : '') + v))); }).sort((a, b) => rank(a) - rank(b)).map(p => p.key);
+  town.inst.find(hits, 'first'); townSay(!hits.length ? `No place called “${q.trim()}”.` : hits.length === 1 ? '1 place.' : `${hits.length} places.`, 5000); return hits;
+}
+/* You arrive: the theme or the game wakes up behind the picture of the town. True as soon as it can be seen */
+async function townGo(p) {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), game = town.mode === 'games' ? p.game : p.theme ? '' : p.game; town.over = false; kickAlive();
+  if (game) { if (!await gxOpen(game)) { town.over = true; return false; } for (let i = 0; i < 20 && gx.on && gx.g && !gx.g.ready(); i++) await wait(50); return true; }
+  if (gx.on && gx.g) gx.g.stop(); const id = p.theme; if (look.set !== id) pickSet(id); await wait(60);
+  if (ROOMS[id] && !store.roomOff[id] && !room.fail[id] && (id !== 'sky' || HELPER)) { for (let i = 0; i < 40 && !(id === 'sky' ? sky.on && $('skyBox').classList.contains('on') : room.on || room.fail[id]); i++) await wait(50); await wait(80); }
+  else if (aliveOn()) for (let i = 0, was = -1, n = 0; i < 36 && n < 3; i++) { await wait(33); if (aliveKind && aliveT !== was) { was = aliveT; n++; } }
+  return true;
+}
+function townShut() { const d = $('townDlg'); if (d.open) d.close(); }
+function townClose() { if (!town.on) return; town.over = false; kickAlive(); $('townDlg').classList.add('bye'); setTimeout(townShut, document.documentElement.classList.contains('calm') ? 0 : 240); }
+function townFree() { clearTimeout(town.gone); const t = town.inst; town.inst = null; town.over = false; if (t) t.destroy(); }
+$('townDlg').addEventListener('close', () => { town.on = town.over = town.busy = false; townSay(''); $('townDlg').classList.remove('on', 'bye'); if (town.inst) { town.inst.sleep(true); $('townBox').style.opacity = 0; clearTimeout(town.gone); town.gone = setTimeout(townFree, 45000); } kickAlive(); if (gx.on && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); });
+$('townDlg').addEventListener('cancel', e => { e.preventDefault(); if ($('twFind').value) { $('twFind').value = ''; townFind(''); return; } if (town.group) { town.group = ''; for (const c of $('twJump').children) c.setAttribute('aria-pressed', false); town.inst.find(null); townSay(''); return; } if (!town.inst || town.busy || !town.inst.back()) townClose(); });
+$('townDlg').addEventListener('keydown', e => {
+  if (!town.inst || town.busy) return; const field = e.target === $('twFind');
+  if (field) { if (e.key === 'Enter') { e.preventDefault(); const h = $('twFind').value.trim() ? townFind($('twFind').value) : []; if (h.length) town.inst.go(h[0]); } else if (e.key === 'ArrowDown') { e.preventDefault(); if (!town.inst.step([0, 1])) town.inst.step([0, -1]); } return; }
+  if (e.target.closest('.tw-bar')) return; if (town.inst.key(e)) { e.preventDefault(); return; } if (e.key.length === 1 && /[\p{L}\d]/u.test(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey) $('twFind').focus();   // just type
+});
+$('twFind').addEventListener('input', () => { if (town.inst) townFind($('twFind').value); });
+$('twMode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === town.mode || !town.inst) return; town.mode = b.dataset.m; town.inst.rename(p => townName(p.theme, p.game)); townBar(); });
+$('twMode').addEventListener('keydown', e => { if (/^Arrow/.test(e.key)) { e.preventDefault(); const b = [...$('twMode').children].find(x => x.dataset.m !== town.mode); b.click(); b.focus(); } });
+$('twClose').addEventListener('click', townClose); $('twNight').addEventListener('click', () => { townShut(); gxNight(); }); $('twLook').addEventListener('click', () => { townShut(); if (lookTab === 'sets') lookTab = 'layout'; openLook(); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-tw]'); if (!b || b.getAttribute('aria-checked') === 'true') return; const list = b.dataset.tw === 'list', mode = b.closest('#gxDlg') ? 'games' : b.closest('#lookDlg') ? 'themes' : town.mode; store.menuList = list; save(); b.closest('dialog').close(); if (list) townList(mode); else townOpen(mode); });
+
 /* ================= the graphics card went away =================
    A new driver, a long sleep or a card that had too much makes everything drawn with it black, and it stays black until it is made again.
    Heard here once for the room, the sky, the games and Acid Trip (the moving scenes mend themselves): as soon as the card is back, or after four seconds
@@ -23950,6 +24033,7 @@ document.addEventListener('webglcontextrestored', e => { if (card.lost.has(e.tar
 function surfaceBack(cv) {
   clearTimeout(card.lost.get(cv)); card.lost.delete(cv); if (!cv.isConnected) return; const stop = card.at.length > 2, sorry = what => toast(`The graphics card stopped. ${what}`), last = f => { try { f(); } catch (e) { /* its things are gone already */ } };
   if (cv === mdCv) return mdFree();
+  if (cv.closest('#townBox')) { const mode = town.on && town.mode; last(townFree); if (!mode) return; town.on = town.busy = false; if (stop) { town.fail = true; $('townDlg').close(); setTimeout(() => { town.fail = false; }, 150000); sorry('Here is the list for a while.'); return townList(mode); } return townOpen(mode); }
   if (cv.id === 'roomCv') { const R = window.Rooms && Rooms.now; if (!R || R.cv !== cv) return; if (toy.room) roomArm(false); R.fail = true; if (!room.on) return; const set = R.set; if (stop) room.fail[set] = true;
     roomSync().then(() => { if (room.fail[set]) { sorry('Here is the list for a while.'); setTimeout(() => { delete room.fail[set]; roomSync(); }, 150000); } }); return; }   // (after a second stop the browser keeps a page away from the card for two minutes)
   if (cv.closest('#skyBox')) {
