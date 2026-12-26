@@ -310,7 +310,7 @@ function table(o, def) {
     if (e.ctrlKey || e.altKey || e.metaKey || /^F\d+$/.test(e.key)) return; const t = e.target.closest ? e.target : document.body, btn = t.closest('button,input,select,a');
     if (t.closest('textarea,select,input:not([type=range]):not([type=checkbox]):not([type=color])')) return;
     e.stopImmediatePropagation();
-    if (e.key === 'Escape') { e.preventDefault(); const d = $('.mn>div');   /* back one step, then out */ if (open() && d.classList.contains('pmo')) face(false); else if (open() && d.classList.contains('pg') && from === 'menu' && !U.night && !after) U.menu(U.why); else if (open() && on() && !(def.over && def.over())) U.back(); else if (U.night) { if (on()) nightMenu(); else if (after) { const f = after; after = null; f(); } } else if (!o.noStop) U.stop(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); if (def.esc && def.esc()) return;   /* a page of the game's own goes back by itself */ const d = $('.mn>div');   /* back one step, then out */ if (open() && d.classList.contains('pmo')) face(false); else if (open() && d.classList.contains('pg') && from === 'menu' && !U.night && !after) U.menu(U.why); else if (open() && on() && !(def.over && def.over())) U.back(); else if (U.night) { if (on()) nightMenu(); else if (after) { const f = after; after = null; f(); } } else if (!o.noStop) U.stop(); return; }
     if (open()) { if (ARR[e.key]) { e.preventDefault(); near(ARR[e.key]); } else if (e.key === ' ' && !(btn && root.contains(btn))) e.preventDefault(); return; }
     if (btn && tabbed && (e.key === ' ' || e.key === 'Enter')) return; if (btn && !tabbed) btn.blur();
     if (H && H.key(e) || def.key && def.key(e) || e.key === ' ' || ARR[e.key]) { e.preventDefault(); return; } if (e.key === '?' || e.key === 'h' || e.key === 'H') U.how();
@@ -342,7 +342,7 @@ function table(o, def) {
 /** A rendered room: its camera, as it was when the picture was made, and the part of the picture that is on the screen.
     cam: { eye, at, up, tx, ty } (half width and height of the whole picture one unit away) */
 function room(G, cam) {
-  const R = { cam, s: 0, cx: 0, cy: 0, turn: 0 }, base = mul(lens(cam.tx, cam.ty, .05, 60), view(cam.eye, cam.at, cam.up));
+  const R = { cam, s: 0, cx: 0, cy: 0, turn: 0 }, base = mul(lens(cam.tx, cam.ty, .05, cam.far || 60), view(cam.eye, cam.at, cam.up));
   /** s: pixels per unit of "one away"; cx, cy: where the middle of the picture is on the screen; turn: the picture lies on its side */
   R.look = (s, cx, cy, turn) => { const kx = s * cam.tx * 2 / G.W, ky = s * cam.ty * 2 / G.H, ox = cx / G.W * 2 - 1, oy = 1 - cy / G.H * 2; let A; if (turn) { const ax = s * cam.ty * 2 / G.W, ay = s * cam.tx * 2 / G.H; A = [0, -ax, ay, 0]; } else A = [kx, 0, 0, ky]; R.A = A; R.B = [ox, oy]; const K = new Float32Array([A[0], A[2], 0, 0, A[1], A[3], 0, 0, 0, 0, 1, 0, ox, oy, 0, 1]); G.VP = mul(K, base); G.eye = cam.eye; R.s = s; R.cx = cx; R.cy = cy; R.turn = turn; };
   const f = V.norm(V.sub(cam.at, cam.eye)), r = V.norm(V.cross(f, cam.up || [0, 0, 1])), u = V.cross(r, f);
