@@ -54,7 +54,7 @@ function create(o) {
   const vanes = (c, z0) => join(...[0, 1, 2].map(k => turnZ(crate(.0007, .0105, .034, k ? c : COCK, [0, .0045 + .0105, z0 + .034]), k * 2.0944)));
   const arrowM = c => G.mesh(join(lathe([[0, 0, NOCK], [.0042, .002, NOCK], [.0042, .016, CARB], [.0040, .70, STEEL], [.0036, .705, STEEL], [0, .725]], 14), lathe([[.0047, .14, c], [.0047, .175]], 14), vanes(c, .025)));
   const stubM = c => G.mesh(join(lathe([[0, 0, NOCK], [.0042, .002, NOCK], [.0042, .016, CARB], [.0040, .50, CARB], [0, .501]], 14), lathe([[.0047, .14, c], [.0047, .175]], 14), vanes(c, .025)));
-  const AM = VANE.map(arrowM), SM = VANE.map(stubM), strawM = G.mesh(crate(.0012, .0012, .018, [.62, .48, .2, .8])), flagM = G.mesh(crate(1, 1, 1, [.95, .72, .12, .7]));
+  const AM = VANE.map(arrowM), SM = VANE.map(stubM), strawM = G.mesh(crate(.0012, .0012, .018, [.62, .48, .2, .8])), flagM = G.cloth(26);
   const RING = [[.95, .70, .06], [.95, .70, .06], [.80, .07, .05], [.80, .07, .05], [.03, .38, .78], [.03, .38, .78], [.03, .03, .035], [.03, .03, .035], [.86, .84, .78], [.86, .84, .78]];
   const faceP = []; for (let i = 0; i < 10; i++) { const r0 = RF * i / 10, r1 = RF * (i + 1) / 10, c = [...RING[i], .7], ln = i >= 6 && i < 8 ? [.75, .74, .7, .7] : [.03, .03, .03, .7]; faceP.push([r0 + (i ? .0015 : 0), 0, c], [r1 - .0015, 0, ln]); } faceP.push([RF + .012, 0]);
   const WD = [.30, .18, .08, .6], WD2 = [.22, .13, .06, .6], IR = [.08, .08, .09, .4];
@@ -63,6 +63,21 @@ function create(o) {
     crate(.36, .2, .05, WD, [0, .05, -1.13]), ...[-1, 1].flatMap(s => [-1, 1].map(t => move(turnZ(turnX(lathe([[0, -.02, IR], [.045, -.02, IR], [.045, .02, IR], [0, .02]], 16), Math.PI / 2), Math.PI / 2), [s * .26, t * .22 + .05, -1.2])))));
   let time = 0, flash = 0, lastK = -9, T = .6, cf = 0, drag = null, bits = [], kd = null;
   const view = { s: 0, a: 0, b: 0, ok: false };
+  /* the bow in your hands (loudbox-2/games3d/bow): one picture without an arrow and twelve steps of the draw. All of them are the same part BX (left, top, right, bottom) of a picture that lies over the whole range */
+  const BX = [-.25, .45, 1.25, 1], BN = 12, small = Math.max(innerWidth, innerHeight) * (devicePixelRatio || 1) < 1500 ? 's' : '', bowT = i => G.texture(B + 'archery-walnut-' + i + small + '.webp', null, true), bowE = bowT('e'), bowF = Array.from({ length: BN }, (_, i) => bowT(i));
+  const bow = { up: 0, d: 0, nock: 1, low: 0, kick: 0, v: 0, hum: 0, x: 0, y: 0, was: '' };
+  function drawBow(dt, k, night) {
+    const W = G.W, H = G.H, p = S.phase, live = on() && !U.open() && !me().far && (p === 'aim' || p === 'ready' || p === 'fly' || p === 'show') && !(md() === 'clay' && p === 'show' && S.left < 1); dt = Math.min(dt || .016, .05);
+    if (p === 'fly' && bow.was !== 'fly' && bow.d > .05) { bow.kick = 1; bow.hum = 1; bow.nock = 0; bow.d = 0; } if (S.shots.length > (bow.shots | 0)) { bow.kick = 1; bow.hum = 1; bow.nock = 0; bow.d = 0; } bow.shots = S.shots.length; bow.was = p;
+    bow.up += ((live ? 1 : 0) - bow.up) * (1 - Math.exp(-dt * (live ? 4.5 : 7))); if (bow.up < .004) return;
+    bow.nock = Math.min(1, bow.nock + (p === 'aim' || p === 'ready' || bow.hum < .02 ? dt / .45 : 0)); bow.d = S.draw < bow.d - .3 ? S.draw : mix(bow.d, S.draw, 1 - Math.exp(-dt * 22)); bow.low = mix(bow.low, p === 'fly' || p === 'show' ? 1 : 0, 1 - Math.exp(-dt * (p === 'fly' ? 9 : 5)));   /* out of the way, to see where it lands */
+    bow.kick *= Math.exp(-dt * 7); bow.hum *= Math.exp(-dt * 6);
+    let ax = 0, ay = 0; if (p === 'aim') { const sg = sight(), q = G.at(...at(tgi(), sg[0], sg[1])); ax = clamp((q[0] - W / 2) / W, -.5, .5); ay = clamp((q[1] - H * .5) / H, -.4, .5); } const f = 1 - Math.exp(-dt * 14); bow.x = mix(bow.x, ax, f); bow.y = mix(bow.y, ay, f);
+    const s = Math.max(W / .6, H / .4), pw = s * .6, ph = s * .4, n = bow.nock, dip = Math.sin(n * Math.PI) * .035 + (1 - bow.up) * .55 + (tg().wide ? .07 : 0), e = bow.d * (BN - 1), i = Math.min(BN - 2, Math.floor(e));
+    const x = W / 2 + bow.x * W * .47 + Math.sin(time * .9) * ph * .0022, y = H + (ph - H) * .31 + ph * (.016 + dip + bow.low * .17 + Math.max(0, bow.y) * .55 + Math.min(0, bow.y) * .16 - bow.kick * .012 + Math.sin(time * 1.3) * .0028) + (bow.hum > .02 ? Math.sin(time * 230) * 1.4 * bow.hum : 0), a = bow.x * .10 - bow.kick * .022 + (1 - bow.up) * .10, l = (1 + .07 * k) * (night < 1 ? .5 : 1), c = [l, l * (1 - .012 * k), l * (1 - .03 * k)];
+    const X = x + ((BX[0] + BX[2]) / 2 - .5) * pw, Y = y + ((BX[1] + BX[3]) / 2 - 1) * ph, w = (BX[2] - BX[0]) * pw, h = (BX[3] - BX[1]) * ph;
+    if (n < 1) G.layer(bowE, X, Y, w, h, { a, tint: c, T2: bowF[0], k: ease(clamp(n * 2.4 - 1.1, 0, 1)) }); else G.layer(bowF[i], X, Y, w, h, { a, tint: c, T2: bowF[i + 1], k: e - i });
+  }
   const on = () => U && U.on(), md = () => on() ? U.run : 'range', odd = () => md() !== 'range', best = k => +keep.get('archery-best-' + (odd() ? md() + '-' : '') + k) || 0;
   const fresh = () => ({ turn: 0, end: 0, n: [0, 0], score: [0, 0], xs: [0, 0], endPts: [0, 0], phase: 'free', t: 0, aim: [0, 0], aim0: [0, 0], draw: 0, full: false, held: 0, anch: null, stuck: [], fly: null, w0: 0, wph: R() * 6, auto: 2, rt: 0, cl: CHL[on() ? U.ch() : 1], ck: on() ? U.challenge : 'normal', best: best(on() ? U.challenge : 'normal'), cpu: null, demo: 0, pick: 0, gold: 0, run: 0, top: 0, last: null, mp: null, rung: [0, 0], nerve: 0, hop: 0, hopV: 0, drop: 0, ow: 0, fruits: [], birds: [], shots: [], left: 0, thrown: false, pull: [0, 0], got: 0, rk: [], sp: [], dust: [], lit: 0 });
   S = fresh();
@@ -187,14 +202,16 @@ function create(o) {
     const S2 = view.s; let cx = I.l + w / 2 - view.a * S2, cy = top + h / 2 + view.b * S2; cx = clamp(cx, W - S2 * CAM.tx, S2 * CAM.tx); cy = clamp(cy, H - S2 * CAM.ty, S2 * CAM.ty); RM.look(S2, cx, cy, 0); cf = S2 / s0;
   }
   const M4 = (a, b, c, p) => new Float32Array([a[0], a[1], a[2], 0, b[0], b[1], b[2], 0, c[0], c[1], c[2], 0, p[0], p[1], p[2], 1]);
-  function flag(i) {   /* the flag over a boss: a cloth that hangs by the pole when it is calm and streams out with the wind */
-    const g = TG[i]; if (g.rail) return; const top = add(add([g.x, g.y, ZC], FU, RB + .02), [0, .05, .6]), w = wind(), sg = w < 0 ? -1 : 1, str = clamp(Math.abs(w) / 4, 0, 1), n = 7, len = .42 / n, ht = .24;
-    let p = [top[0] + .012 * sg, top[1], top[2] - ht / 2], yaw = (1 - str) * 1.15, dz = 0;
-    for (let k = 0; k < n; k++) {
-      const f = (k + .5) / n; yaw += Math.sin(time * (4 + 3 * str) - k * .9) * (.10 + .22 * str) * f; dz = (1 - str) * .75 * f + .04;
-      const a = V.norm([sg * Math.cos(yaw), Math.sin(yaw), -dz]), b = [0, 0, 1], c = V.norm(V.cross(a, b)), mid = add(p, a, len / 2), sh = .82 + .18 * Math.cos(yaw * 2.2 + k);
-      G.draw(flagM, M4(a.map(x => x * len / 2 * 1.06), b.map(x => x * ht / 2 * (1 - f * .12 * (1 - str))), c.map(x => x * .002), mid), { shine: .25, tint: [sh, sh * .97, sh * .9] }); p = add(p, a, len);
+  const FLN = 26, flagA = new Float32Array(FLN * 6 + 6), flagN = new Float32Array(FLN * 6 + 6), flagC = new Float32Array(FLN * 8 + 8), ONE = M4([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]);
+  function flag(i) {   /* the flag over a boss: one cloth that hangs by the pole when it is calm and streams out with the wind */
+    const g = TG[i]; if (g.rail) return; const top = add(add([g.x, g.y, ZC], FU, RB + .02), [0, .05, .6]), w = wind(), sg = w < 0 ? -1 : 1, str = clamp(Math.abs(w) / 4, 0, 1), len = .42 / FLN, ht = .24, sp = 4 + 3 * str;
+    let p = [top[0] + .012 * sg, top[1], top[2] - ht / 2], yaw = (1 - str) * 1.0;
+    for (let k = 0; k <= FLN; k++) {
+      const f = k / FLN, wave = Math.sin(time * sp - f * 7.5 + i * 2), y2 = yaw + wave * (.28 + .75 * str) * Math.min(1, f * 2.2), dz = (1 - str) * (.35 + .75 * f) + .04, a = V.norm([sg * Math.cos(y2), Math.sin(y2), -dz]), n = V.norm(V.cross(a, [0, 0, 1])), h = ht / 2 * (1 - f * .10), lean = (1 - str) * .05 * f, sh = .93 - .10 * (1 - f) * (1 - str) + .05 * wave;
+      for (const [q, d] of [[0, h], [1, -h]]) { const o = (k * 2 + q) * 3, c = (k * 2 + q) * 4; flagA[o] = p[0] - sg * lean * (q ? 1 : 0); flagA[o + 1] = p[1]; flagA[o + 2] = p[2] + d; flagN[o] = n[0]; flagN[o + 1] = n[1]; flagN[o + 2] = n[2]; const e = k === 0 ? .72 : k === FLN ? .86 : 1; flagC[c] = .95 * sh * e; flagC[c + 1] = .70 * sh * e; flagC[c + 2] = .11 * sh * e; flagC[c + 3] = .8; }
+      p = add(p, a, len);
     }
+    flagM.fill(flagA, flagN, flagC); G.draw(flagM, ONE, { shine: .2 });
   }
   function arrow(a) {   /* an arrow in a target (or in the grass behind it), quivering for a moment after it lands */
     const q0 = toward(a.d, a.k * 2.1), wob = .05 * Math.sin(a.t * 46) * Math.exp(-a.t * 7), q = qMul(qAxis(1, 0, 0, wob), q0);
@@ -214,6 +231,7 @@ function create(o) {
       const pos = t => add(add(F.L, V.sub(E, F.L), t), [0, 0, arc * 4 * t * (1 - t)]), P = pos(u), d = V.norm(V.sub(pos(Math.min(1, u + .01)), pos(Math.max(0, u - .01))));
       if (u > .02) G.draw(AM[F.k], pose(add(P, d, -.72 * AS), toward(d, F.roll + F.t * 9), AS), { shine: .6 }); }
     G.flush(); if (odd()) { oddOver(k); G.flush(); }
+    drawBow(dt, k, night);
     if (U.on() && S.phase === 'aim' && !me().far && (mine() || me().cpu) && (md() !== 'clay' || S.left > 0)) {   /* the sight: an aperture ring that closes as you draw, and its pin */
       const sg = sight(), P = at(i, sg[0], sg[1]), q = G.at(...P), rr = mix(54, 17, ease(S.draw)), c = S.full ? [1, .78, .32] : [.95, .92, .85], al = me().cpu ? .55 : .95;
       G.spot(q[0], q[1], rr + 2.5, rr + 2.5, [0, 0, 0], .35 * al, 'ring', 0); G.spot(q[0], q[1], rr, rr, c, al, 'ring', 0);
