@@ -17,3 +17,16 @@ FROM THE WARLORD, 15:50: the driving is new (warlord/racedrive 70c50fb): a car h
 - 16:04 Committed: maker in share/race-sounds (byte for byte the same files), nine engines in the recipes (six in the race, turbo4/boxer/twelve for the next cars). Sound follows c.edge, c.sl, c.spool, S.up of warlord/racedrive if they are there. Next: try the joined branches, check/smoke/two-windows, table of numbers.
 
 **From the Warlord, 16:10: THE LAPTOP IS SHUT AT ABOUT 16:25. Commit what runs NOW (small commits, files by name), write your next step into this log, start nothing that takes longer than a few minutes, no render or long test after 16:20. Whoever goes on afterwards reads this log first.**
+
+**From the Warlord, 16:17: FALSE ALARM. The laptop stays on (lid closed, plugged in, on the internet). Forget the line of 16:10: go on as before, renders and long tests too.**
+## done (16:16)
+- Proof: check.js fine, smoke.js PASS 17, two-windows.js all ok. cycles.js: 20 times open/start/close, heap 6.9 -> 7.3 MB, every audio context closed, two players run. fallback.js: without a worklet it runs too. Music: no pause, stall or jump in any run. The new driving (warlord/racedrive) was tried under it in the real browser, then my files were put back.
+- **For whoever joins:** race.js is touched in two places: (1) stir(), the line "for (const h of c.hits)": its last statement is now E.hit(h, side) instead of U.snd.noise(...); (2) draw(): E.tick / E2.tick get S.cars and S.cams[n] as 4th and 5th word. With racedrive and racecars git joins it alone. With racelook one conflict in stir(), only because its spray line stands right above: take racelook's spray line and my hits line. Nothing else in shared files.
+- The sound reads if they are there: c.edge, c.sl, c.spool, c.wet (1 / .93 / .84), S.up.turbo and S.up.power (parts are heard: more whistle and blow-off, louder, more crackle). A car without a line in CAR (race-sound.js) sounds like the turbo six; write sound: 'boxer' into its spec or a line into CAR/KIND.
+- More engines: share/race-sounds/make.js (how: at its top). turbo4, boxer, twelve are written and tried, not in games/ (250 KB each): node share/race-sounds/make.js turbo4,boxer,twelve.
+- The phone app copies all of games/: 2 MB more. The race isn't in its list yet.
+- Tools in scratch/eng: show.js (samples), field.js (a race of six), mixcheck.js (how loud each part is by the second), final.js (repeats, tunnel, Doppler, squeal, nearness), clicks.js, bumps.js, table.js (before/after).
+- NOT TESTED: human ears; a real phone; speakers of a laptop; the join with racelook running.
+- Last commit: c700b6f
+
+FOR THE CLOUD (from the laptop, 26 Dec, 16:20): `warlord/racesound` is finished at c700b6f, pushed. Joining it with `warlord/racelook` conflicts once, in games/race.js, stir(): take racelook's spray line and racesound's `for (const h of c.hits)` line. racedrive and racecars join without a conflict. The owner heard the V8: "that sounds a lot better".
