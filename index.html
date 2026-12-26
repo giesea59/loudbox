@@ -10539,7 +10539,12 @@ precision highp float;
 uniform vec2 R; uniform float T, F, kick, snare, hat, drop, bass, mid, high, level, energy, kickT, kickN, dropT, light, snareT, snareN;
 uniform vec3 acc, night, c1, c2, c3; uniform sampler2D img; uniform float imgA; uniform vec2 scr; uniform vec4 P0, P1, P2, P3, P4, P5, FL, V, SW[8], SV[8]; uniform float SK[8], SN; uniform vec4 X[24]; uniform sampler2D aux; uniform float auxA, born; out vec4 O;
 float hash(vec2 p){ p = fract(mod(p, 512.)*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
+#ifdef SHEET
+uniform highp sampler2D nz;   // noiseSheet: the four numbers at the corners of a field, in one look
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); vec4 h = texelFetch(nz, ivec2(i) & 511, 0); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
+#else
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
+#endif
 float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a*noise(p); p = p*2.03 + vec2(1.7, 9.2); a *= .5; } return s; }
 mat2 rot2(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 vec3 hueShift(vec3 c, float a){ const vec3 k = vec3(.57735); float ca = cos(a); return c*ca + cross(k, c)*sin(a) + k*dot(k, c)*(1. - ca); }
@@ -13147,19 +13152,35 @@ function glInit() {
 }
 glCv.addEventListener('webglcontextlost', e => { e.preventDefault(); });
 glCv.addEventListener('webglcontextrestored', () => { gl = null; glPic.url = ''; glScr.tex = null; glAux.gl = animeTex.gl = null; });
+// The clouds, the smoke and the water of the scenes are made of noise(), and that is made of random numbers: twenty for a dot of fbm. hash() repeats after 512, so the card works all of them
+// out once, with the very same formula, and writes them down (512 x 512, for each field its own number and those of its three neighbors, not rounded: 4 MB). After that a dot looks them up
+// instead: the same clouds, in half the time where there are many (tomb, northern). A card that can't draw into such a sheet goes on working them out, and so does the phone app.
+const noiseSheet = { gl: null, ok: false };
+function noiseReady() {
+  if (noiseSheet.gl === gl) return noiseSheet.ok; noiseSheet.gl = gl; noiseSheet.ok = false; if (!gl.getExtension('EXT_color_buffer_float')) return false;
+  const at = GL_HEAD.indexOf('float hash('), hash = GL_HEAD.slice(at, GL_HEAD.indexOf('\n', at)), pr = gl.createProgram(), t = gl.createTexture(), f = gl.createFramebuffer();
+  for (const [type, src] of [[gl.VERTEX_SHADER, GL_VERT], [gl.FRAGMENT_SHADER, `#version 300 es\nprecision highp float; out vec4 O;\n${hash}\nvoid main(){ vec2 i = floor(gl_FragCoord.xy); O = vec4(hash(i), hash(i + vec2(1., 0.)), hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.))); }`]]) { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); gl.attachShader(pr, sh); gl.deleteShader(sh); }
+  gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr);
+  gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, 512, 512); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); gl.activeTexture(gl.TEXTURE0);   // it stays on this place (0: the picture, 1: aux, 2 to 5: Eclipse Duel)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  if (gl.getProgramParameter(pr, gl.LINK_STATUS) && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
+    gl.viewport(0, 0, 512, 512); gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, glS.buf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); noiseSheet.ok = true;
+  } else gl.deleteTexture(t);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.deleteProgram(pr); return noiseSheet.ok;
+}
 function glProgram(name) {
   if (name in glS.prog) return glS.prog[name];
   if (glS.owner !== gl) { glS.owner = gl; glS.wait = {}; glS.par = gl.getExtension('KHR_parallel_shader_compile'); }
   let w = glS.wait[name];
   if (!w) {
     const mk = (type, src) => { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); return sh; };
-    w = glS.wait[name] = { v: mk(gl.VERTEX_SHADER, GL_VERT), f: mk(gl.FRAGMENT_SHADER, (typeof window.sceneScale === 'number' ? GL_HEAD.replace('precision highp float;', 'precision highp float;\n#define PHONE') : GL_HEAD) + (name !== 'still' && paintedOn(name.split('#')[0]) ? SHADERS[name].replace(/\}\s*$/, ` if (born < 1.){ vec2 su = gl_FragCoord.xy/R, sq = V.xy + (vec2(su.x, 1. - su.y) - .5)*V.zw; O.rgb = mix(texture(img, vec2(sq.x, 1. - sq.y)).rgb*.82*(1. - .28*pow(length(su - .5)*1.3, 2.4)), O.rgb, smoothstep(0., 1., born)); } }`) : SHADERS[name])), pr: gl.createProgram() };
+    w = glS.wait[name] = { v: mk(gl.VERTEX_SHADER, GL_VERT), f: mk(gl.FRAGMENT_SHADER, (typeof window.sceneScale === 'number' ? GL_HEAD.replace('precision highp float;', 'precision highp float;\n#define PHONE') : noiseReady() ? GL_HEAD.replace('precision highp float;', 'precision highp float;\n#define SHEET') : GL_HEAD) + (name !== 'still' && paintedOn(name.split('#')[0]) ? SHADERS[name].replace(/\}\s*$/, ` if (born < 1.){ vec2 su = gl_FragCoord.xy/R, sq = V.xy + (vec2(su.x, 1. - su.y) - .5)*V.zw; O.rgb = mix(texture(img, vec2(sq.x, 1. - sq.y)).rgb*.82*(1. - .28*pow(length(su - .5)*1.3, 2.4)), O.rgb, smoothstep(0., 1., born)); } }`) : SHADERS[name])), pr: gl.createProgram() };
     gl.attachShader(w.pr, w.v); gl.attachShader(w.pr, w.f); gl.bindAttribLocation(w.pr, 0, 'p'); gl.linkProgram(w.pr);
   }
   if (glS.par && name !== 'still' && !gl.getProgramParameter(w.pr, glS.par.COMPLETION_STATUS_KHR)) return null;   // still being built: ask again next frame
   let pr = w.pr; delete glS.wait[name];
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.warn('Loudbox shader ' + name + ': ' + (gl.getShaderInfoLog(w.f) || gl.getProgramInfoLog(pr))); pr = null; }
-  if (pr) { pr.u = {}; for (const k of GL_UNI) pr.u[k] = gl.getUniformLocation(pr, k); }
+  if (pr) { pr.u = {}; for (const k of GL_UNI) pr.u[k] = gl.getUniformLocation(pr, k); const nz = gl.getUniformLocation(pr, 'nz'); if (nz) { gl.useProgram(pr); gl.uniform1i(nz, 6); } }
   return glS.prog[name] = pr;
 }
 // A scene that is still drawn by hand (the Terminal, the Neon Arcade) on its way to the GPU: the drawing canvas
