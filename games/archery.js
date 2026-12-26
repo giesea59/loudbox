@@ -76,7 +76,8 @@ function create(o) {
   const setOf = k => SETS[k] || (SETS[k] = (f => ({ at: performance.now(), e: f('e'), f: Array.from({ length: BN }, (_, i) => f(i)) }))(i => G.texture(B + 'archery-' + k + '-' + i + small + '.webp', null, true)));
   const WALNUT = { tip: Array.from({ length: BN }, (_, i) => [.494 + .006 * i / 11, .660 + .085 * i / 11]) }, bowsOf = k => { const l = typeof window !== 'undefined' && window.ArcheryBows && window.ArcheryBows[k]; return l || (k === 'walnut' ? WALNUT : null); };
   const pics = k => { if (k !== 'walnut' && bowsOf(k)) { const s = setOf(k); if (s.f[0].ok || performance.now() - s.at < 5000) return [s, k]; } return [setOf('walnut'), 'walnut']; };
-  const bowsFile = () => { if (window.ArcheryBows || document.getElementById('archeryBows')) return; const s = document.createElement('script'); s.id = 'archeryBows'; s.src = B + 'archery-bows.js'; s.onload = () => { for (const r of rigs) pics(r.b); }; document.head.append(s); };
+  const bowsFile = () => { if (window.ArcheryBows || document.getElementById('archeryBows')) return; const s = document.createElement('script'); s.id = 'archeryBows'; s.src = B + 'archery-bows.js'; s.onload = () => { for (const r of rigs) pics(r.b); }; s.onerror = () => setOf('walnut'); document.head.append(s); };
+  if (rigs[0].b === 'walnut') setOf('walnut'); else { bowsFile(); pics(rigs[0].b); }   /* asked for as the game opens, so the bow is there with the first arrow */
   const bow = { up: 0, d: 0, nock: 1, low: 0, kick: 0, v: 0, hum: 0, x: 0, y: 0, was: '', al: 0, glass: 0, own: '' };
   function drawBow(dt, k, night) {
     const W = G.W, H = G.H, p = S.phase, live = on() && !U.open() && !me().far && (p === 'aim' || p === 'ready' || p === 'fly' || p === 'show') && !((md() === 'clay' || mode() && mode().many) && p === 'show' && S.left < 1); dt = Math.min(dt || .016, .05);
