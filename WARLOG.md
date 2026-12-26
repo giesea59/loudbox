@@ -26,9 +26,9 @@ A fresh session can carry on from this file alone. Nothing private belongs in he
 | Wave | What | State |
 |---|---|---|
 | 1 | Eight new games, "Sounds like this" and the sky map, "Find the line", covers and drawn sleeves, the sleep bug, big libraries, test versions in the updater, readable words over every scene, new menus for all 42 games, the big stage | all merged here, step by step, each step with a health check; two test rounds done (11 and 2 faults, all mended); **out since 23 Dec, 14:04 as [2.2.0-beta.1](https://github.com/giesea59/loudbox/releases/tag/v2.2.0-beta.1)**, a test version, "latest" stayed v2.1.0 |
-| 2 | Night radio The 11:40 (host Cora, town Vesper), Blend, Cut to the music, speed of the list | all merged in `warlord/beta2`; comes out as 2.2.0-beta.2 |
-| 3 | bugs, speed, memory, consistency only, then the first stable 2.2.0 if all five gates hold | runs beside wave 2 (`briefs/bugs.md`, ten points; point 1 is done) |
-| 4 | **Asked for by the owner on 23 Dec: other sets show the songs in their own way, more going on in the sky** | four rooms are built (Wild West, Wizard's Study, Pirate Storm, Lantern Festival) and the livelier sky; the owner looked at them on 25 Dec and everything they named was built the same day, by the laptop in the morning and a cloud session in the afternoon. In `warlord/beta2`. Still to build: Classic (record crates), Mad Lab (jars) |
+| 2 | Night radio The 11:40 (host Cora, town Vesper), Blend, Cut to the music, speed of the list | in 2.2.0-beta.2 |
+| 3 | bugs, speed, memory, consistency only, then the first stable 2.2.0 if all five gates hold | all ten points and five of the testers' findings are in 2.2.0-beta.2; the stable 2.2.0 waits until people have used it |
+| 4 | **Asked for by the owner on 23 Dec: other sets show the songs in their own way, more going on in the sky** | four rooms are built (Wild West, Wizard's Study, Pirate Storm, Lantern Festival) and the livelier sky; the owner looked at them on 25 Dec and everything they named was built the same day, by the laptop in the morning and a cloud session in the afternoon. In 2.2.0-beta.2, with a new archery range and bow. In work since 26 Dec: five more bows, themes one can tell apart, the sky as a theme, the menu as the town itself (first its look). Still to build: Classic (record crates), Mad Lab (jars) |
 | 5 | Cut to the music round 2, tug of war with photographed people, brick breaker's glass hall, sing for points | briefs are ready; they wait behind the rooms |
 | 6 | bugs only, then the first stable 2.2.0 | after 2.2.0-beta.2 |
 | later | Bass Hills, The band (both wait for pictures), scene maker, channels, song court | |
@@ -82,16 +82,20 @@ Points from 1 to 10. Risk: 10 is dangerous. Checked against the code of 2.1.0 on
 | B7 | Two windows with storages of their own (a browser and Loudbox.exe) could lose the last likes and settings: the copy went to the helper every 20 seconds, and a window that was only opened counted as newer | 1.4 | mended, wave 1; found by the update rehearsal. Left: both open and both changed at the same time, then the later one wins as a whole |
 | B8 | Smoke, ink, lava lamp and caustics draw their effect in front of the words | 2.0 | mended, 2.2.0-beta.2 |
 | B11 | Over heavy moving scenes the song list draws fewer pictures a second than 2.1.0 when something else uses the graphics card too (Alley: 90 against 170 to 200 at rest, 50 against 75 to 84 while scrolling; 10 to 35 % in the others). Alone on the card it stays over 200 at rest. Cause not found; it is not the faces under the words | 2.2 beta 1 | the worst known bug: wave 2 |
-| B12 | Older games hold the page for 0.3 to 0.65 seconds the first time they open (pool, coin pusher, bowling, air hockey, boxing, gallery) | 2.0 | wave 3 |
+| B12 | Older games hold the page for 0.3 to 0.65 seconds the first time they open (pool, coin pusher, bowling, air hockey, boxing, gallery) | 2.0 | mended, 2.2.0-beta.2 (pool and the coin pusher still stop the picture for a second or two) |
 | B13 | A game controller lying on the desk can press Play in a game's menu | 2.1 | mended, 2.2.0-beta.2 |
 | B9 | On windows about 1100 wide the player bar's labels touch, and with the radio the buttons at the top wrap into two rows; at 1067x667 (page size 150 %) the player bar covers the list in framed sets | 2.1 | mended, 2.2.0-beta.2 |
 | B10 | Memory rises once by 30 MB in the first minutes of restless use, then stays | 2.1 | mended, 2.2.0-beta.2 |
-| B14 | Street race, only in the simplified street for slow machines and phones: the shine of the lamps on the wet road sometimes ends in a straight edge. Seen three times with the pictures held at 30 a second on the big card, not once on the small one; the full street has no such edge | 2.2 beta | wave 3 |
-| B15 | The gap between two songs grew from about 61 to 112 ms (without crossfade) | 2.2 beta | wave 3, running |
-| B16 | After the graphics card was lost (sleep, a new driver) three of the four rooms, the sky and the games stay black; the wizard's room comes back | 2.2 beta | wave 3, running |
-| B17 | Memory grows over many games and sets (3.7 to 61.7 MB after 8 games and 14 sets) | ? | wave 3, running |
-| B18 | The music stopped once for 0.7 seconds when the sky opened (one of 262 rounds) | 2.2 beta | wave 3, running |
-| B6 | With only the helper frozen a playing song stalls when its buffer runs out (83 s) and the notice comes after 110 s | 1.0 | open, small |
+| B14 | Street race, only in the simplified street for slow machines and phones: the shine of the lamps on the wet road sometimes ends in a straight edge. Seen three times with the pictures held at 30 a second on the big card, not once on the small one; the full street has no such edge | 2.2 beta | mended, 2.2.0-beta.2 (40 pictures over 740 m, no straight edge) |
+| B15 | The gap between two songs grew from about 61 to 112 ms (without crossfade) | 2.2 beta | mended, 2.2.0-beta.2 (0 to 59 ms at the end of a song, 35 to 56 by key, as in 2.1.0) |
+| B16 | After the graphics card was lost (sleep, a new driver) three of the four rooms, the sky and the games stay black; the wizard's room comes back | 2.2 beta | mended, 2.2.0-beta.2 (card lost twice in two minutes: rooms, sky and games all came back, the music never stopped) |
+| B17 | Memory grows over many games and sets (3.7 to 61.7 MB after 8 games and 14 sets) | ? | mended, 2.2.0-beta.2: a game put away is given back after five minutes |
+| B18 | The music stopped once for 0.7 seconds when the sky opened (one of 262 rounds) | 2.2 beta | mended, 2.2.0-beta.2: the sky and the games wait for a song that is just beginning |
+| B6 | With only the helper frozen a playing song stalls when its buffer runs out (83 s) and the notice comes after 110 s | 1.0 | mended, 2.2.0-beta.2: the notice comes after a quarter of a minute, also over games and films |
+| B19 | After the sleep timer a song that had broken off started again by itself; a window could stay deaf after a hiccup of the helper; pool against a friend on their phone showed a table that stood still; dealing cards broke the Casino's toy | 2.1 and 2.2 beta | mended, 2.2.0-beta.2; found by the testers of wave 3 |
+| B20 | Pirate Storm opened on a bare table for 1 to 8 seconds on a small graphics chip | 2.2 beta | mended, 2.2.0-beta.2: a room is shown only when all of it is there, the plain list stays and works until then |
+| B21 | The clock behind the moving sets starts again every hour, the picture probably jumps then (read in the code, not watched) | 2.0 | open |
+| B22 | On the sea chart in a window of 1100x700 the names get tiny from about 95 finds on | 2.2 beta | open, small |
 
 ## Decisions
 
@@ -105,6 +109,8 @@ Points from 1 to 10. Risk: 10 is dangerous. Checked against the code of 2.1.0 on
 
 ## Test results
 
+- 26 Dec, 2.2.0-beta.2 as it came out (8a02724): 17 of 17 checks, two windows, all 64 sets with music (no error, no pause), clean install and the update from 2.1.0 in the real window from the very zip. The update rehearsal now also waits until the installer has ended by itself (7 seconds); before, it could end the installer's own check and leave a message box behind.
+- 25 Dec, two testers on wave 3 (117ca39), about two hours in a real browser: 150 changes of song, a helper frozen and ended, the card lost twice, 24 quick openings of games; 4 bad and 5 small faults, the bad ones mended.
 - 25 Dec, everything for 2.2.0-beta.2 together (4d38190), on the laptop with its own graphics card and 3,000 songs: 17 of 17 checks, 225 to 239 pictures a second in the song list; the four rooms and the sky used for 45 to 64 seconds each (search, skips, list, set change) without one pause of the music; all 42 games opened, played and closed twice, no error; Street race driven with keys alone and by two on the big card; updating an older test copy keeps likes and 129 settings. Found by looking: white specks on the storm sea of Pirate Storm (the hollows of the waves were cut flat and mirrored the lamp), mended, measured 5.3 before and 1.7 after in the same place.
 - 23 Dec, second test round on the finished wave: the street race did not open a second time in one window (mended; now every game is opened twice in the same window by `tools/allgames.js`: 42 of 42), a game opened on its Options when they had been left open (mended). Everything of 2.1.0 held: 23 checks of playing, a party with two guests, share codes, settings written by 2.1.0 read value by value, the big stage in 16 sets, words in 23 looks at three sizes. Slower over heavy scenes: B11.
 - 23 Dec, the update rehearsal in the real window (Loudbox.exe of 2.1.0 on an invisible desktop, driven like a person would): likes, volume, equalizer, own titles, the set, plays and the half-watched video are all there after the update, in the same window and in a new browser; 40 media files unchanged to the byte.
