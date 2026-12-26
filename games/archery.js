@@ -78,7 +78,8 @@ function create(o) {
     const W = G.W, H = G.H, p = S.phase, live = on() && !U.open() && !me().far && (p === 'aim' || p === 'ready' || p === 'fly' || p === 'show') && !((md() === 'clay' || mode() && mode().many) && p === 'show' && S.left < 1); dt = Math.min(dt || .016, .05); bow.glass = 0;
     if (p === 'fly' && bow.was !== 'fly' && bow.d > .05) { bow.kick = 1; bow.hum = 1; bow.nock = 0; bow.d = 0; } if (S.shots.length > (bow.shots | 0)) { bow.kick = 1; bow.hum = 1; bow.nock = 0; bow.d = 0; } bow.shots = S.shots.length; bow.was = p;
     bow.up += ((live ? 1 : 0) - bow.up) * (1 - Math.exp(-dt * (live ? 4.5 : 7))); if (bow.up < .004) return;
-    bow.nock = Math.min(1, bow.nock + (p === 'aim' || p === 'ready' || bow.hum < .02 ? dt / .45 : 0)); bow.d = S.draw < bow.d - .3 ? S.draw : mix(bow.d, S.draw, 1 - Math.exp(-dt * 22)); bow.low = mix(bow.low, p === 'fly' || p === 'show' ? 1 : 0, 1 - Math.exp(-dt * (p === 'fly' ? 9 : 5)));   /* out of the way, to see where it lands */
+    const LD = rigOf(S.turn).b === 'cross' && p !== 'fly' ? loaded() : -1, D = LD < 0 ? S.draw : clamp((LD - .15) / .85, 0, 1);   /* the crossbow is loaded while you see where the last bolt went */
+    bow.nock = LD < 0 ? Math.min(1, bow.nock + (p === 'aim' || p === 'ready' || bow.hum < .02 ? dt / .45 : 0)) : Math.min(1, LD / .2, bow.nock + dt / .2); bow.d = D < bow.d - .3 ? D : mix(bow.d, D, 1 - Math.exp(-dt * 22)); bow.low = mix(bow.low, p === 'fly' || p === 'show' ? 1 : 0, 1 - Math.exp(-dt * (p === 'fly' ? 9 : 5)));   /* out of the way, to see where it lands */
     bow.kick *= Math.exp(-dt * 7); bow.hum *= Math.exp(-dt * 6);
     let ax = 0, ay = 0; if (p === 'aim') { const sg = sight(), q = G.at(...at(tgi(), sg[0], sg[1])); ax = clamp((q[0] - W / 2) / W, -.5, .5); ay = clamp((q[1] - H * .5) / H, -.4, .5); } const f = 1 - Math.exp(-dt * 14); bow.x = mix(bow.x, ax, f); bow.y = mix(bow.y, ay, f);
     const [set, own] = pics(rigOf(S.turn).b), bowE = set.e, bowF = set.f, s = Math.max(W / .6, H / .4), pw = s * .6, ph = s * .4, n = bow.nock, dip = Math.sin(n * Math.PI) * .035 + (1 - bow.up) * .55 + (tg().wide ? .07 : 0), e = bow.d * (BN - 1), i = Math.min(BN - 2, Math.floor(e));
@@ -94,7 +95,7 @@ function create(o) {
     const held = (g, al) => { const o = { a: a2, tint: c, al }, x = g === 1 ? Xc : bow.gx + (Xc - bow.gx) * g, y = g === 1 ? Yc : bow.gy + (Yc - bow.gy) * g; if (n < 1) G.layer(bowE, x, y, w * m * g, h * m * g, { ...o, T2: bowF[0], k: ease(clamp(n * 2.4 - 1.1, 0, 1)) }); else G.layer(bowF[i], x, y, w * m * g, h * m * g, { ...o, T2: bowF[i + 1], k: e - i }); };
     if (lift < .01) held(1, 1); else {   /* your head goes down to the telescope: pictures from ever closer, each one laid over the last at the same size of the glass */
       const L = bow.shot ? ups.shot : ups, j = Math.min(L.length - 2, Math.floor(lift)), j2 = j + 1, f = lift - j, r = L[j].r * Math.pow(L[j2].r / L[j].r, f); bow.ring = r * pw * m; if (head) bow.glass = bow.ring;
-      for (const [q, al] of [[j, Math.min(1, 2 - 2 * f)], [j2, Math.min(1, 2 * f)]]) if (al > 0) { const F = L[q]; if (F.T) picture(F.T, [BX[0] - F.x + .5, .18 - F.y + .5, BX[2] - F.x + .5, 1 - F.y + .5], r / F.r, al); else held(r / F.r, al); }
+      for (const [q, al] of [[j, clamp((.66 - f) / .16, 0, 1)], [j2, clamp((f - .34) / .16, 0, 1)]]) if (al > 0) {   /* one picture at a time, the change is short */ const F = L[q]; if (F.T) picture(F.T, [BX[0] - F.x + .5, .18 - F.y + .5, BX[2] - F.x + .5, 1 - F.y + .5], r / F.r, al); else held(r / F.r, al); }
     }
     if (P && (head || see === 'pin') && !xb) { if (!info.sight) { const rr = head ? HEADS[see].r * near * 1.12 : (bow.pin || 34) / pw / m; if (rr < .1) picture(sightPic('arm'), [.5 + rr, .49, .606, .51], 1); picture(sightPic(own), HEADS.mast.box, 1); } if (head && !(info.glass && see === 'lens')) picture(sightPic(see), HEADS[see].box, near); }
   }
@@ -314,7 +315,7 @@ function create(o) {
       view.s = s0 * zz; cf = c0 * zz; RM.look(view.s, x - (x - cx) * zz, y - (y - cy) * zz, 0); KP.hole(x, y, r - 1); scene(k, night, g, i < 3 && !(mode() && mode().plate) ? face(i) : null); KP.hole(null); view.s = s0; cf = c0; RM.look(s0, cx, cy, 0); KP.glass(x, y, r, kind, own ? lens.k : 1, own, lens.k); lens.r = r;
       const al = own ? lens.k : 1, C = [1, .42, .12]; if (kind === 1 && !own) G.line(x, y + r * .99, x, y + 9, 1.9, .9, [.02, .02, .03], .92, 'line', 0); if (kind === 2) { for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { G.line(x + dx * 9, y + dy * 9, x + dx * r * .40, y + dy * r * .40, .75, .75, [.02, .02, .03], al * .9, 'line', 0); G.line(x + dx * r * .40, y + dy * r * .40, x + dx * r * .97, y + dy * r * .97, 2.1, 2.1, [.02, .02, .03], al * .95, 'line', 0); } for (const j of [1, 2, 3]) G.line(x - r * (.05 - .008 * j), y + r * .10 * j, x + r * (.05 - .008 * j), y + r * .10 * j, .75, .75, [.02, .02, .03], al * .9, 'line', 0); }
       G.spot(x, y, 4.2, 4.2, [0, 0, 0], .55 * al, 'disc', 0); G.spot(x, y, 3, 3, C, al, 'disc', 0); G.flush(); }
-    if (live && see === 'pin') pinSight(q); else if (live && see !== 'none') {   /* the sight: an aperture ring that closes as you draw, and its pin */
+    if (see === 'pin') { if (live || bow.see === 'pin' && bow.up > .25 && bow.gx) pinSight(q, live); } else if (live && Z && bow.glass > 4) { pointDot(q); G.flush(); } else if (live && see !== 'none') {   /* the sight: an aperture ring that closes as you draw, and its pin */
       const rr = mix(54, 17, ease(S.draw)), c = S.full ? [1, .78, .32] : [.95, .92, .85], al = (me().cpu ? .55 : .95) * (Z ? 1 - lens.k : 1);
       G.spot(q[0], q[1], rr + 2.5, rr + 2.5, [0, 0, 0], .35 * al, 'ring', 0); G.spot(q[0], q[1], rr, rr, c, al, 'ring', 0);
       G.spot(q[0], q[1], 3.4, 3.4, [0, 0, 0], .5 * al, 'disc', 0); G.spot(q[0], q[1], 2.4, 2.4, c, al, 'disc', 0);
@@ -322,9 +323,10 @@ function create(o) {
       G.flush();
     }
   }
+  const pointDot = q => { const f = 1 - bow.al; if (f > .02) { G.spot(q[0], q[1], 3.8, 3.8, [0, 0, 0], .5 * f, 'disc', 0); G.spot(q[0], q[1], 2.6, 2.6, [.95, .92, .85], .9 * f, 'disc', 0); } };   /* a sight sits on its bow: until you draw, a dot says where you point */
   /** a round frame with a glowing dot on a wire. In Foam trail there are three, for 20, 30 and 40 meters, as far apart as your bow makes them */
-  function pinSight(q) {
-    if (bow.up > .25 && bow.gx) { const f = 1 - bow.al; if (f > .02) { G.spot(q[0], q[1], 3.8, 3.8, [0, 0, 0], .5 * f, 'disc', 0); G.spot(q[0], q[1], 2.6, 2.6, [.95, .92, .85], .9 * f, 'disc', 0); } q = [bow.gx, bow.gy]; }   /* it sits on the bow; until you draw, a dot says where you point */
+  function pinSight(q, live) {
+    if (bow.up > .25 && bow.gx) { if (live) pointDot(q); q = [bow.gx, bow.gy]; }
     const a = ease(clamp(S.draw / .8, 0, 1)), al = .72 + .28 * a, N = mode(), M = N && N.marks ? N.marks(q, view.s) : [[q[0], q[1], 1]], far = Math.max(...M.map(p => Math.abs(p[1] - q[1]))), own = bow.ring > far + 8, r = bow.pin = own ? bow.ring : Math.max(30, far + 20), C = [[.30, 1, .42], S.full ? [1, .80, .30] : [1, .62, .20], [1, .26, .22]];
     if (!own) { G.spot(q[0], q[1], r + 5, r + 5, [0, 0, 0], .30 * al, 'ring', 0); for (let j = 0; j < 4; j++) G.spot(q[0], q[1], r + 3 - j, r + 3 - j, [[.30, .28, .33], [.10, .10, .12], [.05, .05, .06], [.16, .15, .18]][j], .9 * al, 'ring', 0); }
     for (const [x, y, j] of M) { G.line(x, y, x + Math.sqrt(Math.max(0, r * r - (y - q[1]) * (y - q[1]))), y, 1.3, 1.6, [.05, .05, .06], .85 * al, 'line', 0); G.spot(x, y, 4.8, 4.8, [0, 0, 0], .6 * al, 'disc', 0); G.spot(x, y, 3.6, 3.6, C[j], al, 'disc', 0); G.spot(x - .9, y - .9, 1.3, 1.3, [1, 1, .9], .8 * al, 'disc', 0); } G.flush();
