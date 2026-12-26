@@ -128,6 +128,7 @@ html.tilt .shelf h1 { transform: rotate(-2deg); }
 .jtext span { display: block; color: var(--muted); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jobbar.final .jtext span { white-space: normal; }
 .jobbar.notice { box-shadow: inset 3px 0 0 #F2A37B; }
+#noticeOver { position: fixed; inset: 76px auto auto 50%; transform: translateX(-50%); margin: 0; border: 0; padding: 10px 16px; max-width: min(520px, 90vw); border-radius: calc(10px * var(--r)); background: var(--text); color: var(--night); font: inherit; pointer-events: none; }
 .jbtns { display: flex; gap: 8px; }
 .jprog { grid-column: 1 / -1; height: 4px; border-radius: calc(2px * var(--r)); background: var(--line); overflow: hidden; }
 .jprog i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: calc(2px * var(--r)); transition: width .4s; }
@@ -3553,6 +3554,7 @@ applyLook();
   <div class="dlgbtns"><span class="spacer"></span><button id="convCancel" class="pill" type="button">Cancel</button><button id="convGo" class="pill accent" type="button">Convert</button></div>
 </dialog>
 
+<div id="noticeOver" popover="manual" role="status">The player’s helper isn’t answering. When it’s back, the music goes on by itself.</div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="tip" class="tip" hidden></div>
 
@@ -6094,7 +6096,7 @@ function rowHTML(t, k, n) {
     + `<button class="rb qn" data-act="next" aria-label="Play ${esc(t.title)} next" title="Play next"><svg class="i"><use href="#i-queue"/></svg></button>`
     + `<span class="dur">${t.live ? 'Live' : t.dur ? fmt(t.dur) : ''}</span></div>`;
 }
-const amountOfTime = total => total >= 3600 ? `${Math.round(total / 3600)} hours` : `${Math.round(total / 60)} minutes`;
+const amountOfTime = total => { const h = total >= 3570, n = Math.round(total / (h ? 3600 : 60)); return `${n} ${h ? 'hour' : 'minute'}${n === 1 ? '' : 's'}`; };
 function renderHeader() {
   const vids = ui.view === 'videos';
   document.querySelector('.views [data-view="videos"]').hidden = !HELPER;
@@ -18233,11 +18235,16 @@ async function api(path, body) {
   return r.json();
 }
 // The helper stays open as long as this connection is open (see /api/alive in server.js).
-let helperUp = null;
+let helperUp = null, noticeT = 0, noticeOn = null;
+// The notice at the top of the list can't be seen behind a game, the sky or a film: then a short one lies over everything.
+function noticeOver() {
+  const n = $('notice'), f = $('noticeOver'), r = n.getBoundingClientRect(), hit = r.width ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null, want = helperUp === false && !(hit && n.contains(hit)), front = want ? [...document.querySelectorAll('dialog:modal')].pop() || document.fullscreenElement || document.body : null;
+  if (front === noticeOn) return; if (noticeOn) f.hidePopover(); noticeOn = front; if (front) f.showPopover();
+}
 function setHelper(up) {
   if (helperUp === up) return;
   helperUp = up;
-  $('notice').hidden = up;
+  $('notice').hidden = up; clearInterval(noticeT); noticeOver(); if (!up) noticeT = setInterval(noticeOver, 1500);
   if (up) { movePicturesOut(); songBack(); }
 }
 let songCut = null;   // the song that broke off because the helper was gone: { key, at, on, t }; it plays on by itself only if that was a moment ago and nobody (the sleep timer) wanted quiet since
@@ -23677,9 +23684,9 @@ $('roomBtn').addEventListener('click', roomToggle);
    Heard here once for the room, the sky, the games and Acid Trip (the moving scenes mend themselves): as soon as the card is back, or after four seconds
    on a new surface, what was lost is built again. Three times within two minutes is a card that can't do it: then it's closed, not tried forever. */
 const card = { lost: new Map(), at: [] };
-document.addEventListener('webglcontextlost', e => { const cv = e.target; if (cv === glCv || cv.closest('#fanDlg')) return; e.preventDefault(); if (!card.lost.size) { const n = performance.now(); card.at = card.at.filter(t => n - t < 120000); card.at.push(n); } if (!card.lost.has(cv)) card.lost.set(cv, setTimeout(cardBack, 4000, cv)); }, true);
-document.addEventListener('webglcontextrestored', e => { if (card.lost.has(e.target)) { clearTimeout(card.lost.get(e.target)); card.lost.set(e.target, setTimeout(cardBack, 80, e.target)); } }, true);
-function cardBack(cv) {
+document.addEventListener('webglcontextlost', e => { const cv = e.target; if (cv === glCv || cv.closest('#fanDlg')) return; e.preventDefault(); if (!card.lost.size) { const n = performance.now(); card.at = card.at.filter(t => n - t < 120000); card.at.push(n); } if (!card.lost.has(cv)) card.lost.set(cv, setTimeout(surfaceBack, 4000, cv)); }, true);
+document.addEventListener('webglcontextrestored', e => { if (card.lost.has(e.target)) { clearTimeout(card.lost.get(e.target)); card.lost.set(e.target, setTimeout(surfaceBack, 80, e.target)); } }, true);
+function surfaceBack(cv) {
   clearTimeout(card.lost.get(cv)); card.lost.delete(cv); if (!cv.isConnected) return; const stop = card.at.length > 2, sorry = what => toast(`The graphics card stopped. ${what}`), last = f => { try { f(); } catch (e) { /* its things are gone already */ } };
   if (cv === mdCv) return mdFree();
   if (cv.id === 'roomCv') { const R = window.Rooms && Rooms.now; if (!R || R.cv !== cv) return; if (toy.room) roomArm(false); R.fail = true; if (!room.on) return; const set = R.set; if (stop) room.fail[set] = true;
