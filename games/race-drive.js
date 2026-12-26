@@ -53,7 +53,7 @@ function move(c, dt) { const S = c.S, I = c.in, sy = Math.sin(c.yaw), cy = Math.
   c.brake = I.brake > .05 && vf > .5 ? 1 : 0; c.locked += ((I.hand && sp > 3 ? 1 : 0) - c.locked) * (1 - Math.exp(-dt * 14));
   /* the weight goes back on the gas and forward on the brakes; the brakes leave the front enough to steer with, the more the wheel is turned */
   const shift = clamp(S.mass * c.ax * S.h / wb, -W * .30, W * .30) * .45, Nf = W * S.b / wb * down - shift, Nr = W * S.a / wb * down + shift, q = vf > 1.2 ? I.brake * (1 - .40 * str * mix(.45, 1, H)) : 0, slow = q * S.stop * W * mix(wet, 1, .15), biteF = Math.sqrt(Math.max(.2, 1 - (q * .80) ** 2));
-  const af = at - c.steer * (fwd ? 1 : -1); c.slip[0] = fwd ? af : 0; c.slip[1] = ar; const capF = mu * Nf * biteF * (1 - .13 * S.nose * gas * clamp(sp / 12, 0, 1)); let Fyf = -hold(af) * capF; const need = Math.abs(Fyf) * S.a / S.b, capR = mu * Nr, capY = Math.max(capR * mix(1, 1.08, H), need * mix(1.0, 1.2, H)) * (1 - c.locked * .45); let Fyr = -hold(ar) * capY;
+  const af = at - c.steer * (fwd ? 1 : -1); c.slip[0] = fwd ? af : 0; c.slip[1] = ar; const capF = mu * Nf * biteF * (1 - .13 * S.nose * gas * clamp(sp / 12, 0, 1)) * (1 + .09 * (1 - gas) * c.edge); let Fyf = -hold(af) * capF; const need = Math.abs(Fyf) * S.a / S.b, capR = mu * Nr, capY = Math.max(capR * mix(1, 1.08, H), need * mix(1.0, 1.2, H)) * (1 - c.locked * .45); let Fyr = -hold(ar) * capY;
   /* the tires that push you on can't hold you as well: what the bend needs is kept for the bend, less so with little help */
   const hang = Math.min(1, Math.abs(Fyr) / Math.max(1, capR)) * clamp((sp - 4) / 7, 0, 1), capS = S.pull * W * wet * down, capD = capS * Math.sqrt(Math.max(.16, 1 - (hang * mix(.6, .92, H)) ** 2)), spin = drive / capS; c.wheelspin += (clamp((spin - 1.02) * 1.6, 0, 1) * (sp < 24 ? 1 : .4) - c.wheelspin) * (1 - Math.exp(-dt * 10)); drive = Math.min(drive, capD) * (1 - .8 * H * c.edge * clamp(str * 3 - 2, 0, 1) * (1 - c.sl));
   c.edge += (clamp((Math.abs(af) / .14 - .62) / .38, 0, 1) * clamp((sp - 5) / 8, 0, 1) - c.edge) * (1 - Math.exp(-dt * 18));
@@ -70,7 +70,8 @@ function move(c, dt) { const S = c.S, I = c.in, sy = Math.sin(c.yaw), cy = Math.
       /* what it costs: the tires drag sideways, the gas pays most of it back */
       const push = gas * Math.min(drive / S.mass, 6.2 * wet) * (.64 + .16 * S.keep), along = push * cb - most * Math.sin(Math.min(ab, 1.2)) * .78 / S.hang ** .9 - c.locked * G * .34 * wet - q * S.stop * G * .75 * wet;
       const turn = side / Math.max(sp, 6), back = c.side ? clamp((bend - g) * mix(4.2, 5.2, help), -2.6, 2.6) : clamp((bend - g) * mix(5.5, 9.5, help), -4.6, 4.6); fx = mix(fx, S.mass * (along * cb - side * sb), K); fy = mix(fy, S.mass * (along * sb + side * cb), K); tq = mix(tq, (turn - back - c.w) * S.iz * 15, K); }
-  /* air, rolling; behind another car there's less air to push */
+  /* off the gas the engine holds it back, and the nose bites a little more: that's enough to bring it back when it runs wide. Air, rolling; behind another car there's less air to push */
+  if (vf > 4) fx -= W * .13 * (1 - gas) * clamp(c.rpm / S.red, .3, 1);
   fx -= vf * Math.abs(vf) * S.drag * (1 - c.tow * .5) * (1 - extra * .3) + vf * 9;
   const ax = fx / S.mass, ay = fy / S.mass; c.ax += (ax - c.ax) * (1 - Math.exp(-dt * 9)); c.ay += (ay - c.ay) * (1 - Math.exp(-dt * 9)); c.vx += (sy * ax + cy * ay) * dt; c.vy += (cy * ax - sy * ay) * dt; const g = R.at(c.s, c.d, B), pull = -G * g.slope; c.vx += g.t[0] * pull * dt * .8; c.vy += g.t[1] * pull * dt * .8;
   c.w += tq / S.iz * dt; c.w = clamp(c.w, -3.4, 3.4); if (sp < 1.2 && gas < .05 && I.brake < .05) { c.vx *= 1 - 3 * dt; c.vy *= 1 - 3 * dt; c.w *= 1 - 5 * dt; }
@@ -128,7 +129,9 @@ const near_ = [], RQ = {}; function drive(c, cars, dt) { const w = c.who, I = c.
       if (k < best) { best = k; w.dst = t; } } }
   w.lane += clamp(w.dst - line - w.lane, -3.6 * dt, 3.6 * dt); const side = beside;
   /* the hands: the bend of the line a moment ahead, and back to the line if it's off it, without swinging across */
-  const m = c.hw - 1.6, on_ = s => lerpAt(off, s), a = R.at(c.s, 0, A), wet = wetOf(c), full = c.S.grip * wet * G, d0 = clamp(on_(c.s) + w.lane + (w.oops > 0 ? w.oopsD : 0), -m, m), way = Math.atan2(a.t[0], a.t[1]) + Math.atan((on_(c.s + 4) - on_(c.s - 4)) / 8), e = (() => { let q = way - c.yaw - c.beta; return q - Math.round(q / 6.283185) * 6.283185; })(), need = -lerpAt(kl, c.s + v * .13) * v * v + clamp((d0 - c.d) * 2.6, -7, 7) + clamp(Math.sin(e) * v * 3.0, -13, 13), u = clamp(need / full, -1, 1);
+  const m = c.hw - 1.6, on_ = s => lerpAt(off, s), a = R.at(c.s, 0, A), wet = wetOf(c), full = c.S.grip * wet * G, d0 = clamp(on_(c.s) + w.lane + (w.oops > 0 ? w.oopsD : 0), -m, m), way = Math.atan2(a.t[0], a.t[1]) + Math.atan((on_(c.s + 4) - on_(c.s - 4)) / 8), e = (() => { let q = way - c.yaw - c.beta; return q - Math.round(q / 6.283185) * 6.283185; })(), need = -lerpAt(kl, c.s + v * .13) * v * v + clamp((d0 - c.d) * 2.6, -7, 7) + clamp(Math.sin(e) * v * 3.0, -13, 13),
+    /* and a wall it's drifting towards counts for more than the line */
+    d1 = c.d + v * Math.sin(c.yaw + c.beta - Math.atan2(a.t[0], a.t[1])) * .32, near_w = Math.max(0, Math.abs(d1) - (c.hw - 1.7)), u = clamp((need - Math.sign(d1) * near_w * 11) / full, -1, 1);
   I.steer = v < 9 ? clamp((e + clamp((d0 - c.d) * .12, -.5, .5)) * 1.6, -1, 1) : u;
   /* how fast: what every bend ahead takes, and how late its own brakes let it leave it */
   let can = 99; { const q = w.pace * c.S.turn * Math.sqrt(wet), stop = c.S.stop * G * wet * mix(.56, .70, w.nerve) * mix(.8, 1, w.pace), x0 = v * (.13 - .05 * w.nerve); for (let i = 0; i < 16; i++) { const x = x0 + i * i * .55 + i * 2; const b = lerpAt(bendV, c.s + x) * q; can = Math.min(can, i ? Math.sqrt(b * b + 2 * stop * (x - x0)) : b); } }
