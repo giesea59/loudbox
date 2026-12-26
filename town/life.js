@@ -1,7 +1,7 @@
 /* life.js: what moves by itself in the land of the town menu (the water, the clouds, the stars and the lamps are in draw.js). THIS IS THE PLACE FOR EVERYTHING ELSE THAT MOVES. Three ways:
 
    1. TOWN_MOVES: the painted pixels themselves are carried along (waterfalls, smoke, fire, mist, northern lights, surf). Where and how far is drawn in lab/town/flow.py (town/<view>-f.webp); here stands for every
-      number used there, in its order: [kind, times a second, size of its eddies, how strong they are,   with the bass, brighter and darker, one more]. The kinds are in draw.js (streams).
+      number used there, in its order: [kind, times a second, size of its eddies, how strong they are,   with the bass, brighter and darker, one more, the middle of a fan [x, y]]. The kinds are in draw.js (streams).
       fires: [x, y, how far it shines, how much it flickers, flat] lets what stands round a fire flicker with it.    rock: a box of one layer that rocks with everything in it (a ship, an airship).
    2. TOWN_LIFE: one entry for each moving thing: { id, view, layer, make(kit) }. `layer` says when it is drawn: 0 with the land itself, 1, 2, 3 with the first, second, third silhouette of that view; it stands before
       everything of its own layer and behind everything nearer. make() may be async and gives back { draw(c, off), free() }. It is made when its view is read and given back with it.
@@ -89,9 +89,9 @@ const beacon = o => ({ id: o.id, view: o.view, layer: o.layer || 0, make(kit) { 
 function flash(t) { const n = Math.floor(t / 11), u = t - n * 11, a = 1.5 + dice(n, 1) * 6; let v = 0; const many = 2 + (dice(n, 2) > .6 ? 1 : 0); for (let i = 0; i < many; i++) { const s = u - a - i * (.42 + dice(n, 10 + i) * .3), g = i ? .5 + dice(n, 20 + i) * .5 : .55; if (s > 0) v = Math.max(v, g * Math.min(1, s / .09) * Math.exp(-Math.max(0, s - .09) * (i === many - 1 ? 2.6 : 5))); } return v; }
 
 window.TOWN_MOVES = {
-  '1-town': { flow: [[1, .065, 26, 5, 0, 0, 0], [4, .10, 34, 1.6, 0, .6, .25], [6, .33, 3, 1, .85, .35, .3], [4, .045, 60, 1.2, 0, .34, .24]] },
+  '1-town': { flow: [[1, .065, 26, 5, 0, 0, 0], [4, .10, 34, 1.6, 0, .6, .25], [6, .33, 3, 1, .85, .35, .3, [1512, 842]], [4, .045, 60, 1.2, 0, .34, .24]] },
   '2a-sports': {},
-  '2-river': { flow: [[1, 1.5, 14, 2, .1, .15, 0], [1, .5, 18, 5, 0, .15, 0], [4, .2, 46, 1.5, 0, .5, .3], [4, .033, 70, 1.3, 0, .42, .28], [2, 5, 9, 1, .1, .22, 0], [6, 1.1, 4, 1, .3, .5, .3], [5, .33, 26, 1, 0, .09, 3]], fires: [[1810, 1360, 130, .22, .8]] },
+  '2-river': { flow: [[1, 1.5, 14, 2, .1, .15, 0], [1, .5, 18, 5, 0, .15, 0], [4, .2, 46, 1.5, 0, .5, .3], [4, .033, 70, 1.3, 0, .42, .28], [2, 5, 9, 1, .1, .22, 0], [6, 1.1, 4, 1, .3, .5, .3, [420, 604]], [5, .33, 26, 1, 0, .09, 3]], fires: [[1810, 1360, 130, .22, .8]] },
   '3-woods': { flow: [[4, .05, 80, 1.4, 0, .5, .34], [4, .038, 60, 1.3, 0, .45, .3], [5, .05, 150, 3, .10, .30, 38], [5, .3, 22, 1, 0, .06, 2]],
     rock: [{ layer: 1, box: [785, 385, 1110, 552], at: [775, 470], way: t => ({ turn: Math.sin(t * .21) * .011 + Math.sin(t * .43 + 1) * .005, y: Math.sin(t * .31) * 1.6, x: Math.sin(t * .17) * 1.2 }) }] },
   '4-mountain': { flow: [[1, .8, 16, 3, 0, .1, 0], [1, 1.9, 12, 2.5, 0, .12, 0], [1, .55, 14, 2, .12, .18, 0], [1, .9, 12, 1.5, .12, .2, 0], [2, 4.5, 16, 1, .1, .22, 0], [1, .5, 16, 7, 0, .3, 0], [1, .16, 26, 8, 0, 0, 0], [1, .15, 16, 5, 0, 0, 0], [2, 5.5, 8, 1, .1, .25, 0], [5, .05, 150, 3, .10, .30, 38], [7, .22, 16, 0, 0, .20, 0]],
@@ -101,8 +101,8 @@ window.TOWN_MOVES = {
     rock: [{ layer: 1, box: [105, 350, 665, 1000], at: [380, 965], way: t => ({ turn: Math.sin(t * .47) * .0042 + Math.sin(t * .29 + 2) * .0026, y: Math.sin(t * .55 + 1) * 1.7 }) }, { layer: 1, box: [660, 1050, 1000, 1336], at: [830, 1290], way: t => ({ turn: Math.sin(t * .83) * .012 + Math.sin(t * .51 + 1) * .008, y: Math.sin(t * .9 + .6) * 2.4 }) }] },
   '7-coast': { flow: [[2, 5.2, 12, 1, .12, .25, 0], [1, .55, 18, 9, 0, .4, 0], [1, .22, 22, 6, 0, 0, 0], [3, .11, 110, 0, 0, .3, 0], [3, .15, 70, 0, 0, .3, 0], [7, .3, 9, 0, .06, .20, 0], [5, .28, 24, 1, 0, 0, 3]], fires: [[484, 893, 155, .26, .5]] },
   'near-fair': { flow: [[7, .35, 34, 0, .12, .14, 0]] },
-  'near-downtown': { flow: [[1, .15, 30, 8, 0, 0, 0], [4, .18, 50, 1.5, 0, .5, .3], [6, .3, 9, 1, .6, .35, .3], [8, 5, 5, 0, 0, .15, 0], [6, .08, 1.2, 1, .2, .2, .3]] },
-  'near-oldtown': { flow: [[1, 1.4, 18, 8, 0, .5, 0], [2, 5, 8, 1, 0, .25, 0], [6, 1.4, 5, 1, .3, .5, .3]], fires: [[1893, 1152, 240, .5, .7], [1885, 470, 60, .3, 1]] },
+  'near-downtown': { flow: [[1, .15, 30, 8, 0, 0, 0], [4, .18, 50, 1.5, 0, .5, .3], [6, .3, 9, 1, .6, .35, .3, [1809, 501]], [8, 5, 5, 0, 0, .15, 0], [6, .08, 1.2, 1, .2, .2, .3, [1934, 657]]] },
+  'near-oldtown': { flow: [[1, 1.4, 18, 8, 0, .5, 0], [2, 5, 8, 1, 0, .25, 0], [6, 1.4, 5, 1, .3, .5, .3, [1506, 749]]], fires: [[1893, 1152, 240, .5, .7], [1885, 470, 60, .3, 1]] },
 };
 
 const RAIL = track([[-262, 1347], [-206, 1335], [-160, 1322], [-66, 1303], [0, 1285], [200, 1249], [420, 1205], [600, 1166], [800, 1130], [1000, 1096], [1200, 1054], [1300, 1031.5], [1400, 1011], [1467, 998.6], [1571, 980.5], [1673, 963.3], [1766, 947], [1867, 929], [2000, 911.5], [2100, 901], [2200, 884], [2300, 867.5], [2400, 860], [2500, 851], [2580, 843]], { cx: 1344 });
