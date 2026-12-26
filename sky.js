@@ -867,6 +867,9 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
     size(); cv.style.cursor = 'grab'; st.raf = requestAnimationFrame(frame);
     return {
       set, now, thread, find, go, drift, key, back, lit, wave, lines(on) { st.linesOn = !!on; },
+      // where the eye is and where it looks, to stand there again when the sky had to be made anew (the graphics card was away)
+      keep: () => ({ p: cam.p.slice(), yaw: cam.yaw, pitch: cam.pitch, drift: st.drift }),
+      resume(k) { touched(); st.at = null; cam.ref = null; st.look = null; cam.p = k.p.slice(); cam.tp = k.p.slice(); cam.v = [0, 0, 0]; cam.yaw = cam.tyaw = k.yaw; cam.pitch = cam.tpitch = k.pitch; cam.vyaw = cam.vpitch = 0; if (k.drift) drift(true); },
       point(i) { st.focus = S && i >= 0 && i < S.n ? { k: 'star', i } : null; st.hover = null; st.ringL = null; },   // the star the card stands on until the mouse moves: Enter plays it
       home() { touched(); if (!back()) goHome(); },
       heard() { /* the page calls set again when it is time */ },

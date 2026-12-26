@@ -13143,7 +13143,7 @@ function glInit() {
   return true;
 }
 glCv.addEventListener('webglcontextlost', e => { e.preventDefault(); });
-glCv.addEventListener('webglcontextrestored', () => { gl = null; glPic.url = ''; glScr.tex = null; });
+glCv.addEventListener('webglcontextrestored', () => { gl = null; glPic.url = ''; glScr.tex = null; glAux.gl = animeTex.gl = null; });
 function glProgram(name) {
   if (name in glS.prog) return glS.prog[name];
   if (glS.owner !== gl) { glS.owner = gl; glS.wait = {}; glS.par = gl.getExtension('KHR_parallel_shader_compile'); }
@@ -21190,7 +21190,7 @@ function bitState(now, dt) {
   a.onBeat = a.onKick; a.beatEnv = a.kick; a.onDown = a.onKick && a.kickStr > .75; return a;
 }
 async function gxOpen(k, night) {
-  if (gx.busy || !GX[k]) return false; if (gx.on && gx.g) { gx.swap = !!night; gx.g.stop(); gx.swap = false; } if (!night && gx.n) gx.n.hide(); gxClear(); gx.busy = true;
+  if (gx.busy || !GX[k]) return false; gx.night = night || null; if (gx.on && gx.g) { gx.swap = !!night; gx.g.stop(); gx.swap = false; } if (!night && gx.n) gx.n.hide(); gxClear(); gx.busy = true;
   const [files, make] = GX[k], rest = () => new Promise(r => setTimeout(r));
   /* the first drawing surface of a session wakes the graphics card, and the page would stand still for a tenth of a second or more: so a helper beside the page asks first */
   if (!gx.woke) { gx.woke = true; try { const u = URL.createObjectURL(new Blob(['try{const g=new OffscreenCanvas(1,1).getContext("webgl2");g&&g.getParameter(g.VERSION)}catch(e){}postMessage(1);setTimeout(close,4000)'])), w = new Worker(u); await new Promise(r => { w.onmessage = w.onerror = r; setTimeout(r, 1500); }); URL.revokeObjectURL(u); } catch (e) { /* then the game wakes it */ } }
@@ -21438,18 +21438,22 @@ async function skyOpen(t, from) {
   if (sky.on || sky.busy) return; const was = from || document.activeElement; if (!libTracks().length) { toast('The sky needs songs. Add some music first.'); return; }
   sky.busy = true; await songFirst(); try { await skyScript(); } catch (e) { const up = await api('ping').then(() => true, () => false); sky.busy = false; toast(up ? 'The sky couldn’t be loaded. Run the Loudbox installer again.' : 'The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'); return; } sky.busy = false;
   closeCtx(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
-  const dlg = $('skyDlg'), probe = document.createElement('i'); sky.back = was && was.isConnected && was !== document.body ? was : document.activeElement; dlg.showModal();
+  const dlg = $('skyDlg'); sky.back = was && was.isConnected && was !== document.body ? was : document.activeElement; dlg.showModal();
+  if (!skyMake()) { dlg.close(); toast('This computer’s graphics can’t draw the sky.'); return; }
+  sky.on = true; sky.sig = ''; sky.tips = false; $('skyQ').value = ''; $('skyHits').textContent = ''; $('skyDrift').setAttribute('aria-pressed', 'false'); $('skyDrift').hidden = calmMQ.matches || look.motion === 'off';   // no journey when motion is reduced
+  skyFill(); skyHint(); sky.poll = setInterval(skySync, 300);
+  if (t && !t.guest) { const i = sky.data.T.indexOf(t); if (i >= 0) sky.inst.go(i); }
+  dlg.querySelector('.skyview').focus();
+}
+function skyFill() { sky.sig = ''; sky.inst.set(sky.data = skyData()); $('skyLines').hidden = !sky.data.lists.length; $('skyLines').setAttribute('aria-pressed', !!store.skyLines); sky.inst.lines(store.skyLines); skySync(); }
+function skyMake() {
+  const dlg = $('skyDlg'), probe = document.createElement('i');
   probe.style.color = 'var(--accent)'; dlg.append(probe); const acc = (getComputedStyle(probe).color.match(/[\d.]+/g) || [128, 230, 216]).slice(0, 3).map(v => v / 255); probe.remove();
-  sky.inst = Sky.create({ box: dlg, reduced: calmMQ.matches || look.motion === 'off', accent: acc, play: skyPlay, say: text => { $('skySay').textContent = text; },
+  return sky.inst = Sky.create({ box: dlg, reduced: calmMQ.matches || look.motion === 'off', accent: acc, play: skyPlay, say: text => { $('skySay').textContent = text; },
     name: i => { const x = sky.data.T[i]; return `${x.title}, ${x.artist}`; }, title: i => sky.data.T[i].title, playAll: skyAlbum, hole: skyHole,
     card: (i, note) => { const x = sky.data.T[i]; return `${artHTML(x)}<span><b>${esc(x.title)}</b><small>${esc(x.artist)}</small>${note ? `<small class="what">${esc(note)}</small>` : ''}</span>`; },
     info: (title, line, i) => `${i >= 0 && sky.data.T[i] ? artHTML(sky.data.T[i]) : ''}<span><b>${esc(title)}</b><small>${esc(line)}</small></span>`,
     beat: (now, dt) => { const on = fxPlaying(), a = beatState(now, dt, on); a.playing = on; return a; }, tones: skyTones, drifting: v => $('skyDrift').setAttribute('aria-pressed', v) });
-  if (!sky.inst) { dlg.close(); toast('This computer’s graphics can’t draw the sky.'); return; }
-  sky.on = true; sky.sig = ''; sky.tips = false; $('skyQ').value = ''; $('skyHits').textContent = ''; $('skyDrift').setAttribute('aria-pressed', 'false'); $('skyDrift').hidden = calmMQ.matches || look.motion === 'off';   // no journey when motion is reduced
-  sky.inst.set(sky.data = skyData()); $('skyLines').hidden = !sky.data.lists.length; $('skyLines').setAttribute('aria-pressed', !!store.skyLines); sky.inst.lines(store.skyLines); skySync(); skyHint(); sky.poll = setInterval(skySync, 300);
-  if (t && !t.guest) { const i = sky.data.T.indexOf(t); if (i >= 0) sky.inst.go(i); }
-  dlg.querySelector('.skyview').focus();
 }
 // the playing song, the way it came tonight and the way the queue goes: looked at three times a second, drawn when something changed
 function skySync() {
@@ -23658,6 +23662,28 @@ function roomArm(on) {
   c.toggle('room-armed', on); if (on) toy.tidy = 0; $('toyBtn').setAttribute('aria-pressed', on); $('smashReset').hidden = !(on || smash.on || toy.marks.length || roomMarked()); toyRun();
 }
 $('roomBtn').addEventListener('click', roomToggle);
+
+/* ================= the graphics card went away =================
+   A new driver, a long sleep or a card that had too much makes everything drawn with it black, and it stays black until it is made again.
+   Heard here once for the room, the sky, the games and Acid Trip (the moving scenes mend themselves): as soon as the card is back, or after four seconds
+   on a new surface, what was lost is built again. Three times within two minutes is a card that can't do it: then it's closed, not tried forever. */
+const card = { lost: new Map(), at: [] };
+document.addEventListener('webglcontextlost', e => { const cv = e.target; if (cv === glCv || cv.closest('#fanDlg')) return; e.preventDefault(); if (!card.lost.size) { const n = performance.now(); card.at = card.at.filter(t => n - t < 120000); card.at.push(n); } if (!card.lost.has(cv)) card.lost.set(cv, setTimeout(cardBack, 4000, cv)); }, true);
+document.addEventListener('webglcontextrestored', e => { if (card.lost.has(e.target)) { clearTimeout(card.lost.get(e.target)); card.lost.set(e.target, setTimeout(cardBack, 80, e.target)); } }, true);
+function cardBack(cv) {
+  clearTimeout(card.lost.get(cv)); card.lost.delete(cv); if (!cv.isConnected) return; const stop = card.at.length > 2, sorry = what => toast(`The graphics card stopped three times. ${what}`), last = f => { try { f(); } catch (e) { /* its things are gone already */ } };
+  if (cv === mdCv) return mdFree();
+  if (cv.id === 'roomCv') { const R = window.Rooms && Rooms.now; if (!R || R.cv !== cv) return; if (toy.room) roomArm(false); R.fail = true; if (!room.on) return; if (stop) { room.fail[R.set] = true; sorry('Here is the list.'); } roomSync(); return; }
+  if (cv.closest('#skyDlg')) {
+    if (!sky.on) return; if (stop) { $('skyDlg').close(); return sorry('Open the sky again later.'); }
+    const at = sky.inst.keep(); last(() => sky.inst.destroy()); if (!skyMake()) { sky.inst = { destroy() {} }; $('skyDlg').close(); toast('The graphics card stopped. Open the sky again.'); return; } skyFill(); sky.inst.resume(at); if ($('skyQ').value.trim()) { sky.hits = null; skyFind(); } return;
+  }
+  if (cv.closest('#gxLayer')) {
+    if (!gx.g) return; const k = gx.k, night = gx.night, front = gx.on && !(gx.n && gx.n.up()), played = front && !gx.g.open; last(() => gx.g.destroy()); gx.g = null; if (!front) return;
+    if (stop) { gxClose(); return sorry('Open the game again later.'); } gxOpen(k, night).then(ok => { if (!ok) gxClose(); else if (played) toast('The graphics card stopped for a moment, so the game starts over.'); }); return;
+  }
+  if (cv.closest('#gameLayer') && pool.g) { const play = pool.play; if (play) last(() => pool.g.stop()); last(() => pool.g.destroy()); pool.g = null; pool.up = false; if (stop) { pool.fail = pool.f; if (play) sorry('Open the game again later.'); } else pool.then = play; }
+}
 
 /* ================= start ================= */
 if (WALL) wallStart();
