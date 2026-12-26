@@ -38,6 +38,16 @@ The Sky hangs at the same joint (`ROOMS`, `roomSync`, the List button) but is no
   (reduced motion: nothing moves by itself), `f.carry`, and `f.a`: the music (`kick`, `snare`, `bass`, `onKick`, `onDrop`, `drop`, `level`,
   `vox`, `drm`, `bas`, `oth` when the song is split). The song should play the room; without music it still lives.
 
+## One step back
+Whoever opens an artist or an album through a name (in the room, the menu, the keyboard) comes back to where they were with the button over the card ("Whole map", "Whole wall": `WHOLE` in
+index.html), Escape, Backspace, the mouse's back button or "Songs". The page keeps what lay there before (`stepHere`, `stepGo`), the base keeps your walk (`R.pos`). A room with more to remember has
+- `where()`: anything you need to lie as you do now, and `put(b)`: `b.own` is what `where()` gave, `b.song` the key of a song to show instead (after `lay`; `was.back` holds the same).
+- `empty(x, y)`: a click on nothing. `hit` may also give a thing that is no song: `{ k: -1, part: 'ship', say, x, y, go() }`; a click calls `go`.
+- `place(zone, list)`: on an artist's page the songs' place lies under the card; give another one (`{ x, y, w, h }`, in the window) if yours is better beside it.
+- `R.ctx.back()` goes one step back, `R.ctx.part()` says what is shown: '' (what the view holds), 'name' (opened through a name), 'page' (through the Artists view); `R.ctx.there(part, t)`: is that name's page the open one?
+  `R.ctx.holds(t)`: is there a step back that has this song, `R.ctx.home(t)`: go there, `R.ctx.whole(t)`: everything, at this song, `R.ctx.lure(t)`: the button says "Sails to …" (null: its own word again), `R.ctx.busy()`: a menu is open.
+What is shown never changes what plays next. `rooms/pirate.js` uses all of it: the ship (`sailTo`, `brink`, `underWay`).
+
 ## X: the set's toy plays with the room itself
 X (the button with the spark, and the key) arms the set's toy: the six-shooter in the Wild West, the wand, the cannon. With a room in front it must
 work on the ROOM, not on the list under it. A room gets all of that by having these (a room without `arm` falls back to the list, as before):
