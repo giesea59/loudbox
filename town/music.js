@@ -76,7 +76,7 @@ function genre(text) {
 }
 // what a name gives away by itself: its words and its letters
 const HINT = [[/orchest|philharmon|symphon|quartet|sinfoni|ensemble|consort|kammer|conservator/i, 'classical'], [/worship|hillsong|ministr|praise/i, 'worship'], [/\bchoir\b|gospel|tabernacle/i, 'gospel'], [/big band|\bjazz|swing|\btrio\b|bebop/i, 'jazz'], [/blues|\bjuke\b/i, 'blues'], [/bluegrass|string band|ramblers|mountain boys/i, 'bluegrass'], [/cowboy|outlaw|honky|rodeo|\bcountry\b/i, 'outlaw'],
-  [/reggae|\bdub\b|\bjah\b|rasta|\bska\b/i, 'reggae'], [/^(?:banda|mariachi|conjunto|grupo|los de|norte)/i, 'mexico'], [/^(?:los|las|orquesta|sonora|trio los)\s/i, 'latinold'], [/\bcast\b|musical|broadway/i, 'stage'], [/sound ?track|\bscore\b|\bost\b|film orch/i, 'score'], [/lo-?fi|chillhop|\bchill\b|\bbeats?$/i, 'lofi'], [/sleep|meditat|\brelax|\byoga|\bspa\b|nature sounds|white noise|rain sounds/i, 'ambient'], [/nursery|lullab|\bkids\b|kinder/i, 'kids'],
+  [/reggae|\bdub\b|\bjah\b|rasta|\bska\b/i, 'reggae'], [/^(?:banda|mariachi|conjunto|grupo|los de|norte)/i, 'mexico'], [/^(?:los|las|orquesta|sonora|trio los)\s/i, 'latinold'], [/\bcast\b|musical|broadway/i, 'stage'], [/sound ?track|\bscore\b|\bost\b|film orch/i, 'score'], [/lo-?fi|chillhop|\bchill\b|\bbeats?$/i, 'lofi'], [/sleep|meditat|\brelax|\byoga|\bspa\b|nature sounds|white noise|rain sounds/i, 'ambient'], [/nursery|lullab|kinderlied|for kids|kids songs|children/i, 'kids'],
   [/phonk/i, 'phonk'], [/^(?:mc|lil'?|yung|young|big|king|kid)\s|\$/i, 'rap'], [/^dj\s/i, 'edm'], [/synth|\b19[789]\d$|\bfm\b/i, 'synthwave'], [/corpse|slaughter|funeral|crypt|\bdoom|necro|\bgoat|witch|carnage|\bgrave\b/i, 'metal'], [/^the\s.*s$/i, 'indie']];
 const LETTERS = [[/\p{Script=Hangul}/u, 'kpop'], [/[\p{Script=Hiragana}\p{Script=Katakana}]/u, 'jpop'], [/\p{Script=Han}/u, 'cpop'], [/[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Armenian}\p{Script=Georgian}\p{Script=Greek}]/u, 'orient'], [/[\p{Script=Devanagari}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Bengali}\p{Script=Gurmukhi}\p{Script=Gujarati}\p{Script=Kannada}\p{Script=Malayalam}\p{Script=Sinhala}]/u, 'india'], [/[\p{Script=Thai}\p{Script=Khmer}\p{Script=Lao}\p{Script=Myanmar}]/u, 'cpop'], [/\p{Script=Ethiopic}/u, 'africa'], [/\p{Script=Cyrillic}/u, 'world']];
 const hints = new Map(), letters = s => /^[\x00-\u024f\u2000-\u206f]*$/.test(s) ? null : LETTERS.find(l => l[0].test(s));
@@ -117,7 +117,7 @@ function byEar(A, S) {
 }
 
 /* ---- the town ---- */
-const HOME = /^([a-z])([0-2])(~?)(?:s\.(\w+))?$/;
+const HOME = /^([a-z])([0-2])(~?)(?:([se])(?:\.(\w+))?)?$/;   // land, corner, ~ nothing known yet, s.kind it sounded like that, e it was put there by its own sound
 function lands(library, plays, sound, own) {
   const t0 = performance.now(); read(); const playsOf = typeof plays === 'function' ? plays : plays && plays.get ? t => plays.get(t.key) || 0 : t => plays && plays[t.key] || 0;
   const put = own && own.put || {}, before = own && own.homes || {}, m = new Map(), A = [], extra = new Map();
@@ -147,7 +147,7 @@ function lands(library, plays, sound, own) {
     for (const [k, c] of f) if (c >= a.n * .5) { E.push([KS[k].cost, .6, 'folder', k]); break; }
     const fr = friends.get(a.key); if (fr) { const ks = [...fr.keys()], c = mixCost(ks, [...fr.values()]); E.push([c, .6, 'company', ks.sort((x, y) => fr.get(y) - fr.get(x) || x - y)[0]]); }
     const h = hinted(a); if (h && h[0] >= 0) E.push([KS[h[0]].cost, h[1], 'words', h[0]]);
-    if (a.was && a.was[4]) { const k = kindIx(a.was[4]); if (k >= 0) E.push([KS[k].cost, .45, 'sound', k]); }
+    if (a.was && a.was[4]) { const k = a.was[5] ? kindIx(a.was[5]) : -1; if (k >= 0) E.push([KS[k].cost, .45, 'sound', k]); else E.push([Float32Array.from(LET, l => l === a.was[1] ? 0 : 2), .4, 'ear', -1]); }
     else if (H && H.cnt[a.i] && !(a.was && !a.was[3])) {   // (whoever has a home for good isn't listened to again)
       if (base.length >= 12) { const near = alike(H, a.i, base), c = new Float32Array(L), v = new Map(); let s = 0; for (const [d, j] of near) { const w = 1 / (d + .05); s += w; for (let l = 0; l < L; l++) c[l] += A[j].cost[l] * w; v.set(A[j].kind, (v.get(A[j].kind) || 0) + w); } for (let l = 0; l < L; l++) c[l] /= s; const [k, w] = [...v].sort((x, y) => y[1] - x[1])[0]; E.push([c, H.enough(a.i) ? .35 + .25 * w / s : .2, 'sound', k]); }
       else { const c = ear && ear(a.i); if (c) E.push([c, H.enough(a.i) ? .4 : .2, 'ear', -1]); }
@@ -186,14 +186,15 @@ function lands(library, plays, sound, own) {
   // 6. in order, and what to remember
   const out = {}, at = new Map(); let homes = before; const keep = (k, v) => { if (before[k] === v) return; if (homes === before) homes = { ...before }; homes[k] = v; }; IDS.forEach(id => { out[id] = { id, name: LANDS[id].name, corners: LANDS[id].corners, artists: [], visits: [], songs: 0, plays: 0, kinds: [] }; });
   for (const a of A) {
-    const id = IDS[a.l], known = a.kind >= 0 ? KS[a.kind] : null; a.q = Math.round((Math.log2(1 + a.n) + .8 * Math.log2(1 + a.plays)) * 2) / 2;   // in steps, so that one more play doesn't change the order
-    if (!a.said) keep(a.key, LET[a.l] + a.c + (a.sure < .4 ? '~' : '') + (a.why === 'sound' && known ? 's.' + known.id : ''));
+    const id = IDS[a.l], known = a.kind >= 0 ? KS[a.kind] : null; a.q = a.key === 'unknown' ? -1 : Math.round((Math.log2(1 + a.n) + .8 * Math.log2(1 + a.plays)) * 2) / 2;   // in steps, so that one more play doesn't change the order; songs without a name on them come last
+    if (!a.said && !(a.fix && !a.was[3])) keep(a.key, LET[a.l] + a.c + (a.sure < .4 ? '~' : a.why === 'sound' && known ? 's.' + known.id : a.why === 'ear' ? 'e' : ''));
     const r = { key: a.key, name: a.name, songs: a.songs, n: a.n, plays: a.plays, land: id, corner: a.c, rank: 0, size: 3, home: a.home < 0 ? id : IDS[a.home], away: a.home >= 0 && !a.said && a.cost[a.l] - a.cost[a.home] > .7, kind: known ? known.id : '', kindName: known ? known.name : '', why: a.why, sure: Math.round(a.sure * 100) / 100, q: a.q, h: a.h };
     a.r = r; at.set(a.key, r); const o = out[id]; o.artists.push(r); o.songs += a.n; o.plays += a.plays;
   }
+  const hung = new Map(), hang = a => hung.get(a) || 0;
   for (const id of IDS) {
     const o = out[id], c = new Map(); o.artists.sort((a, b) => b.q - a.q || a.h - b.h); o.artists.forEach((r, k) => { r.rank = k; r.size = k < 1 ? 0 : k < 4 ? 1 : k < 12 ? 2 : 3; if (r.kindName) c.set(r.kindName, (c.get(r.kindName) || 0) + r.n); }); o.kinds = [...c].sort((a, b) => b[1] - a[1]).slice(0, 4);
-    if (!o.artists.length && N) { const l = landAt[id]; o.visits = A.slice().sort((x, y) => x.cost[l] - y.cost[l] - .2 * (x.w - y.w) + (x.h - y.h) * .1).slice(0, 2).map(a => a.r); }
+    if (!o.artists.length && N) { const l = landAt[id]; const g = A.filter(a => a.key !== 'unknown' || N < 2).sort((x, y) => x.cost[l] - y.cost[l] + hang(x) - hang(y) - .2 * (x.w - y.w) + (x.h - y.h) * .1).slice(0, 2); for (const a of g) hung.set(a, hang(a) + 1); o.visits = g.map(a => a.r); }
   }
   const guests = new Map(); for (const [k, [name, a]] of extra) if (!at.has(k)) guests.set(k, [name, a.r]);
   return { lands: out, at, guests, homes, n: N, ms: performance.now() - t0 };
@@ -207,7 +208,7 @@ function leaning(A, H) {
   };
 }
 
-const LIKE = { own: () => 'You put them here.', tag: a => `${a.kindName}, says the file.`, list: a => `${a.kindName}.`, folder: a => `${a.kindName}, says your folder.`, company: () => 'They play with others from here.', words: a => `Probably ${a.kindName}.`, sound: a => a.kindName ? `Sounds like your ${a.kindName}.` : 'It sounds like it.', ear: () => 'It sounds like it.', name: () => 'New in town.' };
+const LIKE = { own: () => 'You put them here.', tag: a => `${a.kindName}, says the file.`, list: a => `${a.kindName}.`, folder: a => `${a.kindName}, says your folder.`, company: a => `${a.kindName}, going by the company they keep.`, words: a => `${a.kindName}, going by the name.`, sound: a => `${a.kindName}, by the sound of it.`, ear: () => 'They sound like this place.', name: () => 'New in town.' };
 const because = a => (LIKE[a.why] || LIKE.name)(a) + (a.away ? ` ${LANDS[a.home].name} was full.` : '');
 function find(town, text) {
   const q = norm(text); if (!q) return []; const r = []; for (const a of town.at.values()) { const k = norm(a.name), i = k.indexOf(q); if (i >= 0 || a.key.includes(q)) r.push([k === q || a.key === q ? 0 : i === 0 ? 1 : 2, a]); }
