@@ -151,8 +151,11 @@ layout(location=0) in vec2 q; out vec2 v; void main(){v=q;gl_Position=vec4(q,0.,
     bakeF: `#version 300 es
 precision highp float; in vec2 v; uniform mat3 face; out vec4 o; ${NOISE}
 uniform int what;
-void main(){vec3 d=normalize(face*vec3(v,1.));vec3 w=d+.3*(vec3(vn(d*1.9+11.),vn(d*1.9+23.),vn(d*1.9+37.))+.5*vec3(vn(d*4.1+5.),vn(d*4.1+9.),vn(d*4.1+13.))-.75);
-vec3 q=what==0?w*2.1+3.:what==1?w*2.9+vec3(5.,1.,8.):what==2?w*7.5+17.:d*1.1+41.;float x=fbm(q);if(what==1)x=1.-abs(2.*x-1.);
+// every finer layer is turned against the one before: laid square on each other their cells made small clouds into boxes
+const mat3 TW=mat3(0.,.8,.6,-.8,.36,-.48,-.6,-.48,.64);
+float turned(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=TW*p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s/.97;}
+void main(){vec3 d=normalize(face*vec3(v,1.));vec3 r=TW*d;vec3 w=d+.3*(vec3(vn(d*1.9+11.),vn(d*1.9+23.),vn(d*1.9+37.))+.5*vec3(vn(r*4.1+5.),vn(r*4.1+9.),vn(r*4.1+13.))-.75)+.05*vec3(vn(r.zxy*8.7+3.),vn(r.zxy*8.7+29.),vn(r.zxy*8.7+51.))-.025;
+vec3 q=what==0?TW*w*2.1+3.:what==1?w*2.9+vec3(5.,1.,8.):what==2?w*7.5+17.:d*1.1+41.;float x=turned(q);if(what==1)x=1.-abs(2.*x-1.);
 o=vec4(x);}`,
     // the same clouds looked at from close by, on a second, finer cube: r threads and folds of gas, g dark dust with knotted edges
     deepV: `#version 300 es
@@ -580,7 +583,9 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
     }
     function find(ids, quiet) { wake(); st.foundIds = ids; st.found = ids ? new Set(ids) : null; if (!S) return; const star = S.star; for (let i = 0; i < S.n; i++) star[i * 11 + 9] = 0; if (st.found) for (const i of st.found) if (i < S.n) star[i * 11 + 9] = 1; gl.bindBuffer(gl.ARRAY_BUFFER, starB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, star); if (!quiet) st.flareAt = st.t; nameHits(); }
     function nameHits() { const f = st.found; for (const L of st.names) L.hit = !f || (L.sun ? L.sun.ids.some(i => f.has(i)) : st.foundIds.some(i => S.cl[i] === L.c)); }
-    const look = (s, from) => { const d = [s[0] - from[0], s[1] - from[1], s[2] - from[2]]; cam.tyaw = Math.atan2(d[0], -d[2]); cam.tpitch = clamp(Math.atan2(d[1], Math.hypot(d[0], d[2])), -1.45, 1.45); };
+    // the eye turns so that what it looks at stands in the middle of the free part of the picture, which is not always the middle of the window
+    const aside = () => { const z = zone(); return [((z.l + z.r) / st.cw - 1) * TH * st.cw / st.ch, (1 - (z.t + z.b) / st.ch) * TH]; };
+    const look = (s, from, plain) => { const d = [s[0] - from[0], s[1] - from[1], s[2] - from[2]], a = plain ? [0, 0] : aside(), l = Math.hypot(...d) || 1, n = Math.hypot(a[1], 1), p = Math.asin(clamp(d[1] / l * Math.hypot(a[0], a[1], 1) / n, -1, 1)) - Math.atan(a[1]); cam.tpitch = clamp(p, -1.45, 1.45); cam.tyaw = Math.atan2(d[0], -d[2]) - Math.atan2(a[0], Math.max(.1, Math.cos(p) - a[1] * Math.sin(p))); };
     // glide to where all of these are in view: from the side you are on, a little above, as near as they allow. A few far away from the rest don't push you back for all
     function frameOn(ids) {
       if (!S || !ids || !ids.length) return; touched(); if (ids.length === 1) return go(ids[0]);
@@ -590,7 +595,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       // as near as they allow; then the middle of what the eye sees (not of the space) is moved to the middle of the free part of the picture, and once more
       for (let turn = 0; turn < 4; turn++) { const Q = some.map(rel); d = clamp(part(Q.map(q => q[2] + Math.max(Math.abs(q[0]) / tx, Math.abs(q[1]) / ty)).sort((a, b) => a - b), .95) + .4, 3.2, far); if (turn === 3) break;
         const see = k => { const s = Q.map(q => q[k] / Math.max(.6, d - q[2])).sort((a, b) => a - b); return clamp((part(s, .07) + part(s, .93)) / 2, -hw, hw); }, sx = (see(0) - ox) * d, sy = (see(1) - oy) * d; for (let k = 0; k < 3; k++) c[k] += rt[k] * sx + up2[k] * sy; }
-      st.follow = null; st.look = null; st.rise = null; st.at = null; cam.ref = null; cam.tp = [0, 1, 2].map(k => c[k] + dir[k] * d); look(c, cam.tp); cam.rate = calm ? 30 : 1.7; st.anchor = c;
+      st.follow = null; st.look = null; st.rise = null; st.at = null; cam.ref = null; cam.tp = [0, 1, 2].map(k => c[k] + dir[k] * d); look(c, cam.tp, true); cam.rate = calm ? 30 : 1.7; st.anchor = c;
     }
     const zone = () => st.z || { l: 0, t: 60, r: st.cw, b: st.ch - 78 };
     // glide to a star: stop a little in front of it, on the line you were already looking along. The star may be a moon on its way round a planet: the place to stop goes with it
@@ -632,7 +637,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
     function drift(v) { if (calm) v = false; st.drift = v; if (v) { st.trip = { seen: new Set(), n: 0, kind: '', o: null, t: 0, dur: 0, song: st.now >= 0 }; st.follow = null; st.rise = null; } else { st.trip = null; st.idle = performance.now(); } if (o.drifting) o.drifting(v); }
     // one step back: from a planet to its sun, from a sun to everything. false when there is nowhere further back
     function back() { touched(); const a = st.at; if (a && a.k === 'planet') { cam.ref = null; goSun(a.o.sun); return true; } if (a && (a.k === 'sun' || a.k === 'hole' || a.k === 'thing') || S && away() < 3.5 && dist(cam.tp, home().p) > 6) { goHome(); return true; } return false; }
-    function goHome() { const c = home(); st.look = null; st.follow = null; st.rise = null; cam.ref = null; cam.tp = c.p; cam.tyaw = c.yaw; cam.tpitch = c.pitch; cam.rate = calm ? 30 : 1.6; }
+    function goHome() { const c = home(); st.look = null; st.follow = null; st.rise = null; cam.ref = null; cam.tp = c.p; const a = aside(); cam.tyaw = c.yaw - Math.atan(a[0]); cam.tpitch = c.pitch - Math.atan(a[1]); cam.rate = calm ? 30 : 1.6; }
 
     /* Where everything is right now. A sun's system opens when you come near: its planets appear and the songs of each album leave
        the places where they sound and fall into orbit round it. */

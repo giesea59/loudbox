@@ -21499,7 +21499,9 @@ function skyDress() {
 function skyPose() {
   if (!sky.inst || !sky.want) return; const c = document.documentElement.classList, film = skyShow(), stage = onStage(), v = $('skyView'), z = document.documentElement.currentCSSZoom || 1, r = listEl.getBoundingClientRect(), wide = stage || film || c.contains('npbar') || WALL, l = wide ? 0 : r.left, w = wide ? innerWidth : r.width, free = film || stage || WALL || !r.height;
   v.style.setProperty('--pz', z); v.style.left = l + 'px'; v.style.right = 'auto'; v.style.width = w + 'px'; v.style.setProperty('--zt', Math.round(r.top) + 'px'); v.style.setProperty('--zb', Math.max(0, Math.round(innerHeight - r.bottom)) + 'px');
-  if (sky.calm !== skyCalm()) skyAgain(); sky.inst.zone(free ? { l: 0, t: 20, r: w, b: innerHeight - 90 } : { l: 0, t: r.top, r: w, b: r.bottom }); sky.inst.front(!stage && !WALL && (sky.front || film));
+  if (sky.calm !== skyCalm()) skyAgain(); const Z = free ? { l: 0, t: 20, r: w, b: innerHeight - 90 } : { l: 0, t: r.top, r: w, b: r.bottom }, h = !free && sky.front && ui.detail && listEl.querySelector('.dhead');
+  if (h) { const q = h.getBoundingClientRect(); if (q.right - l < w * .64) Z.l = q.right - l + 10; else if (Z.b - q.bottom > 150) Z.t = q.bottom + 8; }   // an artist's or an album's page: what it is about stands beside its plate
+  sky.inst.zone(Z); sky.inst.front(!stage && !WALL && (sky.front || film));
   // the controls are hidden: the sky goes on a journey, until somebody comes back
   if (film !== !!sky.film) { sky.film = film; if (film) { if (!sky.inst.state().drift) { sky.tour = true; sky.inst.drift(true); } } else if (sky.tour) { sky.tour = false; sky.inst.drift(false); } }
 }
