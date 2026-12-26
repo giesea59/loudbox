@@ -11,5 +11,6 @@ if [ -d $W/wt/$n/scratch/keep ]; then mkdir -p $repo/war/tests/$n; find $W/wt/$n
 git -C $repo add -f war/logs/$n.md $([ -d $repo/war/tests/$n ] && echo war/tests/$n) 
 if ! git -C $repo diff --cached --quiet; then git -C $repo commit -q -m "Log: $n" -m "Claude-Session: https://claude.ai/code/session_01AXjNRFL8GkaVT9ZNvryaAo
 Co-Authored-By: Claude <noreply@anthropic.com>"; fi
-try git -C $repo push origin warlord/cloud:warlord/cloud || echo "PUSH FAILED: warlord/cloud"
+ok=; for w in 0 3 8 15; do sleep $w; git -C $repo fetch -q origin warlord/cloud 2>/dev/null && { git -C $repo merge -q --no-edit FETCH_HEAD >/dev/null 2>&1 || { git -C $repo merge --abort; echo "MERGE CONFLICT on warlord/cloud: tell the Warlord"; exit 1; }; }; git -C $repo push -q origin warlord/cloud:warlord/cloud 2>/dev/null && { ok=1; break; }; done   # the laptop writes there too
+[ $ok ] || echo "PUSH FAILED: warlord/cloud"
 echo "synced $n: $(git -C "$wt" log -1 --format='%h %s')"
