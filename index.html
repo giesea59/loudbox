@@ -21600,12 +21600,12 @@ async function skyTheme(front) {
     sky.busy = false; if (!sky.want) return; if (!skyMake()) { room.fail.sky = true; toast('This computer’s graphics can’t draw the sky. Here is the list.'); return roomSync(); }
   }
   clearTimeout(sky.gone); sky.gone = 0;
-  if (!sky.on) { sky.on = true; sky.inst.off(false); sky.poll = setInterval(skySync, 300); requestAnimationFrame(() => requestAnimationFrame(() => $('skyBox').classList.toggle('on', sky.on))); if (sky.data && sky.data.of === tracks) { sky.sig = ''; sky.playing = null; } else skyFill(); skyPose(); skySync(); if (sky.front) skyHint(); if (sky.front && sky.hits && sky.hits.length && !sky.goal) { sky.inst.frameOn(sky.hits); sky.flew = performance.now(); } }
+  if (!sky.on) { sky.on = true; sky.inst.off(false); sky.poll = setInterval(skySync, 300); requestAnimationFrame(() => requestAnimationFrame(() => { $('skyBox').classList.toggle('on', sky.on); if (sky.want) skyDress(); })); if (sky.data && sky.data.of === tracks) { sky.sig = ''; sky.playing = null; } else skyFill(); skyPose(); skySync(); if (sky.front) skyHint(); if (sky.front && sky.hits && sky.hits.length && !sky.goal) { sky.inst.frameOn(sky.hits); sky.flew = performance.now(); } }
   if (sky.goal) { const k = sky.goal; sky.goal = ''; skyShine(true); skyGo(tracks.find(t => t.key === k)); } else skyShine();
 }
 // what of the page belongs to the sky right now
 function skyDress() {
-  const f = sky.want && sky.front, b = store.skyBack; listEl.classList.toggle('roomed', f); listEl.classList.toggle('skied', f); document.documentElement.classList.toggle('roomon', !!sky.want);
+  const f = sky.want && sky.front, b = store.skyBack; if (f || listEl.classList.contains('skied')) listEl.classList.toggle('inroom', f && sky.on); /* the plain list steps aside once the sky can be seen, as with the rooms */ listEl.classList.toggle('roomed', f); listEl.classList.toggle('skied', f); document.documentElement.classList.toggle('roomon', !!sky.want);
   for (const id of ['skyPad', 'skyBar', 'skyNote']) $(id).hidden = !f; if (!f) skyHoleOff(); $('skyBack').hidden = !b; if (b) $('skyBack').textContent = skyBackName(); $('skyDrift').hidden = skyCalm(); $('skyLines').hidden = !(sky.data && sky.data.lists.length); if (sky.inst) skyPose();
 }
 // where the picture is, which part of it nothing lies over, and how it is to be drawn
@@ -21700,7 +21700,7 @@ function skyKey(e, onRow, tag) {
   if (k === ',' || k === '.' || k === 'Home' || k === 'PageUp' || k === 'PageDown' || k === 'Enter' && tag !== 'BUTTON') { if (onRow) e.target.blur(); if (sky.inst.key(e)) { e.preventDefault(); return true; } } return false;   // (stepping through the sky ends the walk through the unseen list: Enter means the sight now, not the row)
 }
 function skyAway() {
-  if (!sky.want) return; sky.want = sky.front = false; listEl.classList.remove('roomed', 'skied'); document.documentElement.classList.remove('roomon'); skyDress(); if (store.skyBack && look.set !== 'sky') skyKeep();
+  if (!sky.want) return; sky.want = sky.front = false; if (listEl.classList.contains('skied')) listEl.classList.remove('inroom'); listEl.classList.remove('roomed', 'skied'); document.documentElement.classList.remove('roomon'); skyDress(); if (store.skyBack && look.set !== 'sky') skyKeep();
   $('playBtn').style.removeProperty('--orb'); sky.orb = null; const box = $('skyBox'); box.classList.remove('on'); clearInterval(sky.poll); clearTimeout(sky.flyT); if (sky.on) { sky.on = false; if (sky.tour) sky.inst.drift(false); sky.film = sky.tour = false; } clearTimeout(sky.gone);
   sky.gone = setTimeout(() => { box.hidden = true; if (sky.inst) sky.inst.off(true); sky.gone = setTimeout(skyFree, 60000); }, 900); aliveIdle = performance.now(); kickAlive();   // a minute later everything is given back
 }
