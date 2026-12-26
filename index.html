@@ -21570,7 +21570,7 @@ const skyKeys = () => ['frame', 'set', ...Object.keys(SETS.sky.look)], skyBackNa
 function skyOpen(t) {
   if (!libTracks().length) { toast('The sky needs songs. Add some music first.'); return; } closeCtx(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
   if (look.set !== 'sky') { const kept = {}; for (const k of skyKeys()) if (look[k] !== undefined) kept[k] = JSON.parse(JSON.stringify(look[k])); store.skyBack = { name: SETS[look.set] ? SETS[look.set].name : '', look: kept }; pickSet('sky'); }
-  delete store.roomOff.sky; sky.goal = t && !t.guest ? t.key : ''; save(); if (ui.view !== 'songs' && (!ui.detail || ui.view === 'videos')) setView('songs'); roomSync();
+  if (listEl.contains(document.activeElement)) document.activeElement.blur(); delete store.roomOff.sky; sky.goal = t && !t.guest ? t.key : ''; save(); if (ui.view !== 'songs' && (!ui.detail || ui.view === 'videos')) setView('songs'); roomSync();
 }
 function skyKeep() { if (store.skyBack) { delete store.skyBack; save(); } }   // you stay here
 function skyReturn() { const b = store.skyBack; skyKeep(); if (!b || !b.look) return; lookSet(() => { const art = artStash(); look = cleanLook(Object.assign({}, look, b.look, { setArt: art })); artTake(look.set); }, true); }
@@ -21580,7 +21580,7 @@ function skyEsc() {   // one step back at a time: the list of the hole, the sear
 // the page's keys while the sky stands where the list was. The arrows, Enter and the letters stay the player's; what the sky needs besides is here (and with Tab on the sky itself all of its own keys work, see key() in sky.js)
 function skyKey(e, onRow, tag) {
   if (!sky.inst || onStage()) return false; const k = e.key; if (k === 'Escape') return !toy.armed && skyEsc() && (e.preventDefault(), true); if (tag === 'INPUT' || onRow && k !== ',' && k !== '.') return false;
-  if (k === ',' || k === '.' || k === 'Home' || k === 'PageUp' || k === 'PageDown' || k === 'Enter' && tag !== 'BUTTON') { if (sky.inst.key(e)) { e.preventDefault(); return true; } } return false;
+  if (k === ',' || k === '.' || k === 'Home' || k === 'PageUp' || k === 'PageDown' || k === 'Enter' && tag !== 'BUTTON') { if (onRow) e.target.blur(); if (sky.inst.key(e)) { e.preventDefault(); return true; } } return false;   // (stepping through the sky ends the walk through the unseen list: Enter means the sight now, not the row)
 }
 function skyAway() {
   if (!sky.want) return; sky.want = sky.front = false; listEl.classList.remove('roomed', 'skied'); document.documentElement.classList.remove('roomon'); skyDress(); if (store.skyBack && look.set !== 'sky') skyKeep();
@@ -21588,7 +21588,7 @@ function skyAway() {
   sky.gone = setTimeout(() => { box.hidden = true; if (sky.inst) sky.inst.off(true); sky.gone = setTimeout(skyFree, 60000); }, 900); aliveIdle = performance.now(); kickAlive();   // a minute later everything is given back
 }
 function skyFree() { sky.gone = 0; if (sky.inst) { const i = sky.inst; sky.inst = null; i.destroy(); } if (sky.ear) { try { analyser.disconnect(sky.ear.an); } catch (e) { /* it was never connected */ } sky.ear = null; } sky.data = sky.hits = null; sky.shine = null; sky.me = null; sky.meOf = null; }
-$('skyPad').addEventListener('pointerdown', () => { const a = document.activeElement; if (a && a !== $('skyPad') && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(a.tagName)) a.blur(); if (!$('skyHole').hidden) skyHoleOff(); });
+$('skyPad').addEventListener('pointerdown', () => { const a = document.activeElement; if (a && a !== $('skyPad') && (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(a.tagName) || listEl.contains(a))) a.blur(); if (!$('skyHole').hidden) skyHoleOff(); });
 $('skyPad').addEventListener('keydown', e => { if (!sky.inst || e.ctrlKey || e.altKey || e.metaKey) return; if (e.key === 'c' || e.key === 'C') { if (!$('skyLines').hidden) $('skyLines').click(); } else if (!sky.inst.key(e)) return; e.preventDefault(); e.stopPropagation(); });
 $('skyPad').addEventListener('blur', () => { if (sky.inst) sky.inst.point(-1); });
 // the keyboard walks the unseen list: the sky flies to the star of the song it stands on

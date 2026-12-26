@@ -551,7 +551,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
         else { st.at = null; cam.ref = null; if (j != null) { st.follow = { i: j, off: f.off }; st.look = () => posOf(j, tmp2); } else { st.follow = null; st.look = null; } } }
       if (TH3) TH3.lay(U, st.ext, st.mid, n, new Float32Array(puffs));
       if (st.found) find(st.foundIds, true); name(); thread(st.pastIds || [], st.aheadIds || []);
-      if (!old) { const c = home(); cam.tp = c.p; cam.tyaw = c.yaw; cam.tpitch = c.pitch; if (calm) { cam.p = c.p.slice(); cam.yaw = c.yaw; cam.pitch = c.pitch; } else { cam.p = [c.p[0] * 1.9, c.p[1] * 1.9 + 10, c.p[2] * 1.9 + 16]; cam.yaw = c.yaw; cam.pitch = c.pitch - .22; cam.rate = .75; } }
+      if (!old) { const c = home(); cam.tp = c.p; cam.tyaw = c.yaw; cam.tpitch = c.pitch; if (calm) { cam.p = c.p.slice(); cam.yaw = c.yaw; cam.pitch = c.pitch; } else { cam.p = [c.p[0] * 1.9, c.p[1] * 1.9 + 10, c.p[2] * 1.9 + 16]; cam.yaw = c.yaw; cam.pitch = c.pitch - .22; cam.rate = .75; } st.fresh = performance.now(); }
     }
     const away = () => { let b = 1e9; for (let c = 0; c < S.k; c++) if (S.cnt[c]) b = Math.min(b, Math.hypot(cam.p[0] - S.cen[c * 4], cam.p[1] - S.cen[c * 4 + 1], cam.p[2] - S.cen[c * 4 + 2])); return b; };   // how far the nearest group of songs is
     // the view of everything: from outside the band, a little above it
@@ -598,7 +598,14 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       if (!S || i < 0 || i >= S.n) return; const U = S.U, pl = U.role[i] === 1 ? U.planets[U.host[i]] : null; if (pl && pl.sun.open < .5) for (let k = 0; k < 3; k++) S.pos[i * 3 + k] = moonAt(pl, pl.moons[U.slot[i]], st.tu, tmp)[k];
       if (U.role[i] === 3) { goComet(U.comets[U.host[i]], slow); return; }
       const s = posOf(i, [0, 0, 0]), d = [s[0] - cam.p[0], s[1] - cam.p[1], s[2] - cam.p[2]], l = Math.hypot(...d) || 1, back = pl ? pl.rad * 8 : U.role[i] === 2 ? U.hole.rs * 26 : clamp(l * .35, 2.6, 4.2), f = bas.f, w = l < 1 ? 1 : .35;
-      const dir = [d[0] / l * (1 - w) + f[0] * w, d[1] / l * (1 - w) + f[1] * w * .5 - .12, d[2] / l * (1 - w) + f[2] * w], dl = Math.hypot(...dir) || 1;
+      const dir = [d[0] / l * (1 - w) + f[0] * w, d[1] / l * (1 - w) + f[1] * w * .5 - .12, d[2] / l * (1 - w) + f[2] * w], rich = [0, 0, 0]; let sum = 0;
+      // a star at the rim is seen with the rest of the sky behind it, not with the dark outside: the way there turns to where most of it lies
+      for (let c = 0; c < S.k; c++) if (S.cnt[c]) { const q = [0, 1, 2].map(k => S.cen[c * 4 + k] - s[k]), r = Math.hypot(...q), m = Math.sqrt(S.cnt[c]) / (r + 3); sum += m; for (let k = 0; k < 3; k++) rich[k] += q[k] / (r + .6) * m; }
+      if (sum && !pl) { const a = Math.atan2(dir[2], dir[0]), q = len(rich) / sum; let b = Math.atan2(rich[2], rich[0]) - a; b -= Math.round(b / TAU) * TAU; const t = a + clamp(b, -1.35, 1.35) * smooth(.08, .5, q), h = Math.hypot(dir[0], dir[2]) || 1; dir[0] = Math.cos(t) * h; dir[2] = Math.sin(t) * h; }   // (not all the way round: the star would leave the picture)
+      // the very first flight comes from out there, over the far side: no turning round on the way
+      if (st.fresh && performance.now() - st.fresh < 3000 && !pl && len(rich) > .25 * sum) { const q = len(rich), far = (st.ext || 9) * 1.3; dir[0] = rich[0] / q; dir[1] = rich[1] / q * .5 - .16; dir[2] = rich[2] / q; for (let k = 0; k < 3; k++) cam.p[k] = s[k] - dir[k] * far * 1.4; cam.p[1] += far * .25; cam.v = [0, 0, 0]; look(s, cam.p); cam.yaw = cam.tyaw; cam.pitch = cam.tpitch; cam.vyaw = cam.vpitch = 0; } st.fresh = 0;
+      if (!pl && sum) { const q = Math.hypot(dir[0], dir[2]) || 1, y = clamp(dir[1] / q, -.42, .3); dir[0] /= q; dir[2] /= q; dir[1] = y; }   // and never from straight above
+      const dl = Math.hypot(...dir) || 1;
       st.follow = { i, off: [-dir[0] / dl * back, -dir[1] / dl * back, -dir[2] / dl * back] }; st.look = () => posOf(i, tmp2); st.rise = null; cam.tp = [s[0] + st.follow.off[0], s[1] + st.follow.off[1], s[2] + st.follow.off[2]]; look(s, cam.tp); cam.rate = calm ? 30 : slow ? .9 : 2.2; st.anchor = s; st.tour = 0;
     }
     // beside a comet: the tail (it points away from its sun) runs across the picture from the head at one side
@@ -649,6 +656,8 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       let best = -1, bd = 1e9; const scr = S.scr; for (let i = 0; i < S.n; i++) { const z = scr[i * 3 + 2]; if (z <= 0) continue; const dx = scr[i * 3] - x, dy = scr[i * 3 + 1] - y, d = dx * dx + dy * dy, reach = clamp(z, 9, 26); if (d < reach * reach) { const sc = d / (reach * reach) - z * .02; if (sc < bd) { bd = sc; best = i; } } }
       if (hit && (best < 0 || bd > .2)) return hit.k === 'moon' ? { k: 'star', i: hit.o.i } : { k: hit.k, o: hit.o }; return best >= 0 ? { k: 'star', i: best } : null;
     }
+    // moons travel: one that was just pointed at still counts when it has slipped away a little under the hand
+    const beside = (x, y) => { const w = st.hover && where(st.hover); return w && Math.hypot(w[0] - x, w[1] - y) < w[2] + 24 ? st.hover : null; };
     const many = (n, one, more) => n + ' ' + (n === 1 ? one : more);
     function what(th) {   // one short line about a thing: [title, line, the song whose cover stands for it]
       const d = S.data, U = S.U; if (th.k === 'sun') { const s = th.o; return [s.name, many(s.ids.length, 'song', 'songs') + (s.planets.length ? ', ' + many(s.planets.length, 'album', 'albums') : ''), -1]; }
@@ -669,12 +678,12 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
     const at = e => { const r = host.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const centre = () => st.at ? st.at.o.p : null;
     if (o.hand) on(hand, 'mousedown', e => e.preventDefault());   // a click in the sky leaves the keyboard where it was
-    on(hand, 'contextmenu', e => { e.preventDefault(); e.stopPropagation(); let [x, y] = at(e), th = pick(x, y), X = e.clientX, Y = e.clientY; st.down = null; if (st.focus && (!th || e.button !== 2)) { th = st.focus; const w = where(th), r = host.getBoundingClientRect(); if (w) { X = r.left + w[0] + 12; Y = r.top + w[1] + 12; } } if (th && o.menu) o.menu(th, X, Y); });
-    on(hand, 'pointerdown', e => { if (e.button) return; st.handAt = performance.now(); const [x, y] = at(e); touched(); const c = centre(); st.down = { x, y, yaw: cam.tyaw, pitch: cam.tpitch, moved: 0, t: performance.now(), id: e.pointerId, c, v: c ? sub(cam.tp, c) : null, r: bas.r.slice() }; try { hand.setPointerCapture(e.pointerId); } catch (err) { /* the finger is gone already */ } if (!c) cam.tp = cam.p.slice(); hand.style.cursor = 'grabbing'; });
+    on(hand, 'contextmenu', e => { e.preventDefault(); e.stopPropagation(); let [x, y] = at(e), th = pick(x, y) || beside(x, y), X = e.clientX, Y = e.clientY; st.down = null; if (st.focus && (!th || e.button !== 2)) { th = st.focus; const w = where(th), r = host.getBoundingClientRect(); if (w) { X = r.left + w[0] + 12; Y = r.top + w[1] + 12; } } if (th && o.menu) o.menu(th, X, Y); });
+    on(hand, 'pointerdown', e => { if (e.button) return; st.handAt = performance.now(); const [x, y] = at(e); touched(); const c = centre(); st.down = { x, y, th: pick(x, y) || beside(x, y), yaw: cam.tyaw, pitch: cam.tpitch, moved: 0, t: performance.now(), id: e.pointerId, c, v: c ? sub(cam.tp, c) : null, r: bas.r.slice() }; try { hand.setPointerCapture(e.pointerId); } catch (err) { /* the finger is gone already */ } if (!c) cam.tp = cam.p.slice(); hand.style.cursor = 'grabbing'; });
     on(hand, 'pointermove', e => { const [x, y] = at(e); st.mx = x; st.my = y; st.mvAt = performance.now(); wake(); const d = st.down; if (d) { st.handAt = st.mvAt; const dx = x - d.x, dy = y - d.y; d.moved = Math.max(d.moved, Math.hypot(dx, dy)); if (d.moved > 4) { st.idle = performance.now(); show(null); st.hover = null;
           if (d.c) { const a = -dx * .0075, b = -dy * .0075, ca = Math.cos(a), sa = Math.sin(a); let v = [d.v[0] * ca + d.v[2] * sa, d.v[1], -d.v[0] * sa + d.v[2] * ca]; const r = [d.r[0] * ca + d.r[2] * sa, 0, -d.r[0] * sa + d.r[2] * ca], l = len(v), el = clamp(Math.asin(clamp(v[1] / l, -1, 1)) - b, -1.4, 1.4), fl = norm([v[0], 0, v[2]]); v = [fl[0] * Math.cos(el) * l, Math.sin(el) * l, fl[2] * Math.cos(el) * l]; const c = centre() || d.c; cam.tp = [c[0] + v[0], c[1] + v[1], c[2] + v[2]]; st.look = () => centre() || d.c; cam.rate = 14; }
           else { const k = 2 * TH / st.ch; cam.tyaw = d.yaw - dx * k; cam.tpitch = clamp(d.pitch + dy * k, -1.45, 1.45); cam.rate = 16; st.look = null; } } return; } st.focus = null; st.hover = pick(x, y); });
-    on(hand, 'pointerup', e => { const d = st.down; st.down = null; if (!d) return; hand.style.cursor = 'grab'; if (d.moved <= 4 && performance.now() - d.t < 600) { const [x, y] = at(e), th = pick(x, y); if (th) act(th); else { const t = performance.now(), twice = st.tap && t - st.tap[0] < 450 && Math.hypot(x - st.tap[1], y - st.tap[2]) < 10; st.tap = twice ? null : [t, x, y]; if (twice) drift(true); } } });
+    on(hand, 'pointerup', e => { const d = st.down; st.down = null; if (!d) return; hand.style.cursor = 'grab'; if (d.moved <= 4 && performance.now() - d.t < 600) { const [x, y] = at(e), th = d.th; if (th) act(th); else { const t = performance.now(), twice = st.tap && t - st.tap[0] < 450 && Math.hypot(x - st.tap[1], y - st.tap[2]) < 10; st.tap = twice ? null : [t, x, y]; if (twice) drift(true); } } });
     on(hand, 'pointercancel', () => { st.down = null; }); on(hand, 'pointerleave', () => { if (!st.down) { st.hover = null; st.mx = -1; } });
     // how near the nearest thing is: that sets how far one roll of the wheel or one moment of a held key carries you
     function room() { let nearest = 30; if (!S) return nearest; for (let i = 0; i < S.n; i += Math.max(1, S.n >> 9)) { const q = S.scr[i * 3 + 2] > 0 ? Math.hypot(S.pos[i * 3] - cam.p[0], S.pos[i * 3 + 1] - cam.p[1], S.pos[i * 3 + 2] - cam.p[2]) : 99; if (q < nearest) nearest = q; }
@@ -837,7 +846,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       { const used = new Set(); let k = 0; for (const i of few) { if (i >= S.n || !(S.scr[i * 3 + 2] > 0)) continue; let L = st.hitL.find(q => q.i === i) || st.hitL.find(q => q.i < 0); if (!L) { if (st.hitL.length >= 26) continue; st.hitL.push(L = { el: span('near hit'), i: -1, o: -1, text: '' }); } if (L.i !== i) { L.i = i; L.text = o.title(i); L.el.textContent = L.text; } used.add(L); ask(L, S.scr[i * 3], S.scr[i * 3 + 1] + 17, hov && hov.k === 'star' && hov.i === i ? 0 : .95, 6 - k++ * .02, L.text.length * 3.3 + 6, null); }
         for (const L of st.hitL) if (L.i >= 0 && !used.has(L)) { put(L, 0, 0, 0); L.i = -1; } }
       cands.sort((a, b) => b.sc - a.sc); { const ok = []; for (const c of cands) { if (ok.length < (few.length ? 20 : 8) && !ok.some(q => Math.abs(q.x - c.x) < q.hw + c.hw + 12 && Math.abs(q.y - c.y) < 21)) { ok.push(c); put(c.L, c.x, c.y, c.op); } else put(c.L, c.x, c.y, 0); } st.shown = ok.length; }
-      if (!st.down && st.mx >= 0 && !st.focus && (st.frames & 3) === 0) st.hover = pick(st.mx, st.my);
+      if (!st.down && st.mx >= 0 && !st.focus && (st.frames & 3) === 0) st.hover = pick(st.mx, st.my) || beside(st.mx, st.my);
       show(st.focus || st.hover); }
       st.rest = st.still > 1.2 && !(bs && bs.playing) && !st.wave && !st.down && !held.size && st.mixT >= 1 && !(st.sat && st.sat.on) && !bodies.some(b => b.k === 'thing' && b.rpx > 40) && performance.now() - (st.mvAt || 0) > 1500;
       if (!st.playing && !st.bench && performance.now() - Math.max(st.idle, st.woke || 0, st.mvAt || 0) > 90000) st.nap = true;
@@ -905,7 +914,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       off(on) { st.off = !!on; if (st.off) { cancelAnimationFrame(st.raf); st.raf = 0; clearTimeout(st.late); st.late = 0; st.hover = st.focus = null; show(null); } else { st.last = 0; wake(); } }, handled: () => performance.now() - st.handAt,   // milliseconds since a hand was on it
       // where the eye is and where it looks, to stand there again when the sky had to be made anew (the graphics card was away)
       keep: () => ({ p: cam.p.slice(), yaw: cam.yaw, pitch: cam.pitch, drift: st.drift }),
-      resume(k) { touched(); st.at = null; cam.ref = null; st.look = null; cam.p = k.p.slice(); cam.tp = k.p.slice(); cam.v = [0, 0, 0]; cam.yaw = cam.tyaw = k.yaw; cam.pitch = cam.tpitch = k.pitch; cam.vyaw = cam.vpitch = 0; if (k.drift) drift(true); },
+      resume(k) { touched(); st.fresh = 0; st.at = null; cam.ref = null; st.look = null; cam.p = k.p.slice(); cam.tp = k.p.slice(); cam.v = [0, 0, 0]; cam.yaw = cam.tyaw = k.yaw; cam.pitch = cam.tpitch = k.pitch; cam.vyaw = cam.vpitch = 0; if (k.drift) drift(true); },
       point(i) { st.focus = S && i >= 0 && i < S.n ? { k: 'star', i } : null; st.hover = null; st.ringL = null; },   // the star the card stands on until the mouse moves: Enter plays it
       home() { touched(); if (!back()) goHome(); }, all() { touched(); goHome(); },
       heard() { /* the page calls set again when it is time */ },
