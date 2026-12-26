@@ -342,7 +342,7 @@ function table(o, def) {
 /** A rendered room: its camera, as it was when the picture was made, and the part of the picture that is on the screen.
     cam: { eye, at, up, tx, ty } (half width and height of the whole picture one unit away) */
 function room(G, cam) {
-  const R = { cam, s: 0, cx: 0, cy: 0, turn: 0 }, base = mul(lens(cam.tx, cam.ty, .05, cam.far || 60), view(cam.eye, cam.at, cam.up));
+  const R = { cam, s: 0, cx: 0, cy: 0, turn: 0 }, base = mul(lens(cam.tx, cam.ty, cam.near || .05, cam.far || 60), view(cam.eye, cam.at, cam.up));
   /** s: pixels per unit of "one away"; cx, cy: where the middle of the picture is on the screen; turn: the picture lies on its side */
   R.look = (s, cx, cy, turn) => { const kx = s * cam.tx * 2 / G.W, ky = s * cam.ty * 2 / G.H, ox = cx / G.W * 2 - 1, oy = 1 - cy / G.H * 2; let A; if (turn) { const ax = s * cam.ty * 2 / G.W, ay = s * cam.tx * 2 / G.H; A = [0, -ax, ay, 0]; } else A = [kx, 0, 0, ky]; R.A = A; R.B = [ox, oy]; const K = new Float32Array([A[0], A[2], 0, 0, A[1], A[3], 0, 0, 0, 0, 1, 0, ox, oy, 0, 1]); G.VP = mul(K, base); G.eye = cam.eye; R.s = s; R.cx = cx; R.cy = cy; R.turn = turn; };
   const f = V.norm(V.sub(cam.at, cam.eye)), r = V.norm(V.cross(f, cam.up || [0, 0, 1])), u = V.cross(r, f);

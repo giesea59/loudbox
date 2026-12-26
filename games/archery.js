@@ -10,7 +10,7 @@
    each bow's own sight is in its pictures, and nothing breaks while a bow has none. Needs games/parlor.js. x right, y down the range, z up; meters. */
 const Archery = (() => {
 const { clamp, mix, ease, V, pose, qMul, qAxis, lathe, crate, join, table, room } = Parlor, R = Math.random;
-const CAM = { eye: [0, 0, 1.55], at: [0, 30, 1.85], up: [0, 0, 1], tx: .3, ty: .2, far: 150 };
+const CAM = { eye: [0, 0, 1.55], at: [0, 30, 1.85], up: [0, 0, 1], tx: .3, ty: .2, near: .3, far: 150 };
 const AS = 2.4, TILT = 12 * Math.PI / 180,   /* AS: arrows are drawn this much bigger than life, so they read from the line */
   ZC = 1.25, RB = .62, RF = .40, GR = 9.8, VMAX = 58, ARR = 3, CHN = ['Easy', 'Normal', 'Hard', 'Pro'];
 let ENDS = 3;
