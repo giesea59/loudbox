@@ -120,7 +120,7 @@ void main(){
     if (wat > .01) { float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), hi = smoothstep(.22, .7, mx) * smoothstep(.10, .34, mx - mn); c *= 1. + w * (.13 + hi * .55); c += vec3(.008, .012, .018) * max(0., w) * (1. - T.y * .6); }   // a lamp's reflection breaks up more than the sky's
     for (int i = 0; i < LN; i++) { vec2 v = (p - LT[i].xy) / vec2(LT[i].z, LT[i].z * LC[i].w); float f = dot(v, v); if (f < 1.) { f = (1. - f) * (1. - f); float lit1 = smoothstep(.02, .22, dot(c, LC[i].rgb)); c *= 1. + LT[i].w * f * lit1; } }   // a fire flickers on everything it shines on
     float off = smoothstep(0., .14, la) * step(.004, m.b) * step(m.b, T.y * .5) * (1. - lit); if (off > 0.) { c = mix(c, min(c, textureLod(pic, uv, 4.4).rgb * .72), off); la *= 1. - off; }   // late at night many windows are dark (take.py gives the numbers under .5 only to small windows of houses)
-    edgG = p.y < 0. || T.y == 0. ? 0. : smoothstep(.10, .45, textureLod(msk, uv, 1.7).r) * step(p.y, hz) * (1. - sky); farG = .9 * smoothstep(170., 0., p.y - A.z); vec3 g = textureLod(glw, uv, 0.).rgb * (1. - .2 * hid); g *= g * .9 + .25;
+    edgG = p.y < 0. || T.y == 0. ? 0. : smoothstep(.10, .45, textureLod(msk, uv, 1.7).r) * step(p.y, hz) * (1. - sky); farG = .9 * smoothstep(170., 0., p.y - A.z); vec3 g = textureLod(glw, uv, 0.).rgb * (1. - hid * mix(.2, .82, T.y)); g *= g * .9 + .25;
     c = finish(c, la, m.b, g, 0., lit, textureLod(plm, uv, 0.).r);
   }
   c = mix(c, up, sky); o = vec4(grain(c), 1.) * al * D.w;
