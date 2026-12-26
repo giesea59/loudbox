@@ -23977,14 +23977,14 @@ function townName(t, g) { const game = town.mode === 'games' ? !!g : !t, kind = 
 const townPlaces = () => LAND.places.map(([district, t, g, where]) => ({ key: t || g, theme: SETS[t] ? t : '', game: GX[g] ? g : '', district, where })).filter(p => p.theme || p.game).map(p => ({ ...p, ...townName(p.theme, p.game) }));
 function townSay(text, ms = 3200) { const n = $('twNote'); n.textContent = text; n.classList.toggle('on', !!text); clearTimeout(town.said); if (text) town.said = setTimeout(() => n.classList.remove('on'), ms); }
 async function townOpen(mode) {
-  if (town.on || town.busy) return; town.busy = true; town.mode = mode; clearTimeout(town.gone); closeCtx(); const dlg = $('townDlg'), calm = document.documentElement.classList.contains('calm'), t0 = performance.now(), no = () => { town.busy = town.on = false; town.fail = true; last(townFree); dlg.close(); townList(mode); }, last = f => { try { f(); } catch (e) { /* its things are gone already */ } };
+  if (town.on || town.busy) return; town.busy = true; town.mode = mode; clearTimeout(town.gone); closeCtx(); const dlg = $('townDlg'), calm = document.documentElement.classList.contains('calm'), t0 = performance.now(), no = why => { console.warn('town: ' + why); town.busy = town.on = false; town.fail = true; last(townFree); dlg.close(); townList(mode); }, last = f => { try { f(); } catch (e) { /* its things are gone already */ } };
   dlg.classList.remove('on', 'bye'); dlg.style.setProperty('--pz', townZoom()); dlg.showModal(); $('townBox').focus({ preventScroll: true }); town.on = true;
   try { for (const f of ['land', 'draw', 'life', 'town']) await roomFile(`town/${f}.js`); if (town.inst && town.calm !== calm) townFree();
     if (!town.inst) { town.calm = calm; town.inst = await Town.create({ box: $('townBox'), places: townPlaces(), calm, here: () => look.set, open: townGo, left: () => townShut(), covered: () => { town.over = true; }, leaving: () => { dlg.classList.remove('on'); townSay(''); }, stay: () => { dlg.classList.add('on'); },
-      top: () => $('twJump').getBoundingClientRect().bottom / townZoom() + 12, beat: (now, dt) => beatState(now, dt, fxPlaying()), hour: () => { if (town.hour != null) return town.hour; const d = new Date(); return d.getHours() + d.getMinutes() / 60; }, due: () => refresh.tick || 8, say: text => { $('twNote').textContent = text; }, inside: d => { if (d) townSay(''); } }); if (!town.inst) return no(); }
-    else { town.inst.rename(p => townName(p.theme, p.game)); town.inst.sleep(false); }
-    townBar(); if (!await town.inst.ready(look.set) && !town.inst.draw.gl.isContextLost()) return no();
-  } catch (e) { console.warn('town: ' + e.message); return no(); }
+      top: () => $('twJump').getBoundingClientRect().bottom / townZoom() + 12, beat: (now, dt) => beatState(now, dt, fxPlaying()), hour: () => { if (town.hour != null) return town.hour; const d = new Date(); return d.getHours() + d.getMinutes() / 60; }, due: () => refresh.tick || 8, say: text => { $('twNote').textContent = text; }, inside: d => { if (d) townSay(''); } }); if (!town.inst) return no('no drawing surface'); }
+    else town.inst.rename(p => townName(p.theme, p.game));
+    townBar(); if (!await town.inst.ready(look.set) && !town.inst.draw.gl.isContextLost()) return no('its first picture did not come');
+  } catch (e) { return no(e.message); }
   town.busy = false; if (!dlg.open) { town.on = false; town.inst.sleep(true); town.gone = setTimeout(townFree, 45000); return; } town.inst.come(look.set); dlg.classList.add('on'); town.took = performance.now() - t0;
   const n = store.townTip || 0; if (n < 3) { store.townTip = n + 1; save(); setTimeout(() => { if (town.on && !town.inst.busy()) townSay('Drag to look around. Click a place to go there.', 6500); }, 1300); }
 }

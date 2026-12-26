@@ -72,16 +72,17 @@ void main(){
   vec2 uv = p / A.xy, px = 1. / A.xy, gx = dFdx(uv), gy = dFdy(uv); float k = K, n = A.w; vec3 ct = n > 0. ? textureGrad(cut, uv, gx, gy).rgb : vec3(0.); if (p.y < 0.) ct = vec3(0.);   // (the gradients are taken here, once: inside a branch they would be wrong along its edge)
   float al = k < .5 ? 1. : smoothstep(.2, .8, k < 1.5 ? ct.r : k < 2.5 ? ct.g : ct.b); if (al < .004) discard;
   vec3 cw = k > n - .5 || p.y < 0. ? vec3(0.) : textureLod(cut, uv, 2.2).rgb; float nr = k < .5 ? cw.r : k < 1.5 ? cw.g : cw.b, hid = smoothstep(.015, .16, nr);   // something nearer stands here, or a hair beside: this layer shows what is behind it
-  vec4 m = textureLod(msk, uv, 0.); float hz = p.x >= Lo.x && p.x < Lo.y ? Lo.z : A.z, below = smoothstep(hz, hz + 2., p.y), sky = p.y < 0. ? 1. : m.r * (1. - below), wat = p.y < 0. ? 0. : m.r * below * (1. - hid), la = p.y < 0. ? 0. : m.g * (1. - hid), lit = litAt(p) * (1. - hid), side = min(p.x, A.x - p.x); vec2 q = vec2(U0 + p.x, p.y);
+  vec4 m = textureLod(msk, uv, 0.); float hz = p.x >= Lo.x && p.x < Lo.y ? Lo.z : A.z, below = smoothstep(hz, hz + 2., p.y), sky = p.y < 0. ? 1. : m.r * (1. - below), wat = p.y < 0. ? 0. : m.r * below * (1. - hid), la = p.y < 0. ? 0. : m.g * (1. - hid), side = min(p.x, A.x - p.x), lit = litAt(p) * (1. - hid) * (Rn > 0. ? smoothstep(0., 50., side) : 1.); vec2 q = vec2(U0 + p.x, p.y);
   vec3 c = vec3(0.), up = vec3(0.);
   if (sky > .003) {
     vec3 top = Rn > 0. ? mix(textureLod(pic, vec2(uv.x, .012), 4.5).rgb, textureLod(rim, vec2(q.x / Rn, .5), 0.).rgb, smoothstep(40., -420., p.y)) : textureLod(pic, vec2(uv.x, .012), 4.5).rgb; if (p.y < 0.) up = above(q, top); else {
       float sb = min(textureLod(msk, uv, 4.).r, textureLod(msk, uv, 5.5).r), am = M.w * smoothstep(1., .25, p.y / A.z) * smoothstep(.93, 1., sb) * smoothstep(0., 300., side);   // the clouds go on slowly, each height in its own time; what stands in front of them, the horizon and the joins hold still
       vec2 cl = vec2(26. * sin(T.x * .019 + p.y * .006 + U0) + 9. * sin(T.x * .043 + p.y * .017 + p.x * .004), 3. * sin(T.x * .031 + p.x * .008)) * am; up = textureGrad(pic, uv + cl * px, gx, gy).rgb;
       if (hid > 0.) up = mix(up, textureLod(beh, uv, 0.).rgb, hid); up = mix(above(q, top), up, smoothstep(0., 60., p.y)); }
-    float air = lum(up), h = 1. - p.y / A.z; up = finish(up, 0., 0., vec3(0.), 1., max(lit, Lw.w * smoothstep(260., -200., p.y)) * .999, 0.); float hi = smoothstep(.15, 1.6, h);
+    float air = lum(up), h = 1. - p.y / A.z, soft = 0.; if (p.y > 0. && Lw.x + Lw.y + Lw.z > .004) { vec3 w = textureLod(mrk, uv, 4.6).rgb * Lw.xyz; soft = max(w.x, max(w.y, w.z)) * (Rn > 0. ? smoothstep(0., 300., side) : 1.); }   // the sky is lit softly, and what shines in it most
+    up = finish(up, 0., 0., vec3(0.), 1., Lw.w * smoothstep(260., -200., p.y) * .999, 0.); up *= 1. + soft * D.x * (.25 + 1.1 * smoothstep(.16, .5, air)); up = up / (1. + .22 * soft * up); float hi = smoothstep(.15, 1.6, h);
     up += stars(q, mix(.10, 1., hi) * (1. + T.y * .8)) * smoothstep(.30, .13, air) * smoothstep(.12, .7, h) * (1. + T.y * .5) * (1. - T.z * .75) * smoothstep(.5, 1., sky);
-    up *= 1. + lit * .5 + Lw.w * .45 * smoothstep(200., -260., p.y);
+    up *= 1. + Lw.w * .45 * smoothstep(200., -260., p.y);
   }
   if (sky < .997) {
     vec2 d = vec2(0.); float w = 0.;
@@ -161,7 +162,7 @@ function create(o) {
       if (cut) { pen.globalAlpha = .16; pen.drawImage(one, 0, 0); nib.globalCompositeOperation = 'destination-in'; nib.drawImage(V.alone, 0, 0, w, h); } pen.globalAlpha = 1; pen.drawImage(one, 0, 0); } });
     pen.globalCompositeOperation = 'destination-over'; pen.fillStyle = '#000'; pen.fillRect(0, 0, w, h); return pad; }
   function spots(id, list) { const V = views.get(id); if (!V || !V.J) return; if (V.plm) gl.deleteTexture(V.plm); V.plm = tex(outlines(V, [list], 8), false, 0); }
-  function mark(id, sig, groups) { const V = views.get(id); if (!V || !V.J || V.sig === sig) return; V.sig = sig; if (V.mrk) gl.deleteTexture(V.mrk); V.mrk = sig ? tex(outlines(V, groups, 4), false, 0) : null; }
+  function mark(id, sig, groups) { const V = views.get(id); if (!V || !V.J || V.sig === sig) return; V.sig = sig; if (V.mrk) gl.deleteTexture(V.mrk); V.mrk = sig ? tex(outlines(V, groups, 4), false, 1) : null; }
   let U0 = 0, how = 1;   // where the view being drawn begins, and how much of it is there
   function shared(u, V, c) {
     const J = V.J, b = c.beat, l = c.lit || [0, 0, 0, 0], m = V.mrk; gl.uniform4f(u.A, J.w, J.h, J.hz, J.cuts); gl.uniform4f(u.T, c.t % 9600, c.night || 0, c.pale || 0, Math.max(0, Math.min(.85, (c.z * c.dpr - .92) * 1.5))); gl.uniform4f(u.M, b ? b.bass : 0, b ? b.kick : 0, b ? b.level : 0, c.calm ? 0 : 1); gl.uniform4f(u.D, c.dim || 0, c.breathe == null ? 1 : c.breathe, c.z * c.dpr, how); gl.uniform1f(u.U0, U0); gl.uniform3f(u.Lo, ...(J.low || [0, 0, 0])); gl.uniform4f(u.Lw, m ? l[0] : 0, m ? l[1] : 0, m ? l[2] : 0, l[3] || 0);
