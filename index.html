@@ -18098,7 +18098,7 @@ function updateSleep() {
   $('sleepLabel').textContent = sleep.mode === 'end' ? 'After this song' : sleep.mode ? fmt((sleep.until - Date.now()) / 1000) : up ? napClock(store.wakeUp.at) : 'Sleep';
   $('sleepBtn').setAttribute('aria-pressed', !!sleep.mode || up); $('sleepBtn').setAttribute('aria-label', up ? `Sleep and wake-up. Wakes you at ${napClock(store.wakeUp.at)}` : 'Sleep and wake-up');
 }
-function sleepNow() { endXfade(); act().pause(); setSleep(0); toast('Sleep timer paused the music.'); }
+function sleepNow() { endXfade(); act().pause(); if (songCut) songCut.on = false; setSleep(0); toast('Sleep timer paused the music.'); }
 setInterval(() => {
   if (typeof sleep.mode !== 'number') return;
   const left = sleep.until - Date.now();
@@ -18240,8 +18240,8 @@ function setHelper(up) {
   $('notice').hidden = up;
   if (up) { movePicturesOut(); songBack(); }
 }
-let songCut = null;   // the song that broke off because the helper was gone: { key, at, on }
-function songBack() { const c = songCut, el = act(); songCut = null; if (!c || !current || current.key !== c.key || !el.error) return; el.load(); applyDeck(decks[A]); if (c.at > 1 && !current.live) el.currentTime = c.at; if (c.on) playActive(); }
+let songCut = null;   // the song that broke off because the helper was gone: { key, at, on, t }; it plays on by itself only if that was a moment ago and nobody (the sleep timer) wanted quiet since
+function songBack() { const c = songCut, el = act(); songCut = null; if (!c || !current || current.key !== c.key || !el.error) return; el.load(); applyDeck(decks[A]); if (c.at > 1 && !current.live) el.currentTime = c.at; if (c.on && Date.now() - c.t < 3e5) playActive(); }
 const helperAnswers = () => fetch('/api/ping', { headers: { 'x-music-player': '1' }, cache: 'no-store', signal: AbortSignal.timeout(4000) })
   .then(r => r.ok, () => false);
 // The same connection brings "key next" / "key prev" when a volume button is double-pressed.
@@ -19817,7 +19817,7 @@ decks.forEach(d => {
     if (!mine() || !current || !src) return;
     if (await songRescue(el)) return;
     // If the helper is gone, every song fails: say so once instead of skipping through the list.
-    if (HELPER && !(await helperAnswers())) { if (!same()) return; songCut = { key: current.key, at: el.currentTime, on: !el.paused || el.autoplay }; setHelper(false); el.pause(); return; }
+    if (HELPER && !(await helperAnswers())) { if (!same()) return; songCut = { key: current.key, at: el.currentTime, on: !el.paused || el.autoplay, t: Date.now() }; setHelper(false); el.pause(); return; }
     if (!same()) return;
     if (d.again !== src) {   // once more, without a word, from where it was, and under another address: what came under the first one is remembered for minutes
       const on = !el.paused || el.autoplay, at = el.currentTime, was = el.src, [file, from] = src.split('#');
