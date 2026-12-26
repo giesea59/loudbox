@@ -9971,8 +9971,8 @@ new ResizeObserver(() => { const was = vizW; vizW = canvas.offsetWidth; vizH = c
 function vizOn() { if (vizW < 0) { vizW = canvas.offsetWidth; vizH = canvas.offsetHeight; } return !!(store.viz && analyser && !act().paused && !document.hidden && !window.fanOn && vizW); }
 // How often a loop really draws. A fast screen calls it 120, 144 or 240 times a second, which nobody can see in a scene and which makes a laptop hot:
 // 60 pictures a second for what nobody touches, 120 for what your hand moves, 30 behind a menu. Always every second, third or fourth refresh, so it stays even, and all of them in the same one, so the screen is put together only that often
-const refresh = { at: 0, f: 16.7, n: 0 };
-function due(now, rate) { if (now !== refresh.at) { const g = now - refresh.at; refresh.at = now; refresh.n++; if (g > .9 && g < 40) refresh.f += (g - refresh.f) * .05; } return refresh.n % Math.max(1, Math.round(1000 / rate / refresh.f - .1)) === 0; }
+const refresh = { at: 0, f: 16.7, n: 0, tick: 0, q: [] };   // f: the time between two refreshes as it is now; tick: as this screen can do it when nothing is late
+function due(now, rate) { if (now !== refresh.at) { const g = now - refresh.at, q = refresh.q; refresh.at = now; refresh.n++; if (g > .9 && g < 40) refresh.f += (g - refresh.f) * .05; if (g > .9 && g < 100 && q.push(g) > 23) { const m = q.sort((a, b) => a - b)[4]; q.length = 0; refresh.tick = refresh.tick ? Math.min(refresh.tick * 1.0004, m) : m; } } return refresh.n % Math.max(1, Math.round(1000 / rate / refresh.f - .1)) === 0; }
 const hand = { at: -1e4, keys: new Set() }; for (const n of ['pointermove', 'pointerdown', 'wheel']) addEventListener(n, () => { hand.at = performance.now(); }, { capture: true, passive: true });
 addEventListener('keydown', e => { hand.keys.add(e.code); hand.at = performance.now(); }, true); addEventListener('keyup', e => { hand.keys.delete(e.code); }, true); addEventListener('blur', () => hand.keys.clear());
 const handRate = () => hand.keys.size || performance.now() - hand.at < 1200 ? 120 : 60;
@@ -13245,12 +13245,41 @@ function glHour(now, fresh) {
   if (!h.at && (s - h.t > lim || glS.flow - h.f > lim)) { h.t0 = h.t; h.f0 = h.f; h.t = s; h.f = glS.flow; h.at = fresh ? 0 : now; }
   return h;
 }
+// How sharp a scene is drawn follows the card, in a few steps and slowly. "Effect detail" says where it starts: Normal at .65 (a painted scene at 1), Sharp at 1, which is as far
+// as it ever goes. Pictures that come late while the card has much to do with the scene: a step down after five seconds, and if that didn't help (then it was something else)
+// back again, and left alone just as long. A step up again after a while without a late picture. A small chip slows its own clock down when it has little to do, so its time for a picture stays
+// long however small the picture is: when nothing is late a sharper one is tried all the same. One that was clearly too much is left alone for ten minutes, then for twenty, then for forty.
+// A card that would do it in 2 ms draws Normal as sharp as Sharp. A step waits for the next kick, where nobody sees it. Each set keeps what was found for it. Light stays as it is,
+// and so does the phone app, which has a way of its own (scene.js).
+const GL_STEPS = [.5, .65, .8, 1], glPace = { k: '', s: null, at: new Map(), n: 0, sum: 0, late: 0, last: 0, from: 0, want: null };
+function glSharp(name, base, W, H, a, now) {   // what the chosen sharpness is multiplied by
+  if (glS.pin || base < .5 || typeof window.sceneScale === 'number') return 1;
+  const P = glPace, key = name + base + W + 'x' + H, start = GL_STEPS.indexOf(base), fresh = wait => { P.n = P.sum = P.late = 0; P.from = now + wait; };
+  if (P.k !== key) { P.k = key; P.want = null; if (!(P.s = P.at.get(key))) { if (P.at.size > 80) P.at.clear(); P.at.set(key, P.s = { i: start, calm: 0, bad: 0, up: -1e9, cap: 9, till: 0, rest: 600e3, stuck: 0, was: null }); } P.last = 0; fresh(3000); }
+  const s = P.s, dt = now - P.last, tick = refresh.tick, beat = tick * Math.max(1, Math.round(1000 / 60 / tick - .1)); P.last = now;
+  if (P.want) { if (a.onKick || a.onDrop || now > P.want.by) { s.i = P.want.i; P.want = null; s.calm = s.bad = 0; fresh(1500); } }
+  else if (!tick || dt > 250 || dt <= 0 || !fxPlaying() || wallHalf || window.sceneLight || glS.hour.at) fresh(1500);   // half the pictures on purpose, or a gap: nothing to learn from
+  else if (now >= P.from) {
+    P.n++; P.sum += dt; if (dt > beat * 1.3) P.late++;
+    if (P.sum > 2500) {
+      const per = P.sum / P.n, late = P.late / P.n, ms = glS.ms, slow = (late > .15 || per > beat * 1.2) && (s.i > start || (ms == null ? !!glClock.gl && !glClock.ext : ms > 5)), fine = late < .04 && per < beat * 1.1, go = i => { P.want = { i, by: now + 3000 }; };
+      s.calm = fine ? s.calm + P.sum : 0; s.bad = slow ? s.bad + 1 : 0; fresh(0); const w = s.was; s.was = null;
+      if (w && slow && late >= w.late * .65 && per > w.per * .9 && !(ms > 11 && ms < w.ms * .9)) { s.stuck = now + s.rest; s.rest = Math.min(2400e3, s.rest * 2); s.cap = 9; go(w.i); }
+      else if (s.bad > 1 && s.i > 0 && now > s.stuck) { s.was = s.i > start ? null : { i: s.i, late, per, ms }; const again = now - s.up < 60e3; if (again) s.rest = Math.min(2400e3, s.rest * 2); s.cap = s.i; s.till = now + (again || ms > 12 ? s.rest : 30e3); go(s.i - 1); }
+      else if (s.i < 3 && (s.i + 1 < s.cap || now > s.till)) {
+        const then = ms == null ? 1e9 : ms * (GL_STEPS[s.i + 1] / GL_STEPS[s.i]) ** 2;
+        if (s.i < start ? s.calm > (then < 9 ? 12e3 : 45e3) : name !== 'crt' && name !== 'cab' && then < 2 && s.calm > 12e3) { s.up = now; go(s.i + 1); }
+      }
+    }
+  }
+  return GL_STEPS[s.i] / base;
+}
 // draws one scene; false means it couldn't, and the caller draws the set by hand instead
 function drawShader(name, a, now, dt, W, H) {
   if (!SHADERS[name] || !glInit()) return false;
   const part = paintedOn(name) && PAINTED[paintedKey()].part, prn = part ? part() : name; let pr = glProgram(prn); if (!pr && paintedOn(name) && glS.wait && glS.wait[prn]) pr = glProgram('still'); if (!pr) return false;
   const tx = name === 'crt' || name === 'cab' ? glScreen() : name === 'photo' ? glPicture(look.bg === 'image' ? look.bgImage : '') : paintedOn(name) ? glPicture(PAINTED[paintedKey()].pic) : name === 'warp' && look.spaceBg === 'picture' ? glPicture(look.bgImage) : null; if ((name === 'photo' || paintedOn(name)) && !tx) return false;   // no picture yet: nothing to bring to life
-  const q = Math.min(1.5, window.devicePixelRatio || 1) * (look.fxDetail === 'high' || (paintedOn(name) && look.fxDetail !== 'low') ? 1 : look.fxDetail === 'low' ? .4 : .65), w = Math.max(2, Math.round(W * q)), h = Math.max(2, Math.round(H * q));
+  const q = Math.min(1.5, window.devicePixelRatio || 1) * (look.fxDetail === 'high' || (paintedOn(name) && look.fxDetail !== 'low') ? 1 : look.fxDetail === 'low' ? .4 : .65) * glSharp(name, look.fxDetail === 'high' || (paintedOn(name) && look.fxDetail !== 'low') ? 1 : look.fxDetail === 'low' ? .4 : .65, W, H, a, now), w = Math.max(2, Math.round(W * q)), h = Math.max(2, Math.round(H * q));
   if (glCv.width !== w || glCv.height !== h) { glCv.width = w; glCv.height = h; }
   if (a.onKick) { glS.kickAt = now; glS.kickN++; glS.flow += .12 * a.kickStr; }
   if (a.onDrop) glS.dropAt = now;
