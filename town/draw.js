@@ -71,13 +71,13 @@ vec3 above(vec2 q, vec3 top){   // the sky over the picture, up to the zenith
 void main(){
   vec2 uv = p / A.xy, px = 1. / A.xy, gx = dFdx(uv), gy = dFdy(uv); float k = K, n = A.w; vec3 ct = n > 0. ? textureGrad(cut, uv, gx, gy).rgb : vec3(0.); if (p.y < 0.) ct = vec3(0.);   // (the gradients are taken here, once: inside a branch they would be wrong along its edge)
   float al = k < .5 ? 1. : smoothstep(.2, .8, k < 1.5 ? ct.r : k < 2.5 ? ct.g : ct.b); if (al < .004) discard;
-  float nr = k > n - .5 ? 0. : k < .5 ? ct.r : k < 1.5 ? ct.g : ct.b, hid = smoothstep(.02, .3, nr);   // something nearer stands here: this layer shows what is behind it
+  vec3 cw = k > n - .5 || p.y < 0. ? vec3(0.) : textureLod(cut, uv, 2.2).rgb; float nr = k < .5 ? cw.r : k < 1.5 ? cw.g : cw.b, hid = smoothstep(.015, .16, nr);   // something nearer stands here, or a hair beside: this layer shows what is behind it
   vec4 m = textureLod(msk, uv, 0.); float hz = p.x >= Lo.x && p.x < Lo.y ? Lo.z : A.z, below = smoothstep(hz, hz + 2., p.y), sky = p.y < 0. ? 1. : m.r * (1. - below), wat = p.y < 0. ? 0. : m.r * below * (1. - hid), la = p.y < 0. ? 0. : m.g * (1. - hid), lit = litAt(p) * (1. - hid), side = min(p.x, A.x - p.x); vec2 q = vec2(U0 + p.x, p.y);
   vec3 c = vec3(0.), up = vec3(0.);
   if (sky > .003) {
     vec3 top = Rn > 0. ? mix(textureLod(pic, vec2(uv.x, .012), 4.5).rgb, textureLod(rim, vec2(q.x / Rn, .5), 0.).rgb, smoothstep(40., -420., p.y)) : textureLod(pic, vec2(uv.x, .012), 4.5).rgb; if (p.y < 0.) up = above(q, top); else {
-      float sb = textureLod(msk, uv, 4.).r, a = fract(T.x / 96.), b = fract(a + .5), am = M.w * 30. * (1.25 - uv.y * 3.) * smoothstep(.86, 1., sb) * smoothstep(0., 90., side); // the clouds go on slowly: two pictures of them take turns
-      up = am < .2 ? textureGrad(pic, uv, gx, gy).rgb : mix(textureGrad(pic, uv - vec2((b - .5) * am, 0.) * px, gx, gy).rgb, textureGrad(pic, uv - vec2((a - .5) * am, 0.) * px, gx, gy).rgb, 1. - abs(2. * a - 1.));
+      float sb = min(textureLod(msk, uv, 4.).r, textureLod(msk, uv, 5.5).r), am = M.w * smoothstep(1., .25, p.y / A.z) * smoothstep(.93, 1., sb) * smoothstep(0., 300., side);   // the clouds go on slowly, each height in its own time; what stands in front of them, the horizon and the joins hold still
+      vec2 cl = vec2(26. * sin(T.x * .019 + p.y * .006 + U0) + 9. * sin(T.x * .043 + p.y * .017 + p.x * .004), 3. * sin(T.x * .031 + p.x * .008)) * am; up = textureGrad(pic, uv + cl * px, gx, gy).rgb;
       if (hid > 0.) up = mix(up, textureLod(beh, uv, 0.).rgb, hid); up = mix(above(q, top), up, smoothstep(0., 60., p.y)); }
     float air = lum(up), h = 1. - p.y / A.z; up = finish(up, 0., 0., vec3(0.), 1., max(lit, Lw.w * smoothstep(260., -200., p.y)) * .999, 0.); float hi = smoothstep(.15, 1.6, h);
     up += stars(q, mix(.10, 1., hi) * (1. + T.y * .8)) * smoothstep(.30, .13, air) * smoothstep(.12, .7, h) * (1. + T.y * .5) * (1. - T.z * .75) * smoothstep(.5, 1., sky);

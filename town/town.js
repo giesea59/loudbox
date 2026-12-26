@@ -145,7 +145,7 @@ async function create(o) {
     if (R) RING.ids.forEach((id, i) => { const now = D.inSight(RING, i, R, fast ? 0 : 420), then = st.G === RING && D.inSight(RING, i, goal, 60); if (then || now && !fast) { if (!D.asked(id)) load(id); } else if (D.asked(id) && !D.inSight(RING, i, R, 1500)) D.free(id); });
     for (const g of new Set(Object.values(NEAR))) { const use = st.G === g || st.other && st.other.G === g || st.G === RING && (g.of.includes(st.zone) || st.hover && st.hover.vi >= 0 && g.of.includes(st.hover.p.district)); if (use) { g.used = c.t; if (!D.asked(g.id)) load(g.id); } else if (D.has(g.id) && c.t - g.used > 40) D.free(g.id); }
   }
-  const load = (id, now) => D.load(id, now).then(ok => { if (ok) { const own = P.filter(q => q.view === id); for (const q of own) q.n = null; D.spots(id, own); wake(); } return ok; }, e => { console.warn('town: ' + e.message); return false; });
+  const failed = {}, load = (id, now) => performance.now() - (failed[id] || -1e4) < 4000 ? Promise.resolve(false) : D.load(id, now).then(ok => { if (ok) { const own = P.filter(q => q.view === id); for (const q of own) q.n = null; D.spots(id, own); wake(); } return ok; }, e => { failed[id] = performance.now(); console.warn(`town: ${id}: ${e.message}`); return false; });
   const spring = (x, t, v, w, dt) => { const d = x - t, q = (v + w * d) * dt, e = Math.exp(-w * dt); return [t + (d + q) * e, (v - w * q) * e]; };
   function wake() { if (!st.raf && !st.dead && !st.off) st.raf = requestAnimationFrame(frame); }
   function frame(t) {
