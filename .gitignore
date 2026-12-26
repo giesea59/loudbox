@@ -11,7 +11,16 @@
 !/skip-intro.js
 !/find-line.js
 !/sky.js
+!/sky-things.js
+!/sky-shapes.js
+!/sky-shapes.bin
+!/rooms.js
+!/rooms/
+!/fanedit.js
 !/volume-keys.ps1
+!/radio-voice.ps1
+!/radio-speaker.ps1
+!/radio-words.js
 !/app-identity.ps1
 !/icon.png
 !/loudbox.ico

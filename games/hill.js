@@ -120,8 +120,8 @@ function create(o) {
   /* ---------- the controls ---------- */
   const GAS = [' ', 'ArrowRight', 'd', 'D', 'ArrowUp', 'w', 'W'], BRK = ['ArrowLeft', 'a', 'A', 'ArrowDown', 's', 'S'];
   function key(e, down) { if (!on()) return false; const k = e.key; if (!GAS.includes(k) && !BRK.includes(k)) return false; S.keys[k] = down; return true; }
-  const up = e => { if (!cv.isConnected) { removeEventListener('keyup', up, true); removeEventListener('blur', blur); return; } if (S.keys[e.key]) S.keys[e.key] = false; }, blur = () => { S.keys = {}; S.ptr.clear(); };
-  addEventListener('keyup', up, true); addEventListener('blur', blur);
+  const up = e => { if (S.keys[e.key]) S.keys[e.key] = false; }, blur = () => { S.keys = {}; S.ptr.clear(); };
+  addEventListener('keyup', up, { capture: true, signal: U.bye }); addEventListener('blur', blur, { signal: U.bye });
   function zone(e) {   // which view a finger is in, and which pedal
     const r = cv.getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top;
     for (let i = 0; i < S.views.length; i++) { const v = S.views[i]; if (X < v.x || X >= v.x + v.w || Y < v.y || Y >= v.y + v.h) continue; const lx = v.rot ? v.w - (X - v.x) : X - v.x; return { v: i, gas: lx > v.w / 2 }; }

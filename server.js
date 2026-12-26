@@ -110,7 +110,9 @@ async function serveFile(req, path, allowIndex = true) {
   }
   const type = TYPES[path.split(".").pop().toLowerCase()] || "application/octet-stream";
   const size = info.size;
-  const headers = { "content-type": type, "accept-ranges": "bytes", "cache-control": "no-cache", "x-content-type-options": "nosniff" };
+  // songs and films never go into the browser's cache: when a player and a whole fetch (the search for silence, the beats) ask for the same file within a few thousandths of a second,
+  // the cache hands the player an empty answer, and the song is skipped as broken
+  const headers = { "content-type": type, "accept-ranges": "bytes", "cache-control": /^(audio|video)\//.test(type) ? "no-store" : "no-cache", "x-content-type-options": "nosniff" };
   if (req.method === "HEAD") return new Response(null, { headers: { ...headers, "content-length": String(size) } });
   const range = req.headers.get("range");
   const file = await Deno.open(path);
@@ -144,28 +146,30 @@ function log(msg) {
 }
 
 // ---------- keeping the helper open while a player window is ----------
-// Each player window holds GET /api/alive open. The helper writes to it every 15 s, so a
+// Each player window holds GET /api/alive open. The helper writes to it every 5 s, so a
 // closed window is noticed within seconds, and a sleeping or throttled window still counts.
 // The same connection carries volume-button skips to the window ("key next" / "key prev").
 let aliveConns = 0;
 const aliveSinks = new Map();   // window id -> push(line)
 function aliveStream(id) {
   const enc = new TextEncoder();
-  let timer = 0, open = true;
+  let timer = 0, open = true, mine = null;
   const close = () => {
     if (!open) return;
     open = false; clearInterval(timer); aliveConns--; lastPing = Date.now();
-    aliveSinks.delete(id); armedWindows.delete(id); syncVolumeKeys();
+    // the window may be back on a new line already (it asks again after 10 s of silence): that one stays
+    if (aliveSinks.get(id) === mine) { aliveSinks.delete(id); armedWindows.delete(id); syncVolumeKeys(); }
   };
   return new Response(new ReadableStream({
     start(ctl) {
       aliveConns++;
-      aliveSinks.set(id, (line) => { try { ctl.enqueue(enc.encode(line + "\n")); } catch { close(); } });
+      mine = (line) => { try { ctl.enqueue(enc.encode(line + "\n")); } catch { close(); } };
+      aliveSinks.set(id, mine);
       ctl.enqueue(enc.encode("ok\n"));
       if (phone?.isOn()) ctl.enqueue(enc.encode("phone\n"));
       // a file opened with Loudbox before this window was ready
       for (const o of pendingOpen.splice(0)) ctl.enqueue(enc.encode(`open ${JSON.stringify(o)}\n`));
-      timer = setInterval(() => { try { ctl.enqueue(enc.encode(".\n")); } catch { close(); } }, 15_000);
+      timer = setInterval(() => { try { ctl.enqueue(enc.encode(".\n")); } catch { close(); } }, 5_000);
     },
     cancel: close,
   }), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
@@ -1187,6 +1191,313 @@ function convert(rel) {
   });
 }
 
+// ---------- cut to the music ----------
+// "Cut it to the music" (fanedit.js, and "cut to the music" in index.html) makes a music video out of your own films and shows as the
+// song plays. For that the page has to know where every shot of a video begins and what it's like. ffmpeg plays a video in very small
+// pictures (48 by 27, twelve a second), and wherever the picture changes all at once, a shot ends. A few short stretches spread over
+// what was picked are looked at first, so the edit can begin within seconds; the rest follows two minutes at a time, from all over
+// the videos, at the lowest priority and one at a time, and only while an edit is open. What was learned is kept in fanedit\, a
+// small file a video, under its path, size and date: a video is only ever looked at once.
+const FAN_DIR = `${PLAYER_DIR}${SEP}fanedit`, FAN_W = 48, FAN_H = 27, FAN_FPS = 12, FAN_PX = FAN_W * FAN_H, FAN_T = 18, FAN_FRAME = FAN_W * (FAN_H + FAN_T) * 3;
+// the small picture, and under it a map of where thin bright strokes are in the lower half: that's what names and other words look like
+const FAN_VF = `fps=${FAN_FPS}:start_time=0,split[a][b];[a]scale=${FAN_W}:${FAN_H}:flags=area,format=rgb24[p];[b]crop=iw:ih*.5:0:ih*.5,scale=640:180:flags=area,format=gray,split[c][d];[d]erosion,erosion,dilation,dilation[e];[c][e]blend=all_mode=difference,lut=y='if(gt(val,70),255,0)',scale=${FAN_W}:${FAN_T}:flags=area,format=rgb24[t];[p][t]vstack`;
+const fanDb = new Map();
+let fanUntil = 0, fanIds = [], fanQueue = [], fanQuick = 0, fanSlow = false, fanTick = 0, fanSince = 0, fanSaves = 0;
+const fanStat = { files: new Set(), runs: 0, ms: 0 };   // what looking has cost since the helper started: videos opened, times ffmpeg ran, how long it ran
+// ffmpeg at the lowest priority (low: true), or a step under the player's (low: "below"): the lowest gets the slow half of a processor and
+// takes three times as long. On Windows through "start /low" (the file's name goes in as a variable, so no name can break the line)
+function fanSpawn(args, file, low) {
+  const o = { stdout: "piped", stderr: "null", stdin: "null" };
+  if (low && WIN) {
+    const q = (a) => /[%\s"&|<>^()]/.test(a) ? `"${a}"` : a;
+    try { return new Deno.Command("cmd.exe", { ...o, args: [`/d /s /c "start "" /${low === "below" ? "belownormal" : "low"} /b /wait ${q(tool("ffmpeg.exe"))} ${args.map((a) => a === file ? '"%FAN_IN%"' : q(a)).join(" ")}"`], windowsRawArguments: true, env: { FAN_IN: file } }).spawn(); } catch { /* then the plain way */ }
+  }
+  if (low && !WIN) { try { return new Deno.Command("nice", { ...o, args: ["-n", low === "below" ? "8" : "19", tool("ffmpeg.exe"), ...args] }).spawn(); } catch { /* no nice here */ } }
+  return new Deno.Command(tool("ffmpeg.exe"), { ...o, args }).spawn();
+}
+// one stretch of a video as small pictures: what each one is like, how much it differs from the one before, where the picture slides
+// to, and whether it stands in the middle of a dissolve or a fade. st counts over the whole file how bright every place gets (for
+// black bars and a logo in a corner).
+function fanFrames(st) {
+  let prev = null, part = new Uint8Array(0), hist0 = null; const rows = [], ring = [], N = FAN_PX, skin = new Uint8Array(N), todo = [], maps = [];
+  // words that stand still (the names over the first minutes of a show): one line of strokes that stays for three quarters of a second, with nothing like it above and below
+  const words = (f) => {
+    const m = new Uint8Array(FAN_W * FAN_T); for (let k = 0, p = N * 3; k < m.length; k++, p += 3) m[k] = f[p]; maps.push(m); if (maps.length > 9) maps.shift(); if (maps.length < 9) return;
+    const mn = maps[0].slice(), mx = maps[0].slice(); for (const o of maps) for (let k = 0; k < mn.length; k++) { if (o[k] < mn[k]) mn[k] = o[k]; if (o[k] > mx[k]) mx[k] = o[k]; }
+    for (let yy = 3; yy < FAN_T - 1; yy++) for (let x = 2; x < FAN_W - 2; x++) {
+      if (mn[yy * FAN_W + x] < 30) continue; let e = x, hole = 0, c = 0, still = 0; while (e < FAN_W - 1) { const k = yy * FAN_W + e; if (mn[k] >= 30) { hole = 0; c++; still += mn[k] / Math.max(1, mx[k]); } else if (++hole > 1) break; e++; } const len = e - hole - x + (e >= FAN_W - 1 ? 0 : 0);
+      if (c >= 5 && len <= 32 && c > len * .7 && still / c > .6) { let around = 0, own = 0; for (let k = x; k < x + len; k++) { own += mn[yy * FAN_W + k]; around += Math.max(mn[(yy - 3) * FAN_W + k], yy + 2 < FAN_T ? mn[(yy + 2) * FAN_W + k] : 0); } if (around < own * .35) { for (let k = Math.max(0, rows.length - 9); k < rows.length; k++) rows[k][15] = 1; return; } } x = e; }
+  };
+  // how far the picture slid between two frames: the shift at which they fit best (-3 to 3 small pictures), sideways or up and down
+  const slide = (a, b, vert) => {
+    let best = 0, bv = 1e12, v0 = 0; const s = [];
+    for (let k = -3; k <= 3; k++) { let d = 0; for (let y = 4; y < FAN_H - 4; y++) for (let x = 4 + (y & 1); x < FAN_W - 4; x += 2) d += Math.abs(a[y * FAN_W + x] - b[vert ? (y + k) * FAN_W + x : y * FAN_W + x + k]); s.push(d); if (!k) v0 = d; if (d < bv) { bv = d; best = k; } }
+    if (!best || bv > v0 * .8 || v0 < 380) return 0; const i = best + 3, l = s[i - 1] ?? s[i], r = s[i + 1] ?? s[i], den = l + r - 2 * s[i]; return -(best + (den > 0 ? Math.max(-.5, Math.min(.5, (l - r) / (2 * den))) : 0));
+  };
+  // eight by five places, how light each is: two shots of the same view have the same
+  const small = (y) => { const v = new Float32Array(40); for (let b = 0; b < 5; b++) for (let a = 0; a < 8; a++) { let s = 0, n = 0; for (let j = Math.floor(b * FAN_H / 5); j < Math.floor((b + 1) * FAN_H / 5); j++) for (let i = a * 6; i < a * 6 + 6; i++) { s += y[j * FAN_W + i]; n++; } v[b * 8 + a] = s / n; } return v; };
+  const one = (f) => {
+    const y = new Uint8Array(N); let sum = 0; for (let i = 0, p = 0; i < N; i++, p += 3) sum += y[i] = (f[p] * 77 + f[p + 1] * 150 + f[p + 2] * 29) >> 8;
+    skin.fill(0);
+    // black bars at the top and bottom don't count as picture
+    let top = 0, bot = FAN_H; const dark = (r) => { for (let x = 0; x < FAN_W; x++) if (y[r * FAN_W + x] > 13) return false; return true; }; while (top < FAN_H && dark(top)) top++; while (bot > top && dark(bot - 1)) bot--;
+    const n = (bot - top) * FAN_W; let r = 0, g = 0, b = 0, d = 0, dc = 0, db = 0, lo = 0, sk = 0, kx = 0, ky = 0, kt = 0, kh = 0, rim = 0, gx = 0, gy = 0, gw = 0;
+    for (let i = top * FAN_W, p = i * 3; i < bot * FAN_W; i++, p += 3) { r += f[p]; g += f[p + 1]; b += f[p + 2]; if (prev) d += Math.abs(f[p] - prev[p]) + Math.abs(f[p + 1] - prev[p + 1]) + Math.abs(f[p + 2] - prev[p + 2]); if (f[p] + f[p + 1] + f[p + 2] < 60) lo++;
+      // people: what has the color of skin (any skin: it's the red in it that counts, not how light it is), and where it is
+      const Y = .299 * f[p] + .587 * f[p + 1] + .114 * f[p + 2], cb = 128 - .169 * f[p] - .331 * f[p + 1] + .5 * f[p + 2], cr = 128 + .5 * f[p] - .419 * f[p + 1] - .081 * f[p + 2]; if (Y > 42 && Y < 235 && cb > 82 && cb < 124 && cr > 137 && cr < 170) { skin[i] = 1; const x = i % FAN_W, yy = (i / FAN_W) | 0; if (x < 3 || x >= FAN_W - 3 || yy < top + 3) rim++; } }
+    // wood, sand and evening light have that color too. A person is a patch of it that's about as high as wide, mostly filled, not cut off
+    // on two sides, it isn't all around the picture, and it never keeps quite still. It counts for as much as it is big, and the eye goes to its upper half
+    const past = ring[ring.length - 4]; if (rim < (FAN_W * 3 + (bot - top) * 6) * .4) for (let i = top * FAN_W; i < bot * FAN_W; i++) if (skin[i]) {
+      let c = 0, sx = 0, sy = 0, mo = 0, x0 = 99, x1 = -1, y0 = 99, y1 = -1; todo.length = 0; todo.push(i); skin[i] = 0;
+      while (todo.length) { const q = todo.pop(), x = q % FAN_W, yy = (q / FAN_W) | 0; c++; sx += x; sy += yy; if (past) mo += Math.abs(y[q] - past[q]); if (x < x0) x0 = x; if (x > x1) x1 = x; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; if (x && skin[q - 1]) { skin[q - 1] = 0; todo.push(q - 1); } if (x < FAN_W - 1 && skin[q + 1]) { skin[q + 1] = 0; todo.push(q + 1); } if (yy > top && skin[q - FAN_W]) { skin[q - FAN_W] = 0; todo.push(q - FAN_W); } if (yy < bot - 1 && skin[q + FAN_W]) { skin[q + FAN_W] = 0; todo.push(q + FAN_W); } }
+      const w = x1 - x0 + 1, h = y1 - y0 + 1; if (c < 7 || c < w * h * .42 || w > h * 1.9 || h > w * 2.6 || w > FAN_W * .7 || (x0 === 0 && x1 === FAN_W - 1) || (y0 <= top && y1 >= bot - 1)) continue;
+      const k = c * (past ? Math.max(.15, Math.min(1, (mo / c - 1.2) / 3)) : .5); sk += k; kx += sx / c * k; ky += (y0 + h * .35) * k; kt += (y0 - h * .28) * k; kh += h * k; }
+    // how much is going on in the middle of the picture and around it: a close shot is sharp in the middle and soft around
+    for (let yy = 0; yy < FAN_H - 1; yy++) for (let x = 0; x < FAN_W - 1; x++) { const p = (yy * FAN_W + x) * 3, v = Math.abs(f[p + 1] - f[p + 4]) + Math.abs(f[p + 1] - f[p + 1 + FAN_W * 3]); if (x >= 12 && x < 36 && yy >= 6 && yy < 21) dc += v; else db += v; if (v > 24) { gx += v * x; gy += v * yy; gw += v; } }
+    // where the eye goes: to the people if there are any, else to where most is going on
+    const face = sk > n * .025, ex = face ? kx / sk / (FAN_W - 1) : gw ? gx / gw / (FAN_W - 1) : .5, ey = face ? ky / sk / (FAN_H - 1) : gw ? gy / gw / (FAN_H - 1) : .5;
+    let dx = 0, dy = 0; const y1 = ring[ring.length - 1], y4 = ring[ring.length - 4];
+    // how differently light and colors are spread over the picture than one picture earlier: a pan changes little there, a cut much
+    const hs = new Uint16Array(48); for (let i = 0, p = 0; i < N; i++, p += 3) { hs[y[i] >> 4]++; hs[16 + Math.max(0, Math.min(15, (f[p] - y[i] + 64) >> 3))]++; hs[32 + Math.max(0, Math.min(15, (f[p + 2] - y[i] + 64) >> 3))]++; }
+    let hd = 0; if (hist0) for (let c = 0; c < 48; c += 16) { let s = 0; for (let i = c; i < c + 16; i++) { s += hs[i] - hist0[i]; hd += Math.abs(s); } } hd /= N; hist0 = hs;
+    // and how little its shapes have to do with the shapes before (0 the same, 1 nothing): lightning changes the light, but not those
+    let odd = 0; if (y1) { let a = 0, b = 0, aa = 0, bb = 0, ab = 0; for (let i = 0; i < N; i++) { const p = y[i], q = y1[i]; a += p; b += q; aa += p * p; bb += q * q; ab += p * q; } const va = aa - a * a / N, vb = bb - b * b / N; odd = va > N && vb > N ? 1 - Math.max(0, (ab - a * b / N) / Math.sqrt(va * vb)) : va > N || vb > N ? 1 : 0; }
+    if (y1) { dx = slide(y, y1, false); dy = slide(y, y1, true); if (y4) { if (!dx) dx = slide(y, y4, false) / 4; if (!dy) dy = slide(y, y4, true) / 4; } }
+    const row = n ? [r / n / 255, g / n / 255, b / n / 255, prev ? d / n / 765 : 0, dc / 360 / 510, db / 836 / 510, lo / n, dx, dy, 0, sk / n, ex, ey, hd, odd, 0, face ? kt / sk / FAN_H : -1, face ? kh / sk / FAN_H : 0, small(y)] : [0, 0, 0, prev ? d / N / 765 : 0, 0, 0, 1, 0, 0, 0, 0, .5, .5, hd, odd, 0, -1, 0, null]; rows.push(row); words(f);
+    // a dissolve or a fade: the picture in the middle of a short stretch is the two at its ends laid over each other, half and half
+    for (const k of [6, 12]) { const A = ring[ring.length - k], M = ring[ring.length - k / 2]; if (!A) continue; let ab = 0, m = 0; for (let i = 0; i < N; i += 2) { ab += Math.abs(A[i] - y[i]); m += Math.abs(2 * M[i] - A[i] - y[i]); } ab /= N / 2 * 255; m /= N * 255; if (ab > .04) { const mid = rows[rows.length - 1 - k / 2]; mid[9] = Math.max(mid[9], 1 - m / (ab * .5)); } }
+    if (st && sum / N > 22) { st.n++; const h = st.hist; for (let i = 0; i < N; i++) h[i * 8 + (y[i] >> 5)]++; }
+    ring.push(y); if (ring.length > 13) ring.shift(); prev = f;
+  };
+  return { rows, push(chunk) { let buf = chunk; if (part.length) { buf = new Uint8Array(part.length + chunk.length); buf.set(part); buf.set(chunk, part.length); } let o = 0; for (; o + FAN_FRAME <= buf.length; o += FAN_FRAME) one(buf.subarray(o, o + FAN_FRAME).slice()); part = buf.slice(o); } };
+}
+// the shots between the cuts: [start, length, how much it moves, where it moves most, brightness, red, green, blue, how close, how much
+// of it is black, where it slides to sideways and up-down (pictures a second, right and down are more than 0), 1 = words on black
+// (credits that roll, a title card), how much of it is skin, where the eye goes (0 to 1 across, 0 to 1 down), and where its movement has
+// come to rest after the biggest of it (0 to 1 of its length; 1 = it never does), where the top of the heads is (0 to 1 down, -1 = nobody
+// there), how high a face is, and how light eight by five places of it are, a letter each]. Dissolves, fades and black pictures belong to no shot: a
+// shot ends before one and the next begins after it.
+function fanShots(rows, from) {
+  const n = rows.length, cut = new Uint8Array(n + 1), ex = new Uint8Array(n), med = (a) => { a.sort((x, y) => x - y); return a[a.length >> 1] || 0; }; cut[0] = cut[n] = 1;
+  for (let i = 1; i < n; i++) {
+    const d = rows[i][3], h = rows[i][13]; if (d < .03 || rows[i][14] < .12) continue; const near = [], nh = [], no = []; for (let j = Math.max(1, i - 6); j <= Math.min(n - 1, i + 6); j++) if (j !== i) { near.push(rows[j][3]); nh.push(rows[j][13]); no.push(rows[j][14]); }
+    // much more changes than usual around here; in the middle of fast movement less has to change, if light and colors are suddenly spread differently or the shapes are all new
+    const k = d / Math.max(.004, med(near)); if (k < 3 && !(k > 1.6 && (h > 1 && h > 2.6 * med(nh) && rows[i][14] > .3 || rows[i][14] > .5 && rows[i][14] > 2.6 * med(no)))) continue; let top = true; for (let j = Math.max(1, i - 2); j <= Math.min(n - 1, i + 2); j++) if (rows[j][3] > d) top = false; if (top) cut[i] = 1;
+  }
+  for (let i = 0; i < n; i++) { const f = rows[i]; if (.299 * f[0] + .587 * f[1] + .114 * f[2] < .04 || f[6] > .97) ex[i] = 1; }
+  // names over the picture: nothing of a shot is used while they stand there, nor while they come and go
+  for (let i = 0; i < n; i++) if (rows[i][15]) for (let k = Math.max(0, i - 8); k <= Math.min(n - 1, i + 8); k++) ex[k] = 1;
+  // soft changes: two pictures or more in a row that are halfway between what was before and what comes after, and no hard cut next to them
+  for (let i = 0; i < n; i++) { if (rows[i][9] < .55) continue; let j = i; while (j + 1 < n && rows[j + 1][9] >= .55) j++; let hard = false; for (let k = Math.max(0, i - 3); k <= Math.min(n, j + 4); k++) if (cut[k] && k > 0 && k < n) hard = true; if (j > i && !hard) for (let k = Math.max(0, i - 4); k <= Math.min(n - 1, j + 4); k++) ex[k] = 1; i = j; }
+  const out = [], q = (v, m = 1000) => Math.round(v * m) / m;
+  for (let a = 0; a < n;) {
+    if (ex[a]) { a++; continue; } let b = a + 1; while (b < n && !ex[b] && !cut[b]) b++; const len = b - a; if (len < FAN_FPS * .5) { a = b; continue; }
+    let r = 0, g = 0, bl = 0, mv = 0, top = 0, at = a, dc = 0, db = 0, lo = 0, dx = 0, dy = 0, up = 0, dn = 0, sk = 0, px = 0, py = 0, ht = 0, hh = 0, hn = 0; const sg = new Float32Array(40);
+    for (let i = a; i < b; i++) { const f = rows[i]; r += f[0]; g += f[1]; bl += f[2]; dc += f[4]; db += f[5]; lo += f[6]; sk += f[10]; px += f[11]; py += f[12]; if (f[18]) for (let k = 0; k < 40; k++) sg[k] += f[18][k]; if (f[16] > -1) { ht += f[16]; hh += f[17]; hn++; } if (i > a) { mv += f[3]; dx += f[7]; dy += f[8]; if (f[8] < -.05) up++; else if (f[8] > .05) dn++; const s = f[3] + (rows[i - 1][3] * (i - 1 > a) + (i + 1 < b ? rows[i + 1][3] : 0)) * .5; if (s > top) { top = s; at = i; } } }
+    r /= len; g /= len; bl /= len; lo /= len; const m = Math.max(1, len - 1), move = Math.min(1, mv / m * 12), sx = dx / m * FAN_FPS / FAN_W, sy = dy / m * FAN_FPS / FAN_H;
+    const words = lo > .45 && len > FAN_FPS * 3 && Math.max(up, dn) > m * .6 && Math.min(up, dn) < m * .08 && Math.abs(sx) < .02 || lo > .72 && move < .02 && len < FAN_FPS * 15;
+    // the movement is over when it has stayed under a third of its biggest for a quarter of a second
+    let rest = b; { const lim = Math.max(.004, rows[at][3] * .34); for (let i = at + 1, k = 0; i < b; i++) { if (rows[i][3] < lim) { if (++k >= 3) { rest = i - 2; break; } } else k = 0; } }
+    out.push([q(from + a / FAN_FPS, 100), q(len / FAN_FPS, 100), q(move), q((at - a) / len, 100), q(.299 * r + .587 * g + .114 * bl), q(r), q(g), q(bl), q(dc / (dc + db + 1e-6), 100), q(lo, 100), q(sx), q(sy), words ? 1 : 0, q(sk / len), q(px / len, 100), q(py / len, 100), q((rest - a) / len, 100), hn > len * .3 ? q(Math.max(0, ht / hn), 100) : -1, hn > len * .3 ? q(hh / hn, 100) : 0, Array.from(sg, (v) => Math.min(35, Math.round(v / len / 255 * 60)).toString(36)).join("")]);
+    a = b;
+  }
+  return out;
+}
+// black bars and a logo, from what was counted over the whole file: rows and columns that are never anything but black, and a small
+// patch in a corner that never gets dark while everything around it does
+function fanEdges(st) {
+  const h = st.hist, n = st.n, pct = (i, p) => { let c = 0; for (let b = 0; b < 8; b++) { c += h[i * 8 + b]; if (c >= n * p) return b; } return 7; }, hi = new Uint8Array(FAN_PX), lw = new Uint8Array(FAN_PX);
+  for (let i = 0; i < FAN_PX; i++) { hi[i] = pct(i, .995); lw[i] = pct(i, .08); }
+  const rowDark = (y) => { let c = 0; for (let x = 0; x < FAN_W; x++) if (!hi[y * FAN_W + x]) c++; return c > FAN_W * .7; }, colDark = (x) => { let c = 0; for (let y = 0; y < FAN_H; y++) if (!hi[y * FAN_W + x]) c++; return c > FAN_H * .9; };
+  let t = 0, b = FAN_H, l = 0, r = FAN_W; while (t < 9 && rowDark(t)) t++; while (b > FAN_H - 9 && rowDark(b - 1)) b--; while (l < 12 && colDark(l)) l++; while (r > FAN_W - 12 && colDark(r - 1)) r--;
+  // the logo: in a corner of the picture, at most a quarter wide and a fifth high
+  let logo = null; const all = []; for (let y = t; y < b; y++) for (let x = l; x < r; x++) all.push(lw[y * FAN_W + x]); all.sort();
+  if (all.length && all[all.length >> 1] === 0) { const zw = Math.ceil((r - l) * .27), zh = Math.ceil((b - t) * .24); let bestN = 0;
+    for (const [cx, cy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { let x0 = 99, y0 = 99, x1 = -1, y1 = -1, c = 0; for (let y = 0; y < zh; y++) for (let x = 0; x < zw; x++) { const X = cx ? r - 1 - x : l + x, Y = cy ? b - 1 - y : t + y; if (lw[Y * FAN_W + X] >= 2) { c++; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } }
+      if (c >= 2 && c > bestN && c >= (x1 - x0 + 1) * (y1 - y0 + 1) * .3) { bestN = c; logo = [Math.max(0, x0 - 1) / FAN_W, Math.max(0, y0 - 1) / FAN_H, Math.min(FAN_W, x1 + 2) / FAN_W, Math.min(FAN_H, y1 + 2) / FAN_H].map((v) => Math.round(v * 1000) / 1000); } } }
+  return { bars: t > 0 || b < FAN_H || l > 0 || r < FAN_W ? [l / FAN_W, t / FAN_H, r / FAN_W, b / FAN_H] : null, logo };
+}
+// when somebody speaks, from subtitle files next to the video: [[from, to], …]
+function fanTalk(file) {
+  const out = [], cut = Math.max(file.lastIndexOf("/"), file.lastIndexOf("\\")), dir = file.slice(0, cut), stem = file.slice(cut + 1).replace(/\.[^.]+$/, "").toLowerCase();
+  try {
+    const sub = [...Deno.readDirSync(dir)].find((e) => e.isFile && /\.(srt|vtt)$/i.test(e.name) && e.name.toLowerCase().startsWith(stem + ".")); if (!sub || Deno.statSync(`${dir}${SEP}${sub.name}`).size > 4e6) return out;
+    const sec = (h, m, s, f) => (+h || 0) * 3600 + +m * 60 + +s + +("0." + f);
+    for (const m of Deno.readTextFileSync(`${dir}${SEP}${sub.name}`).matchAll(/(?:(\d+):)?(\d\d):(\d\d)[.,](\d{1,3})\s*-->\s*(?:(\d+):)?(\d\d):(\d\d)[.,](\d{1,3})/g)) { const a = sec(m[1], m[2], m[3], m[4]), b = sec(m[5], m[6], m[7], m[8]), l = out[out.length - 1]; if (l && a <= l[1] + .4) l[1] = Math.max(l[1], b); else if (b > a) out.push([Math.round(a * 10) / 10, Math.round(b * 10) / 10]); }
+  } catch { /* no subtitles to read */ }
+  return out;
+}
+// no subtitle file beside the video, but words inside it: ffmpeg writes the first such track out as text, and only the times are kept
+async function fanTalkIn(e) {
+  try {
+    const child = fanSpawn(["-v", "error", "-nostdin", "-i", e.file, "-map", "0:s:0", "-f", "srt", "-"], e.file, true), limit = setTimeout(() => { try { child.kill(); } catch { /* done */ } }, 90_000); let txt = "";
+    try { const dec = new TextDecoder(); for await (const chunk of child.stdout) { txt += dec.decode(chunk, { stream: true }); if (txt.length > 6e6) break; } await child.status; } finally { clearTimeout(limit); }
+    const out = [], sec = (h, m, s2, f2) => (+h || 0) * 3600 + +m * 60 + +s2 + +("0." + f2);
+    for (const m of txt.matchAll(/(?:(\d+):)?(\d\d):(\d\d)[.,](\d{1,3})\s*-->\s*(?:(\d+):)?(\d\d):(\d\d)[.,](\d{1,3})/g)) { const a = sec(m[1], m[2], m[3], m[4]), b = sec(m[5], m[6], m[7], m[8]), l = out[out.length - 1]; if (l && a <= l[1] + .4) l[1] = Math.max(l[1], b); else if (b > a) out.push([Math.round(a * 10) / 10, Math.round(b * 10) / 10]); }
+    if (out.length) { e.talk = out; e.dirty = true; }
+  } catch (x) { log(`cut to the music, words in ${e.id}: ${x}`); }
+}
+// Where a video has its fights and chases, without looking at a single picture: ffmpeg reads the sound of the whole of it and only the
+// size of every packet of the picture. Loud and low, no pauses like between words, big packets (much moves) and pictures that stand by
+// themselves close together (that's where it cuts) = much is going on. Three seconds for an episode. e.act: how much, for every half second, 0
+// to 99, against the rest of this video; e.say: how sure somebody is talking, 0 to 99; e.hit: the moments something hits, [when, how hard].
+async function fanListen(e) {
+  if (e.act || e.hearing) return; e.hearing = true; const began = performance.now(), H = .5, N = Math.ceil(e.dur / H) + 1, SR = 8000, FR = 160, per = SR * H / FR; fanStat.files.add(e.id); fanStat.runs++;
+  try {
+    const sq = new Float64Array(N), lw = new Float64Array(N), md = new Float64Array(N), env = new Float32Array(N * per), bits = new Float64Array(N), cut = new Float64Array(N); let bytes = 0;
+    const run = async (args, on) => { const c = fanSpawn(["-v", "error", "-nostdin", "-threads", "1", "-i", e.file, ...args, "-"], e.file, "below"), limit = setTimeout(() => { try { c.kill(); } catch { /* done */ } }, 25_000); try { for await (const chunk of c.stdout) on(chunk); await c.status; } finally { clearTimeout(limit); } };
+    const kl = 1 - Math.exp(-2 * Math.PI * 160 / SR), kh = 1 - Math.exp(-2 * Math.PI * 300 / SR), km = 1 - Math.exp(-2 * Math.PI * 3000 / SR); let l1 = 0, l2 = 0, h1 = 0, m1 = 0, i = 0, odd = -1, fe = 0;
+    const sound = (chunk) => { bytes += chunk.length; for (let p = 0; p < chunk.length; p++) { if (odd < 0) { odd = chunk[p]; continue; } let v = odd | chunk[p] << 8; odd = -1; if (v > 32767) v -= 65536; const x = v / 32768, k = (i / (SR * H)) | 0; if (k >= N) return; l1 += (x - l1) * kl; l2 += (l1 - l2) * kl; h1 += (x - h1) * kh; m1 += (x - h1 - m1) * km; sq[k] += x * x; lw[k] += l2 * l2; md[k] += m1 * m1; fe += x * x; if (++i % FR === 0) { env[i / FR - 1] = Math.sqrt(fe / FR); fe = 0; } } };
+    let line = "", tb = .001; const dec = new TextDecoder(), packets = (chunk) => { line += dec.decode(chunk, { stream: true }); const a = line.split("\n"); line = a.pop(); for (const s of a) { if (s[0] === "#") { const m = /^#tb 0: (\d+)\/(\d+)/.exec(s); if (m) tb = m[1] / m[2]; continue; } const f = s.split(","), k = (+f[2] * tb / H) | 0; if (k < 0 || k >= N) continue; if (s.includes("F=0x0")) bits[k] += +f[4]; else cut[k]++; } };
+    await Promise.all([run(["-map", "0:a:0", "-ac", "1", "-ar", String(SR), "-f", "s16le"], sound), run(["-map", "0:V:0", "-c", "copy", "-f", "framecrc"], packets)]);
+    // the moments something hits (a shot, a punch, a door): the sound is suddenly several times as loud as in the third of a second before
+    const hits = []; { let pre = 0; const L = 16; for (let j = 0; j < env.length; j++) { if (j >= L + 2) { const m = Math.max(.004, pre / L), r = env[j] / m; if (r > 3 && env[j] > .06 && env[j] >= env[j - 1] && env[j] >= (env[j + 1] || 0)) { const s = Math.min(9, r) * Math.sqrt(env[j]), l = hits[hits.length - 1], t = j * FR / SR; if (l && t - l[0] < .4) { if (s > l[1]) { l[0] = t; l[1] = s; } } else hits.push([t, s]); } } pre += env[j - 2] || 0; if (j >= L) pre -= env[j - 2 - L] || 0; } }
+    const root = (a) => Array.from(a, (v) => Math.sqrt(v / SR / H)), rms = root(sq), low = root(lw), mid = root(md), full = new Array(N).fill(0), heard = bytes > SR;
+    for (let k = 0; k < N; k++) { let m = 0, n = 0, c = 0; const a = Math.max(0, (k - 1) * per), z = Math.min(env.length, (k + 2) * per); for (let j = a; j < z; j++) { m += env[j]; n++; } m /= n || 1; for (let j = a; j < z; j++) if (env[j] < m * .5) c++; full[k] = 1 - c / (n || 1); }
+    const mean = (a, w) => { const c = [0]; for (const v of a) c.push(c[c.length - 1] + v); return Array.from(a, (_, j) => { const p = Math.max(0, j - w), z = Math.min(a.length, j + w + 1); return (c[z] - c[p]) / (z - p); }); };
+    const rank = (a) => { const o = a.map((v, j) => [v, j]).sort((x, y) => x[0] - y[0]), r = new Float32Array(a.length); o.forEach((x, j) => { r[x[1]] = j / a.length; }); return r; };
+    const parts = [[rank(mean(bits, 8)), 1], [rank(mean(cut, 12)), .7]]; if (heard) parts.push([rank(mean(rms, 8)), 1], [rank(mean(low, 8)), 1], [rank(mean(full, 8)), .6]);
+    const all = new Array(N).fill(0); for (const [r, w] of parts) for (let k = 0; k < N; k++) all[k] += r[k] * w; const best = rank(all), quiet = rms.slice().sort((a, b) => a - b)[(N * .3) | 0] || 1e-6, c1 = (v) => Math.max(0, Math.min(1, v));
+    e.act = Array.from(best, (v) => Math.round(v * 99)); e.say = heard ? mean(rms.map((r, k) => c1((.85 - full[k]) / .25) * c1(mid[k] / (low[k] + 1e-6) - .35) * c1(r / quiet - .4)), 3).map((v) => Math.round(c1(v) * 99)) : []; { const top = hits.length ? hits.map((h) => h[1]).sort((a, b) => b - a)[Math.min(hits.length - 1, 20)] : 1; e.hit = hits.sort((a, b) => b[1] - a[1]).slice(0, 400).map((h) => [Math.round(h[0] * 100) / 100, Math.min(99, Math.round(h[1] / top * 90))]).sort((a, b) => a[0] - b[0]); }
+    e.dirty = true;
+  } catch (x) { log(`cut to the music, the sound of ${e.id}: ${x}`); }
+  e.hearing = false; e.heard = true; fanStat.ms += performance.now() - began;
+}
+// where a video has the most going on: half minutes, best first, none on top of another, and never in its credits. Most of a show's action is in
+// its last minutes; so that the rest of the story has some too, a place counts less the more there are close to it already
+function fanBest(e, n) {
+  const out = [], all = [], end = e.dur * (e.dur > 1000 ? .97 : .985); if (!e.act) return out; for (let t = 4; t < end - 30; t += 4) { let s = 0; for (let k = t * 2; k < (t + 30) * 2; k++) s += e.act[k] || 0; all.push([s / 5940, t]); }
+  while (out.length < n) { let b = -1, bs = -9; for (const [s, t] of all) { let v = s; for (const x of out) { const d = Math.abs(x - t); if (d < 30) v = -9; else if (d < 200) v -= .05; } if (v > bs) { bs = v; b = t; } } if (b < 0) break; out.push(b); } return out;
+}
+// where the picture really is: the small pictures say roughly where black bars are, a few big ones (from the brightest shots) say it
+// to the line. Words that stand in a bar don't make it picture: only the outer quarters of a line are looked at.
+async function fanEdge(e) {
+  if (e.edging || !e.st || e.st.n < 500) return; e.edging = true;
+  try {
+    const g = fanEdges(e.st); let box = null;
+    if (g.bars) {
+      const BW = 96, BH = 270, mx = new Uint8Array(BW * BH), at = e.shots.filter((s) => s[1] > 1 && !s[12]).sort((a, b) => b[4] - a[4]).slice(0, 5).map((s) => s[0] + s[1] / 2); let seen = 0;
+      for (const t of at) { try { const o = await new Deno.Command(tool("ffmpeg.exe"), { args: ["-v", "error", "-nostdin", "-threads", "1", "-ss", t.toFixed(2), "-i", e.file, "-frames:v", "1", "-an", "-sn", "-vf", `scale=${BW}:${BH}:flags=area,format=gray`, "-f", "rawvideo", "-"], stdout: "piped", stderr: "null", stdin: "null" }).output(); if (o.stdout.length >= BW * BH) { seen++; for (let i = 0; i < BW * BH; i++) if (o.stdout[i] > mx[i]) mx[i] = o.stdout[i]; } } catch { /* this one not */ } }
+      if (seen >= 2) {
+        const row = (y) => { for (let x = 0; x < BW; x++) if ((x < BW / 4 || x >= BW * 3 / 4) && mx[y * BW + x] > 26) return false; return true; }; let t = 0, b = BH; if (g.bars[1] > 0) while (t < BH * .3 && row(t)) t++; if (g.bars[3] < 1) while (b > BH * .7 && row(b - 1)) b--;
+        const col = (x) => { for (let y = t; y < b; y++) if (mx[y * BW + x] > 26) return false; return true; }; let l = 0, r = BW; if (g.bars[0] > 0) while (l < BW * .3 && col(l)) l++; if (g.bars[2] < 1) while (r > BW * .7 && col(r - 1)) r--;
+        if (t || b < BH || l || r < BW) box = [l ? (l + 1) / BW : 0, t ? (t + 1) / BH : 0, r < BW ? (r - 1) / BW : 1, b < BH ? (b - 1) / BH : 1].map((v) => Math.round(v * 10000) / 10000);
+      }
+    }
+    const was = JSON.stringify([e.box, e.logo]); e.box = box; e.logo = g.logo; e.edgeN = e.st.n; if (JSON.stringify([box, g.logo]) !== was) e.dirty = true;
+  } catch (x) { log(`cut to the music, edges of ${e.id}: ${x}`); }
+  e.edging = false;
+}
+async function fanOpen(id) {
+  const file = videoPath(id), c = vcache?.[id]; if (!file || !c || !c.vcodec || !(c.dur > 1) || !exists(file)) return null;
+  const key = hexOf(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`fan5|${id}|${c.size}|${c.mtime}`))).slice(0, 24);
+  let e = fanDb.get(key); if (e) return e;
+  e = { id, file, key, dur: c.dur, heavy: c.w * c.h > 3e6, spans: [], shots: [], talk: null, box: null, logo: null, edgeN: 0, act: null, say: null, hit: null, st: null, dirty: false, busy: new Set() };
+  try { const j = JSON.parse(Deno.readTextFileSync(`${FAN_DIR}${SEP}${key}.json`)); if (j.v === 5 && Array.isArray(j.spans) && Array.isArray(j.shots)) { e.spans = j.spans; e.shots = j.shots; e.talk = j.talk || null; e.box = Array.isArray(j.box) ? j.box : null; e.logo = Array.isArray(j.logo) ? j.logo : null; e.edgeN = +j.edgeN || 0; e.act = Array.isArray(j.act) ? j.act : null; e.say = Array.isArray(j.say) ? j.say : null; e.hit = Array.isArray(j.hit) ? j.hit : null; } } catch { /* not looked at yet */ }
+  if (!e.talk) { e.talk = fanTalk(file); if (!e.talk.length && c.subs && c.subs.length) fanTalkIn(e); }
+  fanDb.set(key, e); while (fanDb.size > 400) fanDb.delete(fanDb.keys().next().value); return e;
+}
+const fanHas = (e, a, b) => e.spans.some((s) => s[0] <= a + .01 && s[1] >= b - .01), fanDone = (e) => fanHas(e, 0, e.dur - .5);
+function fanSave(e) {
+  if (!e.dirty) return; e.dirty = false;
+  try { Deno.mkdirSync(FAN_DIR, { recursive: true }); const f = `${FAN_DIR}${SEP}${e.key}.json`; Deno.writeTextFileSync(f + ".tmp", JSON.stringify({ v: 5, id: e.id, dur: e.dur, spans: e.spans, shots: e.shots, talk: e.talk, box: e.box, logo: e.logo, edgeN: e.edgeN, act: e.act, say: e.say, hit: e.hit })); Deno.renameSync(f + ".tmp", f); if (++fanSaves % 200 === 0) fanPrune(); } catch (x) { log(`cut to the music: ${x}`); }
+}
+// videos come and go: only the 4000 files used last are kept (a film's file is some ten thousand letters)
+function fanPrune() {
+  try { const all = [...Deno.readDirSync(FAN_DIR)].filter((e) => e.isFile && e.name.endsWith(".json")).map((e) => { const p = `${FAN_DIR}${SEP}${e.name}`; return { p, t: Deno.statSync(p).mtime?.getTime() || 0 }; }).sort((a, b) => b.t - a.t); for (const f of all.slice(4000)) { try { Deno.removeSync(f.p); } catch { /* in use */ } } } catch { /* none yet */ }
+}
+// two looks met at t in the middle of a shot: its halves become one again
+function fanJoin(shots, t) {
+  const i = shots.findIndex((s) => Math.abs(s[0] + s[1] - t) < .2), x = shots[i], y = shots[i + 1]; if (i < 0 || !y || Math.abs(y[0] - t) > .2 || x[12] || y[12] || Math.abs(x[5] - y[5]) + Math.abs(x[6] - y[6]) + Math.abs(x[7] - y[7]) > .07) return;
+  const len = y[0] + y[1] - x[0], m = y[2] > x[2] ? y : x, q = (v, k = 1000) => Math.round(v * k) / k, mix = (k, p) => q((x[k] * x[1] + y[k] * y[1]) / (x[1] + y[1]), p);
+  shots.splice(i, 2, [x[0], q(len, 100), mix(2), q((m[0] + m[3] * m[1] - x[0]) / len, 100), mix(4), mix(5), mix(6), mix(7), mix(8, 100), mix(9, 100), mix(10), mix(11), 0, mix(13), mix(14, 100), mix(15, 100), q(Math.min(1, (m[0] + m[16] * m[1] - x[0]) / len), 100), x[17] < 0 ? y[17] : y[17] < 0 ? x[17] : Math.min(x[17], y[17]), Math.max(x[18] || 0, y[18] || 0), x[1] > y[1] ? x[19] : y[19]]);
+}
+// looks at the video from a to b and puts what it found in the place of what was known about that stretch
+async function fanLook(e, a, b, low) {
+  const tag = `${a}-${b}`; if (e.busy.has(tag)) return; e.busy.add(tag); const began = performance.now(); fanStat.files.add(e.id); fanStat.runs++;
+  try {
+    if (!e.st && e.edgeN < 6000) e.st = { n: 0, hist: new Uint32Array(FAN_PX * 8) };
+    const F = fanFrames(e.st), child = fanSpawn(["-v", "error", "-nostdin", "-threads", low ? low === "below" && e.heavy ? "2" : "1" : "4", "-filter_threads", "1", "-skip_loop_filter", "all", "-ss", a.toFixed(2), "-t", (b - a).toFixed(2), "-i", e.file, "-an", "-sn", "-dn", "-vf", FAN_VF, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], e.file, low);
+    const limit = setTimeout(() => { try { child.kill(); } catch { /* done */ } }, 240_000);
+    try { for await (const chunk of child.stdout) F.push(chunk); await child.status; } finally { clearTimeout(limit); }
+    // a stretch that can't be read (a broken end) counts as looked at: there is just nothing in it
+    const got = fanShots(F.rows, a).filter((s) => s[9] < .9 && s[4] > .035);
+    e.shots = e.shots.filter((s) => s[0] + s[1] <= a + .01 || s[0] >= b - .01).concat(got).sort((x, y) => x[0] - y[0]); fanJoin(e.shots, a); fanJoin(e.shots, b);
+    const sp = e.spans.concat([[a, b]]).sort((x, y) => x[0] - y[0]), out = []; for (const s of sp) { const l = out[out.length - 1]; if (l && s[0] <= l[1] + .01) l[1] = Math.max(l[1], s[1]); else out.push([s[0], s[1]]); }
+    e.spans = out; e.dirty = true; e.at = Date.now();
+    // bars and logo: a first answer after the quick looks, better ones as more is seen, the last one when all of it was looked at
+    if (e.st && (e.st.n >= 500 && !e.edgeN || e.st.n > e.edgeN * 3 || fanDone(e) && e.st.n > e.edgeN)) { await fanEdge(e); if (fanDone(e) || e.edgeN >= 6000) e.st = null; }
+  } catch (x) { log(`cut to the music, ${e.id}: ${x}`); }
+  e.busy.delete(tag); fanStat.ms += performance.now() - began;
+}
+// what to look at next: first a third of a minute here and there (three at once until there is something to show, then one after the
+// other), then a little more around each of them
+function fanNext() {
+  if (Date.now() > fanUntil) { if (!fanQuick && !fanSlow) for (const e of fanDb.values()) fanSave(e); return; }
+  while (fanQuick < (fanQueue[0]?.e.shots.length > 12 ? 2 : fanQueue[0]?.e.heavy && !fanQueue[0].e.shots.length ? 1 : 3) && fanQueue.length && fanQueue[0].quick) { const j = fanQueue.shift(); if (fanHas(j.e, j.a, j.b)) continue; fanQuick++; fanLook(j.e, j.a, j.b, j.e.shots.length > 0 && "below").finally(() => { fanQuick--; fanSave(j.e); fanNext(); }); }
+  if (fanQuick || fanSlow || !fanQueue.length || fanQueue[0].quick) return;
+  const j = fanQueue.shift(); if (fanHas(j.e, j.a, j.b)) return fanNext();
+  fanSlow = true; fanLook(j.e, j.a, j.b, true).finally(() => { fanSlow = false; if (fanDone(j.e) || ++fanSince >= 6) { fanSince = 0; for (const e of fanDb.values()) fanSave(e); } fanNext(); });
+}
+// What is looked at of a video, and in which order. The beginning first (that's where the song starts); then, as soon as the sound has told
+// where most is going on, those half minutes; then some of everything in between, so that the story has a way from one to the next.
+function fanPlan(e, more, calm) {
+  fanQueue = fanQueue.filter((j) => j.e !== e); if (fanDone(e)) return; const add = (a, b, quick) => { a = Math.max(0, a); b = Math.min(e.dur, b); if (b - a > .5 && !fanHas(e, a, b) && !fanQueue.some((j) => j.e === e && Math.min(j.b, b) - Math.max(j.a, a) > (b - a) * .5)) fanQueue.push({ e, a, b, quick }); };
+  if (e.dur <= 900) { const s = e.heavy ? 8 : 20;   // a third of every minute (of a 4K video less, it takes long): the beginning, the end, then spread wide; after that the rest from the beginning
+    const n = Math.ceil((e.dur - 2) / 60), ord = [...new Set([0, 1, n - 1, 2])].filter((k) => k < n); while (ord.length < n) { let bk = 0, bd = -1; for (let k = 0; k < n; k++) { const d = Math.min(...ord.map((o) => Math.abs(o - k))); if (d > bd) { bd = d; bk = k; } } ord.push(bk); }
+    for (const k of ord) add(k * 60, k * 60 + s, true); for (let k = 0; k < n; k++) for (let a = k * 60 + s, z = Math.min(e.dur, k * 60 + 60); a < z - .5; a += 40) add(a, Math.min(z, a + 40), e.dur <= 300); return; }
+  const a0 = Math.min(40, e.dur * .03), a1 = e.dur * .94 - 60, at = (k, l) => Math.floor(a0 + (a1 - a0) * (k + [0, .5, .25, .75, .12, .62][l]) / 11);
+  add(at(0, 0), at(0, 0) + 20, true); if (!e.act && !e.heard) { add(at(0, 0) + 20, at(0, 0) + 40, true); if (e.slow) for (const k of [1, 2]) add(at(k, 0), at(k, 0) + 26, true); return; }
+  // the next place of the story first (the song gets there within seconds), then the two strongest of the first half (a drop may be close, and
+  // the story is there), then the others in the order of the story, which is the order they are shown in. The strongest of all, when it comes
+  // late in the video, waits a little: the big moment of a song does too
+  { const all = fanBest(e, (calm ? 5 : e.heavy ? 7 : 12) + more * 5); const next = Math.min(...all.filter((t) => t > at(0, 0) + 90)), two = all.filter((t) => t !== next && t < e.dur * .5).slice(0, 2), rest = all.filter((t) => t !== next && !two.includes(t)).sort((a, b) => a - b); if (rest.includes(all[0])) { rest.splice(rest.indexOf(all[0]), 1); rest.splice(Math.min(2, rest.length), 0, all[0]); } [...new Set([...(next < 1e9 ? [next] : []), ...two, ...rest])].forEach((t, i) => add(t, t + 30, i < 5)); }
+  // a fight has ten short shots in half a minute and is used up in as little time: more of the strongest stretches, next to those
+  if (!calm && !e.heavy) for (const t of fanBest(e, 21 + more * 5).slice(12 + more * 5).sort((a, b) => a - b)) add(t, t + 30, false);
+  for (const k of e.act ? [] : [1, 11, 5, 2, 8, 3, 4, 6, 7, 9, 10]) add(at(k, 0), at(k, 0) + 20, true);
+  const len = e.act ? calm ? 40 : 26 : 60; for (let l = 0; l <= more; l++) for (let k = 0; k < (l ? 11 : 12); k++) if (!e.heavy || !(k & 1)) add(at(k, l), at(k, l) + len, false);
+}
+// Where ffmpeg really begins to read when it's told to go to t: at a picture that stands by itself, but the index of many MKVs points a
+// little too far, and then that picture is up to some seconds after t. So it's asked first, further and further back. [what to tell it, where it begins]
+async function fanKey(file, t) {
+  for (const back of [0, 2.5, 5, 10]) {
+    const x = Math.max(0, t - back); try { const o = await new Deno.Command(tool("ffmpeg.exe"), { args: ["-v", "error", "-nostdin", "-ss", x.toFixed(3), "-copyts", "-i", file, "-map", "0:V:0", "-c", "copy", "-frames:v", "1", "-f", "framecrc", "-"], stdout: "piped", stderr: "null", stdin: "null" }).output(), s = decode(o.stdout), u = /^#tb 0: (\d+)\/(\d+)/m.exec(s), m = /^0,\s*-?\d+,\s*(-?\d+)/m.exec(s); if (!u || !m) return null; const k = m[1] * u[1] / u[2]; if (k <= t + .01) return [x, k]; } catch { return null; }
+    if (!x) break;
+  }
+  return null;
+}
+async function fanApi(req, path, body) {
+  if (!vcache) await scanVideos();
+  if (path === "/api/fanedit/piece") {   // a few seconds of a video Edge can't open, as a small MP4 without sound
+    const q = new URL(req.url).searchParams, id = String(q.get("id") || ""), file = videoPath(id), c = vcache?.[id], t = Math.max(0, +q.get("t") || 0), d = Math.max(.5, Math.min(30, +q.get("d") || 4));
+    if (!file || !c || !c.vcodec || !exists(file)) return json({ ok: false }, 404);
+    // Edge knows this kind of picture and only not the file around it: the shot is copied as it is, in full size and at once. It begins at
+    // the picture before it that stands by itself; the page is told when that is. Anything else gets a new picture.
+    const k = await fanKey(file, t), x = k ? k[0] : t, copy = k && /^(h264|hevc|av1|vp9)$/.test(c.vcodec) && ["remux", "audio"].includes(needsFor("", c.vcodec, c.acodec, c.pix)), head = ["-hide_banner", "-nostdin", "-v", "error", "-threads", "2", "-ss", x.toFixed(3)], foot = ["-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "pipe:1"], pick = ["-map", "0:V:0", "-an", "-sn", "-dn"];
+    if (copy) return pipeProcess([...head, "-t", (t + d - x + .1).toFixed(3), "-i", file, ...pick, "-c", "copy", ...(c.vcodec === "hevc" ? ["-tag:v", "hvc1"] : []), ...foot], { "content-type": "video/mp4", "x-from": k[1].toFixed(3) });
+    return pipeProcess([...head, "-i", file, "-ss", (t - x).toFixed(3), "-t", d.toFixed(3), ...pick, "-vf", "scale=-2:'min(ih,720)',format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "22", "-g", "24", ...foot], { "content-type": "video/mp4" });
+  }
+  if (path === "/api/fanedit/stop") { fanUntil = 0; fanQueue = []; fanIds = []; setTimeout(fanNext, 0); return json({ ok: true }); }
+  if (path !== "/api/fanedit") return json({ error: "unknown" }, 404);
+  // { ids, have: { id: what the page already has }, more }: answers with what's new, and keeps looking for another 20 seconds.
+  // A song is cut from one video, two at the very most: only the first two that are asked for are ever looked at, however many there
+  // are in the list. And of a long one only what a song needs: twelve minutes, spread from its beginning to its end. more (0, 1, 2 ...)
+  // asks for twelve others between them, when another song is cut from the same video. Of a 4K video it's half as much: it takes five times
+  // as long to read.
+  const more = Math.max(0, Math.min(5, Math.floor(+body.more) || 0)), ids = (Array.isArray(body.ids) ? body.ids : []).slice(0, 2).map(String), have = body.have && typeof body.have === "object" ? body.have : {}, es = (await Promise.all(ids.map(fanOpen))).filter(Boolean);
+  fanUntil = Date.now() + 20_000;
+  const calm = !!body.calm;   // a soft song: less of the fights, more of what lies between them
+  if ([more, calm, ...ids].join("\n") !== fanIds.join("\n")) {
+    fanIds = [more, calm, ...ids]; fanQueue = [];
+    // (a busy computer takes long over the sound: then the next two places of the story are looked at without it)
+    for (const e of es) { fanPlan(e, more, calm); if (!e.act && !fanDone(e)) { const late = setTimeout(() => { if (!e.hearing || !fanIds.includes(e.id)) return; e.slow = true; fanPlan(e, more, fanIds[1]); fanNext(); }, 14_000); fanListen(e).then(() => { clearTimeout(late); if (fanIds.includes(e.id)) { fanPlan(e, more, fanIds[1]); fanNext(); } }); } }
+  }
+  fanNext(); clearTimeout(fanTick); fanTick = setTimeout(fanNext, 21_000);
+  const files = {}, left = fanQueue.length + fanQuick + fanSlow + es.filter((e) => e.hearing).length; let known = 0, all = 0;
+  for (const e of es) { all += e.dur; known += Math.min(e.dur, e.spans.reduce((s, x) => s + x[1] - x[0], 0)); const done = fanDone(e), sig = `${e.shots.length}:${e.spans.length}:${Math.round(e.spans.reduce((s, x) => s + x[1] - x[0], 0))}:${e.talk ? e.talk.length : 0}:${e.box || ""}:${e.logo || ""}:${e.act ? 1 : 0}`; if (have[e.id] !== sig) files[e.id] = { sig, dur: e.dur, done, shots: e.shots, talk: e.talk, box: e.box, logo: e.logo, act: e.act, say: e.say, hit: e.hit }; }
+  return json({ ok: true, files, left, share: all ? known / all : 1, looking: fanQuick > 0 || fanSlow, looked: { files: fanStat.files.size, runs: fanStat.runs, secs: Math.round(fanStat.ms / 100) / 10 } });
+}
+
 // ---------- find the line ----------
 // What somebody said, found by typing it: every subtitle line of every video and every line of the songs' lyrics, searched by a worker
 // of its own (find-line.js). The lines are kept in findline\lines, one file a video; findline\index.json says which videos were read
@@ -1416,7 +1727,7 @@ async function splitFetch() {
 // VERSION is this copy's; a release on GitHub with a higher number is offered, downloaded when you say so, checked against the
 // fingerprint GitHub lists for it, and put in place by the installer that came with it (install.ps1 -Update).
 // Test versions ("2.2.0-beta.1") come before the version they lead to and are only offered to people who asked for them.
-const VERSION = "2.2.0-beta.1";
+const VERSION = "2.2.0-beta.2";
 const RELEASES = Deno.env.get("LOUDBOX_RELEASES") || "https://api.github.com/repos/giesea59/loudbox/releases/latest";   // (another address only for testing)
 const UPDATE_DIR = `${PLAYER_DIR}${SEP}update`;
 const upd = { at: 0, tests: false, latest: null, error: "", on: false, ready: "", message: "" };
@@ -1629,6 +1940,212 @@ async function waveReal(k, ids) {
   if (/^[\w-]{11}$/.test(k)) return ids ? ids.has(k) : true;   // (the library can't be read just now: nothing is thrown away for that)
   if (k.length > 600 || k.startsWith("/_")) return false; const p = songFile(k); if (!p) return false; try { return (await Deno.stat(p)).isFile; } catch { return false; }
 }
+
+// ---------- The 11:40, the night radio: where a voice comes from ----------
+// One place: { host, text, mood } in, sound out, with engines behind it. The computer's own offline voices (radio-voice.ps1 on Windows,
+// "say" on a Mac, espeak-ng elsewhere): every host of the station speaks with the one that fits it best, at its own speed and height,
+// and with its own way of pausing. And a door for better ones: a folder under voices/ with an engine.json in it,
+//   { "name": "…", "run": ["bin/speak.exe", "--voice={voice}", "--output={out}", "{text}"], "hosts": { "vesper": { "voice": 16 }, … } }
+// "run" is a program in that folder. It's started there once for every piece of text, below everything else that wants the processor:
+// {out} is the WAV it has to write, {text} the words, anything else in braces comes from that host's own entry. A host it doesn't know,
+// or an answer that isn't sound, and the computer's own voice speaks instead. One request at a time. Nothing is sent anywhere.
+let radioBusy = Promise.resolve(), radioVoices = null, radioDoor; const radioSaid = new Map();   // the last few things said, so nothing is spoken twice
+const b64 = (u8) => { let t = ""; for (let i = 0; i < u8.length; i += 32768) t += String.fromCharCode(...u8.subarray(i, i + 32768)); return btoa(t); };
+const unb64 = (t) => { const s = atob(String(t)), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+function wavI16(u8) {   // a WAV file's samples as 16-bit mono
+  const v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength); let p = 12, hz = 22050, ch = 1, bits = 16;
+  while (p + 8 <= u8.length) { const id = String.fromCharCode(...u8.subarray(p, p + 4)); let n = v.getUint32(p + 4, true); if (id === "fmt ") { ch = v.getUint16(p + 10, true) || 1; hz = v.getUint32(p + 12, true); bits = v.getUint16(p + 22, true); }
+    if (id === "data") { n = Math.min(n, u8.length - p - 8); if (bits !== 16 || !(hz >= 8000 && hz <= 96000)) return null; const fr = Math.floor(n / 2 / ch), o = new Int16Array(fr); for (let i = 0; i < fr; i++) o[i] = v.getInt16(p + 8 + i * 2 * ch, true); return { hz, i16: o }; } p += 8 + n + (n & 1); }
+  return null;
+}
+const i16b64 = (a) => b64(new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
+async function radioRun(cmd, args, input, cwd, ms = 25000) {
+  const child = new Deno.Command(cmd, { args, cwd, stdin: input == null ? "null" : "piped", stdout: "piped", stderr: "null" }).spawn(), timer = setTimeout(() => { try { child.kill(); } catch { /* gone */ } }, ms);
+  try { if (input != null) { const w = child.stdin.getWriter(); await w.write(new TextEncoder().encode(input)); await w.close(); } const r = await child.output(); return r.stdout; } finally { clearTimeout(timer); }
+}
+// who is who: the voice wanted first (by its name on each kind of computer), then anyone of the right kind; how fast they talk
+// (-6 to 6), how high (1 = as the voice is: the sound is declared a little faster or slower, as a tape would do it), and how much of a long
+// silence they keep (the computer's voices stop for three quarters of a second after every sentence, which is what makes them sound like a list being read out)
+const RADIO_HOSTS = {
+  vesper: { want: [/david/i, /^daniel/i, /^alex/i, /^en-gb$/], sex: "Male", rate: 2, pitch: .95, breath: .3 },
+  cora: { want: [/zira/i, /^samantha/i, /^karen/i, /^(moira|tessa|victoria|allison|ava|susan|fiona|kate)/i, /\+f/], sex: "Female", rate: 1, pitch: 1.05, breath: .4 },
+  hollis: { want: [/\bmark\b/i, /^fred/i, /^ralph/i, /^en-us$/], sex: "Male", rate: -1, pitch: .93, breath: .3 },
+  fig: { want: [/zira/i, /^moira/i, /^samantha/i, /^(karen|tessa|victoria|allison|ava|susan|fiona|kate)/i, /\+f/], sex: "Female", rate: 1, pitch: 1, breath: .5 },
+  pip: { want: [/david/i, /^fred/i, /^en-us$/], sex: "Male", rate: 0, pitch: 1.26, breath: .6 },
+};
+function radioCast(voices, desk) {
+  const en = voices.filter((v) => /^en/i.test(v.lang)), cast = {};
+  for (const id in RADIO_HOSTS) { const h = RADIO_HOSTS[id]; let v = null; for (const w of h.want) if ((v = en.find((x) => w.test(x.name)))) break; v = v || en.find((x) => x.gender === h.sex) || en[0]; if (v) cast[id] = { voice: v.name, rate: h.rate, pitch: h.pitch, breath: h.breath }; }
+  if (cast.hollis && cast.vesper && cast.hollis.voice === cast.vesper.voice) { cast.hollis.rate = -2; cast.hollis.pitch = .86; }   // one man's voice for both: the old one slower and lower
+  // the caller and Pip never sound like whoever is at the desk
+  const d = cast[desk]; if (d) for (const id of ["fig", "pip"]) { const c = cast[id]; if (c && id !== desk && c.voice === d.voice && Math.abs(c.pitch / d.pitch - 1) < .09) { c.pitch = +(d.pitch * (id === "pip" ? 1.3 : RADIO_HOSTS[desk].sex === "Female" ? .89 : 1.15)).toFixed(3); if (id === "fig") c.rate = 0; } }
+  return cast;
+}
+// what a voice is given to read: pauses as [ms:300]
+const radioScript = (text) => text.replace(/\[pp\]/g, "[ms:650]").replace(/\[p\]/g, "[ms:300]").replace(/\s+/g, " ").trim();
+// the pauses as that speaker makes them: a silence longer than a comma's is shortened (its middle is taken out), more for someone
+// brisk, less for someone slow; in a quiet hour they are left longer, in an advert shorter
+function radioPace(p, keep, mood) {
+  const k = Math.max(.15, Math.min(1, keep + (mood === "low" ? .2 : mood === "bright" ? -.1 : 0))), x = p.i16, hop = Math.round(p.hz * .01), n = Math.floor(x.length / hop), still = 42, cuts = []; let run = 0;
+  for (let i = 0; i <= n; i++) { let q = false; if (i < n) { let e = 0; for (let j = i * hop, z = j + hop; j < z; j++) e += x[j] * x[j]; q = e / hop < 22500; } if (q) run++; else { if (run > still) { const drop = Math.round((run - still) * (1 - k)); if (drop > 0) { const a = i - run + ((run - drop) >> 1); cuts.push([a * hop, (a + drop) * hop]); } } run = 0; } }
+  if (!cuts.length) return p; const o = new Int16Array(x.length - cuts.reduce((s, c) => s + c[1] - c[0], 0)); let at = 0, from = 0; for (const [a, b] of cuts) { o.set(x.subarray(from, a), at); at += a - from; from = b; } o.set(x.subarray(from), at); return { hz: p.hz, i16: o };
+}
+// the computer's own voices: which there are, and a list of { voice, rate, text } as sound
+async function radioOwn(say) {
+  if (WIN) {
+    const r = JSON.parse(decode(await radioRun("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", `${PLAYER_DIR}${SEP}radio-voice.ps1`], JSON.stringify(say ? { say } : { list: true }))) || "{}");
+    if (!say) return r.voices || []; if (!Array.isArray(r.parts)) throw Error(r.error || "no voice");
+    return r.parts.map((p) => p.wav ? wavI16(unb64(p.wav)) : { hz: p.hz, i16: new Int16Array(unb64(p.pcm).buffer) });
+  }
+  if (MAC) {
+    if (!say) return decode(await radioRun("say", ["-v", "?"])).split("\n").map((l) => /^(.+?)\s+([a-z]{2}[_-][A-Z]{2})\s+#/.exec(l)).filter(Boolean).map((m) => ({ name: m[1].trim(), lang: m[2].replace("_", "-"), gender: "" }));
+    const out = [];
+    for (const p of say) { const tmp = await Deno.makeTempFile({ suffix: ".wav" }); try { await radioRun("say", [...(p.voice ? ["-v", p.voice] : []), "-r", String(175 + p.rate * 12), "-o", tmp, "--data-format=LEI16@22050", p.text.replace(/\[ms:(\d+)\]/g, " [[slnc $1]] ")]); out.push(wavI16(await Deno.readFile(tmp))); } finally { try { Deno.removeSync(tmp); } catch { /* gone */ } } }
+    return out;
+  }
+  if (!say) return decode(await radioRun("espeak-ng", ["--version"])).trim() ? [{ name: "en-us", lang: "en-US", gender: "Male" }, { name: "en-us+f3", lang: "en-US", gender: "Female" }, { name: "en-gb", lang: "en-GB", gender: "Male" }] : [];
+  const out = []; for (const p of say) out.push(wavI16(await radioRun("espeak-ng", ["--stdout", "-m", "-v", p.voice || "en-us", "-s", String(165 + p.rate * 10), p.text.replaceAll("&", " and ").replace(/\[ms:(\d+)\]/g, '<break time="$1ms"/>')])));
+  return out;
+}
+// better voices, if there is an engine in voices/
+const VOICES_DIR = `${PLAYER_DIR}${SEP}voices`;
+async function radioBetter() {
+  try {
+    const names = []; for await (const e of Deno.readDir(VOICES_DIR)) if (e.isDirectory && !e.name.startsWith(".")) names.push(e.name); names.sort();
+    for (const n of names) { const dir = `${VOICES_DIR}${SEP}${n}`; try {
+      const j = JSON.parse(await Deno.readTextFile(`${dir}${SEP}engine.json`)), ok = (x) => typeof x === "string" && !/["%^\u0000-\u001f]/.test(x); if (!Array.isArray(j.run) || !j.run.length || !j.run.every(ok) || !j.hosts || typeof j.hosts !== "object") continue;
+      if (/^[\\/]|\.\.|:/.test(j.run[0]) || !(await Deno.stat(`${dir}${SEP}${j.run[0]}`)).isFile) continue;   // only a program of its own folder
+      let size = 0; const walk = async (d) => { for await (const e of Deno.readDir(d)) { const p = `${d}${SEP}${e.name}`; if (e.isDirectory) await walk(p); else if (e.isFile) size += (await Deno.stat(p)).size; } }; await walk(dir);
+      const mine = dir === VOICE_HOME && fileSize(`${dir}${SEP}${VOICE_ENGINE.run[0]}`) > 0 ? VOICE_ENGINE : j;   // (how our own package is used can get better with a new Loudbox, without another download)
+      return { name: String(j.name || n).replace(/[\u0000-\u001f<>]/g, " ").slice(0, 40), dir, run: mine.run, hosts: mine.hosts, size };
+    } catch { /* not an engine */ } }
+  } catch { /* no such folder */ }
+  return null;
+}
+async function radioProgram(door, spec, text) {   // one piece of text, one run of the program: its sound without the silence at both ends, or null
+  const out = `say-${crypto.randomUUID().slice(0, 8)}.wav`, words = text.replace(/[^A-Za-z0-9 .,!?'$-]/g, " ").replace(/\s+/g, " ").replace(/^[ .,!?'-]+/, "").trim(); if (!words) return null;
+  const args = door.run.slice(1).map((a) => a.replace(/\{(\w+)\}/g, (_, k) => k === "out" ? out : k === "text" ? words : String(spec[k] ?? "").replace(/["%^]/g, ""))), exe = `${door.dir}${SEP}${door.run[0].replaceAll("/", SEP)}`, home = exe.slice(0, exe.lastIndexOf(SEP));
+  const o = { cwd: door.dir, stdin: "null", stdout: "null", stderr: "null" }, env = WIN ? { PATH: `${home};${home}\\..\\lib;${Deno.env.get("PATH") || ""}` } : {};   // (paths inside its folder only: a program may not cope with the letters in a user's name)
+  const child = WIN ? new Deno.Command("cmd.exe", { ...o, env, args: [`/d /s /c "start "" /belownormal /b /wait "${door.run[0].replaceAll("/", SEP)}" ${args.map((x) => `"${x}"`).join(" ")}"`], windowsRawArguments: true }).spawn() : new Deno.Command("nice", { ...o, args: ["-n", "10", exe, ...args] }).spawn();
+  const timer = setTimeout(() => { try { if (WIN) new Deno.Command("taskkill.exe", { args: ["/PID", String(child.pid), "/T", "/F"], stdin: "null", stdout: "null", stderr: "null" }).spawn().status.catch(() => {}); else child.kill(); } catch { /* gone */ } }, 60000);
+  try { await child.status; const w = wavI16(await Deno.readFile(`${door.dir}${SEP}${out}`)); return w && radioTrim(w.hz, w.i16); }
+  catch { return null; } finally { clearTimeout(timer); try { Deno.removeSync(`${door.dir}${SEP}${out}`); } catch { /* it wrote none */ } }
+}
+// The package's program reads every sentence by itself, as if nothing came before it, always says "read" and "used to" the same way, stops
+// after "Mrs.", and writes another alphabet of sounds than the one this voice learned. So Loudbox reads the words itself (radio-words.js) and
+// has the same engine speak them a whole passage at a time (radio-speaker.ps1). The program stays for words nobody knows (what it makes
+// of them is kept in words.json), and for everything where this way doesn't work
+let radioWordsJs = null, radioOwnWay = 0;   // (the time from which on it may be tried: it failed once, so not again for ten minutes)
+const radioKokoro = (door) => { const [prog, model] = [door.run[0].split("/")[0], VOICE_PACK.files[1][0].split("/").pop().replace(/\.tar\.bz2$/, "")], d = `${door.dir}${SEP}`; return { dll: `${d}${prog}${SEP}bin${SEP}onnxruntime.dll`, exe: `${d}${prog}${SEP}bin${SEP}sherpa-onnx-offline-tts.exe`, dir: `${d}${model}${SEP}`, words: `${d}words.json` }; };
+async function radioUnknown(k, kind, list) {   // how the program would say these: it writes down what it reads when it's asked to
+  const got = {}, ask = async (ws) => {
+    const child = new Deno.Command(k.exe, { cwd: k.dir, args: ["--debug=1", "--kokoro-model=model.onnx", "--kokoro-voices=voices.bin", "--kokoro-tokens=tokens.txt", "--kokoro-data-dir=espeak-ng-data", "--kokoro-lexicon=lexicon-us-en.txt", ...(kind === "gb" ? ["--kokoro-lang=en"] : []), "--num-threads=2", "--sid=3", `--output-filename=..${SEP}say-word.wav`, ws.map((w) => `${w}.`).join(" ")], stdin: "null", stdout: "piped", stderr: "piped" }).spawn(), timer = setTimeout(() => { try { child.kill(); } catch { /* gone */ } }, 40000);
+    let r; try { r = await child.output(); } finally { clearTimeout(timer); } return `${decode(r.stderr)}\n${decode(r.stdout)}`.split(/\r?\n/).filter((l) => /^0 [\d ]+ 0\s*$/.test(l)).map((l) => l.trim().split(" ").slice(1, -1)); };
+  const T = {}; for (const l of (await Deno.readTextFile(`${k.dir}tokens.txt`)).split(/\r?\n/)) { const i = l.lastIndexOf(" "); if (i > 0) T[l.slice(i + 1)] = l.slice(0, i); }
+  const take = (w, ids) => { const x = radioWordsJs.translate(ids.map((n) => T[n] || "").join("").replace(/[.,!? ]/g, ""), kind); if (x) got[w] = x; };
+  const all = await ask(list); if (all.length === list.length) list.forEach((w, i) => take(w, all[i])); else for (const w of list) { const one = await ask([w]); if (one.length) take(w, one.flat()); }
+  try { Deno.removeSync(`${k.dir}..${SEP}say-word.wav`); } catch { /* it wrote none */ } return got;
+}
+async function radioWhole(door, items) {   // like radioBetterSay, or null if it has to be done the program's way
+  const k = radioKokoro(door); if (!(await Promise.all([k.dll, `${k.dir}tokens.txt`, `${k.dir}model.onnx`].map((f) => Deno.stat(f).then((x) => x.isFile, () => false)))).every(Boolean)) return null;
+  radioWordsJs = radioWordsJs || await import("./radio-words.js"); const { reader, breaths } = radioWordsJs, ID = {}; for (const l of (await Deno.readTextFile(`${k.dir}tokens.txt`)).split(/\r?\n/)) { const i = l.lastIndexOf(" "); if (i > 0) ID[l.slice(0, i)] = +l.slice(i + 1); }
+  let found = { us: {}, gb: {} }; try { const j = JSON.parse(await Deno.readTextFile(k.words)); found = { us: j.us || {}, gb: j.gb || {} }; } catch { /* none yet */ }
+  const readers = {}, say = [], plan = [];
+  for (const it of items) {
+    const spec = door.hosts[it.host], kind = spec && spec.english === "gb" ? "gb" : "us"; if (!spec || !Number.isInteger(spec.sid)) return null;
+    const make = async () => readers[kind] = reader(await Deno.readTextFile(`${k.dir}lexicon-${kind}-en.txt`), kind, found[kind]); if (!readers[kind]) await make();
+    let sounds = (t) => readers[kind].say(t); it.text.split(/\[ms:\d+\]/).forEach(sounds);
+    if (readers[kind].odd.size) { const odd = [...readers[kind].odd].slice(0, 24), more = await radioUnknown(k, kind, odd); if (odd.some((w) => !more[w])) return null; Object.assign(found[kind], more); const keep = Object.entries(found[kind]); if (keep.length > 4000) found[kind] = Object.fromEntries(keep.slice(-3000)); try { Deno.writeTextFileSync(k.words, JSON.stringify(found)); } catch { /* asked again next time */ } await make(); }
+    // cut at the pauses, which are put back as silence of just that length. A word or two on their own come out weak, so they go with what follows
+    const bits = it.text.split(/\[ms:(\d+)\]/), seq = []; let lead = 0; for (let i = 0; i < bits.length; i += 2) { const s = sounds(bits[i]), gap = i ? +bits[i - 1] : 0; if (!/[^.,!?;: ]/.test(s)) { lead += gap; continue; } const l = seq[seq.length - 1]; if (l && (l.s.length < 16 || s.length < 14)) l.s += (/[.,!?;:]$/.test(l.s) ? " " : ", ") + s; else seq.push({ s, gap: gap + lead }); lead = 0; }
+    if (!seq.length) return null; const mine = []; for (const x of seq) breaths(x.s).forEach((s, i) => { mine.push({ at: say.length, gap: i ? 180 : x.gap }); say.push({ ids: [0, ...[...s].map((c) => ID[c]).filter((n) => n !== undefined), 0], sid: spec.sid, speed: 1 / (+spec.slow || 1) }); }); plan.push({ it, spec, mine });
+  }
+  const r = JSON.parse(decode(await radioRun("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", `${PLAYER_DIR}${SEP}radio-speaker.ps1`], JSON.stringify({ dll: k.dll, model: `${k.dir}model.onnx`, voices: `${k.dir}voices.bin`, say }), undefined, 150000)) || "{}"); if (!Array.isArray(r.parts) || r.parts.length !== say.length) throw new Error(r.error || "the speaker didn't answer");
+  return plan.map(({ it, spec, mine }) => ({ hz: Math.round(24000 * (+spec.pitch > .5 && +spec.pitch < 2 ? +spec.pitch : 1)), i16: radioJoin(mine.map((m, i) => { const w = radioTrim(24000, new Int16Array(unb64(r.parts[m.at]).buffer)); if (!w) throw new Error("a passage without a sound"); return { w, gap: m.gap + (i ? 240 : 0) }; }), +spec.breath || .3, it.mood, Math.min(800, +spec.rest || 0)) }));
+}
+const radioTrim = (hz, x) => { let a = 0, z = x.length; while (a < z && Math.abs(x[a]) < 260) a++; while (z > a && Math.abs(x[z - 1]) < 260) z--; a = Math.max(0, a - Math.round(hz * .015)); z = Math.min(x.length, z + Math.round(hz * .05)); return z - a < hz * .08 ? null : { hz, i16: x.subarray(a, z) }; };   // without the silence at both ends
+// somebody who takes his time stops a little longer after every sentence (rest: milliseconds more)
+function radioRest(p, rest) {
+  if (!rest) return p; const x = p.i16, hop = Math.round(p.hz * .01), n = Math.floor(x.length / hop), at = []; let run = 0; for (let i = 0; i < n; i++) { let e = 0; for (let j = i * hop, z = j + hop; j < z; j++) e += x[j] * x[j]; if (e / hop < 22500) run++; else { if (run >= 24) at.push((i - (run >> 1)) * hop); run = 0; } }
+  const more = Math.round(p.hz * rest / 1000), o = new Int16Array(x.length + at.length * more); let from = 0, to = 0; for (const a of at) { o.set(x.subarray(from, a), to); to += a - from + more; from = a; } o.set(x.subarray(from), to); return { hz: p.hz, i16: o };
+}
+function radioJoin(parts, breath, mood, rest) { const b = parts.flatMap(({ w, gap }) => [...(gap ? [new Int16Array(Math.round(Math.min(1500, gap) / 1000 * w.hz))] : []), radioRest(radioPace(w, breath, mood), rest).i16]), o = new Int16Array(b.reduce((n, x) => n + x.length, 0)); let at = 0; for (const x of b) { o.set(x, at); at += x.length; } return o; }
+async function radioBetterSay(door, items, program) {   // null: it can't, the computer's own voices do it
+  if (WIN && Date.now() >= radioOwnWay && !program && door.dir === VOICE_HOME) { try { const r = await radioWhole(door, items); if (r) return r; } catch (e) { radioOwnWay = Date.now() + 6e5; log(`radio: ${e.message}; for ten minutes the package's program speaks`); } }
+  const done = [];
+  for (const it of items) {
+    const spec = door.hosts[it.host]; if (!spec || typeof spec !== "object") return null;
+    // cut at the pauses, which are put back as silence of just that length. A word or two on their own come out weak, so they go with what follows
+    const bits = it.text.split(/\[ms:(\d+)\]/), seq = []; let lead = 0; for (let i = 0; i < bits.length; i += 2) { const t = bits[i].trim(), gap = i ? +bits[i - 1] : 0; if (!t) { lead += gap; continue; } const last = seq[seq.length - 1]; if (last && (last.t.split(" ").length < 4 || t.split(" ").length < 3)) last.t += " " + t; else seq.push({ t, gap: gap + lead }); lead = 0; }
+    if (!seq.length) return null; const parts = []; let hz = 0;
+    for (const [i, x] of seq.entries()) { const w = await radioProgram(door, spec, x.t); if (!w || (hz && w.hz !== hz)) return null; hz = w.hz; parts.push({ w, gap: x.gap + (i ? 240 : 0) }); }
+    done.push({ hz: Math.round(hz * (+spec.pitch > .5 && +spec.pitch < 2 ? +spec.pitch : 1)), i16: radioJoin(parts, +spec.breath || .3, it.mood) });
+  }
+  return done;
+}
+async function radioVoice(body) {
+  // which voices there are: answered at once, also while a story is being spoken for somebody else (and asked again when the computer named none)
+  if (!(Array.isArray(body.say) && body.say.length)) { if (!radioVoices || !radioVoices.length) radioVoices = await radioOwn(null).catch(() => []); radioDoor = await radioBetter(); return { ok: true, voices: radioVoices, better: voiceState() }; }
+  const job = radioBusy.then(async () => {
+    const say = (Array.isArray(body.say) ? body.say : []).slice(0, 8).map((p) => ({ host: Object.hasOwn(RADIO_HOSTS, p.host) ? p.host : "vesper", mood: p.mood === "low" || p.mood === "bright" ? p.mood : "plain", text: String(p.text || "").replace(/[\u0000-\u001f<>]/g, " ").slice(0, 1600) })).filter((p) => p.text.replace(/\[p+\]/g, "").trim());
+    if (!radioVoices || !radioVoices.length) radioVoices = await radioOwn(null).catch(() => []); if (!say.length) return { ok: false, message: "no words" };
+    if (radioDoor === undefined) radioDoor = await radioBetter();
+    const door = body.engine === "own" ? null : radioDoor, desk = Object.hasOwn(RADIO_HOSTS, body.desk) ? body.desk : say[0].host, program = body.engine === "program", key = JSON.stringify([door ? door.name : "", program, desk, say]), had = radioSaid.get(key); if (had) { radioSaid.delete(key); radioSaid.set(key, had); return had; }
+    const done = (engine, parts) => { const r = { ok: true, engine, hzs: parts.map((p) => p.hz), pcm: parts.map((p) => i16b64(p.i16)) }; radioSaid.set(key, r); while (radioSaid.size > 12) radioSaid.delete(radioSaid.keys().next().value); return r; };
+    if (door) { try { const parts = await radioBetterSay(door, say.map((p) => ({ ...p, text: radioScript(p.text) })), program); if (parts) return done(door.name, parts); log(`radio: ${door.name} said nothing, the computer's own voice does it`); } catch (e) { log(`radio: ${door.name}: ${e.message}`); } }
+    const cast = radioCast(radioVoices, desk); if (say.some((p) => !cast[p.host])) return { ok: false, message: "no voice" };
+    const parts = await radioOwn(say.map((p) => { const c = cast[p.host]; return { voice: c.voice, rate: Math.max(-6, Math.min(6, c.rate + (p.mood === "bright" ? 1 : p.mood === "low" ? -1 : 0))), text: radioScript(p.text) }; }));
+    if (parts.length !== say.length || parts.some((p) => !p || !p.i16.length)) return { ok: false, message: "no voice" };
+    return done("own", parts.map((p, i) => { const c = cast[say[i].host], q = radioPace(p, c.breath, say[i].mood); return { hz: Math.round(q.hz * c.pitch), i16: q.i16 }; }));
+  }).catch((e) => ({ ok: false, voices: [], message: String(e?.message || e).slice(0, 200) }));
+  radioBusy = job.then(() => {}); return await job;
+}
+// Better voices: Kokoro 82M (Apache 2.0) and the program that speaks it, sherpa-onnx (with espeak-ng inside, GPL 3), one download from their
+// makers' own address, checked against these fingerprints, unpacked into voices/kokoro and tried before it counts. Never part of
+// Loudbox's own download. A download that breaks off goes on where it stopped.
+const VOICE_PACK = (() => { try { return JSON.parse(Deno.env.get("LOUDBOX_VOICES") || "null"); } catch { return null; } })() || { from: "https://github.com/k2-fsa/sherpa-onnx/releases/download/", files: [   // (another list only for testing)
+  ["v1.13.5/sherpa-onnx-v1.13.5-win-x64-shared-MT-Release.tar.bz2", 24499217, "70b7193e40ce5c393a218c6383069a64cf6479962ae87cdc19373b8b57e3f285"],
+  ["tts-models/kokoro-multi-lang-v1_0.tar.bz2", 349886476, "60703707bc05ccd48d60e1eb723f38b07d6e474795a0b6a588d7220400e0f7a4"]] };
+const VOICE_HOME = `${VOICES_DIR}${SEP}kokoro`, VOICE_GET = `${VOICES_DIR}${SEP}.get`, VOICE_TOTAL = VOICE_PACK.files.reduce((n, f) => n + f[1], 0), voicePart = (f) => `${VOICE_GET}${SEP}${f[0].split("/").pop()}`;
+const VOICE_ENGINE = (() => { const [prog, model] = VOICE_PACK.files.map((f) => f[0].split("/").pop().replace(/\.tar\.bz2$/, "")), k = (n) => `${model}/${n}`; return {
+  name: "Kokoro", run: [`${prog}/bin/sherpa-onnx-offline-tts.exe`, `--kokoro-model=${k("model.onnx")}`, `--kokoro-voices=${k("voices.bin")}`, `--kokoro-tokens=${k("tokens.txt")}`, `--kokoro-data-dir=${k("espeak-ng-data")}`, `--kokoro-lexicon=${model}/lexicon-{english}-en.txt`, "--kokoro-length-scale={slow}", "--tts-silence-scale=1", "--num-threads=4", "--sid={sid}", "--output-filename={out}", "{text}"],
+  // am_michael, af_heart, bm_george, bf_emma, am_puck, by their numbers in this package
+  hosts: { vesper: { sid: 16, english: "us", slow: 1.04, breath: .35, rest: 110 }, cora: { sid: 3, english: "us", slow: 1, breath: .25 }, hollis: { sid: 26, english: "gb", slow: 1.14, breath: .6, rest: 280 }, fig: { sid: 21, english: "gb", slow: 1.04, breath: .45, pitch: .94 }, pip: { sid: 18, english: "us", slow: 1, breath: .4, pitch: 1.16 } } }; })();
+const voiceGet = { on: false, step: "", message: "", child: null, run: 0, seen: 0, at: 0 };
+function voiceQuiet() { const g = VOICE_PACK.files.reduce((n, f) => n + fileSize(voicePart(f)), 0), now = Date.now(); if (g !== voiceGet.seen || !voiceGet.on) { voiceGet.seen = g; voiceGet.at = now; } return voiceGet.on && voiceGet.step === "get" && now - voiceGet.at > 7000; }   // nothing has come in for a while (the window asks all the time while it loads)
+const voiceState = () => ({ quiet: voiceQuiet(), can: WIN, have: !!radioDoor, name: radioDoor ? radioDoor.name : "", size: radioDoor ? radioDoor.size : 0, own: !!radioDoor && radioDoor.dir === VOICE_HOME, total: VOICE_TOTAL, got: radioDoor ? 0 : VOICE_PACK.files.reduce((n, f) => n + Math.min(f[1], fileSize(voicePart(f))), 0), on: voiceGet.on, step: voiceGet.step, message: voiceGet.message });
+async function voiceFetch() {
+  if (voiceGet.on || radioDoor || !WIN) return; const my = ++voiceGet.run; Object.assign(voiceGet, { on: true, step: "get", message: "", at: Date.now() }); const gone = (p) => { try { Deno.removeSync(p, { recursive: true }); } catch { /* not there */ } }, stopped = () => { if (!voiceGet.on || voiceGet.run !== my) throw new Error(""); };
+  const go = async (cmd, args) => { voiceGet.child = new Deno.Command(cmd, { args, stdin: "null", stdout: "piped", stderr: "null" }).spawn(); try { const r = await voiceGet.child.output(); stopped(); return r; } finally { voiceGet.child = null; } };
+  try {
+    Deno.mkdirSync(VOICE_GET, { recursive: true });
+    const free = Number(decode((await go("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `[IO.DriveInfo]::new('${VOICES_DIR.slice(0, 1)}').AvailableFreeSpace`])).stdout)); if (free > 0 && free < 1e9) throw new Error("There isn't enough room on this drive. The voices need 1 GB.");
+    for (const f of VOICE_PACK.files) {
+      const to = voicePart(f);
+      // tries: how often in a row nothing much came (a line that says nothing for 20 seconds counts as broken off). bad: how often the whole file was there and wasn't the right one: then it's fetched once more from the start, and no more
+      for (let tries = 0, bad = 0; ;) {
+        voiceGet.step = "get"; if (fileSize(to) > f[1]) gone(to); const had = fileSize(to); let code = 0;
+        if (had < f[1]) code = (await go(CURL, ["-fsSL", "--connect-timeout", "20", "--speed-limit", "200", "--speed-time", "20", "--max-filesize", String(f[1]), "-C", "-", "-o", to, VOICE_PACK.from + f[0]])).code;
+        if (fileSize(to) === f[1]) { voiceGet.step = "check"; const h = (await import("node:crypto")).createHash("sha256"); for await (const c of (await Deno.open(to)).readable) h.update(c); stopped(); if (h.digest("hex") === f[2]) break; code = 0; }
+        if (!code || code === 63) { gone(to); if (++bad > 1) throw new Error("The download came out damaged twice, so nothing was changed. Try again another day."); }   // (63: it's bigger than it should be)
+        else if (fileSize(to) - had > 1e6) tries = 0; else if (++tries > 3) throw new Error(fileSize(to) > 1e6 ? "The connection broke off. What is here already is kept." : "Nothing came through. Is this computer online?");
+        await new Promise((ok) => setTimeout(ok, 1500)); stopped();
+      }
+    }
+    voiceGet.step = "unpack"; gone(VOICE_HOME); Deno.mkdirSync(VOICE_HOME, { recursive: true });
+    for (const f of VOICE_PACK.files) if ((await go(`${Deno.env.get("SystemRoot") || "C:\\Windows"}\\System32\\tar.exe`, ["-xf", voicePart(f), "-C", VOICE_HOME])).code) throw new Error("The download couldn't be unpacked. Is the disk full?");
+    voiceGet.step = "try"; if (!await radioProgram({ dir: VOICE_HOME, ...VOICE_ENGINE }, VOICE_ENGINE.hosts.vesper, "This is the eleven forty, out of Vesper. The night program.")) throw new Error("These voices don't run on this computer, so everything stays as it was.");
+    stopped(); Deno.writeTextFileSync(`${VOICE_HOME}${SEP}engine.json`, JSON.stringify(VOICE_ENGINE, null, 1)); gone(VOICE_GET); radioDoor = await radioBetter();
+  } catch (e) { if (voiceGet.run !== my) return; voiceGet.message = e.message; if (e.message) log(`voices: ${e.message}`); if (!radioDoor) gone(VOICE_HOME); }
+  voiceGet.on = false; voiceGet.step = "";
+}
+async function voiceDo(what) {   // the button in the radio's window: get them, stop, or take them away again
+  if (what === "get") { if (radioDoor === undefined) radioDoor = await radioBetter(); voiceFetch(); }
+  else if (what === "stop" && voiceGet.on) { voiceGet.on = false; try { voiceGet.child?.kill(); } catch { /* it just ended */ } }
+  else if (what === "clear" && !voiceGet.on) { await radioBusy; try { Deno.removeSync(VOICE_HOME, { recursive: true }); } catch { /* not there */ } try { Deno.removeSync(VOICE_GET, { recursive: true }); } catch { /* not there */ } radioSaid.clear(); radioDoor = await radioBetter(); voiceGet.message = ""; }
+  return voiceState();
+}
+
 async function api(req, path) {
   // Only the player page may call the API: other websites can't send this header without a CORS preflight, which we never answer.
   if (req.headers.get("x-music-player") !== "1") return json({ error: "forbidden" }, 403);
@@ -1706,6 +2223,8 @@ async function api(req, path) {
   if (path === "/api/version/get") { updateGet(); return json({ ok: true }); }
   if (path === "/api/version/install") return json(await updateInstall());
   if (path === "/api/clip/show") { clipReveal(body.name); return json({ ok: true }); }
+  if (path === "/api/radio") return json(await radioVoice(body));
+  if (path === "/api/radio/voices") return json(await voiceDo(String(body.do || "")));
   if (path === "/api/outputs") return json({ ok: true, list: await soundOutputs() });
   if (path === "/api/job") return json({ job: jobView() });
   if (path === "/api/phone") {
@@ -1747,6 +2266,7 @@ async function api(req, path) {
     return json({ ok: true, lrc, kept });
   }
   if (path === "/api/findline" || path.startsWith("/api/findline/")) return await findApi(path, body);
+  if (path === "/api/fanedit" || path.startsWith("/api/fanedit/")) return await fanApi(req, path, body);
   if (req.method !== "POST") return json({ error: "not found" }, 404);
 
   if (path === "/api/open") return json(await openFile(body.path));

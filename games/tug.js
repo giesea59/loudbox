@@ -365,7 +365,7 @@ const MODES = [['fair', 'County fair', 'Four a side, best of three'], ['ice', 'O
 const SWEAR = ['Heave', 'And pull', 'Heave', 'Together'];
 function create(o) {
   const clkS = { src: '', t: 0, ft: 0, map: null, K: [], A: 0, P: .5, ok: false, last: -9 }; let time = 0, S = null, frameAt = 0;
-  const def = { id: 'tug', name: 'Tug of war', side: true, cpu: 'Against the computer', solo: 'Alone: the whole fair', two: 'Two players here', practice: 'Practice, no end', colors: { pt1: '#F6F1E4', pt2: '#C9C0A8', pbg: '30,24,16', pac: '#F0B84A', pon: '#241705' }, looksTitle: 'Team colors',
+  const def = { id: 'tug', own: true, name: 'Tug of war', side: true, cpu: 'Against the computer', solo: 'Alone: the whole fair', two: 'Two players here', practice: 'Practice, no end', colors: { pt1: '#F6F1E4', pt2: '#C9C0A8', pbg: '30,24,16', pac: '#F0B84A', pon: '#241705' }, looksTitle: 'Team colors',
     looks: [['Red and blue', '#B03226', '#27568F'], ['Green and gold', '#2F6B3E', '#D09A2C'], ['Navy and orange', '#23395F', '#D0692A'], ['Plum and teal', '#6E2F5C', '#2B7C78'], ['Black and cream', '#2B2A2E', '#D8CBA8'], ['Pink and forest', '#C4567A', '#2E5A3C']],
     challenge: 'how close to the beat you have to be, what a pull costs and how long a slip lasts', modes: MODES, start: m => start(m), stop: () => { fresh('fair'); }, over: () => S.phase === 'over', back: () => bar(), note: why => note(why), key: e => key(e, 1), up: e => key(e, 0), short: q => { short = q; }, lesson: () => LESSON(), onChallenge: () => {},
     pad: { 0: ' ' }, pad2: { 0: 'l' },

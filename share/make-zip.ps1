@@ -22,7 +22,15 @@ $files = @(
     'skip-intro.js'
     'find-line.js'
     'sky.js'
+    'sky-things.js'
+    'sky-shapes.js'
+    'sky-shapes.bin'
+    'rooms.js'
+    'fanedit.js'
     'volume-keys.ps1'
+    'radio-voice.ps1'
+    'radio-speaker.ps1'
+    'radio-words.js'
     'app-identity.ps1'
     'loudbox.ico'
     'icon.png'
@@ -39,6 +47,8 @@ Copy-Item -LiteralPath (Join-Path $player 'phone') -Destination (Join-Path $root
 Remove-Item -Path (Join-Path $root 'files\phone\*.apk'), (Join-Path $root 'files\phone\Loudbox.json') -Force -ErrorAction SilentlyContinue   # the Android app is a download of its own
 # the games behind some sets
 Copy-Item -LiteralPath (Join-Path $player 'games') -Destination (Join-Path $root 'files') -Recurse -Force
+# the rooms: how some sets show the songs (posters on a wall in the Wild West)
+Copy-Item -LiteralPath (Join-Path $player 'rooms') -Destination (Join-Path $root 'files') -Recurse -Force
 # the painted scenes behind some sets
 Copy-Item -LiteralPath (Join-Path $player 'scenes') -Destination (Join-Path $root 'files') -Recurse -Force
 foreach ($f in 'install.ps1', 'build-exe.ps1', 'Loudbox.cs', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll') {

@@ -1,0 +1,66 @@
+# How a room is made
+
+A room shows the songs of a set as things in a place. It is one file, `rooms/<set>.js`, on top of `rooms.js`.
+`rooms/example.js` is the plainest one there can be (70 lines, try it with `?room=example` behind the address);
+`rooms/west.js` is a full one. To give a set its room: write the file, add the set to `ROOMS` in index.html
+(section "rooms": `{ west: 'Wall', study: 'Shelf' }`, the word is for the tooltip), done. Folders are already in the installers' lists.
+
+## What you get (`R`, handed to your function in `Rooms.add('<set>', R => ({ … }))`)
+- `R.W`: the 3D world of `games/gl3d.js` on a canvas behind the whole page (`R.gl` too). x right, y away, z up, metres. You set `W.env`
+  (a must: a small canvas will do), sun, fog, `W.post`; every picture you `W.add`/`W.many` your things. The base calls `W.clear()` and `W.render()`.
+- `R.list`: the songs to show, in order (`t.key`, `t.title`, `t.artist`, `t.album`, `t.cover`, `t.dur`, `t.year`, `t.added`), `R.n` how many.
+  It is whatever the list would show: all songs, a playlist, Liked, an album, a search, any sort order.
+- **The walk:** `R.pos` is where you are, in your own unit (columns, shelves, miles); `R.vel` how fast. The base moves it with weight toward
+  `R.aim` (wheel, drag with a fling, keys, the playing song). `R.go(k, now)` walks to the k-th song.
+- **Cards:** the picture of a song as a texture. `R.sheets(w, h, pages)` once per window size, then `R.card(k, far)` every picture for every
+  song in sight: it gives `{ page, cell }` or null, and the base has your `paint(g, t, k, w, h, quick)` draw the missing ones, the nearest first (quick: you are walking fast, paint roughly; it is painted again when you slow down),
+  at most a few a picture, so nothing hitches. Sheets: `R.cards.pages[page].tex` (use it as `emisMap`), read it in your shader with
+  `Rooms.CARD` (`vec4 card(vec2 U)`, the cell comes in `TI.x`) and `Rooms.cardU(R)`. `R.fresh(t)` paints one again.
+  `R.sheets(w, h, pages, { mips: true })` keeps smaller copies, so that cards drawn much smaller than they were painted don't glitter.
+  (If you copied `Rooms.CARD` before 24 Dec, 8 AM: take it again. It picked the cell with a division of floats, and on Intel chips
+  every card in a sheet's first column came out empty.)
+- `R.cover(t, k)`: the cover as a small picture (256) or null; then it is on its way and the card is painted again when it has come.
+- `R.info(t)`: `{ plays, skips, last, first, hour, day }`. `R.ctx.liked(t)`, `R.ctx.current()`, `R.ctx.playing()`, `R.ctx.parts()`.
+- `R.zone`: where the list would be, in window pixels: put what matters there, the header and the player bar lie over the rest.
+  `R.w`, `R.h`, `R.dpr`. `R.ray(x, y)` and `R.spot([x, y, z])` go between window and world.
+- `Rooms.hash(text, salt)` (0…1, always the same), `Rooms.lines(text, m, width)` (m lines broken at the spaces; inside a word only where nothing else is left: Japanese, Chinese, Thai, and words of more than 16 letters).
+
+## What you must give back
+- `open()` (async: make meshes and materials), `size()` (the window changed: call `R.sheets`), `lay(n, was)` (a new list),
+  `ends()` ([first, last] place of the walk), `see(k)` (the place from which the k-th song is seen), `page()`, `wheel()` (places a notch),
+  `perPx()` (places a pixel of dragging), `paint(g, t, k, w, h)`, `hit(x, y)` → `{ k, part }` or null (`part: 'like'` likes instead of plays; `part: 'artist'` or `'album'`: a click goes to that song's artist or album, a right-click gets their menu;
+  give `say` ("Go to …") and `x`, `y` in the window with it, and the base shows the words there while the hand is on it),
+  `frame(f)` → `[{ eye, at, fov }]`, `close()` (give everything back that isn't the world's).
+- Optional: `sorted: true` (the room groups its songs by the order chosen: `lay` also comes when another order leaves the row of songs as it was), `step(k, key)` (where an arrow key goes), `mid()` (the song in the middle), `carry: true` (a thing can be dragged onto the
+  player bar: it plays next), `on(what, t, k, more)` for `'play'`, `'skip'`, `'like'`, `'press'`, `'let'`, `'alike'` (more: the songs like t).
+- `frame(f)` gets `f.dt`, `f.pos`, `f.vel`, `f.hover`, `f.sel` (the keyboard's song), `f.cur` (the playing one), `f.playing`, `f.calm`
+  (reduced motion: nothing moves by itself), `f.carry`, and `f.a`: the music (`kick`, `snare`, `bass`, `onKick`, `onDrop`, `drop`, `level`,
+  `vox`, `drm`, `bas`, `oth` when the song is split). The song should play the room; without music it still lives.
+
+## X: the set's toy plays with the room itself
+X (the button with the spark, and the key) arms the set's toy: the six-shooter in the Wild West, the wand, the cannon. With a room in front it must
+work on the ROOM, not on the list under it. A room gets all of that by having these (a room without `arm` falls back to the list, as before):
+- `arm(on, S)`: X was pressed (true) or the tool is put away (false: X again, Escape, the List button, another view, another set).
+- `down(x, y, S)`, `move(x, y, S)`, `up(x, y, S)`: the hand while armed, in window pixels (`R.ray(x, y)` makes a ray of it). A room that only
+  needs the press can have `shoot(x, y, S)` instead of `down`. While armed the base sends you no clicks, no hover (`f.hover` is -1, `f.armed` is
+  true) and nothing plays; the wheel and the keys still walk. Only presses on the room reach you: the header and the player bar work as always.
+- `marked()`: true while something is broken (it shows Reset), and `mend()`: Reset was asked for (Z, or "Put everything back" in Customize):
+  put it all back in a way worth watching, and take your time over it (the base draws at full pace for four seconds). Return false if there was nothing.
+- `toyName`, `toySay` (optional): what the hint says when X is pressed ("Six-shooter: Aim for the nails. Z puts it all back. X to stop.").
+- `S` is the state of the set's own toy in the page (`TOYS[pattern].init()`), from which the page draws the cursor over the room: for the six-shooter
+  `{ n: rounds left, re: seconds of reloading, kick, turn }`. Use it (West takes a round per shot and refuses while `S.re > 0`) or leave it alone.
+  A set without a toy of its own gets a plain crosshair.
+- What you break must stay until Reset, also when the list changes (keep it by `t.key`), and every song must still be playable when the tool is
+  away: a thing that was shot off comes back by itself. Never stop the music for it: no long work in a press.
+`rooms/west.js` is the example: search for "X: the six-shooter".
+
+## What the base does for you
+A press of the mouse doesn't move the keyboard's place (a click plays; only keys walk the room).
+The page's own list stays in the page, unseen, so screen readers and the keyboard have a normal list: arrows, Enter, Home, End, Page,
+Shift+letter (jump), Escape. Click plays, right-click opens the song's menu, the search box and the sort order just give you a new list.
+The scene of the set waits while you draw. One minute out of sight, or leaving the set, and everything is given back.
+The first picture of a room is drawn unseen; it is shown when the graphics card has built every program in it, after 0.9 seconds at the latest. What only comes later (splinters, holes) should be drawn once, tiny, in the first pictures: a thing whose program is still being built is left out. And keep long formulas out of the shaders: a street made of formulas took the small chip five seconds to build, as two pictures it takes none.
+
+## The bar
+`lab/next/BAR.md`: a still that could be a photo, four things alive at different speeds, one moment worth sending, under 50 ms to the hand.
+Only what is near exists: 15,000 songs must walk as lightly as 24. Never stop the music: no long work in one piece.
