@@ -4310,6 +4310,7 @@ function setLibrary(lib) {
     t.hay += ' ' + (t.title + ' ' + t.artist + (t.edited ? ' ' + t.album : '')).toLowerCase();
   }
   appendGuests();   // files you opened, radio, podcasts, playlist files (see "open anything")
+  histMend();
   playlists = [...new Set(tracks.map(t => t.pl))];
   if (playlists.length > 1) { if (pl !== '*' && !playlists.includes(pl)) pl = '*'; }
   else pl = playlists[0] || '*';
@@ -5652,6 +5653,8 @@ function load(t, autoplay) {
   if (holds.from) holds.start(d, autoplay ? t : null);
   setCurrent(t);
 }
+// A song on repeat, or started over by hand, after it already counted: from here on it's another listen, with an entry of its own
+function heardAgain(el) { if (current && session && counted && session.pos - el.currentTime > 15 && el.currentTime < cutsOf(current).start + 5) { counted = false; session = { key: current.key, entry: null, pos: el.currentTime, at: performance.now() }; } }
 function setCurrent(t) {
   if (!current || current.key !== t.key) spl.since = performance.now(); current = t; counted = false; if (partyLive) { party.nowBy = party.by || ''; party.by = ''; party.skips.clear(); setTimeout(partyPush, 200); }
   session = { key: t.key, entry: null, pos: 0 };
@@ -6344,6 +6347,14 @@ function renderDetail() {
 }
 function openDetail(type, key) { if (!ui.detail) ui.back = listEl.scrollTop; ui.detail = { type, key }; renderView(); listEl.scrollTop = 0; }
 
+/* What older versions wrote down wrongly: a song on repeat was one long entry (listens() counts it by its length), and behind a full-screen game most of a song's
+   seconds were lost (histMend). When the next song began just when this one was over, it was heard to its end, whatever the entry says. Done once, for the old entries. */
+const listens = (t, s) => !isPlay(t, s) ? 0 : t && t.dur > 20 && s > t.dur * 1.5 ? Math.floor(s / t.dur + .15) : 1;
+function histMend() {
+  if (WALL || store.histMended || !tracks.length) return; const by = new Map(tracks.map(t => [t.key, t])), h = store.hist, less = (+store.xfade || 0) + 10; let n = 0;
+  for (let k = 0; k + 1 < h.length; k++) { const e = h[k], t = by.get(e[0]), gap = h[k + 1][1] - e[1]; if (!t || !(t.dur > 45) || t.live || !(e[2] >= .5) || e[2] > t.dur * .9 || gap < t.dur - less || gap > t.dur + 25) continue; e[2] = Math.round(Math.min(t.dur, gap)); n++; }
+  store.histMended = Date.now(); save(); return n;
+}
 /* stats */
 function statsData(days) {
   const since = days ? Date.now() / 1000 - days * 86400 : 0;
@@ -6354,16 +6365,17 @@ function statsData(days) {
     if (ts < since || s < 1) continue;
     total += s; hours[new Date(ts * 1000).getHours()] += s;
     const t = byKey.get(k);
-    const isPlay = s >= Math.min(30, ((t && t.dur) || 60) / 2);
-    if (isPlay) plays++;
+    const times = listens(t, s);
+    plays += times;
     let so = songs.get(k); if (!so) songs.set(k, so = { t, plays: 0, sec: 0 });
-    so.sec += s; if (isPlay) so.plays++;
+    so.sec += s; so.plays += times;
     if (t) {
       const name = t.artists[0], ak = t.akeys[0];
       let ar = artists.get(ak); if (!ar) artists.set(ak, ar = { name, key: ak, sec: 0 });
       ar.sec += s;
     }
   }
+  if (!days) for (const t of byKey.values()) { const p = store.plays[t.key]; if (!(p > 0)) continue; const so = songs.get(t.key); if (!so) songs.set(t.key, { t, plays: p, sec: 0 }); else if (p > so.plays) { plays += p - so.plays; so.plays = p; } }   // (of all time: the plain count goes back further than the listening history)
   const topSongs = [...songs.values()].filter(x => x.t && x.plays).sort((a, b) => b.plays - a.plays || b.sec - a.sec).slice(0, 10);
   const topArtists = [...artists.values()].sort((a, b) => b.sec - a.sec).slice(0, 8);
   const recent = [];
@@ -6432,7 +6444,7 @@ function buildMixes() {
     let x = info.get(k); if (!x) info.set(k, x = { plays: 0, recent: 0, late: 0, last: 0 });
     x.last = Math.max(x.last, ts);
     if (isPlay(t, s)) {
-      x.plays++;
+      x.plays += listens(t, s);
       if (now - ts < 14 * DAY) x.recent++;
       const h = new Date(ts * 1000).getHours(); if (h >= 22 || h < 5) x.late++;
     }
@@ -6513,7 +6525,7 @@ function wrapData(since) {
     if (!t) continue;
     let so = songs.get(k); if (!so) songs.set(k, so = { t, plays: 0, sec: 0 });
     so.sec += s;
-    if (isPlay(t, s)) { plays++; so.plays++; const dk = day + '|' + k; dayPlays.set(dk, (dayPlays.get(dk) || 0) + 1); }
+    const times = listens(t, s); if (times) { plays += times; so.plays += times; const dk = day + '|' + k; dayPlays.set(dk, (dayPlays.get(dk) || 0) + times); }
     const ak = t.akeys[0];
     let ar = artists.get(ak); if (!ar) artists.set(ak, ar = { key: ak, name: t.artists[0], sec: 0 });
     ar.sec += s;
@@ -20013,17 +20025,19 @@ decks.forEach(d => {
   });
   el.addEventListener('playing', () => { if (mine()) errStreak = 0; });
   el.addEventListener('loadedmetadata', () => { if (mine()) { $('tDur').textContent = isFinite(el.duration) ? fmt(el.duration) : 'Live'; updatePosition(); } });
-  el.addEventListener('seeked', () => { if (mine()) { if (session) session.pos = el.currentTime; updatePosition(); } });
+  el.addEventListener('seeked', () => { if (mine()) { heardAgain(el); if (session) { session.pos = el.currentTime; session.at = performance.now(); } updatePosition(); } });
   el.addEventListener('timeupdate', () => {
     if (!mine()) return;
     podProgress(el);
     const dur = el.duration;
     if (!seeking) { setRange($('seek'), isFinite(dur) && dur ? el.currentTime / dur * 1000 : 0); $('tCur').textContent = fmt(el.currentTime); }
+    heardAgain(el);
     if (current && session && !el.paused) {
       if (!session.entry) { session.entry = [current.key, Math.floor(Date.now() / 1000), 0]; store.hist.push(session.entry); if (store.hist.length > 20000) store.hist.splice(0, store.hist.length - 20000); }
-      const step = el.currentTime - session.pos;
-      if (step > 0 && step < 1.5) session.entry[2] = Math.round((session.entry[2] + step) * 10) / 10;
-      session.pos = el.currentTime;
+      // how far the song came since the last time this ran. Behind a full-screen game that can be seconds, so it's measured against the clock: only what can't have been heard (a jump) is left out
+      const step = el.currentTime - session.pos, now = performance.now(), went = session.at ? (now - session.at) / 1000 * Math.max(1, el.playbackRate) : 0;
+      if (step > 0 && step < Math.max(1.5, went * 1.1 + .5)) session.entry[2] = Math.round((session.entry[2] + step) * 10) / 10;
+      session.pos = el.currentTime; session.at = now;
     }
     if (current && !counted && el.currentTime >= Math.min(30, (isFinite(dur) ? dur : 60) / 2)) {
       counted = true; store.plays[current.key] = playsOf(current) + 1; save();
