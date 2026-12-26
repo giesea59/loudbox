@@ -8,6 +8,8 @@ export const FONTS = {
 };
 export const WAYS = { none: { name: 'Just there', op: () => 1 }, fade: { name: 'Fade', op: k => k * k * (3 - 2 * k) } };
 export const TITLE = { words: 'Your title', font: 'plain', weight: 700, size: .12, color: '#ffffff', align: 'center', line: 1.12, edge: 0, edgeColor: '#000000', shadow: .45, box: 0, boxColor: '#000000', way: 'fade', inn: TICK * .3, out: TICK * .3 };
+// what stands under Text in the material. show: the words on its card
+export const PRESETS = [{ name: 'Title', show: 'Title', text: {}, p: {} }, { name: 'Name line', show: 'Name', text: { words: 'A name', size: .06, weight: 700, align: 'left', box: .72, shadow: 0, boxColor: '#101018' }, p: { x: -.3, y: .34 } }, { name: 'Loud', show: 'LOUD', text: { words: 'LOUD', font: 'heavy', weight: 400, size: .34, shadow: .2, way: 'none' }, p: {} }, { name: 'By hand', show: 'by hand', text: { words: 'by hand', font: 'hand', weight: 400, size: .15 }, p: {} }];
 // how much of the words is there, d ticks into their clip
 export function there(c, d) { const t = c.text, w = WAYS[t.way] || WAYS.none; let k = 1; if (t.inn && d < t.inn) k = d / t.inn; if (t.out && d > c.len - t.out) k = Math.min(k, (c.len - d) / t.out); return w.op(Math.max(0, Math.min(1, k))); }
 const mk = (w, h) => typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });

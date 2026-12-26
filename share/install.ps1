@@ -68,6 +68,7 @@ if (Test-Path -LiteralPath (Join-Path $src 'vendor')) { Copy-Item -LiteralPath (
 if (Test-Path -LiteralPath (Join-Path $src 'phone')) { Copy-Item -LiteralPath (Join-Path $src 'phone') -Destination $player -Recurse -Force }
 if (Test-Path -LiteralPath (Join-Path $src 'games')) { Copy-Item -LiteralPath (Join-Path $src 'games') -Destination $player -Recurse -Force }
 if (Test-Path -LiteralPath (Join-Path $src 'rooms')) { Copy-Item -LiteralPath (Join-Path $src 'rooms') -Destination $player -Recurse -Force }
+if (Test-Path -LiteralPath (Join-Path $src 'studio')) { Copy-Item -LiteralPath (Join-Path $src 'studio') -Destination $player -Recurse -Force }
 if (Test-Path -LiteralPath (Join-Path $src 'scenes')) { Copy-Item -LiteralPath (Join-Path $src 'scenes') -Destination $player -Recurse -Force }
 $lists = Join-Path $player 'playlists.txt'
 if (-not (Test-Path $lists)) { Set-Content -LiteralPath $lists -Value '' -Encoding UTF8 }

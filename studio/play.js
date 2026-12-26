@@ -8,12 +8,16 @@ import { music, beatsNow } from './sound.js';
 export class Show {
   // news: { time(t), state(), wait(why or ''), lost(m) }
   constructor(canvas, store, mixer, news) {
-    this.cv = canvas; this.store = store; this.mixer = mixer; this.news = news; this.t = 0; this.n = -1; this.rate = 0; this.dirty = true; this.hand = false; this.waitT = 0; this.stats = { shown: 0, late: 0, exact: 0 }; this.lateWhy = {}; this.make(); this.raf = requestAnimationFrame(this.tick = now => { if (this.closed) return; this.raf = requestAnimationFrame(this.tick); this.step(now); });
+    this.cv = canvas; this.store = store; this.mixer = mixer; this.news = news; this.t = 0; this.n = -1; this.rate = 0; this.look = null; this.dirty = true; this.hand = false; this.waitT = 0; this.stats = { shown: 0, late: 0, exact: 0 }; this.lateWhy = {}; this.make(); this.raf = requestAnimationFrame(this.tick = now => { if (this.closed) return; this.raf = requestAnimationFrame(this.tick); this.step(now); });
   }
   make() { this.pt = new Painter(this.cv, () => { this.pics.close(); this.news.wait('The graphics stopped for a moment.'); setTimeout(() => { if (this.closed) return; const cv = this.cv.cloneNode(false); this.cv.replaceWith(cv); this.cv = cv; try { this.make(); this.news.canvas?.(cv); this.redo(); } catch (e) { this.news.wait('This computer’s graphics can’t show the picture right now.'); } }, 600); }); this.pics = new Pics(this.pt, { news: () => { this.dirty = true; }, big: 2048, reads: 8 }); this.fit(this.box?.[0] || 960, this.box?.[1] || 540); }
   // the canvas is as large as its place on the screen, in the project's shape
   fit(w, h) { this.box = [w, h]; const p = this.store.now, s = Math.min(w / p.w, h / p.h, 1.5), W = Math.max(16, Math.round(p.w * s / 2) * 2), H = Math.max(16, Math.round(p.h * s / 2) * 2); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; } this.pt.size(W, H); this.dirty = true; }
   redo() { this.dirty = true; this.n = -1; }
+  // another project on the same canvas (a source that's looked at, and back again)
+  use(store, t) { this.store = this.mixer.store = store; this.look = null; this.t = t; this.list = []; this.pics.tidy(0); this.redo(); this.news.time(t); }
+  // another moment than the playhead's, for as long as an end of a clip is being pulled. null: back to the playhead
+  glance(t) { if (this.rate) return; const n = t === null ? null : Math.max(0, t); if (n === this.look) return; this.look = n; this.hand = n !== null; this.dirty = true; }
   get frame() { return frame(this.store.now); }
   seek(t, hand = false) { const e = end(this.store.now), f = this.frame; t = Math.max(0, Math.min(t, Math.max(0, e))); this.hand = hand; if (this.rate) { const r = this.rate; this.t = t; this.go(r); return; } const n = frameAt(this.store.now, t); if (t !== this.t) { this.t = t; this.news.time(t); } if (n !== this.n) { this.dirty = true; if (hand) this.mixer.blip(n * f / TICK); } }
   rest() { if (this.hand) { this.hand = false; this.dirty = true; } }
@@ -37,8 +41,8 @@ export class Show {
   changed() { this.dirty = true; if (this.rate === 1) this.mixer.changed(); const e = end(this.store.now); if (!this.rate && this.t > e) { this.t = e; this.news.time(this.t); } const s = this.box; if (s && Math.abs(this.cv.width / this.cv.height - this.store.now.w / this.store.now.h) > .004) this.fit(...s); }
   step(ms) {
     const p = this.store.now, e = end(p); if (this.rate && this.clock) { const t = Math.round(this.now(ms) * TICK); if (this.rate > 0 ? t >= e : t <= 0) { this.t = this.rate > 0 ? Math.max(0, e - 1) : 0; this.pause(); this.news.ended?.(); } else { this.t = Math.max(0, t); this.news.time(this.t); } }
-    const n = Math.min(frameAt(p, this.t), Math.max(0, Math.ceil(e / this.frame - .01) - 1)), fresh = n !== this.n; if (this.rate && fresh) this.upcoming(n); if (!fresh && !this.dirty) return; this.dirty = false; if (fresh && this.rate && this.n >= 0 && this.clock && Math.abs(n - this.n) > 1 && this.rate === 1) this.stats.skipped = (this.stats.skipped || 0) + Math.abs(n - this.n) - 1; this.n = n;
-    const say = { rough: false, need: [] }, list = this.pics.at(p, n, this.kinds, say); this.paint(list, n, p); this.list = list;
+    const n = Math.min(frameAt(p, this.look ?? this.t), Math.max(0, Math.ceil(e / this.frame - .01) - 1)), fresh = n !== this.n; if (this.rate && fresh) this.upcoming(n); if (!fresh && !this.dirty) return; this.dirty = false; if (fresh && this.rate && this.n >= 0 && this.clock && Math.abs(n - this.n) > 1 && this.rate === 1) this.stats.skipped = (this.stats.skipped || 0) + Math.abs(n - this.n) - 1; this.n = n;
+    const say = { rough: false, need: [] }, list = this.pics.at(p, n, this.kinds, say); this.paint(list, n, p); this.list = list; this.news.drawn?.();
     if (this.rate) { if (fresh && this.clock) { this.stats.shown++; if (say.rough) { this.stats.late++; } } if (say.rough) this.dirty = true; }
     else if (say.rough) this.fetch(say); this.said(say); this.exact = !say.rough;
   }
