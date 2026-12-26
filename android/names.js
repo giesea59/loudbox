@@ -8,7 +8,8 @@ function names(src) {
   for (const m of cut('const SETS = {', '\n};').matchAll(/([a-z_]+): +\{ name: ('(?:[^'\\]|\\.)*'), group: '([^']+)'/g)) all[m[1]] = { name: new Function('return ' + m[2])(), group: HERE[m[1]] || m[3] };
   return { G, all };
 }
-function put(S, src) { const { G, all } = names(src), o = {}, order = Object.keys(G); for (const k in S) if (!all[k]) throw new Error('names.js: the PC player has no theme ' + k); const at = k => { const i = order.indexOf(all[k].group); return i < 0 ? 99 : i; }, pc = Object.keys(all);
+function put(S, src) { const { G, all } = names(src), o = {}, order = [...Object.keys(G).filter(g => g !== 'Simple'), 'Simple'];   // (on the phone the plain ones have no picture worth the first place)
+  for (const k in S) if (!all[k]) throw new Error('names.js: the PC player has no theme ' + k); const at = k => { const i = order.indexOf(all[k].group); return i < 0 ? 99 : i; }, pc = Object.keys(all);
   for (const k of Object.keys(S).sort((a, b) => at(a) - at(b) || pc.indexOf(a) - pc.indexOf(b))) o[k] = { ...S[k], name: all[k].name, group: G[all[k].group] || all[k].group }; return o; }
 const read = () => new Function(fs.readFileSync(path.join(__dirname, 'sets.js'), 'utf8') + ';return SETS')(), text = o => '/* The sets and their colors, taken from the PC player (dev/sets.js, dev/pick.js); names and groups: names.js. */\nconst SETS = ' + JSON.stringify(o).replace(/\},"/g, '},\n"') + ';\n';
 exports.setsJs = src => text(put(read(), src.replace(/\r\n/g, '\n')));

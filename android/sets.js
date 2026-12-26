@@ -1,9 +1,5 @@
 /* The sets and their colors, taken from the PC player (dev/sets.js, dev/pick.js); names and groups: names.js. */
-const SETS = {"classic":{"name":"Classic","group":"Simple","c":{"night":"#1C1833","deep":"#161329","raise":"#262044","raise2":"#2F2952","line":"#342E5A","text":"#F3EEE7","muted":"#ABA5C8","accent":"#86E3D6","on":"#12101C"},
-"still":true},
-"terminal":{"name":"Terminal","group":"Simple","c":{"night":"#050A06","deep":"#020503","raise":"#0D1A10","raise2":"#132617","line":"#1E3A24","text":"#C8FFD0","muted":"#7FD08E","accent":"#3DFF6E","on":"#12101C"}},
-"comic":{"name":"Comic Book","group":"Simple","c":{"night":"#0B0D0F","deep":"#060708","raise":"#13171A","raise2":"#1A2024","line":"#2C383C","text":"#F3EAD6","muted":"#B4BDB6","accent":"#FF7A2E","on":"#12101C"}},
-"arcade":{"name":"Neon Arcade","group":"Games you can play","c":{"night":"#130A26","deep":"#0C0619","raise":"#231240","raise2":"#2D1752","line":"#3B1E68","text":"#FFF1FF","muted":"#CFADEB","accent":"#FF5FD2","on":"#12101C"}},
+const SETS = {"arcade":{"name":"Neon Arcade","group":"Games you can play","c":{"night":"#130A26","deep":"#0C0619","raise":"#231240","raise2":"#2D1752","line":"#3B1E68","text":"#FFF1FF","muted":"#CFADEB","accent":"#FF5FD2","on":"#12101C"}},
 "pool":{"name":"Pool","group":"Games you can play","c":{"night":"#120805","deep":"#0A0403","raise":"#1F100B","raise2":"#2A1710","line":"#47291B","text":"#F7EFE0","muted":"#D6BF9F","accent":"#EBBE6A","on":"#12101C"}},
 "bowling":{"name":"Bowling","group":"Games you can play","c":{"night":"#1C0E07","deep":"#100703","raise":"#2A160B","raise2":"#361E10","line":"#55321B","text":"#FFF4E2","muted":"#E0C095","accent":"#F2B23E","on":"#12101C"}},
 "darts":{"name":"Darts","group":"Games you can play","c":{"night":"#160D07","deep":"#0C0704","raise":"#22150C","raise2":"#2D1D11","line":"#4B321D","text":"#FBF1DF","muted":"#D8BF97","accent":"#E5A23A","on":"#12101C"}},
@@ -65,4 +61,8 @@ const SETS = {"classic":{"name":"Classic","group":"Simple","c":{"night":"#1C1833
 "ink":{"name":"Ink","group":"Colors and shapes","c":{"night":"#0B0B0F","deep":"#000000","raise":"#18181F","raise2":"#22222B","line":"#2A2A33","text":"#F4F4F6","muted":"#A9A9B6","accent":"#7B8CFF","on":"#12101C"}},
 "metal":{"name":"Liquid Metal","group":"Colors and shapes","c":{"night":"#0B0B0F","deep":"#000000","raise":"#18181F","raise2":"#22222B","line":"#2A2A33","text":"#F4F4F6","muted":"#A9A9B6","accent":"#C7D0DA","on":"#12101C"}},
 "meltdown":{"name":"Toxic Slime","group":"Colors and shapes","c":{"night":"#050A06","deep":"#030603","raise":"#0B160C","raise2":"#112014","line":"#1B3A1E","text":"#E8FFE0","muted":"#A6DC9E","accent":"#7CFF3A","on":"#12101C"}},
-"lava_lamp":{"name":"Lava Lamp","group":"Colors and shapes","c":{"night":"#120804","deep":"#0D0603","raise":"#1E1008","raise2":"#2A1A10","line":"#3A2016","text":"#FFF5EC","muted":"#E8C8A0","accent":"#FF8040","on":"#12101C"}}};
+"lava_lamp":{"name":"Lava Lamp","group":"Colors and shapes","c":{"night":"#120804","deep":"#0D0603","raise":"#1E1008","raise2":"#2A1A10","line":"#3A2016","text":"#FFF5EC","muted":"#E8C8A0","accent":"#FF8040","on":"#12101C"}},
+"classic":{"name":"Classic","group":"Simple","c":{"night":"#1C1833","deep":"#161329","raise":"#262044","raise2":"#2F2952","line":"#342E5A","text":"#F3EEE7","muted":"#ABA5C8","accent":"#86E3D6","on":"#12101C"},
+"still":true},
+"terminal":{"name":"Terminal","group":"Simple","c":{"night":"#050A06","deep":"#020503","raise":"#0D1A10","raise2":"#132617","line":"#1E3A24","text":"#C8FFD0","muted":"#7FD08E","accent":"#3DFF6E","on":"#12101C"}},
+"comic":{"name":"Comic Book","group":"Simple","c":{"night":"#0B0D0F","deep":"#060708","raise":"#13171A","raise2":"#1A2024","line":"#2C383C","text":"#F3EAD6","muted":"#B4BDB6","accent":"#FF7A2E","on":"#12101C"}}};
