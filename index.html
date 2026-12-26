@@ -5616,6 +5616,8 @@ function playActive() {
   const p = act().play();
   if (p && p.catch) p.catch(err => { if (err.name === 'NotAllowedError') toast('Click play to start the music.'); });
 }
+// something big wants to open: a song that is only just beginning goes first, until it sounds (half a second at most)
+const songFirst = () => { const el = act(); return el.paused || el.error || el.readyState > 2 ? null : new Promise(ok => { const f = () => { el.removeEventListener('playing', f); clearTimeout(t); ok(); }, t = setTimeout(f, 500); el.addEventListener('playing', f); }); };
 function toggle() {
   if (!current) {
     const list = shown.length ? shown : scopeTracks().sort(byOrder).map(t => t.i);
@@ -21192,7 +21194,7 @@ async function gxOpen(k, night) {
   const [files, make] = GX[k], rest = () => new Promise(r => setTimeout(r));
   /* the first drawing surface of a session wakes the graphics card, and the page would stand still for a tenth of a second or more: so a helper beside the page asks first */
   if (!gx.woke) { gx.woke = true; try { const u = URL.createObjectURL(new Blob(['try{const g=new OffscreenCanvas(1,1).getContext("webgl2");g&&g.getParameter(g.VERSION)}catch(e){}postMessage(1);setTimeout(close,4000)'])), w = new Worker(u); await new Promise(r => { w.onmessage = w.onerror = r; setTimeout(r, 1500); }); URL.revokeObjectURL(u); } catch (e) { /* then the game wakes it */ } }
-  try { for (const f of ['parlor', ...files]) await gxScript(f); await rest(); } catch (e) { gx.busy = false; gxMissed(); return false; }
+  await songFirst(); try { for (const f of ['parlor', ...files]) await gxScript(f); await rest(); } catch (e) { gx.busy = false; gxMissed(); return false; }
   gx.busy = false; if (gx.g && gx.k !== k) { gx.g.destroy(); gx.g = null; } gx.k = k; const was = gx.on; if (!was) { document.documentElement.classList.add('gaming', 'gx'); gxFit(); }   /* the layer has its place before the game is made: a canvas that changes its size afterwards waits an eighth of a second for the graphics card */
   if (!gx.g) gx.g = make({ root: $('gxLayer'), base: 'games/', scenes: 'scenes/', sharp: 2, songs: bitSongs, audio: () => { ensureAudio(); return actx; }, onMode: m => { if (m === 'auto' && !gx.swap) gxClose(); } });
   if (!gx.g) { if (!was) document.documentElement.classList.remove('gaming', 'gx'); toast('This computer\u2019s graphics can\u2019t draw the game.'); return false; } gxCover(k); gxFront(); if (night) gx.g.night(night); else gx.g.menu(undefined, 'front'); return true;   // always on its room, never on the Options somebody left open
@@ -21434,7 +21436,7 @@ function skyTones() {
 const skyHint = () => { const d = sky.data; if (!d) return; skySay(d.left ? (d.left === d.n ? 'Loudbox hasn’t listened yet: the stars stand by artist for now.' : `Still listening: ${d.n - d.left} of ${d.n} songs stand where they sound.`) : sky.tips ? '' : 'Drag to turn, roll the wheel to fly, click a star to play it.', true); sky.tips = true; };
 async function skyOpen(t, from) {
   if (sky.on || sky.busy) return; const was = from || document.activeElement; if (!libTracks().length) { toast('The sky needs songs. Add some music first.'); return; }
-  sky.busy = true; try { await skyScript(); } catch (e) { const up = await api('ping').then(() => true, () => false); sky.busy = false; toast(up ? 'The sky couldn’t be loaded. Run the Loudbox installer again.' : 'The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'); return; } sky.busy = false;
+  sky.busy = true; await songFirst(); try { await skyScript(); } catch (e) { const up = await api('ping').then(() => true, () => false); sky.busy = false; toast(up ? 'The sky couldn’t be loaded. Run the Loudbox installer again.' : 'The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'); return; } sky.busy = false;
   closeCtx(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
   const dlg = $('skyDlg'), probe = document.createElement('i'); sky.back = was && was.isConnected && was !== document.body ? was : document.activeElement; dlg.showModal();
   probe.style.color = 'var(--accent)'; dlg.append(probe); const acc = (getComputedStyle(probe).color.match(/[\d.]+/g) || [128, 230, 216]).slice(0, 3).map(v => v / 255); probe.remove();
