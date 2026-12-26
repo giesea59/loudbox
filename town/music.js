@@ -140,7 +140,7 @@ function lands(library, plays, sound, own) {
       else { a.cost = KS[g].cost; a.kind = g; a.sure = wide ? .7 : .9; a.why = 'tag'; }
     } else if (l) { a.cost = l[0].length > 1 ? mixCost(l[0]) : KS[l[0][0]].cost; a.kind = l[0][0]; a.sure = l[1]; a.why = 'list'; }
   }
-  const H = heard(A, sound), base = H ? A.filter(a => a.cost && H.cnt[a.i] && a.sure >= .8).slice(0, 400).map(a => a.i) : [], ear = H && base.length < 12 ? byEar(A, sound) : null;
+  const H = heard(A, sound), base = H ? A.filter(a => a.cost && H.cnt[a.i] && a.sure >= .8).slice(0, 400).map(a => a.i) : [], ear = H && base.length < 12 ? byEar(A, sound) : null, many = new Float32Array(L).fill(1); for (const i of base) many[least(A[i].cost)]++;
   const folder = new Map(), friends = new Map(); for (const a of A) for (const t of a.songs) { if (t.pl && !folder.has(t.pl)) { const g = genre(t.pl); folder.set(t.pl, g && !NOTHING.test(plain(t.pl)) ? g[0] : -1); } if (t.akeys.length > 1) { const all = t.akeys.map(k => m.get(k) || { key: k, name: extra.has(k) ? extra.get(k)[0] : k }); for (const x of all) for (const y of all) if (x !== y && x.songs && !x.cost) { const k = y.cost ? y.kind : (listed(y.key, y.name) || [[-1]])[0][0]; if (k >= 0) { let f = friends.get(x.key); if (!f) friends.set(x.key, f = new Map()); f.set(k, (f.get(k) || 0) + 1); } } } }
   for (const a of A) {
     const was = HOME.exec(before[a.key] || ''); a.was = was && landAt[was[1]] != null ? was : null; if (a.cost) continue;
@@ -150,7 +150,8 @@ function lands(library, plays, sound, own) {
     const h = hinted(a); if (h && h[0] >= 0) E.push([KS[h[0]].cost, h[1], 'words', h[0]]);
     if (a.was && a.was[4]) { const k = a.was[5] ? kindIx(a.was[5]) : -1; if (k >= 0) E.push([KS[k].cost, .45, 'sound', k]); else E.push([Float32Array.from(LET, l => l === a.was[1] ? 0 : 2), .4, 'ear', -1]); }
     else if (H && H.cnt[a.i] && !(a.was && !a.was[3])) {   // (whoever has a home for good isn't listened to again)
-      if (base.length >= 12) { const near = alike(H, a.i, base), c = new Float32Array(L), v = new Map(); let s = 0; for (const [d, j] of near) { const w = 1 / (d + .05); s += w; for (let l = 0; l < L; l++) c[l] += A[j].cost[l] * w; v.set(A[j].kind, (v.get(A[j].kind) || 0) + w); } for (let l = 0; l < L; l++) c[l] /= s; const [k, w] = [...v].sort((x, y) => y[1] - x[1])[0]; E.push([c, H.enough(a.i) ? .35 + .25 * w / s : .2, 'sound', k]); }
+      if (base.length >= 12) { const near = alike(H, a.i, base), c = new Float32Array(L), v = new Map(); let s = 0; for (const [d, j] of near) { const w = 1 / (d + .05) / Math.sqrt(many[least(A[j].cost)]); s += w;   // (the commonest music of a library would win too often)
+        for (let l = 0; l < L; l++) c[l] += A[j].cost[l] * w; v.set(A[j].kind, (v.get(A[j].kind) || 0) + w); } for (let l = 0; l < L; l++) c[l] /= s; const [k, w] = [...v].sort((x, y) => y[1] - x[1])[0]; E.push([c, H.enough(a.i) ? .35 + .25 * w / s : .2, 'sound', k]); }
       else { const c = ear && ear(a.i); if (c) E.push([c, H.enough(a.i) ? .4 : .2, 'ear', -1]); }
     }
     if (!E.length) { a.cost = new Float32Array(L); continue; }
@@ -181,7 +182,7 @@ function lands(library, plays, sound, own) {
     if (!b) { for (const a of loose) { if (a.l === l || num[a.l] <= round + 1) continue; const c = feel(a, l) - feel(a, a.l); if (c < bc) { bc = c; b = a; } } }
     if (b) { outof(b); into(b, l); }
   }
-  if (loose.length && N >= 3 * L) { const big = new Int32Array(L), top = N / 4; for (const a of A) if (a.i < top) big[a.l]++; for (let l = 0; l < L; l++) { if (big[l]) continue; let b = null, bc = Infinity; for (const a of loose) { if (a.i >= top || big[a.l] < 3 || num[a.l] <= floor) continue; const c = feel(a, l) - feel(a, a.l); if (c < bc) { bc = c; b = a; } } if (b) { big[b.l]--; big[l]++; outof(b); into(b, l); } } }
+  if (loose.length && N >= 3 * L) { const big = new Int32Array(L), top = Math.min(N / 4, 3 * L); for (const a of A) if (a.i < top) big[a.l]++; for (let l = 0; l < L; l++) { if (big[l]) continue; let b = null, bc = Infinity; for (const a of loose) { if (a.i >= top || big[a.l] < 3 || num[a.l] <= floor) continue; const c = feel(a, l) - feel(a, a.l); if (c < bc) { bc = c; b = a; } } if (b) { big[b.l]--; big[l]++; outof(b); into(b, l); } } }
   // 5. the corner: their kind's own, unless that one is crowded
   for (const a of A) if (a.c < 0) { const l = a.l, w = corner(a, l); let b = 0, bc = Infinity; for (let c = 0; c < 3; c++) { const x = corners[l * 3 + c] / (num[l] / 3 + 1), v = (c === w ? 0 : 1) + .55 * x * x; if (v < bc) { bc = v; b = c; } } a.c = b; corners[l * 3 + b]++; }
 
