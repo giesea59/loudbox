@@ -110,6 +110,7 @@ void main(){ float R = P.z, r = length(X), e = 1.2, u = r/R; if (kind < .5){ if 
     if (tb > 0.){ float in2 = smoothstep(.34, .30, t); float kn = .75 + .25*sin(atan(X.y, X.x)*150.); float bev = sin(clamp((t - .32)/.68, 0., 1.)*3.1416); float li = max(0., dot(d, vec2(-.5, -.86))), wa = max(0., dot(d, vec2(.80, .6))); k = mix(vec3(.030, .030, .036)*(.6 + .4*g) + cool*(.02 + .42*pow(li, 3.)*bev*bev*kn) + warm*.30*pow(wa, 4.)*bev*kn, vec3(.006) + cool*.05*pow(li, 2.)*smoothstep(0., .3, t), in2); k += cool*.35*pow(li, 6.)*smoothstep(.05, 0., abs(t - .34)); }
     else { float bev = 1. - abs(t*2. - 1.); float li = dot(d, vec2(-.5, -.86))*(t < .5 ? -1. : 1.); k = vec3(.034, .034, .040)*(.7 + .3*g) + cool*.55*pow(max(0., li), 2.)*(.25 + bev) + warm*.55*pow(max(0., dot(d, vec2(.8, .6))*(t < .5 ? -1. : 1.)), 3.)*(.2 + bev); k = mix(k, vec3(.95, .34, .05), .85*smoothstep(.16, .10, abs(t - .20))*.8); }
     c = mix(c, vec4(k, 1.), in_); }
+  if (own < .5 && tb > 0. && u > .97 && u < 1.16){ float g = n3(vec3(atan(X.y, X.x)*46., u*60., 2.)); c.rgb += (cool*.026 + warm*.018)*smoothstep(.97, 1.01, u)*smoothstep(1.16, 1.06, u)*(.55 + .6*g); }   /* the inside of the tube is dark, not black: a little evening gets in */
   if (r > R){ float a = (tb > 0. ? .34 : .12)*smoothstep(1.05, 1.7, u)*(1. - .4*smoothstep(1.7, 3.4, u))*rnd; c = mix(c, vec4(vec3(.010, .010, .016), 1.), a); }   /* the eye is on the glass: what lies around it steps back a little */
   o = c*al; }`;
 function paint(G, RM) {
