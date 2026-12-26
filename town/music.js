@@ -4,7 +4,7 @@
      library   the app's songs, each with akeys, artists, title, album, pl, src (and genre, when the file has one: a text or a list)
      plays     song => how often it was played (or store.plays: key of a song -> number)
      sound     sndSpace(), with P: snd.P added, or null: { n, D, X, T, P }
-     own       { put: { artist: land }, homes }   put: what the person said ("Move to …"), 'dry' or 'dry:1' for a corner of it. homes: what came back the last time, kept by the page
+     own       { put: { artist: land }, homes }   put: what the person said ("Move to …"), 'dry', or 'dry:1' for a corner of it (0 to 2). homes: what came back the last time, kept by the page
    it returns { lands, at, guests, homes, n, ms }
      lands     downtown, fair, old, sports, river, woods, mountain, dry, sea, coast -> { id, name, corners, artists, visits, songs, plays, kinds }
                artists: in order, the ones for the best places first. visits: a small library leaves lands empty; the ones who come closest hang there too
@@ -23,7 +23,7 @@ const LANDS = {
   mountain: { l: 'm', name: 'The mountain', corners: ['the forge', 'the northern lights', 'the cabin'] }, dry: { l: 'y', name: 'The dry country', corners: ['the main street', 'the temple', 'the ranch'] },
   sea: { l: 'e', name: 'The sea', corners: ['the ship', 'the deep', 'the island'] }, coast: { l: 'c', name: 'The coast', corners: ['the road', 'the motel', 'the drive-in'] },
 };
-const IDS = Object.keys(LANDS), L = IDS.length, LET = IDS.map(k => LANDS[k].l), landAt = {}; IDS.forEach((k, i) => { landAt[k] = landAt[LET[i]] = i; }); landAt.harbor = landAt.old;
+const IDS = Object.keys(LANDS), L = IDS.length, LET = IDS.map(k => LANDS[k].l), landAt = {}; IDS.forEach((k, i) => { landAt[k] = landAt[LET[i]] = i; }); landAt.harbor = landAt.oldtown = landAt.old;
 // the corner of a land for guests from elsewhere, by family: rap soul pop jazz world latin asia chill elec class score rock metal folk country
 const FAMS = ['rap', 'soul', 'pop', 'jazz', 'world', 'latin', 'asia', 'chill', 'elec', 'class', 'score', 'rock', 'metal', 'folk', 'country'];
 const CORNER = { d: '011101112112200', f: '010011201020200', o: '000011100220110', s: '012122210110011', r: '200110012112212', w: '100000222210100', m: '021212111110022', y: '002010121110120', e: '122022211001100', c: '021221111220020' };
@@ -160,11 +160,12 @@ function lands(library, plays, sound, own) {
   for (const a of A) a.home = a.sure ? least(a.cost) : -1;
 
   // 2. who has a home keeps it; the person's own word counts most
+  const corner = (a, l) => { const k = a.kind >= 0 ? KS[a.kind] : null; return k ? k.home === l ? k.corner : +CORNER[LET[l]][k.fam] : Math.floor(a.h * 3); };
   const load = new Float32Array(L), num = new Int32Array(L), corners = new Float32Array(L * 3), loose = []; let all = 0;
   const into = (a, l, c) => { a.l = l; a.c = c == null ? -1 : c; load[l] += a.w; num[l]++; all += a.w; if (a.c >= 0) corners[l * 3 + a.c]++; }, outof = a => { load[a.l] -= a.w; num[a.l]--; all -= a.w; if (a.c >= 0) corners[a.l * 3 + a.c]--; };
   for (const a of A) {
     const [w, wc] = String(put[a.key] || '').split(':'), l = w ? landAt[w] : null;
-    if (l != null) { a.fix = true; a.said = true; a.why = 'own'; a.sure = 1; into(a, l, wc >= 0 && wc < 3 ? +wc : null); }
+    if (l != null) { a.fix = true; a.said = true; a.why = 'own'; a.sure = 1; into(a, l, wc >= 0 && wc < 3 ? +wc : w === 'harbor' ? 1 : corner(a, l)); }
     else if (a.was && !(a.was[3] && a.sure >= .4)) { a.fix = true; into(a, landAt[a.was[1]], +a.was[2]); }
     else loose.push(a);
   }
@@ -182,7 +183,7 @@ function lands(library, plays, sound, own) {
   }
   if (loose.length && N >= 3 * L) { const big = new Int32Array(L), top = N / 4; for (const a of A) if (a.i < top) big[a.l]++; for (let l = 0; l < L; l++) { if (big[l]) continue; let b = null, bc = Infinity; for (const a of loose) { if (a.i >= top || big[a.l] < 3 || num[a.l] <= floor) continue; const c = feel(a, l) - feel(a, a.l); if (c < bc) { bc = c; b = a; } } if (b) { big[b.l]--; big[l]++; outof(b); into(b, l); } } }
   // 5. the corner: their kind's own, unless that one is crowded
-  for (const a of A) if (a.c < 0) { const l = a.l, k = a.kind >= 0 ? KS[a.kind] : null, w = k ? k.home === l ? k.corner : +CORNER[LET[l]][k.fam] : Math.floor(a.h * 3); let b = 0, bc = Infinity; for (let c = 0; c < 3; c++) { const x = corners[l * 3 + c] / (num[l] / 3 + 1), v = (c === w ? 0 : 1) + .55 * x * x; if (v < bc) { bc = v; b = c; } } a.c = b; corners[l * 3 + b]++; }
+  for (const a of A) if (a.c < 0) { const l = a.l, w = corner(a, l); let b = 0, bc = Infinity; for (let c = 0; c < 3; c++) { const x = corners[l * 3 + c] / (num[l] / 3 + 1), v = (c === w ? 0 : 1) + .55 * x * x; if (v < bc) { bc = v; b = c; } } a.c = b; corners[l * 3 + b]++; }
 
   // 6. in order, and what to remember
   const out = {}, at = new Map(); let homes = before; const keep = (k, v) => { if (before[k] === v) return; if (homes === before) homes = { ...before }; homes[k] = v; }; IDS.forEach(id => { out[id] = { id, name: LANDS[id].name, corners: LANDS[id].corners, artists: [], visits: [], songs: 0, plays: 0, kinds: [] }; });
@@ -197,6 +198,7 @@ function lands(library, plays, sound, own) {
     const o = out[id], c = new Map(); o.artists.sort((a, b) => b.q - a.q || a.h - b.h); o.artists.forEach((r, k) => { r.rank = k; r.size = k < 1 ? 0 : k < 4 ? 1 : k < 12 ? 2 : 3; if (r.kindName) c.set(r.kindName, (c.get(r.kindName) || 0) + r.n); }); o.kinds = [...c].sort((a, b) => b[1] - a[1]).slice(0, 4);
     if (!o.artists.length && N) { const l = landAt[id]; const g = A.filter(a => a.key !== 'unknown' || N < 2).sort((x, y) => x.cost[l] - y.cost[l] + hang(x) - hang(y) - .2 * (x.w - y.w) + (x.h - y.h) * .1).slice(0, 2); for (const a of g) hung.set(a, hang(a) + 1); o.visits = g.map(a => a.r); }
   }
+  if (homes !== before && Object.keys(homes).length > 4 * N + 4000) homes = Object.fromEntries(A.filter(a => homes[a.key]).map(a => [a.key, homes[a.key]]));   // the ones who left long ago are forgotten
   const guests = new Map(); for (const [k, [name, a]] of extra) if (!at.has(k)) guests.set(k, [name, a.r]);
   return { lands: out, at, guests, homes, n: N, ms: performance.now() - t0 };
 }
