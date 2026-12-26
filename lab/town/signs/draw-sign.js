@@ -19,10 +19,12 @@ async function bake(S, sign, who, o = {}) { const out = [], K = o.K || 2; let se
     if (f.kind === 'spill') { const m = seen || [.5, .5, .5], l = Math.max(...m); out.push({ c: S.face(sign.view, f, spill(f, K), { K, tint: m.map(v => (.14 + .86 * v / l) * (.62 + .30 * (o.on || 0)) * (f.gain || 1)) }), box: f.box }); continue; }
     if (f.kind === 'bulbs') { out.push({ c: S.face(sign.view, f, bulbs(f, K, o.on || 0, o.t || 0), { ...o, on, K }), box: f.box }); continue; }
     if (f.kind === 'mirror') { out.push({ c: S.face(sign.view, f, out[f.of].c, { ...o, on, K }), box: f.box }); continue; }
-    const pic = ink[f.draw](who, f, o); out.push({ c: S.face(sign.view, f, pic, { ...o, on, K }), box: f.box }); }
+    const k = sign.faces.indexOf(f), pic = o.keep ? o.keep[k] ||= ink[f.draw](who, f, o) : ink[f.draw](who, f, o); out.push({ c: S.face(sign.view, f, pic, { ...o, on, K }), box: f.box }); }
   return out; }
+// both states at once (what the town wants): [{ box, rest, lit }]
+async function both(S, sign, who, o = {}) { const keep = {}, a = await bake(S, sign, who, { ...o, on: 0, keep }), b = await bake(S, sign, who, { ...o, on: 1, keep }); return a.map((p, i) => ({ box: p.box, rest: p.c, lit: b[i].c })); }
 // how high the letters of a name come out on a sign, in pixels of the picture (under 7 it can't be read when one is near): to choose a sign that suits a name
 const ROOM = { marquee: [.93, .39], film: [.86, .36], wall: [.92, .38], burnt: [.96, .88], board: [.60, .60], sign: [.84, .66], banner: [.66, .46], poster: [.88, .24], name: [.94, .8], strip: [.62, .8], dots: [.68, .56], tubes: [.92, .84], sparks: [.94, .8], pennant: [.78, .5], sleeve: [.9, .14], rowOf: [.28, .2], swim: [1, .4] };
 function fit(sign, who) { let best = 0; for (const f of sign.faces) { if (!f.draw || !f.quad) continue; const [a, b, c, d] = f.quad, w = (Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - d[0], c[1] - d[1])) / 2, h = (Math.hypot(d[0] - a[0], d[1] - a[1]) + Math.hypot(c[0] - b[0], c[1] - b[1])) / 2, o = f.look || {}, name = o.case === false ? who.name : L.up(who.name), st = { font: o.font || 'gothic', min: o.min ?? .55, max: 1.2, gap: o.gap ?? .06, lead: o.lead ?? .2, swell: o.swell || 0 }; if (f.draw === 'tall') { const n = [...who.name].length; best = Math.max(best, h / n >= w * .42 ? Math.min(h / n * .7, w * .8) : L.lines(name, h * .94, w * .76, st, 1).h); continue; } const [p, q] = ROOM[f.draw] || [.9, .7]; best = Math.max(best, L.lines(name, w * p, h * q, st, o.most || (f.draw === 'wall' ? 3 : 2)).h); } return best; }
-window.TownSign = { bake, ink, fit };
+window.TownSign = { bake, both, ink, fit };
 })();
