@@ -32,14 +32,14 @@ const norm = s => { s = String(s || '').toLowerCase(); return /^[\x20-\x7e]*$/.t
 const plain = s => ' ' + String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
 
 /* ---- the kinds, read once ---- */
-let KS = null, byName = null, words = null; const AND = /\s+(?:and|und|et|y)\s+/gi;   // "Simon & Garfunkel" is "Simon and Garfunkel"
+let KS = null, byName = null, words = null; const AND = /\s+(?:and|und|et|y|'?n'?)\s+/gi, dollar = q => q.includes('$') ? q.replace(/\$/g, 's') : q;   // "Simon & Garfunkel" is "Simon and Garfunkel"
 function read() {
   if (KS) return KS;
   const src = window.TOWN_KINDS || [], N = new Map(), W = [];
   KS = src.map(([id, name, fam, order, corner, tags, names], k) => {
     const cost = new Float32Array(L).fill(5); let c = 0, home = -1; for (const ch of order) { if (ch === '.') { c += .5; continue; } const l = landAt[ch]; if (home < 0) home = l; cost[l] = c; c += .5; }
     for (let t of tags.split(',')) { const wide = t[0] === '*'; t = plain(t); if (t.length > 2) W.push([t, k, wide]); }
-    for (const n of names.split('|')) for (const q of new Set([norm(n), norm(n.replace(AND, ' '))])) { const at = N.get(q); if (at == null) N.set(q, k); else if (typeof at === 'number') { if (at !== k) N.set(q, [at, k]); } else if (!at.includes(k)) at.push(k); }
+    for (const n of names.split('|')) for (const q of new Set([norm(n), norm(n.replace(AND, ' ')), dollar(norm(n))])) { const at = N.get(q); if (at == null) N.set(q, k); else if (typeof at === 'number') { if (at !== k) N.set(q, [at, k]); } else if (!at.includes(k)) at.push(k); }
     return { id, name, fam: Math.max(0, FAMS.indexOf(fam)), cost, home, corner };
   });
   byName = N; words = W.sort((a, b) => b[0].length - a[0].length || (a[2] ? 1 : 0) - (b[2] ? 1 : 0)); return KS;
@@ -48,15 +48,16 @@ const kindIx = id => read().findIndex(k => k.id === id);
 const look = q => { let k = byName.get(q); if (k == null && q.startsWith('the') && q.length > 5) k = byName.get(q.slice(3)); if (k == null && q.length > 2) k = byName.get('the' + q); return k; };
 
 /* ---- what is known about a name ---- */
+const SMALL = /^(?:the|a|an|el|la|los|las|le|les|die|der|das|dj|mc|lil'?|big|young|yung|king|kid|&|and|of)$/i, TAIL = /^(?:quintet|quartet|trio|sextet|septet|orchestra|band|group|experience|project|ensemble|all.?stars|jr\.?|sr\.?|ii|iii|live|official)\b/i;
 const known = new Map(), SEP = /\s*(?:[,;/|&+、，()（）[\]【】]|\s(?:x|×|and|y|und|et|vs\.?|feat\.?|ft\.?|featuring|with|presents|starring)\s)\s*/i;
 // [kinds, how sure] for a well-known artist, or null. Several artists in one name: the first one who is known
 function listed(key, name) {
   read(); let r = known.get(key); if (r !== undefined) return r; r = null;
-  name = String(name || ''); let k = look(key), q = norm(name); if (k == null && q !== key) k = look(q); if (k == null) k = look(norm(name.replace(AND, ' ')));
+  name = String(name || ''); let k = look(key), q = norm(name); if (k == null && q !== key) k = look(q); if (k == null) k = look(norm(name.replace(AND, ' '))); if (k == null && q.includes('$')) k = look(dollar(q));
   if (k == null) { const s = key.replace(/(?:official|music|vevo|topic|tv|band|channel|records)+$/, ''); if (s !== key && s.length > 3) k = look(s); }
   if (k != null) r = [typeof k === 'number' ? [k] : k, .95];
   else {
-    const parts = name.split(SEP).map(norm).filter(p => p && p !== q), w = name.split(/\s+/); for (let n = w.length - 1; n > 1; n--) parts.push(norm(w.slice(0, n).join(' ')));   // "Somebody Quintet", "Somebody's name and the band"
+    const parts = name.split(SEP).map(norm).filter(p => p && p !== q), w = name.split(/\s+/); for (let n = w.length - 1; n > 0; n--) if (w.slice(0, n).filter(x => !SMALL.test(x)).length > 1 || TAIL.test(w.slice(n).join(' '))) parts.push(norm(w.slice(0, n).join(' ')));   // "Miles Davis Quintet" is Miles Davis, but "The Band Camino" isn't The Band
     for (const p of parts) if (p.length > 4 || /[^\x00-\x7f]/.test(p) && p.length > 1) { const m = look(p); if (m != null) { r = [typeof m === 'number' ? [m] : m, .8]; break; } }
   }
   if (known.size > 20000) known.clear(); known.set(key, r); return r;
@@ -145,7 +146,7 @@ function lands(library, plays, sound, own) {
     const was = HOME.exec(before[a.key] || ''); a.was = was && landAt[was[1]] != null ? was : null; if (a.cost) continue;
     const E = [], f = new Map(); for (const t of a.songs) { const k = folder.get(t.pl); if (k >= 0) f.set(k, (f.get(k) || 0) + 1); }
     for (const [k, c] of f) if (c >= a.n * .5) { E.push([KS[k].cost, .6, 'folder', k]); break; }
-    const fr = friends.get(a.key); if (fr) { const ks = [...fr.keys()], c = mixCost(ks, [...fr.values()]); E.push([c, .6, 'company', ks.sort((x, y) => fr.get(y) - fr.get(x) || x - y)[0]]); }
+    const fr = friends.get(a.key); if (fr) { const ks = [...fr.keys()], v = [...fr.values()], c = mixCost(ks, v); E.push([c, clamp(.2 + .5 * v.reduce((x, y) => x + y, 0) / a.n, .25, .6), 'company', ks.sort((x, y) => fr.get(y) - fr.get(x) || x - y)[0]]); }
     const h = hinted(a); if (h && h[0] >= 0) E.push([KS[h[0]].cost, h[1], 'words', h[0]]);
     if (a.was && a.was[4]) { const k = a.was[5] ? kindIx(a.was[5]) : -1; if (k >= 0) E.push([KS[k].cost, .45, 'sound', k]); else E.push([Float32Array.from(LET, l => l === a.was[1] ? 0 : 2), .4, 'ear', -1]); }
     else if (H && H.cnt[a.i] && !(a.was && !a.was[3])) {   // (whoever has a home for good isn't listened to again)
