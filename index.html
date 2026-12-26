@@ -2565,14 +2565,36 @@ input[type=color].sw::-webkit-color-swatch { border-radius: 50%; }
 .checks { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .checks label { display: inline-flex; gap: 7px; align-items: center; cursor: pointer; }
 .checks input { width: 17px; height: 17px; accent-color: var(--accent); margin: 0; }
-.sets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-.setcard { display: block; text-align: left; border-radius: calc(10px * var(--r)); overflow: hidden; background: var(--night); box-shadow: inset 0 0 0 1px var(--line); }
-.setcard[aria-checked="true"] { box-shadow: 0 0 0 2px var(--accent); }
-.set-group { font-size: .72em; letter-spacing: .07em; text-transform: uppercase; opacity: .5; margin: 14px 0 2px; font-weight: 700; }
-.sc-pic { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; height: 70px; padding: 10px; background: var(--tn); }
-.sc-pic b { flex: 1 0 100%; color: var(--tt); font: 400 19px/1.05 var(--tf); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.sc-pic i { width: 26px; height: 9px; border-radius: 5px; background: var(--tm); opacity: .55; }
-.sc-pic i:first-of-type { background: var(--ta); opacity: 1; }
+/* the themes: a bar that stays on top (search, a button for every group), then the cards: a picture of the theme itself, its name in the theme's own font on the theme's own dark */
+#lookDlg.wide { width: clamp(min(420px, 100vw), 44vw, 760px); }
+.th-bar { position: sticky; top: -2px; z-index: 3; margin: 0 -20px; padding: 14px 20px 10px; background: var(--raise); }
+.th-bar::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; background: linear-gradient(var(--raise), transparent); pointer-events: none; }
+.th-bar .search { width: 100%; height: 40px; background: var(--night); box-shadow: 0 0 0 1px var(--line); }
+.th-jump { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+.th-jump button { flex: none; height: 30px; padding: 0 10px; border-radius: calc(15px * var(--r)); background: var(--night); color: var(--muted); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.th-jump button:hover { color: var(--text); }
+.th-jump button[aria-current="true"] { background: var(--accent); color: var(--on-accent); }
+.th-shelf { container-type: inline-size; }
+.th-shelf section { scroll-margin-top: 104px; }
+.th-shelf h3 { margin: 20px 0 9px; font-size: 16px; }
+.th-shelf section[hidden], .setcard[hidden] { display: none; }
+.sets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@container (min-width: 560px) { .sets { grid-template-columns: repeat(3, minmax(0, 1fr)); } .th-last .sets { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.setcard { position: relative; display: flex; flex-direction: column; text-align: left; border-radius: calc(10px * var(--r)); overflow: hidden; background: var(--tn); color: var(--tt); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent); scroll-margin: 120px 0 24px; }
+.sc-pic { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: linear-gradient(150deg, color-mix(in srgb, var(--ta) 34%, var(--tn)), var(--tn) 70%); }
+.sc-pic img { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale .35s ease-out; }
+.sc-pic::after { content: ""; position: absolute; inset: 74% 0 -1px; background: linear-gradient(transparent, var(--tn)); }
+.setcard:hover .sc-pic img { scale: 1.05; }
+.setcard b { position: relative; display: block; margin-top: -5px; padding: 0 12px 9px; font: 400 18px/1.25 var(--tf); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.th-last .setcard b { font-size: 15.5px; padding: 0 10px 7px; }
+.setcard[aria-checked="true"] { box-shadow: 0 0 0 2px var(--raise), 0 0 0 5px var(--accent); }
+.setcard[aria-checked="true"]::after { content: ""; position: absolute; top: 7px; right: 7px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); box-shadow: 0 1px 5px rgba(0, 0, 0, .5); }
+.setcard .sc-on { display: none; }
+.setcard[aria-checked="true"] .sc-on { display: block; position: absolute; z-index: 2; top: 13px; right: 12px; width: 12px; height: 7px; border: solid var(--on-accent); border-width: 0 0 2.5px 2.5px; rotate: -45deg; }
+.setcard:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.th-none { margin: 22px 2px; color: var(--muted); }
+html.calm .sc-pic img { transition: none; } html.calm .setcard:hover .sc-pic img { scale: none; }
+@media (max-height: 760px) { .th-bar { padding-top: 10px; } .th-jump { flex-wrap: nowrap; margin: 8px -20px 0; padding: 0 20px; overflow-x: auto; scrollbar-width: none; } .th-shelf section { scroll-margin-top: 92px; } }
 .pics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .pics:empty { display: none; }
 .pic { position: relative; }
@@ -3632,7 +3654,7 @@ applyLook();
     <dt><kbd>G</kbd></dt><dd>Save the last 30 seconds as a clip</dd>
     <dt><kbd>U</kbd></dt><dd><span data-station></span>, the night radio: a host talks between your songs</dd>
     <dt><kbd>D</kbd></dt><dd>Show the scene on your desktop, behind the icons</dd>
-    <dt><kbd>X</kbd> <kbd>Z</kbd></dt><dd>In the sets that have one: pick up the scene’s tool and wreck the player with it, and put everything back</dd>
+    <dt><kbd>X</kbd> <kbd>Z</kbd></dt><dd>In the themes that have one: pick up the scene’s tool and wreck the player with it, and put everything back</dd>
     <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>S</kbd></dt><dd>In a video: volume (boosts up to 400%) and sound settings</dd>
     <dt><kbd>I</kbd></dt><dd>Edit the playing song’s info</dd>
     <dt><kbd>1</kbd>–<kbd>6</kbd></dt><dd>Songs, mixes, artists, albums, stats, videos</dd>
@@ -3772,7 +3794,7 @@ applyLook();
     <button id="smashReset" class="pill sm-reset" type="button" hidden><svg class="i"><use href="#i-refresh"/></svg>Put everything back</button>
     <p id="lkStatus" class="lk-note" role="status" aria-live="polite">Changes show right away and are saved.</p>
     <div class="lk-tabs" role="tablist" aria-label="Customize">
-      <button type="button" role="tab" data-tab="sets">Sets</button>
+      <button type="button" role="tab" data-tab="sets">Themes</button>
       <button type="button" role="tab" data-tab="layout">Layout</button>
       <button type="button" role="tab" data-tab="text">Text &amp; access</button>
       <button type="button" role="tab" data-tab="saved">More</button>
@@ -4075,6 +4097,7 @@ const defaults = {
   partySongs: true, partyTools: true, partyCode: true,   // at a party: friends pick songs, use the tool, see the code on the screen
   updLook: true, updTests: null, seenVer: '',   // ask GitHub for a newer version once a day; offer test versions too (null: only if this is one); the version this window last ran
   wall: false,   // the scene is the desktop background too
+  themes: [],   // the themes used last, newest first
   wakeUp: { on: false, at: '07:00', days: 'once', music: 'last', scene: '', mins: 10, vol: 60, due: 0 },   // wake up with music: when, what, which scene, how slowly, how loud
   fanLast: '',   // the show or film that was cut to the music last
   clips: false, clipSecs: 30, clipSmall: true, clipCopy: true,   // keep the last seconds ready for a clip; how long; under 10 MB; on the clipboard when it's done
@@ -4106,7 +4129,7 @@ function saveNow() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); saveWarned = false; const own = ownPart(); if (own !== ownSaved) { ownSaved = own; backupSoon(); } }
   catch (e) {
     // storage full: say so once, instead of quietly losing likes and history
-    if (!saveWarned) { saveWarned = true; toast('Couldn’t save your likes and history: storage is full. Delete a few saved sets in Customize → Sets.'); }
+    if (!saveWarned) { saveWarned = true; toast('Couldn’t save your likes and history: storage is full. Delete a few saved themes in Customize → Themes.'); }
   }
 }
 function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); }
@@ -18164,7 +18187,7 @@ function napShow() {
   seg('napStop', SLEEP_STEPS.map((v, i) => [i, v === null ? 'Off' : v === 'end' ? 'After this song' : v + ' min']), sleep.step); seg('napMins', [[1, '1 min'], [5, '5 min'], [10, '10 min'], [20, '20 min']], w.mins);
   $('napOn').checked = w.on; $('napBody').classList.toggle('napoff', !w.on); if (document.activeElement !== $('napAt')) $('napAt').value = w.at; $('napDays').value = w.days;
   $('napMusic').innerHTML = napLists().map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join(''); $('napMusic').value = w.music; if (!$('napMusic').value) $('napMusic').value = 'last';
-  if (!$('napScene').options.length) { const G = {}; for (const [id, x] of Object.entries(SETS)) (G[x.group || 'Sets'] = G[x.group || 'Sets'] || []).push(`<option value="${id}">${esc(x.name)}</option>`); $('napScene').innerHTML = '<option value="">The one that’s on</option>' + Object.entries(G).map(([g, o]) => `<optgroup label="${g}">${o.join('')}</optgroup>`).join(''); }
+  if (!$('napScene').options.length) $('napScene').innerHTML = '<option value="">The one that’s on</option>' + themeGroups().map(([g, list]) => `<optgroup label="${THEME_GROUPS[g] || g}">${list.map(([id, x]) => `<option value="${id}">${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
   $('napScene').value = SETS[w.scene] ? w.scene : ''; setRange($('napVol'), w.vol); $('napVolOut').textContent = w.vol + '%'; napSay();
 }
 function napSay() {
@@ -18562,14 +18585,14 @@ const ACCENTS = ['#86E3D6', '#7FD1FF', '#8FB8FF', '#B79CFF', '#FF8FC7', '#FF5FD2
 const COLOR_LABELS = [['night', 'Background'], ['deep', 'Now playing panel'], ['raise', 'Buttons and boxes'], ['line', 'Lines'], ['text', 'Text'], ['muted', 'Softer text'], ['dim', 'Faint text']];
 /* Sets: colors, fonts, a pattern and a tab style that go together. Your layout and text size stay. */
 const SETS = {
-  classic:   { name: 'Classic', group: 'Essential', look: { theme: '2am', colors: {}, accentMode: 'cover', accent: '#86E3D6', font: 'bahnschrift', headFont: 'marker', tabStyle: 'pill', pattern: 'none', bg: 'glow', silkMode: 'accent' } },
-  terminal:  { name: 'Terminal', group: 'Essential', look: { theme: 'midnight', accentMode: 'fixed', accent: '#3DFF6E', font: 'mono', headFont: 'typewriter', tabStyle: 'terminal', pattern: 'scan', bg: 'plain', frame: 'monitor',
+  classic:   { name: 'Classic', group: 'Simple', look: { theme: '2am', colors: {}, accentMode: 'cover', accent: '#86E3D6', font: 'bahnschrift', headFont: 'marker', tabStyle: 'pill', pattern: 'none', bg: 'glow', silkMode: 'accent' } },
+  terminal:  { name: 'Terminal', group: 'Simple', look: { theme: 'midnight', accentMode: 'fixed', accent: '#3DFF6E', font: 'mono', headFont: 'typewriter', tabStyle: 'terminal', pattern: 'scan', bg: 'plain', frame: 'monitor',
     colors: { night: '#050A06', deep: '#020503', raise: '#0D1A10', raise2: '#132617', line: '#1E3A24', text: '#C8FFD0', muted: '#7FD08E', dim: '#4F8A5B' } } },
-  comic:     { name: 'Comic Panel', group: 'Essential', look: { frame: 'comic', theme: 'midnight', accentMode: 'fixed', accent: '#FF7A2E', font: 'bahnschrift', headFont: 'heavy', tabStyle: 'manga', pattern: 'comicpage', bg: 'plain',
+  comic:     { name: 'Comic Book', group: 'Simple', look: { frame: 'comic', theme: 'midnight', accentMode: 'fixed', accent: '#FF7A2E', font: 'bahnschrift', headFont: 'heavy', tabStyle: 'manga', pattern: 'comicpage', bg: 'plain',
     colors: { night: '#0B0D0F', deep: '#060708', raise: '#13171A', raise2: '#1A2024', line: '#2C383C', text: '#F3EAD6', muted: '#B4BDB6', dim: '#76827F' } } },
-  voyage:    { name: 'Grand Voyage', group: 'Nature', look: { frame: 'cabin', theme: 'ocean', accentMode: 'fixed', accent: '#E3B341', font: 'bahnschrift', headFont: 'banner', tabStyle: 'scroll', pattern: 'voyage', bg: 'glow',
+  voyage:    { name: 'Sailing Ship', group: 'Adventure', look: { frame: 'cabin', theme: 'ocean', accentMode: 'fixed', accent: '#E3B341', font: 'bahnschrift', headFont: 'banner', tabStyle: 'scroll', pattern: 'voyage', bg: 'glow',
     colors: { night: '#0E1A2B', deep: '#0A1320', raise: '#17283F', raise2: '#1E3350', line: '#2A4262', text: '#F4E9D2', muted: '#C9B994', dim: '#8F8466' } } },
-  sakura:    { name: 'Sakura Night', group: 'Nature', look: { frame: 'lacquer', theme: 'sunset', accentMode: 'fixed', accent: '#FF9EC4', font: 'segoe', headFont: 'script', tabStyle: 'petal', pattern: 'petals', bg: 'glow',
+  sakura:    { name: 'Cherry Blossoms', group: 'Nature', look: { frame: 'lacquer', theme: 'sunset', accentMode: 'fixed', accent: '#FF9EC4', font: 'segoe', headFont: 'script', tabStyle: 'petal', pattern: 'petals', bg: 'glow',
     colors: { night: '#1E1426', deep: '#170F1E', raise: '#2C1D37', raise2: '#382545', line: '#452D55', text: '#FFF0F6', muted: '#E2B9CF', dim: '#A9839A' } } },
   embers:    { name: 'Embers', group: 'Nature', look: { frame: 'stove', theme: 'ember', accentMode: 'fixed', accent: '#FF5820', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'embers', bg: 'plain',
     colors: { night: '#0C0806', deep: '#080604', raise: '#181010', raise2: '#221515', line: '#341E18', text: '#FFF0E6', muted: '#D4A898', dim: '#A07868' }, silkMode: 'custom', silkA: '#FF6020', silkB: '#FFA000', silkC: '#FF2000' } },
@@ -18579,109 +18602,109 @@ const SETS = {
     colors: { night: '#0A1020', deep: '#070B17', raise: '#121B30', raise2: '#19243D', line: '#25334F', text: '#EEF4FF', muted: '#A8BAD6', dim: '#6E82A4' }, silkMode: 'custom', silkA: '#FFB45E', silkB: '#3B5C9E', silkC: '#DDE8FF' } },
   deepsea:   { name: 'Deep Sea', group: 'Nature', look: { frame: 'sub', theme: 'ocean', accentMode: 'fixed', accent: '#5CF2FF', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'abyss', bg: 'plain',
     colors: { night: '#030A14', deep: '#02060E', raise: '#0B1828', raise2: '#102034', line: '#18304A', text: '#E4F8FF', muted: '#8EC2D8', dim: '#5A8AA6' }, silkMode: 'custom', silkA: '#5CF2FF', silkB: '#B45CFF', silkC: '#2C8CFF' } },
-  starship:  { name: 'Starship', group: 'Space', look: { frame: 'cockpit', theme: 'midnight', accentMode: 'fixed', accent: '#5FD0FF', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'bridge', bg: 'plain',
+  starship:  { name: 'Ringed Planet', group: 'Space', look: { frame: 'cockpit', theme: 'midnight', accentMode: 'fixed', accent: '#5FD0FF', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'bridge', bg: 'plain',
     colors: { night: '#04050D', deep: '#020308', raise: '#0E1226', raise2: '#151B36', line: '#222B52', text: '#EAF2FF', muted: '#A5B4DA', dim: '#6C7AA3' } } },
-  aurora:    { name: 'Aurora', group: 'Space', look: { frame: 'polar', theme: 'midnight', accentMode: 'fixed', accent: '#5CF0B4', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'aurorap', bg: 'plain', colors: {}, silkMode: 'custom', silkA: '#36F0A0', silkB: '#7C5CFF', silkC: '#33C8FF' } },
-  blackhole: { name: 'Event Horizon', group: 'Space', look: { frame: 'orbit', theme: 'midnight', accentMode: 'fixed', accent: '#FFB45C', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'blackhole', bg: 'plain',
+  aurora:    { name: 'Aurora Lake', group: 'Nature', look: { frame: 'polar', theme: 'midnight', accentMode: 'fixed', accent: '#5CF0B4', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'aurorap', bg: 'plain', colors: {}, silkMode: 'custom', silkA: '#36F0A0', silkB: '#7C5CFF', silkC: '#33C8FF' } },
+  blackhole: { name: 'Black Hole', group: 'Space', look: { frame: 'orbit', theme: 'midnight', accentMode: 'fixed', accent: '#FFB45C', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'blackhole', bg: 'plain',
     colors: { night: '#040306', deep: '#020103', raise: '#141018', raise2: '#1C1622', line: '#2A2030', text: '#FFF4E8', muted: '#D8B898', dim: '#9A8068' }, silkMode: 'custom', silkA: '#FFE2A8', silkB: '#FF6A1F', silkC: '#6A4CFF' } },
-  arcade:    { name: 'Neon Arcade', group: 'Electric', look: { frame: 'cabinet', theme: 'neon', accentMode: 'fixed', accent: '#FF5FD2', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'grid', bg: 'glow', colors: {} } },
+  arcade:    { name: 'Neon Arcade', group: 'Games', look: { frame: 'cabinet', theme: 'neon', accentMode: 'fixed', accent: '#FF5FD2', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'grid', bg: 'glow', colors: {} } },
   pond:      { name: 'Koi Pond', group: 'Nature', look: { frame: 'lacquer', theme: 'midnight', accentMode: 'fixed', accent: '#FF8A5C', font: 'segoe', headFont: 'serif', tabStyle: 'petal', pattern: 'pond', bg: 'plain',
     colors: { night: '#061210', deep: '#040C0B', raise: '#0D1F1C', raise2: '#132A26', line: '#1E3D37', text: '#EEF6F0', muted: '#A9C8BC', dim: '#6C8F84' }, silkMode: 'custom', silkA: '#FF8A5C', silkB: '#5FE0C0', silkC: '#F4E9D8' } },
   meadow:    { name: 'Fireflies', group: 'Nature', look: { frame: 'lodge', theme: 'midnight', accentMode: 'fixed', accent: '#D8FF6A', font: 'segoe', headFont: 'script', tabStyle: 'pill', pattern: 'meadow', bg: 'plain',
     colors: { night: '#0A0C16', deep: '#06080F', raise: '#141826', raise2: '#1C2134', line: '#2A3048', text: '#F4F2E8', muted: '#C2BCA8', dim: '#867F6E' }, silkMode: 'custom', silkA: '#D8FF6A', silkB: '#FFB45A', silkC: '#7A6CFF' } },
-  glitch:    { name: 'Glitch', group: 'Electric', look: { frame: 'skin', theme: 'midnight', accentMode: 'fixed', accent: '#FF2E88', font: 'mono', headFont: 'heavy', tabStyle: 'terminal', pattern: 'glitch', bg: 'plain',
+  glitch:    { name: 'Glitch', group: 'Colors', look: { frame: 'skin', theme: 'midnight', accentMode: 'fixed', accent: '#FF2E88', font: 'mono', headFont: 'heavy', tabStyle: 'terminal', pattern: 'glitch', bg: 'plain',
     colors: { night: '#05050A', deep: '#030306', raise: '#10101C', raise2: '#181828', line: '#2A2A44', text: '#F2F4FF', muted: '#A8B0D8', dim: '#6C74A0' }, silkMode: 'custom', silkA: '#FF2E88', silkB: '#18E6FF', silkC: '#7A2CFF', silkD: '#FFE14A', silkE: '#2A1F6E' } },
-  trip:      { name: 'Acid Trip', group: 'Electric', look: { frame: 'skin', theme: 'midnight', accentMode: 'fixed', accent: '#B36BFF', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'swirl', bg: 'plain',
+  trip:      { name: 'Acid Trip', group: 'Colors', look: { frame: 'skin', theme: 'midnight', accentMode: 'fixed', accent: '#B36BFF', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'swirl', bg: 'plain',
     colors: { night: '#07040F', deep: '#040209', raise: '#150D26', raise2: '#1D1234', line: '#2C1B4D', text: '#F3EAFF', muted: '#B9A4DE', dim: '#7C6A9E' } } },
-  plasma:    { name: 'Plasma', group: 'Electric', look: { frame: 'globe', theme: 'midnight', accentMode: 'fixed', accent: '#FF4FD8', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'plasma', bg: 'plain', colors: {}, silkMode: 'custom', silkA: '#FF3EC8', silkB: '#3EC8FF', silkC: '#7A3CFF' } },
-  oil_slick: { name: 'Oil Slick', group: 'Electric', look: { frame: 'anodized', theme: 'neon', accentMode: 'fixed', accent: '#C040FF', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'oil', bg: 'plain',
+  plasma:    { name: 'Plasma Ball', group: 'Colors', look: { frame: 'globe', theme: 'midnight', accentMode: 'fixed', accent: '#FF4FD8', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'plasma', bg: 'plain', colors: {}, silkMode: 'custom', silkA: '#FF3EC8', silkB: '#3EC8FF', silkC: '#7A3CFF' } },
+  oil_slick: { name: 'Oil Slick', group: 'Colors', look: { frame: 'anodized', theme: 'neon', accentMode: 'fixed', accent: '#C040FF', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'oil', bg: 'plain',
     colors: { night: '#080810', deep: '#04040A', raise: '#141420', raise2: '#1C1C2C', line: '#282838', text: '#F0EEFF', muted: '#C0B0D8', dim: '#8878B0' }, silkMode: 'custom', silkA: '#FF4080', silkB: '#40C0FF', silkC: '#80FF40' } },
-  kaleido:   { name: 'Kaleidoscope', group: 'Electric', look: { frame: 'jewel', theme: 'neon', accentMode: 'fixed', accent: '#FF8020', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'kaleido', bg: 'plain',
+  kaleido:   { name: 'Kaleidoscope', group: 'Colors', look: { frame: 'jewel', theme: 'neon', accentMode: 'fixed', accent: '#FF8020', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'kaleido', bg: 'plain',
     colors: { night: '#0C0818', deep: '#080510', raise: '#160E28', raise2: '#1E1436', line: '#2C1E50', text: '#F8F0FF', muted: '#C4B0E0', dim: '#9080C0' }, silkMode: 'custom', silkA: '#FF4040', silkB: '#40B0FF', silkC: '#B040FF' } },
-  outrun:    { name: 'Outrun', group: 'Electric', look: { frame: 'dash', theme: 'neon', accentMode: 'fixed', accent: '#FF4FB8', font: 'bahnschrift', headFont: 'impact', tabStyle: 'neon', pattern: 'coast', bg: 'plain',
+  outrun:    { name: 'Neon Beach', group: 'Town', look: { frame: 'dash', theme: 'neon', accentMode: 'fixed', accent: '#FF4FB8', font: 'bahnschrift', headFont: 'impact', tabStyle: 'neon', pattern: 'coast', bg: 'plain',
     colors: { night: '#0E0620', deep: '#090314', raise: '#1C0E36', raise2: '#261446', line: '#38205E', text: '#FFF0FF', muted: '#D8A8E8', dim: '#9C74B8' }, silkMode: 'custom', silkA: '#00E8FF', silkB: '#FF3CAC', silkC: '#7B2CFF' } },
-  smoke:     { name: 'Smoke', group: 'Fluid', look: { frame: 'tube', theme: 'midnight', accentMode: 'fixed', accent: '#C9CED6', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'smoke', bg: 'plain', colors: {}, silkMode: 'custom', silkA: '#E8ECF2', silkB: '#8FA3C2', silkC: '#4B5874' } },
-  ink:       { name: 'Ink', group: 'Fluid', look: { frame: 'typewriter', theme: 'midnight', accentMode: 'fixed', accent: '#7B8CFF', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'ink', bg: 'plain', colors: {}, silkMode: 'custom', silkA: '#3D5AFE', silkB: '#E0409A', silkC: '#18C6C0' } },
-  metal:     { name: 'Liquid Metal', group: 'Fluid', look: { frame: 'hifi', theme: 'midnight', accentMode: 'fixed', accent: '#C7D0DA', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'metal', bg: 'plain', colors: {}, silkMode: 'custom', silkA: '#DCE6F2', silkB: '#F2C078', silkC: '#6E86A8' } },
-  meltdown:  { name: 'Meltdown', group: 'Fluid', look: { frame: 'hifi', theme: 'midnight', accentMode: 'fixed', accent: '#7CFF3A', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'ooze', bg: 'plain',
+  smoke:     { name: 'Smoke', group: 'Colors', look: { frame: 'tube', theme: 'midnight', accentMode: 'fixed', accent: '#C9CED6', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'smoke', bg: 'plain', colors: {}, silkMode: 'custom', silkA: '#E8ECF2', silkB: '#8FA3C2', silkC: '#4B5874' } },
+  ink:       { name: 'Ink', group: 'Colors', look: { frame: 'typewriter', theme: 'midnight', accentMode: 'fixed', accent: '#7B8CFF', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'ink', bg: 'plain', colors: {}, silkMode: 'custom', silkA: '#3D5AFE', silkB: '#E0409A', silkC: '#18C6C0' } },
+  metal:     { name: 'Liquid Metal', group: 'Colors', look: { frame: 'hifi', theme: 'midnight', accentMode: 'fixed', accent: '#C7D0DA', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'metal', bg: 'plain', colors: {}, silkMode: 'custom', silkA: '#DCE6F2', silkB: '#F2C078', silkC: '#6E86A8' } },
+  meltdown:  { name: 'Toxic Slime', group: 'Colors', look: { frame: 'hifi', theme: 'midnight', accentMode: 'fixed', accent: '#7CFF3A', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'ooze', bg: 'plain',
     colors: { night: '#050A06', deep: '#030603', raise: '#0B160C', raise2: '#112014', line: '#1B3A1E', text: '#E8FFE0', muted: '#A6DC9E', dim: '#649E62' }, silkMode: 'custom', silkA: '#6CFF2E', silkB: '#E4FF4A', silkC: '#2EFFB8' } },
-  lava_lamp: { name: 'Lava Lamp', group: 'Fluid', look: { frame: 'tv70', theme: 'ember', accentMode: 'fixed', accent: '#FF8040', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'lava', bg: 'plain',
+  lava_lamp: { name: 'Lava Lamp', group: 'Colors', look: { frame: 'tv70', theme: 'ember', accentMode: 'fixed', accent: '#FF8040', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'lava', bg: 'plain',
     colors: { night: '#120804', deep: '#0D0603', raise: '#1E1008', raise2: '#2A1A10', line: '#3A2016', text: '#FFF5EC', muted: '#E8C8A0', dim: '#B09070' }, silkMode: 'custom', silkA: '#FF7020', silkB: '#FF4000', silkC: '#FFC040' } },
-  caustics:  { name: 'Caustics', group: 'Fluid', look: { frame: 'tank', theme: 'arctic', accentMode: 'fixed', accent: '#40D4F8', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'caustic', bg: 'plain',
+  caustics:  { name: 'Sunlit Seabed', group: 'Nature', look: { frame: 'tank', theme: 'arctic', accentMode: 'fixed', accent: '#40D4F8', font: 'bahnschrift', headFont: 'same', tabStyle: 'pill', pattern: 'caustic', bg: 'plain',
     colors: { night: '#060D18', deep: '#040A12', raise: '#0C1A28', raise2: '#102234', line: '#183448', text: '#E0F4FF', muted: '#8BC4D8', dim: '#5090B0' }, silkMode: 'custom', silkA: '#20C0F8', silkB: '#40E8D8', silkC: '#0060C0' } },
-  anime: { name: 'Eclipse Duel', group: 'Worlds', look: { frame: 'anime', theme: 'midnight', accentMode: 'fixed', accent: '#7FE3FF', font: 'bahnschrift', headFont: 'impact', tabStyle: 'neon', pattern: 'anime', bg: 'plain',
+  anime: { name: 'Anime Sword Fight', group: 'Adventure', look: { frame: 'anime', theme: 'midnight', accentMode: 'fixed', accent: '#7FE3FF', font: 'bahnschrift', headFont: 'impact', tabStyle: 'neon', pattern: 'anime', bg: 'plain',
     colors: { night: '#0C0A14', deep: '#07060D', raise: '#17131F', raise2: '#221B2C', line: '#3A2C3E', text: '#F7F2F4', muted: '#CDBFCB', dim: '#8F8092' }, silkMode: 'custom', silkA: '#7FE3FF', silkB: '#FF5A3C', silkC: '#FFE2D6' } },
-  streamroom: { name: 'Stream Room', group: 'Worlds', look: { frame: 'stream', theme: 'neon', accentMode: 'fixed', accent: '#B46CFF', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'streamroom', bg: 'plain',
+  streamroom: { name: 'Gaming Room', group: 'Town', look: { frame: 'stream', theme: 'neon', accentMode: 'fixed', accent: '#B46CFF', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'streamroom', bg: 'plain',
     colors: { night: '#0A0716', deep: '#06040F', raise: '#151024', raise2: '#1C1630', line: '#2C2148', text: '#F2ECFF', muted: '#BBA8E6', dim: '#7E6CA8' }, silkMode: 'custom', silkA: '#9B4DFF', silkB: '#FF3CAC', silkC: '#00E5FF' } },
-  firefight: { name: 'Firefight', group: 'Worlds', look: { frame: 'ops', theme: 'ember', accentMode: 'fixed', accent: '#FFB23A', font: 'bahnschrift', headFont: 'impact', tabStyle: 'tape', pattern: 'firefight', bg: 'plain',
+  firefight: { name: 'Night Battle', group: 'Adventure', look: { frame: 'ops', theme: 'ember', accentMode: 'fixed', accent: '#FFB23A', font: 'bahnschrift', headFont: 'impact', tabStyle: 'tape', pattern: 'firefight', bg: 'plain',
     colors: { night: '#0B0D0A', deep: '#070806', raise: '#161A12', raise2: '#1E2318', line: '#2E3424', text: '#F1ECD2', muted: '#C4BC92', dim: '#8A8566' }, silkMode: 'custom', silkA: '#FFB23A', silkB: '#6E7A3E', silkC: '#E8E2B8' } },
-  hoard:     { name: 'Dragon\u2019s Hoard', group: 'Worlds', look: { frame: 'hoard', theme: 'ember', accentMode: 'fixed', accent: '#F3C443', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'hoard', bg: 'plain',
+  hoard:     { name: 'Dragon\u2019s Hoard', group: 'Adventure', look: { frame: 'hoard', theme: 'ember', accentMode: 'fixed', accent: '#F3C443', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'hoard', bg: 'plain',
     colors: { night: '#0B0906', deep: '#070504', raise: '#18130B', raise2: '#211A0F', line: '#3A2C16', text: '#FBF0D2', muted: '#DCC28A', dim: '#9E8858' }, silkMode: 'custom', silkA: '#F3C443', silkB: '#2E9E5A', silkC: '#B46CFF' } },
-  alley:     { name: 'Neon Alley', group: 'Worlds', look: { frame: 'alley', theme: 'neon', accentMode: 'fixed', accent: '#FF2EC4', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'alley', bg: 'plain',
+  alley:     { name: 'Neon Alley', group: 'Town', look: { frame: 'alley', theme: 'neon', accentMode: 'fixed', accent: '#FF2EC4', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'alley', bg: 'plain',
     colors: { night: '#070A18', deep: '#040610', raise: '#0F1428', raise2: '#151C36', line: '#22305A', text: '#E8F6FF', muted: '#9FC6E8', dim: '#5E7CA6' }, silkMode: 'custom', silkA: '#FF2EC4', silkB: '#22E4F5', silkC: '#FFB020' } },
-  haunt:     { name: 'Haunted Manor', group: 'Worlds', look: { frame: 'haunt', theme: 'midnight', accentMode: 'fixed', accent: '#6CFFA8', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'haunt', bg: 'plain',
+  haunt:     { name: 'Haunted Manor', group: 'Adventure', look: { frame: 'haunt', theme: 'midnight', accentMode: 'fixed', accent: '#6CFFA8', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'haunt', bg: 'plain',
     colors: { night: '#0A0B0F', deep: '#060709', raise: '#14161C', raise2: '#1B1E26', line: '#2C2F38', text: '#EDE6D2', muted: '#B9B19A', dim: '#7E7868' }, silkMode: 'custom', silkA: '#6CFFA8', silkB: '#FFB547', silkC: '#9DB4FF' } },
-  titan:     { name: 'Sea Titan', group: 'Worlds', look: { frame: 'titan', theme: 'ember', accentMode: 'fixed', accent: '#FF7A1A', font: 'bahnschrift', headFont: 'impact', tabStyle: 'tape', pattern: 'titan', bg: 'plain',
+  titan:     { name: 'Sea Monster', group: 'Adventure', look: { frame: 'titan', theme: 'ember', accentMode: 'fixed', accent: '#FF7A1A', font: 'bahnschrift', headFont: 'impact', tabStyle: 'tape', pattern: 'titan', bg: 'plain',
     colors: { night: '#080B10', deep: '#05070A', raise: '#111720', raise2: '#18202B', line: '#263243', text: '#EEF3F8', muted: '#A9B8C8', dim: '#6E7E90' }, silkMode: 'custom', silkA: '#FF7A1A', silkB: '#46BEFF', silkC: '#FFD000' } },
-  forge: { name: 'Dwarven Forge', group: 'Worlds', look: { frame: 'forge', theme: 'ember', accentMode: 'fixed', accent: '#FF8A1E', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'forge', bg: 'plain',
+  forge: { name: 'Dwarven Forge', group: 'Adventure', look: { frame: 'forge', theme: 'ember', accentMode: 'fixed', accent: '#FF8A1E', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'forge', bg: 'plain',
     colors: { night: '#0D0907', deep: '#080605', raise: '#1A130F', raise2: '#231A14', line: '#3A2A1E', text: '#FBEAD6', muted: '#D8B48C', dim: '#9A7A5C' }, silkMode: 'custom', silkA: '#FF8A1E', silkB: '#FFD27A', silkC: '#B83A08' } },
-  stardeck: { name: 'Starship Bridge', group: 'Worlds', look: { frame: 'starship', theme: 'arctic', accentMode: 'fixed', accent: '#3AC8F0', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'starship', bg: 'plain',
+  stardeck: { name: 'Starship Bridge', group: 'Space', look: { frame: 'starship', theme: 'arctic', accentMode: 'fixed', accent: '#3AC8F0', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'starship', bg: 'plain',
     colors: { night: '#070B12', deep: '#04070C', raise: '#0F1622', raise2: '#151E2C', line: '#22324A', text: '#E8F6FF', muted: '#9FC0DA', dim: '#5E7A96' }, silkMode: 'custom', silkA: '#3AC8F0', silkB: '#FFBE50', silkC: '#B48CFF' } },
-  sunken: { name: 'Sunken City', group: 'Worlds', look: { frame: 'sunken', theme: 'ocean', accentMode: 'fixed', accent: '#8FF5E0', font: 'segoe', headFont: 'banner', tabStyle: 'neon', pattern: 'sunken', bg: 'plain',
+  sunken: { name: 'Sunken City', group: 'Adventure', look: { frame: 'sunken', theme: 'ocean', accentMode: 'fixed', accent: '#8FF5E0', font: 'segoe', headFont: 'banner', tabStyle: 'neon', pattern: 'sunken', bg: 'plain',
     colors: { night: '#04121A', deep: '#030C12', raise: '#0A1E28', raise2: '#0F2632', line: '#1A3A48', text: '#E2FFF9', muted: '#9FD8CC', dim: '#5E9A90' }, silkMode: 'custom', silkA: '#8FF5E0', silkB: '#F79BD8', silkC: '#4AA8FF' } },
-  nightradio: { name: 'Night Radio', group: 'Worlds', look: { frame: 'studio', theme: 'midnight', accentMode: 'fixed', accent: '#F2C078', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'nightradio', bg: 'plain', colors: { night: '#0C0A09', deep: '#070605', raise: '#171311', raise2: '#201A16', line: '#3A2E26', text: '#F6EBDD', muted: '#CDB9A0', dim: '#8E7C68' }, silkMode: 'custom', silkA: '#F2C078', silkB: '#D9482F', silkC: '#F7E3B5' } },
-  lantern: { name: 'Lantern Festival', group: 'Worlds', look: { frame: 'lantern', theme: 'sunset', accentMode: 'fixed', accent: '#FF9A3C', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'lantern', bg: 'plain',
+  nightradio: { name: 'Night Radio', group: 'Town', look: { frame: 'studio', theme: 'midnight', accentMode: 'fixed', accent: '#F2C078', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'nightradio', bg: 'plain', colors: { night: '#0C0A09', deep: '#070605', raise: '#171311', raise2: '#201A16', line: '#3A2E26', text: '#F6EBDD', muted: '#CDB9A0', dim: '#8E7C68' }, silkMode: 'custom', silkA: '#F2C078', silkB: '#D9482F', silkC: '#F7E3B5' } },
+  lantern: { name: 'Lantern Festival', group: 'Rooms', look: { frame: 'lantern', theme: 'sunset', accentMode: 'fixed', accent: '#FF9A3C', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'lantern', bg: 'plain',
     colors: { night: '#0A0C18', deep: '#060812', raise: '#141828', raise2: '#1A1F33', line: '#2C3050', text: '#FFF2E2', muted: '#E8C6A0', dim: '#A08A78' }, silkMode: 'custom', silkA: '#FF9A3C', silkB: '#FF7A9A', silkC: '#FFD27A' } },
-  pirate: { name: 'Pirate Storm', group: 'Worlds', look: { frame: 'pirate', theme: 'ocean', accentMode: 'fixed', accent: '#FFC860', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'pirate', bg: 'plain',
+  pirate: { name: 'Pirate Storm', group: 'Rooms', look: { frame: 'pirate', theme: 'ocean', accentMode: 'fixed', accent: '#FFC860', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'pirate', bg: 'plain',
     colors: { night: '#061014', deep: '#040A0D', raise: '#0E1C22', raise2: '#13252C', line: '#22404A', text: '#F2EAD6', muted: '#C8BC9A', dim: '#86806A' }, silkMode: 'custom', silkA: '#FFC860', silkB: '#4FB8C8', silkC: '#E8E2C8' } },
-  wizard: { name: 'Wizard\u2019s Study', group: 'Worlds', look: { frame: 'wizard', theme: 'midnight', accentMode: 'fixed', accent: '#B48CFF', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'wizard', bg: 'plain',
+  wizard: { name: 'Wizard\u2019s Study', group: 'Rooms', look: { frame: 'wizard', theme: 'midnight', accentMode: 'fixed', accent: '#B48CFF', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'wizard', bg: 'plain',
     colors: { night: '#0C0A14', deep: '#07060C', raise: '#16121F', raise2: '#1D1828', line: '#30283F', text: '#F2ECFF', muted: '#C8B8E6', dim: '#867AA0' }, silkMode: 'custom', silkA: '#B48CFF', silkB: '#96FFDC', silkC: '#FFC86A' } },
-  sky: { name: 'The Sky', group: 'Worlds', look: { frame: 'sky', theme: 'midnight', accentMode: 'fixed', accent: '#FFD9A0', font: 'segoe', headFont: 'banner', tabStyle: 'pill', pattern: 'sky', bg: 'plain',
+  sky: { name: 'The Sky', group: 'Rooms', look: { frame: 'sky', theme: 'midnight', accentMode: 'fixed', accent: '#FFD9A0', font: 'segoe', headFont: 'banner', tabStyle: 'pill', pattern: 'sky', bg: 'plain',
     colors: { night: '#05060F', deep: '#03040B', raise: '#0D1020', raise2: '#161A2E', line: '#2B3252', text: '#F1F3FF', muted: '#AEB7D4', dim: '#7E88AC' }, silkMode: 'custom', silkA: '#FFD9A0', silkB: '#8E7BFF', silkC: '#7FB4FF' } },
-  northern: { name: 'Northern Lights', group: 'Worlds', look: { frame: 'aurora', theme: 'arctic', accentMode: 'fixed', accent: '#7AFFC8', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'northern', bg: 'plain',
+  northern: { name: 'Northern Lights', group: 'Nature', look: { frame: 'aurora', theme: 'arctic', accentMode: 'fixed', accent: '#7AFFC8', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'northern', bg: 'plain',
     colors: { night: '#060C14', deep: '#04080E', raise: '#0D1622', raise2: '#121D2C', line: '#1F3046', text: '#E8FFF8', muted: '#A8D4CC', dim: '#6A9690' }, silkMode: 'custom', silkA: '#7AFFC8', silkB: '#9AD8FF', silkC: '#D9B8FF' } },
-  arena: { name: 'Arena Concert', group: 'Worlds', look: { frame: 'arena', theme: 'neon', accentMode: 'fixed', accent: '#FF4FD0', font: 'bahnschrift', headFont: 'impact', tabStyle: 'neon', pattern: 'arena', bg: 'plain',
+  arena: { name: 'Arena Concert', group: 'Town', look: { frame: 'arena', theme: 'neon', accentMode: 'fixed', accent: '#FF4FD0', font: 'bahnschrift', headFont: 'impact', tabStyle: 'neon', pattern: 'arena', bg: 'plain',
     colors: { night: '#08060E', deep: '#050409', raise: '#120E1C', raise2: '#181326', line: '#2A2240', text: '#FFF0FB', muted: '#D2B4E6', dim: '#8E78A8' }, silkMode: 'custom', silkA: '#FF4FD0', silkB: '#4FD8FF', silkC: '#FFC850' } },
-  airship: { name: 'Sky Galleon', group: 'Worlds', look: { frame: 'airship', theme: 'sunset', accentMode: 'fixed', accent: '#FFB060', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'airship', bg: 'plain',
+  airship: { name: 'Airship', group: 'Adventure', look: { frame: 'airship', theme: 'sunset', accentMode: 'fixed', accent: '#FFB060', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'airship', bg: 'plain',
     colors: { night: '#140C0A', deep: '#0C0706', raise: '#201410', raise2: '#2A1A14', line: '#4A2E20', text: '#FFF0DC', muted: '#E6C8A8', dim: '#A0866E' }, silkMode: 'custom', silkA: '#FFB060', silkB: '#FF7A6A', silkC: '#FFE0A0' } },
-  tomb: { name: 'Pharaoh\u2019s Tomb', group: 'Worlds', look: { frame: 'tomb', theme: 'ember', accentMode: 'fixed', accent: '#FFD060', font: 'segoe', headFont: 'serif', tabStyle: 'scroll', pattern: 'tomb', bg: 'plain',
+  tomb: { name: 'Pharaoh\u2019s Tomb', group: 'Adventure', look: { frame: 'tomb', theme: 'ember', accentMode: 'fixed', accent: '#FFD060', font: 'segoe', headFont: 'serif', tabStyle: 'scroll', pattern: 'tomb', bg: 'plain',
     colors: { night: '#120C06', deep: '#0A0704', raise: '#1E150C', raise2: '#281C10', line: '#44321C', text: '#FFF2D6', muted: '#E2CBA0', dim: '#9E8866' }, silkMode: 'custom', silkA: '#FFD060', silkB: '#4FB0FF', silkC: '#FFE9A8' } },
-  lab: { name: 'Mad Lab', group: 'Worlds', look: { frame: 'lab', theme: 'midnight', accentMode: 'fixed', accent: '#A890FF', font: 'bahnschrift', headFont: 'impact', tabStyle: 'neon', pattern: 'lab', bg: 'plain',
+  lab: { name: 'Mad Scientist\u2019s Lab', group: 'Adventure', look: { frame: 'lab', theme: 'midnight', accentMode: 'fixed', accent: '#A890FF', font: 'bahnschrift', headFont: 'impact', tabStyle: 'neon', pattern: 'lab', bg: 'plain',
     colors: { night: '#0A0A12', deep: '#06060C', raise: '#14141E', raise2: '#1A1A26', line: '#2C2C40', text: '#EEEBFF', muted: '#C2BCE6', dim: '#7E7AA0' }, silkMode: 'custom', silkA: '#A890FF', silkB: '#9AFF7A', silkC: '#E0904A' } },
-  jungle: { name: 'Jungle Temple', group: 'Worlds', look: { frame: 'jungle', theme: 'slate', accentMode: 'fixed', accent: '#D2FF78', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'jungle', bg: 'plain',
+  jungle: { name: 'Jungle Temple', group: 'Adventure', look: { frame: 'jungle', theme: 'slate', accentMode: 'fixed', accent: '#D2FF78', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'jungle', bg: 'plain',
     colors: { night: '#081008', deep: '#050A05', raise: '#101A10', raise2: '#162216', line: '#26382A', text: '#EEF8E0', muted: '#C4D8B0', dim: '#829672' }, silkMode: 'custom', silkA: '#D2FF78', silkB: '#50DCFF', silkC: '#FFB040' } },
-  west: { name: 'Wild West', group: 'Worlds', look: { frame: 'west', theme: 'sunset', accentMode: 'fixed', accent: '#FFB050', font: 'segoe', headFont: 'typewriter', tabStyle: 'scroll', pattern: 'west', bg: 'plain',
+  west: { name: 'Wild West', group: 'Rooms', look: { frame: 'west', theme: 'sunset', accentMode: 'fixed', accent: '#FFB050', font: 'segoe', headFont: 'typewriter', tabStyle: 'scroll', pattern: 'west', bg: 'plain',
     colors: { night: '#140C08', deep: '#0C0705', raise: '#20140E', raise2: '#2A1A12', line: '#4A2E1E', text: '#FFF0DC', muted: '#E6C8A0', dim: '#A08668' }, silkMode: 'custom', silkA: '#FFB050', silkB: '#FF6A3A', silkC: '#FFE0A0' } },
-  pool: { name: 'Pool Hall', group: 'Games', look: { frame: 'casino', theme: 'midnight', accentMode: 'fixed', accent: '#EBBE6A', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'pool', bg: 'plain',
+  pool: { name: 'Pool', group: 'Games', look: { frame: 'casino', theme: 'midnight', accentMode: 'fixed', accent: '#EBBE6A', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'pool', bg: 'plain',
     colors: { night: '#120805', deep: '#0A0403', raise: '#1F100B', raise2: '#2A1710', line: '#47291B', text: '#F7EFE0', muted: '#D6BF9F', dim: '#9A7F62' }, silkMode: 'custom', silkA: '#EBBE6A', silkB: '#0E8A58', silkC: '#B3201B' } },
-  bowling: { name: 'Starlite Lanes', group: 'Games', look: { frame: 'tv70', theme: 'midnight', accentMode: 'fixed', accent: '#F2B23E', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'bowling', bg: 'plain',
+  bowling: { name: 'Bowling', group: 'Games', look: { frame: 'tv70', theme: 'midnight', accentMode: 'fixed', accent: '#F2B23E', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'bowling', bg: 'plain',
     colors: { night: '#1C0E07', deep: '#100703', raise: '#2A160B', raise2: '#361E10', line: '#55321B', text: '#FFF4E2', muted: '#E0C095', dim: '#A5855C' }, silkMode: 'custom', silkA: '#F2B23E', silkB: '#2FB3A6', silkC: '#E8603C' } },
-  darts: { name: 'The Bull’s Eye', group: 'Games', look: { frame: 'west', theme: 'midnight', accentMode: 'fixed', accent: '#E5A23A', font: 'segoe', headFont: 'serif', tabStyle: 'scroll', pattern: 'darts', bg: 'plain',
+  darts: { name: 'Darts', group: 'Games', look: { frame: 'west', theme: 'midnight', accentMode: 'fixed', accent: '#E5A23A', font: 'segoe', headFont: 'serif', tabStyle: 'scroll', pattern: 'darts', bg: 'plain',
     colors: { night: '#160D07', deep: '#0C0704', raise: '#22150C', raise2: '#2D1D11', line: '#4B321D', text: '#FBF1DF', muted: '#D8BF97', dim: '#9C8260' }, silkMode: 'custom', silkA: '#E5A23A', silkB: '#1F8A4C', silkC: '#C22B20' } },
-  hoops: { name: 'Buzzer Beater', group: 'Games', look: { frame: 'alley', theme: 'midnight', accentMode: 'fixed', accent: '#FF8A2A', font: 'bahnschrift', headFont: 'impact', tabStyle: 'neon', pattern: 'hoops', bg: 'plain',
+  hoops: { name: 'Hoop Shot', group: 'Games', look: { frame: 'alley', theme: 'midnight', accentMode: 'fixed', accent: '#FF8A2A', font: 'bahnschrift', headFont: 'impact', tabStyle: 'neon', pattern: 'hoops', bg: 'plain',
     colors: { night: '#0A0C18', deep: '#06070F', raise: '#141830', raise2: '#1B2040', line: '#2E3560', text: '#F2F4FF', muted: '#B4BCE0', dim: '#747CA6' }, silkMode: 'custom', silkA: '#FF8A2A', silkB: '#3C8CFF', silkC: '#FF3C6A' } },
-  whack: { name: 'Gopher Gulch', group: 'Games', look: { frame: 'lodge', theme: 'midnight', accentMode: 'fixed', accent: '#F2A93B', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'whack', bg: 'plain',
+  whack: { name: 'Whack a Gopher', group: 'Games', look: { frame: 'lodge', theme: 'midnight', accentMode: 'fixed', accent: '#F2A93B', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'whack', bg: 'plain',
     colors: { night: '#0E0C06', deep: '#080703', raise: '#1A160C', raise2: '#231E11', line: '#3E3520', text: '#FBF3E0', muted: '#D9C9A0', dim: '#9A8A62' }, silkMode: 'custom', silkA: '#F2A93B', silkB: '#6FB03A', silkC: '#C8502A' } },
-  skee: { name: 'Boardwalk', group: 'Games', look: { frame: 'tv70', theme: 'midnight', accentMode: 'fixed', accent: '#F2B54A', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'skee', bg: 'plain',
+  skee: { name: 'Alley Roll', group: 'Games', look: { frame: 'tv70', theme: 'midnight', accentMode: 'fixed', accent: '#F2B54A', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'skee', bg: 'plain',
     colors: { night: '#180D08', deep: '#0E0704', raise: '#24140C', raise2: '#2F1B10', line: '#4E2F1C', text: '#FFF1E0', muted: '#D7BC9A', dim: '#9C805F' }, silkMode: 'custom', silkA: '#F2B54A', silkB: '#2E9E5A', silkC: '#D03A2A' } },
-  gallery: { name: 'Midway', group: 'Games', look: { frame: 'casino', theme: 'midnight', accentMode: 'fixed', accent: '#E8B04A', font: 'segoe', headFont: 'serif', tabStyle: 'scroll', pattern: 'gallery', bg: 'plain',
+  gallery: { name: 'Tin Ducks', group: 'Games', look: { frame: 'casino', theme: 'midnight', accentMode: 'fixed', accent: '#E8B04A', font: 'segoe', headFont: 'serif', tabStyle: 'scroll', pattern: 'gallery', bg: 'plain',
     colors: { night: '#120709', deep: '#0A0405', raise: '#1E0D10', raise2: '#281317', line: '#462228', text: '#FFF3E4', muted: '#D9BFA6', dim: '#9A7E6A' }, silkMode: 'custom', silkA: '#E8B04A', silkB: '#C2242A', silkC: '#2A4C9A' } },
-  pingpong: { name: 'Night Owls', group: 'Games', look: { frame: 'lodge', theme: 'midnight', accentMode: 'fixed', accent: '#FF6A3D', font: 'bahnschrift', headFont: 'script', tabStyle: 'pill', pattern: 'pingpong', bg: 'plain',
+  pingpong: { name: 'Ping Pong', group: 'Games', look: { frame: 'lodge', theme: 'midnight', accentMode: 'fixed', accent: '#FF6A3D', font: 'bahnschrift', headFont: 'script', tabStyle: 'pill', pattern: 'pingpong', bg: 'plain',
     colors: { night: '#120A08', deep: '#0A0504', raise: '#1E120E', raise2: '#281813', line: '#4A2C22', text: '#FFF1EA', muted: '#D9B9AA', dim: '#9A7A6C' }, silkMode: 'custom', silkA: '#FF6A3D', silkB: '#3C7DD0', silkC: '#C8402A' } },
-  golf: { name: 'Lantern Green', group: 'Games', look: { frame: 'lodge', theme: 'midnight', accentMode: 'fixed', accent: '#E9B95A', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'golf', bg: 'plain',
+  golf: { name: 'Putting', group: 'Games', look: { frame: 'lodge', theme: 'midnight', accentMode: 'fixed', accent: '#E9B95A', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'golf', bg: 'plain',
     colors: { night: '#0A0D08', deep: '#050704', raise: '#141A10', raise2: '#1B2316', line: '#33402A', text: '#F6F2E4', muted: '#C9C6A6', dim: '#8C8A6C' }, silkMode: 'custom', silkA: '#E9B95A', silkB: '#3E8A3A', silkC: '#F2D9A0' } },
-  kick: { name: 'Under the Lights', group: 'Games', look: { frame: 'tv70', theme: 'midnight', accentMode: 'fixed', accent: '#F2B51C', font: 'bahnschrift', headFont: 'impact', tabStyle: 'neon', pattern: 'kick', bg: 'plain',
+  kick: { name: 'Field Goal', group: 'Games', look: { frame: 'tv70', theme: 'midnight', accentMode: 'fixed', accent: '#F2B51C', font: 'bahnschrift', headFont: 'impact', tabStyle: 'neon', pattern: 'kick', bg: 'plain',
     colors: { night: '#080A12', deep: '#04050A', raise: '#10142A', raise2: '#161B36', line: '#2A3260', text: '#F4F6FF', muted: '#B8BED8', dim: '#767E9E' }, silkMode: 'custom', silkA: '#F2B51C', silkB: '#2A3C8A', silkC: '#3E8A3A' } },
-  hockey: { name: 'Hockey Night', group: 'Games', look: { frame: 'alley', theme: 'midnight', accentMode: 'fixed', accent: '#3CC4FF', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'hockey', bg: 'plain',
+  hockey: { name: 'Air Hockey', group: 'Games', look: { frame: 'alley', theme: 'midnight', accentMode: 'fixed', accent: '#3CC4FF', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'hockey', bg: 'plain',
     colors: { night: '#090A18', deep: '#05060F', raise: '#121428', raise2: '#191C36', line: '#2A2F58', text: '#F1F4FF', muted: '#AEB7DA', dim: '#7079A2' }, silkMode: 'custom', silkA: '#3CC4FF', silkB: '#FF4F9A', silkC: '#8A6BFF' } },
-  casino: { name: 'Casino', group: 'Worlds', look: { frame: 'casino', theme: 'midnight', accentMode: 'fixed', accent: '#E2B562', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'casino', bg: 'plain',
-    colors: { night: '#0A0706', deep: '#050303', raise: '#15100D', raise2: '#1E1713', line: '#3A2C20', text: '#F6EBD8', muted: '#CDB898', dim: '#8C7A62' }, silkMode: 'custom', silkA: '#E2B562', silkB: '#8E1B18', silkC: '#F6E2B0' } },  volcano: { name: 'Volcano Isle', group: 'Worlds', look: { frame: 'volcano', theme: 'ember', accentMode: 'fixed', accent: '#FF8A3A', font: 'bahnschrift', headFont: 'heavy', tabStyle: 'scroll', pattern: 'volcano', bg: 'plain',
+  casino: { name: 'Casino', group: 'Town', look: { frame: 'casino', theme: 'midnight', accentMode: 'fixed', accent: '#E2B562', font: 'segoe', headFont: 'serif', tabStyle: 'pill', pattern: 'casino', bg: 'plain',
+    colors: { night: '#0A0706', deep: '#050303', raise: '#15100D', raise2: '#1E1713', line: '#3A2C20', text: '#F6EBD8', muted: '#CDB898', dim: '#8C7A62' }, silkMode: 'custom', silkA: '#E2B562', silkB: '#8E1B18', silkC: '#F6E2B0' } },  volcano: { name: 'Volcano Isle', group: 'Adventure', look: { frame: 'volcano', theme: 'ember', accentMode: 'fixed', accent: '#FF8A3A', font: 'bahnschrift', headFont: 'heavy', tabStyle: 'scroll', pattern: 'volcano', bg: 'plain',
     colors: { night: '#0E0810', deep: '#08050A', raise: '#1A1018', raise2: '#22141E', line: '#3E2430', text: '#FFEEE4', muted: '#E2BEB0', dim: '#9E7E76' }, silkMode: 'custom', silkA: '#FF8A3A', silkB: '#B84AFF', silkC: '#FFD080' } },
-  dojo: { name: 'Taiko Dojo', group: 'Worlds', look: { frame: 'dojo', theme: 'midnight', accentMode: 'fixed', accent: '#FF6A50', font: 'segoe', headFont: 'serif', tabStyle: 'scroll', pattern: 'dojo', bg: 'plain',
+  dojo: { name: 'Taiko Drums', group: 'Town', look: { frame: 'dojo', theme: 'midnight', accentMode: 'fixed', accent: '#FF6A50', font: 'segoe', headFont: 'serif', tabStyle: 'scroll', pattern: 'dojo', bg: 'plain',
     colors: { night: '#100A0A', deep: '#0A0606', raise: '#1C1210', raise2: '#241814', line: '#42281F', text: '#FBF0E4', muted: '#E2C8B4', dim: '#9E8270' }, silkMode: 'custom', silkA: '#FF6A50', silkB: '#FFB0C8', silkC: '#F2D8C0' } },
-  smash: { name: 'Smash', group: 'Electric', look: { frame: 'smash', theme: 'midnight', accentMode: 'fixed', accent: '#FF9A42', font: 'bahnschrift', headFont: 'heavy', tabStyle: 'pill', pattern: 'smash', bg: 'plain',
+  smash: { name: 'Smash the Player', group: 'Games', look: { frame: 'smash', theme: 'midnight', accentMode: 'fixed', accent: '#FF9A42', font: 'bahnschrift', headFont: 'heavy', tabStyle: 'pill', pattern: 'smash', bg: 'plain',
     colors: { night: '#12100F', deep: '#0A0908', raise: '#1D1A18', raise2: '#272320', line: '#3B352F', text: '#F4EDE2', muted: '#C2B7A8', dim: '#8A8073' }, silkMode: 'custom', silkA: '#FF9A42', silkB: '#8C8378', silkC: '#F2D8B0' } },
-  rain:      { name: 'Rainy Window', group: 'Fluid', look: { frame: 'sill', theme: 'slate', accentMode: 'fixed', accent: '#FFB86B', font: 'segoe', headFont: 'marker', tabStyle: 'pill', pattern: 'rainp', bg: 'plain',
+  rain:      { name: 'Rainy Window', group: 'Town', look: { frame: 'sill', theme: 'slate', accentMode: 'fixed', accent: '#FFB86B', font: 'segoe', headFont: 'marker', tabStyle: 'pill', pattern: 'rainp', bg: 'plain',
     colors: { night: '#0C0F16', deep: '#080A10', raise: '#161B26', raise2: '#1E2432', line: '#2A3244', text: '#F2F0EC', muted: '#B4B0B8', dim: '#7C7A88' }, silkMode: 'custom', silkA: '#FFB347', silkB: '#FF4F8B', silkC: '#4FC3FF' } },
 };
 let lookTab = 'sets', lookSaveTimer = 0, cssTimer = 0, sayTimer = 0;
@@ -18739,7 +18762,7 @@ async function setFile(name, o) {
   if (/^data:/.test(l.bgImage)) delete l.bgImage;
   const blob = new Blob([JSON.stringify({ loudboxSet: 1, name, look: l, files })], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = `${name.replace(/[\\/:*?"<>|]+/g, '').trim() || 'Loudbox set'}.loudboxset`;
+  a.download = `${name.replace(/[\\/:*?"<>|]+/g, '').trim() || 'Loudbox theme'}.loudboxset`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10e3);
 }
 async function openSetFile(file) {
@@ -18757,13 +18780,13 @@ async function openSetFile(file) {
     if (map[l.userFont]) l.userFont = map[l.userFont]; else { delete l.userFont; if (l.headFont === 'user') l.headFont = 'marker'; }
     if (Array.isArray(l.slidePics)) l.slidePics = l.slidePics.map(u => map[u]).filter(Boolean);
     if (Array.isArray(l.stickers)) l.stickers = l.stickers.filter(s => s && map[s.src]).map(s => Object.assign({}, s, { src: map[s.src] }));
-    let name = String(d.name || 'Shared set').slice(0, 40), n = 2;
-    while (look.saved.some(s => s.name.toLowerCase() === name.toLowerCase())) name = `${String(d.name || 'Shared set').slice(0, 36)} ${n++}`;
+    let name = String(d.name || 'Shared theme').slice(0, 40), n = 2;
+    while (look.saved.some(s => s.name.toLowerCase() === name.toLowerCase())) name = `${String(d.name || 'Shared theme').slice(0, 36)} ${n++}`;
     const clean = cleanLook(l); delete clean.saved; delete clean.setArt;
     look.saved.push({ name, look: clean });
     await loadPictures();
     useLook(clean, `Added and using “${name}”.`);
-  } catch (e) { lkSay(e.message && e.message !== 'not a set' ? e.message : 'That isn’t a Loudbox set file.'); }
+  } catch (e) { lkSay(e.message && e.message !== 'not a set' ? e.message : 'That isn’t a Loudbox theme file.'); }
 }
 function saveLook() { clearTimeout(lookSaveTimer); lookSaveTimer = setTimeout(saveLookNow, 250); }
 function lkSay(msg) {
@@ -18791,11 +18814,89 @@ function lkSelect(k, label, opts) {
   return `<div class="lk-row"><label class="lk-lbl" for="lk-${k}">${label}</label><select id="lk-${k}" class="field" data-k="${k}">`
     + Object.entries(opts).map(([v, o]) => `<option value="${v}"${look[k] === v ? ' selected' : ''}>${esc(o[0])}</option>`).join('') + '</select></div>';
 }
+/* The themes in groups by what you get. A theme says its group itself (SETS); what stands here is the order and the long name over the cards. A group that
+   isn't listed comes after these. scenes/pick-<id>.webp is the picture on its card, taken from the theme while it runs; without one the card has the theme's colors */
+const THEME_GROUPS = { Simple: 'Simple', Rooms: 'Rooms made of your songs', Games: 'Games you can play', Town: 'Around town', Adventure: 'Adventure', Nature: 'Nature', Space: 'Space', Colors: 'Colors and shapes' };
+// what each theme was called until 2.2, and other words somebody may look for it by
+const THEME_WORDS = {
+classic: ['', 'plain default normal cd disc first original'], terminal: ['', 'green text computer hacker code ascii old monitor matrix'], comic: ['Comic Panel', 'manga panels pages read'],
+  smash: ['Smash', 'wreck break destroy garage concrete throw'], pool: ['Pool Hall', 'billiards eight ball 8 cue snooker table bar'], bowling: ['Starlite Lanes', 'ten pins alley strike lanes'], darts: ['The Bull’s Eye', 'dartboard bullseye pub bar 301'], hoops: ['Buzzer Beater', 'basketball shoot arcade'], whack: ['Gopher Gulch', 'mole hammer mallet fair'], skee: ['Boardwalk', 'skee ball rings fair pier'], gallery: ['Midway', 'shooting gallery cork gun fair'], pingpong: ['Night Owls', 'table tennis paddle club'], golf: ['Lantern Green', 'mini golf minigolf putt green nine holes garden'], kick: ['Under the Lights', 'football stadium kicker uprights sports'], hockey: ['Hockey Night', 'puck table arcade'], arcade: ['', 'pinball runner shooter bricks lanes rhythm retro pixel 80s cabinet'],
+  west: ['', 'cowboy sheriff saloon wanted posters wall desert town revolver'], pirate: ['', 'ship sea chart map treasure ocean captain'], wizard: ['', 'magic library books owl spell tower castle'], lantern: ['', 'river lights festival japan boats water night market'], sky: ['', 'stars constellations galaxy planets space nebula universe black hole map'],
+  nightradio: ['', 'studio station host cora on air microphone dj city'], arena: ['', 'stage crowd live show lights lasers festival gig'], alley: ['', 'cyberpunk city street japan rain blimp signs'], casino: ['', 'roulette blackjack cards dice slots gamble vegas'], streamroom: ['Stream Room', 'streamer setup desk pc bedroom rgb lights'], rain: ['', 'city street car windshield drops traffic lights cozy'], outrun: ['Outrun', 'synthwave retro 80s sunset palm trees road drive miami car vaporwave'], dojo: ['Taiko Dojo', 'japan japanese hall garden katana sword'],
+  hoard: ['', 'gold treasure cave fire fantasy'], haunt: ['', 'ghost house spooky halloween mansion organ horror'], titan: ['Sea Titan', 'kaiju giant godzilla city attack water'], forge: ['', 'dwarf anvil lava fire blacksmith fantasy'], sunken: ['', 'atlantis underwater ruins poseidon ocean sea jellyfish'], airship: ['Sky Galleon', 'steampunk flying ship clouds sunset zeppelin'], tomb: ['', 'egypt pyramid mummy desert gold'], lab: ['Mad Lab', 'electricity tesla coils frankenstein science storm'], jungle: ['', 'waterfall ruins parrot aztec maya rainforest'], volcano: ['', 'island lava beach hawaii tiki palm eruption'], anime: ['Eclipse Duel', 'katana samurai battle lightning manga japan'], firefight: ['Firefight', 'war army military desert soldiers base helicopter'], voyage: ['Grand Voyage', 'sea ocean stars moon milky way boat'],
+  sakura: ['Sakura Night', 'japan petals moon pink lake pagoda spring tree'], embers: ['', 'fire coals glow campfire fireplace hot'], storm: ['', 'lightning rain tornado farm clouds weather'], snow: ['', 'winter cabin forest christmas cold cozy'], deepsea: ['', 'ocean underwater jellyfish wreck blue fish'], pond: ['', 'fish garden japan water lily'], meadow: ['', 'meadow summer tree night dusk oak field'], aurora: ['Aurora', 'northern lights boat rowboat mountains water'], northern: ['', 'aurora snow camp cabin tent campfire winter'], caustics: ['Caustics', 'underwater water sea ocean floor light rays pool'],
+  starship: ['Starship', 'saturn cockpit window nebula stars flight'], stardeck: ['', 'spaceship star deck asteroids game cockpit hyperspace stars'], blackhole: ['Event Horizon', 'stars gravity interstellar'],
+  glitch: ['', 'broken tv vhs static noise pixels'], trip: ['', 'visualizer milkdrop psychedelic trippy winamp'], plasma: ['Plasma', 'electric lightning globe'], oil_slick: ['', 'rainbow oil water swirl'], kaleido: ['', 'mirror pattern glass mosaic'], smoke: ['', 'incense wisp dark calm'], ink: ['', 'paint water swirl neon'], metal: ['', 'chrome mercury silver'], meltdown: ['Meltdown', 'green goo sludge ooze radioactive'], lava_lamp: ['', '70s wax retro blobs']
+};
+const themeGroups = () => { const G = {}; for (const g in THEME_GROUPS) G[g] = []; for (const [id, s] of Object.entries(SETS)) { const g = s.group || 'More'; (G[g] || (G[g] = [])).push([id, s]); } return Object.entries(G).filter(g => g[1].length); };
+const themeHay = (id, s) => ` ${s.name} ${(THEME_WORDS[id] || []).join(' ')} ${s.group || ''} ${THEME_GROUPS[s.group] || ''}`.toLowerCase().replace(/[’']/g, '');
 function setCardHTML(id, s) {
-  const c = Object.assign({}, THEMES[s.look.theme].c, s.look.colors), acc = s.look.accentMode === 'fixed' ? s.look.accent : THEMES[s.look.theme].accent;
-  return `<button type="button" class="setcard" role="radio" aria-label="${esc(s.name)}" data-set="${id}" aria-checked="${look.set === id}" style="--tn:${c.night};--tt:${c.text};--tm:${c.muted};--ta:${acc};--tf:${HEAD_FONTS[s.look.headFont][1].replace(/"/g, '&quot;')}">`
-    + `<span class="sc-pic" aria-hidden="true"><b>${esc(s.name)}</b><i></i><i></i><i></i></span></button>`;
+  const c = Object.assign({}, THEMES[s.look.theme].c, s.look.colors), acc = s.look.accentMode === 'fixed' ? s.look.accent : THEMES[s.look.theme].accent, font = s.look.headFont === 'same' ? (FONTS[s.look.font] || FONTS.segoe)[1] : HEAD_FONTS[s.look.headFont][1];
+  return `<button type="button" class="setcard" role="radio" aria-label="${esc(s.name)}" data-set="${id}" aria-checked="${look.set === id}" tabindex="-1" style="--tn:${c.night};--tt:${c.text};--ta:${acc};--tf:${font.replace(/"/g, '&quot;')}">`
+    + `<span class="sc-pic" aria-hidden="true"><img src="scenes/pick-${id}.webp" alt="" width="480" height="270" loading="lazy" decoding="async" draggable="false"></span><b aria-hidden="true">${esc(s.name)}</b><i class="sc-on" aria-hidden="true"></i></button>`;
 }
+/* The shelf is built once and stays: choosing a theme redraws what's under it (its options), never the cards, so nothing flickers and nothing is loaded twice */
+const shelf = { bar: null, el: null, q: '', raf: 0, w: 0 };
+function shelfFit() {   // a long name in wide letters gets a little smaller instead of losing its end
+  const all = [...shelf.el.querySelectorAll('.setcard b')]; for (const b of all) b.style.fontSize = ''; const w = all.map(b => b.clientWidth && b.scrollWidth > b.clientWidth ? b.clientWidth : 0);
+  const to = all.map((b, i) => { if (!w[i]) return 0; const c = getComputedStyle(b), pad = parseFloat(c.paddingLeft) + parseFloat(c.paddingRight); return Math.max(11, Math.floor(parseFloat(c.fontSize) * (w[i] - pad) / (b.scrollWidth - parseFloat(c.paddingLeft)) * 10 - 1) / 10); }); all.forEach((b, i) => { if (to[i]) b.style.fontSize = to[i] + 'px'; });
+}
+function shelfMake() {
+  const bar = shelf.bar = document.createElement('div'), el = shelf.el = document.createElement('div'), G = themeGroups(); bar.className = 'th-bar'; el.className = 'th-shelf';
+  bar.innerHTML = `<label class="search"><svg class="i"><use href="#i-search"/></svg><input id="thFind" type="search" placeholder="Find a theme" aria-label="Find a theme" autocomplete="off" spellcheck="false"></label><div class="th-jump" role="group" aria-label="Go to">${G.map(([g]) => `<button type="button" data-jump="${g}">${g}</button>`).join('')}<button type="button" data-jump="options">Options</button><button type="button" data-jump="mine">Mine</button></div>`;
+  const sec = (g, title, cards) => `<section class="${g ? '' : 'th-last'}" data-group="${g}"><h3>${title}</h3><div class="sets" role="radiogroup" aria-label="${title}">${cards}</div></section>`;
+  el.innerHTML = sec('', 'Last used', '') + G.map(([g, list]) => sec(g, THEME_GROUPS[g] || g, list.map(([id, s]) => setCardHTML(id, s)).join(''))).join('') + '<p class="th-none" hidden></p>';
+  el.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);   // no picture of it: the colors
+  new ResizeObserver(() => { const w = el.clientWidth; if (w && w !== shelf.w) { shelf.w = w; shelfFit(); } }).observe(el);
+  bar.addEventListener('input', () => shelfFind(bar.querySelector('input').value));
+  bar.addEventListener('keydown', e => {
+    if (!e.target.matches('input')) return; const first = shelfCards()[0];
+    if (e.key === 'Escape' && e.target.value) { e.preventDefault(); e.stopPropagation(); e.target.value = ''; shelfFind(''); }
+    else if (e.key === 'ArrowDown' && first) { e.preventDefault(); shelfFocus(first); }
+    else if (e.key === 'Enter' && first && e.target.value.trim()) { e.preventDefault(); first.click(); }
+  });
+  bar.addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if (b) shelfJump(b.dataset.jump); });
+  // one stop for Tab in every group; the arrows walk from card to card, Enter or Space takes it
+  el.addEventListener('keydown', e => {
+    const at = e.target.closest('.setcard'); if (!at || e.ctrlKey || e.altKey || e.metaKey) return; const all = shelfCards(), i = all.indexOf(at); let to = null;
+    if (e.key === 'ArrowRight') to = all[i + 1]; else if (e.key === 'ArrowLeft') to = all[i - 1]; else if (e.key === 'Home') to = all[0]; else if (e.key === 'End') to = all[all.length - 1];
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const d = e.key === 'ArrowDown' ? 1 : -1, r = at.getBoundingClientRect(), mid = r.left + r.width / 2; let row = null;
+      for (let k = i + d; all[k]; k += d) { const q = all[k].getBoundingClientRect(); if (Math.abs(q.top - r.top) < 4) continue; if (row === null) row = q.top; if (Math.abs(q.top - row) > 4) break; const off = Math.abs(q.left + q.width / 2 - mid); if (!to || off < to.off) to = { el: all[k], off }; }
+      to = to && to.el; if (!to && d < 0) { e.preventDefault(); bar.querySelector('input').focus(); return; }
+    } else return;
+    e.preventDefault(); if (to) shelfFocus(to);
+  });
+}
+const shelfCards = () => [...shelf.el.querySelectorAll('.setcard')].filter(c => !c.hidden && !c.closest('section').hidden);
+function shelfFocus(card) { for (const c of card.parentNode.children) c.tabIndex = c === card ? 0 : -1; card.focus({ preventScroll: true }); card.scrollIntoView({ block: 'nearest' }); }
+function shelfStops() { for (const g of shelf.el.querySelectorAll('.sets')) { const c = [...g.children].filter(x => !x.hidden), on = c.find(x => x.getAttribute('aria-checked') === 'true') || c[0]; for (const x of g.children) x.tabIndex = x === on ? 0 : -1; } }
+function shelfFind(q) {
+  shelf.q = q.trim(); const words = shelf.q.toLowerCase().replace(/[’']/g, '').split(/\s+/).filter(Boolean); let n = 0;
+  for (const s of shelf.el.querySelectorAll('section')) { let any = false; for (const c of s.querySelectorAll('.setcard')) { const hay = themeHay(c.dataset.set, SETS[c.dataset.set]), hit = words.every(w => hay.includes(' ' + w)); c.hidden = !hit; if (hit) { any = true; if (s.dataset.group) n++; } } s.hidden = !any || (!s.dataset.group && words.length > 0); }
+  const none = shelf.el.querySelector('.th-none'); none.hidden = n > 0; if (!n) none.textContent = `No theme called “${shelf.q}”.`;
+  $('lookBody').classList.toggle('finding', words.length > 0); $('lookBody').scrollTop = 0; shelfStops(); shelfSpy(); if (words.length) lkSay(n === 1 ? '1 theme.' : `${n} themes.`);
+}
+function shelfJump(to) {
+  if (shelf.q) { shelf.bar.querySelector('input').value = ''; shelfFind(''); }
+  const el = to === 'options' ? $('thOptions') : to === 'mine' ? $('thMine') : shelf.el.querySelector(`[data-group="${to}"]`); if (!el) return;
+  const body = $('lookBody'), y = body.scrollTop + (el.getBoundingClientRect().top - body.getBoundingClientRect().top) / (document.documentElement.currentCSSZoom || 1) - shelf.bar.offsetHeight - 4; body.scrollTo({ top: y, behavior: document.documentElement.classList.contains('calm') ? 'auto' : 'smooth' });
+}
+function shelfSpy() {   // which group you are looking at
+  shelf.raf = 0; if (!shelf.bar || !shelf.bar.isConnected) return; const line = shelf.bar.getBoundingClientRect().bottom + 60, body = $('lookBody'), end = body.scrollTop + body.clientHeight > body.scrollHeight - 4; let now = '';
+  for (const b of shelf.bar.querySelectorAll('[data-jump]')) { const k = b.dataset.jump, el = k === 'options' ? $('thOptions') : k === 'mine' ? $('thMine') : shelf.el.querySelector(`[data-group="${k}"]:not([hidden])`); if (el && el.getBoundingClientRect().top < line) now = k; }
+  if (end && !shelf.q && body.scrollTop) now = 'mine'; if (shelf.q) now = ''; for (const b of shelf.bar.querySelectorAll('[data-jump]')) { const on = b.dataset.jump === now; if (on !== (b.getAttribute('aria-current') === 'true')) { b.setAttribute('aria-current', on); if (on) { const row = b.parentNode; if (row.scrollWidth > row.clientWidth) row.scrollTo({ left: b.offsetLeft - row.clientWidth / 2 + b.offsetWidth / 2 }); } } }
+}
+$('lookBody').addEventListener('scroll', () => { if (lookTab === 'sets' && !shelf.raf) shelf.raf = requestAnimationFrame(shelfSpy); }, { passive: true });
+function shelfOn() { for (const c of shelf.el.querySelectorAll('.setcard')) c.setAttribute('aria-checked', c.dataset.set === look.set); if (!shelf.el.contains(document.activeElement)) shelfStops(); }
+// the panel opens: what you used last on top, and the theme that's on in sight
+function shelfOpen() {
+  const last = [...new Set([look.set, ...(Array.isArray(store.themes) ? store.themes : [])])].filter(id => SETS[id]).slice(0, 4), sec = shelf.el.querySelector('.th-last'); sec.lastChild.innerHTML = last.map(id => setCardHTML(id, SETS[id])).join(''); shelf.w = 0; shelfFit();
+  shelf.bar.querySelector('input').value = ''; shelfFind(''); sec.hidden = last.length < 2; shelfOn(); const body = $('lookBody'); body.scrollTop = 0;
+  if (sec.hidden && SETS[look.set]) { const c = shelf.el.querySelector(`section:not(.th-last) [data-set="${look.set}"]`), r = c.getBoundingClientRect(), b = body.getBoundingClientRect(); if (r.bottom > b.bottom - 10) body.scrollTop = (r.top - b.top - (b.height - r.height) / 2) / (document.documentElement.currentCSSZoom || 1); }
+  shelfSpy();
+}
+function themeUsed(id, was) { store.themes = [...new Set([id, was, ...(Array.isArray(store.themes) ? store.themes : [])])].filter(k => SETS[k]).slice(0, 8); save(); }
 const picThumbs = () => {
   const list = pictures.slice();
   if (look.bgImage && !list.includes(look.bgImage)) list.unshift(look.bgImage);
@@ -18805,10 +18906,9 @@ const picThumbs = () => {
 function lookTabHTML() {
   if (lookTab === 'theme') lookTab = 'sets';   // the Colors tab is gone: a set brings its colors, and the scene's five are on the Sets tab
   if (lookTab === 'sets') {
-    return `<p class="lk-note" style="margin-top:14px">A set changes the colors, fonts, background pattern and how playlist names look, all at once. Your layout and text size stay.${look.bg === 'image' ? ' Your own background picture stays too.' : ''}</p>
-      ${(() => { const G = {}; for (const [id, s] of Object.entries(SETS)) { const g = s.group || 'Sets'; (G[g] || (G[g] = [])).push([id, s]); } return ['Essential', 'Games', 'Worlds', 'Nature', 'Space', 'Electric', 'Fluid'].filter(g => G[g]).map(g => `<h4 class="set-group">${g}</h4><div class="sets" role="radiogroup" aria-label="${g} sets">${G[g].map(([id, s]) => setCardHTML(id, s)).join('')}</div>`).join(''); })()}
+    return `<h3 id="thOptions">Options</h3>${look.bg === 'image' ? '<p class="lk-note">Your own background picture stays when you change the theme.</p>' : ''}
       ${lkSeg('fx', 'Effects', [['moving', 'Moving'], ['still', 'Still'], ['plain', 'Plain']])}
-      <p class="lk-note">Moving: the background comes alive and dances to the music. Still: the same look without motion. Plain: just the player, in the set's colors.</p>
+      <p class="lk-note">Moving: the background comes alive and dances to the music. Still: the same look without motion. Plain: just the player, in the theme’s colors.</p>
       ${lkSeg('fxDetail', 'Effect detail', [['low', 'Light'], ['mid', 'Normal'], ['high', 'Sharp']])}
       <p class="lk-note">How finely the moving backgrounds are drawn. Light is easiest on the battery.</p>
       ${lkSwitch('spill', 'Scene over the music', 'Rain on the glass in front of your songs, fireflies gathering round the one playing, ripples from a koi pond rocking them, smoke rising from the one playing, ink dripping onto it, Glitch tearing them apart, wax bouncing round them, sunlight dancing on them, and in Liquid Metal and Meltdown the songs ride the bass.', 'pattern=' + Object.keys(SPILL).join(','))}
@@ -18826,15 +18926,15 @@ function lookTabHTML() {
         ${Object.entries(SILK_MIXES).map(([id, m]) => `<button type="button" class="field" data-act="silkMix" data-mix="${id}" style="cursor:pointer;color:#fff;text-shadow:0 1px 3px #000;border:0;background:linear-gradient(90deg,${m.slice(1).join(',')})">${m[0]}</button>`).join('')}</div></div>
       <div class="lk-row"><span class="lk-lbl">Your own</span><div style="display:flex;gap:8px">${silkColors().map((c, i) => `<input type="color" class="sw" data-silk="${'ABCDE'[i]}" value="${hexOf(c)}" aria-label="Scene color ${i + 1}" title="Scene color ${i + 1}">`).join('')}</div></div>
       <p class="lk-note">Pick a ready mix, or change any of the five colors to make your own. The scene paints with three at a time and drifts slowly through all five.</p>` : ''}
-      ${look.pattern === 'swirl' ? `<div class="lk-row"><label class="lk-lbl" for="lk-mdPreset">Visualizer preset</label><select id="lk-mdPreset" class="field" data-k="mdPreset"><option value="">Shuffle: a new one on each drop</option>${md.names.map(n => `<option value="${esc(n)}"${look.mdPreset === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div><p class="lk-note">${md.names.length ? md.names.length + ' MilkDrop presets.' : 'The list fills in once music has played with this set on.'}</p>` : ''}
+      ${look.pattern === 'swirl' ? `<div class="lk-row"><label class="lk-lbl" for="lk-mdPreset">Visualizer preset</label><select id="lk-mdPreset" class="field" data-k="mdPreset"><option value="">Shuffle: a new one on each drop</option>${md.names.map(n => `<option value="${esc(n)}"${look.mdPreset === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div><p class="lk-note">${md.names.length ? md.names.length + ' MilkDrop presets.' : 'The list fills in once music has played with this theme on.'}</p>` : ''}
       ${look.pattern === 'stars' ? lkSeg('spaceBg', 'Backdrop', [['made', 'Generated'], ['picture', 'Your picture']]) + `<p class="lk-note">${look.bgImage ? 'Your picture hangs your background picture far behind the flight: kicks push into it, a drop streaks it into hyperspace, and black holes bend it. Space photos look best.' : 'Your picture needs a background picture. Choosing it lets you add one.'}</p>` : ''}
       ${roomSet() === 'wizard' ? `<div class="lk-row"><span class="lk-lbl" id="lbl-book">The open book</span><div class="seg" role="radiogroup" aria-labelledby="lbl-book">${[['words', 'Lyrics'], ['ink', 'Dancing ink']].map(([v, l]) => `<button type="button" role="radio" data-book="${v}" aria-checked="${(v === 'ink') === !!store.bookInk}">${l}</button>`).join('')}</div></div><p class="lk-note">Dancing ink: the quill draws the song, and every kick makes it leap. Songs without lyrics always get it. The red ribbon on the book switches too.</p>` : ''}
       ${look.pattern === 'grid' ? lkSeg('arcadeGame', 'Game', [['lanes', 'Lanes'], ['runner', 'Runner'], ['shooter', 'Shooter'], ['bricks', 'Bricks'], ['pinball', 'Pinball']]) + '<p class="lk-note">Lanes: gems fall to the beat. Runner: race from downtown over rooftops, through a subway and down a highway to a bridge at sunrise, a new area at each big moment of the song, jumping hurdles and sliding under drones while a big drone chases you in the loud parts. Shooter: fly through stages (nebula, asteroids, a planet, a space station) blasting a ship on every beat, with a different boss at each big moment, power-up capsules and your results at the end. Bricks: the ball breaks a brick on every beat through stage after stage of shaped walls in an order picked by the song, with a boss wall at each big moment, gold capsules (wide paddle, lasers, fireball) and multiball. Pinball: on a painted table, the ball strikes bumpers, targets, the top lanes and the ramp on every beat, the flippers catch it and fire on the beat, and each big moment is a jackpot that starts multiball.</p>' : ''}
       ${look.pattern === 'grid' ? lkSeg('arcadePlayers', 'Players', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']]) + '<p class="lk-note">How many play the Arcade game at once. Player 1 never misses; the others slip now and then, so the lead changes hands.</p>' : ''}
       <h3>Your art</h3>
-      <p class="lk-note">Put your own pictures and animations over the background. They move with the beat and belong to this set: choose another set and they step aside, come back to this one and they return.</p>
+      <p class="lk-note">Put your own pictures and animations over the background. They move with the beat and belong to this theme: choose another one and they step aside, come back to this one and they return.</p>
       <div class="lk-row"><span class="lk-lbl">Pictures</span><div class="pics">${look.slidePics.map((p, i) => `<span class="pic"><span class="pic-use" style="display:block;background-image:url('${esc(p)}')"></span><button type="button" class="pic-del" data-act="delSlide" data-i="${i}" aria-label="Remove this picture" title="Remove">×</button></span>`).join('')}<button type="button" class="field" data-act="addSlides" style="cursor:pointer;width:auto">Add pictures or a comic…</button>${look.slidePics.length > 1 ? '<button type="button" class="field" data-act="clearSlides" style="cursor:pointer;width:auto">Remove all</button>' : ''}</div></div>
-      ${look.slidePics.length ? lkSeg('slideUse', 'Show', [['yours', look.slideMode === 'comic' ? 'Your comic' : 'Your pictures'], ['set', look.set === 'comic' ? 'Default comic' : 'Set\u2019s own background']]) : ''}
+      ${look.slidePics.length ? lkSeg('slideUse', 'Show', [['yours', look.slideMode === 'comic' ? 'Your comic' : 'Your pictures'], ['set', look.set === 'comic' ? 'Default comic' : 'The theme\u2019s own background']]) : ''}
       ${look.slidePics.length ? lkSeg('slideMode', 'Show as', [['stack', 'Pictures'], ['comic', 'Comic pages']]) + lkSeg('slideOn', look.slideMode === 'comic' ? 'Next panel' : 'Next picture', [['kick', 'Every kick'], ['kick2', 'Every 2nd'], ['kick4', 'Every 4th'], ['kick8', 'Every 8th'], ['drop', 'On drops']]) + (look.slideMode === 'comic' ? '' : lkSeg('slideFit', 'Fit', [['contain', 'Whole picture'], ['cover', 'Fill']])) + lkSeg('slideShow', 'Strength', [['soft', 'Soft'], ['mid', 'Medium'], ['full', 'Full']]) : ''}
       <p class="lk-note">${look.slideMode === 'comic' && look.slidePics.length ? 'Comic pages are read in order: Loudbox finds the panels on each page, moves from panel to panel in time with the music and turns the page after the last one. It keeps your place between songs.' : 'To read a comic in the background, add its pages (or the whole comic as a .cbz file) and choose Comic pages.'}</p>
       ${look.stickers.map((s, i) => { const an = ANIM_URL.test(s.src), opt = (o, v) => Object.entries(o).map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join('');
@@ -18845,20 +18945,20 @@ function lookTabHTML() {
           <button type="button" class="field" style="cursor:pointer;width:auto" data-act="delSticker" data-i="${i}" aria-label="Remove this one">Remove</button></div></div>`; }).join('')}
       <div class="lk-row"><span class="lk-lbl">Stickers</span><button type="button" class="field" data-act="addSticker" style="cursor:pointer;width:auto">Add a sticker or animation…</button></div>
       <p class="lk-note">Stickers can be PNG, WebP or GIF pictures, or Lottie animation files (.json).</p>
-      <h3>Fine-tune this set</h3>
+      <h3>Fine-tune this theme</h3>
       ${lkSelect('tabStyle', 'Playlist names and tabs', Object.fromEntries(Object.entries(TAB_STYLES).map(([k, v]) => [k, [v]])))}
       ${lkSelect('pattern', 'Background pattern', Object.fromEntries(Object.entries(PATTERNS).map(([k, v]) => [k, [v]])))}
       ${lkSelect('headFont', 'Font for big titles', HEAD_FONTS)}
       <div class="lk-row" data-if="headFont=user"><div class="lk-inline"><button type="button" class="pill" data-act="pickFont">Choose a font file…</button>
         <span class="lk-note">${look.userFont ? 'Your font is set.' : 'A .ttf, .otf or .woff file.'}</span></div></div>
       <p class="lk-note">Background pictures are in Colors, under Background.</p>
-      <h3>My sets</h3>
+      <h3 id="thMine">My themes</h3>
       ${look.saved.length ? `<ul class="saved">${look.saved.map((s, i) => `<li><span>${esc(s.name)}</span><button type="button" class="pill" data-act="useSaved" data-i="${i}">Use</button><button type="button" class="pill" data-act="exportSet" data-i="${i}" title="Save it as a file to send to a friend">Share</button><button type="button" class="pill" data-act="delSaved" data-i="${i}" aria-label="Delete ${esc(s.name)}">Delete</button></li>`).join('')}</ul>`
         : '<p class="lk-note">Make it your own (a picture, a font, colors), then save it here to switch back in one click.</p>'}
-      <div class="lk-inline" style="margin-top:10px"><input id="lkName" class="field" type="text" maxlength="40" placeholder="Name this look, like “Late night”" autocomplete="off" aria-label="Name for this set"><button type="button" class="pill accent" data-act="saveLook">Save</button></div>
-      <h3>Sets from friends</h3>
-      <p class="lk-note">Share turns a set into a file with its picture and font inside. Send it to a friend, and they add it here.</p>
-      <div class="dlgbtns" style="justify-content:flex-start"><button type="button" class="pill" data-act="openSet">Add a set from a file…</button></div>`;
+      <div class="lk-inline" style="margin-top:10px"><input id="lkName" class="field" type="text" maxlength="40" placeholder="Name this look, like “Late night”" autocomplete="off" aria-label="Name for this theme"><button type="button" class="pill accent" data-act="saveLook">Save</button></div>
+      <h3>Themes from friends</h3>
+      <p class="lk-note">Share turns a theme into a file with its picture and font inside. Send it to a friend, and they add it here.</p>
+      <div class="dlgbtns" style="justify-content:flex-start"><button type="button" class="pill" data-act="openSet">Add a theme from a file…</button></div>`;
   }
   if (lookTab === 'theme') {
     const c = themeColors();
@@ -18887,7 +18987,7 @@ function lookTabHTML() {
   if (lookTab === 'layout') {
     return `<h3>Now playing</h3>
       ${lkSelect('frame', 'Frame', FRAMES)}
-      <p class="lk-note" data-if="frame=${Object.keys(FRAMES).slice(1).join(',')}">The whole window becomes a thing from the set’s world: the list is on its screen, and the buttons are part of its frame. Every set but Classic comes with one.</p>
+      <p class="lk-note" data-if="frame=${Object.keys(FRAMES).slice(1).join(',')}">The whole window becomes a thing from the theme’s world: the list is on its screen, and the buttons are part of its frame. Every theme but Classic comes with one.</p>
       ${lkSeg('panel', 'Where it goes', [['right', 'Right'], ['left', 'Left'], ['bottom', 'Bottom bar']], 'frame=none')}
       ${lkSlider('panelW', 'Width', 320, 560, 10, 'frame=none&panel=right,left')}
       ${lkSeg('glass', 'Panel', [['off', 'Solid'], ['soft', 'Frosted glass'], ['clear', 'Clear glass']], 'frame=none')}
@@ -18926,7 +19026,7 @@ function lookTabHTML() {
       ${lkSeg('motion', 'Motion', [['system', 'Like Windows'], ['reduce', 'Less'], ['full', 'All']])}
       <p class="lk-note">Less motion stops the spinning disc and other animations.</p>`;
   }
-  return `<p class="lk-note" style="margin-top:14px">Saved looks are now in Sets, under My sets.</p>
+  return `<p class="lk-note" style="margin-top:14px">Saved looks are now in Themes, under My themes.</p>
     <h3>Share a look as a code</h3>
     <button type="button" class="pill" data-act="copyCode">Copy look code</button>
     <div class="lk-row"><label class="lk-lbl" for="lkCode">Paste a look code</label><textarea id="lkCode" class="field" spellcheck="false" style="min-height:64px" placeholder="A code someone gave you"></textarea>
@@ -18946,18 +19046,22 @@ function syncLookIfs() {
   });
 }
 function renderLook(keepScroll) {
-  const body = $('lookBody'), top = body.scrollTop;
+  if (!$('lookDlg').open) return;   // it's drawn when it opens
+  const body = $('lookBody'), top = body.scrollTop, shop = lookTab === 'sets' || lookTab === 'theme';
   document.querySelectorAll('.lk-tabs [data-tab]').forEach(b => { const on = b.dataset.tab === lookTab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
-  body.innerHTML = lookTabHTML();
+  $('lookDlg').classList.toggle('wide', shop);
+  if (shop) {
+    if (!shelf.el) shelfMake(); let rest = $('thRest'), fresh = !rest; if (fresh) { rest = document.createElement('div'); rest.id = 'thRest'; body.replaceChildren(shelf.bar, shelf.el, rest); }
+    rest.innerHTML = lookTabHTML(); shelfOn(); if (fresh) shelfOpen(); shelfSpy();
+  } else body.innerHTML = lookTabHTML();
   body.querySelectorAll('input[type=range]').forEach(el => setRange(el, +el.value));
   syncLookIfs(); if (lookTab === 'saved' && HELPER) { if (ver.info) verShow(); if (!ver.info || !ver.info.looked) verLook(store.updLook !== false ? 'day' : ''); }
-  body.scrollTop = keepScroll ? top : 0;
+  if (!shop) body.scrollTop = keepScroll ? top : 0;
 }
 function openLook() {
   // the panel opens on the side away from now playing, so changes there stay in view
   $('lookDlg').classList.toggle('left', look.panel !== 'left' && !document.documentElement.classList.contains('npbar'));
-  renderLook();
-  $('lookDlg').showModal();
+  $('lookBody').replaceChildren(); $('lookDlg').showModal(); renderLook();
   loadPictures().then(() => { if ($('lookDlg').open && lookTab === 'theme') renderLook(true); });
   const tab = document.querySelector('.lk-tabs [aria-selected="true"]'); if (tab) tab.focus();
 }
@@ -19056,6 +19160,7 @@ $('lookBody').addEventListener('change', e => {
   }
 });
 function pickSet(id) {
+  themeUsed(id, look.set);
   lookSet(() => {
     const keepPic = look.bg === 'image' && look.bgImage;
     look.setArt = artStash();   // the pictures or comic on the set you're leaving stay with it
@@ -19069,8 +19174,7 @@ $('lookBody').addEventListener('click', e => {
   const sc = t.closest('[data-set]');
   if (sc) {
     const id = sc.dataset.set, s = SETS[id];
-    pickSet(id); lkSay(`${s.name}.`);
-    const again = $('lookBody').querySelector(`[data-set="${id}"]`); if (again) again.focus();
+    pickSet(id); lkSay(`${s.name}.`); if (document.activeElement !== shelf.bar.querySelector('input')) shelfFocus(sc);
     return;
   }
   const pu = t.closest('.pic-use');
@@ -19108,7 +19212,7 @@ $('lookBody').addEventListener('click', e => {
     case 'addSlides': $('artSlideFile').click(); break;
     case 'addSticker': $('artStickerFile').click(); break;
     case 'delSlide': lookSet(() => { look.slidePics.splice(i, 1); }, true); break;
-    case 'clearSlides': lookSet(() => { look.slidePics = []; }, true); lkSay('All pictures removed from this set.'); break;
+    case 'clearSlides': lookSet(() => { look.slidePics = []; }, true); lkSay('All pictures removed from this theme.'); break;
     case 'delSticker': lookSet(() => { look.stickers.splice(i, 1); }, true); break;
     case 'syncNudge': store.syncMs = Math.max(-500, Math.min(800, (store.syncMs || 0) + +btn.dataset.d)); save(); syncTap.msg = ''; syncShow(); break;
     case 'syncTap': if (syncTap.on) syncTapAdd(performance.now()); else { syncTap.on = true; syncTap.taps = []; syncTap.msg = 'Tap 0 of 8…'; syncShow(); } break;
@@ -19520,7 +19624,8 @@ function ckActions() {
   if (HELPER) { if (current && !current.guest) a('Songs like this one', 'i-alike', () => soundsLike(current), 'similar alike sounds like more same mood vibe energy tempo radio station mix fits flow queue'); a(sky.front ? 'Fly to the playing song' : 'The Sky: your music as stars', 'i-sky', () => skyOpen(current), 'sky map stars galaxy universe space night similar alike explore fly constellation library theme'); if (look.set === 'sky' && store.skyBack) a(skyBackName(), 'i-sky', skyReturn, 'sky leave close theme before return'); }
   a('Your Wrapped', 'i-spark', openWrap, 'wrapped recap year review stats top');
   a('Customize colors, layout and text', 'i-palette', openLook, 'customize theme look style font colors layout settings appearance');
-  for (const id in THEMES) a(`Theme: ${THEMES[id].name}`, 'i-palette', () => setTheme(id), 'theme color look dark light');
+  for (const id in THEMES) a(`Colors: ${THEMES[id].name}`, 'i-palette', () => setTheme(id), 'color scheme look dark light');
+  for (const id in SETS) if (look.set !== id) a(`Theme: ${SETS[id].name}`, 'i-palette', () => { pickSet(id); toast(SETS[id].name); }, 'look scene background ' + themeHay(id, SETS[id]));
   a('Sound settings', 'i-sliders', () => { renderSound(); $('sound').showModal(); }, 'sound equalizer eq crossfade bass volume level silence');
   if (HELPER) for (const [n, m] of PART_SETS) if (n !== partsName()) a(n === 'Everything' ? 'Bring back every part of the song' : n === 'Karaoke' ? 'Karaoke: vocals off' : `Hear ${n.toLowerCase()}`, 'i-lyrics', () => setMix(m, true), 'karaoke vocals voice singing instrumental stems parts split drums bass acapella remove');
   if (GRAPH && HELPER) a('Listen and tune: speakers, soundbar, TV', 'i-sliders', () => { ensureAudio(); spkOpen(); }, 'speaker soundbar tv television room microphone measure calibrate tuning correction eq loud bluetooth car');
