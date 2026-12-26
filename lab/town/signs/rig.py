@@ -6,7 +6,7 @@
 import bpy, bmesh, math, sys, os, json
 import numpy as np
 from mathutils import Vector, Matrix
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.dont_write_bytecode = True
 A = sys.argv[sys.argv.index('--') + 1:]; ID = A[0]; SPP = int(A[1]) if len(A) > 1 else 128; PASSES = A[2] if len(A) > 2 else 'almgrd'
 from things import THINGS, VIEWS
 T = THINGS[ID]; VW = VIEWS[T['view']]; K = T.get('K', 2)
@@ -65,7 +65,7 @@ if 'wall' in T:   # the world is the wall: x along it, z up, y into it; 0,0,0 = 
 else:   # the world is the ground: the camera looks along y, H meters over it
     C.location = (0, 0, VW['H']); C.rotation_euler = (math.pi / 2, 0, 0)
 def ground(u, v): Y = f * VW['H'] / (v - cy); return Vector(((u - cx) * Y / f, Y, 0))
-ctx = dict(bpy=bpy, bmesh=bmesh, math=math, np=np, Vector=Vector, Matrix=Matrix, S=S, T=T, mat=mat, obj=obj, box=box, tube=tube, lathe=lathe, bulb=bulb, ground=ground, PANEL=PANEL, SURF=SURF, LAMPS=LAMPS, info=info, HW=info.get('H'))
+ctx = dict(bpy=bpy, bmesh=bmesh, math=math, np=np, Vector=Vector, Matrix=Matrix, S=S, T=T, mat=mat, obj=obj, box=box, tube=tube, lathe=lathe, bulb=bulb, ground=ground, PANEL=PANEL, SURF=SURF, LAMPS=LAMPS, info=info, HW=info.get('H'), VW_=VW)
 import builds; builds.build(ctx)
 # ---- the evening: blue from above, a little orange from where the sun went down
 def world(k):

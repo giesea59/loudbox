@@ -77,3 +77,50 @@ def wallamps():
     tin = mat('rust', (.10, .062, .045), .6, .5, noise=.5, scale=14.) if T.get('tin') else None
     for x, z, o in T['lamps']: gooseneck(x, -z, o, watts=T['watts'], col=T['color'], r=T.get('r', .19), shade=tin)
     wallplane()
+def corners(P):   # the panel's four corners as the picture sees them -> its quad
+    V = VW_; info['quad'] = [[round(V['cx'] + V['f'] * p.x / p.y, 2), round(V['cy'] + V['f'] * (V['H'] - p.z) / p.y, 2)] for p in P]
+def floor(size=30): bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=size); g = obj(bm, 'ground', mat('g', (1, 1, 1), 1.)); g.location = ground(*T['at']); SURF.append(g)
+def place(): P0 = ground(*T['at']); R = Matrix.Rotation(math.radians(T['turn']), 3, 'Z'); return P0, R, (lambda x, y, z: P0 + R @ Vector((x, y, z)))
+def folding():   # two boards on a hinge, a small lamp clipped on top
+    P0, R, at = place(); W, H, tilt = .66, 1.12, math.radians(13); wood = mat('wood', (.20, .12, .07), .55, noise=.35, scale=9.); iron = mat('iron', (.05, .05, .05), .4, .7); white = mat('white', (1, 1, 1), .9)
+    for s in (-1, 1):
+        Q = R @ Matrix.Rotation(s * tilt, 3, 'X'); top = H * math.cos(tilt) + .04; c = lambda x, y, z: P0 + R @ (Vector((0, s * .02, top)) + Matrix.Rotation(s * tilt, 3, 'X') @ Vector((x, y, z)))
+        if s < 0:
+            pn = box(c(0, -.012, -H / 2), (W - .10, .012, H - .16), white, Q); PANEL.append(pn); a, b = W / 2 - .05, H / 2 - .08; corners([c(-a, -.018, -H / 2 + b), c(a, -.018, -H / 2 + b), c(a, -.018, -H / 2 - b), c(-a, -.018, -H / 2 - b)])
+        else: box(c(0, 0, -H / 2), (W - .1, .012, H - .16), wood, Q)
+        for x in (-1, 1): box(c(x * (W / 2 - .025), 0, -H / 2 - .02), (.05, .035, H + .04), wood, Q, .006)
+        box(c(0, 0, -.04), (W, .035, .08), wood, Q, .006); box(c(0, 0, -H + .04), (W, .035, .08), wood, Q, .006)
+    t = H * math.cos(tilt) + .04; tube([at(0, 0, t), at(0, -.02, t + .16), at(0, -.12, t + .26), at(0, -.26, t + .25)], .010, iron); d = (R @ Vector((0, .22, -1))).normalized(); e = at(0, -.27, t + .24); lathe([(0, -.05), (.03, -.045), (.05, 0), (.085, .05)], iron, e, d); bulb(e + d * .03, .024, (1., .70, .40), T['watts'], 60.); floor()
+def nobori():   # a tall narrow cloth on a bamboo pole, a small lamp at its foot
+    P0, R, at = place(); W, H = T['w'], T['h']; bamboo = mat('bamboo', (.34, .27, .13), .45, noise=.3, scale=12.); top = 4.15; tube([at(0, 0, 0), at(0, 0, top)], .032, bamboo); tube([at(-.05, 0, top - .12), at(W + .06, -.02, top - .10)], .016, bamboo); nx, nz = 24, 90; bm = bmesh.new(); uv = bm.loops.layers.uv.new('UV'); ph = T['dice']
+    def pt(a, b): x, z = a * W, b * H; k = a ** 1.2 * (.35 + .65 * b); y = -.02 + .15 * k * math.sin(5.2 * b + 2.2 * a + ph) + .035 * a * math.sin(17 * b + 5 * a + ph * 2) + .02 * math.sin(9 * a + 3 * b); return at(.05 + x * (1 - .05 * k * (1 + math.sin(4 * b + ph))), y, top - .16 - z + .03 * a * b)
+    V = [[bm.verts.new(pt(i / nx, j / nz)) for i in range(nx + 1)] for j in range(nz + 1)]
+    for j in range(nz):
+        for i in range(nx):
+            q = bm.faces.new((V[j][i], V[j + 1][i], V[j + 1][i + 1], V[j][i + 1]))
+            for lo, (a, b) in zip(q.loops, ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))): lo[uv].uv = (a / nx, b / nz)
+    m = bpy.data.materials.new('cloth'); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); oo = n.new('ShaderNodeOutputMaterial'); mix = n.new('ShaderNodeMixShader'); mix.inputs[0].default_value = .3; d = n.new('ShaderNodeBsdfDiffuse'); t = n.new('ShaderNodeBsdfTranslucent'); d.inputs[0].default_value = t.inputs[0].default_value = (1, 1, 1, 1); l.new(d.outputs[0], mix.inputs[1]); l.new(t.outputs[0], mix.inputs[2]); l.new(mix.outputs[0], oo.inputs[0]); PANEL.append(obj(bm, 'cloth', m, True)); corners([at(.05, 0, top - .16), at(.05 + W, 0, top - .16), at(.05 + W, 0, top - .16 - H), at(.05, 0, top - .16 - H)])
+    for k in range(8): z = top - .3 - k * H / 7.4; tube([at(-.04, -.02, z), at(.06, -.02, z)], .010, bamboo)
+    iron = mat('iron', (.05, .05, .05), .4, .7); e = at(.45, -1.05, .16); d = (at(.45, 0, 2.0) - e).normalized(); lathe([(0, -.12), (.07, -.11), (.085, .02), (.10, .05)], iron, e, d); sp = bpy.data.lights.new('s', 'SPOT'); sp.color = (1., .66, .34); sp.energy = T['watts'] * 10; sp.spot_size = 1.5; sp.spot_blend = 1.; sp.shadow_soft_size = .05; o = bpy.data.objects.new('s', sp); o.matrix_world = Matrix.Translation(e + d * .06) @ (-d).to_track_quat('Z', 'Y').to_matrix().to_4x4(); S.collection.objects.link(o); LAMPS.append(o); floor()
+def log(a, b, r, m): return tube([a, a.lerp(b, .33) + Vector((.01, 0, .012)), a.lerp(b, .7) - Vector((.008, 0, .008)), b], r, m)
+def woodgate():   # two trunks, a third across, a board on chains, two lanterns
+    P0, R, at = place(); bark = mat('bark', (.13, .095, .07), .85, noise=.5, bump=.8, scale=9.); iron = mat('iron', (.05, .05, .05), .5, .7); white = mat('white', (1, 1, 1), 1.); W = 2.65
+    for s in (-1, 1): log(at(s * W, 0, -.1), at(s * W * .985, 0, 3.55), .15, bark); log(at(s * W, 0, 2.35), at(s * (W - .85), 0, 3.22), .07, bark)
+    log(at(-W - .55, 0, 3.32), at(W + .6, 0, 3.36), .13, bark); bw, bh, z = 3.7, .82, 2.55
+    pn = box(at(0, -.03, z), (bw, .05, bh), white, R); PANEL.append(pn); corners([at(-bw / 2, -.055, z + bh / 2), at(bw / 2, -.055, z + bh / 2), at(bw / 2, -.055, z - bh / 2), at(-bw / 2, -.055, z - bh / 2)])
+    for s in (-1, 1): tube([at(s * 1.5, -.02, z + bh / 2), at(s * 1.5, 0, 3.28)], .014, iron); q = at(s * 2.2, -.16, 3.12); tube([at(s * 2.2, 0, 3.24), q], .010, iron); lantern(tuple(q), .13, T['watts'], (1., .60, .26))
+    l0 = bpy.data.lights.new('f', 'SPOT'); l0.color = (1., .66, .34); l0.energy = T['watts'] * 9; l0.spot_size = 1.5; l0.spot_blend = 1.; l0.shadow_soft_size = .08; o = bpy.data.objects.new('f', l0); e = at(0, -1.5, 3.7); d = (at(0, 0, z) - e).normalized(); o.matrix_world = Matrix.Translation(e) @ (-d).to_track_quat('Z', 'Y').to_matrix().to_4x4(); S.collection.objects.link(o); LAMPS.append(o); floor()
+def noticeboard():   # a board for bills under a roof of shingles
+    P0, R, at = place(); wood = mat('wood', (.15, .10, .065), .8, noise=.45, bump=.4, scale=7.); shingle = mat('shingle', (.085, .08, .075), .85, noise=.5, bump=.8, scale=12.); white = mat('white', (1, 1, 1), 1.); bw, bh, z = 2.2, 1.25, 1.45; b = lambda x, y, zz, sx, sy, sz, m, r=0: box(at(x, y, zz), (sx, sy, sz), m, R @ Matrix.Rotation(r, 3, 'X') if r else R, .008)
+    for s in (-1, 1): b(s * (bw / 2 + .09), 0, 1.2, .13, .13, 2.5, wood)
+    PANEL.append(box(at(0, -.02, z), (bw, .04, bh), white, R)); corners([at(-bw / 2, -.04, z + bh / 2), at(bw / 2, -.04, z + bh / 2), at(bw / 2, -.04, z - bh / 2), at(-bw / 2, -.04, z - bh / 2)])
+    for s in (-1, 1): b(0, -.03, z + s * (bh / 2 + .04), bw + .1, .09, .08, wood); b(0, s * .24, 2.52, bw + .75, .60, .05, shingle, -s * .5)
+    l0 = bpy.data.lights.new('t', 'AREA'); l0.shape = 'RECTANGLE'; l0.size = 1.8; l0.size_y = .06; l0.color = (1., .68, .36); l0.energy = T['watts'] * 2.4; o = bpy.data.objects.new('t', l0); e = at(0, -.34, 2.33); d = (at(0, 0, z - .2) - e).normalized(); o.matrix_world = Matrix.Translation(e) @ (R @ Matrix.Rotation(math.radians(-24), 3, 'X')).to_4x4(); S.collection.objects.link(o); o.visible_camera = False; LAMPS.append(o); floor()
+def swimlantern():   # paper on four sticks on a little raft; the flame inside shines through
+    P0, R, at = place(); W, H = .60, .74; stick = mat('stick', (.10, .055, .03), .7); raft = mat('raft', (.09, .06, .04), .8, noise=.4, scale=20.); m = bpy.data.materials.new('paper'); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); oo = n.new('ShaderNodeOutputMaterial'); mix = n.new('ShaderNodeMixShader'); mix.inputs[0].default_value = .6; d = n.new('ShaderNodeBsdfDiffuse'); t = n.new('ShaderNodeBsdfTranslucent'); d.inputs[0].default_value = t.inputs[0].default_value = (.92, .80, .58, 1); l.new(d.outputs[0], mix.inputs[1]); l.new(t.outputs[0], mix.inputs[2]); l.new(mix.outputs[0], oo.inputs[0])
+    box(at(0, 0, .03), (W * 1.25, W * 1.25, .07), raft, R, .015)
+    for s in (-1, 1):
+        for r in (-1, 1): box(at(s * W / 2, r * W / 2, .07 + H / 2), (.028, .028, H + .03), stick, R)
+        for z in (.09, .07 + H): box(at(0, s * W / 2, z), (W, .022, .022), stick, R); box(at(s * W / 2, 0, z), (.022, W, .022), stick, R)
+        o = box(at(s * W / 2, 0, .07 + H / 2), (.004, W, H), m, R)
+    box(at(0, W / 2, .07 + H / 2), (W, .004, H), m, R); f = box(at(0, -W / 2, .07 + H / 2), (W, .004, H), m, R); PANEL.append(f); a = W / 2; corners([at(-a, -a, .07 + H), at(a, -a, .07 + H), at(a, -a, .07), at(-a, -a, .07)]); bulb(at(0, 0, .30), .05, (1., .52, .20), T['watts'], 50.)
