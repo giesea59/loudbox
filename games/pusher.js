@@ -356,7 +356,7 @@ function create(o) {
   cv.addEventListener('pointercancel', e => { if (drag === e.pointerId) drag = null; });
   const KX = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }, held = new Set(), keyAim = () => { keys = 0; for (const k of held) keys += KX[k]; };
   function key(e) { if (!mine()) return false; if (KX[e.key]) { held.add(e.key); keyAim(); S.hx = null; return true; } if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') { if (!e.repeat || S.cool <= 0) drop(S.dx); return true; } return false; }
-  const onUp = e => { if (!U.root.isConnected) { removeEventListener('keyup', onUp, true); return; } if (held.delete(e.key)) keyAim(); }; addEventListener('keyup', onUp, true);
+  addEventListener('keyup', e => { if (held.delete(e.key)) keyAim(); }, { capture: true, signal: U.bye });
   fill((R() * 1e9) | 0);
   return U.api({ T: { get S() { return S; }, get M() { return M; }, drop, step: n => { for (let i = 0; i < n; i++) step(M); }, bonus: () => bonus(M), end: () => over() }, state,
     frame(dt, m) { if (!G.size()) return; if (!G.VP) look(m); tick(dt, m); draw(m); }, ready: () => tex(TH).base.ok && tex(TH).glow.ok,

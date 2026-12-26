@@ -113,7 +113,7 @@ function create(o) {
   /* ---- the controls ---- */
   const DOWN = new Set(), ONE = { a: 'l', d: 'r', w: 'g', s: 'b', ' ': 'h', Shift: 'n' }, TWO = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'g', ArrowDown: 'b', '/': 'h', Enter: 'n' }, KEY = { ...ONE, ...TWO };
   function key(e) { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (!U.on()) return false; if (k === 'c' && !e.repeat) { look = look ? 0 : 1; keep.set('race-view', look); return true; } if (!KEY[k]) return false; DOWN.add(k); U.snd.wake(); return true; }
-  function up(e) { DOWN.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); } addEventListener('blur', () => DOWN.clear());
+  function up(e) { DOWN.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); } addEventListener('blur', () => DOWN.clear(), { signal: U.bye });
   const held = (n, K) => { for (const k of DOWN) if (K[k] === n) return 1; return 0; };
   /** a controller, read as it is: how far the stick leans and how far the triggers are in. Alone you can use any; two players with one between them: it's the first one's */
   const stick = i => { let l; try { l = [...navigator.getGamepads()].filter(p => p && p.connected && p.buttons.length > 9); } catch (e) { return null; } const p = l[i]; if (!p) return null; const b = k => p.buttons[k] ? Math.max(p.buttons[k].value, p.buttons[k].pressed ? 1 : 0) : 0, x = p.axes[0] || 0, s = Math.max(0, (Math.abs(x) - .12) / .84), q = { x: b(14) ? -1 : b(15) ? 1 : Math.sign(x) * Math.min(1, s) ** 1.5, g: Math.max(b(7), b(12)), b: Math.max(b(6), b(13)), h: b(0) || b(2), n: b(1) || b(5) }; return q.x || q.g || q.b || q.h || q.n ? q : null; };

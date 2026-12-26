@@ -505,7 +505,7 @@ function create(o) {
   const let_go = e => { if (e.pointerType === 'mouse') { if (md() === 'magnet') press(0, false); return; } J.forEach((j, i) => { if (j && j.id === e.pointerId) J[i] = null; }); }; cv.addEventListener('pointerup', let_go); cv.addEventListener('pointercancel', let_go);
   const KX = { ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], ArrowUp: [0, 1], w: [0, 1], ArrowDown: [0, -1], s: [0, -1] }, held = new Set(), low = k => k.length === 1 ? k.toLowerCase() : k;
   function key(e) { if (!can()) return false; const k = low(e.key); if (KX[k]) { held.add(k); if (!duo() || k.startsWith('Arrow')) tg = null; return true; } if (k === ' ' || k === 'Enter') { if (!e.repeat) press(k === 'Enter' ? who1() : 0, true); return true; } return false; }
-  const onUp = e => { if (!U.root.isConnected) { removeEventListener('keyup', onUp, true); return; } held.delete(low(e.key)); if (e.key === ' ' || e.key === 'Enter') press(0, false); }; addEventListener('keyup', onUp, true);
+  addEventListener('keyup', e => { held.delete(low(e.key)); if (e.key === ' ' || e.key === 'Enter') press(0, false); }, { capture: true, signal: U.bye });
   fill((Math.random() * 1e9) | 0);
   return U.api({ T: { get S() { return S; }, get M() { return M; }, get tg() { return tg; }, set tg(v) { tg = v; }, press, drop, begin, G, surf: (x, y) => surf(M.b, x, y), step: n => { for (let i = 0; i < n; i++) step(M); }, plan, KINDS }, state, frame(dt, m) { if (!G.size()) return; if (!G.VP) look(m, dt); tick(dt, m); draw(m); }, ready: () => tex(TH).base.ok && tex(TH).glow.ok,
     join(m, i) { U.seat(m, i); S = fresh(); load(m); },

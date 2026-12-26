@@ -21099,7 +21099,7 @@ function poolFrame(dt, a) {   // called for every picture while the set is on
   const bar = document.querySelector('.now').getBoundingClientRect(), play = poolOn(); pool.g.insets({ b: WALL ? 0 : bar.top > innerHeight * .5 ? innerHeight - bar.top : 0, r: !WALL && bar.top <= innerHeight * .5 && bar.left > innerWidth * .4 ? innerWidth - bar.left : 0, t: WALL || play ? 0 : $('tools').getBoundingClientRect().bottom * .55 });
   pool.g.frame(dt / 1000, a, pal && pal.acc ? pal.acc.map(v => v / 255) : null);
 }
-function poolHide() { pool.up = false; $('gameLayer').classList.remove('on'); if (pool.g && (poolOn() || pool.play)) pool.g.stop(); }
+function poolHide() { if (pool.up) { clearTimeout(pool.rest); pool.rest = setTimeout(() => { if (pool.up || !pool.g || poolOn() || pool.play || pool.wait || pool.seat) return; pool.g.destroy(); pool.g = null; }, GAME_REST); } pool.up = false; $('gameLayer').classList.remove('on'); if (pool.g && (poolOn() || pool.play)) pool.g.stop(); }
 function poolPlay() { const M = GAMES[look.pattern]; if (!M) return; if (!aliveOn()) return toast('Set Effects to Moving in Customize to play.'); if (onStage()) setStage(false); if (!pool.g || pool.f !== M.file) { pool.then = true; return poolLoad(); } if (poolOn() || pool.play) return pool.g.stop(); if (toy.armed) toyArm(false); setShowcase(false); poolMode('menu'); pool.g.menu(); }
 function poolGo(k) { if (look.pattern !== k) pickSet(GAMES[k].set); setTimeout(poolPlay, 120); }
 function poolMode(m) { if (m !== 'auto' && !pool.play && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); pool.play = m !== 'auto'; document.documentElement.classList.toggle('gaming', pool.play); if (m === 'auto') { if (pool.seat || pool.wait) { pool.seat = null; pool.wait = false; partyPush(true); partyCard(); } } else { aliveIdle = performance.now(); kickAlive(); } }
@@ -21189,8 +21189,10 @@ function bitState(now, dt) {
   }
   a.onBeat = a.onKick; a.beatEnv = a.kick; a.onDown = a.onKick && a.kickStr > .75; return a;
 }
+/* What a closed game keeps: only the last one, whole, for a quick second opening, and the game of a set beside it. After five minutes both give back what they hold (a street race: a whole town on the graphics card). */
+const GAME_REST = 300000;
 async function gxOpen(k, night) {
-  if (gx.busy || !GX[k]) return false; gx.night = night || null; if (gx.on && gx.g) { gx.swap = !!night; gx.g.stop(); gx.swap = false; } if (!night && gx.n) gx.n.hide(); gxClear(); gx.busy = true;
+  if (gx.busy || !GX[k]) return false; clearTimeout(gx.rest); gx.night = night || null; if (gx.on && gx.g) { gx.swap = !!night; gx.g.stop(); gx.swap = false; } if (!night && gx.n) gx.n.hide(); gxClear(); gx.busy = true;
   const [files, make] = GX[k], rest = () => new Promise(r => setTimeout(r));
   /* the first drawing surface of a session wakes the graphics card, and the page would stand still for a tenth of a second or more: so a helper beside the page asks first */
   if (!gx.woke) { gx.woke = true; try { const u = URL.createObjectURL(new Blob(['try{const g=new OffscreenCanvas(1,1).getContext("webgl2");g&&g.getParameter(g.VERSION)}catch(e){}postMessage(1);setTimeout(close,4000)'])), w = new Worker(u); await new Promise(r => { w.onmessage = w.onerror = r; setTimeout(r, 1500); }); URL.revokeObjectURL(u); } catch (e) { /* then the game wakes it */ } }
@@ -21203,7 +21205,7 @@ function gxCover(k) { gxUncover(true); const pb = $('gxLayer').querySelector('.p
 function gxUncover(now) { const c = gx.cover; if (!c) return; gx.cover = null; if (now) c.remove(); else { c.classList.add('gone'); setTimeout(() => c.remove(), 700); } }
 function gxFit() { const b = document.querySelector('.now').getBoundingClientRect(), low = b.top > innerHeight * .5, s = $('gxLayer').style, k = [0, !low && b.left > innerWidth * .4 ? innerWidth - b.left : 0, low ? innerHeight - b.top : 0, !low && b.right < innerWidth * .6 ? b.right : 0].map(v => Math.max(0, Math.round(v)) + 'px').join(' '); if (gx.fit !== k) { gx.fit = k; s.inset = k; } if (gx.g) gx.g.insets({ t: 0, r: 0, b: 0, l: 0 }); }   // the layer is as big as what the player's own panel leaves free
 function gxFrame(now) { if (!gx.on) return; gx.raf = requestAnimationFrame(gxFrame); if (!due(now, gx.g && gx.g.open || gx.n && gx.n.up() ? 30 : handRate())) return; if (padBusy()) hand.at = now; const dt = Math.max(0, Math.min(50, now - gx.last)); gx.last = now; if (!pal || now - palAt > 400) { palAt = now; readPalette(); } gxFit(); if (gx.cover && gx.g && gx.g.ready() && ++gx.coverN > 3) gxUncover(); if (!gx.g) return; gx.g.frame(dt / 1000, bit.on ? bitState(now, dt) : beatState(now, dt, fxPlaying()), pal && pal.acc ? pal.acc.map(v => v / 255) : null); }
-function gxClose() { if (!gx.on) return; gx.on = false; gxUncover(true); bitSongs.done(); if (gx.n && gx.n.up()) gx.n.hide(); if (gx.g && gx.g.night) gx.g.night(null); pool.play = false; cancelAnimationFrame(gx.raf); document.documentElement.classList.remove('gaming', 'gx'); aliveIdle = performance.now(); kickAlive(); }
+function gxClose() { if (!gx.on) return; gx.on = false; gxUncover(true); bitSongs.done(); if (gx.n && gx.n.up()) gx.n.hide(); if (gx.g && gx.g.night) gx.g.night(null); pool.play = false; cancelAnimationFrame(gx.raf); document.documentElement.classList.remove('gaming', 'gx'); aliveIdle = performance.now(); kickAlive(); clearTimeout(gx.rest); gx.rest = setTimeout(() => { if (gx.on || gx.busy || !gx.g) return; gx.g.destroy(); gx.g = null; }, GAME_REST); }
 
 /* ================= the party =================
    Friends vote from their phones. The songs they picked wait in party.songs, most votes first, and play after your own "Play next"

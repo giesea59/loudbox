@@ -522,7 +522,7 @@ function create(o) {
   const held = [false, false], press = (i, d) => { if (half() && !local2()) { held[i] = d; flip(0, held[0] || held[1]); } else flip(i, d); }, let_ = () => { const b = waiting(); if (b && mine()) launch(b, Math.max(.15, S.pull)); S.pulling = false; };
   /* the mouse: its left button is the left flipper, its right button the right one; with a ball on the plunger, holding either pulls it */
   const mb = {}; cv.addEventListener('mousedown', e => { if (e.button === 1 || !mine() || e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return; e.preventDefault(); if (U.touch) { U.touch = false; bar(); } snd.wake(); if (waiting() && !live().length) { S.pulling = true; S.pull = 0; mb.pull = 1; return; } const i = e.button ? 1 : 0; mb[i] = 1; press(i, true); });
-  const mup = e => { if (!cv.isConnected) return removeEventListener('mouseup', mup); if (mb.pull) { mb.pull = 0; let_(); } const i = e.button ? 1 : 0; if (mb[i]) { mb[i] = 0; press(i, false); } }; addEventListener('mouseup', mup); cv.addEventListener('contextmenu', e => { if (on()) e.preventDefault(); });
+  const mup = e => { if (mb.pull) { mb.pull = 0; let_(); } const i = e.button ? 1 : 0; if (mb[i]) { mb[i] = 0; press(i, false); } }; addEventListener('mouseup', mup, { signal: U.bye }); cv.addEventListener('contextmenu', e => { if (on()) e.preventDefault(); });
   cv.addEventListener('pointerdown', e => {
     if (e.button || !mine() || e.pointerType === 'mouse') return; const [x, y] = U.spot(e), was = U.touch; U.touch = true; if (was !== U.touch) bar(); snd.wake();
     const b = waiting(), p = { x0: x, y0: y, t0: performance.now(), kind: b && !live().length && x > G.W / 2 ? 'plunge' : x < G.W / 2 ? 0 : 1 }; ptr.set(e.pointerId, p);
@@ -537,8 +537,8 @@ function create(o) {
     if (KL.includes(k) && (k !== 'shift' || e.code === 'ShiftLeft')) { press(0, true); return true; } if (KR.includes(k) || k === 'shift') { press(1, true); return true; }
     if (KP.includes(k)) { if (!e.repeat && waiting()) { S.pulling = true; S.pull = 0; } return true; } if (KN.includes(k)) { if (!e.repeat) nudge(0); return true; } return false;
   }
-  const onUp = e => { if (!U.root.isConnected) return removeEventListener('keyup', onUp, true); const k = e.key.toLowerCase(); if (KL.includes(k) && (k !== 'shift' || e.code === 'ShiftLeft')) press(0, false); else if (KR.includes(k) || k === 'shift') press(1, false); else if (KP.includes(k) && S.pulling) let_(); };
-  addEventListener('keyup', onUp, true);
+  const onUp = e => { const k = e.key.toLowerCase(); if (KL.includes(k) && (k !== 'shift' || e.code === 'ShiftLeft')) press(0, false); else if (KR.includes(k) || k === 'shift') press(1, false); else if (KP.includes(k) && S.pulling) let_(); };
+  addEventListener('keyup', onUp, { capture: true, signal: U.bye });
   /* the machine you played last, once its code is here; the others fetched in the background */
   const pick = keep.get('pinball-machine'); machine(MACH[pick] ? pick : 'backbeat'); ['horizon', 'cove'].forEach(id => fetchM(id));
   return U.api({ T: { get S() { return S; }, get M() { return M; }, stat, machine: id => machine(id, true), launch: p => { const b = waiting(); if (b) launch(b, p); }, flip, nudge, A }, state, frame(dt, m) { if (!G.size()) return; if (!G.VP) look(); tick(dt, m); draw(m); }, ready: () => { const X = pics(M); return X.base.ok && X.glow.ok && X.near.ok; },
