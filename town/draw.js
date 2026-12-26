@@ -27,6 +27,7 @@ uniform vec4 T;      // seconds, night 0..1, pale morning 0..1, how much sharper
 uniform vec4 M;      // bass, kick, level, moving at all
 uniform vec4 D;      // how far the rest steps back, how much the places breathe, window pixels per picture pixel, how much of it is there
 uniform float U0;    // where this view begins in the ring
+uniform vec3 Lo;     // from x to x the sky is seen further down than the horizon, to this row
 uniform vec4 Lw;     // how strongly the three groups of marked places shine, and the open sky
 uniform sampler2D nzT, mrk;
 uint h1(uvec2 q){ q = q * 1597334677u ^ q.yx * 3812015801u; uint n = (q.x ^ q.y) * 1597334677u; return n ^ (n >> 15u); }
@@ -70,7 +71,7 @@ void main(){
   vec2 uv = p / A.xy, px = 1. / A.xy, gx = dFdx(uv), gy = dFdy(uv); float k = K, n = A.w; vec3 ct = n > 0. ? textureGrad(cut, uv, gx, gy).rgb : vec3(0.); if (p.y < 0.) ct = vec3(0.);   // (the gradients are taken here, once: inside a branch they would be wrong along its edge)
   float al = k < .5 ? 1. : smoothstep(.2, .8, k < 1.5 ? ct.r : k < 2.5 ? ct.g : ct.b); if (al < .004) discard;
   float nr = k > n - .5 ? 0. : k < .5 ? ct.r : k < 1.5 ? ct.g : ct.b, hid = smoothstep(.02, .3, nr);   // something nearer stands here: this layer shows what is behind it
-  vec4 m = textureLod(msk, uv, 0.); float below = smoothstep(A.z, A.z + 2., p.y), sky = p.y < 0. ? 1. : m.r * (1. - below), wat = p.y < 0. ? 0. : m.r * below * (1. - hid), la = p.y < 0. ? 0. : m.g * (1. - hid), lit = litAt(p), side = min(p.x, A.x - p.x); vec2 q = vec2(U0 + p.x, p.y);
+  vec4 m = textureLod(msk, uv, 0.); float hz = p.x >= Lo.x && p.x < Lo.y ? Lo.z : A.z, below = smoothstep(hz, hz + 2., p.y), sky = p.y < 0. ? 1. : m.r * (1. - below), wat = p.y < 0. ? 0. : m.r * below * (1. - hid), la = p.y < 0. ? 0. : m.g * (1. - hid), lit = litAt(p), side = min(p.x, A.x - p.x); vec2 q = vec2(U0 + p.x, p.y);
   vec3 c = vec3(0.), up = vec3(0.);
   if (sky > .003) {
     vec3 top = textureLod(pic, vec2(uv.x, .035), 6.).rgb; if (p.y < 0.) up = above(q, top); else {
@@ -84,10 +85,10 @@ void main(){
   if (sky < .997) {
     vec2 d = vec2(0.); float w = 0.;
     if (wat > .01 && M.w > 0.) {   // the water: waves that are long and flat, smaller toward the horizon, two going against each other. The ripples are painted already: they only rock
-      float e = log2(max(p.y - A.z, 5.) / 1133.), l0 = floor(e), f = e - l0, s0 = exp2(l0), a0, a1; vec2 k0 = vec2(110. * s0, max(5., 22. * s0)), k1 = vec2(220. * s0, max(5., 44. * s0));
+      float e = log2(max(p.y - A.z, 5.) / 1133.), l0 = floor(e), f = e - l0, s0 = exp2(l0), a0, a1; vec2 k0 = vec2(max(46., 110. * s0), max(5., 22. * s0)), k1 = vec2(max(46., 220. * s0), max(5., 44. * s0));
       a0 = nz(vec2(q.x / k0.x + T.x * .16, q.y / k0.y - T.x * .42)) + nz(vec2(q.x / k0.x * .73 - T.x * .13 + 31., q.y / k0.y * .81 - T.x * .29 + 9.)) - 1.;
       a1 = nz(vec2(q.x / k1.x + T.x * .16, q.y / k1.y - T.x * .42)) + nz(vec2(q.x / k1.x * .73 - T.x * .13 + 31., q.y / k1.y * .81 - T.x * .29 + 9.)) - 1.;
-      w = mix(a0, a1, f) * wat; d = vec2(w * 9., w * 3.6) * exp2(e * .85) * smoothstep(0., 40., side);   // (at the join of two views nothing is taken from beyond the edge)
+      w = mix(a0, a1, f) * wat * mix(.3, 1., smoothstep(12., 170., p.y - A.z)); d = vec2(w * 9., w * 3.6) * exp2(e * .85) * smoothstep(0., 40., side);   // (at the join of two views nothing is taken from beyond the edge)
     }
     vec2 s = uv + d * px; c = textureGrad(pic, s, gx, gy).rgb;
     if (T.w > 0.) { vec2 e = px * .75; vec3 b = textureLod(pic, s + vec2(e.x, 0.), 0.).rgb + textureLod(pic, s - vec2(e.x, 0.), 0.).rgb + textureLod(pic, s + vec2(0., e.y), 0.).rgb + textureLod(pic, s - vec2(0., e.y), 0.).rgb, x = c - b * .25; c = max(c + clamp(x * T.w, -.07, .07), 0.); }   // larger than it was painted: its edges stay crisp
@@ -117,7 +118,7 @@ function create(o) {
   const get = async f => { const r = await fetch(o.base + f); if (!r.ok) throw Error(f + ' ' + r.status); return r; }, bmp = async f => createImageBitmap(await (await get(f)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), breath = () => new Promise(r => requestAnimationFrame(() => setTimeout(r)));
   /* A layer is a net of points, each with its nearness; the parts nothing is ever seen of aren't in it. The far one goes on upward: the sky over the picture */
   function net(J, k) {
-    const [gx] = J.grid, ys = J.ys, N = J.near[k], v = [], f = [], fine = 2, rows = []; for (let j = 0; j < ys.length - 1; j++) for (let q = 0; q < fine; q++) rows.push([j, q / fine]); rows.push([ys.length - 2, 1]); const cols = gx * fine, row = (j, a, i) => { const x = i / fine, x0 = Math.min(gx - 1, Math.floor(x)), b = x - x0, g = r => N[r * (gx + 1) + x0] * (1 - b) + N[r * (gx + 1) + x0 + 1] * b; return g(j) * (1 - a) + g(j + 1) * a; };
+    const [gx] = J.grid, ys = J.ys, N = J.near[k], v = [], f = [], fine = J.fine || 2, rows = []; for (let j = 0; j < ys.length - 1; j++) for (let q = 0; q < fine; q++) rows.push([j, q / fine]); rows.push([ys.length - 2, 1]); const cols = gx * fine, row = (j, a, i) => { const x = i / fine, x0 = Math.min(gx - 1, Math.floor(x)), b = x - x0, g = r => N[r * (gx + 1) + x0] * (1 - b) + N[r * (gx + 1) + x0 + 1] * b; return g(j) * (1 - a) + g(j + 1) * a; };
     const use = rows.filter(([j, a]) => { const y = ys[j] + (ys[j + 1] - ys[j]) * a; return y >= J.rows[k] - 60 && y <= J.ends[k] + 60; }); if (!k) use.unshift([-1, 0]);
     for (const [j, a] of use) for (let i = 0; i <= cols; i++) v.push(i === cols ? J.w + .6 : i / cols * J.w, j < 0 ? -1500 : ys[j] + (ys[j + 1] - ys[j]) * a, j < 0 ? 0 : row(j, a, i));
     const w = cols + 1; for (let j = 0; j < use.length - 1; j++) for (let i = 0; i < cols; i++) { const q = j * w + i; f.push(q, q + w, q + 1, q + 1, q + w, q + w + 1); }
@@ -150,7 +151,7 @@ function create(o) {
   function mark(id, sig, groups) { const V = views.get(id); if (!V || !V.J || V.sig === sig) return; V.sig = sig; if (V.mrk) gl.deleteTexture(V.mrk); V.mrk = sig ? tex(outlines(V.J, groups, 4), false, 0) : null; }
   let U0 = 0, how = 1;   // where the view being drawn begins, and how much of it is there
   function shared(u, V, c) {
-    const J = V.J, b = c.beat, l = c.lit || [0, 0, 0, 0], m = V.mrk; gl.uniform4f(u.A, J.w, J.h, J.hz, J.cuts); gl.uniform4f(u.T, c.t % 9600, c.night || 0, c.pale || 0, Math.max(0, Math.min(.85, (c.z * c.dpr - .92) * 1.5))); gl.uniform4f(u.M, b ? b.bass : 0, b ? b.kick : 0, b ? b.level : 0, c.calm ? 0 : 1); gl.uniform4f(u.D, c.dim || 0, c.breathe == null ? 1 : c.breathe, c.z * c.dpr, how); gl.uniform1f(u.U0, U0); gl.uniform4f(u.Lw, m ? l[0] : 0, m ? l[1] : 0, m ? l[2] : 0, l[3] || 0);
+    const J = V.J, b = c.beat, l = c.lit || [0, 0, 0, 0], m = V.mrk; gl.uniform4f(u.A, J.w, J.h, J.hz, J.cuts); gl.uniform4f(u.T, c.t % 9600, c.night || 0, c.pale || 0, Math.max(0, Math.min(.85, (c.z * c.dpr - .92) * 1.5))); gl.uniform4f(u.M, b ? b.bass : 0, b ? b.kick : 0, b ? b.level : 0, c.calm ? 0 : 1); gl.uniform4f(u.D, c.dim || 0, c.breathe == null ? 1 : c.breathe, c.z * c.dpr, how); gl.uniform1f(u.U0, U0); gl.uniform3f(u.Lo, ...(J.low || [0, 0, 0])); gl.uniform4f(u.Lw, m ? l[0] : 0, m ? l[1] : 0, m ? l[2] : 0, l[3] || 0);
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, m || none); gl.uniform1i(u.mrk, 6); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, nzT); gl.uniform1i(u.nzT, 7);
   }
   /* what a moving thing in life.js gets: gl, the view's sizes, prog(vertex, fragment) and SHARED for shaders of its own, and put(): one of the view's cut-out pieces, moved and turned.
