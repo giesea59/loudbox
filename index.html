@@ -23985,7 +23985,8 @@ async function townOpen(mode) {
     else { town.inst.rename(p => townName(p.theme, p.game)); town.inst.sleep(false); }
     townBar(); if (!await town.inst.ready(look.set) && !town.inst.draw.gl.isContextLost()) return no();
   } catch (e) { console.warn('town: ' + e.message); return no(); }
-  town.busy = false; if (!dlg.open) return; town.inst.come(look.set); dlg.classList.add('on'); town.took = performance.now() - t0;
+  town.busy = false; if (!dlg.open) { town.on = false; town.inst.sleep(true); town.gone = setTimeout(townFree, 45000); return; } town.inst.come(look.set); dlg.classList.add('on'); town.took = performance.now() - t0;
+  const n = store.townTip || 0; if (n < 3) { store.townTip = n + 1; save(); setTimeout(() => { if (town.on && !town.inst.busy()) townSay('Drag to look around. Click a place to go there.', 6500); }, 1300); }
 }
 function townBar() {
   const games = town.mode === 'games', G = games ? PLAY.map(([g, list]) => [g, list.map(x => x[0])]) : themeGroups().map(([g, list]) => [g, list.map(x => x[0])]); town.group = ''; $('twFind').value = ''; town.inst.find(null); $('twNight').hidden = !games; $('twLook').hidden = games; $('townDlg').setAttribute('aria-label', games ? 'Vesper: games' : 'Vesper: themes');
