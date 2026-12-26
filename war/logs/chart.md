@@ -11,3 +11,6 @@
 - Running: all tests again (all.txt), then films, check/smoke/two-windows.
 
 **From the Warlord, 16:10: THE LAPTOP IS SHUT AT ABOUT 16:25. Commit what runs NOW (small commits, files by name), write your next step into this log, start nothing that takes longer than a few minutes, no render or long test after 16:20. Whoever goes on afterwards reads this log first.**
+
+## In the cloud (26 Dec, evening)
+- 22:35 UTC: test scripts written again, kept in scratch/keep (chart-kit.js, ways.js a..h, ship.js a..g, run.sh). ways a: 11 of 11. Next: ways b..h, ship a..g, the other rooms, sizes and sets, pictures, films, check/smoke/two-windows.
