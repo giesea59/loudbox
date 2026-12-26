@@ -73,7 +73,8 @@ void main(){
   else if (mode == 4) {   // it stands on the ground: its shadow, the light of its lamps in the grass
     float in1 = texture(ink, vec2(0.)).a * 0. + 1., gr = texture(msk, t).g * rimf(); vec3 al = clamp(L / max(aS, vec3(.001)), 0., 1.); float sh = texture(tU, t).g; vec3 g = L * mix(1., sh, .85 * gr) + al * thrown() * X.y * Z.y * gr; c = g; a = clamp(max(smoothstep(.995, .95, sh), smoothstep(.001, .01, lum(al * thrown()))) * gr, 0., 1.) * in1; }
   else if (mode == 12) {   // the bulbs that are in the picture already: each its own switch. red: how far this one is on, green: a bulb, blue: the tin between them in the light of its neighbours
-    vec4 k = texture(ink, t); float on = k.g > .02 ? clamp(k.r / k.g, 0., 1.4) : 0.; c = L * mix(1., mix(.34, 1.10, k.b), k.a); c = mix(c, mix(vec3(.150, .085, .032) * (k.b + .15) * (.55 + .9 * smoothstep(.2, 1., k.g)) + lum(S) * .06, L * 1.12 + vec3(.10, .07, .03) * on, clamp(on, 0., 1.)), clamp(k.g, 0., 1.)); a = max(k.a, k.g); }
+    vec4 k = texture(ink, t); float on = k.g > .02 ? clamp(k.r / k.g, 0., 1.4) : 0.; k.g = min(1., k.g * 1.4167);   /* (180 of 255 is a whole bulb) */
+     c = L * mix(1., mix(.34, 1.10, k.b), k.a); c = mix(c, mix(vec3(.150, .085, .032) * (k.b + .15) * (.55 + .9 * smoothstep(.2, 1., k.g)) + S * vec3(.13, .085, .045), L * 1.12 + vec3(.10, .07, .03) * on, clamp(on, 0., 1.)), clamp(k.g, 0., 1.)); a = max(k.a, k.g); }
   else if (mode == 7) {   // paper behind glass or on a wall: nothing of what was there before; aS and tint: how light white is there, at its head and its foot
     vec4 k = INK(u, 1.0); vec3 col = lin(k.rgb / max(k.a, .004)), e = mix(aS, tint, smoothstep(0., 1., u.y)); c = (col * .94 + .012) * e * (1. + X.x * Z.y) * (.94 + .12 * fb(m * 3.)); c += X.y * mix(S, vec3(lum(S)), .4) * smoothstep(.25, .0, abs(u.x + u.y * .35 - .55)); a = edge(u, px); }
   else if (mode == 6) {   // the same thing upside down in quiet water
