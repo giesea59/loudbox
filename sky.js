@@ -1,4 +1,4 @@
-/* sky.js: the library as a night sky you fly through (loaded by index.html when the sky is opened, see "songs like this, and the sky").
+/* sky.js: the library as a night sky you fly through (loaded by index.html when the theme The Sky is on, see "songs like this, and the sky").
    Every song is a star. Songs that sound alike stand close together, so the music forms clusters, bands and dark gaps; the glow and
    the dust between them are made from how dense the music is there. An artist with enough songs is a sun in the middle of them, the
    albums are its planets and their songs the moons; songs you always skip circle a black hole, new ones are comets, two versions of
@@ -6,12 +6,18 @@
    sun's glare is the lens's, and it goes when a planet moves in front. Nothing here knows the player: index.html hands over the
    songs as numbers and gets told what was picked.
      const s = Sky.create({ box, reduced, accent: [r, g, b], play: i => …, playAll: (indexes, name) => …, hole: indexes => …, card: (i, what) => html,
-                            say: text => …, beat: (now, dt) => beatState, name: i => text, title: i => text, drifting: on => …, place: level => … })
+                            say: text => …, beat: (now, dt) => beatState, name: i => text, title: i => text, drifting: on => …, place: level => …,
+                            hand: the element that takes the mouse (else the canvas), menu: (thing, x, y) => …, quiet: () => true while something covers it,
+                            due: () => milliseconds this screen has for a picture })
      s.set(data, glide)   data: { n, D, X (n rows of D numbers: where each song is in the room of sounds), heat, lum (0 to 1 a song),
                                   tint (r, g, b a song, or -1), group (a number a song), groupName, and for the universe: album, albumName,
                                   plays, skip (1: always skipped), age (days since it was added), bpm, loud (0 to 1), secs, twin (the other
                                   version's index or -1), lists [{ name, ids }], radio }
-     s.now(i)  s.thread(past, ahead)  s.find(indexes or null)  s.go(i)  s.point(i)  s.drift(on)  s.back()  s.lines(on)  s.lit(i)  s.destroy() */
+     s.now(i, jump, stay)  s.thread(past, ahead)  s.find(indexes or null)  s.go(i)  s.point(i)  s.drift(on)  s.back()  s.lines(on)  s.lit(i)  s.destroy()
+     s.frameOn(indexes): fly to where all of these are in view   s.toSun(group)  s.toPlanet(album): false when there is none
+     s.zone({ l, t, r, b })  the part of the picture that nothing lies over: names and the card stay in there
+     s.front(on)  false: only a picture behind something else, without names, card and hand, and drawn half as often
+     s.off(on)  stops and starts drawing   s.wake()  it goes to sleep by itself 90 seconds after the music stopped */
 const Sky = (() => {
   'use strict';
   const LIFT = 1.4, SPREAD = 1, TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mixN = (a, b, t) => a + (b - a) * t;
@@ -229,18 +235,18 @@ precision mediump float; in vec4 col; out vec4 o; void main(){vec2 p=gl_PointCoo
     // d1: where it is now, and how much of it this sprite shows (0 when a ball is drawn in its place)
     starV: `#version 300 es
 layout(location=0) in vec2 q; layout(location=1) in vec3 p0; layout(location=2) in vec4 c; layout(location=3) in vec4 e; layout(location=4) in vec4 d1;
-uniform mat4 vp; uniform vec3 cam; uniform vec2 res; uniform vec4 now,wave,lit; uniform float t,mixT,dpr,tw,flareT,search,fall,wk,ex;
+uniform mat4 vp; uniform vec3 cam; uniform vec2 res; uniform vec4 now,wave,lit; uniform float t,mixT,dpr,tw,flareT,search,hail,fall,wk,ex;
 out vec2 uv; out vec4 col; out vec3 sc;
 void main(){vec3 p=mix(p0,d1.xyz,mixT);vec4 h=vp*vec4(p,1.);float d=distance(p,cam);float lum=c.a*d1.w;
 float nd=distance(p,now.xyz);float near=exp(-nd*nd/7.);float me=step(nd,.0004);lum*=1.+now.w*(near*1.5+me*3.)+me*5.;
-float m=e.z;lum*=mix(1.,mix(.1,2.2+3.*exp(-flareT*2.5)+.35*sin(t*5.+e.x),m),search);
+float m=e.z;lum*=mix(1.,mix(.12,1.35+hail*(.85+.35*sin(t*5.+e.x))+3.*exp(-flareT*2.5),m),search);
 float pul=step(1.5,e.y),ey=mix(e.y,.5,pul);float k=1.+tw*(.16*sin(t*(3.1+ey*3.)+e.x)*sin(t*(1.3+ey)+e.x*1.7)+.07*sin(t*(7.+ey*4.)+e.x*2.3))*(1.-pul);
 float ph=fract(t*(e.y-2.)+e.x);k*=mix(1.,.25+4.*exp(-pow(min(ph,1.-ph)*7.,2.)),pul*tw);
 float wd=(distance(p,wave.xyz)-wave.w*.95)/(.12+wave.w*.05);lum*=1.+wk*6.*exp(-wd*wd);
 float ld=distance(p,lit.xyz);lum*=1.+step(ld,.0004)*14.*exp(-lit.w*.8);
-float flux=lum*k/(d*d*fall+.053);float s=sqrt(flux)*dpr;s=mix(s,max(s,2.7*dpr)*(1.+.9*exp(-flareT*2.2)),m*search);float core=clamp(s,.0,26.*dpr);
+float flux=lum*k/(d*d*fall+.053);float s=sqrt(flux)*dpr;s=mix(s,max(s,mix(1.25,2.7,hail)*dpr)*(1.+mix(.4,.9,hail)*exp(-flareT*2.2)),m*search);float core=clamp(s,.0,26.*dpr);
 float half_=max(core*9.,4.*dpr);float fade=smoothstep(.004,.05,d)*min(1.,s*s/(.2*dpr*dpr));
-uv=q;col=vec4(c.rgb,fade);sc=vec3(max(max(smoothstep(2.2,7.,s/dpr),m*search*.85),me*(.9+.5*now.w)),e.w*smoothstep(2.6,4.2,s/dpr)*(1.-me),ex*ex);
+uv=q;col=vec4(c.rgb,fade);sc=vec3(max(max(smoothstep(2.2,7.,s/dpr),m*search*.85*hail),me*(.9+.5*now.w)),e.w*smoothstep(2.6,4.2,s/dpr)*(1.-me),ex*ex);
 gl_Position=h.w>.002&&fade>.002?vec4(h.xy+q*half_/res*2.*h.w,h.zw):vec4(2.,2.,2.,1.);}`,
     starF: `#version 300 es
 precision highp float; in vec2 uv; in vec4 col; in vec3 sc; out vec4 o;
@@ -454,7 +460,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
     const gl = cv.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     if (!gl || !gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return null;
     gl.getExtension('OES_texture_float_linear'); const tq = gl.getExtension('EXT_disjoint_timer_query_webgl2'); host.prepend(cv);
-    const calm = !!o.reduced, off = [], on = (el, ev, f, opt) => { el.addEventListener(ev, f, opt); off.push(() => el.removeEventListener(ev, f, opt)); };
+    const hand = o.hand || cv, calm = !!o.reduced, off = [], on = (el, ev, f, opt) => { el.addEventListener(ev, f, opt); off.push(() => el.removeEventListener(ev, f, opt)); };
     const prog = (v, f) => { const p = gl.createProgram(); for (const [type, src] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s) + ' in ' + src.slice(0, 160)); gl.attachShader(p, s); gl.deleteShader(s); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const name = gl.getActiveUniform(p, i).name; u[name] = gl.getUniformLocation(p, name); } return { p, u, eye: -1 }; };
     const progLater = (v, f) => { const p = gl.createProgram(), sh = []; for (const [type, src] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); sh.push(s); } gl.linkProgram(p);
       const pr = { p, u: {}, eye: -1, wait: true, done() { pr.wait = false; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { const log = sh.map(s => gl.getShaderInfoLog(s)).join(' ') + gl.getProgramInfoLog(p); for (const s of sh) gl.deleteShader(s); throw Error(log.slice(0, 900)); } for (const s of sh) gl.deleteShader(s); for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const name = gl.getActiveUniform(p, i).name; pr.u[name] = gl.getUniformLocation(p, name); } } }; return pr; };
@@ -491,20 +497,20 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
     const tinyB = buf(new Float32Array(HEAP.flat())), vTiny = vao([quad, [0, 2, 0, 0]], [tinyB, [1, 4, 11, 0, 1], [2, 4, 11, 4, 1], [3, 3, 11, 8, 1]]);
     let S = null, fieldB = null, fieldD = null, vField = null, nField = 0, starB = null, dynB = null, vStar = null, sunB = null, sunD = null, vSun = null, puffB = null, vPuff = null, nPuff = 0, lineB = null, vLine = null, nPast = 0, nAhead = 0, nowB = buf(new Float32Array(8), gl.DYNAMIC_DRAW), vNow = vao([quad, [0, 2, 0, 0]], [nowB, [1, 4, 8, 0, 1], [2, 4, 8, 4, 1]]);
     const cam = { p: [0, 14, 44], v: [0, 0, 0], yaw: 0, pitch: -.3, vyaw: 0, vpitch: 0, tp: [0, 4, 24], tyaw: 0, tpitch: -.15, rate: 1.2, ref: null, refP: [0, 0, 0] };
-    const st = { t: 0, tu: 40, last: 0, raf: 0, mixT: 1, mixAt: 0, now: -1, pulse: 0, idle: performance.now(), drift: false, orbit: 0, anchor: [0, 0, 0], hover: null, focus: null, found: null, flareAt: -99, frames: 0, dead: false, down: null, names: [], tour: 0, ex: 1, at: null, look: null, follow: null, wave: null, lit: null, bodies: [], hot: false, det: 5, ms: 8, mx: -1, my: -1, rise: null };
+    const st = { t: 0, tu: 40, last: 0, raf: 0, mixT: 1, mixAt: 0, now: -1, pulse: 0, idle: performance.now(), drift: false, orbit: 0, anchor: [0, 0, 0], hover: null, focus: null, found: null, flareAt: -99, frames: 0, dead: false, down: null, names: [], tour: 0, ex: 1, at: null, look: null, follow: null, wave: null, lit: null, bodies: [], hot: false, det: 5, ms: 8, mx: -1, my: -1, rise: null, front: true, z: null, hitL: [], miss: 0, due: 16.7, handAt: -9e9 };
     const accent = o.accent || [.5, .9, .85], vpM = new Float32Array(16), rotM = new Float32Array(16), bas = { r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1] }, FOV = 58 * Math.PI / 180, TH = Math.tan(FOV / 2), tmp = [0, 0, 0], tmp2 = [0, 0, 0], m3 = new Float32Array(9);
     const TH3 = typeof SkyThings !== 'undefined' ? SkyThings.make({ gl, compile: (v, f, later) => later ? progLater(v, f) : prog(v, f), calm, dust: cube, tones: o.tones, back: () => { gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST); gl.disable(gl.SCISSOR_TEST); gl.enable(gl.BLEND); gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(vFull); } }) : null;   // the odd places, the station and the ships (sky-things.js)
     const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
     function size() {
-      const r = host.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1) * (st.scale || 1); const w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr)); if (w === W && h === H) return; W = w; H = h; cv.width = W; cv.height = H; st.cw = r.width; st.ch = r.height;
+      const r = host.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; dpr = Math.min(2, devicePixelRatio || 1) * (st.scale || 1); const w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr)); if (w === W && h === H) return; W = w; H = h; cv.width = W; cv.height = H; st.cw = r.width; st.ch = r.height;
       GW = Math.max(2, W >> 3); GH = Math.max(2, H >> 3); st.glowOld = true; tex2(glowTex, GW, GH, true); tex2(hdrTex, W, H, true); tex2(copyTex, W, H, true); tex2(bgTex, W, H, true); st.bgOk = st.blOk = false; let bw = W, bh = H; for (const b of BL) { bw = Math.max(2, bw >> 1); bh = Math.max(2, bh >> 1); b.w = bw; b.h = bh; tex2(b.t, bw, bh, true); }
     }
     const posOf = (i, out) => { const a = S.pos, b = i * 3; out[0] = a[b]; out[1] = a[b + 1]; out[2] = a[b + 2]; return out; };
 
     /* New songs, or the same ones heard better: lay the sky out again. With glide the stars travel from their old places. */
-    function set(data, glide) {
-      const L = layout(data.X, data.n, data.D), n = data.n, old = S, R = rng(4242);
+    function set(data, glide, laid) {
+      wake(); const L = laid || layout(data.X, data.n, data.D), n = data.n, old = S, R = rng(4242);
       const star = new Float32Array(n * 11), dyn = new Float32Array(n * 4), colr = new Float32Array(n * 3), lumA = new Float32Array(n);
       // the glow: a few clouds for every group of songs, as bright as the group is dense, in the color its stars have together
       const puffs = [], PR = rng(n + 17), tot = Math.max(1, n), thin = clamp(.72 + n / 3000, .72, 1);   // a handful of songs is a thin veil, thousands a thick cloud
@@ -554,12 +560,12 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
        (or the playlist, when no artist stands out). Planets and moons get theirs when you are near enough to tell them apart. */
     const span = cls => { const el = document.createElement('span'); if (cls) el.className = cls; labels.append(el); return el; };
     function name() {
-      labels.textContent = ''; st.names = []; st.pool = []; if (!S || !S.data.group) return; const seen = new Set(), by = [];
+      labels.textContent = ''; st.names = []; st.pool = []; st.hitL = []; if (!S || !S.data.group) return; const seen = new Set(), by = [];
       for (const s of S.U.suns) { if (seen.has(s.name)) continue; seen.add(s.name); const el = span(); el.textContent = s.name; st.names.push({ el, p: s.p, up: s.rad * 2.2 + .12, o: -1, sun: s, w: s.ids.length }); }
       for (let c = 0; c < S.k; c++) { if (S.cnt[c] < 2) continue; const count = new Map(), fold = new Map(); for (let i = 0; i < S.n; i++) if (S.cl[i] === c) { count.set(S.data.group[i], (count.get(S.data.group[i]) || 0) + 1); if (S.data.folder) fold.set(S.data.folder[i], (fold.get(S.data.folder[i]) || 0) + 1); }
         const top = [...count].sort((a, b) => b[1] - a[1])[0], ft = [...fold].sort((a, b) => b[1] - a[1])[0]; let text = top && top[1] >= Math.max(2, S.cnt[c] * .3) ? S.data.groupName[top[0]] : ft && ft[1] >= S.cnt[c] * .5 ? S.data.folderName[ft[0]] : top && top[1] >= 2 ? S.data.groupName[top[0]] : ''; if (text) by.push([S.cnt[c], c, text]); }
-      let left = Math.max(0, 18 - Math.min(12, st.names.length)); for (const [, c, text] of by.sort((a, b) => b[0] - a[0])) { if (seen.has(text) || !left) continue; left--; seen.add(text); const el = span(); el.textContent = text; st.names.push({ el, p: [S.cen[c * 4], S.cen[c * 4 + 1] + S.cen[c * 4 + 3] * .55 + .5, S.cen[c * 4 + 2]], up: 0, o: -1, w: S.cnt[c] }); }
-      st.names.sort((a, b) => b.w - a.w); st.names.forEach((L, k) => { L.rank = k; }); for (let k = 0; k < 28; k++) st.pool.push({ el: span('near'), o: -1, text: '' }); st.consL = (st.cons || []).map(c => { const el = span('list'); el.textContent = c.name; return { el, p: c.p, o: -1 }; });
+      let left = Math.max(0, 18 - Math.min(12, st.names.length)); for (const [, c, text] of by.sort((a, b) => b[0] - a[0])) { if (seen.has(text) || !left) continue; left--; seen.add(text); const el = span(); el.textContent = text; st.names.push({ el, c, p: [S.cen[c * 4], S.cen[c * 4 + 1] + S.cen[c * 4 + 3] * .55 + .5, S.cen[c * 4 + 2]], up: 0, o: -1, w: S.cnt[c] }); }
+      st.names.sort((a, b) => b.w - a.w); st.names.forEach((L, k) => { L.rank = k; }); for (let k = 0; k < 28; k++) st.pool.push({ el: span('near'), o: -1, text: '' }); st.consL = (st.cons || []).map(c => { const el = span('list'); el.textContent = c.name; return { el, p: c.p, o: -1 }; }); nameHits();
     }
     /* The thread through the stars, bent softly from one to the next. */
     function thread(past, ahead) {
@@ -572,8 +578,21 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       const data = new Float32Array(rows.length ? rows : 10); if (lineB && st.lineN === data.length) { gl.bindBuffer(gl.ARRAY_BUFFER, lineB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); return; }
       if (lineB) { unbuf(lineB); gl.deleteVertexArray(vLine); } st.lineN = data.length; lineB = buf(data, gl.DYNAMIC_DRAW); vLine = vao([seg, [0, 2, 0, 0]], [lineB, [1, 4, 10, 0, 1], [2, 4, 10, 4, 1], [3, 2, 10, 8, 1]]);
     }
-    function find(ids, quiet) { st.foundIds = ids; st.found = ids ? new Set(ids) : null; if (!S) return; const star = S.star; for (let i = 0; i < S.n; i++) star[i * 11 + 9] = 0; if (st.found) for (const i of st.found) if (i < S.n) star[i * 11 + 9] = 1; gl.bindBuffer(gl.ARRAY_BUFFER, starB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, star); if (!quiet) st.flareAt = st.t; }
+    function find(ids, quiet) { wake(); st.foundIds = ids; st.found = ids ? new Set(ids) : null; if (!S) return; const star = S.star; for (let i = 0; i < S.n; i++) star[i * 11 + 9] = 0; if (st.found) for (const i of st.found) if (i < S.n) star[i * 11 + 9] = 1; gl.bindBuffer(gl.ARRAY_BUFFER, starB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, star); if (!quiet) st.flareAt = st.t; nameHits(); }
+    function nameHits() { const f = st.found; for (const L of st.names) L.hit = !f || (L.sun ? L.sun.ids.some(i => f.has(i)) : st.foundIds.some(i => S.cl[i] === L.c)); }
     const look = (s, from) => { const d = [s[0] - from[0], s[1] - from[1], s[2] - from[2]]; cam.tyaw = Math.atan2(d[0], -d[2]); cam.tpitch = clamp(Math.atan2(d[1], Math.hypot(d[0], d[2])), -1.45, 1.45); };
+    // glide to where all of these are in view: from the side you are on, a little above, as near as they allow. A few far away from the rest don't push you back for all
+    function frameOn(ids) {
+      if (!S || !ids || !ids.length) return; touched(); if (ids.length === 1) return go(ids[0]);
+      const B = S.base, c = [0, 0, 0], some = ids.length > 400 ? ids.filter((_, k) => !(k % Math.ceil(ids.length / 400))) : ids; for (let turn = 0; turn < 2; turn++) { const from = c.slice(), all = some.map(i => [turn ? Math.hypot(B[i * 3] - from[0], B[i * 3 + 1] - from[1], B[i * 3 + 2] - from[2]) : 0, i]); if (turn) all.sort((a, b) => a[0] - b[0]); const mine = turn ? all.slice(0, Math.max(2, Math.ceil(all.length * .85))) : all; c.fill(0); for (const [, i] of mine) for (let k = 0; k < 3; k++) c[k] += B[i * 3 + k] / mine.length; }
+      const v = sub(cam.p, c), flat = norm([v[0], 0, v[2] || .01]), el = .3, dir = [flat[0] * Math.cos(el), Math.sin(el), flat[2] * Math.cos(el)], rt = norm(cross([-dir[0], -dir[1], -dir[2]], [0, 1, 0])), up2 = cross(rt, [-dir[0], -dir[1], -dir[2]]), z = zone(), hw = TH * st.cw / st.ch, ty = TH * clamp((z.b - z.t) / st.ch, .3, 1) * .8, tx = hw * clamp((z.r - z.l) / st.cw, .3, 1) * .84;
+      const h = home(), far = Math.hypot(h.p[0] - st.mid[0], h.p[1], h.p[2] - st.mid[1]) * 1.15, oy = TH * (1 - (z.t + z.b) / st.ch), ox = hw * ((z.l + z.r) / st.cw - 1), rel = i => { const q = [B[i * 3] - c[0], B[i * 3 + 1] - c[1], B[i * 3 + 2] - c[2]]; return [dot(q, rt), dot(q, up2), dot(q, dir)]; }, part = (a, p) => a[Math.round((a.length - 1) * p)]; let d = 3.2;
+      // as near as they allow; then the middle of what the eye sees (not of the space) is moved to the middle of the free part of the picture, and once more
+      for (let turn = 0; turn < 4; turn++) { const Q = some.map(rel); d = clamp(part(Q.map(q => q[2] + Math.max(Math.abs(q[0]) / tx, Math.abs(q[1]) / ty)).sort((a, b) => a - b), .95) + .4, 3.2, far); if (turn === 3) break;
+        const see = k => { const s = Q.map(q => q[k] / Math.max(.6, d - q[2])).sort((a, b) => a - b); return clamp((part(s, .07) + part(s, .93)) / 2, -hw, hw); }, sx = (see(0) - ox) * d, sy = (see(1) - oy) * d; for (let k = 0; k < 3; k++) c[k] += rt[k] * sx + up2[k] * sy; }
+      st.follow = null; st.look = null; st.rise = null; st.at = null; cam.ref = null; cam.tp = [0, 1, 2].map(k => c[k] + dir[k] * d); look(c, cam.tp); cam.rate = calm ? 30 : 1.7; st.anchor = c;
+    }
+    const zone = () => st.z || { l: 0, t: 60, r: st.cw, b: st.ch - 78 };
     // glide to a star: stop a little in front of it, on the line you were already looking along. The star may be a moon on its way round a planet: the place to stop goes with it
     function go(i, slow) {
       if (!S || i < 0 || i >= S.n) return; const U = S.U, pl = U.role[i] === 1 ? U.planets[U.host[i]] : null; if (pl && pl.sun.open < .5) for (let k = 0; k < 3; k++) S.pos[i * 3 + k] = moonAt(pl, pl.moons[U.slot[i]], st.tu, tmp)[k];
@@ -601,8 +620,8 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
     function goHole(h) { const v = norm(sub(cam.p, h.p)), d = h.rs * 30; st.follow = null; st.rise = null; cam.tp = [h.p[0] + v[0] * d, h.p[1] + Math.abs(v[1]) * d * .4 + d * .16, h.p[2] + v[2] * d]; st.look = () => h.p; cam.rate = calm ? 30 : 1.5; st.anchor = h.p.slice(); }
     function goThing(o2, slow) { const dir = TH3.side(o2, cam.p), d = o2.rad * o2.view * Math.max(1, 1.5 * st.ch / st.cw);
       st.follow = null; st.rise = null; cam.ref = o2; cam.refP = o2.p.slice(); { const m = TH3.mid(o2); cam.tp = [0, 1, 2].map(c => m[c] + dir[c] * d); } st.look = () => TH3.mid(o2); cam.rate = calm ? 30 : slow ? .8 : 1.7; st.anchor = o2.p; }
-    function now(i, jump) { const was = st.now; st.now = i; if (was !== i && TH3) TH3.song(i >= 0); if (i >= 0 && S && i < S.n && (was !== i || jump) && !st.down) { const U = S.U, pl = U.role[i] === 1 ? U.planets[U.host[i]] : null; if (st.drift && st.trip) st.trip.song = true; else if (!(pl && !jump && (cam.ref === pl || st.rise && st.rise.p === pl))) go(i, !jump); st.idle = Math.min(st.idle, performance.now() - 2000); } }
-    const touched = () => { st.idle = performance.now(); if (st.drift) { st.drift = false; st.trip = null; if (o.drifting) o.drifting(false); } st.follow = null; st.rise = null; cam.rate = 9; };
+    function now(i, jump, stay) { const was = st.now; st.now = i; if (was !== i) wake(); if (was !== i && TH3) TH3.song(i >= 0); if (stay) return; if (i >= 0 && S && i < S.n && (was !== i || jump) && !st.down) { const U = S.U, pl = U.role[i] === 1 ? U.planets[U.host[i]] : null; if (st.drift && st.trip) st.trip.song = true; else if (!(pl && !jump && (cam.ref === pl || st.rise && st.rise.p === pl))) go(i, !jump); st.idle = Math.min(st.idle, performance.now() - 2000); } }
+    const touched = () => { wake(); st.idle = performance.now(); if (st.drift) { st.drift = false; st.trip = null; if (o.drifting) o.drifting(false); } st.follow = null; st.rise = null; cam.rate = 9; };
     function drift(v) { if (calm) v = false; st.drift = v; if (v) { st.trip = { seen: new Set(), n: 0, kind: '', o: null, t: 0, dur: 0, song: st.now >= 0 }; st.follow = null; st.rise = null; } else { st.trip = null; st.idle = performance.now(); } if (o.drifting) o.drifting(v); }
     // one step back: from a planet to its sun, from a sun to everything. false when there is nowhere further back
     function back() { touched(); const a = st.at; if (a && a.k === 'planet') { cam.ref = null; goSun(a.o.sun); return true; } if (a && (a.k === 'sun' || a.k === 'hole' || a.k === 'thing') || S && away() < 3.5 && dist(cam.tp, home().p) > 6) { goHome(); return true; } return false; }
@@ -637,11 +656,11 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       if (th.k === 'hole') return ['Black hole', many(th.o.ids.length, 'song', 'songs') + ' you always skip', -1]; if (th.k === 'sat') return ['Old satellite', 'The night radio is on the air', -1]; if (th.k === 'thing') return [th.o.name, TH3.doing(th.o), -1];
       const i = th.i, r = U.role[i]; return [null, r === 2 ? 'Always skipped' : r === 3 ? 'New: added ' + (d.age[i] < 1 ? 'today' : many(Math.floor(d.age[i]), 'day', 'days') + ' ago') : r === 4 ? 'Two versions of one song' : U.cold[i] ? 'Never played' : S.star[i * 11 + 8] >= 2 ? Math.round(d.bpm[i]) + ' beats a minute' : '', i];
     }
-    const where = th => { if (th.k === 'star') return S.scr[th.i * 3 + 2] > 0 ? [S.scr[th.i * 3], S.scr[th.i * 3 + 1], 14] : null; const b = st.bodies.find(b => b.o === th.o); return b ? [b.x, b.y, Math.max(14, b.r + 5)] : null; };
+    const where = th => { if (th.k === 'star' && S.scr[th.i * 3 + 2] > 0) return [S.scr[th.i * 3], S.scr[th.i * 3 + 1], 14]; const b = st.bodies.find(b => th.k === 'star' ? b.k === 'moon' && b.o.i === th.i : b.o === th.o); return b ? [b.x, b.y, Math.max(14, b.r + 5)] : null; };
     function show(th) {
-      const w = th && where(th); if (!w) { card.hidden = true; ring.hidden = true; cv.style.cursor = st.down ? 'grabbing' : 'grab'; return; } cv.style.cursor = 'pointer';
+      const w = th && where(th); if (!w) { card.hidden = true; ring.hidden = true; hand.style.cursor = st.down ? 'grabbing' : 'grab'; return; } hand.style.cursor = 'pointer';
       const id = th.k + (th.k === 'star' ? th.i : th.o.name || '') + (th.k === 'planet' ? th.o.al : th.k === 'thing' ? TH3.doing(th.o) : ''); if (card.dataset.i !== id) { card.dataset.i = id; const [title, line, i] = what(th); card.innerHTML = title == null ? o.card(i, line) : o.info(title, line, i); } card.hidden = false; ring.hidden = false;
-      const [x, y, r] = w, cw = card.offsetWidth, ch = card.offsetHeight, g = Math.min(r, 90) + 8; card.style.transform = `translate(${Math.round(clamp(x + g, 8, st.cw - cw - 8))}px,${Math.round(clamp(y + g * .8 + ch > st.ch - 8 ? y - ch - g * .8 : y + g * .8, 8, st.ch - ch - 8))}px)`;
+      const [x, y, r] = w, z = zone(), cw = card.offsetWidth, ch = card.offsetHeight, g = Math.min(r, 90) + 8; card.style.transform = `translate(${Math.round(clamp(x + g, z.l + 8, z.r - cw - 8))}px,${Math.round(clamp(y + g * .8 + ch > z.b - 8 ? y - ch - g * .8 : y + g * .8, z.t + 8, z.b - ch - 8))}px)`;
       const rr = clamp(r, 14, 400); ring.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(rr / 14).toFixed(3)})`; ring.style.borderWidth = (14 / rr).toFixed(3) + 'px'; ring.hidden = rr > 60;
     }
     function act(th) {   // a click, or Enter
@@ -649,34 +668,36 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
     }
     const at = e => { const r = host.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const centre = () => st.at ? st.at.o.p : null;
-    on(cv, 'pointerdown', e => { if (e.button) return; const [x, y] = at(e); touched(); const c = centre(); st.down = { x, y, yaw: cam.tyaw, pitch: cam.tpitch, moved: 0, t: performance.now(), id: e.pointerId, c, v: c ? sub(cam.tp, c) : null, r: bas.r.slice() }; cv.setPointerCapture(e.pointerId); if (!c) cam.tp = cam.p.slice(); cv.style.cursor = 'grabbing'; });
-    on(cv, 'pointermove', e => { const [x, y] = at(e); st.mx = x; st.my = y; st.mvAt = performance.now(); const d = st.down; if (d) { const dx = x - d.x, dy = y - d.y; d.moved = Math.max(d.moved, Math.hypot(dx, dy)); if (d.moved > 4) { st.idle = performance.now(); show(null); st.hover = null;
+    if (o.hand) on(hand, 'mousedown', e => e.preventDefault());   // a click in the sky leaves the keyboard where it was
+    on(hand, 'contextmenu', e => { e.preventDefault(); e.stopPropagation(); let [x, y] = at(e), th = pick(x, y), X = e.clientX, Y = e.clientY; st.down = null; if (st.focus && (!th || e.button !== 2)) { th = st.focus; const w = where(th), r = host.getBoundingClientRect(); if (w) { X = r.left + w[0] + 12; Y = r.top + w[1] + 12; } } if (th && o.menu) o.menu(th, X, Y); });
+    on(hand, 'pointerdown', e => { if (e.button) return; st.handAt = performance.now(); const [x, y] = at(e); touched(); const c = centre(); st.down = { x, y, yaw: cam.tyaw, pitch: cam.tpitch, moved: 0, t: performance.now(), id: e.pointerId, c, v: c ? sub(cam.tp, c) : null, r: bas.r.slice() }; try { hand.setPointerCapture(e.pointerId); } catch (err) { /* the finger is gone already */ } if (!c) cam.tp = cam.p.slice(); hand.style.cursor = 'grabbing'; });
+    on(hand, 'pointermove', e => { const [x, y] = at(e); st.mx = x; st.my = y; st.mvAt = performance.now(); wake(); const d = st.down; if (d) { st.handAt = st.mvAt; const dx = x - d.x, dy = y - d.y; d.moved = Math.max(d.moved, Math.hypot(dx, dy)); if (d.moved > 4) { st.idle = performance.now(); show(null); st.hover = null;
           if (d.c) { const a = -dx * .0075, b = -dy * .0075, ca = Math.cos(a), sa = Math.sin(a); let v = [d.v[0] * ca + d.v[2] * sa, d.v[1], -d.v[0] * sa + d.v[2] * ca]; const r = [d.r[0] * ca + d.r[2] * sa, 0, -d.r[0] * sa + d.r[2] * ca], l = len(v), el = clamp(Math.asin(clamp(v[1] / l, -1, 1)) - b, -1.4, 1.4), fl = norm([v[0], 0, v[2]]); v = [fl[0] * Math.cos(el) * l, Math.sin(el) * l, fl[2] * Math.cos(el) * l]; const c = centre() || d.c; cam.tp = [c[0] + v[0], c[1] + v[1], c[2] + v[2]]; st.look = () => centre() || d.c; cam.rate = 14; }
           else { const k = 2 * TH / st.ch; cam.tyaw = d.yaw - dx * k; cam.tpitch = clamp(d.pitch + dy * k, -1.45, 1.45); cam.rate = 16; st.look = null; } } return; } st.focus = null; st.hover = pick(x, y); });
-    on(cv, 'pointerup', e => { const d = st.down; st.down = null; if (!d) return; cv.style.cursor = 'grab'; if (d.moved <= 4 && performance.now() - d.t < 600) { const [x, y] = at(e), th = pick(x, y); if (th) act(th); else { const t = performance.now(), twice = st.tap && t - st.tap[0] < 450 && Math.hypot(x - st.tap[1], y - st.tap[2]) < 10; st.tap = twice ? null : [t, x, y]; if (twice) drift(true); } } });
-    on(cv, 'pointercancel', () => { st.down = null; }); on(cv, 'pointerleave', () => { if (!st.down) { st.hover = null; st.mx = -1; } });
+    on(hand, 'pointerup', e => { const d = st.down; st.down = null; if (!d) return; hand.style.cursor = 'grab'; if (d.moved <= 4 && performance.now() - d.t < 600) { const [x, y] = at(e), th = pick(x, y); if (th) act(th); else { const t = performance.now(), twice = st.tap && t - st.tap[0] < 450 && Math.hypot(x - st.tap[1], y - st.tap[2]) < 10; st.tap = twice ? null : [t, x, y]; if (twice) drift(true); } } });
+    on(hand, 'pointercancel', () => { st.down = null; }); on(hand, 'pointerleave', () => { if (!st.down) { st.hover = null; st.mx = -1; } });
     // how near the nearest thing is: that sets how far one roll of the wheel or one moment of a held key carries you
     function room() { let nearest = 30; if (!S) return nearest; for (let i = 0; i < S.n; i += Math.max(1, S.n >> 9)) { const q = S.scr[i * 3 + 2] > 0 ? Math.hypot(S.pos[i * 3] - cam.p[0], S.pos[i * 3 + 1] - cam.p[1], S.pos[i * 3 + 2] - cam.p[2]) : 99; if (q < nearest) nearest = q; }
       for (const s of S.U.suns) { nearest = Math.min(nearest, Math.max(s.d - s.rad * 1.6, s.rad * .2)); if (s.open > .5) for (const p of s.planets) nearest = Math.min(nearest, Math.max(dist(cam.p, p.p) - p.rad * 1.2, p.rad * .12)); } if (S.U.hole) nearest = Math.min(nearest, Math.max(dist(cam.p, S.U.hole.p) - S.U.hole.rs * 6, S.U.hole.rs)); if (TH3) for (const th of TH3.list) nearest = Math.min(nearest, Math.max(TH3.gap(th, cam.p), th.rad * .12)); return nearest; }
-    on(cv, 'wheel', e => { e.preventDefault(); touched(); const [x, y] = at(e), nx = (x / st.cw * 2 - 1) * TH * st.cw / st.ch, ny = (1 - y / st.ch * 2) * TH, d = [bas.r[0] * nx + bas.u[0] * ny + bas.f[0], bas.r[1] * nx + bas.u[1] * ny + bas.f[1], bas.r[2] * nx + bas.u[2] * ny + bas.f[2]], l = Math.hypot(...d);
+    on(hand, 'wheel', e => { e.preventDefault(); st.handAt = performance.now(); touched(); const [x, y] = at(e), nx = (x / st.cw * 2 - 1) * TH * st.cw / st.ch, ny = (1 - y / st.ch * 2) * TH, d = [bas.r[0] * nx + bas.u[0] * ny + bas.f[0], bas.r[1] * nx + bas.u[1] * ny + bas.f[1], bas.r[2] * nx + bas.u[2] * ny + bas.f[2]], l = Math.hypot(...d);
       const stepLen = -clamp(e.deltaY, -240, 240) / 100 * clamp(room() * .42, .0015, 7); for (let c = 0; c < 3; c++) cam.tp[c] = clamp(cam.tp[c] + d[c] / l * stepLen, -90, 90); cam.rate = 6; st.look = null; }, { passive: false });
     // the keyboard: arrows turn, W and S fly, comma and period walk from thing to thing (suns, planets, the hole, then the stars), Enter plays or goes there
     const held = new Set();
-    function step(dir) { if (!S || !S.n) return; const list = [], hw = st.cw / 2, hh = st.ch / 2; for (const b of st.bodies) if (b.k !== 'moon' && Math.abs(b.x - hw) < hw && Math.abs(b.y - hh) < hh) list.push([(b.x - hw) ** 2 + (b.y - hh) ** 2 - (b.k === 'thing' ? 5e5 : 1e6) - b.r * 500, { k: b.k, o: b.o }]);
-      for (let i = 0; i < S.n; i++) { const z = S.scr[i * 3 + 2]; if (z <= 0) continue; const dx = S.scr[i * 3] - hw, dy = S.scr[i * 3 + 1] - hh; if (Math.abs(dx) < hw && Math.abs(dy) < hh) list.push([dx * dx + dy * dy - z * 40, { k: 'star', i }]); }
+    function step(dir) { if (!S || !S.n) return; const list = [], z = zone(), hw = st.cw / 2, hh = st.ch / 2, inZ = (x, y) => x > z.l && x < z.r && y > z.t && y < z.b; for (const b of st.bodies) if (b.k !== 'moon' && inZ(b.x, b.y)) list.push([(b.x - hw) ** 2 + (b.y - hh) ** 2 - (b.k === 'thing' ? 5e5 : 1e6) - b.r * 500, { k: b.k, o: b.o }]);
+      for (let i = 0; i < S.n; i++) { const z2 = S.scr[i * 3 + 2]; if (z2 <= 0) continue; const dx = S.scr[i * 3] - hw, dy = S.scr[i * 3 + 1] - hh; if (inZ(S.scr[i * 3], S.scr[i * 3 + 1]) && !(st.found && !st.found.has(i))) list.push([dx * dx + dy * dy - z2 * 40, { k: 'star', i }]); }
       list.sort((a, b) => a[0] - b[0]); const near = list.slice(0, 26).map(x => x[1]); if (!near.length) return; let k = st.ringL ? st.ringL.findIndex(x => same(x, st.focus)) : -1; if (k < 0) { st.ringL = near; k = dir > 0 ? -1 : 0; } st.focus = st.ringL[(k + dir + st.ringL.length) % st.ringL.length]; st.hover = null; touched();
       const f = st.focus, w = what(f); if (f.k === 'star') { look(posOf(f.i, [0, 0, 0]), cam.p); cam.tp = cam.p.slice(); st.look = null; cam.rate = calm ? 30 : 5; } o.say(w[0] == null ? o.name(f.i) + (w[1] ? '. ' + w[1] : '') : w[0] + '. ' + w[1]); }
     function key(e) {
-      if (e.ctrlKey || e.altKey || e.metaKey) return false; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      if (k === '.' || k === ',') { step(k === '.' ? 1 : -1); return true; }
+      if (e.ctrlKey || e.altKey || e.metaKey) return false; wake(); const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (k === '.' || k === ',') { st.handAt = performance.now(); step(k === '.' ? 1 : -1); return true; }
       if (k === 'Enter') return act(st.focus || st.hover);
       if (k === 'Home') { touched(); if (st.now >= 0) go(st.now); else goHome(); return true; }
       if (k === 'd') { drift(!st.drift); return true; }
-      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 's', 'PageUp', 'PageDown'].includes(k)) { held.add(k); touched(); st.focus = null; st.look = null; return true; }
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 's', 'PageUp', 'PageDown'].includes(k)) { held.add(k); st.handAt = performance.now(); touched(); st.focus = null; st.look = null; return true; }
       return false;
     }
-    on(box, 'keyup', e => { held.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); }); on(window, 'blur', () => held.clear());
-    on(window, 'resize', size);
+    on(window, 'keyup', e => { held.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); }); on(window, 'blur', () => held.clear());
+    on(window, 'resize', () => { size(); wake(); });
 
     // a body's piece of the picture: the window's rectangle that holds a ball of radius R round p (false: it is behind you or off the window)
     const rect = [0, 0, 1, 1];
@@ -688,22 +709,29 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
     const spinM = (ax, ex, ez, a) => { const c = Math.cos(a), s = Math.sin(a); for (let k = 0; k < 3; k++) { m3[k * 3] = ex[k] * c + ez[k] * s; m3[k * 3 + 1] = ax[k]; m3[k * 3 + 2] = -ex[k] * s + ez[k] * c; } return m3; };
     const detail = rpx => clamp((rpx < 5 ? 2 : rpx < 12 ? 3 : rpx < 28 ? 4 : rpx < 80 ? 5 : 6) - (5 - st.det), 2, 6);   // small balls are cheap: they get detail down to the pixel
 
-    /* How much the computer can draw, by the graphics card's own clock. Over 8.5 ms a picture, things go before the smoothness does:
-       detail, the lens, then sharpness. Under 4.6 ms there is room (not for twelve seconds after a step down, so nothing flickers between two levels): everything comes back, then the top level (the finest detail on
-       every ball, and up to two device pixels for every pixel of the window, so rings, orbits and stars are drawn as fine as hairs). */
+    /* How much the computer can draw, by the graphics card's own clock and by whether the pictures come on time (the rule of games/gl3d.js).
+       Over 8.5 ms a picture, things go before the smoothness does: detail, the lens, then sharpness; but a small chip slows its own clock down when there is little
+       to do, so a high number alone, with every picture on time, takes nothing away. Where there is room everything comes back, one step at a time; a step that was
+       too much is tried again later and later, so it doesn't go up and down all evening. The top level is the finest detail on every ball and up to two device
+       pixels for every pixel of the window, so rings, orbits and stars are drawn as fine as hairs: only as long as that keeps a card under a fifth of its time. */
     // (it is also called with 99 when the window gets under 48 pictures a second while the card is working: a small chip's clock says less than the wait really is)
     function level(ms) { const top = 2 / Math.min(2, devicePixelRatio || 1), sc = st.scale || 1, was = st.det + '/' + sc + '/' + !!st.noLens;
-      if (ms > 8.5) { st.holdUp = st.t + 12; if (sc > 1) { st.scale = Math.max(1, sc - .25); W = 0; } else if (st.det > 2) st.det--; else if (!st.noLens) st.noLens = true; else if (sc > .55) { st.scale = sc - .15; W = 0; } }
-      else if (ms < 4.6 && (st.per || 0) < .0185 && st.t > (st.holdUp || 0)) { if (sc < 1) { st.scale = Math.min(1, sc + .15); W = 0; } else if (st.noLens) st.noLens = false; else if (st.det < 6) st.det++; else if (sc < top - .01 && ms < 3) { st.scale = Math.min(top, sc + .25); W = 0; } }   // more only while the window really gets its pictures on time
+      if (ms > 8.5 && (st.miss > .06 || ms > st.due * .87)) { if (st.t - (st.rose || -99) < 60) st.wait = Math.min(300, (st.wait || 12) * 2); st.holdUp = st.t + (st.wait || 12); st.miss = 0; if (sc > 1) { st.scale = Math.max(1, sc - .25); W = 0; } else if (st.det > 2) st.det--; else if (!st.noLens) st.noLens = true; else if (sc > .55) { st.scale = sc - .15; W = 0; } }
+      else if ((ms < 4.6 || ms < st.due * .6 && st.miss < .02 && st.det < 5) && (st.per || 0) * 1000 < st.due * 1.12 && st.t > (st.holdUp || 0)) { st.rose = st.t; if (sc < 1) { st.scale = Math.min(1, sc + .15); W = 0; } else if (st.noLens) st.noLens = false; else if (st.det < 6) st.det++; else if (sc < top - .01 && ms * ((sc + .25) / sc) ** 2 < 3.3) { st.scale = Math.min(top, sc + .25); W = 0; } else st.rose = -99; }   // more only while the window really gets its pictures on time
       if (was !== st.det + '/' + (st.scale || 1) + '/' + !!st.noLens || st.gpuN >= 16) { st.gpuN = 0; st.gpu = 0; } }
+    // drawing goes on, stops while something covers the sky, and sleeps when the music has been off for a while and nobody touches it
+    function again() { if (!st.raf && !st.dead && !st.off && !st.nap) st.raf = requestAnimationFrame(frame); }
+    function wake() { st.nap = false; st.woke = performance.now(); if (!st.late) again(); }
     function frame(t) {
-      if (st.dead) return; st.raf = requestAnimationFrame(frame); if (!st.bench && t - st.last < (st.rest ? 40 : st.down || held.size || (st.mv && !st.drift) ? 7.4 : 15.4)) return;   /* 60 pictures a second are enough while nobody steers (screens ask for up to 240), 120 while somebody does */ const t0 = performance.now(), dt = Math.min(.05, Math.max(0, (t - (st.last || t)) / 1000)); st.last = t; st.t += dt; if (!calm && !st.held) st.tu += dt; st.frames++; size(); if (!S) return;
+      st.raf = 0; if (st.dead || st.off || st.nap) return; if (o.quiet && o.quiet()) { st.last = 0; st.late = setTimeout(() => { st.late = 0; again(); }, 200); return; }
+      again(); st.due = o.due ? o.due() : 16.7; const steer = st.down || held.size || performance.now() - st.handAt < 500, gap = st.rest ? 40 : steer ? 7.4 : !st.front && !st.glide || calm ? 31 : Math.min(15.4, st.due * .93);
+      if (!st.bench && t - st.last < gap) return;   /* 60 pictures a second are enough while nobody steers (screens ask for up to 240), 120 while somebody does, 30 behind a list */ const t0 = performance.now(), dt = Math.min(.05, Math.max(0, (t - (st.last || t)) / 1000)); st.last = t; st.t += dt; if (!calm && !st.held) st.tu += dt; st.frames++; size(); if (!S) return;
       if (st.mixT < 1) st.mixT = calm ? 1 : Math.min(1, (t - st.mixAt) / 2600);
       const U = S.U, moved = move(dt); st.mv = moved; if (TH3) TH3.move(dt, st.tu); if (cam.ref) { for (let c = 0; c < 3; c++) { const dd = cam.ref.p[c] - cam.refP[c]; cam.p[c] += dd; cam.tp[c] += dd; cam.refP[c] = cam.ref.p[c]; } }
       // held keys, then the slow journey when nobody has touched it for a minute
       if (held.size) { const turn = 1.1 * dt, fly = clamp(room() * 1.1, .004, clamp((st.ext || 9) * .5, 3, 9)) * dt; if (held.has('ArrowLeft')) cam.tyaw -= turn; if (held.has('ArrowRight')) cam.tyaw += turn; if (held.has('ArrowUp')) cam.tpitch = Math.min(1.45, cam.tpitch + turn); if (held.has('ArrowDown')) cam.tpitch = Math.max(-1.45, cam.tpitch - turn);
         const f = (held.has('w') || held.has('PageUp') ? 1 : 0) - (held.has('s') || held.has('PageDown') ? 1 : 0); if (f) for (let c = 0; c < 3; c++) cam.tp[c] = clamp(cam.tp[c] + bas.f[c] * fly * f, -90, 90); cam.rate = 8; st.idle = t; }
-      if (!calm && !st.drift && !st.down && t - st.idle > 60000) drift(true);
+      if (!calm && st.playing && !st.drift && !st.down && !(st.found && st.found.size) && t - st.idle > 60000) drift(true);
       if (st.drift && !calm) journey(dt);
       if (st.follow) { const f = st.follow, b = f.i * 3; for (let c = 0; c < 3; c++) cam.tp[c] = S.pos[b + c] + f.off[c]; }
       if (st.rise) { const r = st.rise; r.t += dt; const x = smooth(0, 1, (r.t - r.wait) / 16); cam.tp = r.at(r.a + (r.b - r.a) * x); if (r.t > r.wait) cam.rate = 3; if (x >= 1) st.rise = null; }
@@ -723,7 +751,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       vpM.set([A * r[0], B * u[0], -Cc * f[0], f[0], A * r[1], B * u[1], -Cc * f[1], f[1], A * r[2], B * u[2], -Cc * f[2], f[2], A * tx, B * ty, Cc * tz + Dd, -tz]);
       rotM.set([A * r[0], B * u[0], 0, f[0], A * r[1], B * u[1], 0, f[1], A * r[2], B * u[2], 0, f[2], 0, 0, 0, 0]);
       // the beat of the playing song; a drop sends a wave out from its star, and its sun throws a flare
-      const bs = o.beat ? o.beat(t, dt * 1000) : null; let pulse = 0; if (bs && bs.playing) pulse = bs.synced ? Math.max(bs.kick || 0, .55 * (bs.snare || 0), bs.drop || 0) : (bs.pulse || 0); else if (st.now >= 0 && !calm) pulse = .12 + .1 * Math.sin(st.t * 1.6); if (calm) pulse *= .35; st.pulse += (pulse - st.pulse) * (pulse > st.pulse ? .7 : 1 - Math.exp(-dt * 9));
+      st.glide = !st.drift && dist(cam.p, cam.tp) > .12; const bs = o.beat ? o.beat(t, dt * 1000) : null; st.playing = !!(bs && bs.playing); let pulse = 0; if (bs && bs.playing) pulse = bs.synced ? Math.max(bs.kick || 0, .55 * (bs.snare || 0), bs.drop || 0) : (bs.pulse || 0); else if (st.now >= 0 && !calm) pulse = .12 + .1 * Math.sin(st.t * 1.6); if (calm) pulse *= .35; st.pulse += (pulse - st.pulse) * (pulse > st.pulse ? .7 : 1 - Math.exp(-dt * 9));
       const np = st.now >= 0 && st.now < S.n, nw = [0, 0, 0]; if (np) { const b = st.now * 11, m = st.mixT, e2 = m * m * (3 - 2 * m); for (let c = 0; c < 3; c++) nw[c] = S.star[b + c] + (S.pos[st.now * 3 + c] - S.star[b + c]) * e2; }
       if (np && bs && bs.playing && !calm && (bs.synced ? bs.onDrop : bs.big && bs.level > .5) && (!st.wave || st.t - st.wave.t0 > (bs.synced ? 3 : 14))) wave();
       const wv = st.wave, wAge = wv ? st.t - wv.t0 : 99, wk = wv && wAge < 7 ? Math.exp(-wAge / 2.4) * smooth(0, .25, wAge) : 0, wr = wv ? .15 + wAge * 3.6 + wAge * wAge * .35 : 0; if (wv && wAge >= 7) st.wave = null;
@@ -767,13 +795,13 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       if (up.tiny > 0) { gl.useProgram(P.tiny.p); gl.uniformMatrix4fv(P.tiny.u.rot, false, rotM); gl.uniform2f(P.tiny.u.tanH, TH * W / H, TH); gl.uniform1f(P.tiny.u.gain, up.tiny * Math.pow(1 / st.ex, .75)); gl.bindVertexArray(vTiny); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, HEAP.length); }
       if (up.gal > 0) far2(); orbits();
       if (nPast + nAhead) { gl.useProgram(P.line.p); gl.uniformMatrix4fv(P.line.u.vp, false, vpM); gl.uniform2f(P.line.u.res, W / 2, H / 2); gl.uniform1f(P.line.u.w, 1.25 * dpr); gl.uniform1f(P.line.u.nf, 1); gl.bindVertexArray(vLine);
-        if (nPast) { gl.uniform3f(P.line.u.tint, 1, .9, .74); gl.uniform1f(P.line.u.dash, 0); gl.uniform1f(P.line.u.t, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nPast); }
-        if (nAhead) { gl.uniform3f(P.line.u.tint, .55 + accent[0] * .45, .55 + accent[1] * .45, .55 + accent[2] * .45); gl.uniform1f(P.line.u.dash, .3); gl.uniform1f(P.line.u.t, calm ? 0 : st.t * .35); gl.bindBuffer(gl.ARRAY_BUFFER, lineB); for (const [loc, sz, o2] of [[1, 4, 0], [2, 4, 4], [3, 2, 8]]) gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 40, nPast * 40 + o2 * 4); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nAhead); for (const [loc, sz, o2] of [[1, 4, 0], [2, 4, 4], [3, 2, 8]]) gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 40, o2 * 4); } }
+        const lk = st.found ? .45 : 1; if (nPast) { gl.uniform3f(P.line.u.tint, lk, .9 * lk, .74 * lk); gl.uniform1f(P.line.u.dash, 0); gl.uniform1f(P.line.u.t, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nPast); }
+        if (nAhead) { gl.uniform3f(P.line.u.tint, (.55 + accent[0] * .45) * lk, (.55 + accent[1] * .45) * lk, (.55 + accent[2] * .45) * lk); gl.uniform1f(P.line.u.dash, .3); gl.uniform1f(P.line.u.t, calm ? 0 : st.t * .35); gl.bindBuffer(gl.ARRAY_BUFFER, lineB); for (const [loc, sz, o2] of [[1, 4, 0], [2, 4, 4], [3, 2, 8]]) gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 40, nPast * 40 + o2 * 4); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nAhead); for (const [loc, sz, o2] of [[1, 4, 0], [2, 4, 4], [3, 2, 8]]) gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 40, o2 * 4); } }
       lines2();
       const Us = P.star.u, lt = st.lit; gl.useProgram(P.star.p); gl.uniformMatrix4fv(Us.vp, false, vpM); gl.uniform3fv(Us.cam, cam.p); gl.uniform2f(Us.res, W, H); gl.uniform4f(Us.now, nw[0], nw[1], nw[2], np ? st.pulse : 0); gl.uniform1f(Us.t, st.t); gl.uniform1f(Us.mixT, st.mixT * st.mixT * (3 - 2 * st.mixT)); gl.uniform1f(Us.dpr, dpr); gl.uniform1f(Us.tw, calm ? 0 : 1); gl.uniform1f(Us.flareT, st.t - st.flareAt); gl.uniform1f(Us.search, 0); gl.uniform1f(Us.fall, st.fall); gl.uniform1f(Us.ex, Math.min(1, st.ex * 1.15));
       gl.uniform1f(Us.wk, wk); gl.uniform4f(Us.wave, wv ? wv.c[0] : 0, wv ? wv.c[1] : 0, wv ? wv.c[2] : 0, wr); if (lt && st.t - lt.t0 > 9) st.lit = null; gl.uniform4f(Us.lit, lt ? S.pos[lt.i * 3] : 1e6, lt ? S.pos[lt.i * 3 + 1] : 0, lt ? S.pos[lt.i * 3 + 2] : 0, lt ? st.t - lt.t0 : 99);
       gl.bindVertexArray(vField); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nField); if (U.suns.length) { gl.bindVertexArray(vSun); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, U.suns.length); }
-      gl.uniform1f(Us.search, st.found ? 1 : 0); gl.bindVertexArray(vStar); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, S.n);
+      gl.uniform1f(Us.search, st.found ? 1 : 0); gl.uniform1f(Us.hail, st.found ? clamp(1.12 - st.found.size / 250, 0, 1) : 0);   /* a handful is called out; a whole playlist only stands in its own light while the rest is dimmed */ gl.bindVertexArray(vStar); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, S.n);
       // 4. the balls, the farthest first, each on its own piece of the picture
       gl.bindVertexArray(vFull);
       for (const b of bodies) { const c = b.c;
@@ -795,21 +823,25 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       if (st.qOn) { gl.endQuery(tq.TIME_ELAPSED_EXT); st.qOn = false; } else if (st.q && gl.getQueryParameter(st.q, gl.QUERY_RESULT_AVAILABLE)) { const bad = gl.getParameter(tq.GPU_DISJOINT_EXT), ms = gl.getQueryParameter(st.q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(st.q); st.q = null; if (!bad && ms > 0 && ms < 500) { st.gpu = st.gpuN ? st.gpu * .75 + ms * .25 : ms; st.gpuN = (st.gpuN || 0) + 1; st.gpuSeen = true; if (!st.pin && st.t > 3) { if (ms > 16 && st.gpuN >= 2) level(ms); else if (st.gpuN >= 4 && st.gpu > 8.5 || st.gpuN >= 16) level(st.gpu); } } }
       // names: at most eight at once, and they never touch. Each asks for a place with a weight (near and big first, what you point at before all, albums quieter than artists); one that is showing keeps its place a little longer, so nothing flickers; none lies on a sun or a planet
       const put = (L, x, y, op) => { const oq = Math.round(op * 20) / 20; if (oq !== L.o) { L.o = oq; L.el.style.opacity = oq; } if (oq) L.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; };
-      const cands = [], hov = st.focus || st.hover, ho = hov && hov.o, dimK = st.found ? .35 : 1, over = (x, y, hw, own) => bodies.some(b => b.r > 9 && b.o !== own && b.k !== 'hole' && Math.abs(b.x - x) < b.r + hw && Math.abs(b.y - y) < b.r + 11);
-      const ask = (L, x, y, op, sc, hw, own) => { const mine = ho && own === ho; if (op > .02 && x > hw + 14 && x < st.cw - hw - 14 && y > 70 && y < st.ch - 90 && !over(x, y, hw, own)) cands.push({ L, x, y, op: mine ? Math.max(op, .95) : op, sc: sc * (L.o > 0 ? 1.4 : 1) + (mine ? 100 : 0), hw }); else put(L, x, y, 0); };
+      if (st.front) { const Z = zone(), cands = [], hov = st.focus || st.hover, ho = hov && hov.o, few = st.found && st.found.size <= 60 ? st.foundIds : [], dimK = st.found ? .5 : 1, over = (x, y, hw, own) => bodies.some(b => b.r > 9 && b.o !== own && b.k !== 'hole' && Math.abs(b.x - x) < b.r + hw && Math.abs(b.y - y) < b.r + 11);
+      const ask = (L, x, y, op, sc, hw, own) => { const mine = ho && own === ho; if (op > .02 && x > Z.l + hw + 14 && x < Z.r - hw - 14 && y > Z.t + 12 && y < Z.b - 12 && !over(x, y, hw, own)) cands.push({ L, x, y, op: mine ? Math.max(op, .95) : op, sc: sc * (L.o > 0 ? 1.4 : 1) + (mine ? 100 : 0), hw }); else put(L, x, y, 0); };
       let wMin = 1e9; for (const L of st.names) { const p = L.p, w = vpM[3] * p[0] + vpM[7] * p[1] + vpM[11] * p[2] + vpM[15]; if (w > .05 && w < wMin) wMin = w; }
-      for (const L of st.names) { const p = L.p, w = vpM[3] * p[0] + vpM[7] * p[1] + vpM[11] * p[2] + vpM[15]; if (w > .05 && !(L.sun && w > 15 && (L.rank || 0) >= 9)) { const x = st.cw / 2 + (vpM[0] * p[0] + vpM[4] * p[1] + vpM[8] * p[2] + vpM[12]) / w * st.cw / 2, y = st.ch / 2 - (vpM[1] * p[0] + vpM[5] * p[1] + vpM[9] * p[2] + vpM[13]) / w * st.ch / 2 - (L.sun ? Math.min(st.ch * .3, L.sun.rad * 1.5 * st.ch / 2 / th / w) + 16 : 0);
-          const op = (L.sun ? clamp((w - L.sun.rad * 4) / (L.sun.rad * 6), 0, 1) : clamp((w - 2) / 3, 0, 1)) * clamp((70 - w) / 40, 0, 1) * mixN(.85, .45, clamp((w / wMin - 1) / 1.6, 0, 1)) * dimK; ask(L, x, y, op, (L.sun ? 2 : 1.3) * op * (1 + 1 / (1 + (L.rank || 0) * .2)) / (1 + w * .12), L.el.textContent.length * 5.4 + 8, L.sun); } else put(L, 0, 0, 0); }
+      for (const L of st.names) { const p = L.p, w = vpM[3] * p[0] + vpM[7] * p[1] + vpM[11] * p[2] + vpM[15]; if (w > .05 && L.hit !== false && !(L.sun && w > 15 && (L.rank || 0) >= 9)) { const x = st.cw / 2 + (vpM[0] * p[0] + vpM[4] * p[1] + vpM[8] * p[2] + vpM[12]) / w * st.cw / 2, y = st.ch / 2 - (vpM[1] * p[0] + vpM[5] * p[1] + vpM[9] * p[2] + vpM[13]) / w * st.ch / 2 - (L.sun ? Math.min(st.ch * .3, L.sun.rad * 1.5 * st.ch / 2 / th / w) + 16 : 0);
+          const op = (L.sun ? clamp((w - L.sun.rad * 4) / (L.sun.rad * 6), 0, 1) : clamp((w - 2) / 3, 0, 1)) * clamp((70 - w) / 40, 0, 1) * mixN(.85, .45, clamp((w / wMin - 1) / 1.6, 0, 1)) * (few.length ? .7 : 1); ask(L, x, y, op, (few.length ? .2 : 1) * (L.sun ? 2 : 1.3) * op * (1 + 1 / (1 + (L.rank || 0) * .2)) / (1 + w * .12), L.el.textContent.length * 5.4 + 8, L.sun); } else put(L, 0, 0, 0); }
       for (const L of st.consL) { const p = L.p, w = vpM[3] * p[0] + vpM[7] * p[1] + vpM[11] * p[2] + vpM[15]; if (st.linesOn && w > .5) { const x = st.cw / 2 + (vpM[0] * p[0] + vpM[4] * p[1] + vpM[8] * p[2] + vpM[12]) / w * st.cw / 2, y = st.ch / 2 - (vpM[1] * p[0] + vpM[5] * p[1] + vpM[9] * p[2] + vpM[13]) / w * st.ch / 2, op = clamp((w - 1) / 2, 0, 1) * clamp((60 - w) / 30, 0, 1) * .8; ask(L, x, y, op, 1.6 * op, L.el.textContent.length * 5.6 + 8, null); } else put(L, 0, 0, 0); }
       { const pool = st.pool, here = st.at ? st.at.o.sun || st.at.o : null; for (let j = bodies.length - 1; j >= 0; j--) { const b = bodies[j]; if (b.k !== 'planet' && b.k !== 'moon') continue; const moon = b.k === 'moon', mine = ho === b.o, near = mine || (moon ? b.r > 2.2 && b.pl === (st.at && st.at.o) : b.r > 1.8 && b.r < st.ch * .2 && b.o.sun === here); if (!near) continue;
           let L = b.o.lab; if (!L || L.own !== b.o) { L = pool.find(q => !q.own || q.seen < st.frames - 40 && !q.o); if (!L) continue; L.own = b.o; b.o.lab = L; const text = moon ? o.title(b.o.i) : b.o.name; if (L.text !== text) { L.text = text; L.el.textContent = text; } } L.seen = st.frames;
           const y = b.y + b.r * (moon ? 1 : Math.max(1, (b.o.ring || 0) * .45)) + 13, op = b.fade * (moon ? .8 : .95) * mixN(1, .62, clamp((b.d - .6) / 2.4, 0, 1)) * dimK; ask(L, b.x, y, op, (moon ? 1.5 : here === b.o.sun ? 1.1 : .6) * op / (1 + b.d * .5), L.text.length * 3.2 + 6, b.o); }
         for (const L of pool) if (L.own && L.seen !== st.frames && L.o) put(L, 0, 0, 0); }
-      cands.sort((a, b) => b.sc - a.sc); { const ok = []; for (const c of cands) { if (ok.length < 8 && !ok.some(q => Math.abs(q.x - c.x) < q.hw + c.hw + 12 && Math.abs(q.y - c.y) < 21)) { ok.push(c); put(c.L, c.x, c.y, c.op); } else put(c.L, c.x, c.y, 0); } st.shown = ok.length; }
+      // what was found says its name, as long as it is a handful
+      { const used = new Set(); let k = 0; for (const i of few) { if (i >= S.n || !(S.scr[i * 3 + 2] > 0)) continue; let L = st.hitL.find(q => q.i === i) || st.hitL.find(q => q.i < 0); if (!L) { if (st.hitL.length >= 26) continue; st.hitL.push(L = { el: span('near hit'), i: -1, o: -1, text: '' }); } if (L.i !== i) { L.i = i; L.text = o.title(i); L.el.textContent = L.text; } used.add(L); ask(L, S.scr[i * 3], S.scr[i * 3 + 1] + 17, hov && hov.k === 'star' && hov.i === i ? 0 : .95, 6 - k++ * .02, L.text.length * 3.3 + 6, null); }
+        for (const L of st.hitL) if (L.i >= 0 && !used.has(L)) { put(L, 0, 0, 0); L.i = -1; } }
+      cands.sort((a, b) => b.sc - a.sc); { const ok = []; for (const c of cands) { if (ok.length < (few.length ? 20 : 8) && !ok.some(q => Math.abs(q.x - c.x) < q.hw + c.hw + 12 && Math.abs(q.y - c.y) < 21)) { ok.push(c); put(c.L, c.x, c.y, c.op); } else put(c.L, c.x, c.y, 0); } st.shown = ok.length; }
       if (!st.down && st.mx >= 0 && !st.focus && (st.frames & 3) === 0) st.hover = pick(st.mx, st.my);
-      show(st.focus || st.hover);
+      show(st.focus || st.hover); }
       st.rest = st.still > 1.2 && !(bs && bs.playing) && !st.wave && !st.down && !held.size && st.mixT >= 1 && !(st.sat && st.sat.on) && !bodies.some(b => b.k === 'thing' && b.rpx > 40) && performance.now() - (st.mvAt || 0) > 1500;
-      if (!st.rest && dt > 0 && dt < .05) { st.slowN = (st.slowN || 0) + 1; st.slowT = (st.slowT || 0) + dt; if (st.slowT > 1) { const per = st.per = st.slowT / st.slowN; if (per > .021 && st.t > 3 && !st.pin && (!st.gpuSeen || st.gpuN < 2 || st.gpu > 3)) level(99); st.slowN = st.slowT = 0; } }
+      if (!st.playing && !st.bench && performance.now() - Math.max(st.idle, st.woke || 0, st.mvAt || 0) > 90000) st.nap = true;
+      if (!st.rest && gap < 16 && dt > 0 && dt < .05) { st.miss += ((dt * 1000 > st.due * 1.25 ? 1 : 0) - st.miss) * .02; st.slowN = (st.slowN || 0) + 1; st.slowT = (st.slowT || 0) + dt; if (st.slowT > 1) { const per = st.per = st.slowT / st.slowN; if (per * 1000 > Math.max(21, st.due * 1.25) && st.t > 3 && !st.pin && (!st.gpuSeen || st.gpuN < 2 || st.gpu > 3)) level(99); st.slowN = st.slowT = 0; } }
       st.ms += (performance.now() - t0 - st.ms) * .05;
     }
     function wave() { if (!S || st.now < 0) return; st.wave = { c: posOf(st.now, [0, 0, 0]), t0: st.t }; const s = S.data.group ? S.U.suns.find(s => s.g === S.data.group[st.now]) : null; if (s) s.flare = st.t; }
@@ -864,16 +896,20 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       else if (k === 'thing') { const v = TH3.list.includes(o2) ? TH3.tour(o2, tr) : null; if (!v) { tr.t = 1e9; return; } cam.tp = v[0]; st.look = () => v[1]; cam.rate = v[2]; }
       else if (k === 'hole') { const h = o2, a = tr.a0 + tr.t * .05, rad = h.rs * mixN(38, 15, e), el = .3 - .12 * e, ca = Math.cos(a) * Math.cos(el), sa = Math.sin(a) * Math.cos(el); cam.tp = [0, 1, 2].map(c => h.p[c] + (h.e1[c] * sa + h.e2[c] * ca + h.ax[c] * Math.sin(el)) * rad); st.look = () => h.p; }
     }
-    size(); cv.style.cursor = 'grab'; st.raf = requestAnimationFrame(frame);
+    size(); hand.style.cursor = 'grab'; again();
     return {
-      set, now, thread, find, go, drift, key, back, lit, wave, lines(on) { st.linesOn = !!on; },
+      set, now, thread, find, frameOn, drift, key, back, lit, wave, wake, lines(on) { st.linesOn = !!on; wake(); }, go(i, slow) { touched(); go(i, slow); },
+      toSun(g) { const s = S && S.U.suns.find(s => s.g === g); if (!s) return false; touched(); goSun(s); return true; }, toPlanet(al) { const p = S && S.U.planets.find(p => p.al === al); if (!p) return false; touched(); goPlanet(p); return true; },
+      zone(z) { st.z = z; size(); wake(); },
+      front(on) { on = on !== false; if (on === st.front) return; st.front = on; labels.style.display = on ? '' : 'none'; if (!on) { st.hover = st.focus = null; st.mx = -1; st.down = null; held.clear(); show(null); } wake(); },
+      off(on) { st.off = !!on; if (st.off) { cancelAnimationFrame(st.raf); st.raf = 0; clearTimeout(st.late); st.late = 0; st.hover = st.focus = null; show(null); } else { st.last = 0; wake(); } }, handled: () => performance.now() - st.handAt,   // milliseconds since a hand was on it
       // where the eye is and where it looks, to stand there again when the sky had to be made anew (the graphics card was away)
       keep: () => ({ p: cam.p.slice(), yaw: cam.yaw, pitch: cam.pitch, drift: st.drift }),
       resume(k) { touched(); st.at = null; cam.ref = null; st.look = null; cam.p = k.p.slice(); cam.tp = k.p.slice(); cam.v = [0, 0, 0]; cam.yaw = cam.tyaw = k.yaw; cam.pitch = cam.tpitch = k.pitch; cam.vyaw = cam.vpitch = 0; if (k.drift) drift(true); },
       point(i) { st.focus = S && i >= 0 && i < S.n ? { k: 'star', i } : null; st.hover = null; st.ringL = null; },   // the star the card stands on until the mouse moves: Enter plays it
-      home() { touched(); if (!back()) goHome(); },
+      home() { touched(); if (!back()) goHome(); }, all() { touched(); goHome(); },
       heard() { /* the page calls set again when it is time */ },
-      state: () => ({ frames: st.frames, n: S ? S.n : 0, groups: S ? S.k : 0, puffs: nPuff, names: st.names.length, shown: st.shown || 0, cam: cam.p.map(v => +v.toFixed(3)), drift: st.drift, now: st.now, hover: st.hover && st.hover.k === 'star' ? st.hover.i : -1, focus: st.focus && st.focus.k === 'star' ? st.focus.i : -1, hoverKind: st.hover ? st.hover.k : '', focusKind: st.focus ? st.focus.k : '', at: st.at ? st.at.k : '', past: nPast, ahead: nAhead, gain: st.gain, away: S ? away() : 0, ext: st.ext, W, H, ex: +st.ex.toFixed(3), ms: +st.ms.toFixed(2), det: st.det,
+      state: () => ({ nap: !!st.nap, off: !!st.off, front: st.front, found: st.found ? st.found.size : -1, miss: +st.miss.toFixed(3), due: +st.due.toFixed(1), frames: st.frames, n: S ? S.n : 0, groups: S ? S.k : 0, puffs: nPuff, names: st.names.length, shown: st.shown || 0, cam: cam.p.map(v => +v.toFixed(3)), drift: st.drift, now: st.now, hover: st.hover && st.hover.k === 'star' ? st.hover.i : -1, focus: st.focus && st.focus.k === 'star' ? st.focus.i : -1, hoverKind: st.hover ? st.hover.k : '', focusKind: st.focus ? st.focus.k : '', at: st.at ? st.at.k : '', past: nPast, ahead: nAhead, gain: st.gain, away: S ? away() : 0, ext: st.ext, W, H, ex: +st.ex.toFixed(3), ms: +st.ms.toFixed(2), det: st.det,
         sat: st.sat ? { on: st.sat.on, t: +st.sat.t.toFixed(1), next: +st.sat.next.toFixed(1) } : null, trip: st.trip ? st.trip.kind : '', rest: !!st.rest, gpuMs: st.gpu ? +st.gpu.toFixed(2) : 0, scale: st.scale || 1, noLens: !!st.noLens, still: +(st.still || 0).toFixed(1), suns: S ? S.U.suns.length : 0, planets: S ? S.U.planets.length : 0, comets: S ? S.U.comets.length : 0, pairs: S ? S.U.pairs.length : 0, hole: S && S.U.hole ? S.U.hole.ids.length : 0, bodies: st.bodies.reduce((a, b) => { a[b.k] = (a[b.k] || 0) + 1; return a; }, {}), gpu: (() => { const x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; })() }),
       where: i => S && i >= 0 && i < S.n && S.scr[i * 3 + 2] > 0 ? [S.scr[i * 3], S.scr[i * 3 + 1]] : null,
       // for tests and for the page: the sights by name, and a way to stand somewhere
@@ -890,7 +926,7 @@ c+=vec3(1.,.08,.04)*A.y*.5*exp(-length(p-vec3(.06,-.55,.05))*9.)*max(dot(n,norma
       peekOpen: k => S && S.U.suns[k] ? S.U.suns[k].open : -1,
       hurry() { cam.p = cam.tp.slice(); cam.v = [0, 0, 0]; cam.yaw = cam.tyaw; cam.pitch = cam.tpitch; cam.vyaw = cam.vpitch = 0; if (st.rise) st.rise.t = 99; },
       whereIs(kind, a, b) { const U = S.U, o2 = kind === 'sun' ? U.suns[a] : kind === 'planet' ? U.suns[a].planets[b] : U.hole, q = st.bodies.find(x => x.o === o2); return q ? [q.x, q.y, q.r] : null; },
-      destroy() { st.dead = true; cancelAnimationFrame(st.raf); if (TH3) TH3.destroy(); for (const f of off) f(); held.clear(); for (const b of bufs) gl.deleteBuffer(b); for (const t of [cube, deepT, glowTex, hdrTex, copyTex, bgTex, ...BL.map(b => b.t)]) gl.deleteTexture(t); gl.deleteFramebuffer(fb); gl.deleteFramebuffer(fb2); cv.width = cv.height = 1;
+      destroy() { st.dead = true; cancelAnimationFrame(st.raf); clearTimeout(st.late); hand.style.cursor = ''; if (TH3) TH3.destroy(); for (const f of off) f(); held.clear(); for (const b of bufs) gl.deleteBuffer(b); for (const t of [cube, deepT, glowTex, hdrTex, copyTex, bgTex, ...BL.map(b => b.t)]) gl.deleteTexture(t); gl.deleteFramebuffer(fb); gl.deleteFramebuffer(fb2); cv.width = cv.height = 1;
         // the pictures are given back right away; the shaders a little later when the sky was only just opened: to throw them away while the driver still works on them would hold up the whole window for seconds
         const job = { id: 0, go() { clearTimeout(job.id); const i = later.indexOf(job); if (i >= 0) later.splice(i, 1); for (const k in P) gl.deleteProgram(P[k].p); const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } }, left = 40000 - (performance.now() - born); if (left > 0) { later.push(job); job.id = setTimeout(job.go, left); if (later.length > 3) later[0].go(); } else job.go();
         cv.remove(); labels.textContent = ''; card.hidden = true; ring.hidden = true; card.innerHTML = ''; delete card.dataset.i; S = null; },
