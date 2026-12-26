@@ -83,13 +83,13 @@ export class Wants {
    to close it. A picture that never comes out (some films hold ones that aren't meant to be seen) is given as null: the one before it stands in for it.
    kind: 'film' (the original), 'small' or 'full' (pieces). */
 export class Reel {
-  constructor(film, kind, give) { Object.assign(this, { film, kind, give, lo: 0, hi: -1, dec: null, now: null, k: 0, next: -1, out: -1, run: 0, pump: null, left: new Set(), soft: false, used: 0, fresh: true, fixed: null, wake: null }); }
+  constructor(film, kind, give) { Object.assign(this, { film, kind, give, lo: 0, hi: -1, dec: null, now: null, k: 0, from: 0, next: -1, out: -1, run: 0, pump: null, left: new Set(), soft: false, used: 0, fresh: true, fixed: null, wake: null }); }
   get src() { return this.film[this.kind]; }
   can(d) { return this.kind === 'film' ? !!this.film.config : this.src.is(d); }
   need(d, ahead = 0, skip) {
     this.used = performance.now(); const F = this.film, hi = Math.min(F.n - 1, d + ahead); this.lo = d; this.hi = hi; this.left.clear(); for (let i = d; i <= hi; i++) if (!F.gone.has(i) && !(skip && skip(i))) this.left.add(i); if (!this.left.size) return;
-    // does it come out if we just go on? Else the decoder jumps to the nearest place where it can begin
-    const first = Math.min(...this.left), at = this.place(first); if (this.next < 0 || at.k !== this.k && !(at.k === this.k + 1 && first > this.out) || at.k === this.k && at.key > this.next || first <= this.out) { this.run++; this.k = at.k; this.next = at.key; this.out = -1; this.fresh = true; this.fixed = null; this.pump = null; if (this.dec && this.dec.state === 'configured' && this.dec.decodeQueueSize > 12) this.dec.reset(); } this.go();
+    // does it come out if we just go on (it isn't out yet, and this run began early enough for it)? Else the decoder jumps to the nearest place where it can begin
+    const first = Math.min(...this.left), at = this.place(first); if (this.next < 0 || at.k !== this.k && at.k !== this.k + 1 || at.k === this.k && (at.key > this.next || at.key < this.from) || first <= this.out) { this.run++; this.k = at.k; this.next = this.from = at.key; this.out = -1; this.fresh = true; this.fixed = null; this.pump = null; if (this.dec && this.dec.state === 'configured' && this.dec.decodeQueueSize > 12) this.dec.reset(); } this.go();
   }
   // where picture d lies: k the piece (0 for an original), and the place there where one has to begin
   place(d) { if (this.kind === 'film') return { k: 0, key: this.film.keyFor(d) }; const k = this.src.piece(d), p = this.src.data.get(k); return { k, key: p ? this.begin(p, d) : 0 }; }
@@ -108,13 +108,15 @@ export class Reel {
     this.soft = true; const left = this.left; this.left = new Set(); setTimeout(() => { if (!this.closed && left.size) this.need(this.lo, this.hi - this.lo, i => !left.has(i)); }, 0);
   }
   go() { if (!this.pump && !this.closed) { const p = this.pump = this.feed(this.run).catch(e => { if (!this.closed && !/not needed|empty/.test(e.message)) this.failed?.(e); }).finally(() => { if (this.pump === p) this.pump = null; }); } }
-  async rest(run, mine) { if (this.dec?.state === 'configured') await this.dec.flush().catch(() => {}); this.fresh = true; if (run !== this.run || this.closed) return; for (const x of [...this.left]) if (mine(x)) this.skipped(x); this.next = -1; }
+  /* Everything that's needed went in: what still sticks in the decoder comes out now, and what hasn't come by then isn't there. While that lasts, something else may be
+     asked for: that begins anew afterwards. (A decoder wants a picture that stands by itself after this: noted before the wait, another jump may begin during it.) */
+  async rest(run, mine) { const was = [...this.left].filter(mine); this.fresh = true; if (this.dec?.state === 'configured') await this.dec.flush().catch(() => {}); if (run !== this.run || this.closed) return; for (const x of was) if (this.left.has(x)) this.skipped(x); this.next = -1; if (this.left.size) { const l = new Set(this.left); this.need(this.lo, this.hi - this.lo, i => !l.has(i)); } }
   async feed(run) {
     const F = this.film, film = this.kind === 'film', tag = (run % 1e6) * 1e8, same = () => run === this.run && !this.closed; let extra = 0;
     while (same() && this.left.size) {
-      let p = null, n = F.n; if (!film) { p = this.src.data.get(this.k) || await this.src.load(this.k); if (!same()) return; n = p.n; if (this.fixed !== p) { if (this.fresh && this.left.size) { const q = this.begin(p, Math.min(...this.left)); if (this.next < q) this.next = q; } this.fixed = p; } }
+      let p = null, n = F.n; if (!film) { p = this.src.data.get(this.k) || await this.src.load(this.k); if (!same()) return; n = p.n; if (this.fixed !== p) { if (this.fresh && this.left.size) { const q = this.begin(p, Math.min(...this.left)); if (this.next < q) this.next = q; this.from = this.next; } this.fixed = p; } }
       if (this.next >= n) {   // the end: of the film, or of a piece, then it goes on in the next one
-        if (!film && Math.max(...this.left) > p.d[n - 1]) { if (!this.src.have.has(this.k + 1)) return this.rest(run, x => x <= p.d[n - 1]); this.k++; this.next = 0; this.fixed = null; this.fresh = false; continue; } return this.rest(run, () => true);
+        if (!film && Math.max(...this.left) > p.d[n - 1]) { if (!this.src.have.has(this.k + 1)) return this.rest(run, x => x <= p.d[n - 1]); this.k++; this.next = this.from = 0; this.fixed = null; this.fresh = false; continue; } return this.rest(run, () => true);
       }
       // as far as the last picture that's needed, and then a little further, until the decoder lets go of it
       const d = film ? F.rank[this.next] : p.d[this.next], past = d > this.hi; if (past && ++extra > 40) return this.rest(run, () => true); if (!past) extra = 0;
