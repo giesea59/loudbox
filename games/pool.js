@@ -212,16 +212,18 @@ const CLOTH = { list: [["Tournament green","#218D5D"],["Royal blue","#1F4FA8"],[
 try { const h = localStorage.getItem('loudbox-pool-cloth'); if (/^#[0-9a-f]{6}$/i.test(h || '')) CLOTH.set(h); } catch (e) { /* private */ }
 function painter(canvas, base, pics) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) return null;
-  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) console.warn('Pool: ' + gl.getShaderInfoLog(x)); return x; }, pr = gl.createProgram();
-  gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr); gl.useProgram(pr);
+  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }, par = gl.getExtension('KHR_parallel_shader_compile'), pr = gl.createProgram(), till = performance.now() + 5000;
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
   const u = new Proxy({}, { get: (o, k) => k in o ? o[k] : o[k] = gl.getUniformLocation(pr, k) }); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-  const P = { gl, ready: false, u }, tex = (i, src) => {
+  /* the program is made beside the page and asked for its answer when it's done: waiting for it here held the page for half a second */
+  const P = { gl, ready: false, u, on: false, warm() { if (P.on) return true; if (par && !gl.isContextLost() && !gl.getProgramParameter(pr, par.COMPLETION_STATUS_KHR) && performance.now() < till) return false; if (!gl.getProgramParameter(pr, gl.LINK_STATUS) && !gl.isContextLost()) console.warn('Pool: ' + gl.getProgramInfoLog(pr)); gl.useProgram(pr); gl.uniform1i(u.tab, 0); gl.uniform1i(u.glow, 1); gl.uniform1i(u.nums, 2); canvas.style.visibility = ''; return P.on = true; } }, tex = (i, src) => {
     const t = gl.createTexture(), bind = () => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }, put = im => { bind(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); };
-    if (typeof src !== 'string') return put(src); bind(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); const im = new Image(); im.onload = () => { put(im); if (i === 0) P.ready = true; }; im.src = src;
+    if (typeof src !== 'string') return put(src); bind(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); const im = new Image(), done = b => { if (gl.isContextLost()) return; put(b); if (b.close) b.close(); if (i === 0) P.ready = true; }; im.onload = () => done(im);
+    fetch(src).then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'none' })).then(done, () => { im.src = src; });   // unpacked beside the page
   };
   const nc = document.createElement('canvas'); nc.width = nc.height = 1024; const g = nc.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let n = 1; n < 16; n++) { g.font = `800 ${n > 9 ? 138 : 170}px "Segoe UI", Roboto, system-ui, sans-serif`; const x = (n % 4) * 256 + 128, y = (n >> 2) * 256 + 138; g.fillText(n, x, y); if (n === 6 || n === 9) g.fillRect(x - 46, y + 66, 92, 14); }
-  tex(0, (pics && pics.table) || base + 'pool-table.jpg'); tex(1, (pics && pics.glow) || base + 'pool-glow.jpg'); tex(2, nc); gl.uniform1i(u.tab, 0); gl.uniform1i(u.glow, 1); gl.uniform1i(u.nums, 2);
+  tex(0, (pics && pics.table) || base + 'pool-table.jpg'); tex(1, (pics && pics.glow) || base + 'pool-glow.jpg'); tex(2, nc); canvas.style.visibility = 'hidden';
   P.quad = (mode, x, y, hw, hh, a = 0) => { gl.uniform1i(u.mode, mode); gl.uniform4f(u.Q, x, y, hw, hh); gl.uniform2f(u.dir, Math.cos(a), Math.sin(a)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }; return P;
 }
 
@@ -495,7 +497,7 @@ function create(o) {
   }
   layout(); nextUp();
   return {
-    el: root, T, start, stop, menu, tick, draw, state, frame(dt, m, tint) { dt = Math.min(.05, Math.max(0, dt)); tick(dt, m); draw(dt, m, tint); }, insets(x) { Object.assign(ins, x); for (const k of 'trbl') root.style.setProperty('--i' + k, ins[k] + 'px'); }, get mode() { return T.mode; }, get open() { return !$('.mn').hidden; }, ready: () => P.ready,
+    el: root, T, start, stop, menu, tick, draw, state, frame(dt, m, tint) { if (!P.warm()) return; dt = Math.min(.05, Math.max(0, dt)); tick(dt, m); draw(dt, m, tint); }, insets(x) { Object.assign(ins, x); for (const k of 'trbl') root.style.setProperty('--i' + k, ins[k] + 'px'); }, get mode() { return T.mode; }, get open() { return !$('.mn').hidden; }, ready: () => P.ready && P.on,
     // the friend's side of a game: their phone is told everything and only sends its shots
     join(st, me) { T.guest = T.net = true; T.mode = 'two'; T.who = st.who.map((n, i) => ({ name: i === me ? 'You' : n === 'You' ? 'The PC' : clean(n), you: i === me, far: i !== me })); load(st); if (o.onMode) o.onMode('two'); },
     hear(m) {

@@ -149,14 +149,16 @@ function bonus(M) {
   else { const ks = PRIZES.map((p, i) => i + 1).filter(k => PRIZES[k - 1].th === M.th), k = ks[Math.floor(M.r() * ks.length)] || 1, p = body(k, (M.r() * 2 - 1) * .15, YR, ZR - .03); p.air = true; p.fall = false; M.b.push(p); }
   M.ev('bonus', f);
 }
+/** a full machine at once */
+const heap = (...a) => { const g = heaping(...a); for (;;) { const s = g.next(); if (s.done) return s.value; } };
 /** a full machine from a seed: coins scattered and piled, a few prizes, then run for a while so that it looks played */
-function heap(seed, L, th, mode) {
+function* heaping(seed, L, th, mode) {
   const r = rng(seed), B = [], M = sim(B, seed ^ 0x5bd1e995, L, null, 'classic'); M.th = th; const ks = PRIZES.map((p, i) => i + 1).filter(k => PRIZES[k - 1].th === th);
   const put = (k, y0, y1, z0, top) => { const K = KIND(k); for (let t = 0; t < 30; t++) { const x = mix(-XW + K.r, XW - K.r, r()), y = mix(y0 + K.r, y1 - K.r, r()); let z = z0; for (const o of B) if (Math.hypot(o.x - x, o.y - y) < (o.r + K.r) * .92) z = Math.max(z, o.z + o.t); if (z > top) continue; const b = body(k, x, y, z); b.yaw = r() * TAU; B.push(b); return; } };
   for (let i = 0; i < 4; i++) put(ks[i % ks.length], i < 3 ? .03 : YB, i < 3 ? YB - .02 : YW, i < 3 ? ZF : ZD, i < 3 ? ZF + .006 : ZD + .006);
   for (let i = 0; i < 185; i++) put(0, .02, YB - .01, ZF, ZF + 3.5 * CT);
   for (let i = 0; i < 60; i++) put(0, YB + .005, YW, ZD, ZD + 2.5 * CT);
-  for (let i = 0; i < 380; i++) step(M); calm(M); const T = (RULE[mode] || {}).tower;
+  for (let i = 0; i < 380; i++) { step(M); yield; } calm(M); const T = (RULE[mode] || {}).tower;
   if (T) { const cy = .075, spots = [[0, cy], [CR * 2.02, cy], [CR * 1.01, cy + CR * 1.75], [-CR * 1.01, cy + CR * 1.75], [-CR * 2.02, cy], [0, cy + CR * 3.5]]; M.b = M.b.filter(b => b.z > ZD - .01 || Math.hypot(b.x, b.y - cy - CR * 1.2) > CR * 4.6 && !(Math.abs(b.x) < CR * 4 && b.y < cy)); spots.forEach(([x, y], j) => { for (let i = 0; i < T - (j > 2 ? 4 : 0) - (j === 5 ? 4 : 0); i++) { const b = body(0, x + (r() - .5) * .0016, y + (r() - .5) * .0016, ZF + i * CT); b.yaw = r() * TAU; b.tow = 1; M.b.push(b); } }); const k = ks[ks.length - 1], b = body(k, 0, cy + CR * 1.2, ZF + T * CT); M.b.push(b); }
   return M.b;
 }
@@ -205,10 +207,12 @@ function create(o) {
       if (time - clinkT > .03) { clinkT = time; snd.tone(.05, note(10 + (R() * 3 | 0)), .18, { type: 'triangle' }); snd.tone(.025, note(14), .12, { type: 'sine', at: .03 }); }
       if (!on() || S.phase === 'over') return; const i = S.turn; if (P) { S.prz[i] += P.pts; U.say(`${P.name}! +${P.pts}`, 1300); } else { S.won[i]++; if (S.won[i] % 3 === 0) S.pot[i]++; } S.score[i] = S.won[i] + S.prz[i]; S.gain++; bar(); }
   };
-  const fill = seed => { M = sim(heap(seed, S.cl, TH, md()), seed + 1, S.cl, ev, md()); S.clock = rule().clock || 0; M.th = TH; acc = 0; };
-  const pack = () => ({ b: M.b.map(b => [b.k, +b.x.toFixed(4), +b.y.toFixed(4), +b.z.toFixed(5), +b.yaw.toFixed(2)]), ph: +M.ph.toFixed(4), t: +M.t.toFixed(3), w: +M.walls.toFixed(2), d: +M.wide.toFixed(2) });
+  /* the first pile settles while the picture of the machine is still in front, a few steps a picture: all at once it held the page for a tenth of a second */
+  let pile = null; const settle = () => { const t = performance.now(); do { const s = pile.g.next(); if (s.done) { const p = pile; fill(p.seed, s.value); return; } } while (performance.now() - t < 8); };
+  const fill = (seed, B) => { pile = null; M = sim(B || heap(seed, S.cl, TH, md()), seed + 1, S.cl, ev, md()); S.clock = rule().clock || 0; M.th = TH; acc = 0; };
+  const pack = () => (pile && fill(pile.seed), { b: M.b.map(b => [b.k, +b.x.toFixed(4), +b.y.toFixed(4), +b.z.toFixed(5), +b.yaw.toFixed(2)]), ph: +M.ph.toFixed(4), t: +M.t.toFixed(3), w: +M.walls.toFixed(2), d: +M.wide.toFixed(2) });
   function adopt(c) { if (!c || !Array.isArray(c.b)) return; const B2 = c.b.filter(x => Array.isArray(x) && x.length >= 4 && (x[0] | 0) >= 0 && (x[0] | 0) <= PRIZES.length).slice(0, 380).map(x => { const b = body(x[0] | 0, clamp(+x[1] || 0, -XW, XW), clamp(+x[2] || 0, -.05, YW), clamp(+x[3] || ZF, ZF - .03, ZR)); b.yaw = +x[4] || 0; return b; });
-    M = sim(B2, 7, S.cl, ev, md()); M.th = TH; M.ph = clamp(+c.ph || 0, 0, 1); M.t = +c.t || 0; M.walls = clamp(+c.w || 0, 0, 20); M.wide = clamp(+c.d || 0, 0, 20); M.yp = pushY(M); acc = 0; }
+    pile = null; M = sim(B2, 7, S.cl, ev, md()); M.th = TH; M.ph = clamp(+c.ph || 0, 0, 1); M.t = +c.t || 0; M.walls = clamp(+c.w || 0, 0, 20); M.wide = clamp(+c.d || 0, 0, 20); M.yp = pushY(M); acc = 0; }
   function bar() {
     if (!U.on()) return; const n = U.who.length;
     U.bar(U.who.map((w, i) => ({ name: w.name, big: S.score[i], on: n > 1 && i === S.turn && S.phase !== 'over',
@@ -294,8 +298,8 @@ function create(o) {
     pier: [[0, .16, 2.1, .3, [2.4, 2.3, 2.2]], [0, -1.6, 3.0, 2, [6.5, 5.8, 5.0]], [-2.4, 1.2, 2.6, 1, [2.8, 1.6, .9]], [2.4, 1.2, 2.6, 1, [1.0, 2.0, 2.8]], [0, -1.0, 1.3, 1, [1.1, 1.0, .95]]] };
   /* the lights the glow picture holds, chasing round the machine on the kick, and the glass's own reflections laid over the coins: both added
      onto the picture by a small program of the game's own, with the room's corners where the painter's plate puts them */
-  const gl = G.gl, OV = (() => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, '#version 300 es\nin vec2 p; uniform vec4 A, B; out vec2 U; void main(){ U = vec2(p.x*.5 + .5, .5 - p.y*.5); gl_Position = vec4(A.x*p.x + A.y*p.y + B.x, A.z*p.x + A.w*p.y + B.y, 0., 1.); }'], [gl.FRAGMENT_SHADER, '#version 300 es\nprecision mediump float; in vec2 U; out vec4 o; uniform sampler2D T; uniform float mode, ph, k, gain; uniform vec2 Cc; void main(){ vec3 c = texture(T, U).rgb; if (mode < .5){ vec2 d = U - Cc; float a = atan(d.y, d.x), w = pow(.5 + .5*cos(a*9. - ph), 3.); float L = max(c.r, max(c.g, c.b)), b = smoothstep(.35, .8, L); c *= mix(.75 + .25*k, .3 + 1.4*w*(.6 + .4*k), b); } o = vec4(c*gain, 1.); }']]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) console.warn('Pusher: ' + gl.getShaderInfoLog(x)); gl.attachShader(p, x); } gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
-    const u = {}; for (const n of ['A', 'B', 'T', 'mode', 'ph', 'k', 'gain', 'Cc']) u[n] = gl.getUniformLocation(p, n); const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); return { p, u, v }; })();
+  const gl = G.gl, OV = (() => { const P = G.prog('#version 300 es\nin vec2 p; uniform vec4 A, B; out vec2 U; void main(){ U = vec2(p.x*.5 + .5, .5 - p.y*.5); gl_Position = vec4(A.x*p.x + A.y*p.y + B.x, A.z*p.x + A.w*p.y + B.y, 0., 1.); }', '#version 300 es\nprecision mediump float; in vec2 U; out vec4 o; uniform sampler2D T; uniform float mode, ph, k, gain; uniform vec2 Cc; void main(){ vec3 c = texture(T, U).rgb; if (mode < .5){ vec2 d = U - Cc; float a = atan(d.y, d.x), w = pow(.5 + .5*cos(a*9. - ph), 3.); float L = max(c.r, max(c.g, c.b)), b = smoothstep(.35, .8, L); c *= mix(.75 + .25*k, .3 + 1.4*w*(.6 + .4*k), b); } o = vec4(c*gain, 1.); }', ['p']);
+    const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); return { get p() { return P.p; }, u: P.u, v }; })();
   const cc = (() => { const q = RM.pic(0, .2, 1.3); return [.5 + q[0] / (2 * CAM.tx), .5 - q[1] / (2 * CAM.ty)]; })();
   function over_(t, mode, gain, k) {
     if (!t.ok) return; gl.useProgram(OV.p); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.uniform1i(OV.u.T, 0);
@@ -357,9 +361,9 @@ function create(o) {
   const KX = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }, held = new Set(), keyAim = () => { keys = 0; for (const k of held) keys += KX[k]; };
   function key(e) { if (!mine()) return false; if (KX[e.key]) { held.add(e.key); keyAim(); S.hx = null; return true; } if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') { if (!e.repeat || S.cool <= 0) drop(S.dx); return true; } return false; }
   addEventListener('keyup', e => { if (held.delete(e.key)) keyAim(); }, { capture: true, signal: U.bye });
-  fill((R() * 1e9) | 0);
+  M = sim([], 1, S.cl, ev, md()); M.th = TH; const s0 = (R() * 1e9) | 0; pile = { seed: s0, g: heaping(s0, S.cl, TH, md()) };
   return U.api({ T: { get S() { return S; }, get M() { return M; }, drop, step: n => { for (let i = 0; i < n; i++) step(M); }, bonus: () => bonus(M), end: () => over() }, state,
-    frame(dt, m) { if (!G.size()) return; if (!G.VP) look(m); tick(dt, m); draw(m); }, ready: () => tex(TH).base.ok && tex(TH).glow.ok,
+    frame(dt, m) { if (!G.size()) return; if (pile) return settle(); if (!G.VP) look(m); tick(dt, m); draw(m); }, ready: () => !pile && tex(TH).base.ok && tex(TH).glow.ok,
     join(st, i) { U.seat(st, i); S = fresh(); load(st); },
     hear(m) {
       if (m.k === 'aim' && me().far) S.fx = clamp(+m.x || 0, -XL, XL);
