@@ -60,7 +60,7 @@ let load = 0, boost = 0, was = 0, hot = 0, gear = 0, thump = 0, cheer = 0, grid 
   /** everything is given back: the thread, the files */
   end() { clearTimeout(sleepT); live = false; const q = made; made = null; if (!q) return; q.then(() => { if (!node) return; if (node.port) node.port.postMessage({ end: 1 }); node.disconnect(); node.onaudioprocess = null; node = V = null; own = ''; others = []; has.clear(); if (--H.users <= 0) { H.users = 0; H.mod = null; const x = H.ctx; H.ctx = null; H.file = null; for (const k in file) delete file[k]; if (x) x.close().catch(() => {}); } if (live) make(); }); },
   /** a blow from race.js: h: { hit: how hard (m/s), car: another car, not a wall }. side: -1…1 */
-  hit(h, side = 0) { if (live && shots.length < 6) { const g = clamp(.03 + h.hit * .014, 0, .17), n = Math.random() * 4 | 0; shots.push(['road', (h.car ? 'car' : 'wall') + n, g * (h.car ? .75 : .95), clamp(side, -1, 1) * .6, .9 + Math.random() * .22 - g * .2, .5]); } },
+  hit(h, side = 0) { if (live && shots.length < 6) { const g = clamp(.03 + h.hit * .013, 0, .14), n = Math.random() * 4 | 0; shots.push(['road', (h.car ? 'car' : 'wall') + n, g * (h.car ? .75 : .95), clamp(side, -1, 1) * .6, .9 + Math.random() * .22 - g * .2, .5]); } },
   /** every picture, for the car you're in. cars: everybody; cam: who looks from where */
   tick(k, dt, quiet, cars = [], cam = null) { if (!live || !node) return; const L = LV[snd.level] || LV.soft; if (!snd.on || quiet) { post({ set: { vol: 0 } }); shots.length = 0; return; } const o = E.hear(k, dt, cars, cam); o.vol = L[0] * loud * E.trim; o.hard = L[1]; o.bal = bal; post({ set: o }); shots = []; },
   trim: 3.3, clear() { shots = []; },
