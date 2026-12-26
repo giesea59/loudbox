@@ -190,7 +190,7 @@ function create(o) {
       if (U.touch && navigator.vibrate && U.on() && !me().cpu && !me().far) navigator.vibrate(r.pts >= 9 ? [18, 30, 18] : 16); }
     S.stuck.push(hit);
   }
-  const scorch = (i, u, v) => { S.burns = S.burns.slice(-7); S.burns.push({ i, u, v, t: 0, sd: R() * 9 }); };
+  const scorch = (i, u, v) => { S.burns = S.burns.slice(-7); S.burns.push({ i, u, v, t: 0, sd: LK.hash(u, v) * 9 }); };
   function next() {
     if (U.net && U.guest) return; if (odd()) return oddNext(); const n = U.who.length, per = S.n.slice(0, n);
     if (U.free) { if (S.n[0] % ARR === 0) { S.stuck = []; bits = []; newWind(); } S.phase = 'ready'; S.t = 0; bar(); return; }
@@ -254,9 +254,10 @@ function create(o) {
     const S2 = view.s; low_ = mix(low_, close && sightNow() === 'none' ? .13 : 0, k); let cx = I.l + w / 2 - view.a * S2, cy = top + h / 2 + h * low_ + view.b * S2 - (close && !U.up && H < 430 && !g.wide ? h * .17 : 0); cx = clamp(cx, W - S2 * CAM.tx, S2 * CAM.tx); cy = clamp(cy, H - S2 * CAM.ty, S2 * CAM.ty); RM.look(S2, cx, cy, 0); cf = S2 / s0; big = mix(big, clamp(.78 * (close ? g.y : 30) / s / G.dpr / .001, 1.2, 2.2), k);
   }
   const M4 = (a, b, c, p) => new Float32Array([a[0], a[1], a[2], 0, b[0], b[1], b[2], 0, c[0], c[1], c[2], 0, p[0], p[1], p[2], 1]);
+  const colors = () => U.looks() || [[.39, .05, .02], [.74, .48, .08], [1, .434, .117]];
   const FLN = 26, FLQ = 6, flagP = new Float32Array((FLN + 1) * (FLQ + 1) * 3);
   function flag(i, k = 0) {   /* the flag over a boss: one cloth that hangs by the pole when it is calm and streams out with the wind. Its sleeve goes around the pole; k: how bright the lanterns are */
-    const g = TG[i]; if (g.rail) return; const top = add(add([g.x, g.y, ZC], FU, RB + .02), [0, .05, i === 7 ? .53 : .6]), w = wind(), sg = w < 0 ? -1 : 1, str = clamp(Math.abs(w) / 4, 0, 1), len = .42 / FLN, ht = .24, sp = 4 + 3 * str, dark = md() === 'rocket' ? .42 : 1, L = U.looks();
+    const g = TG[i]; if (g.rail) return; const top = add(add([g.x, g.y, ZC], FU, RB + .02), [0, .05, i === 7 ? .53 : .6]), w = wind(), sg = w < 0 ? -1 : 1, str = clamp(Math.abs(w) / 4, 0, 1), len = .42 / FLN, ht = .24, sp = 4 + 3 * str, dark = md() === 'rocket' ? .42 : 1, L = colors();
     if (i === 7) LK.pole(add(add([g.x, g.y, ZC], FU, RB - .03), [0, .05, 0]), add(top, [0, 0, .022]), .0145, dark);
     let p = [top[0] - .0165 * sg, top[1] - .004, top[2] - ht / 2 - .004], yaw = (1 - str) * 1.0;
     for (let k = 0; k <= FLN; k++) {
@@ -289,7 +290,7 @@ function create(o) {
   }
   function scene(k, night, g, glass) {   /* glass: once more, larger, inside a lens */
     const i = tgi(), close = cf > 1.6, N = mode(), P = N && N.plate ? N.plate() : null, near = nears[i] || nears[0], NX = NEARX[i]; const plate = (t, A, B, o) => LK.plate(t, A, B, glass ? { ...o, dep: P && KP.look.dep, lawn: md() === 'foam' ? tg().y : 0 } : { ...o, crisp: 1 }), sheet = (j, o) => LK.sheet(j, frame(j === 4 ? 7 : j), S.stuck.filter(a => a.i === (j === 4 ? 7 : j) && !a.off), big, { lamp: .02 * k + (P ? 0 : S.lit * .5), glowTex: P && P.glow.ok ? P.glow : glow, glow: g, ...o });
-    plate(base, RM.A, RM.B, P ? { maskTex: mask, team: U.looks(), glowTex: P.glow.ok ? P.glow : glow, glow: g, lamp: .02 * k, dim: night, nearTex: P.near, near: 1, X: P.X } : { maskTex: mask, team: U.looks(), glowTex: glow, glow: g, lamp: .02 * k + S.lit * .5, dim: night, nearTex: near, near: close && i < 4 && near.ok && NX[2] < 1 ? 1 : 0, X: NX || NEARX[0] }); if (glass && !P) for (let j = 0; j < 3; j++) sheet(j); if (odd()) { oddUnder(); G.flush(); }
+    plate(base, RM.A, RM.B, P ? { maskTex: mask, team: colors(), glowTex: P.glow.ok ? P.glow : glow, glow: g, lamp: .02 * k, dim: night, nearTex: P.near, near: 1, X: P.X } : { maskTex: mask, team: colors(), glowTex: glow, glow: g, lamp: .02 * k + S.lit * .5, dim: night, nearTex: near, near: close && i < 4 && near.ok && NX[2] < 1 ? 1 : 0, X: NX || NEARX[0] }); if (glass && !P) for (let j = 0; j < 3; j++) sheet(j); if (odd()) { oddUnder(); G.flush(); }
     const tgt = TG[i]; G.lights = [[tgt.x - 2, tgt.y - 7, 4.2, 1, [70, 60, 46]], [-.85, -.45, .26, -1, [1.3, .85, .5]], [0, .4, 1, -1, [.26, .29, .40]], [-4, tgt.y - 3, 3.3, 1, [6 + 6 * k, 3.6 + 3.6 * k, 1.6 + 1.6 * k]], [4, tgt.y - 3, 3.3, 1, [6 + 6 * k, 3.6 + 3.6 * k, 1.6 + 1.6 * k]], [0, -.5, 2.6, 1, [1.6, 1.2, .8]]]; G.sky = [.18, .20, .30]; G.gnd = [.05, .08, .03]; if (odd()) oddLights(night, k);
     if (N && N.solid) { KP.begin(); N.solid(k); if (glass && md() === 'long') sheet(4, { tint: tg().y > 57 ? .8 : 1 }); }
     G.solid(); if (N && N.arrows) N.arrows();
@@ -361,7 +362,7 @@ function create(o) {
     return { hit, lx, lz };
   }
   const say2 = { hat: 'Through the hat', head: 'Not the face', body: 'That was his good shirt', arm: 'In the arm', leg: 'In the leg' };
-  const chipJ = [1, 2, 3].map(q => G.mesh(Parlor.globe(2, (x, y, z) => { const v = .72 + .36 * LK.hash(Math.round(x * 3 + q), Math.round(z * 3 + y * 2)); return [v, v * (.92 + .1 * z), v * .9, .30]; }, (x, y, z) => .014 * (.55 + .30 * Math.sin(x * 4 + q * 2) + .28 * Math.sin(z * 5 + y * 3 + q) + .22 * Math.abs(y))))), burst = (P, c, n, v = 1, s = 1) => { for (let j = 0; j < n; j++) { const a = R() * 6.2832, k = (.6 + R() * 2.2) * v; bits.push({ p: P.slice(), v: [Math.cos(a) * k, .3 - R(), Math.sin(a) * k * .8 + 1], q: [R() - .5, R() - .5, R() - .5, 1], w: [9, 7, 5], t: R() * .3, m: chipJ[j % 3], c: c.map(v => v * (.6 + .5 * R())), s: s * (.5 + 1.3 * R() * R()) }); } };
+  const chipJ = [1, 2, 3].map(q => G.mesh(Parlor.globe(2, (x, y, z) => { const v = .72 + .36 * LK.hash(Math.round(x * 3 + q), Math.round(z * 3 + y * 2)); return [v, v * (.92 + .1 * z), v * .9, .30]; }, (x, y, z) => .014 * (.55 + .30 * Math.sin(x * 4 + q * 2) + .28 * Math.sin(z * 5 + y * 3 + q) + .22 * Math.abs(y))))), burst = (P, c, n, v = 1, s = 1) => { for (let j = 0; j < n; j++) { const a = R() * 6.2832, k = (.6 + R() * 2.2) * v; bits.push({ p: P.slice(), v: [Math.cos(a) * k, .3 - R(), Math.sin(a) * k * .8 + 1], q: [R() - .5, R() - .5, R() - .5, 1], w: [9, 7, 5], t: R() * .3, m: chipJ[j % 3], c: c.map(v => v * (.62 + .46 * LK.hash(j, n))), s: s * (r => .5 + 1.3 * r * r)(R()) }); } };
   const far = () => md() === 'crow' ? 15 : tg().y;   /* he's drawn closer than he counts as, so there's some flight to allow for */
   /** one arrow in an odd mode: where it goes and what it meets on the way */
   function oddShot(sg, draw) {
@@ -476,7 +477,7 @@ function create(o) {
   }
   function oddLights(night, k) { if (mode()) { if (md() === 'quick') { G.lights[0] = [-6, 6, 9, 1, [120, 98, 70]]; G.lights[1][4] = [1.05, .68, .4]; } else if (md() === 'strings') { G.lights = [[-.55, -.70, .28, -1, [1.15, .80, .58]], [.75, -.45, .40, -1, [.55, .42, .40]], [0, .2, 1, -1, [.30, .30, .42]]]; G.sky = [.30, .29, .42]; G.gnd = [.12, .085, .07]; } return; } if (night === 1) { G.lights[0] = md() === 'crow' ? [CX - 2, CY - 6, 4.2, 1, [26, 21, 15]] : [-6, 6, 9, 1, [120, 98, 70]]; G.lights[1][4] = md() === 'crow' ? [.85, .54, .32] : [1.05, .68, .4]; return; } const f = S.lit * 420, c = S.litC || [1, 1, 1]; G.lights = [[0, 20, 12, 1, c.map(v => 12 + f * v)], [-.85, -.45, .26, -1, [.42, .28, .19]], [0, .4, 1, -1, [.12, .14, .24]], [-3.4, 16, 3.3, 1, [9 + 6 * k, 5.4 + 3.6 * k, 2.4 + 1.6 * k]], [3.4, 24, 3.3, 1, [9 + 6 * k, 5.4 + 3.6 * k, 2.4 + 1.6 * k]]]; G.sky = [.09, .10, .17]; G.gnd = [.03, .05, .02]; }
   /* lamps of another color also color what hangs and stands here */
-  const lampTint = p => { const c = U.looks()[2], l = .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; return c.map((v, i) => mix(1, v / [1, .434, .117][i] * .531 / Math.max(l, .05), p)); };
+  const lampTint = p => { const c = colors()[2], l = .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; return c.map((v, i) => mix(1, v / [1, .434, .117][i] * .531 / Math.max(l, .05), p)); };
   function oddSolid(k) {
     const m = md();
     if (m === 'crow') {
