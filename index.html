@@ -2902,7 +2902,7 @@ dialog.sky .pill[aria-pressed="true"]:hover { filter: brightness(1.07); }
 /* the theme The Sky: the picture behind the whole page, a field over the list's place that takes the hand, and a line of small words */
 #skyBox { display: contents; }
 #skyView { position: fixed; inset: 0; z-index: -1; pointer-events: none; zoom: calc(1 / var(--pz, 1)); --zt: 180px; --zb: 150px; }
-#skyView canvas { opacity: 0; transition: opacity .8s; touch-action: auto; } #skyBox.on #skyView canvas { opacity: 1; }
+#skyView canvas { opacity: 0; transition: opacity .8s; touch-action: auto; } #skyBox.on #skyView canvas { opacity: 1; } #skyBox.on.under #skyView canvas { opacity: .55; } html.frame-sky.roomon { --face-gap: var(--face); }
 #skyView::after { content: ""; position: absolute; inset: 0; pointer-events: none; transition: opacity .9s; opacity: 0; background: linear-gradient(rgba(3, 4, 11, .74), rgba(3, 4, 11, .5) calc(var(--zt) * .62), transparent calc(var(--zt) + 46px)), linear-gradient(transparent calc(100% - var(--zb) - 60px), rgba(3, 4, 11, .5) calc(100% - var(--zb) + 8px), rgba(3, 4, 11, .82)); }
 #skyBox.on #skyView::after { opacity: 1; } html.showcase #skyBox.on #skyView::after { opacity: .4; }
 #skyView .skynames span { font-size: calc(11.5px * var(--pz, 1)); } #skyView .skynames span.near { font-size: calc(11px * var(--pz, 1)); } #skyView .skynames span.hit { font-size: calc(12.5px * var(--pz, 1)); color: #FFFFFF; letter-spacing: .03em; font-weight: 600; }
@@ -21504,7 +21504,7 @@ function skyPose() {
   v.style.setProperty('--pz', z); v.style.left = l + 'px'; v.style.right = 'auto'; v.style.width = w + 'px'; v.style.setProperty('--zt', Math.round(r.top) + 'px'); v.style.setProperty('--zb', Math.max(0, Math.round(innerHeight - r.bottom)) + 'px');
   if (sky.calm !== skyCalm()) skyAgain(); const Z = free ? { l: 0, t: 20, r: w, b: innerHeight - 90 } : { l: 0, t: r.top, r: w, b: r.bottom }, h = !free && sky.front && ui.detail && listEl.querySelector('.dhead');
   if (h) { const q = h.getBoundingClientRect(); if (q.right - l < w * .64) Z.l = q.right - l + 10; else if (Z.b - q.bottom > 150) Z.t = q.bottom + 8; }   // an artist's or an album's page: what it is about stands beside its plate
-  sky.inst.zone(Z); sky.inst.front(!stage && !WALL && (sky.front || film));
+  sky.inst.zone(Z); sky.inst.front(!stage && !WALL && (sky.front || film)); $('skyBox').classList.toggle('under', ui.view === 'videos' && !film && !stage && !WALL);   // there the words lie on it without a plate: it steps back
   // the controls are hidden: the sky goes on a journey, until somebody comes back
   if (film !== !!sky.film) { sky.film = film; if (film) { if (!sky.inst.state().drift) { sky.tour = true; sky.inst.drift(true); } } else if (sky.tour) { sky.tour = false; sky.inst.drift(false); } }
 }
@@ -21514,7 +21514,7 @@ function skyMake() {
   const box = $('skyBox'), probe = document.createElement('i');
   probe.style.color = 'var(--accent)'; box.append(probe); const acc = (getComputedStyle(probe).color.match(/[\d.]+/g) || [128, 230, 216]).slice(0, 3).map(v => v / 255); probe.remove(); sky.calm = skyCalm(); sky.playing = null;
   return sky.inst = Sky.create({ box, hand: $('skyPad'), reduced: sky.calm, accent: acc, play: skyPlay, say: text => { $('skySay').textContent = text; }, menu: skyMenu, due: () => typeof Parlor === 'object' ? Parlor.beat() * 1000 : 16.7,
-    quiet: () => gx.on || pool.play || !!window.fanOn || (vOpen() && !WALL) || (WALL && wallRest),
+    quiet: () => gx.on || $('gxDlg').open || pool.play || !!window.fanOn || (vOpen() && !WALL) || (WALL && wallRest),
     name: i => { const x = sky.data.T ? sky.data.T[i] : { title: '', artist: '' }; return `${x.title}, ${x.artist}`; }, title: i => sky.data.T ? sky.data.T[i].title : '', playAll: skyAlbum, hole: skyHole,
     card: (i, note) => { const x = sky.data.T[i]; return `${artHTML(x)}<span><b>${esc(x.title)}</b><small>${esc(x.artist)}</small>${note ? `<small class="what">${esc(note)}</small>` : ''}</span>`; },
     info: (title, line, i) => `${i >= 0 && sky.data.T[i] ? artHTML(sky.data.T[i]) : ''}<span><b>${esc(title)}</b><small>${esc(line)}</small></span>`,
