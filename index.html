@@ -6354,10 +6354,10 @@ function renderDetail() {
     ${VL_HTML}</div>`;
   vlMount(list);
 }
-function openDetail(type, key, from) { if (!ui.detail) ui.back = listEl.scrollTop; ui.detail = { type, key, from }; room.to = null; renderView(); listEl.scrollTop = 0; }
+function openDetail(type, key, from) { if (!ui.detail) ui.back = listEl.scrollTop; ui.detail = { type, key, from }; room.to = sky.put = null; renderView(); listEl.scrollTop = 0; }
 /* One step back. A page that was opened through a name (on the map, in the menu, in the quick search) remembers in detail.from what lay there before:
    the view, the search, the place in the list and in the room. The button, Escape, Backspace and the mouse's back button lead there, one step at a time. */
-const stepHere = () => { const r = document.activeElement && document.activeElement.closest && document.activeElement.closest('#list .row'); return { view: ui.view, detail: ui.detail, back: ui.back, query, liked: likedOnly, scroll: listEl.scrollTop, row: r && r.dataset.k != null ? +r.dataset.k : -1, room: room.on && window.Rooms && Rooms.where ? Rooms.where() : null }; };
+const stepHere = () => { const r = document.activeElement && document.activeElement.closest && document.activeElement.closest('#list .row'); return { view: ui.view, detail: ui.detail, back: ui.back, query, liked: likedOnly, scroll: listEl.scrollTop, row: r && r.dataset.k != null ? +r.dataset.k : -1, room: room.on && window.Rooms && Rooms.where ? Rooms.where() : null, sky: sky.on && sky.front && sky.inst ? { of: sky.data, at: sky.inst.keep() } : null }; };
 const stepRoot = () => { let f = ui.detail && ui.detail.from; while (f && f.detail && f.detail.from) f = f.detail.from; return f || null; };
 const stepWord = f => {   // what the button calls the place it leads to
   if (!f) return { artist: 'All artists', album: 'All albums', mix: 'All mixes' }[ui.detail.type];
@@ -6366,7 +6366,7 @@ const stepWord = f => {   // what the button calls the place it leads to
 const WHOLE = { pirate: 'Whole map', wizard: 'Whole library', west: 'Whole wall', lantern: 'Whole river', sky: 'Whole sky' };
 function stepGo(f, song) {   // song: the room shows this one there, not the place it lay at
   $('tip').hidden = true; room.to = null; ui.view = f.view; ui.detail = f.detail; ui.back = f.back; query = f.query; $('q').value = query; likedOnly = f.liked; $('likedOnly').setAttribute('aria-pressed', likedOnly);
-  save(); if (f.room || song) room.back = { ...f.room, song: song ? song.key : '' }; renderView(); listEl.scrollTop = f.scroll || 0; if (f.row >= 0 && !song) { const r = vlTo(f.row); if (r) r.focus({ preventScroll: true }); } return true; }
+  save(); if (f.room || song) room.back = { ...f.room, song: song ? song.key : '' }; sky.put = f.sky || null; renderView(); listEl.scrollTop = f.scroll || 0; if (f.row >= 0 && !song) { const r = vlTo(f.row); if (r) r.focus({ preventScroll: true }); } return true; }
 function stepBack(all) { if (!ui.detail) return false; const f = all ? stepRoot() : ui.detail.from; if (f) return stepGo(f); $('tip').hidden = true; ui.detail = null; renderView(); listEl.scrollTop = ui.back || 0; return true; }
 // is this song in what lay there? And: back to the nearest step that has it
 const stepHas = (f, t) => { const d = f.detail, here = pl === '*' ? !t.guest : t.pl === pl; if (d) return here && (d.type === 'artist' ? t.akeys.includes(d.key) : d.type === 'album' ? albumKeyOf(t) === d.key : (buildMixes().find(x => x.key === d.key) || { tracks: [] }).tracks.includes(t));
@@ -21760,7 +21760,7 @@ function skyShine(still) {
   if (sky.front && tracks.length) { const by = ui.view === 'songs' && !ui.detail && !query ? store.sort : ''; if ((by === 'plays' || by === 'added') && L.length > 60) { L = L.slice(0, 50); if (by === 'plays') L = L.filter(t => playsOf(t) > 0); if (!L.length) L = list; } if (L.length < d.n) ids = L.map(t => d.at.get(t.key)).filter(i => i != null); }
   const sig = ids ? 'i' + ids.join() : ''; if (sig === sky.shine) return;   /* (nothing found isn't the same as nothing asked) */ const had = sky.hits; sky.shine = sig; sky.hits = ids; sky.inst.find(ids, still); if (still) return;
   clearTimeout(sky.flyT); sky.flyT = setTimeout(() => {
-    if (!sky.on || !sky.front || sky.shine !== sig) return; const q = ui.detail;
+    if (!sky.on || !sky.front || sky.shine !== sig) return; const q = ui.detail, put = sky.put; sky.put = null; if (put && put.of === d) { sky.flew = ids ? performance.now() : 0; sky.inst.fly(put.at); return; }   // one step back: to where the eye was
     if (ids) { if (!ids.length) return; sky.flew = performance.now(); if (q && q.type === 'artist' && sky.inst.toSun(d.gi.get(q.key))) return; if (q && q.type === 'album' && sky.inst.toPlanet(d.ai.get(q.key))) return; sky.inst.frameOn(ids); }
     else if (had && sky.flew && sky.inst.handled() > performance.now() - sky.flew) { const me = current ? d.at.get(current.key) : null; sky.flew = 0; if (me != null) sky.inst.go(me); else sky.inst.all(); }
   }, query ? 380 : 90);
@@ -21812,7 +21812,7 @@ function skyOpen(t) {
 function skyKeep() { if (store.skyBack) { delete store.skyBack; save(); } }   // you stay here
 function skyReturn() { const b = store.skyBack; skyKeep(); if (!b || !b.look) return; lookSet(() => { const art = artStash(); look = cleanLook(Object.assign({}, look, b.look, { setArt: art })); artTake(look.set); }, true); }
 function skyEsc() {   // one step back at a time: the list of the hole, the search, from a planet to its sun, from a sun to everything, and only then out of the sky
-  if (!$('skyHole').hidden) { skyHoleOff(); return true; } if (query) { clearFilters(); renderView(); return true; } if (sky.inst && sky.inst.back()) return true; if (stepBack()) return true; if (store.skyBack) { skyReturn(); return true; } return false;
+  if (!$('skyHole').hidden) { skyHoleOff(); return true; } if (query) { clearFilters(); renderView(); return true; } const d = ui.detail, at = d && sky.inst ? sky.inst.keep().at : ''; if (d && (!at || at === (d.type === 'artist' ? 'sun' : 'planet')) && stepBack()) return true;   /* (from an artist's page to where you were; only who has flown further in from there comes out of that first) */ if (sky.inst && sky.inst.back()) return true; if (stepBack()) return true; if (store.skyBack) { skyReturn(); return true; } return false;
 }
 // the page's keys while the sky stands where the list was. The arrows, Enter and the letters stay the player's; what the sky needs besides is here (and with Tab on the sky itself all of its own keys work, see key() in sky.js)
 function skyKey(e, onRow, tag) {
