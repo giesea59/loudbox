@@ -13151,7 +13151,7 @@ function glInit() {
   return true;
 }
 glCv.addEventListener('webglcontextlost', e => { e.preventDefault(); });
-glCv.addEventListener('webglcontextrestored', () => { gl = null; glPic.url = ''; glScr.tex = null; glAux.gl = animeTex.gl = null; });
+glCv.addEventListener('webglcontextrestored', () => { gl = null; glPic.url = ''; glScr.tex = null; glAux.gl = animeTex.gl = glS.owner = glClock.gl = noiseSheet.gl = null; });   // (the browser hands out the same gl again: whoever remembers it has to forget)
 // The clouds, the smoke and the water of the scenes are made of noise(), and that is made of random numbers: twenty for a dot of fbm. hash() repeats after 512, so the card works all of them
 // out once, with the very same formula, and writes them down (512 x 512, for each field its own number and those of its three neighbors, not rounded: 4 MB). After that a dot looks them up
 // instead: the same clouds, in half the time where there are many (tomb, northern). A card that can't draw into such a sheet goes on working them out, and so does the phone app.
