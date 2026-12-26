@@ -153,16 +153,18 @@ let aliveConns = 0;
 const aliveSinks = new Map();   // window id -> push(line)
 function aliveStream(id) {
   const enc = new TextEncoder();
-  let timer = 0, open = true;
+  let timer = 0, open = true, mine = null;
   const close = () => {
     if (!open) return;
     open = false; clearInterval(timer); aliveConns--; lastPing = Date.now();
-    aliveSinks.delete(id); armedWindows.delete(id); syncVolumeKeys();
+    // the window may be back on a new line already (it asks again after 10 s of silence): that one stays
+    if (aliveSinks.get(id) === mine) { aliveSinks.delete(id); armedWindows.delete(id); syncVolumeKeys(); }
   };
   return new Response(new ReadableStream({
     start(ctl) {
       aliveConns++;
-      aliveSinks.set(id, (line) => { try { ctl.enqueue(enc.encode(line + "\n")); } catch { close(); } });
+      mine = (line) => { try { ctl.enqueue(enc.encode(line + "\n")); } catch { close(); } };
+      aliveSinks.set(id, mine);
       ctl.enqueue(enc.encode("ok\n"));
       if (phone?.isOn()) ctl.enqueue(enc.encode("phone\n"));
       // a file opened with Loudbox before this window was ready
