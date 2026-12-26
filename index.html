@@ -1418,7 +1418,7 @@ html.frame-aurora { --mt: 22px; --ms: 22px; --chin: 106px; --stat: 46px; --mr: 6
   --xw: 32px; --xh: 30px; --xr: 10px; --xbg: linear-gradient(160deg, rgba(220, 245, 255, .22), rgba(60, 110, 140, .3)); --xbd: 1px solid rgba(120, 255, 190, .4); --xon: #7AFFC8;
   --led: #7AFFC8; --led-off: #14303A; --kn-on: #D9B8FF; --kn-off: #14303A; --pwr: #7AFFC8;
   --kn-cap: linear-gradient(#7AFFC8, #7AFFC8) 50% 3px / 2px 9px no-repeat, radial-gradient(circle at 50% 30%, #2A4A5A, #0A1820 76%);
-  --plate: "\2744  AURORA"; --plate-font: 300 16px/1 Bahnschrift, "Segoe UI", sans-serif; --plate-ls: .4em; --plate-c: #DFFFF4; --plate-ts: 0 0 10px rgba(120, 255, 190, .8); }
+  --plate: "\2744  NORTHERN LIGHTS"; --plate-font: 300 16px/1 Bahnschrift, "Segoe UI", sans-serif; --plate-ls: .4em; --plate-c: #DFFFF4; --plate-ts: 0 0 10px rgba(120, 255, 190, .8); }
 html.npbar.frame-aurora .play { border: 0; clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); border-radius: 0; filter: drop-shadow(0 0 calc(4px + var(--b, 0) * 14px) rgba(120, 255, 190, .9)); animation: none; }
 html.npbar.frame-aurora .seek input::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(90deg, #7AFFC8, #9AD8FF calc(var(--p) * .5), #D9B8FF var(--p), #14303A var(--p)); }
 html.npbar.frame-aurora .disc { border-radius: 50%; box-shadow: 0 0 0 2px rgba(120, 255, 190, .7), 0 0 14px rgba(120, 255, 190, .5); }
@@ -2593,8 +2593,12 @@ input[type=color].sw::-webkit-color-swatch { border-radius: 50%; }
 .setcard[aria-checked="true"] .sc-on { display: block; position: absolute; z-index: 2; top: 13px; right: 12px; width: 12px; height: 7px; border: solid var(--on-accent); border-width: 0 0 2.5px 2.5px; rotate: -45deg; }
 .setcard:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 .th-none { margin: 22px 2px; color: var(--muted); }
+/* what was found runs together, without the groups, and nothing else is under it */
+.finding .th-found { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; } .finding .th-found section:not([hidden]), .finding .th-found .sets { display: contents; } .finding .th-found h3, .finding #thRest { display: none; } .finding .th-found .th-none { grid-column: 1 / -1; margin: 4px 2px; }
+@container (min-width: 560px) { .finding .th-found { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 html.calm .sc-pic img { transition: none; } html.calm .setcard:hover .sc-pic img { scale: none; }
-@media (max-height: 760px) { .th-bar { padding-top: 10px; } .th-jump { flex-wrap: nowrap; margin: 8px -20px 0; padding: 0 20px; overflow-x: auto; scrollbar-width: none; } .th-shelf section { scroll-margin-top: 92px; } }
+@media (max-height: 760px) { .th-bar { padding-top: 10px; } }
+@media (max-height: 560px) { .th-jump { flex-wrap: nowrap; margin: 8px -20px 0; padding: 0 20px; overflow-x: auto; scrollbar-width: none; } .th-shelf section { scroll-margin-top: 92px; } }
 .pics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .pics:empty { display: none; }
 .pic { position: relative; }
@@ -18845,7 +18849,7 @@ function shelfMake() {
   const bar = shelf.bar = document.createElement('div'), el = shelf.el = document.createElement('div'), G = themeGroups(); bar.className = 'th-bar'; el.className = 'th-shelf';
   bar.innerHTML = `<label class="search"><svg class="i"><use href="#i-search"/></svg><input id="thFind" type="search" placeholder="Find a theme" aria-label="Find a theme" autocomplete="off" spellcheck="false"></label><div class="th-jump" role="group" aria-label="Go to">${G.map(([g]) => `<button type="button" data-jump="${g}">${g}</button>`).join('')}<button type="button" data-jump="options">Options</button><button type="button" data-jump="mine">Mine</button></div>`;
   const sec = (g, title, cards) => `<section class="${g ? '' : 'th-last'}" data-group="${g}"><h3>${title}</h3><div class="sets" role="radiogroup" aria-label="${title}">${cards}</div></section>`;
-  el.innerHTML = sec('', 'Last used', '') + G.map(([g, list]) => sec(g, THEME_GROUPS[g] || g, list.map(([id, s]) => setCardHTML(id, s)).join(''))).join('') + '<p class="th-none" hidden></p>';
+  el.innerHTML = '<div class="th-found">' + sec('', 'Last used', '') + G.map(([g, list]) => sec(g, THEME_GROUPS[g] || g, list.map(([id, s]) => setCardHTML(id, s)).join(''))).join('') + '<p class="th-none" hidden></p></div>';
   el.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);   // no picture of it: the colors
   new ResizeObserver(() => { const w = el.clientWidth; if (w && w !== shelf.w) { shelf.w = w; shelfFit(); } }).observe(el);
   bar.addEventListener('input', () => shelfFind(bar.querySelector('input').value));
@@ -18855,6 +18859,7 @@ function shelfMake() {
     else if (e.key === 'ArrowDown' && first) { e.preventDefault(); shelfFocus(first); }
     else if (e.key === 'Enter' && first && e.target.value.trim()) { e.preventDefault(); first.click(); }
   });
+  bar.addEventListener('wheel', e => { const r = e.target.closest('.th-jump'); if (r && r.scrollWidth > r.clientWidth && !e.deltaX) { r.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });   // one line in a very low window: the wheel moves it sideways
   bar.addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if (b) shelfJump(b.dataset.jump); });
   // one stop for Tab in every group; the arrows walk from card to card, Enter or Space takes it
   el.addEventListener('keydown', e => {
@@ -18875,7 +18880,7 @@ function shelfFind(q) {
   shelf.q = q.trim(); const words = shelf.q.toLowerCase().replace(/[’']/g, '').split(/\s+/).filter(Boolean); let n = 0;
   for (const s of shelf.el.querySelectorAll('section')) { let any = false; for (const c of s.querySelectorAll('.setcard')) { const hay = themeHay(c.dataset.set, SETS[c.dataset.set]), hit = words.every(w => hay.includes(' ' + w)); c.hidden = !hit; if (hit) { any = true; if (s.dataset.group) n++; } } s.hidden = !any || (!s.dataset.group && words.length > 0); }
   const none = shelf.el.querySelector('.th-none'); none.hidden = n > 0; if (!n) none.textContent = `No theme called “${shelf.q}”.`;
-  $('lookBody').classList.toggle('finding', words.length > 0); $('lookBody').scrollTop = 0; shelfStops(); shelfSpy(); if (words.length) lkSay(n === 1 ? '1 theme.' : `${n} themes.`);
+  $('lookBody').classList.toggle('finding', words.length > 0); $('lookBody').scrollTop = 0; shelfStops(); shelfSpy(); if (words.length) { lkSay(n === 1 ? '1 theme.' : `${n} themes.`); clearTimeout(sayTimer); shelf.said = true; } else if (shelf.said) { shelf.said = false; $('lkStatus').textContent = 'Changes show right away and are saved.'; }
 }
 function shelfJump(to) {
   if (shelf.q) { shelf.bar.querySelector('input').value = ''; shelfFind(''); }
@@ -18933,7 +18938,7 @@ function lookTabHTML() {
       ${look.pattern === 'grid' ? lkSeg('arcadePlayers', 'Players', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']]) + '<p class="lk-note">How many play the Arcade game at once. Player 1 never misses; the others slip now and then, so the lead changes hands.</p>' : ''}
       <h3>Your art</h3>
       <p class="lk-note">Put your own pictures and animations over the background. They move with the beat and belong to this theme: choose another one and they step aside, come back to this one and they return.</p>
-      <div class="lk-row"><span class="lk-lbl">Pictures</span><div class="pics">${look.slidePics.map((p, i) => `<span class="pic"><span class="pic-use" style="display:block;background-image:url('${esc(p)}')"></span><button type="button" class="pic-del" data-act="delSlide" data-i="${i}" aria-label="Remove this picture" title="Remove">×</button></span>`).join('')}<button type="button" class="field" data-act="addSlides" style="cursor:pointer;width:auto">Add pictures or a comic…</button>${look.slidePics.length > 1 ? '<button type="button" class="field" data-act="clearSlides" style="cursor:pointer;width:auto">Remove all</button>' : ''}</div></div>
+      <div class="lk-row"><span class="lk-lbl">Pictures</span><div class="pics">${look.slidePics.map((p, i) => `<span class="pic"><span class="pic-use" style="display:block;background-image:url('${esc(p)}')"></span><button type="button" class="pic-del" data-act="delSlide" data-i="${i}" aria-label="Remove this picture" title="Remove">×</button></span>`).join('')}<button type="button" class="field" data-act="addSlides" style="cursor:pointer;width:auto;white-space:nowrap;justify-self:start;grid-column:1/-1">Add pictures or a comic…</button>${look.slidePics.length > 1 ? '<button type="button" class="field" data-act="clearSlides" style="cursor:pointer;width:auto">Remove all</button>' : ''}</div></div>
       ${look.slidePics.length ? lkSeg('slideUse', 'Show', [['yours', look.slideMode === 'comic' ? 'Your comic' : 'Your pictures'], ['set', look.set === 'comic' ? 'Default comic' : 'The theme\u2019s own background']]) : ''}
       ${look.slidePics.length ? lkSeg('slideMode', 'Show as', [['stack', 'Pictures'], ['comic', 'Comic pages']]) + lkSeg('slideOn', look.slideMode === 'comic' ? 'Next panel' : 'Next picture', [['kick', 'Every kick'], ['kick2', 'Every 2nd'], ['kick4', 'Every 4th'], ['kick8', 'Every 8th'], ['drop', 'On drops']]) + (look.slideMode === 'comic' ? '' : lkSeg('slideFit', 'Fit', [['contain', 'Whole picture'], ['cover', 'Fill']])) + lkSeg('slideShow', 'Strength', [['soft', 'Soft'], ['mid', 'Medium'], ['full', 'Full']]) : ''}
       <p class="lk-note">${look.slideMode === 'comic' && look.slidePics.length ? 'Comic pages are read in order: Loudbox finds the panels on each page, moves from panel to panel in time with the music and turns the page after the last one. It keeps your place between songs.' : 'To read a comic in the background, add its pages (or the whole comic as a .cbz file) and choose Comic pages.'}</p>
