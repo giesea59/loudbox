@@ -4,6 +4,7 @@ A room shows the songs of a set as things in a place. It is one file, `rooms/<se
 `rooms/example.js` is the plainest one there can be (70 lines, try it with `?room=example` behind the address);
 `rooms/west.js` is a full one. To give a set its room: write the file, add the set to `ROOMS` in index.html
 (section "rooms": `{ west: 'Wall', study: 'Shelf' }`, the word is for the tooltip), done. Folders are already in the installers' lists.
+The Sky hangs at the same joint (`ROOMS`, `roomSync`, the List button) but is no room of this kind: it draws itself (`sky.js`), see `skyTheme` in index.html.
 
 ## What you get (`R`, handed to your function in `Rooms.add('<set>', R => ({ … }))`)
 - `R.W`: the 3D world of `games/gl3d.js` on a canvas behind the whole page (`R.gl` too). x right, y away, z up, metres. You set `W.env`
