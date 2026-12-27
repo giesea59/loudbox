@@ -49,6 +49,8 @@ Remove-Item -Path (Join-Path $root 'files\phone\*.apk'), (Join-Path $root 'files
 Copy-Item -LiteralPath (Join-Path $player 'games') -Destination (Join-Path $root 'files') -Recurse -Force
 # the rooms: how some sets show the songs (posters on a wall in the Wild West)
 Copy-Item -LiteralPath (Join-Path $player 'rooms') -Destination (Join-Path $root 'files') -Recurse -Force
+# the town: themes and games as places you drift past
+Copy-Item -LiteralPath (Join-Path $player 'town') -Destination (Join-Path $root 'files') -Recurse -Force
 # the painted scenes behind some sets
 Copy-Item -LiteralPath (Join-Path $player 'scenes') -Destination (Join-Path $root 'files') -Recurse -Force
 foreach ($f in 'install.ps1', 'build-exe.ps1', 'Loudbox.cs', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll') {
