@@ -73,7 +73,9 @@ J or Escape brings the menus back and gives them away again (as in The Sky), and
 - the player: `R.ctx.deck` has `toggle()`, `next()`, `prev()`, `playing()`, `level()` and `vol(0 … 100)`, `mute()`, `at()` → `[seconds, length]`, `seek(0 … 1)`.
 - the way out, in plain sight: `R.ctx.menus(true)`.
 A thing in the room that isn't a song comes from `hit` as `{ k: -1, part, say, x, y, go() }`. With `grip(e, 'down' | 'move' | 'up', dx, dy)` it can be dragged (a knob, a needle), and `roll(x, y, notches)` of the room
-is asked first when the wheel turns: true means a thing took it. No two sets may share the same idea of an interface. `rooms/rain.js` is the example: a radio, a record's sleeve, writing on the glass.
+is asked first when the wheel turns: true means a thing took it. The controls can also be real buttons of the page, laid on the things of the room by their corners (`rooms/wizard-desk.js`: the drawers, the strip, the tabs of the book; they stand there only while `html.roomfull` is on).
+`full` may be a getter: a room that needs space for its controls gives false in a small window and keeps the menus (call `roomFull()` when that changes). A room with `carry` says in `drop(x, y)` where a thing let go plays next, since the player's bar is away.
+No two sets may share the same idea of an interface. `rooms/rain.js` is the example: a radio, a record's sleeve, writing on the glass.
 A camera may have `shift: [x, y]` (half pictures), as a photographer's shift lens: upright things stay upright though the eye is above them.
 
 ## What the base does for you
