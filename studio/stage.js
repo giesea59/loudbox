@@ -4,7 +4,7 @@ import * as M from './model.js';
 import { place } from './draw.js';
 import { wave } from './media.js';
 import { beats, beatsNow } from './sound.js';
-import { el, I, btn, esc, local, clock, long } from './ui.js';
+import { el, I, btn, esc, local, clock, secs } from './ui.js';
 const S = M.TICK, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export class Stage {
   constructor(host, E) {
@@ -43,7 +43,7 @@ export class Stage {
   }
   // the bar under a source: its little pictures, the part, the place
   source() {
-    this.empty(!Object.keys(this.E.p.clips).length); const s = this.E.src, e = this.src; e.hidden = !s; this.cover(s); if (!s) { if (this.srcOf) { this.srcOf = null; this.fit(); } return; } if (this.srcOf !== s) { this.srcOf = s; this.fit(); e.querySelector('.st-srow b').textContent = s.m.name; e.querySelector('[data-k=o]').hidden = e.querySelector('[data-k=i]').hidden = s.m.kind === 'picture'; } const n = M.end(s.store.now), a = s.a ?? 0, b = s.b ?? n, p = e.querySelector('.part'), put = e.querySelector('[data-k=put] span'), some = s.a !== null || s.b !== null; p.style.left = a / n * 100 + '%'; p.style.width = (b - a) / n * 100 + '%'; p.classList.toggle('some', some); e.querySelector('.at').style.left = this.E.t / n * 100 + '%'; const t = some ? `Put ${((b - a) / S).toFixed(1)} s in` : 'Put it in'; if (put.textContent !== t) put.textContent = t; e.querySelector(".sbar").setAttribute('aria-valuetext', clock(this.E.t / S)); this.strip();
+    this.empty(!Object.keys(this.E.p.clips).length); const s = this.E.src, e = this.src; e.hidden = !s; this.cover(s); if (!s) { if (this.srcOf) { this.srcOf = null; this.fit(); } return; } if (this.srcOf !== s) { this.srcOf = s; this.fit(); e.querySelector('.st-srow b').textContent = s.m.name; e.querySelector('[data-k=o]').hidden = e.querySelector('[data-k=i]').hidden = s.m.kind === 'picture'; } const n = M.end(s.store.now), a = s.a ?? 0, b = s.b ?? n, p = e.querySelector('.part'), put = e.querySelector('[data-k=put] span'), some = s.a !== null || s.b !== null; p.style.left = a / n * 100 + '%'; p.style.width = (b - a) / n * 100 + '%'; p.classList.toggle('some', some); e.querySelector('.at').style.left = this.E.t / n * 100 + '%'; const t = some ? `Put ${secs(b - a)} in` : 'Put it in'; if (put.textContent !== t) put.textContent = t; e.querySelector(".sbar").setAttribute('aria-valuetext', clock(this.E.t / S)); this.strip();
   }
   strip() { const s = this.E.src, F = s && s.m.kind === 'video' && this.E.shelf.filmOf(s.m), c = this.src.querySelector('canvas'); if (!s) return; const d = Math.min(2, devicePixelRatio || 1), sound = s.m.kind === 'sound', w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d'); if (sound) return this.waves(s, g, w, h, d); if (!F) { g.clearRect(0, 0, w, h); return; } const tw = Math.max(20, h * F.w / F.h), n = M.end(s.store.now); for (let x = 0; x < w; x += tw) { const b = this.E.thumbs.get(F, (x + tw / 2) / w * n); if (b) g.drawImage(b.cv, b.x, b.y, b.w, b.h, x, 0, tw + .6, h); } }
   // a song instead: how loud it is from beginning to end, with its bars and drops, so that a part can be marked with the eye
