@@ -33,3 +33,11 @@
    NEXT (second stage, others): see studio/HOW.md. First on the laptop: node studio/tests/model.mjs, then play a real edit and make a 1080p file.
 
 FROM THE LAPTOP, 26 Dec, 21:45 (1aaa0fa on the big card): opens in .1 s; the show edit (17 clips, 4 tracks) plays at the screen's own rate, 0 of 176 pictures late; model tests all right. Looks like a real editor. Second stage can begin.
+
+## First round of mends (27 Dec), after testers.md
+12. GROUP 1, WORK CAN'T GET LOST. m1.cjs: on 1aaa0fa (COPY=studioold:43890) 15 FAIL, now PASS (21).
+   - Two windows: every save says which window it is and which state it began with; on a stranger's state nothing is written over, one's own work goes on as a copy, "(2)". A window that changed nothing only keeps how it was left. Coming back to a window shows the newest. When the window is being shut and can't wait for the answer, the helper makes the copy.
+   - Nothing can be saved: closing, a new edit and another edit ask first. Better than the checker's "Close anyway": what is left is tried again for as long as Loudbox is open ("is saved now"), opening the editor finds it, and closing Loudbox itself asks.
+   - The version before goes by its own age, a damaged one never replaces it, an older one that opens is said, unreadable ones are counted. All deleted edits can be taken back, also later ("Deleted edits" at the end of the list).
+   - Found on the way: undo after a copy was made would have written into the first edit again; the edit's number isn't part of the history any more.
+   NEXT: groups 2 to 4 together (one script each: m2, m3, m4).
