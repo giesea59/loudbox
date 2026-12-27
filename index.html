@@ -2977,10 +2977,10 @@ if (WALL) { document.documentElement.classList.add('wall'); for (const k of ['se
    They live in this window's storage, which belongs to the program showing the page (Loudbox.exe,
    or Edge before it). The helper keeps a copy in Player\state.json, so they come along when that
    program changes, and a new window with empty storage starts from that copy. */
-const STATE_KEYS = ['musicPlayer.v1', 'musicPlayer.look', 'musicPlayer.videos'], STAMP_KEY = 'musicPlayer.savedAt', SEEN_KEY = 'musicPlayer.seenAt', SENT_KEY = 'musicPlayer.sentAt';   // seenAt: the time on the helper's copy this window last agreed with
+const RACE_KEY = 'loudbox-race-garage', STATE_KEYS = ['musicPlayer.v1', 'musicPlayer.look', 'musicPlayer.videos', RACE_KEY], STAMP_KEY = 'musicPlayer.savedAt', SEEN_KEY = 'musicPlayer.seenAt', SENT_KEY = 'musicPlayer.sentAt';   // seenAt: the time on the helper's copy this window last agreed with
 // Each copy carries the time it last changed, so the newer one wins: an old window (Edge's
 // storage from before Loudbox.exe, say) takes the helper's newer copy instead of writing over it.
-const readState = () => { const s = {}; for (const k of STATE_KEYS) { const v = localStorage.getItem(k); if (v !== null) s[k] = v; } return s; };
+const readState = () => { const s = {}; for (const k of STATE_KEYS) { const v = k === RACE_KEY ? stGarage() : localStorage.getItem(k); if (v !== null) s[k] = v; } return s; };
 try {
   if (WALL) throw 0;
   // synchronous on purpose: everything below reads the storage straight away
@@ -2996,7 +2996,7 @@ try {
     // was open at the same time), they are put into it: see stJoin.
     const more = has && mine !== (+localStorage.getItem(SEEN_KEY) || 0) && stJoinText(own);
     localStorage.setItem(STAMP_KEY, String(theirs + (more ? 1 : 0))); localStorage.setItem(SEEN_KEY, String(theirs));
-  }
+  } else if (saved && stParse(saved[RACE_KEY]) && !stParse(own[RACE_KEY])) localStorage.setItem(RACE_KEY, saved[RACE_KEY]);   // this window's garage is gone or broken: the helper still has it
 } catch (e) {}
 /* Two copies that grew apart become one. a stays and gets what only b knows: likes, your own titles, artists you joined, where songs begin and end,
    lyrics timing and places in podcasts from both; plays, the higher number; the history of both, by time. In videos: the later place, watched marks,
@@ -3028,10 +3028,19 @@ function stJoinV(a, b) {
   if (Array.isArray(b.own) && b.own.length) { const m = Array.isArray(a.own) ? a.own : (a.own = []), have = new Set(m.map(x => JSON.stringify(x))); for (const x of b.own) if (!have.has(JSON.stringify(x))) { m.push(x); ch = true; } }
   return ch;
 }
+// a garage that vanished or broke while this window ran is put back from what the window saw last: without this, the next copy to the helper would have been one without it
+function stGarage() { const v = localStorage.getItem(RACE_KEY); if (stParse(v)) return stGarage.kept = v; if (!stGarage.kept) return v; try { localStorage.setItem(RACE_KEY, stGarage.kept); } catch (e) { /* no room */ } return stGarage.kept; }
+// the garage of Street race (book in games/race-garage.js): a count only ever goes up, so the higher one is right; of a choice the later one (the time is its last number). Joined twice it stays the same
+function stJoinG(a, b) {
+  let ch = false; const d = stObj(a.d) || (a.d = {}), t = stObj(a.t) || (a.t = {});
+  for (const [w, q] of Object.entries(stObj(b.d) || {})) for (const k in stObj(q) || {}) { const m = stObj(d[w]) || (d[w] = {}); if (+q[k] > (+m[k] || 0)) { m[k] = +q[k]; ch = true; } }
+  for (const [k, e] of Object.entries(stObj(b.t) || {})) { if (!Array.isArray(e)) continue; const o = Array.isArray(t[k]) ? t[k] : [-1], x = +e.at(-1) || 0, y = +o.at(-1) || 0; if (x > y || x === y && JSON.stringify(e) > JSON.stringify(o)) { t[k] = e; ch = true; } }
+  return ch;
+}
 // at the start, before anything has read the storage: what's in it now (the helper's newer copy) gets what the old texts knew
 function stJoinText(old) {
   let ch = false;
-  for (const [k, join] of [['musicPlayer.v1', stJoin], ['musicPlayer.videos', stJoinV]]) { const b = stParse(old[k]); if (!b) continue; const now = localStorage.getItem(k), a = stParse(now); if (!a) { localStorage.setItem(k, old[k]); ch = true; } else if (join(a, b)) { localStorage.setItem(k, JSON.stringify(a)); ch = true; } }
+  for (const [k, join] of [['musicPlayer.v1', stJoin], ['musicPlayer.videos', stJoinV], [RACE_KEY, stJoinG]]) { const b = stParse(old[k]); if (!b) continue; const now = localStorage.getItem(k), a = stParse(now); if (!a) { localStorage.setItem(k, old[k]); ch = true; } else if (join(a, b)) { localStorage.setItem(k, JSON.stringify(a)); ch = true; } }
   return ch;
 }
 let stateSent = null, stateSeen = JSON.stringify(readState()), stateUsed = false, stateTimer = 0;
@@ -3054,12 +3063,12 @@ async function backupState() {
       stateAsked = Date.now();
       if (ht && ht !== seen && stSent().includes(ht)) localStorage.setItem(SEEN_KEY, String(ht));
       else if (ht && ht !== seen && ht !== mine) {
-        const a = stParse(hs['musicPlayer.v1']), va = stParse(hs['musicPlayer.videos']);
-        const adds = (a ? stJoin(a, store) : true) | (va ? stJoinV(va, vstore) : true);   // does this window know anything that copy doesn't?
-        const got = (a ? stJoin(store, a) : false) | (va ? stJoinV(vstore, va) : false);    // and the other way round: taken in here, while the window runs
+        const a = stParse(hs['musicPlayer.v1']), va = stParse(hs['musicPlayer.videos']), ga = stParse(hs[RACE_KEY]), gm = stParse(localStorage.getItem(RACE_KEY)) || {};
+        const adds = (a ? stJoin(a, store) : true) | (va ? stJoinV(va, vstore) : true) | (ga ? stJoinG(ga, gm) : !!gm.d);   // does this window know anything that copy doesn't?
+        const got = (a ? stJoin(store, a) : false) | (va ? stJoinV(vstore, va) : false) | (ga && stJoinG(gm, ga) ? (localStorage.setItem(RACE_KEY, JSON.stringify(gm)), true) : false);    // and the other way round: taken in here, while the window runs
         if (got) { saveNow(); saveV(); try { renderView(); if (current) $('likeBtn').setAttribute('aria-pressed', !!store.likes[current.key]); } catch (e) { /* not on the page yet */ } }
         if (ht > mine) {   // theirs is the newer one: its settings stay, ours only adds to it
-          if (adds) { other = { savedAt: ht + 1 }; for (const k of STATE_KEYS) { const v = k === 'musicPlayer.v1' && a ? JSON.stringify(a) : k === 'musicPlayer.videos' && va ? JSON.stringify(va) : typeof hs[k] === 'string' ? hs[k] : localStorage.getItem(k); if (v != null) other[k] = v; } }
+          if (adds) { other = { savedAt: ht + 1 }; for (const k of STATE_KEYS) { const v = k === 'musicPlayer.v1' && a ? JSON.stringify(a) : k === 'musicPlayer.videos' && va ? JSON.stringify(va) : k === RACE_KEY && ga ? JSON.stringify(ga) : typeof hs[k] === 'string' ? hs[k] : localStorage.getItem(k); if (v != null) other[k] = v; } }
           else localStorage.setItem(SEEN_KEY, String(ht));
         } else { localStorage.setItem(SEEN_KEY, String(ht)); if (got) localStorage.setItem(STAMP_KEY, String(Math.max(mine + 1, +localStorage.getItem(STAMP_KEY) || 0))); }
       }
