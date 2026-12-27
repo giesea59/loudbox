@@ -252,7 +252,7 @@ export class Editor {
 
   /* ---------- away ---------- */
   // the window goes away in this moment: no answer can be waited for, so a copy is made there if it has to be
-  leave() { if (!this.unsaved) return; const p = this.store.kept, b = JSON.stringify({ project: { ...p, id: this.id }, changed: Date.now(), dur: M.end(p) / S, view: this.view, mark: MARK, from: this.from, copy: this.newId() }); fetch('/api/studio/save', { method: 'POST', headers: { 'x-music-player': '1' }, body: b, keepalive: b.length < 6e4 }).catch(() => {}); }
+  leave() { if (!this.unsaved) return; const p = this.store.kept, b = JSON.stringify({ project: { ...p, id: this.id }, changed: Date.now(), dur: M.end(p) / S, view: this.view, mark: MARK, from: this.from, copy: this.newId() }); fetch('/api/studio/save', { method: 'POST', headers: { 'x-music-player': '1' }, body: b, keepalive: new Blob([b]).size < 6e4 /* (bytes, not letters: with more a browser refuses the whole request) */ }).catch(() => {}); }
   async close() { if (this.closing) return; this.closing = true; this.store.let(); this.show.pause(); this.source(null); if (await this.safe()) this.end(); else this.closing = false; }
   end() {
     if (this.closed) return; this.closed = true; clearTimeout(this.saveT); clearTimeout(this.toastT); clearTimeout(this.dropT); clearTimeout(this.paintT); cancelAnimationFrame(this.raf); if (job.on === this) job.on = null; for (const f of this.off) f(); this.ro?.disconnect(); this.mo?.disconnect(); for (const x of ['shelf', 'panel', 'stage', 'time', 'show', 'mixer', 'thumbs']) try { this[x]?.close(); } catch (e) { console.error(e); } this.wants?.stop(); forget(); if (this.root.open) this.root.close(); this.root.remove(); if (E === this) E = null; this.bridge.closed();
