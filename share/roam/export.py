@@ -44,7 +44,7 @@ def round_():
 def tex(q=86):
     N = ['brick', 'setts', 'slab', 'plaster', 'paint', 'wood', 'metal', 'tile', 'cloth']; t = 0
     for n in N:
-        c = Image.open(f'{H_}/tex/{n}_c.png'); m = np.asarray(Image.open(f'{H_}/tex/{n}_n.png')); r = np.asarray(Image.open(f'{H_}/tex/{n}_r.png')); s = 1024 if n in ('cloth', 'tile') else 2048; f = lambda im: im.resize((2048, 2048), Image.LANCZOS) if im.size[0] != 2048 else im; f(c).save(f'{T}{n}.webp', quality=q, method=5); Image.fromarray(np.dstack([m[..., 0], m[..., 1], r])).save(f'{T}{n}-n.webp', quality=q + 4, method=5, use_sharp_yuv=True); t += os.path.getsize(f'{T}{n}.webp') + os.path.getsize(f'{T}{n}-n.webp')
+        c = Image.open(f'{H_}/tex/{n}_c.png'); m = np.asarray(Image.open(f'{H_}/tex/{n}_n.png')); r = np.asarray(Image.open(f'{H_}/tex/{n}_r.png')); s = 1024 if n in ('cloth', 'tile', 'metal') else 2048; f = lambda im: im.resize((s, s), Image.LANCZOS) if im.size[0] != s else im; f(c).save(f'{T}{n}.webp', quality=q, method=5); f(Image.fromarray(np.dstack([m[..., 0], m[..., 1], r]))).save(f'{T}{n}-n.webp', quality=q - 1, method=5, use_sharp_yuv=True); t += os.path.getsize(f'{T}{n}.webp') + os.path.getsize(f'{T}{n}-n.webp')
     for n in ('setts', 'slab'): Image.fromarray(np.asarray(Image.open(f'{H_}/tex/{n}_n.png'))[..., 3]).resize((1024, 1024), Image.LANCZOS).save(f'{T}{n}-h.webp', quality=88, method=5)
     Image.open(H_ + '/tex/pics.png').save(T + 'pics.webp', quality=88, method=5); Image.open(H_ + '/tex/grime.png').resize((1024, 1024), Image.LANCZOS).save(T + 'grime.webp', quality=85, method=5); print('surfaces', t / 1e6, 'pics', os.path.getsize(T + 'pics.webp') / 1e6)
 if __name__ == '__main__': [dict(geo=geo, light=light, round=round_, tex=tex)[a]() for a in sys.argv[1:]]
