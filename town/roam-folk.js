@@ -4,9 +4,9 @@
    base + folk.bin can be swapped for better people: a list `who` (name, points, faces, steps), 32 bytes a point as share/roam/folk/pack.py writes them */
 window.RoamFolk = async (L, W, G, base) => {
 const gl = G.gl, buf = await Parlor.raw(await fetch(base + 'folk.bin')), dv = new DataView(buf), hl = dv.getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl))), at0 = 8 + hl, NB = H.bones, K = H.kinds;
-const VERT = `out vec3 wN, pE, pG, pR, pM; flat out int pK; void bend(inout vec3 q, inout vec3 r_, vec4 cc){ wN = r_; pE = pow(m0.rgb, vec3(${H.top[1].toFixed(3)}))*${H.top[0].toFixed(1)}; pG = m1.xyz; pR = mat3(M)*n; pM = a*q1 + q0; pK = int(m0.a*255. + .5); }`;
+const VERT = `out vec3 wN, pE, pG, pR, pM; out float pS; flat out int pK; void bend(inout vec3 q, inout vec3 r_, vec4 cc){ wN = r_; pE = pow(m0.rgb, vec3(${H.top[1].toFixed(3)}))*${H.top[0].toFixed(1)}; pG = m1.xyz; pS = m1.w; pR = mat3(M)*n; pM = a*q1 + q0; pK = int(m0.a*255. + .5); }`;
 const id = k => K[k], CODE = `${L.common}
-uniform float walk_, curl_; in vec3 wN, pE, pG, pR, pM; flat in int pK;
+uniform float walk_, curl_; in vec3 wN, pE, pG, pR, pM; in float pS; flat in int pK;
 /* the weave, in metres of cloth; how high the yarn stands (0..1). It fades out before it would shimmer */
 float cloth(int k, vec2 q, out float amp){ float cell, h; if (k == ${id('knit')}){ cell = .0046; vec2 u = q/vec2(cell, cell*.78); float x = abs(fract(u.x) - .5)*2.; u.y += x*.55; h = pow(max(sin(fract(u.y)*PI), 0.), .7)*(.35 + .65*sin(x*PI*.92 + .12)); amp = .0009; }
   else if (k == ${id('denim')}){ cell = .0013; h = .5 + .5*sin((q.x + q.y*1.7)/cell*2.*PI); h *= .75 + .25*n2(q*900.); amp = .00018; }
@@ -14,7 +14,7 @@ float cloth(int k, vec2 q, out float amp){ float cell, h; if (k == ${id('knit')}
   else if (k == ${id('leather')}){ cell = .0025; h = n2(q*420.)*.6 + n2(q*950.)*.4; amp = .0002; }
   else if (k == ${id('puff')}){ cell = .003; h = n2(q*vec2(210., 330.)); amp = .0004; }
   else { cell = .0022; h = n2(q*620.)*.5 + n2(q*1500.)*.3 + .2*(.5 + .5*sin((q.x - q.y)/.0032*2.*PI)); amp = .0004; }
-  float f = max(length(dFdx(q)), length(dFdy(q)))/cell; float on = smoothstep(.62, .22, f); amp *= on; return mix(.5, h, on); }
+  float f = max(length(dFdx(q)), length(dFdy(q)))/cell; float on = smoothstep(.40, .15, f); amp *= on; return mix(.5, h, on); }
 /* the same in all directions, so that nothing is drawn out where the cloth turns away */
 float n3(vec3 p){ return (n2(p.xy + p.z*1.7) + n2(p.yz + 9.1 + p.x*1.3) + n2(p.zx + 4.7 + p.y*1.9))/3.; }
 float ridge(vec3 p){ return 1. - abs(n3(p)*2. - 1.)*2.2; }
@@ -31,7 +31,10 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ s.base = vec3(0.); s.al
   vec3 G_ = pG, rN = normalize(pR), nd = n;
 float oil = 0.;
 #ifndef LOW
-  if (woven){ vec3 an = abs(rN); vec2 q = an.y > max(an.x, an.z) ? pM.xz : an.x > an.z ? pM.yz : pM.xy; float am, h = cloth(k, q, am); vec3 sx = dFdx(P), sy = dFdy(P), R1 = cross(sy, n), R2 = cross(n, sx); float det = dot(sx, R1); vec3 g = sign(det)*(dFdx(h)*R1 + dFdy(h)*R2)*am; nd = normalize(mix(n, normalize(abs(det)*n - g), .8)); b *= mix(.74, 1.22, h); nd = normalize(nd + (bumped(n, P, crease(k, pM)) - n)*.85); b *= .84 + .32*n3(pM*vec3(60., 60., 45.)); }
+  if (woven){ vec3 an = abs(rN); vec2 q = an.y > max(an.x, an.z) ? pM.xz : an.x > an.z ? pM.yz : pM.xy; float am, h = cloth(k, q, am); vec3 sx = dFdx(P), sy = dFdy(P), R1 = cross(sy, n), R2 = cross(n, sx); float det = dot(sx, R1); vec3 g = sign(det)*(dFdx(h)*R1 + dFdy(h)*R2)*am; nd = normalize(mix(n, normalize(abs(det)*n - g), .8)); b *= mix(.74, 1.22, h); nd = normalize(nd + (bumped(n, P, crease(k, pM)) - n)*.85); b *= .84 + .32*n3(pM*vec3(60., 60., 45.));
+    /* sewn: a hem turned over and stitched, seams that sink in between two rows of thread. C.a and pS: how far off they are, 1 for six centimetres */ float px = length(fwidth(pM)), see = smoothstep(.0035, .0009, px), dh = C.a*.06, ds = abs(pS)*.06, run = pM.z + pM.x + pM.y, dash = .45 + .55*smoothstep(-.2, .2, sin(run*1500.)); if (k == ${id('knit')} || k == ${id('puff')}) see *= .35;
+    float gr = exp(-pow((dh - .013)/.0011, 2.))*.7*dash + exp(-pow(ds/.0016, 2.)) + (k == ${id('denim')} || k == ${id('wool')} ? .35*dash*exp(-pow((ds - .0055)/.0008, 2.)) : 0.); float hs = -.0011*gr + .0009*smoothstep(.0145, .012, dh) - .0012*smoothstep(.0022, 0., dh); nd = normalize(nd + (bumped(n, P, hs) - n)*see); b *= 1. - .50*min(gr, 1.)*smoothstep(.006, .0012, px); b *= 1. + .22*smoothstep(.003, .0008, dh)*see;
+    if (k == ${id('wool')}){ /* herringbone, woven wide enough to be seen across a table */ float cw = .017, hx = q.x/cw, sg = mod(floor(hx), 2.)*2. - 1., tw = sin((q.y + sg*abs(fract(hx) - .5)*cw*sg*2.)*2.*PI/.0042); b *= 1. + .17*tw*smoothstep(.0014, .0005, px); } }
   if (k == ${id('skin')}){ /* pores, the fine net between them, and blood that shows here more and there less */ float near_ = smoothstep(.0011, .0003, length(fwidth(pM))), po = n3(pM*820.), mo = n3(pM*62.); nd = normalize(n + (bumped(n, P, -.00016*smoothstep(.52, .30, po) + .00011*ridge(pM*430.)) - n)*near_*1.); b *= mix(1., .74 + .44*po, near_*.8)*mix(vec3(1.05, 1.03, .98), vec3(1.02, .86, .82), smoothstep(.38, .66, mo))*(.93 + .14*n3(pM*150. + 3.)); b *= mix(1., .80, smoothstep(.70, .76, n3(pM*340. + 7.))*near_); oil = mo;
     /* brows are hairs that lie across: C.a tells how thick they grow (1: none) */
     float bw = (1. - C.a)*2.; if (bw > .03){ float ln = n2(vec2(pM.x*330. + pM.z*620.*sign(pM.x), pM.z*3000. - abs(pM.x)*1500.)); float hr = smoothstep(.62 - bw*.42, .74 - bw*.30, ln); b *= mix(1., mix(1.55, .40, hr), min(bw*1.3, 1.)); }
@@ -47,6 +50,7 @@ float oil = 0.;
 #endif
   }
   if (walk_ > .5) E = pE*(dif + vec3(.030, .026, .028)*(1. + .4*nd.z)); else { vec3 sf = k == ${id('skin')} ? vec3(.62, .88, 1.) : vec3(1.); E = pE*clamp(1. + dot(G_, nd - rN)*sf, .06, 2.2); }
+  { float l_ = dot(E, vec3(.3, .6, .1)); float hi = k == ${id('skin')} ? .8 : 1.4; E *= l_ > hi ? (hi + (l_ - hi)*.28)/l_ : 1.; }   // under a lamp at arm's length the film would be all white
   float lum = dot(E, vec3(.3, .6, .1)), got = clamp(lum/Eu*1.15, 0., 1.);
   if (k == ${id('skin')}) E = mix(E, vec3(lum)*vec3(1.25, .86, .74), .22*smoothstep(.75, .15, got));   // light that went in a little further on comes out red
   vec3 c = b*(1. - metal)*E;

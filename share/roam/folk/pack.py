@@ -50,6 +50,82 @@ def mood(q):
     def nor(v): k = np.cross(v[F[:, 1]] - v[F[:, 0]], v[F[:, 2]] - v[F[:, 0]]); o = np.zeros_like(v); [np.add.at(o, F[:, j], k) for j in range(3)]; return o / (np.linalg.norm(o, axis=1, keepdims=True) + 1e-12)
     n2 = n + (nor(w) - nor(v)) * (np.abs(D).sum(1) > 1e-6)[:, None]; q['v'], q['nn'] = w, n2 / np.linalg.norm(n2, axis=1, keepdims=True); L_ = q['col'] @ np.array([.3, .6, .1]); ref = np.median(L_[(front > .5)]); dk = np.clip(1.25 - L_ / ref, 0, 1) * front   # where hair grows: brows, and what the razor left
     return smoothstep(.12, .5, dk) * (p[:, 2] > .009) * (p[:, 2] < .045), smoothstep(.05, .45, dk) * (p[:, 2] < -.045) * (np.abs(p[:, 0]) < .075) * (q['col'][:, 0] / (q['col'][:, 1] + 1e-6) < 2.0)
+def pieces(q):
+    """which vertex belongs to which piece of clothing or body -> number of each, names, and the body it was made on"""
+    d = pickle.load(open(f"out/{q['n']}.pkl", 'rb')); nr = np.concatenate([np.full(len(p['v']), i) for i, p in enumerate(d['parts'])]); B = d['B'] if isinstance(d['B'], dict) else dict(zip(('head', 'tail', 'J', 'JT'), d['B'])); return nr, [p['name'] for p in d['parts']], B
+def tree(P):
+    from mathutils.kdtree import KDTree
+    T = KDTree(len(P)); [T.insert(p, i) for i, p in enumerate(P)]; T.balance(); return T
+def tailor(q):
+    """what lies on top is lifted off what's under it; where one thing meets another it's darker; hems and seams: how far off they are, for the drawing"""
+    from mathutils.bvhtree import BVHTree; from mathutils import Vector
+    nr, nm, B = pieces(q); v, F, n, kd, c, o = q['v'], q['F'], q['nn'], q['kind'], q['col'], q['o']; e = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0); cn = np.bincount(e.ravel(), minlength=len(v))[:, None] + 1e-9; fn = nr[F[:, 0]]
+    def mean(a): m = np.zeros_like(a); np.add.at(m, e[:, 0], a[e[:, 1]]); np.add.at(m, e[:, 1], a[e[:, 0]]); return m / cn
+    drop = {i for i, k in enumerate(nm) if q['n'] == 'keeper' and k in ('bag', 'strap')}; q['F'] = F = F[~np.isin(fn, list(drop))]; fn = nr[F[:, 0]]
+    under = {'collar': 'coat', 'hood': 'coat', 'coat+': 'coat', 'trousers+': 'trousers', 'scarf': 'coat', 'cap': 'head', 'peak': 'head'}
+    for i, k in enumerate(nm):
+        if k not in under or under[k] not in nm: continue
+        f_ = F[fn == nm.index(under[k])]; T = BVHTree.FromPolygons([Vector(p) for p in v], [tuple(map(int, t)) for t in f_]); D = np.zeros_like(v); gap = .0045 if k != 'coat+' else .0030
+        for j in np.where(nr == i)[0]:
+            p, m_, _, d = T.find_nearest(Vector(v[j]), .025)
+            if p is None: continue
+            m_ = np.array(m_); s_ = float((v[j] - np.array(p)) @ m_)
+            if s_ < gap: D[j] = m_ * min(gap - s_, .018)
+        D2 = mean(D) * .5 + D * .5; L_ = np.linalg.norm(D2, axis=1) > np.linalg.norm(D, axis=1); D = np.where(L_[:, None], D2, D); v[nr == i] += D[nr == i]
+    # edges cut clean: what the scissors left as teeth is drawn out to a line
+    for i, k in enumerate(nm):
+        if k not in ('coat', 'collar', 'hair', 'trousers', 'hood'): continue
+        f_ = F[fn == i]; key = np.round(v * 2e4).astype(np.int64); J = np.where(nr == i)[0]; _, inv = np.unique(key[J], axis=0, return_inverse=True); inv = inv.ravel(); g_ = np.full(len(v), -1); g_[J] = inv; m = inv.max() + 1; P = np.zeros((m, 3)); P[inv] = v[J]; N0 = P.copy()
+        ff = g_[f_]; E = np.sort(np.concatenate([ff[:, [0, 1]], ff[:, [1, 2]], ff[:, [2, 0]]]), 1); E = E[E[:, 0] != E[:, 1]]; u, ct = np.unique(E, axis=0, return_counts=True); b = u[ct == 1]; dg = np.bincount(b.ravel(), minlength=m); on = dg == 2
+        for it in range(24):
+            A = np.zeros_like(P); np.add.at(A, b[:, 0], P[b[:, 1]]); np.add.at(A, b[:, 1], P[b[:, 0]]); w = .5 if it % 2 == 0 else -.51; P[on] += w * (A[on] / 2 - P[on])
+        if k == 'collar' and q['n'] in ('sol', 'otto'):   # the shirt's collar comes out of the shirt, not to rest on it
+            zs = P[on][:, 2]; low = on & (P[:, 2] < zs.min() + (zs.max() - zs.min()) * .45); P[low] += (np.array([*P[low][:, :2].mean(0), 0]) - P[low] * [1, 1, 0]) * .10 - [0, 0, .013]
+        d = P - N0; l = np.linalg.norm(d, axis=1); d *= np.minimum(1, (.026 if k == 'collar' else .016) / (l + 1e-9))[:, None]; dn = np.bincount(u.ravel(), minlength=m)[:, None] + 1e-9; D = d.copy()
+        for _ in range(3): M = np.zeros_like(D); np.add.at(M, u[:, 0], D[u[:, 1]]); np.add.at(M, u[:, 1], D[u[:, 0]]); D = np.where(on[:, None], d, M / dn)
+        v[J] += D[inv]
+    # one thing on another
+    keep = [i for i, k in enumerate(nm) if k not in ('locks', 'fall', 'eye', 'button') and i not in drop and (nr == i).sum() > 20]; TT = {i: tree(v[nr == i][::2]) for i in keep}; bx = {i: (v[nr == i].min(0) - .016, v[nr == i].max(0) + .016) for i in keep}; dark = np.ones(len(v))
+    for i in keep:
+        if nm[i] == 'hair': continue
+        J = np.where(nr == i)[0]
+        for j in keep:
+            if j == i or {nm[i], nm[j]} == {'head', 'hair'}: continue
+            for a in J[((v[J] > bx[j][0]) & (v[J] < bx[j][1])).all(1)]:
+                p, k, d = TT[j].find(v[a])
+                if d < .015: t = 1 - d / .015; dark[a] = min(dark[a], 1 - (.62 if kd[a] == 0 else .42) * t * t * (3 - 2 * t))
+    dark = dark * .7 + mean(dark[:, None])[:, 0] * .3; q['col'] = c * dark[:, None]
+    # hems and seams
+    hem = np.ones(len(v)); seam = np.zeros(len(v)); W_ = np.zeros((len(v), len(RB)), np.float32); np.put_along_axis(W_, q['bi'], q['bw'].astype(np.float32), 1); arm = W_[:, [i for i, b in enumerate(RB) if b.startswith(('upperarm', 'lowerarm', 'wrist', 'finger'))]].sum(1)
+    for i, k in enumerate(nm):
+        J = np.where(nr == i)[0]; f_ = F[fn == i]
+        if not len(f_) or k in ('locks', 'fall', 'eye', 'head', 'handL', 'handR', 'hair', 'button', 'glass', 'phone', 'screen'): continue
+        E = np.sort(np.concatenate([f_[:, [0, 1]], f_[:, [1, 2]], f_[:, [2, 0]]]), 1); w_ = {}; key = np.round(v * 2e4).astype(np.int64); id_ = np.unique(key[E.ravel()], axis=0, return_inverse=True)[1].reshape(E.shape); id_.sort(1); u, ct = np.unique(id_, axis=0, return_counts=True); bd = {tuple(x) for x in u[ct == 1]}; P = [(v[a] + v[b]) / 2 * 1. for (a, b), z in zip(E, id_) if tuple(z) in bd]; P += [v[a] for (a, b), z in zip(E, id_) if tuple(z) in bd]
+        if 8 < len(P): T = tree(P); hem[J] = [min(1., T.find(p)[2] / .06) for p in v[J]]
+        if k == 'coat':
+            x = arm[J] - .5; cr = [(o[a] * abs(arm[b] - .5) + o[b] * abs(arm[a] - .5)) / (abs(arm[a] - .5) + abs(arm[b] - .5) + 1e-9) for a, b in E if (arm[a] - .5) * (arm[b] - .5) < 0]
+            S = 9. * np.where(x < 0, -1, 1)
+            cr = np.array(cr)
+            for sd in (-1, 1):   # one flat cut through each shoulder, as a tailor would set the sleeve
+                pp = cr[cr[:, 0] * sd > 0] if len(cr) else cr
+                if len(pp) < 6: continue
+                m = np.median(pp, 0); _, _, vt = np.linalg.svd(pp - m, full_matrices=False); pn = vt[2] * (1 if vt[2][0] * sd > 0 else -1); r = np.percentile(np.linalg.norm(pp - m, axis=1), 95) + .03; dd = o[J] - m; S = np.where(np.linalg.norm(dd, axis=1) < r + .04, dd @ pn, S)
+            y = np.where((o[J][:, 1] < 0) & (arm[J] < .3), -np.abs(o[J][:, 0]), -9.); S = np.where(np.abs(y) < np.abs(S), y, S); seam[J] = np.clip(S / .06, -1, 1)
+        elif k == 'trousers': seam[J] = np.clip(np.where(np.abs(n[J][:, 0]) > .3, (o[J][:, 1] - o[J][:, 1].mean()) / .06, 1), -1, 1)
+        elif k == 'cap': m = v[J].mean(0); a = np.arctan2(v[J][:, 1] - m[1], v[J][:, 0] - m[0]); r = np.linalg.norm(v[J][:, :2] - m[:2], axis=1); st = 2 * pi / 8; b = (a / st + .5) % 1 - .5; seam[J] = np.clip(r * np.sin(b * st) / .06, -1, 1)
+        else: seam[J] = 1
+    seam[seam == 0] = np.where(np.isin(nr[seam == 0], [i for i, k in enumerate(nm) if k in ('coat', 'trousers', 'cap')]), 0, 1); q['hem'], q['seam'] = hem, seam
+    # hands: nails, knuckles
+    h, t = B['head'], B['tail']; Jn = lambda b: np.asarray(h[BI[b]]); Tn = lambda b: np.asarray(t[BI[b]]); c = q['col']
+    for sd in 'LR':
+        if 'hand' + sd not in nm: continue
+        J = np.where(nr == nm.index('hand' + sd))[0]; oj = o[J]; pl = np.cross(Jn('finger2-1.' + sd) - Jn('finger5-1.' + sd), Tn('finger3-3.' + sd) - Jn('finger3-1.' + sd)); pl /= np.linalg.norm(pl); pl = -pl if (Tn('finger1-3.' + sd) - Jn('finger3-1.' + sd)) @ pl > 0 else pl; no = np.zeros((len(v), 3)); fh = F[fn == nm.index('hand' + sd)]; k = np.cross(o[fh[:, 1]] - o[fh[:, 0]], o[fh[:, 2]] - o[fh[:, 0]]); [np.add.at(no, fh[:, i], k) for i in range(3)]; no = no[J] / (np.linalg.norm(no[J], axis=1, keepdims=True) + 1e-12)
+        for f in range(1, 6):
+            a, b = Jn(f'finger{f}-3.{sd}'), Tn(f'finger{f}-3.{sd}'); ax = (b - a) / np.linalg.norm(b - a); up_ = pl - ax * (pl @ ax); up_ /= np.linalg.norm(up_)
+            if f == 1: sdw = np.cross(ax, up_); up_ = up_ * .45 + sdw * (.9 if (Jn('finger2-1.' + sd) - a) @ sdw < 0 else -.9); up_ /= np.linalg.norm(up_)
+            rel = oj - b; al = rel @ ax; w = np.abs(rel @ np.cross(ax, up_)); hf = .0066 if f != 1 else .0078; m = np.clip((1.05 - np.sqrt((w / hf) ** 2 + ((al + .0050) / .0082) ** 2)) * 6, 0, 1) * (no @ up_ > .35); rim = np.clip(1 - np.abs(np.sqrt((w / hf) ** 2 + ((al + .0050) / .0082) ** 2) - 1.08) * 6, 0, 1) * (no @ up_ > .3); c[J] = c[J] * (1 - m[:, None] * np.array([-.16, -.12, -.10])) * (1 - .38 * rim[:, None])
+            for b_ in (1, 2, 3): d = np.linalg.norm(oj - Jn(f'finger{f}-{b_}.{sd}'), axis=1); g = np.exp(-(d / .010) ** 2) * (no @ pl > .1); c[J] = c[J] * (1 - g[:, None] * np.array([.05, .20, .18]))
+    q['col'] = np.clip(c, 0, 1)
 def detail(q):
     """what a face lives by: every fold a little darker, every edge a little lighter, a dark line where the lashes grow"""
     from mathutils.kdtree import KDTree
@@ -83,10 +159,14 @@ def file(where):
         if name in WALKS: E, g = AO[name], np.zeros((m, 3))
         else:
             n = q['wn']; e = np.where(np.abs(n[:, 2:]) > .9, [[1., 0, 0]], [[0, 0, 1.]]); t = np.cross(n, e); t /= np.linalg.norm(t, axis=1, keepdims=True); b_ = np.cross(n, t); R_ = [smooth(v, q['F'], np.maximum(l[name], 0)) for l in L]; E = sum(R_) / 3; g = sum((t * a[0] + b_ * a[1]) * (r @ Y_)[:, None] for r, a in zip(R_, AX)) / np.maximum(E @ Y_, .004)[:, None]; g /= np.maximum(1, np.linalg.norm(g, axis=1) / .98)[:, None]
-        brow_, beard_ = mood(q); q['col'] = detail(q); hair_ = 1 - .5 * np.clip(brow_, 0, 1)
+        if name == 'keeper':   # her bag is gone, so its shade goes too: filled in from the cloth round it
+            nr, nm, _ = pieces(q); bag = np.isin(nr, [i for i, k in enumerate(nm) if k in ('bag', 'strap')]); T = tree(v[bag]); hole = np.array([T.find(p)[2] < .13 for p in v]) & ~bag; F_ = q['F'][~bag[q['F'][:, 0]]]; e_ = np.unique(np.sort(np.concatenate([F_[:, [0, 1]], F_[:, [1, 2]], F_[:, [2, 0]]]), 1), axis=0); cn = np.bincount(e_.ravel(), minlength=m)[:, None] + 1e-9; A = np.concatenate([E, g], 1); lm = np.linalg.norm(E, axis=1); nb = np.array([T.find(p)[2] for p in v]); rg = ~bag & (nb >= .13) & (nb < .2); A[hole] = np.median(A[rg], 0)
+            for _ in range(400): M = np.zeros_like(A); np.add.at(M, e_[:, 0], A[e_[:, 1]]); np.add.at(M, e_[:, 1], A[e_[:, 0]]); A[hole] = (M / cn)[hole]
+            E, g = A[:, :3], A[:, 3:]
+        tailor(q); brow_, beard_ = mood(q); q['col'] = detail(q); hair_ = np.where(q['kind'] == KIND['skin'], 1 - .5 * np.clip(brow_, 0, 1), q['hem'])
         F = q['F']; gl = q['kind'][F[:, 0]] == KIND['glass']; F = np.concatenate([F[~gl], F[gl]]); used_, ix = np.unique(F.ravel(), return_index=True); o = used_[np.argsort(ix)]; to = np.zeros(m, int); to[o] = np.arange(len(o)); F = to[F]; m = len(o)   # in the order they're needed: packs smaller, draws faster
         rec = np.zeros(m, dtype=[('p', '<u2', 3), ('_', '<u2'), ('n', 'i1', 4), ('c', 'u1', 4), ('b', 'u1', 4), ('w', 'u1', 4), ('e', 'u1', 4), ('g', 'i1', 4)]); rec['p'] = np.round((v[o] - l0) / (h0 - l0) * 65535); rec['n'][:, :3] = np.round(q['nn'][o] * 127); rec['c'][:, :3] = np.round(np.clip(q['col'][o], 0, 1) ** (1 / 2.2) * 255); rec['c'][:, 3] = np.round(hair_[o] * 255); rec['b'] = q['bi'][o]; bw = np.round(q['bw'][o] * 255).astype(int); bw[:, 0] += 255 - bw.sum(1); rec['w'] = bw
-        rec['e'][:, :3] = np.round(np.clip(E[o] / LTOP, 0, 1) ** (1 / LPOW) * 255); rec['e'][:, 3] = q['kind'][o]; rec['g'][:, :3] = np.round(np.clip(g[o], -1, 1) * 127)
+        rec['e'][:, :3] = np.round(np.clip(E[o] / LTOP, 0, 1) ** (1 / LPOW) * 255); rec['e'][:, 3] = q['kind'][o]; rec['g'][:, :3] = np.round(np.clip(g[o], -1, 1) * 127); rec['g'][:, 3] = np.round(q['seam'][o] * 127)
         ptr = len(blob); blob += rec.tobytes(); ip = len(blob); blob += F.astype('<u4').tobytes(); cp = len(blob); N = len(q['Q']); xs = float(np.abs(q['X']).max()) + 1e-6; blob += np.concatenate([np.round(q['Q'] * 32767), np.round(q['X'] / xs * 32767)], 2).astype('<i2').tobytes(); blob += b' ' * (-len(blob) % 4)
         P_.append(dict(n=name, v=ptr, vn=m, i=ip, ni=int((~gl).sum() * 3), ng=int(gl.sum() * 3), c=cp, N=N, L=q['L'], xs=xs, lo=l0.tolist(), hi=h0.tolist(), at=list(map(float, q['at'])), walk=q['walk'] or None)); print(name, m, 'points', len(F), 'triangles, light', E.mean(0).round(3))
     h = json.dumps(dict(bones=NB, top=[LTOP, LPOW], pave=PAVE, who=P_, kinds=KIND), separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); out = b'FOLK' + struct.pack('<I', len(h)) + h + blob; open(where, 'wb').write(gzip.compress(out, 9)); print('raw', len(out) / 1e6, 'packed', os.path.getsize(where) / 1e6)
