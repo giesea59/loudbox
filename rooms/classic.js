@@ -10,7 +10,7 @@ const there = e => !!e && !e.hidden, press = id => { const b = $(id); if (b) b.c
 /* ---------- letters that fill a box ----------
    How wide Anybody is at weight 850, in thousandths of its size, at its narrowest, its normal and its widest. Each line of a title gets the width of letter that makes it run from edge to
    edge, the way poster printers picked wood type. Letters of another alphabet come from the computer's own fonts: they are measured, and only their size changes. */
-const CH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,\'’!?&-()/:"+#%$*;_–—…[]@=ÆØŒĐŁ', OTHER = '"Malgun Gothic", "Yu Gothic UI", "Microsoft YaHei UI", "Segoe UI", sans-serif';
+const CH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,\'’!?&-()/:"+#%$*;_–—…[]@=ÆØŒĐŁ', OTHER = '"Segoe UI Black", "Malgun Gothic", "Yu Gothic UI", "Microsoft YaHei UI", "Segoe UI", sans-serif';
 const ADV = [[362,354,354,353,240,240,356,354,178,352,366,243,576,458,352,355,352,358,358,296,356,368,582,386,379,244,355,312,354,348,382,348,348,308,349,348,98,184,198,140,132,212,374,460,226,226,226,268,184,238,239,525,452,362,240,199,321,259,302,608,253,253,510,230,447,351,416,378,276],
   [774,722,716,715,600,558,741,736,341,714,688,546,984,850,739,690,740,710,724,679,743,738,1089,739,756,618,656,618,671,669,662,662,668,599,660,670,261,271,340,204,224,296,679,863,486,400,406,538,276,330,323,828,804,685,324,326,690,546,650,798,416,417,990,326,1062,719,1066,738,596],
   [1187,1090,1080,1078,960,876,1127,1118,503,1076,1012,850,1392,1243,1128,1024,1128,1063,1090,1062,1131,1107,1596,1093,1133,993,957,926,989,989,944,974,988,891,970,992,425,358,480,268,316,380,985,1266,746,575,584,808,370,420,407,1131,1157,1008,409,452,1060,834,998,990,580,580,1470,422,1677,1087,1714,1098,916]];
@@ -68,7 +68,7 @@ function paint([p, i, x]) {
   if (look.accentMode === 'fixed') { p = look.accent; i = own ? con(T.night, p) > con(T.text, p) ? T.night : T.text : lum(p) > .18 ? '#120e10' : '#ffffff'; x = ''; }
   let g = p, k = i; if (look.accentMode !== 'fixed' && lum(p) < .3 && lum(i) > .6) { g = i; k = p; }   // (dark covers with one light ink: the ink is the paper)
   if (con(g, k) < 5) k = push(k, g, 5);
-  let un = x && con(g, x) > 1.7 && con(x, k) > 1.6 ? x : mixHex(g, k, .36); if (con(un, k) < 1.6) un = mixHex(g, k, .3);
+  let un = x && con(g, x) > 1.7 && con(x, k) > 1.6 && con(g, x) < con(g, k) * .8 ? x : mixHex(g, k, .36); if (con(un, k) < 1.6) un = mixHex(g, k, .3);
   let deep, lt; if (own || light) { deep = T.night; lt = T.text; } else { deep = mixHex(lum(k) < lum(g) ? k : g, '#000000', .25); for (let n = 0; n < 20 && lum(deep) > .016; n++) deep = mixHex(deep, '#000000', .2); lt = '#ffffff'; }
   const far = c => con(deep, c) > 3.2, bar = far(g) ? g : x && far(x) ? x : far(un) ? un : lt;
   set('--g', g); set('--k', k); set('--un', un); set('--night', deep); set('--deep', own || light ? T.deep : mixHex(deep, '#000000', .3)); set('--raise', own ? T.raise : mixHex(deep, lt, .11)); set('--raise-2', own ? T.raise2 || mixHex(T.raise, lt, .07) : mixHex(deep, lt, .17)); set('--line', own ? T.line : mixHex(deep, lt, .24));
@@ -127,9 +127,9 @@ E.by.addEventListener('click', () => { const t = C.current(); if (t) C.go('artis
 E.vol.addEventListener('wheel', e => { e.preventDefault(); const v = clamp(Math.round(store.vol) + (e.deltaY < 0 ? 5 : -5), 0, 100); if (v !== store.vol || store.muted) setVolume(v); read1(); }, { passive: false }); E.vol.addEventListener('input', () => read1());
 
 /* ---------- what the pieces say, read from the page ---------- */
-let song = null, covAt = '';
+let song = null, songCov = '', covAt = '';
 function read1() {
-  const t = C.current(), [a, d] = K.at(); if (t !== song) { song = t; colors(); } title(); fill();
+  const t = C.current(), [a, d] = K.at(); if (t !== song || t && t.cover !== songCov) { song = t; songCov = t ? t.cover : ''; colors(); } title(); fill();
   text(E.by, $('npArtist').textContent); const can = !!t && !t.guest && !!(t.akeys && t.akeys.length); if (E.by.disabled === can) E.by.disabled = !can;
   const c = t ? t.cover || 'sleeve ' + t.key : ''; if (c !== covAt) { covAt = c; E.cov.hidden = !t; E.cov.style.backgroundImage = t && t.cover ? `url("${t.cover}")` : ''; if (t && !t.cover) sleeve(t, 96, u => { if (covAt === c) E.cov.style.backgroundImage = `url("${u}")`; }, 'bare'); }
   text(E.time, !t ? '' : t.live || !d ? t.live ? 'Live' : t.dur ? mmss(t.dur) : '' : mmss(a) + ' of ' + mmss(d)); attr(E.big, 'aria-valuemax', Math.round(d || 0)); attr(E.big, 'aria-valuenow', Math.round(a)); attr(E.big, 'aria-valuetext', d ? mmss(a) + ' of ' + mmss(d) : ''); attr(E.big, 'aria-label', t ? 'Place in ' + t.title : 'No song yet');

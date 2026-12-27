@@ -93,7 +93,7 @@ html.classic .headline { font-size: 40px; line-height: 1; }
 
 /* ---------- the places, always in the same order ---------- */
 #clNav { display: none; }
-html.classic #clNav { grid-area: nav; display: flex; align-items: center; gap: 0 24px; min-width: 0; padding: 10px 24px 14px 28px; font-size: 16px; font-weight: 600; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+html.classic #clNav { grid-area: nav; display: flex; flex-wrap: wrap; align-items: center; gap: 0 clamp(10px, 1.2vw, 24px); min-width: 0; padding: 10px 20px 14px 28px; font-size: 16px; font-weight: 600; white-space: nowrap; }
 html.classic #clNav .views { display: contents; }
 html.classic #clNav button { flex: none; padding: 8px 0; border-radius: 0; color: var(--muted); font-weight: 600; }
 html.classic #clNav button:hover { color: var(--text); }
@@ -107,7 +107,7 @@ html.classic .now { display: flex; align-items: stretch; gap: 0; padding: 24px 2
 html.classic .now > :is(.discwrap, .meta, .seek, .controls, .extras, #stageNext, #stageX, #stageLyr) { display: none; }
 html.classic .now :focus-visible { outline-color: var(--k); }
 html.classic .cl-p { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; }
-html.classic .cl-big { flex: 1 1 0; min-height: 0; overflow: hidden; margin: -4px -4px 0; padding: 4px 4px 0; cursor: pointer; touch-action: none; user-select: none; font: 850 100px/1 "Loudbox Anybody", "Malgun Gothic", "Yu Gothic UI", "Microsoft YaHei UI", "Segoe UI", sans-serif; font-kerning: none; font-variant-ligatures: none; letter-spacing: 0; }
+html.classic .cl-big { flex: 1 1 0; min-height: 0; overflow: hidden; margin: -4px -4px 0; padding: 4px 4px 0; cursor: pointer; touch-action: none; user-select: none; font: 850 100px/1 "Loudbox Anybody", "Segoe UI Black", "Malgun Gothic", "Yu Gothic UI", "Microsoft YaHei UI", "Segoe UI", sans-serif; font-kerning: none; font-variant-ligatures: none; letter-spacing: 0; }
 .cl-ln { display: block; position: relative; box-sizing: content-box; height: .76em; line-height: .76em; white-space: pre; color: var(--un); }
 .cl-ln.m { padding-top: .16em; }   /* room for the marks over the letters */
 .cl-ln.o { padding: .2em 0 .1em; }  /* letters of another alphabet stand taller */
@@ -214,8 +214,9 @@ html.classic.gaming #clNav { visibility: hidden; }
 /* ---------- narrow windows: one column ---------- */
 html.classic.narrow body, html.classic.narrow.panel-left body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "now" "head" "list" "nav"; }
 html.classic.narrow .now { padding: 14px 16px 10px; max-height: 62vh; }
-html.classic.narrow .cl-p { flex: 0 0 auto; }
-html.classic.narrow .cl-big, html.classic.narrow .now:is(.lyr-on, .cl-next) .cl-big { flex: 0 0 clamp(70px, 21vh, 170px); }
+html.classic.narrow .cl-p { flex: 0 1 auto; }
+html.classic.narrow .cl-two > :is(#alikeBtn2, #sleepBtn, #miniBtn, #stageBtn) { display: none; }   /* (they are under More) */
+html.classic.narrow .cl-big, html.classic.narrow .now:is(.lyr-on, .cl-next) .cl-big { flex: 0 1 clamp(70px, 21vh, 170px); min-height: 36px; }
 html.classic.narrow .now:is(.lyr-on, .cl-next) { height: 62vh; }
 html.classic.narrow .cl-who { padding-top: 8px; font-size: 16px; }
 html.classic.narrow .cl-cov { width: 40px; height: 40px; }
@@ -233,7 +234,7 @@ html.classic.narrow .row .qn { display: none; }
 html.classic.narrow .row .like:not([aria-pressed="true"]) { display: none; }
 html.classic.narrow .clb { flex-basis: 22%; }
 html.classic.narrow .row .dur { flex-basis: 40px; }
-html.classic.narrow #clNav { flex-wrap: wrap; gap: 0 18px; padding: 4px 16px 8px; font-size: 15px; }
+html.classic.narrow #clNav { gap: 0 18px; padding: 4px 16px 8px; font-size: 15px; }
 html.classic.narrow #clNav button { padding: 6px 0; }
 html.classic.narrow .dinfo h2 { font-size: 32px; }
 #clMore .cols > div:last-child { margin-bottom: 0; }
