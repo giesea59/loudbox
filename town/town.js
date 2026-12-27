@@ -4,7 +4,7 @@
      box       the element it fills (it puts a canvas, the names and a list for keys and screen readers into it)
      places    [{ key, theme, game, district, where, name, kind, pic: { src, w, h }, font, say }]
      here      () => key of the place where you are now        open(place) => a promise: true when it can be seen       left(place)   the camera is through, close the town
-     covered   () => nothing of the page can be seen any more   through(place)   the page begins to be seen again       top()   how high the bar at the top is
+     covered   () => nothing of the page can be seen any more   through(place)   the page begins to be seen again       top()   how high the bar at the top is        low()   how much room the bar at the bottom takes
      undo(place)   the journey there was a mistake: the page takes back what open() did
      beat      (now, dt) => { bass, kick, level }               hour() => 0..24        say(text)       due() => seconds between two pictures of the screen, in ms
    t.come(key)  the camera comes out of that place          t.go(key)  goes to a place          t.find(keys or null, fly)  only these shine
@@ -58,7 +58,7 @@ async function create(o) {
   }
   function place(x, y, rx, ry) {
     const g = 16, top = o.top ? o.top() : 70, me = cardFor[0] === 'p' ? P[+cardFor.slice(1)] : null, cand = [[x + rx + g, y - ch * .5], [x - rx - g - cw, y - ch * .5], [x - cw / 2, y - ry - g - ch], [x - cw / 2, y + ry + g], [x + rx + g, y - ch], [x - rx - g - cw, y - ch], [x + rx + g, y], [x - rx - g - cw, y]];
-    const fit = ([a, b]) => [clamp(a, 14, st.w - cw - 14), clamp(b, top, st.h - ch - 14)], cost = (q, i) => { const [a, b] = fit(q); let c = (Math.abs(a - q[0]) + Math.abs(b - q[1])) * .05 + i * .12; const ox = Math.max(0, Math.min(a + cw, x + rx) - Math.max(a, x - rx)), oy = Math.max(0, Math.min(b + ch, y + ry) - Math.max(b, y - ry)); c += ox * oy / Math.max(1, 4 * rx * ry) * 40; for (const p of P) if (p.g === st.G && p !== me && p.sx > a - 6 && p.sx < a + cw + 6 && p.sy > b - 6 && p.sy < b + ch + 6) c += me && p.p.district === me.p.district ? .8 : .45; return c; };
+    const fit = ([a, b]) => [clamp(a, 14, st.w - cw - 14), clamp(b, top, st.h - ch - (o.low ? o.low() : 14))], cost = (q, i) => { const [a, b] = fit(q); let c = (Math.abs(a - q[0]) + Math.abs(b - q[1])) * .05 + i * .12; const ox = Math.max(0, Math.min(a + cw, x + rx) - Math.max(a, x - rx)), oy = Math.max(0, Math.min(b + ch, y + ry) - Math.max(b, y - ry)); c += ox * oy / Math.max(1, 4 * rx * ry) * 40; for (const p of P) if (p.g === st.G && p !== me && p.sx > a - 6 && p.sx < a + cw + 6 && p.sy > b - 6 && p.sy < b + ch + 6) c += me && p.p.district === me.p.district ? .8 : .45; return c; };
     let best = 0, bc = 1e9; cand.forEach((q, i) => { const c = cost(q, i) - (i === side ? 1.1 : 0); if (c < bc) { bc = c; best = i; } }); side = best; const [a, b] = fit(cand[side]); card.style.transform = `translate(${a.toFixed(1)}px, ${b.toFixed(1)}px)`;
   }
   /* the hand: drag, throw, the wheel, two fingers */
