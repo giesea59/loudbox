@@ -1,12 +1,12 @@
 'use strict';
-/* The cars of Street race: built in Blender (loudbox-2/games3d/race_shape.py, race_coupe.py, race_fleet.py), one small file for each. Every bit of a car says what it's made of in its vertex color; the shader
+/* The cars of Street race: the first seven built in Blender (loudbox-2/games3d/race_shape.py, race_coupe.py, race_fleet.py), the seven after them shaped by scripts of ours (one smooth body, its panels cut out of it), one file for each. Every bit of a car says what it's made of in its vertex color; the shader
    here does the rest: metallic paint under clear coat with the street mirrored in it (RaceTown.ROUND), the lamps sliding over it, drops of rain, lamps that work.
    const C = await RaceCars.load(W, T, base); const look = C.make('coupe', 'copper'); every picture: C.add(look, car, how far the camera is). */
 const RaceCars = (() => {
 /* each paint: its name, the color, the dark trim, and what goes with it: stripes, a roof, a lower half; a fifth: the color it turns to where one looks along it */
 const COLORS = { copper: ['Copper', [.62, .16, .035], [.02, .02, .022], [.56, .47, .36]], ice: ['Ice blue', [.16, .34, .46], [.03, .03, .032], [.62, .64, .66]], pearl: ['Pearl', [.66, .62, .55], [.02, .02, .022], [.22, .018, .024]], plum: ['Plum', [.17, .025, .14], [.02, .02, .022], [.55, .44, .40]], moss: ['Moss', [.05, .13, .055], [.02, .02, .022], [.58, .42, .18]], night: ['Night blue', [.012, .035, .14], [.02, .02, .022], [.50, .53, .58]], sun: ['Sunflower', [.72, .36, .02], [.02, .02, .022], [.022, .022, .025]], heron: ['Heron', [.150, .245, .390], [.02, .02, .022], [.60, .62, .64]], chalk: ['Chalk', [.70, .70, .68], [.02, .02, .022], [.10, .11, .13]], dusk: ['Dusk', [.060, .016, .115], [.02, .02, .022], [.50, .46, .55], [.012, .05, .13]], ink: ['Graphite', [.045, .048, .055], [.02, .02, .022], [.60, .15, .03]], cherry: ['Cherry', [.42, .012, .018], [.02, .02, .022], [.58, .53, .46]] };
 /* how each car wears its second color. 1: two stripes from nose to tail, 2: the roof, 3: the lower half, 4: one stripe off the middle, 5: three lines along the side; then where it begins */
-const KINDS = ['coupe', 'hatch', 'muscle', 'wedge', 'saloon', 'truck', 'shrike'], DRESS = { shrike: [0, 0], coupe: [0, 0], hatch: [2, 1.262], muscle: [1, .15], wedge: [4, .30], saloon: [3, .50], truck: [5, .96] };
+const KINDS = ['coupe', 'hatch', 'muscle', 'wedge', 'saloon', 'truck', 'shrike', 'pickup', 'trail', 'suv', 'van', 'lowrider', 'kei', 'track'], DRESS = { shrike: [0, 0], pickup: [0, 0], trail: [2, 1.80], suv: [0, 0], van: [3, .78], lowrider: [2, 1.0], kei: [2, 1.405], track: [1, .15], coupe: [0, 0], hatch: [2, 1.262], muscle: [1, .15], wedge: [4, .30], saloon: [3, .50], truck: [5, .96] };
 /* the second color: where the paint has it, with an edge as sharp as the picture allows */
 const WORN = `uniform vec3 paintC; uniform vec2 dress;
 float worn(vec3 o){ if (dress.x < .5) return 0.; vec3 w = fwidth(o)*.75 + 1e-4; if (dress.x < 1.5) return smoothstep(-w.x, w.x, .085 - abs(abs(o.x) - dress.y)); if (dress.x > 3.5 && dress.x < 4.5) return max(smoothstep(-w.x, w.x, .10 - abs(o.x + dress.y)), smoothstep(-w.x, w.x, .014 - abs(o.x + dress.y - .145)));
@@ -15,7 +15,7 @@ float worn(vec3 o){ if (dress.x < .5) return 0.; vec3 w = fwidth(o)*.75 + 1e-4; 
 /* how much of a paint is plain color under the clear coat and not metal flakes: white and red are, copper isn't. Flakes are dark where nothing bright stands in them, plain color takes light from all round */
 const SOLID = { chalk: 1, sun: .85, cherry: .7, pearl: .45, moss: .35 };
 /* the middle of each number plate's upper edge (right, up); how much rain lies on the paint in each street */
-const PLATE = { coupe: [0, .54], hatch: [0, .72], muscle: [0, .55], wedge: [0, .6], saloon: [0, .75], truck: [.455, .83], shrike: [0, .55] }, RAINY = { dry: 0, after: .6, rain: 1 };
+const PLATE = { coupe: [0, .54], hatch: [0, .72], muscle: [0, .55], wedge: [0, .6], saloon: [0, .75], truck: [.455, .83], shrike: [0, .55], pickup: [0, .62], trail: [0, .9], suv: [0, .8], van: [0, .8], lowrider: [0, .6], kei: [0, .7], track: [0, .5] }, RAINY = { dry: 0, after: .6, rain: 1 };
 /* what can be bolted to a car that is made of pieces (the Shrike and those after it). wheels: '', 'B', 'C' (six broad spokes, five pairs, deep with a bright lip); wing: '', 'wing1', 'wing2'; hood: 'hood0', 'hood1'; pipe: 'pipe0', 'pipe1';
    lip, wide (arches): yes or no; drop: how much lower it sits, in metres; caliper, rim: colors */
 const KIT = { wheels: '', wing: 'wing2', hood: 'hood0', pipe: 'pipe0', lip: false, wide: false, drop: 0, caliper: [.55, .20, .02], rim: null }, RIMS = { '': [.15, .155, .165], B: [.34, .215, .095], C: [.42, .42, .43] };

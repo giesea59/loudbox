@@ -11,9 +11,16 @@ const CARS = {
   hatch: { price: 0, paint: 'ice', line: 'Small and light. It has turned before you finish asking.', hard: .994, laps: [51.61, 50.05, 48.64, 47.48, 46.49, 45.64] },
   saloon: { price: 0, paint: 'plum', line: 'Four doors, soft springs, and a back that likes to come round.', hard: 1.007, laps: [51.61, 50.15, 48.93, 47.88, 46.97, 46.14] },
   truck: { price: 0, paint: 'sun', line: 'Heavy and tall. Rain doesn’t bother it.', hard: .988, laps: [52.58, 50.88, 49.38, 47.99, 46.82, 45.72] },
+  pickup: { price: 0, paint: 'cherry', line: 'A big engine in front and an empty bed behind. Guess which end slides.', hard: .988, laps: [52.85, 51.17, 49.62, 48.25, 47.06, 46.01] },
+  suv: { price: 0, paint: 'chalk', line: 'Tall and calm. All four wheels do their share.', hard: .982, laps: [52.36, 50.67, 49.08, 47.67, 46.42, 45.34] },
+  kei: { price: 0, paint: 'sun', line: 'The size of a cupboard. It fits where the others have to wait.', hard: .991, laps: [52.28, 50.6, 49.14, 47.86, 46.78, 45.87] },
+  van: { price: 1200, paint: 'pearl', line: 'It carried bread for ten years. Now it’s empty, and it knows.', hard: .992, laps: [52.43, 50.88, 49.49, 48.32, 47.33, 46.45] },
+  trail: { price: 2000, paint: 'moss', line: 'Square, short and high. It climbs a curb and asks for the next one.', hard: .98, laps: [52.79, 51.04, 49.45, 48.05, 46.74, 45.62] },
+  lowrider: { price: 2800, paint: 'ice', line: 'Long, low and in no hurry, until the lights change.', hard: 1.006, laps: [52.26, 50.76, 49.43, 48.31, 47.34, 46.46] },
   coupe: { price: 3500, paint: 'copper', line: 'Good at everything, and it forgives you.', hard: 1, laps: [50.99, 49.52, 48.32, 47.22, 46.25, 45.42] },
   muscle: { price: 5000, paint: 'cherry', line: 'More engine than it needs. Long slides, long straights.', hard: 1.013, laps: [51.5, 50.22, 49.14, 48.19, 47.32, 46.5] },
   wedge: { price: 9000, paint: 'ink', line: 'Low, sharp and quick. It tells you off in the rain.', hard: .995, laps: [50.33, 48.74, 47.32, 46.08, 44.97, 44.04] },
+  track: { price: 12000, paint: 'copper', line: 'No doors, no roof, no radio. Nothing is quicker round a corner.', hard: .992, laps: [49.49, 47.99, 46.72, 45.69, 44.81, 44.04] },
   shrike: { price: 0, won: 'rafa', paint: 'heron', line: 'Four wheels that pull, rain or not. People turn their heads.', hard: 1, laps: [50.15, 48.56, 47.18, 45.96, 44.89, 43.95] },
 };
 /* six kinds of parts, five steps each. cost: next to the others, by what a step is worth on the clock */
