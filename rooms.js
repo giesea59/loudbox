@@ -44,8 +44,8 @@ function open(set, ctx) {
   const cv = document.createElement('canvas'); cv.id = 'roomCv'; cv.setAttribute('aria-hidden', 'true'); const head = document.querySelector('header.head') || document.body.firstChild; head.parentNode.insertBefore(cv, head);
   const gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); if (!gl || typeof Parlor === 'undefined' || !Parlor.world) { cv.remove(); return null; }
   const listEl = document.getElementById('list'), G = { gl, dpr: 1, idle: () => new Promise(done => { if (gl.isContextLost()) return done(); const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); let n = 0; const ask = () => { if (gl.isContextLost() || n++ > 400 || gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(s); done(); } else setTimeout(ask, 4); }; ask(); }) };
-  const W = Parlor.world(G, { tier: 2 });
-  const r = { set, ctx, cv, gl, W, G, list: [], n: 0, pos: 0, vel: 0, aim: 0, hover: -1, part: '', sel: -1, cur: -1, w: 1, h: 1, ox: 0, oy: 0, boxed: false, dpr: 1, zone: { x: 0, y: 0, w: 1, h: 1 }, t: 0, shown: false, ready: false, dead: false, raf: 0, last: 0, cards: null, covers: Covers(256, 260), carry: null, armed: false, hot: 0, view: null, was: null, query: '', stats: new Map(), frames: 0, born: performance.now(), first: 0, HERE,
+  const W = Parlor.world(G, { tier: 2, ...kinds[set].needs }), flat = !!(kinds[set].needs || {}).flat; if (flat) W.auto = false;   // (a flat room's own sheets are the work: showing them smaller would only make them soft, so those are measured here, see pace)
+  const r = { set, ctx, cv, gl, W, G, list: [], n: 0, pos: 0, vel: 0, aim: 0, hover: -1, part: '', sel: -1, cur: -1, w: 1, h: 1, ox: 0, oy: 0, boxed: false, dpr: 1, zone: { x: 0, y: 0, w: 1, h: 1 }, t: 0, shown: false, ready: false, dead: false, raf: 0, last: 0, cards: null, covers: Covers(256, 260), carry: null, armed: false, hot: 0, view: null, was: null, query: '', stats: new Map(), frames: 0, /** how big a flat room makes its sheets: 1, .8 or .62 of the window (steps 0, 1, 2). It goes down by itself where pictures come late */ fine: 1, steps: 0, born: performance.now(), first: 0, HERE,
     /** the far end of a ray through a point of the window: [eye, direction] */
     ray(x, y) { const v = r.view; if (!v || !v.VP) return null; const I = W.inv(v.VP), nx = x / r.w * 2 - 1, ny = 1 - y / r.h * 2, p = z => { const w = I[3] * nx + I[7] * ny + I[11] * z + I[15]; return [(I[0] * nx + I[4] * ny + I[8] * z + I[12]) / w, (I[1] * nx + I[5] * ny + I[9] * z + I[13]) / w, (I[2] * nx + I[6] * ny + I[10] * z + I[14]) / w]; }, a = p(-1), b = p(1), d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(d[0], d[1], d[2]) || 1; return [a, [d[0] / l, d[1] / l, d[2] / l]]; },
     /** where a point of the world is in the window: [x, y, in front?] */
@@ -65,10 +65,13 @@ function open(set, ctx) {
     r.ox = ox; r.oy = oy; if (!box && zm !== r.zoom) { r.zoom = zm; cv.style.width = zm === 1 ? '' : 100 / zm + 'vw'; cv.style.height = zm === 1 ? '' : 100 / zm + 'vh'; }   /* the page's own zoom must not shrink the picture: it always fills the window */
     if (w !== r.w || h !== r.h || dpr !== r.dpr) { r.w = w; r.h = h; r.dpr = G.dpr = dpr; cv.width = Math.max(2, Math.round(w * dpr)); cv.height = Math.max(2, Math.round(h * dpr)); r.resized = true; }
     const z = r.zone; let q = { x: b.left - ox, y: top, w: b.width, h: Math.max(40, b.bottom - oy - top) }; if (r.top && room && room.place) q = room.place(q, b) || q;   /* (the page of an artist: a room may rather stand beside its card than under it) */ if (z.x !== q.x || z.y !== q.y || z.w !== q.w || z.h !== q.h) { r.zone = q; r.resized = true; } }; r.measure = size;
+  /* pictures that come late for a second or two: smaller sheets. Well on time for a minute and a half after that: tried bigger again, once (another program may have been busy) */
+  let late = 14, judge = 0, again = 1; const pace = (now, dt) => { if (!r.first || room.steady || dt >= .1 || r.resized || Parlor.beat.rest()) { late = 14; judge = now + 2500; return; } late += (dt * 1000 - late) * .02; const beat = Parlor.beat.tick * 1000, slow = late > Math.max(23, beat * 1.4); let to = r.steps; if (now > judge && slow && to < 2) to++; else if (now > judge + 9e4 && !slow && late < Math.max(17.5, beat * 1.1) && to && again) { to--; again = 0; } if (to === r.steps) return;
+    r.steps = to; r.fine = [1, .8, .62][to]; late = 14; judge = now + 2500; (room.sheets || room.size).call(room); };
   const frame = now => { if (r.dead) return; r.raf = requestAnimationFrame(frame);
     // a screen may ask for 240 pictures a second, and the graphics card would run flat out for a wall nobody touches: 60 at rest, 120 while something moves under your hand
     if (!r.free && now - r.last < (r.drag || r.fling || now < r.hot || r.carry || Math.abs(r.vel) > .05 || Math.abs(r.aim - r.pos) > .02 ? 7.4 : Math.min(15.4, Parlor.beat() * 930))) return;   // (a 75 Hz screen: every picture, or it would be 37 a second)
-    const dt = clamp((now - r.last) / 1000, 0, .1); r.last = now; if (!r.shown || !r.ready || ctx.quiet() || gl.isContextLost() || r.waits) return;
+    const dt = clamp((now - r.last) / 1000, 0, .1); r.last = now; if (!r.shown || !r.ready || ctx.quiet() || gl.isContextLost() || r.waits) return; if (flat) pace(now, dt);
     size(); if (r.resized) { r.resized = false; room.size && room.size(); r.pos = clamp(r.pos, ...room.ends()); r.aim = clamp(r.aim, ...room.ends()); }
     // the walk: a spring with weight between where you are and where you want to be; a fling goes on by itself and runs out
     const [lo, hi] = room.ends(); if (r.fling) { r.aim += r.fling * dt; r.fling *= Math.exp(-dt * 2.6); if (Math.abs(r.fling) < .05 || r.aim < lo || r.aim > hi) r.fling = 0; } r.aim = clamp(r.aim, lo, hi);
@@ -140,7 +143,7 @@ function tight(words, m, width) {
 
 return {
   /** a room for a set: make(R) gives { open, lay, ends, see, page, wheel, perPx, paint, frame, hit, … } (rooms/HOW.md) */
-  add(set, make) { kinds[set] = make; }, has: set => !!kinds[set],
+  add(set, make, needs) { kinds[set] = make; make.needs = needs || null; }, has: set => !!kinds[set],   // needs: what its world can do without: { flat: true } (one sheet drawn by the room itself), { noShadow: true }
   /** shows the room of this set with these songs; false when this computer can't */
   show(set, list, ctx, o = {}) { clearTimeout(idleT); if (R && (R.set !== set || R.fail)) { R.close(); R = null; } if (!R) { R = open(set, ctx); if (!R) return false; } if (R.fail) { R.close(); R = null; return false; } R.shown = true; R.take(list, o); if (R.first) { R.cv.classList.add('on'); document.getElementById('list').classList.add('inroom'); } return true; },
   /** how the room lies now, for the way back to it (show(…, { back }) puts it there again) */

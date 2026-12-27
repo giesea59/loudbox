@@ -88,3 +88,7 @@ The first picture of a room is drawn unseen; it is shown when the graphics card 
 ## The bar
 `lab/next/BAR.md`: a still that could be a photo, four things alive at different speeds, one moment worth sending, under 50 ms to the hand.
 Only what is near exists: 15,000 songs must walk as lightly as 24. Never stop the music: no long work in one piece.
+
+## What a room may cost
+
+`Rooms.add(set, make, needs)`: a room that draws its own sheet and shows it as one picture says `{ flat: true }`; then the 3D base keeps no smoothing, shadow or mirror buffers for it (65 MB less at 1600 x 900). One with real things in it but no shadows says `{ noShadow: true }`. A flat room makes its big sheets `* R.fine` wide: where pictures come late, the base sets that to .8 and then .62 and calls `sheets()` (or `size()`) again. Skip what lies hidden behind something else, and draw what is far and slow every second picture.

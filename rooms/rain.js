@@ -318,4 +318,4 @@ return {
   down(x, y) { top.hand = null; this.wipe(x, y); }, move(x, y) { if (top.hand) this.wipe(x, y); }, up() { top.hand = null; }, marked() { return !!top.wiped && performance.now() - top.wiped < 90000; }, mend() { if (!top.wiped) return false; top.wiped = 0; Wa.heal = 1.1; setTimeout(() => { if (Wa) Wa.heal = 0; }, 6000); },
   close() { removeEventListener('pointermove', this.eyes); Kit = null; if (St) St.gone(); if (Wa) Wa.gone(); St = Wa = null; for (const p of [top.pic, dial.pic, sleeve.pic]) if (p) p.gone(); top.pic = dial.pic = sleeve.pic = null; },
 };
-});
+}, { noShadow: true });

@@ -119,4 +119,4 @@ return {
   on(what, t, k) { if (what === 'like') R.fresh(t); if (what === 'play' && k >= 0 && performance.now() - touched > 12000) R.aim = Math.floor(k / PER); },
   close() { removeEventListener('pointermove', this.eyes); Kit = null; for (const p of [top.pic, digits.pic, ico]) if (p) p.gone(); top.pic = digits.pic = ico = null; },
 };
-});
+}, { noShadow: true });
