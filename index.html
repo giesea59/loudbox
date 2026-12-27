@@ -9968,9 +9968,9 @@ async function lrclib(t) {
   }
   return hit ? { found: true, synced: hit.syncedLyrics || '', plain: hit.plainLyrics || '', instrumental: !!hit.instrumental } : { found: false };
 }
-async function lyrLoad(force) {
+async function lyrLoad(force, book) {
   const t = current;
-  if (!store.lyrics) return lyrDraw();
+  if (!store.lyrics && !book) return lyrDraw();
   if (!t || t.live) { lyr.key = ''; lyr.t = null; lyr.state = ''; return lyrDraw(); }
   if (!force && lyr.key === t.key) return;
   const req = ++lyr.req;
@@ -9984,7 +9984,24 @@ async function lyrLoad(force) {
 }
 // Finds a song's lyrics: an .lrc file beside it first, then what was found before (a miss is kept for a week),
 // then LRCLIB online unless Look up online is off. Throws when LRCLIB can't be reached.
-async function lyrFind(t, force) {
+const lyrAsked = new Map();   // lookups under way: the panel, the book and the sky ask for a song together only once
+function lyrFind(t, force) {
+  if (!force && lyrAsked.has(t.key)) return lyrAsked.get(t.key);
+  const p = lyrSeek(t, force).finally(() => { if (lyrAsked.get(t.key) === p) lyrAsked.delete(t.key); });
+  lyrAsked.set(t.key, p); return p;
+}
+/* The open book in Wizard's Study writes the song's words without the panel being open. The room itself knows a .lrc file and what was found before; this finds the rest, once the song
+   has really played for a few seconds in front of the book, so that skipping through songs asks nobody. What comes goes into lyr, where the book looks for it; when nothing comes, the ink dances on */
+const bookEar = { key: '', at: 0, sec: 0 };
+function bookLyrics() {
+  const t = current, R = room.on && window.Rooms && Rooms.now;
+  if (!t || t.live || t.guest === 'pod' || !R || R.set !== 'wizard' || store.bookInk || store.lyrics || lyr.key === t.key) { bookEar.key = ''; return; }
+  const now = performance.now(), by = now - bookEar.at; bookEar.at = now;
+  if (bookEar.key !== t.key) { bookEar.key = t.key; bookEar.sec = 0; return; }
+  if (!act().paused && by < 1500) bookEar.sec += by / 1000;
+  if (bookEar.sec >= 4) lyrLoad(false, true);
+}
+async function lyrSeek(t, force) {
   let got = null;
   try { got = await api('lyrics?' + new URLSearchParams({ f: t.src, key: t.key })); } catch (e) {}
   if (got && got.lrc) return { d: { found: true, synced: /\[\d{1,3}:\d/.test(got.lrc) ? got.lrc : '', plain: got.lrc }, from: 'From your .lrc file' };
@@ -20132,7 +20149,7 @@ decks.forEach(d => {
       counted = true; store.plays[current.key] = playsOf(current) + 1; save();
     }
     if (current && Date.now() - lastSaved > 5000) { lastSaved = Date.now(); store.last = { key: current.key, time: el.currentTime }; save(); }
-    syncMiniTime();
+    syncMiniTime(); bookLyrics();
     if (pastEnd(el)) return;
     maybeCrossfade(el);
   });
