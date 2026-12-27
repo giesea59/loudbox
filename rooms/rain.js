@@ -243,7 +243,7 @@ function things(x, y, ray) { if (!Kit || !K) return null; const B = Kit.data, q 
   return null; }
 
 return {
-  full: true,
+  full: true, voice: [HAND, '#f4efe2', 1],
   async open() { if (!Rooms.rainStreet) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = R.HERE + 'rooms/rain-street.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
     St = Rooms.rainStreet(gl); cell = quad(); W.env = W.tex(env(), { env: true }); W.envGain = 1; W.sun.color = [0, 0, 0]; W.sun.disc = 0; W.shadow.on = false; W.fog.density = 0; Object.assign(W.post, { bloom: .05, from: 1.4, exposure: 1.12, sat: 1.1, con: 1.05, vig: .18, blur: 0, grain: .018 });
     sheetMat = { name: 'glass', code: GLASS, pics, u: U, noFog: true, noShadow: true, color: [1, 1, 1] };
@@ -288,7 +288,7 @@ return {
   frame(f) { if (!St.ready()) return null; const now = performance.now(), dt = f.calm ? 0 : Math.min(.05, f.dt), a = f.a || {}, on = f.playing, lv = on ? a.level || 0 : 0; rain = lerp(rain, on ? .25 + .75 * (a.energy == null ? lv : a.energy) : .42, Math.min(1, f.dt * .4)); const vox = a.split ? a.vox || 0 : (a.mid || 0) * .8; breath = lerp(breath, on ? clamp(.15 + vox * .8 + (a.bass || 0) * .3, 0, 1) : .1, Math.min(1, f.dt * (vox > breath ? 9 : 2.4)));
     boom += f.dt; if (on && a.onDrop) boom = 0; flash = f.calm ? 0 : boom < 1.4 ? Math.exp(-boom * 5) + .7 * Math.exp(-Math.max(0, boom - .16) * 9) * (boom > .16 ? 1 : 0) : 0;
     // the page: a notch is a page; when the hand rests, half a turn goes on or back by itself
-    const want = R.aim > page ? Math.ceil(R.aim - .3) : Math.floor(R.aim + .3); if (Math.abs(R.aim - away) > 1e-4) { away = R.aim; turned = now; } else if (!R.drag && !R.fling && now - turned > 160 && R.aim !== want) { R.aim = away = clamp(want, 0, pages() - 1); } if (want !== page) { const fast = now - lastTurn < 330; lastTurn = now; page = clamp(want, 0, pages() - 1); if (fast) for (const s of slots) s.fast = true; }
+    const want = R.leaf(page); if (Math.abs(R.aim - away) > 1e-4) { away = R.aim; turned = now; } else if (!R.drag && !R.fling && now - turned > 160 && R.aim !== want) { R.aim = away = clamp(want, 0, pages() - 1); } if (want !== page) { const fast = now - lastTurn < 330; lastTurn = now; page = clamp(want, 0, pages() - 1); if (fast) for (const s of slots) s.fast = true; }
     // the eye follows the hand a little: the street moves behind the glass
     const e = f.calm ? 0 : Math.min(1, f.dt * 2.2); look[0] = lerp(look[0], f.calm ? 0 : mouse[0], e); look[1] = lerp(look[1], f.calm ? 0 : mouse[1], e); const ex = CX + look[0] * .035, ez = EZ - look[1] * .014;
     if (on && !f.calm) this.beat(a);
