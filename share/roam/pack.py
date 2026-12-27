@@ -40,11 +40,11 @@ def charts(F, D=60.):
             if m == 4: q = np.array([(0, 0), (1, 0), (1, 1), (0, 1)], float)
             elif m == 3: q = np.array([(0, 0), (1, 0), (.5, 1)], float)
             else: t = np.arange(m) / m * 2 * np.pi; q = np.stack([.5 + .5 * np.cos(t), .5 + .5 * np.sin(t)], 1)
-            bake[i] = q * (w, h) + (x, y); draw[i] = q * (w - 1, h - 1) + (x + .5, y + .5)
+            bake[i] = q * (w - .6, h - .6) + (x + .3, y + .3); draw[i] = q * (w - 1, h - 1) + (x + .5, y + .5)   # a little in from its edges, so that no piece reaches into the next
         else: bake[i] = draw[i] = np.zeros((m, 2)) - 3
     for k, L in own.items():
         lo, hi, w, h = rect[k]; x, y = pos[k]
-        for i in L: q = (F[i][0][:, :2] - lo) / (hi - lo); q = q[:, ::-1]; bake[i] = q * (w, h) + (x, y); draw[i] = q * (w - 1, h - 1) + (x + .5, y + .5)
+        for i in L: q = (F[i][0][:, :2] - lo) / (hi - lo); q = q[:, ::-1]; bake[i] = q * (w - .6, h - .6) + (x + .3, y + .3); draw[i] = q * (w - 1, h - 1) + (x + .5, y + .5)
     return bake, draw, H, pos, wh, rect
 if __name__ == '__main__':
     import lane; K, L = lane.build(); b, d, H, p, wh, r = charts(K.F, float(sys.argv[1]) if len(sys.argv) > 1 else 60.); print('faces', len(K.F), 'map', W, H, 'Mdots', W * H / 1e6)
