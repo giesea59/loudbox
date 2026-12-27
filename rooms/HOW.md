@@ -65,6 +65,17 @@ work on the ROOM, not on the list under it. A room gets all of that by having th
   away: a thing that was shot off comes back by itself. Never stop the music for it: no long work in a press.
 `rooms/west.js` is the example: search for "X: the six-shooter".
 
+## The whole window
+A room with `full: true` gets the whole window: the header, the plain list and the player bar step aside (`html.roomfull`, `roomFull` in index.html) and `R.zone` is the window.
+Escape brings the menus back and gives them away again, and which of the two somebody likes is remembered for each set (`store.roomBars`). With the menus up, `R.zone` is the place between them: lay your songs
+out inside it both ways. An artist's or album's page always has its menus. Such a room must hold everything a first-timer needs, by mouse and by keyboard:
+- a way to find a song: `R.ctx.find()` puts the keyboard into the (unseen) search box, `R.ctx.finding()` says `{ on, text }` for you to show, `R.ctx.unfind()` ends it. What was found comes as a new list, as always.
+- the player: `R.ctx.deck` has `toggle()`, `next()`, `prev()`, `playing()`, `level()` and `vol(0 … 100)`, `mute()`, `at()` → `[seconds, length]`, `seek(0 … 1)`.
+- the way out, in plain sight: `R.ctx.menus(true)`.
+A thing in the room that isn't a song comes from `hit` as `{ k: -1, part, say, x, y, go() }`. With `grip(e, 'down' | 'move' | 'up', dx, dy)` it can be dragged (a knob, a needle), and `roll(x, y, notches)` of the room
+is asked first when the wheel turns: true means a thing took it. No two sets may share the same idea of an interface. `rooms/rain.js` is the example: a radio, a record's sleeve, writing on the glass.
+A camera may have `shift: [x, y]` (half pictures), as a photographer's shift lens: upright things stay upright though the eye is above them.
+
 ## What the base does for you
 A press of the mouse doesn't move the keyboard's place (a click plays; only keys walk the room).
 The page's own list stays in the page, unseen, so screen readers and the keyboard have a normal list: arrows, Enter, Home, End, Page,
