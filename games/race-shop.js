@@ -130,9 +130,9 @@ vec3 rdec(vec3 c){ return pow(c, vec3(2.5))*16.; }
 vec3 rlook(vec3 d, float i, float lod){ vec2 q = vec2(atan(d.x, d.y)/(2.*PI) + .5, acos(clamp(d.z, -1., 1.))/PI); lod = max(0., lod + min(lod, 1.)); return (rdec(textureLod(rnd, vec3(q, i), lod).rgb)*wL.x + rdec(textureLod(rnd, vec3(q, i + 1.), lod).rgb)*wL.y + rdec(textureLod(rnd, vec3(q, i + 2.), lod).rgb)*wL.z)*look9; }
 vec3 rbox(vec3 p, vec3 d, vec3 c){ d += (step(0., d)*2. - 1.)*1e-4; vec3 q = clamp(p, vec3(-7.4, -7.9, .03), vec3(7.4, 9.8, 5.)), k = max((vec3(7.5, 9.9, 5.2) - q)/d, (vec3(-7.5, -8., 0.) - q)/d); return normalize(q + d*min(min(k.x, k.y), k.z) - c); }
 vec3 around(vec3 p, vec3 d, float lod){ return rlook(rbox(p, d, prA), prI.x, lod); }
-uniform float fine; vec3 crisp(vec3 p, vec3 d, float blur){ return around(p, d, blur*7.)*1.7; }
+uniform float fine; vec3 crisp(vec3 p, vec3 d, float blur){ return around(p, d, blur*7. + .8)*1.05; }
 /* the tubes themselves, thin and long */
-vec3 lampsIn(vec3 p, vec3 d, float w){ vec3 c = vec3(0.); if (d.z < .02) return c; for (int i = 0; i < 4; i++){ vec3 l = lampP[i].xyz - p; if (l.z < .02) continue; float t = l.z/d.z, s = w*t; vec2 q = abs(p.xy + d.xy*t - lampP[i].xy) - vec2(.021, .85); c += lampC[i]*(1. - smoothstep(-s*.5, s, max(q.x, q.y)))*(.12/(.045 + s)); } c *= wL.x; return c/(1. + .30*max(c.r, max(c.g, c.b))); }
+vec3 lampsIn(vec3 p, vec3 d, float w){ vec3 c = vec3(0.); if (d.z < .02) return c; for (int i = 0; i < 4; i++){ vec3 l = lampP[i].xyz - p; if (l.z < .02) continue; float t = l.z/d.z, s = w*t; vec2 q = abs(p.xy + d.xy*t - lampP[i].xy) - vec2(.021, .85); c += lampC[i]*(1. - smoothstep(-s*.5, s, max(q.x, q.y)))*(.12/(.045 + s)); } c *= wL.x; return c/(1. + .62*max(c.r, max(c.g, c.b))); }
 `;
 const LAMP2 = `for (int i = 0; i < 6; i++){ vec3 l = lampP[i].xyz - P; float d2 = dot(l, l), q = lampC[i].g*(i < 4 ? wL.x : wL.y)/(d2 + .6); l *= inversesqrt(d2); w0 += q*max(dot(n0, l), 0.); w1 += q*max(dot(s.n, l), 0.); }`;
 const ROOM = `${ROUND}uniform sampler2D l0, l1, l2, floorT, prints, nois, carS; uniform sampler2DArray tiles, bumps; uniform vec4 carP; uniform vec3 carQ;

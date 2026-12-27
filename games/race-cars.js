@@ -49,7 +49,11 @@ ${town.ROUND}${LIGHT}${WORN}${BITS}
 ${RUBBER}
 #endif
 /* a sign on the street is a hundred times as bright as the wall it hangs on; our picture of the street holds only what a screen can show. A clear coat throws back one part in twenty: there it takes the real difference to see the sign and not the wall */
-vec3 keen(vec3 e){ float l = max(e.r, max(e.g, e.b)); return e*(.50 + 3.1*smoothstep(.22, 1.9, l)); }
+vec3 keen(vec3 e){ float l = max(e.r, max(e.g, e.b));
+#ifdef INDOORS
+  return e*(.55 + .75*smoothstep(.22, 1.9, l));   /* under a roof with four tubes it's softer: one looks at the car, not at the lamps in it */
+#endif
+  return e*(.50 + 3.1*smoothstep(.22, 1.9, l)); }
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ int k = int(C.r*255. + .5); vec3 v = eye - P; float dist = length(v); v /= dist; vec3 n = s.n, nc = n, b = k == 0 ? mix(paintA, paintC, worn(O)) : k == 18 ? paintB : k == 11 ? helm : k == 17 ? calC : k == 25 ? rimC : KB[k], q = KP[k]; if (k == 0) b = mix(b, flip, smoothstep(.75, .15, abs(dot(n, v)))); float ao = C.a, bead = 0., cv = 0.; if (k == 5 || k > 8 && k < 13) ao = mix(ao, 1., .22);   /* some light comes in through the windows on every side */
   if (k == 25){ b = mix(b, vec3(.62, .61, .6), C.g); q.x = mix(.3, .12, C.g); }
 #ifdef WHEEL
