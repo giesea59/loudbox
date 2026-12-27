@@ -24,11 +24,11 @@ export class Timeline {
   fit() { const d = Math.min(2, window.devicePixelRatio || 1), w = this.box.clientWidth, h = this.box.clientHeight; if (!w || !h) return; this.w = w; this.h = h; this.d = d; if (this.cv.width !== Math.round(w * d) || this.cv.height !== Math.round(h * d)) { this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); } this.dirty = true; this.pan(0, 0); this.place(); }
 
   /* ---------- where things are ---------- */
-  lanes() { let y = RULER + 4 - this.y; return this.p.tracks.map(t => { const h = this.rows[t.id] || HIGH[t.kind], r = { t, y, h }; y += h + GAP; return r; }); }
+  lanes(p = this.p) { let y = RULER + 4 - this.y; return p.tracks.map(t => { const h = this.rows[t.id] || HIGH[t.kind], r = { t, y, h }; y += h + GAP; return r; }); }
   get tall() { return this.p.tracks.reduce((s, t) => s + (this.rows[t.id] || HIGH[t.kind]) + GAP, RULER + 4) + 26; }
   X(t) { return (t / S - this.x) * this.px; }
   T(x) { return Math.round((x / this.px + this.x) * S); }
-  rowAt(y) { return this.lanes().find(r => y >= r.y - GAP / 2 && y < r.y + r.h + GAP / 2) || null; }
+  rowAt(y, p) { return this.lanes(p).find(r => y >= r.y - GAP / 2 && y < r.y + r.h + GAP / 2) || null; }
   pan(dx, dy) { const e = M.end(this.p) / S; const lo = -PAD / this.px; this.x = clamp(this.x + dx / this.px, lo, Math.max(lo, e - this.w / this.px * .4, this.E.t / S - 1)); this.y = clamp(this.y + dy, 0, Math.max(0, this.tall - this.h)); this.dirty = true; this.place(); }
   zoom(k, at = this.w / 2) { const t = this.x + at / this.px, lo = Math.min(1, this.w / Math.max(4, M.end(this.p) / S * 1.3)), px = clamp(this.px * k, Math.min(.05, lo), 24 * this.p.rate[0] / this.p.rate[1]); this.px = Math.max(lo * .5, px); this.x = t - at / this.px; this.pan(0, 0); this.E.view.px = this.px; }
   // everything, or (pics) as far as there are pictures: a song is often much longer
@@ -112,9 +112,9 @@ export class Timeline {
   }
   // moving clips: they go where there's room; near a cut they go in between; where there's no room a new track opens above. With Ctrl they cut away what lies there
   moving(D, p0, dt) {
-    const E = this.E, st = E.store, cs = D.ids.map(i => p0.clips[i]).sort((a, b) => a.at - b.at), one = cs.length === 1, c = D.c, only = cs.every(x => x.kind === 'sound'), row = this.rowAt(clamp(D.y, RULER + 5, 1e9)), lane = k => p0.tracks.filter(t => t.kind === k), kd = M.kindOf(c); let k = 0; const set = new Set(D.ids);
+    const E = this.E, st = E.store, cs = D.ids.map(i => p0.clips[i]).sort((a, b) => a.at - b.at), one = cs.length === 1, c = D.c, only = cs.every(x => x.kind === 'sound'), /* (the rows as they were when it was picked up: a new track that opens meanwhile must not move them away under the hand) */ rows = this.lanes(p0), row = this.rowAt(clamp(D.y, RULER + 5, 1e9), p0), lane = k => p0.tracks.filter(t => t.kind === k), kd = M.kindOf(c); let k = 0; const set = new Set(D.ids);
     // which track: by how many tracks of its kind the hand went up or down
-    const mine = lane(kd), i0 = mine.findIndex(t => t.id === c.track); let up = false; if (row && row.t.kind === kd) k = mine.findIndex(t => t.id === row.t.id) - i0; else if (D.y < this.lanes()[0].y + 2 && kd !== 'sound' && i0 === 0) up = true; else if (row && kd !== 'sound' && row.t.kind !== 'sound') k = row.y < this.lanes()[p0.tracks.indexOf(M.track(p0, c.track))].y ? -Math.min(i0, 1) : Math.min(mine.length - 1 - i0, 1);
+    const mine = lane(kd), i0 = mine.findIndex(t => t.id === c.track); let up = false; if (row && row.t.kind === kd) k = mine.findIndex(t => t.id === row.t.id) - i0; else if (D.y < rows[0].y + 2 && kd !== 'sound' && i0 === 0) up = true; else if (row && kd !== 'sound' && row.t.kind !== 'sound') k = row.y < rows[p0.tracks.indexOf(M.track(p0, c.track))].y ? -Math.min(i0, 1) : Math.min(mine.length - 1 - i0, 1);
     const h = this.pull(cs.length > 8 ? [cs[0].at + dt, Math.max(...cs.map(M.stop)) + dt] : cs.flatMap(x => [x.at + dt, M.stop(x) + dt]), D.pts); let d = dt + (h ? h.d : 0); if (!only) { const s = cs.find(x => x.kind !== 'sound'); d = M.fit(p0, s.at + d) - s.at; } d = Math.max(d, -cs[0].at); const track0 = mine[i0 + k]; this.dirty = true;
     let res = null, how = ''; if (D.ctrl) { res = p => M.move(p, D.ids, d, k, 'over'); how = 'over'; } else if (!up) {
       const rim = one && row && kd !== 'sound' && D.y < row.y + row.h * .2 && !M.free(p0, row.t.id, c.at + d, M.stop(c) + d, set); if (rim) { /* its upper edge: a track of its own above it */ } else if (cs.every(x => x.track === c.track) && track0 && !track0.lock) { const q = this.between(p0, track0.id, this.T(D.x), set, cs.reduce((s, x) => s + x.len, 0), k === 0 && cs); if (q !== null) { const r = M.move(p0, D.ids, 0, k, 'push', q); res = () => r; how = 'push'; this.line = { at: q, k: 9, row: track0.id }; } }
@@ -127,7 +127,7 @@ export class Timeline {
   between(p, tr, t, but, len, own) {
     const l = M.on(p, tr).filter(c => !but.has(c.id)); if (!l.length) return null; const px = 13 / this.px * S, in1 = l.find(c => c.at < t && M.stop(c) > t); let best = null, bd = in1 ? 200 / this.px * S : px; for (const c of in1 ? [in1] : l) for (const q of [c.at, M.stop(c)]) { const d = Math.abs(q - t); if (d < bd) { bd = d; best = q; } } if (best === null) return null; const a = l.find(c => M.stop(c) === best), b = l.find(c => c.at === best);
     // it goes in between two that touch (or would, without the clip that's being moved), or in front of the first one; where there's room anyway nothing has to give way
-    if (!b && !(in1 && a)) return null; if (!b) return M.free(p, tr, best, best + len, but) ? null : best; const from = a ? best : Math.max(0, ...l.filter(c => M.stop(c) < best).map(M.stop)); if (!a && best - from >= len) return null; if (own && own.length && own.some(c => M.stop(c) === best || c.at === best) && Math.abs(this.drag.x - this.drag.x0) < 16) return null; return best;
+    if (!b && !(in1 && a)) return null; if (!b) return best; const from = a ? best : Math.max(0, ...l.filter(c => M.stop(c) < best).map(M.stop)); if (!a && best - from >= len) return null; if (own && own.length && own.some(c => M.stop(c) === best || c.at === best) && Math.abs(this.drag.x - this.drag.x0) < 16) return null; return best;
   }
   up(e, no) {
     const D = this.drag; if (!D) return; this.drag = null; cancelAnimationFrame(this.runT); this.runT = 0; this.line = null; this.ghost = null; this.boxed = null; this.say.hidden = true; this.dirty = true; const E = this.E, st = E.store; try { this.cv.releasePointerCapture(e.pointerId); } catch (x) { /* it's gone already */ }
