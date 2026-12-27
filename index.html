@@ -2979,8 +2979,35 @@ dialog.sky .pill[aria-pressed="true"]:hover { filter: brightness(1.07); }
 #skyBar button { height: 34px; font-size: 11.5px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: rgba(255, 255, 255, .92); text-shadow: 0 0 10px rgba(0, 0, 0, .95), 0 0 2px rgba(0, 0, 0, .85); position: relative; }
 #skyBar button::after { content: ""; position: absolute; left: 0; right: .2em; bottom: 6px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .25s; } #skyBar button:hover::after, #skyBar button[aria-pressed="true"]::after { transform: none; } #skyBar button[aria-pressed="true"] { color: var(--accent); }
 #skyNote { grid-area: list; align-self: end; justify-self: end; position: relative; inset: auto; z-index: 1; max-width: min(620px, calc(100% - 52px)); margin: 0 26px 12px; color: rgba(255, 255, 255, .82); opacity: 0; transition: opacity 1.2s; } #skyNote.on { opacity: 1; transition: opacity .3s; }
-html.stage :is(#skyPad, #skyBar, #skyNote, #skyHole) { display: none; } html.showcase :is(#skyBar, #skyNote, #skyHole) { opacity: 0; pointer-events: none; transition: opacity .9s; } html.showcase #skyPad { cursor: none !important; }
-@media (prefers-reduced-motion: reduce) { #skyView canvas, #skyView::after, #skyBar button::after { transition: none; } }
+/* the sky alone (html.skyfull, see skyDress): it fills the window, the player's panels are away, and what is left are a few words, a line to search on and the playing song as a planet with its moon.
+   The panel itself keeps its place unseen, so that what is measured by it (the games, the radio's captions) still fits */
+html.skyfull.skyfull.skyfull { --mt: 0px; --ms: 0px; --chin: 84px; --stat: 26px; } html.skyfull body::before, html.skyfull body::after { display: none; } html.skyfull.skyfull.skyfull .now { visibility: hidden; position: fixed; left: 0; right: 0; bottom: 0; } html.skyfull.skyfull.skyfull:not(.npbar) .now { left: auto; top: 0; width: var(--panel-w); }
+html.skyfull.skyfull.skyfull:not(.npbar) body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "list"; } html.skyfull.skyfull.skyfull.npbar body { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "head" "list"; } html.skyfull.skyfull.skyfull .head { position: fixed; z-index: 3; left: 50%; top: 74px; translate: -50% 0; width: min(620px, calc(100% - 40px)); padding: 0; border: 0; background: none; } html.skyfull.skyfull.skyfull .head > :not(.jobbar) { display: none; }
+html.skyfull.skyfull.skyfull .list { margin: 78px 0 118px; padding: 0 18px; } html.skyfull #list:not(.inroom) .vrows { opacity: 0; pointer-events: none; } html.skyfull #skyPad { position: fixed; inset: 0; }
+html.skyfull #skyBox.on #skyView::after { opacity: 1; background: radial-gradient(62% 46% at 0 100%, rgba(3, 4, 11, .72), transparent), linear-gradient(rgba(3, 4, 11, .56), transparent 118px); }
+html.skyfull #skyBar { position: fixed; z-index: 2; top: 20px; right: 30px; margin: 0; max-width: calc(100% - 400px); opacity: .84; } html.skyfull #skyBar:is(:hover, :focus-within) { opacity: 1; } html.skyfull #skyNote { position: fixed; right: 30px; bottom: 34px; margin: 0; max-width: min(380px, 34vw); }
+html.skyfull #skyHole { position: fixed; top: 72px; right: 22px; margin: 0; max-height: calc(100% - 210px); }
+#skyFind, #skySong { --hair: rgba(200, 211, 255, .34); --sun: #FFD9A0; position: fixed; z-index: 2; color: #F1F3FF; text-shadow: 0 0 10px rgba(3, 4, 11, .95), 0 0 3px rgba(3, 4, 11, .85); } :is(#skyFind, #skySong)[hidden] { display: none; }
+#skyFind { left: 30px; top: 16px; width: 316px; height: 42px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--hair); transition: border-color .3s; } #skyFind:hover { border-color: rgba(200, 211, 255, .7); } #skyFind:focus-within { border-color: var(--sun); } #skyFind .i { width: 18px; height: 18px; color: #C6CEEC; } #skyFind span { font-size: 13px; color: var(--sun); white-space: nowrap; }
+#skyQ { flex: 1; min-width: 0; height: 100%; padding: 0; background: none; border: 0; outline: 0; font-size: 16px; letter-spacing: .02em; text-shadow: inherit; } #skyQ::placeholder { color: #B4BEDF; opacity: 1; } #skyQ::-webkit-search-cancel-button { filter: invert(.8); }
+#skySong { left: 26px; bottom: 22px; display: flex; align-items: center; gap: 20px; max-width: calc(100% - 52px); } #skySong button { flex: none; display: grid; place-items: center; color: #E4E9FF; }
+#skyWorld { position: relative; width: 84px; height: 84px; border-radius: 50%; } #skyWorld > span { display: block; width: 60px; height: 60px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 34% 30%, #8FA0D8, #3A4678 46%, #12172E 82%); } #skyWorld .art { width: 60px; height: 60px; border-radius: 50%; }
+#skyWorld > span::after { content: ""; position: absolute; left: 12px; top: 12px; width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgba(255, 246, 226, .2), transparent 42%), radial-gradient(circle at 38% 34%, transparent 52%, rgba(3, 4, 11, .62) 78%); box-shadow: 0 0 26px 2px rgba(160, 180, 255, .2); }
+#skyWorld > i { position: absolute; inset: 1px; border-radius: 50%; } #skyWorld > i:first-of-type { background: conic-gradient(var(--sun) var(--orb, 0deg), var(--hair) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px) calc(100% - 3.5px), transparent calc(100% - 3px)); mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px) calc(100% - 3.5px), transparent calc(100% - 3px)); }
+#skyWorld > i:last-of-type { transform: rotate(var(--orb, 0deg)); background: radial-gradient(circle at 50% 4px, #FFF6E4 0 2.8px, rgba(255, 217, 160, .5) 3.4px, transparent 7px); } #skyWorld:hover > span { filter: brightness(1.12); }
+.skyline { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; width: 292px; min-width: 96px; flex: 0 1 auto; } .skyline b, .skyline small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .skyline b { font-size: 20px; line-height: 1.35; font-weight: 400; letter-spacing: .02em; } .skyline small { font-size: 11.5px; line-height: 1.6; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: #C6CEEC; }
+.skyseek { display: flex; align-items: center; gap: 12px; height: 18px; } .skyseek span { flex: none; font-size: 12px; color: #B4BEDF; font-variant-numeric: tabular-nums; } .skyseek[hidden] { display: none; }
+#skySong input { -webkit-appearance: none; appearance: none; flex: 1; min-width: 40px; width: 100%; height: 18px; margin: 0; background: none; cursor: pointer; } #skySong input::-webkit-slider-runnable-track { height: 1px; background: linear-gradient(90deg, var(--sun) var(--p, 0%), var(--hair) var(--p, 0%)); } #skySong input::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 9px; margin-top: -4px; border: 0; border-radius: 50%; background: #FFF8E8; box-shadow: 0 0 9px 1px rgba(255, 217, 160, .85); }
+.skykeys { display: flex; flex: none; align-items: center; gap: 10px; } .skykeys > button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid transparent; transition: border-color .2s; } .skykeys > button:hover { border-color: var(--hair); } .skykeys > button:disabled { opacity: .35; pointer-events: none; }
+.skykeys > #skyPlay { width: 52px; height: 52px; margin: 0 4px; border: 0; color: #40250A; background: radial-gradient(circle at 48% 45%, #FFFEF8, #FFF2CF 38%, #FFDB98 66%, #F7B765 90%, #EE9F4E); box-shadow: 0 0 12px rgba(255, 204, 130, .3); transition: box-shadow .8s; } #skySong.lit #skyPlay { box-shadow: 0 0 20px rgba(255, 204, 130, .6), 0 0 60px rgba(255, 170, 96, .3); } .skykeys > #skyPlay:hover { filter: brightness(1.05); }
+.skyvol { display: flex; align-items: center; gap: 6px; width: 124px; } #skySong :is(button, input):focus-visible { outline: 1px solid var(--sun); outline-offset: 3px; }
+html.skyfull:not(.calm) :is(#skyFind, #skySong), html.skyturn:not(.calm) :is(.head, .now, #skyBar) { animation: stageIn .6s ease; }
+@media (max-width: 1340px) { html.skyfull #skyNote { bottom: 126px; max-width: calc(100% - 60px); } } @media (max-width: 1080px) { html.skyfull #skyBar { gap: 0 18px; } html.skyfull #skyBar button { letter-spacing: .12em; } .skyvol { display: none; } }
+@media (max-width: 760px) { #skyFind { left: 18px; right: 18px; top: 8px; width: auto; } html.skyfull #skyBar { top: 54px; left: 18px; right: 18px; max-width: none; justify-content: flex-start; gap: 0 16px; } html.skyfull #skyBar button { letter-spacing: .06em; } html.skyfull.skyfull.skyfull .list { margin-top: 160px; } html.skyfull.skyfull.skyfull .head, html.skyfull #skyHole { top: 160px; } #skySong { left: 14px; right: 14px; bottom: 12px; gap: 12px; max-width: none; } .skyline { flex: 1 1 0; width: auto; } .skykeys { gap: 2px; } #skyAlike { display: none; } }
+@media (max-width: 460px) { #skyWorld, .skykeys > #skyPrev { display: none; } }
+@media (max-height: 460px) { #skyWorld { display: none; } html.skyfull.skyfull.skyfull .list { margin-bottom: 70px; } }
+html.stage :is(#skyPad, #skyBar, #skyNote, #skyHole, #skyFind, #skySong) { display: none; } html.showcase :is(#skyBar, #skyNote, #skyHole, #skyFind, #skySong) { opacity: 0; pointer-events: none; transition: opacity .9s; } html.showcase #skyPad { cursor: none !important; }
+@media (prefers-reduced-motion: reduce) { #skyView canvas, #skyView::after, #skyBar button::after, #skyFind, .skykeys > button { transition: none; } html.skyfull :is(#skyFind, #skySong), html.skyturn :is(.head, .now, #skyBar) { animation: none; } }
 .skysay { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* cut to the music */
 /* it covers everything: what lies behind it rests. The little bars on the playing song alone had the whole page laid out and painted anew in every picture */
@@ -3439,6 +3466,7 @@ applyLook();
     <button id="lookBtn" class="iconbtn" title="Customize: colors, layout, text (C)" aria-label="Customize"><svg class="i"><use href="#i-palette"/></svg></button>
     <button id="toyBtn" class="iconbtn" aria-pressed="false" title="Play with this scene (X)" aria-label="Play with this scene" hidden><svg class="i"><use href="#i-boom"/></svg></button>
     <button id="gxBtn" class="iconbtn" title="Games" aria-label="Games"><svg class="i"><use href="#i-pad"/></svg></button>
+    <button id="skyBtn" class="iconbtn" title="The sky: your music as stars (O)" aria-label="The sky" hidden><svg class="i"><use href="#i-sky"/></svg></button>
     <button id="radioBtn" class="iconbtn" aria-pressed="false" title="Night radio: a host between your songs (U)" aria-label="Night radio" hidden><svg class="i"><use href="#i-air"/></svg></button>
     <button id="fanBtn" class="iconbtn" title="Cut a show or a film to the music (T)" aria-label="Cut a show or a film to the music" hidden><svg class="i"><use href="#i-cut"/></svg></button>
     <button id="clipBtn" class="iconbtn" aria-pressed="false" title="Clips: save what just happened (G)" aria-label="Clips" hidden><svg class="i"><use href="#i-clip"/></svg></button>
@@ -3478,7 +3506,12 @@ applyLook();
 </header>
 
 <div id="skyPad" tabindex="0" role="application" aria-label="The sky. Arrow keys turn, W and S fly, comma and period step from sun to planet to star, Enter goes there or plays it, Escape goes back a step, Home goes to the playing song, D lets it drift, C draws your playlists as constellations. The songs are in the list after this." hidden></div>
-<div id="skyBar" role="group" aria-label="The sky" hidden><button id="skyLines" type="button" aria-pressed="false" title="Your playlists as constellations">Constellations</button><button id="skyHome" type="button" title="One step back, then all of it (Esc)">All of it</button><button id="skyDrift" type="button" aria-pressed="false" title="Travel by itself (or double-click the empty sky)">Drift</button><button id="skyBack" type="button" hidden></button></div>
+<div id="skyBar" role="group" aria-label="The sky" hidden><button id="skyLines" type="button" aria-pressed="false" title="Your playlists as constellations">Constellations</button><button id="skyHome" type="button" title="One step back, then all of it (Esc)">All of it</button><button id="skyDrift" type="button" aria-pressed="false" title="Travel by itself (or double-click the empty sky)">Drift</button><button id="skyBack" type="button" hidden></button><button id="skyThemes" type="button" title="Themes, in the town or as a list (C)" hidden>Themes</button><button id="skyGames" type="button" hidden>Games</button><button id="skyFull" type="button"></button></div>
+<label id="skyFind" hidden><svg class="i"><use href="#i-search"/></svg><input id="skyQ" type="search" placeholder="Find a song or an artist" aria-label="Find in the sky. Enter goes to the first star, Enter again plays it, the arrow keys go to the next one." autocomplete="off" spellcheck="false"><span id="skyHits" aria-live="polite"></span></label>
+<div id="skySong" role="group" aria-label="What is playing" hidden><button id="skyWorld" type="button"><i></i><i></i><span id="skyArt"></span></button>
+  <div class="skyline"><b id="skyT"></b><small id="skyA"></small><div class="skyseek" id="skySeekRow"><input id="skySeek" type="range" min="0" max="1000" value="0" aria-label="Where the song is"><span id="skyTm"></span></div></div>
+  <div class="skykeys"><button id="skyPrev" type="button" title="Previous (P)" aria-label="Previous"><svg class="i"><use href="#i-prev"/></svg></button><button id="skyPlay" type="button" aria-label="Play"><svg class="i"><use id="skyPlayIcon" href="#i-play"/></svg></button><button id="skyNext" type="button" title="Next (N)" aria-label="Next"><svg class="i"><use href="#i-next"/></svg></button><button id="skyAlike" type="button" title="Line up songs like this one (A)" aria-label="Songs like this one"><svg class="i"><use href="#i-alike"/></svg></button>
+    <span class="skyvol"><button id="skyMute" type="button" title="Mute (M)" aria-label="Mute" aria-pressed="false"><svg class="i"><use id="skyVolIcon" href="#i-vol"/></svg></button><input id="skyVol" type="range" min="0" max="100" value="50" aria-label="Volume"></span></div></div>
 <main id="list" class="list" tabindex="0" aria-label="Music"></main>
 <div id="skyHole" class="skyhole" role="group" aria-label="Songs you always skip" hidden></div><p id="skyNote" class="skynote" hidden></p><p id="skySay" class="skysay" aria-live="polite"></p>
 
@@ -3692,7 +3725,7 @@ applyLook();
     <dt><kbd>F11</kbd></dt><dd>Make the window full screen, with everything still on it</dd>
     <dt><kbd>H</kbd></dt><dd>Hide the controls and show the whole background, until you press H again (play, skip and volume keys still work)</dd>
     <dt><kbd>A</kbd></dt><dd>Songs like the playing one, lined up so they flow</dd>
-    <dt><kbd>O</kbd></dt><dd>The Sky, a theme: your music as stars, suns and planets to fly through. In it, <kbd>,</kbd> and <kbd>.</kbd> step from sight to sight, <kbd>Enter</kbd> goes there, <kbd>Home</kbd> goes to the playing song, <kbd>Esc</kbd> leads back, step by step, to the theme you had before</dd>
+    <dt><kbd>O</kbd></dt><dd>The Sky, a theme: your music as stars, suns and planets to fly through. In it, <kbd>,</kbd> and <kbd>.</kbd> step from sight to sight, <kbd>Enter</kbd> goes there, <kbd>Home</kbd> goes to the playing song, <kbd>J</kbd> brings the player’s panels over it or takes them away, <kbd>Esc</kbd> leads back, step by step, to the theme you had before</dd>
     <dt><kbd>T</kbd></dt><dd>Cut a show or a film to the music: the playing song gets its own video</dd>
     <dt><kbd>Y</kbd></dt><dd>Lyrics to sing along</dd>
     <dt><kbd>V</kbd></dt><dd>Karaoke: vocals off or back on</dd>
@@ -5001,7 +5034,7 @@ function applyVolume() {
     tuneLimiter(musicLim, store.boost > 100, -1.5);
   }
   decks.forEach(applyDeck);
-  setRange($('vol'), store.vol);
+  setRange($('vol'), store.vol); setRange($('skyVol'), store.vol); $('skyVolIcon').setAttribute('href', store.muted || store.vol === 0 ? '#i-mute' : '#i-vol'); $('skyMute').setAttribute('aria-pressed', !!store.muted);
   const boosted = store.boost > 100 && GRAPH;
   $('boostChip').hidden = !boosted; $('boostChip').textContent = `${store.boost}%`;
   $('soundBtn').setAttribute('aria-label', boosted ? `Sound settings, volume boost ${store.boost}%` : 'Sound settings');
@@ -10058,7 +10091,7 @@ function lyrTick(now) {
 }
 function lyrToggle(on = !store.lyrics) {
   store.lyrics = on; save();
-  if (on) { lyr.key = ''; lyrLoad(); } else lyrDraw();
+  if (on) { if (skyAlone()) skyPanels(true); lyr.key = ''; lyrLoad(); } else lyrDraw();   // (they stand in the player's panel)
 }
 for (const id of ['lyrBtn', 'lyrBtn2', 'stageLyr']) $(id).addEventListener('click', () => lyrToggle());
 $('lyr').addEventListener('click', e => {
@@ -19601,7 +19634,7 @@ addEventListener('resize', () => closeCtx());
 
 /* ================= the header's buttons: what has no room in one row waits behind "More" ================= */
 // rarely used ones leave first; a window as narrow as 1000 keeps the name, Open, Customize, Games and More
-const TUCK = ['keysBtn', 'clipBtn', 'fanBtn', 'phoneBtn', 'radioBtn', 'addBtn', 'updateBtn', 'vfBtn', 'toyBtn', 'statsP', 'wlBtn', 'gxBtn', 'lookBtn', 'openBtn'];
+const TUCK = ['keysBtn', 'clipBtn', 'fanBtn', 'phoneBtn', 'skyBtn', 'radioBtn', 'addBtn', 'updateBtn', 'vfBtn', 'toyBtn', 'statsP', 'wlBtn', 'gxBtn', 'lookBtn', 'openBtn'];
 var fitT = 0, fitW = -1;   // (var: a set can change before this line has run)
 function fitShelf() {
   fitT = 0; const sh = document.querySelector('.head .shelf'), more = $('moreBtn'), menu = $('moreMenu'); if (!sh.offsetWidth) return;
@@ -19714,7 +19747,7 @@ async function toggleMini() {
   syncMini(); syncMiniTime();
 }
 function syncMini() {
-  townSong();
+  townSong(); skyNowSong();
   if (!pip) return;
   const d = pip.document, cs = getComputedStyle(document.documentElement), root = d.documentElement.style, t = current;
   for (const v of ['--night', '--deep', '--raise', '--text', '--muted', '--accent', '--on-accent', '--hover', '--sans', '--marker', '--r']) root.setProperty(v, v === '--accent' ? accentNow() : cs.getPropertyValue(v));
@@ -19729,14 +19762,14 @@ function syncMini() {
   syncMiniPlay();
 }
 function syncMiniPlay() {
-  townPlaying();
+  townPlaying(); skyNowPlay();
   if (!pip) return;
   const d = pip.document, playing = !!current && !act().paused;
   d.getElementById('mPlayIcon').setAttribute('href', playing ? '#i-pause' : '#i-play');
   d.getElementById('mPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play');
 }
 function syncMiniTime() {
-  townTime();
+  townTime(); skyNowTime();
   if (!pip) return;
   const el = act(), f = pip.document.getElementById('mFill');
   f.style.width = (isFinite(el.duration) && el.duration ? el.currentTime / el.duration * 100 : 0) + '%';
@@ -19819,7 +19852,7 @@ function ckActions() {
   a('Stop after this song', 'i-moon', () => setSleep(SLEEP_STEPS.indexOf('end')), 'sleep timer end stop');
   a(store.wakeUp.on ? `Wake-up: ${napClock(store.wakeUp.at)}` : 'Wake up with music…', 'i-moon', napOpen, 'alarm clock wake up morning sleep timer sunrise'); if (store.wakeUp.on) a('Good night: dark screen with a clock', 'i-moon', napNight, 'alarm wake sleep dark black screen clock bed');
   if (sleep.mode) a('Turn the sleep timer off', 'i-moon', () => { setSleep(0); toast('Sleep timer off.'); }, 'sleep cancel');
-  if (HELPER) { if (current && !current.guest) a('Songs like this one', 'i-alike', () => soundsLike(current), 'similar alike sounds like more same mood vibe energy tempo radio station mix fits flow queue'); a(sky.front ? 'Fly to the playing song' : 'The Sky: your music as stars', 'i-sky', () => skyOpen(current), 'sky map stars galaxy universe space night similar alike explore fly constellation library theme'); if (look.set === 'sky' && store.skyBack) a(skyBackName(), 'i-sky', skyReturn, 'sky leave close theme before return'); }
+  if (HELPER) { if (current && !current.guest) a('Songs like this one', 'i-alike', () => soundsLike(current), 'similar alike sounds like more same mood vibe energy tempo radio station mix fits flow queue'); a(sky.front ? 'Fly to the playing song' : 'The Sky: your music as stars', 'i-sky', () => skyOpen(current), 'sky map stars galaxy universe space night similar alike explore fly constellation library theme'); if (sky.front) a(skyAlone() ? 'Show the player over the sky' : 'Only the sky, in the whole window', 'i-expand', () => skyPanels(!store.skyPanels), 'sky full window screen panels list queue player hide show'); if (look.set === 'sky' && store.skyBack) a(skyBackName(), 'i-sky', skyReturn, 'sky leave close theme before return'); }
   a('Your Wrapped', 'i-spark', openWrap, 'wrapped recap year review stats top');
   a('Themes', 'i-palette', () => themesOpen(), 'theme themes town vesper look scene background map menu'); a('Customize colors, layout and text', 'i-palette', openLook, 'customize theme look style font colors layout settings appearance');
   for (const id in THEMES) a(`Colors: ${THEMES[id].name}`, 'i-palette', () => setTheme(id), 'color scheme look dark light');
@@ -21005,7 +21038,7 @@ document.addEventListener('keydown', e => {
     if ($('cmdk').open) $('cmdk').close(); else if (!document.querySelector('dialog[open]:not(#townDlg)') && !vOpen()) { closeCtx(); openCk(); }
     return;
   }
-  if (e.ctrlKey && e.key.toLowerCase() === 'f' && !vOpen()) { e.preventDefault(); if ($('townDlg').open) { if (!$('cmdk').open) $('twFind').focus(); return; } if (onStage()) setStage(false); if ($('tools').hidden) setView('songs'); $('q').focus(); $('q').select(); return; }
+  if (e.ctrlKey && e.key.toLowerCase() === 'f' && !vOpen()) { e.preventDefault(); if ($('townDlg').open) { if (!$('cmdk').open) $('twFind').focus(); return; } if (onStage()) setStage(false); if ($('tools').hidden) setView('songs'); const q = findBox(); q.focus(); q.select(); return; }
   // Ctrl+← →: a minute back or forward, in a song or a video
   if (e.ctrlKey && !e.altKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && !document.querySelector('dialog[open]')) {
     e.preventDefault(); const sec = e.key === 'ArrowRight' ? 60 : -60;
@@ -21051,7 +21084,7 @@ document.addEventListener('keydown', e => {
     case 'Backspace': if (!onStage() && !toy.armed && stepBack()) e.preventDefault(); break;
     case '1': case '2': case '3': case '4': case '5': if (onStage()) setStage(false); setView(VIEWS[+e.key - 1]); break;
     case '6': if (HELPER) { if (onStage()) setStage(false); setView('videos'); } break;
-    case '/': e.preventDefault(); if (onStage()) setStage(false); if ($('tools').hidden) setView('songs'); $('q').focus(); break;
+    case '/': e.preventDefault(); if (onStage()) setStage(false); if ($('tools').hidden) setView('songs'); findBox().focus(); break;
     case '?': $('keys').showModal(); break;
   }
 });
@@ -21804,7 +21837,7 @@ function skyTones() {
   e.an.getByteFrequencyData(e.b); const hz = actx.sampleRate / 4096; let top = 60; for (let i = 0; i < 26; i++) { const f = 261.63 * 2 ** ((i - 1) / 12) / hz, k = Math.floor(f), x = f - k; e.v[i] = Math.max(e.b[k] * (1 - x) + e.b[k + 1] * x, e.b[Math.round(f)] * .96); if (e.v[i] > top) top = e.v[i]; }
   const best = []; for (let i = 1; i < 25; i++) if (e.v[i] > e.v[i - 1] && e.v[i] >= e.v[i + 1] && e.v[i] > top * .8) best.push(i); best.sort((a, b) => e.v[b] - e.v[a]); for (const i of best.slice(0, 4)) out[i - 1] = 1; return out;
 }
-const skyHint = () => { const d = sky.data; if (!d || !sky.front) return; const n = store.skyTip || 0; if (n < 3) { store.skyTip = n + 1; save(); } skySay(n < 3 ? 'Drag to turn, roll the wheel to fly, click a star to play it.' : d.left ? (d.left === d.n ? 'Loudbox hasn’t listened yet: the stars stand by artist for now.' : `Still listening: ${d.n - d.left} of ${d.n} songs stand where they sound.`) : '', 9000); };
+const skyHint = () => { const d = sky.data; if (!d || !sky.front) return; if (skyAlone() && !store.skyWide) { store.skyWide = 1; save(); skySay('The sky has the whole window now. J, or “Show the player”, brings the list and the queue.', 12000); return; } const n = store.skyTip || 0; if (n < 3) { store.skyTip = n + 1; save(); } skySay(n < 3 ? 'Drag to turn, roll the wheel to fly, click a star to play it.' : d.left ? (d.left === d.n ? 'Loudbox hasn’t listened yet: the stars stand by artist for now.' : `Still listening: ${d.n - d.left} of ${d.n} songs stand where they sound.`) : '', 9000); };
 /* The Sky is a theme (SETS.sky). roomSync calls this after every change of the set, the view, the list or a filter. In front, the sky stands where the
    list was: the list is still there, unseen, for the keyboard, and #skyPad takes the hand. Behind (the List button, artists, stats, full screen) it is
    the picture behind the page, drawn half as often. */
@@ -21822,11 +21855,43 @@ async function skyTheme(front) {
 // what of the page belongs to the sky right now
 function skyDress() {
   const f = sky.want && sky.front, b = store.skyBack; if (f || listEl.classList.contains('skied')) listEl.classList.toggle('inroom', f && sky.on); /* the plain list steps aside once the sky can be seen, as with the rooms */ listEl.classList.toggle('roomed', f); listEl.classList.toggle('skied', f); document.documentElement.classList.toggle('roomon', !!sky.want);
-  for (const id of ['skyPad', 'skyBar', 'skyNote']) $(id).hidden = !f; if (!f) skyHoleOff(); $('skyBack').hidden = !b; if (b) $('skyBack').textContent = skyBackName(); $('skyDrift').hidden = skyCalm(); $('skyLines').hidden = !(sky.data && sky.data.lists.length); if (sky.inst) skyPose();
+  for (const id of ['skyPad', 'skyBar', 'skyNote']) $(id).hidden = !f; if (!f) skyHoleOff(); $('skyBack').hidden = !b; if (b) $('skyBack').textContent = skyBackName(); $('skyDrift').hidden = skyCalm(); $('skyLines').hidden = !(sky.data && sky.data.lists.length); skyAlonePose(); if (sky.inst) skyPose();
 }
+/* Alone: the sky fills the window and the panels are away, until J or the words "Show the player" bring them (store.skyPanels remembers which). What the sky's own controls do is what the
+   player's do: the search is the list's search, the lines are its sliders. In a game, on the artists' pages and wherever else the sky is only the picture behind, the panels are there by themselves; the full-screen player (F) has the window for itself */
+function skyAlone() { return document.documentElement.classList.contains('skyfull'); }   // (a function: the player asks before this line has run)
+function skyAlonePose() {
+  const c = document.documentElement.classList, was = c.contains('skyfull'), on = !!sky.want && sky.front && !store.skyPanels && !WALL && !c.contains('gaming') && !c.contains('stage') && !room.fail.sky, q = $('skyQ'); c.toggle('skyfull', on);
+  for (const id of ['skyFind', 'skySong', 'skyThemes', 'skyGames']) $(id).hidden = !on; const b = $('skyFull'); b.textContent = on ? 'Show the player' : 'Only the sky'; b.title = on ? 'The list, the queue and all the buttons, over the sky (J)' : 'The sky fills the window (J)';
+  if (on) { if (document.activeElement !== q) { q.value = $('q').value; skyCount(); } if (!was) { skyNowSong(); setRange($('skyVol'), store.vol); } } else if (was) fitSoon();   // (the header was away: its buttons are measured again)
+}
+function findBox() { return $(skyAlone() ? 'skyQ' : 'q'); }   // where the search is typed
+function skyPanels(on) { store.skyPanels = !!on; save(); const c = document.documentElement.classList; c.add('skyturn'); clearTimeout(sky.turnT); sky.turnT = setTimeout(() => c.remove('skyturn'), 700); if (on) { const a = document.activeElement; if (a && a.closest('#skySong, #skyFind')) a.blur(); } skyDress(); if (!on) skySay(''); }
+function skyNowSong() {
+  if (!skyAlone()) return; const t = current, who = t ? t.now || t.artist || '' : 'Click a star to begin', k = t ? JSON.stringify([t.key, t.title, who, t.cover]) : '-', w = $('skyWorld'); if (sky.sung !== k) {
+    sky.sung = k; $('skyArt').innerHTML = t ? artHTML(t, 'round') : ''; $('skyT').textContent = t ? t.title : 'Nothing playing'; $('skyT').title = t ? t.title : ''; $('skyA').textContent = who; w.title = t ? 'Fly to this song' : ''; w.setAttribute('aria-label', t ? `Fly to ${[t.title, who].filter(Boolean).join(', ')}` : 'Nothing playing'); w.disabled = $('skyPrev').disabled = $('skyAlike').disabled = !t; }
+  skyNowPlay(); skyNowTime();
+}
+function skyNowPlay() { if (!skyAlone()) return; const on = !!current && !act().paused, b = $('skyPlay'); $('skySong').classList.toggle('lit', on); $('skyPlayIcon').setAttribute('href', on ? '#i-pause' : '#i-play'); b.setAttribute('aria-label', on ? 'Pause' : 'Play'); b.title = on ? 'Pause (Space)' : 'Play (Space)'; }
+function skyNowTime() { if (!skyAlone()) return; const el = act(), d = current && isFinite(el.duration) ? el.duration : 0; $('skySeekRow').hidden = !d; if (!d || seeking) return; setRange($('skySeek'), el.currentTime / d * 1000); $('skyTm').textContent = `${fmt(el.currentTime)} / ${fmt(d)}`; }
+// what was found: how many stars, or which of them. Enter flies to the first and Enter again plays it, the arrow keys go on to the others
+function skyCount() { const h = $('skyQ').value.trim() && query ? sky.hits : null; $('skyHits').textContent = !h ? '' : !h.length ? 'Nothing' : sky.hitAt >= 0 && h.length > 1 ? `${sky.hitAt + 1} of ${h.length}` : plural(h.length, 'star', 'stars'); }
+$('skyQ').addEventListener('input', e => { sky.hitAt = -1; if (sky.inst) sky.inst.point(-1); $('q').value = e.target.value; $('q').dispatchEvent(new Event('input')); });
+$('skyQ').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (e.target.value) { e.target.value = ''; e.target.dispatchEvent(new Event('input')); } $('skyPad').focus({ preventScroll: true }); return; }
+  if (e.key !== 'Enter' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); const h = sky.hits, n = h && query ? h.length : 0, up = e.key === 'ArrowUp' || e.shiftKey; if (!n || !sky.inst) return;
+  if (e.key === 'Enter' && !up && sky.hitAt >= 0) { skyPlay(h[sky.hitAt]); return; } sky.hitAt = !(sky.hitAt >= 0) ? up ? n - 1 : 0 : (sky.hitAt + (up ? n - 1 : 1)) % n;
+  const i = h[sky.hitAt], t = sky.data.T[i]; clearTimeout(sky.flyT); sky.inst.go(i); sky.inst.point(i); sky.flew = performance.now(); $('skySay').textContent = `${t.title}, ${t.artist}`; skyCount(); skySay(n > 1 ? 'Enter plays it. The arrow keys go to the next one.' : 'Enter plays it.');
+});
+for (const ev of ['input', 'change']) $('skySeek').addEventListener(ev, e => { setRange(e.target, +e.target.value); const s = $('seek'); s.value = e.target.value; s.dispatchEvent(new Event(ev)); if (ev === 'input') $('skyTm').textContent = `${$('tCur').textContent} / ${$('tDur').textContent}`; });
+$('skyVol').addEventListener('input', e => setVolume(+e.target.value)); $('skyMute').addEventListener('click', () => songKey('m'));
+$('skyPrev').addEventListener('click', prev); $('skyPlay').addEventListener('click', toggle); $('skyNext').addEventListener('click', () => current ? next(false) : toggle()); $('skyWorld').addEventListener('click', () => skyGo(current));
+$('skyAlike').addEventListener('click', async () => { const t = current; if (!t) return; const list = await soundsLike(t, true); if (list) skySay(list.length ? `${plural(list.length, 'song', 'songs')} like “${t.title}” lined up.` : `Nothing like “${t.title}” yet.`); });
+$('skyThemes').addEventListener('click', () => themesOpen()); $('skyGames').addEventListener('click', () => gamesOpen()); $('skyFull').addEventListener('click', () => skyPanels(!store.skyPanels));
+$('skyBtn').hidden = !HELPER; $('skyBtn').addEventListener('click', () => { if (look.set === 'sky' && sky.front) skyPanels(false); else skyOpen(current); });
 // where the picture is, which part of it nothing lies over, and how it is to be drawn
 function skyPose() {
-  if (!sky.inst || !sky.want) return; const c = document.documentElement.classList, film = skyShow(), stage = onStage(), v = $('skyView'), z = document.documentElement.currentCSSZoom || 1, r = listEl.getBoundingClientRect(), wide = stage || film || c.contains('npbar') || WALL, l = wide ? 0 : r.left, w = wide ? innerWidth : r.width, free = film || stage || WALL || !r.height;
+  if (!sky.inst || !sky.want) return; const c = document.documentElement.classList, film = skyShow(), stage = onStage(), v = $('skyView'), z = document.documentElement.currentCSSZoom || 1, r = listEl.getBoundingClientRect(), wide = stage || film || c.contains('npbar') || c.contains('skyfull') || WALL, l = wide ? 0 : r.left, w = wide ? innerWidth : r.width, free = film || stage || WALL || !r.height;
   v.style.setProperty('--pz', z); v.style.left = l + 'px'; v.style.right = 'auto'; v.style.width = w + 'px'; v.style.setProperty('--zt', Math.round(r.top) + 'px'); v.style.setProperty('--zb', Math.max(0, Math.round(innerHeight - r.bottom)) + 'px');
   if (sky.calm !== skyCalm()) skyAgain(); const Z = free ? { l: 0, t: 20, r: w, b: innerHeight - 90 } : { l: 0, t: r.top, r: w, b: r.bottom }, h = !free && sky.front && ui.detail && listEl.querySelector('.dhead');
   if (h) { const q = h.getBoundingClientRect(); if (q.right - l < w * .64) Z.l = q.right - l + 10; else if (Z.b - q.bottom > 150) Z.t = q.bottom + 8; }   // an artist's or an album's page: what it is about stands beside its plate
@@ -21854,7 +21919,7 @@ function skyAgain() { const at = sky.inst.keep(); try { sky.inst.destroy(); } ca
 function skyShine(still) {
   if (!sky.on || !sky.inst || !sky.data || WALL) return; const d = sky.data, list = vlOn() ? vl.list : []; let L = list, ids = null;
   if (sky.front && tracks.length) { const by = ui.view === 'songs' && !ui.detail && !query ? store.sort : ''; if ((by === 'plays' || by === 'added') && L.length > 60) { L = L.slice(0, 50); if (by === 'plays') L = L.filter(t => playsOf(t) > 0); if (!L.length) L = list; } if (L.length < d.n) ids = L.map(t => d.at.get(t.key)).filter(i => i != null); }
-  const sig = ids ? 'i' + ids.join() : ''; if (sig === sky.shine) return;   /* (nothing found isn't the same as nothing asked) */ const had = sky.hits; sky.shine = sig; sky.hits = ids; sky.inst.find(ids, still); if (still) return;
+  const sig = ids ? 'i' + ids.join() : ''; if (sig === sky.shine) return;   /* (nothing found isn't the same as nothing asked) */ const had = sky.hits; sky.shine = sig; sky.hits = ids; sky.hitAt = -1; skyCount(); sky.inst.find(ids, still); if (still) return;
   clearTimeout(sky.flyT); sky.flyT = setTimeout(() => {
     if (!sky.on || !sky.front || sky.shine !== sig) return; const q = ui.detail, put = sky.put; sky.put = null; if (put && put.of === d) { sky.flew = ids ? performance.now() : 0; sky.inst.fly(put.at); return; }   // one step back: to where the eye was
     if (ids) { if (!ids.length) return; sky.flew = performance.now(); if (q && q.type === 'artist' && sky.inst.toSun(d.gi.get(q.key))) return; if (q && q.type === 'album' && sky.inst.toPlanet(d.ai.get(q.key))) return; sky.inst.frameOn(ids); }
@@ -21872,7 +21937,7 @@ function skySync() {
   if (sig !== sky.sig) { sky.sig = sig; sky.way = [me == null ? -1 : me, past.slice(-12), ahead]; sky.inst.thread(sky.way[1], ahead); const mine = sky.click; sky.click = false;   // the view goes with the music, unless somebody is just looking round, or at what was found
     if (me !== sky.me || d !== sky.meOf) { const same = me === sky.me; sky.me = me; sky.meOf = d; sky.inst.now(me == null ? -1 : me, false, same || !mine && (sky.inst.handled() < 12000 || sky.hits && now - (sky.flew || -1e9) < 15000)); } }
   if (me != null && !d.plays[me] && playsOf(current) > 0) { d.plays[me] = playsOf(current); sky.inst.lit(me); }   // played for the first time: its cold world lights up
-  const el = act(), orb = me == null && !current ? 0 : Math.round((el.duration ? el.currentTime / el.duration : 0) * 180) * 2; if (orb !== sky.orb) { sky.orb = orb; $('playBtn').style.setProperty('--orb', orb + 'deg'); }
+  const el = act(), orb = me == null && !current ? 0 : Math.round((el.duration ? el.currentTime / el.duration : 0) * 180) * 2; if (orb !== sky.orb) { sky.orb = orb; for (const id of ['playBtn', 'skySong']) $(id).style.setProperty('--orb', orb + 'deg'); }
 }
 function skyGo(t) { const i = t && !t.guest && sky.inst && sky.data ? sky.data.at.get(t.key) : null; if (i == null) return; sky.inst.go(i); sky.flew = 0; if (t !== current) sky.inst.point(i); }
 // a click on a star: it plays. While only a part of the sky shines, that part plays on from there; otherwise the way stays if the song is on it already, and else songs like it follow
@@ -21912,7 +21977,7 @@ function skyEsc() {   // one step back at a time: the list of the hole, the sear
 }
 // the page's keys while the sky stands where the list was. The arrows, Enter and the letters stay the player's; what the sky needs besides is here (and with Tab on the sky itself all of its own keys work, see key() in sky.js)
 function skyKey(e, onRow, tag) {
-  if (!sky.inst || onStage()) return false; const k = e.key; if (k === 'Escape') return !toy.armed && skyEsc() && (e.preventDefault(), true); if (tag === 'INPUT' || onRow && k !== ',' && k !== '.') return false;
+  if (!sky.inst || onStage()) return false; const k = e.key; if (k === 'Escape') return !toy.armed && skyEsc() && (e.preventDefault(), true); if ((k === 'j' || k === 'J') && !e.repeat) { skyPanels(!store.skyPanels); return true; } if (tag === 'INPUT' || onRow && k !== ',' && k !== '.') return false;
   if (k === ',' || k === '.' || k === 'Home' || k === 'PageUp' || k === 'PageDown' || k === 'Enter' && tag !== 'BUTTON') { if (onRow) e.target.blur(); if (sky.inst.key(e)) { e.preventDefault(); return true; } } return false;   // (stepping through the sky ends the walk through the unseen list: Enter means the sight now, not the row)
 }
 function skyAway() {
@@ -21932,7 +21997,7 @@ $('skyHome').addEventListener('click', () => { if (sky.inst) sky.inst.home(); })
 $('skyDrift').addEventListener('click', () => { if (sky.inst) sky.inst.drift($('skyDrift').getAttribute('aria-pressed') !== 'true'); });
 $('skyBack').addEventListener('click', skyReturn);
 new ResizeObserver(() => { if (sky.want) skyPose(); }).observe(listEl); addEventListener('resize', () => { if (sky.want) skyPose(); });
-new MutationObserver(() => { if (!sky.want) return; const c = document.documentElement.classList, sig = ['showcase', 'stage', 'npbar', 'calm', 'alive', 'narrow'].map(k => c.contains(k)).join(); if (sig === sky.cls) return; sky.cls = sig; skyDress(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+new MutationObserver(() => { if (!sky.want) return; const c = document.documentElement.classList, sig = ['showcase', 'stage', 'npbar', 'calm', 'alive', 'narrow', 'gaming'].map(k => c.contains(k)).join(); if (sig === sky.cls) return; sky.cls = sig; skyDress(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 const alikeGo = () => { if (current) soundsLike(current); else toast(libTracks().length ? 'Play a song first.' : 'Add some music first.'); };
 for (const id of ['alikeBtn', 'alikeBtn2']) { $(id).addEventListener('click', alikeGo); $(id).hidden = !HELPER; }
 if (HELPER) sndLoad();
