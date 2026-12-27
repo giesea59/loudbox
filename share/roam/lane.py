@@ -51,6 +51,7 @@ def cable(K, P, sag=.0, r=.007, n=14, col=DARK):
     K.tube(pts + [V(*P[-1])], r, 'plain', col, .55, n=6)
 def cornice(K, a, b, z, k=1., col=STONE, mat='plaster', dent=True):
     for v, y0, y1 in ((.05, 0, .06), (.10, .06, .13), (.20, .22, .30), (.27, .30, .345), (.25, .345, .40)): K.box(a, b, -.05, v * k, z + y0 * k, z + y1 * k, mat, col, e=.012)
+    K.box(a, b, -.08, .004, z - .02, z + .40 * k, mat, col, e=0)
     if dent:
         for u in np.arange(a + .06, b - .1, .19): K.box(u, u + .095, 0, .17 * k, z + .13 * k, z + .215 * k, mat, col, e=.008)
 def gooseneck(K, u, z, col=(.05, .09, .07), W=16, reach=.62, tint=WARM):
@@ -447,7 +448,7 @@ def build():
     K.at((-W2, 0, 0), (0, 1, 0), (1, 0, 0)); bin_(K, 16.05, .36); bin_(K, 18.62, .38, lid=False); crate(K, 24.9, .4, .105, yaw=.2); crate(K, 24.95, .42, .37, yaw=-.1); crate(K, 25.42, .36, .105, yaw=-.3); bike(K, 21.4 + 4.9, .55, yaw=.0) if 0 else None; bike(K, 23.6, .42, yaw=.04)
     K.at((W2, 0, 0), (0, -1, 0), (-1, 0, 0)); bin_(K, -24.95, .40); bin_(K, -25.55, .38, h=.8); crate(K, -17.0, .34, .105, .5, .34, .28); [K.turn(-u, .40, .105, [(.0, 0), (.14, 0), (.19, .30), (.205, .30), (.205, .34), (.17, .34), (.165, .29), (0, .28)], 'plaster', (.60, .26, .15), n=26) for u in (8.05, 8.75)]
     for u in (8.05, 8.75):
-        for j in range(230): R = K.R; an, el, r = R.random() * 6.28, R.uniform(-.2, 1.5), R.uniform(.10, .30); p = V(-u + r * math.cos(an) * math.cos(el), .40 + r * math.sin(an) * math.cos(el), .72 + r * math.sin(el) * 1.25); q = R.normal(0, 1, 3); q /= np.linalg.norm(q); e = np.cross(q, R.normal(0, 1, 3)); e /= np.linalg.norm(e); l = R.uniform(.03, .055); c = tuple(np.array((.030, .085, .028)) * R.uniform(.5, 1.7)); K.face([p - q * l, p + e * l * .4, p + q * l, p - e * l * .4], 'cloth', c, n=(p - V(-u, .4, .6)), big=False); K.face([p - q * l, p - e * l * .4, p + q * l, p + e * l * .4], 'cloth', c, n=-(p - V(-u, .4, .6)), big=False)
+        for j in range(230): R = K.R; an, el, r = R.random() * 6.28, R.uniform(-.2, 1.5), R.uniform(.10, .30); p = V(-u + r * math.cos(an) * math.cos(el), .40 + r * math.sin(an) * math.cos(el), .72 + r * math.sin(el) * 1.25); q = R.normal(0, 1, 3); q /= np.linalg.norm(q); e = np.cross(q, R.normal(0, 1, 3)); e /= np.linalg.norm(e); l = R.uniform(.03, .055); c = tuple(np.array((.030, .085, .028)) * R.uniform(.5, 1.7)); K.face([p - q * l, p + e * l * .4, p + q * l, p - e * l * .4], 'cloth', c, n=(p - V(-u, .4, .6)), big=False); o_ = p - V(-u, .4, .6); o_ = o_ / np.linalg.norm(o_) * .0018; K.face([p - q * l - o_, p - e * l * .4 - o_, p + q * l - o_, p + e * l * .4 - o_], 'cloth', c, n=-(p - V(-u, .4, .6)), big=False)
         K.tube([(-u, .4, .38), (-u + .01, .4, .75)], .012, 'wood', (.4, .3, .2), n=6)
     K.at((0, 0, 0), (1, 0, 0), (0, 1, 0))   # wires over the lane, a line of washing high up
     cable(K, [(-W2, 7.4, 6.9), (W2, 9.1, 7.3)], sag=.35, r=.009); cable(K, [(-W2, 7.4, 6.75), (W2, 12.2, 6.6)], sag=.42, r=.007); cable(K, [(-W2, 15.3, 7.9), (W2, 14.6, 7.6)], sag=.25, r=.010); cable(K, [(-W2, 19.0, 6.4), (W2, 22.4, 6.9)], sag=.5, r=.008); cable(K, [(-W2 + .04, 15.3, 7.9), (-W2 + .05, 26, 7.95)], sag=.10, r=.008); cable(K, [(W2 - .04, 0, 3.98), (W2 - .05, 8.3, 7.2)], sag=.2, r=.007)
