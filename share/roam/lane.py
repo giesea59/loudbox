@@ -1,7 +1,7 @@
 """The lane: four shops, the rooms over them, the street between. x across, y along, z up, metres. build() gives the Kit with everything in it and the lamps."""
 import numpy as np, math, json, os
 from kit import Kit, V
-PIC = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tex/pics2.json' if os.environ.get('STREET') else 'tex/pics.json'))); LAMPS = []; pi = math.pi
+PIC = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tex/pics2.json' if os.environ.get('STREET') else 'tex/pics.json'))); LAMPS = []; SHEETS = []; pi = math.pi
 W2, L = 4.1, 26.0; FL = [0, 4.05, 7.3, 10.55]
 DARK = (.030, .028, .026); IRON = (.035, .036, .038); STONE = (.62, .58, .52); BRASS = (.78, .56, .26); STEEL = (.62, .62, .62); WHITE = (.82, .80, .74); OAK = (.95, .80, .62); WALN = (.42, .30, .22)
 def lamp(K, u, v, z, col, W, r=.03, d=None, cone=None, vis=False):
@@ -40,7 +40,7 @@ def room(K, a, b, z0, z1, deep, wallm, wallc, floorm='wood', floorc=(.9, .9, .9)
 def curtain(K, a, b, v, c, d, col, folds=9, amp=.035, mat='cloth', al=1., seed=0.):
     if mat != 'shade':   # it falls straight from its rail: tight pleats above, wider and softer below, no two alike
         q = np.random.default_rng(int(abs(seed) * 997 + abs(a) * 131 + folds)); w_ = q.uniform(.7, 1.35, folds + 1); s_ = np.concatenate([[0], np.cumsum(w_)]) / w_.sum(); am = q.uniform(.7, 1.2, folds + 2); ph = lambda x: float(np.interp(x, s_, np.arange(len(s_)))); dr = q.normal(0, .010, folds + 2)
-        f = lambda x, y: (lambda p: (a + (b - a) * x + (1 - y) * float(np.interp(p, range(folds + 2), dr)), v + amp * (.62 + .50 * (1 - y) ** .7) * float(np.interp(p, range(folds + 2), am)) * (math.sin(p * 2 * pi) + .22 * math.sin(p * 4 * pi + 1.1)), c + (d - c) * y))(ph(x)); K.grid(f, max(8, int(folds * 9)), 5, mat, col, al, both=True); return
+        f = lambda x, y: (lambda p: (a + (b - a) * x + (1 - y) * float(np.interp(p, range(folds + 2), dr)), v + amp * (.62 + .50 * (1 - y) ** .7) * float(np.interp(p, range(folds + 2), am)) * (math.sin(p * 2 * pi) + .22 * math.sin(p * 4 * pi + 1.1)), c + (d - c) * y))(ph(x)); n0 = len(K.F); K.grid(f, max(8, int(folds * 9)), 5, mat, col, al, both=True); SHEETS.append((n0, len(K.F))); return
     f = lambda x, y: (a + (b - a) * ((1 - x if mat == 'shade' else x) + .006 * math.sin(y * 7 + x * 40 + seed)), v + amp * (.75 + .35 * (1 - y)) * math.sin(x * folds * 2 * pi + .8 * math.sin(y * 2.3 + seed + x * 5)) + .3 * amp * math.sin(x * folds * 5.1 + seed), c + (d - c) * y); K.grid(f, max(8, int(folds * 7)), 7, mat, col, al, both=mat != 'shade')
 # ---------------------------------------------------------------- what hangs on houses
 def pipe(K, u, z0, z1, col=IRON, v=.085, r=.048):
@@ -464,7 +464,7 @@ def crown(K):
     for x, y in ((-3.6, -17.9), (6.4, -17.9), (-8.5, -9.3)):   # lamp posts
         K.turn(x, y, .10, [(.13, 0), (.13, .1), (.085, .18), (.085, .9), (.05, 1.0), (.045, 4.3), (.07, 4.34), (.03, 4.42), (.03, 4.5)], 'metal', IRON, n=14); z = 5.02; K.turn(x, y, z, [(0, .05), (.03, .045), (.05, .0), (.21, -.10), (.225, -.12), (.2, -.12)], 'metal', IRON, n=6, smooth=False); K.turn(x, y, z - .54, [(0, 0), (.10, .0), (.11, .03), (.095, .04)], 'metal', IRON, n=6, smooth=False); [K.tube([(x + .2 * math.cos(i * pi / 3), y + .2 * math.sin(i * pi / 3), z - .12), (x + .1 * math.cos(i * pi / 3), y + .1 * math.sin(i * pi / 3), z - .5)], .008, 'metal', IRON, n=5) for i in range(6)]; K.turn(x, y, z - .38, [(0, 0), (.035, .02), (.05, .09), (.04, .16), (.015, .22), (.012, .26)], 'glow', (1, .55, .20), 1.8, n=14); LAMPS.append(dict(p=[x, y, z - .3], c=[1, .55, .20], w=420., r=.05, d=None, cone=None))
 def build():
-    K = Kit(4); street(K)
+    SHEETS.clear(); K = Kit(4); street(K)
     # ---- west: records, clocks, an old workshop
     K.at((-W2, 0, 0), (0, 1, 0), (1, 0, 0)); w, d = front(K, 0, 8.6, (.050, .085, .115), 'f_records', door=1, lamps=3); records(K, 0, 8.6, w, d); house(K, 0, 8.6, [(1.5, 1.05, 1.75), (3.35, 1.05, 1.75), (5.25, 1.05, 1.75), (7.1, 1.05, 1.75)], 'brick', (.5, .5, .5), ['band', 'band', 'blind', 'cat', 'stars', '+', 'dark:2', 'telly'], winc=(.62, .60, .54))
     K.at((-W2, 8.6, 0), (0, 1, 0), (1, 0, 0)); w, d = front(K, 0, 6.6, (.33, .30, .22), 'f_clocks', door=-1, lamps=2, board='open'); clocks(K, 0, 6.6, w, d); house(K, 0, 6.6, [(1.7, 1.2, 1.7), (4.9, 1.2, 1.7)], 'plaster', (.42, .47, .47), ['piano', 'kitchen', 'dark:1', 'read'], winc=(.10, .13, .13), corn=.8)

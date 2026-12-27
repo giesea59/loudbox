@@ -3,7 +3,7 @@ import numpy as np, sys, os, json, gzip, math, struct
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_); from PIL import Image; from kit import MATS, V
 T = os.environ.get('LOUDBOX', '../../') + 'town/roam/'; os.makedirs(T, exist_ok=True); LTOP, LPOW = 24., 2.6; RTOP, RPOW = 40., 2.6
 def geo():
-    import lane, pack; K, L = lane.build(); F = K.F; st = [i for i, f in enumerate(F) if not f[6].startswith('train')]; bk, dr, H, *_ = pack.charts([F[i] for i in st]); lm = {i: d for i, d in zip(st, dr)}
+    import lane, pack; K, L = lane.build(); F = K.F; st = [i for i, f in enumerate(F) if not f[6].startswith('train')]; bk, dr, H, *_ = pack.charts([F[i] for i in st], tidy=True, sheets=pack.sheets_(K)); lm = {i: d for i, d in zip(st, dr)}
     SH = pack.SH
     def zone(c):
         for i, (x0, x1, y0, y1) in enumerate(SH):
@@ -29,6 +29,14 @@ def light(q=88):
     import lane, pack; K, L = lane.build(); F = [f for f in K.F if not f[6].startswith('train')]; bk, dr, H, pos, wh, rect = pack.charts(F); W = pack.W; ID = np.zeros((H, W), np.int32)
     for n, (k, (x, y)) in enumerate(pos.items()): w, h = wh[k] if not isinstance(k, tuple) else rect[k][2:]; ID[y:y + h, x:x + w] = n + 1
     A = [np.maximum(np.load(f'{H_}/out/d{k}.npy').astype(np.float32), 0) for k in range(3)]
+    SH_ = pack.sheets_(K); q1 = pack.charts(F, tidy=True, sheets=SH_); pos1, H1, rect1 = q1[3], q1[2], q1[5]; B = [np.zeros((H1, W, 3), np.float32) for _ in A]   # the same pieces, laid out so that like lies by like
+    for k, (x, y) in pos.items():
+        if k in pos1: w, h = wh[k] if not isinstance(k, tuple) else rect[k][2:]; u, v = pos1[k]; [b.__setitem__((slice(v, v + h), slice(u, u + w)), a[y:y + h, x:x + w]) for a, b in zip(A, B)]
+    # a curtain's strips are two dots wide in the dark, far too few to be without grain: each side of it gets one soft picture of its light
+    own = {}; [own.setdefault(('sheet', *SH_[id(f)]), []).append(i) for i, f in enumerate(F) if id(f) in SH_ and i in pos]
+    for k, I in own.items():
+        lo, hi, w, h = rect1[k]; c = np.array([F[i][0].mean(0)[[k[3], 2]] for i in I]); M = np.array([[a[pos[i][1]:pos[i][1] + wh[i][1], pos[i][0]:pos[i][0] + wh[i][0]].mean((0, 1)) for a in A] for i in I]).reshape(len(I), 9); gx, gy = np.meshgrid(np.linspace(lo[1], hi[1], w), np.linspace(lo[0], hi[0], h)); G = np.stack([gy.ravel(), gx.ravel()], 1); med = np.median(M, 0); M = np.minimum(M, med * 6 + .01); g = np.exp(-((G[:, None] - c[None]) ** 2).sum(2) / (2 * .11 ** 2)) + 1e-9; S = (g @ M / g.sum(1, keepdims=True)).reshape(h, w, 3, 3); m_ = S.mean((0, 1, 2)); S = S * .6 + S.mean(-1, keepdims=True) * .4 * m_ / m_.mean(); u, v = pos1[k]; [b.__setitem__((slice(v, v + h), slice(u, u + w)), S[:, :, j]) for j, b in enumerate(B)]
+    print('curtain sides', len(own)); A = B
     for it, st in enumerate(()):   # every dot looks at its neighbours in the same piece, and takes from those that are like it
         S = sum(A) / 3; lum = np.log(S @ np.array([.3, .59, .11], np.float32) + .004); acc = [a.copy() for a in A]; ws = np.ones((H, W), np.float32); sg = (.55, .40, .30)[it]
         for dy in (-1, 0, 1):
