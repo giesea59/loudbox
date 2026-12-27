@@ -3355,6 +3355,14 @@ const calmMQ = matchMedia('(prefers-reduced-motion: reduce)');
 const isNarrow = () => innerWidth / (look.zoom / 100) <= 860;
 // how wide the window is after the size setting, as classes (u1100 = up to 1100 wide, o1400 = 1400 and more): the frames put parts away by them. A media query would count the window's own pixels and get 150 % wrong.
 function widthMarks() { const w = innerWidth / (look.zoom / 100), c = document.documentElement.classList; for (const n of [1000, 1020, 1040, 1080, 1100, 1150, 1180, 1200, 1240]) c.toggle('u' + n, w <= n); c.toggle('o1400', w >= 1400); }
+/* Classic has a look of its own (rooms/classic.css and rooms/classic.js): a poster of the song beside the list. It is on while the set is Classic and nothing was chosen that needs the
+   room behind the list: a pattern, a frame, a picture, your art, or the player as a bar. Colors, fonts, sizes and the side it stands on stay yours. */
+function classicWant(L, stage) { return !stage && !classicGo.bad && (L.set === 'classic' || !L.set) && L.pattern === 'none' && L.frame === 'none' && L.panel !== 'bottom' && (L.bg === 'glow' || L.bg === 'plain') && !L.slidePics.length && !L.stickers.length && !/[?&](wall|room)\b/.test(location.search); }
+function classicGo() {
+  if (window.Classic) return Classic.sync(); if (classicGo.on || !document.documentElement.classList.contains('classic')) return; classicGo.on = true;
+  const l = document.createElement('link'), u = document.getElementById('userCss'), bad = () => { classicGo.bad = true; applyLook(); }, go = () => { const s = document.createElement('script'); s.src = 'rooms/classic.js'; s.onload = () => { try { Classic.sync(); } catch (e) { console.error(e); bad(); } }; s.onerror = bad; document.head.append(s); };
+  l.rel = 'stylesheet'; l.href = 'rooms/classic.css'; l.onerror = bad; l.setAttribute('blocking', 'render'); document.head.insertBefore(l, u); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+}
 function applyLook() {
   if (window.smashCheck) smashCheck();
   if (window.roomSync && applyLook.set !== look.set) { applyLook.set = look.set; queueMicrotask(roomSync); }   // another set: its room opens, the last one's closes (the list itself is not drawn again)
@@ -3385,10 +3393,10 @@ function applyLook() {
   if (L.accentMode === 'fixed') st.setProperty('--accent', L.accent);
   // A frame: the whole window is a thing from the set's world (an old monitor, an arcade cabinet, a car's dashboard,
   // a ship's cabin), with the list on its screen and the buttons on the frame. Not in full screen, and not in Plain.
-  const frame = L.frame !== 'none' && FRAMES[L.frame] && L.fx !== 'plain' && !stage ? L.frame : '';
+  const classic = classicWant(L, stage), frame = L.frame !== 'none' && FRAMES[L.frame] && L.fx !== 'plain' && !stage ? L.frame : '';
   const on = {
     light, tilt: HEAD_FONTS[L.headFont][2],
-    'panel-left': L.panel === 'left' && !stage && !frame, npbar: (L.panel === 'bottom' || narrow || !!frame) && !stage, narrow, framed: !!frame, kit: !!frame && !!FRAMES[frame][1],
+    'panel-left': L.panel === 'left' && !stage && !frame, npbar: (L.panel === 'bottom' || narrow || !!frame) && !stage && !classic, classic, narrow, framed: !!frame, kit: !!frame && !!FRAMES[frame][1],
     'glass-soft': L.glass === 'soft', 'glass-clear': L.glass === 'clear',
     'disc-vinyl': L.disc === 'vinyl', 'disc-cover': L.disc === 'cover', nospin: !L.spin,
     'bg-plain': L.bg === 'plain', 'bg-cover': L.bg === 'cover', 'bg-image': L.bg === 'image' && !!L.bgImage,
@@ -3401,20 +3409,21 @@ function applyLook() {
   // Plain: the set's colors and fonts stay, but no pattern, no styled tabs and nothing moving
   for (const s in TAB_STYLES) root.classList.toggle('tabs-' + s, L.tabStyle === s && s !== 'pill' && L.fx !== 'plain');
   for (const p in PATTERNS) root.classList.toggle('pat-' + p, L.pattern === p && p !== 'none' && L.fx !== 'plain'); root.classList.toggle('playable', !!GAMES[L.pattern] && L.fx !== 'plain'); root.classList.toggle('tabled', !!GAMES[L.pattern] && !GAMES[L.pattern].over && L.fx !== 'plain');
-  root.classList.toggle('alive', L.fx === 'moving' && !on.calm);
+  root.classList.toggle('alive', L.fx === 'moving' && !on.calm && !classic);
   if (window.aliveReady) kickAlive();
   if (window.artReady) artSync();
   let css = document.getElementById('userCss');   // your own CSS goes last, so it wins
   if (!css) { css = document.createElement('style'); css.id = 'userCss'; document.head.appendChild(css); }
   if (css.textContent !== L.css) css.textContent = L.css;
   if (typeof lookChanged === 'function') lookChanged();
+  classicGo();
 }
 calmMQ.addEventListener('change', applyLook);
 addEventListener('resize', () => {
   const root = document.documentElement, narrow = isNarrow(); widthMarks();
   if (root.classList.contains('stage') || root.classList.contains('narrow') === narrow) return;
   root.classList.toggle('narrow', narrow);
-  root.classList.toggle('npbar', look.panel === 'bottom' || narrow || root.classList.contains('framed'));
+  root.classList.toggle('npbar', (look.panel === 'bottom' || narrow || root.classList.contains('framed')) && !root.classList.contains('classic'));
   if (typeof kickViz === 'function') kickViz();
 });
 applyLook();
@@ -6255,7 +6264,7 @@ function rowHTML(t, k, n) {
   return `<div class="row" ${k == null ? 'role="button"' : 'role="listitem" aria-roledescription="song"'} tabindex="-1" data-i="${t.i}"${k == null ? '' : ` data-k="${k}" aria-posinset="${k + 1}" aria-setsize="${n}"`}>`
     + `<span class="num">${t.n == null ? '' : String(t.n).padStart(3, '0')}</span>${artHTML(t)}`
     + `<span class="ti"><span class="t">${esc(t.title)}</span><span class="a">${esc(t.artist)}</span></span>`
-    + `<span class="al">${esc(t.album)}</span>`
+    + (window.Classic && Classic.on ? Classic.row(t) : `<span class="al">${esc(t.album)}</span>`)
     + `<button class="rb like" data-act="like" aria-pressed="${liked}" aria-label="${liked ? 'Unlike' : 'Like'} ${esc(t.title)}" title="${liked ? 'Unlike' : 'Like'}"><svg class="i"><use href="#i-heart"/></svg></button>`
     + `<button class="rb qn" data-act="next" aria-label="Play ${esc(t.title)} next" title="Play next"><svg class="i"><use href="#i-queue"/></svg></button>`
     + `<span class="dur">${t.live ? 'Live' : t.dur ? fmt(t.dur) : ''}</span></div>`;
