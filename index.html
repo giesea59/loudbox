@@ -2670,7 +2670,15 @@ dialog.town { inset: 0; width: 100vw; height: 100vh; width: calc(100vw / var(--p
 .tw-bar .seg, .tw-bar .search, .tw-bar .iconbtn, .tw-bar .pill:not(.accent), .tw-jump button { background: color-mix(in srgb, var(--night) 84%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent); } .tw-bar .search:focus-within { box-shadow: 0 0 0 2px var(--accent); } .tw-bar .seg { flex: none; flex-wrap: nowrap; } .tw-bar .seg button { padding: 6px 13px; }
 .tw-bar .search { flex: 0 1 230px; min-width: 150px; } .tw-bar .iconbtn, .tw-bar .pill { flex: none; } .tw-jump { display: flex; flex: 1 1 0; gap: 5px; min-width: 0; } .tw-jump button { flex: none; height: 34px; padding: 0 11px; border-radius: calc(17px * var(--r)); color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; } .tw-jump button:hover { color: var(--text); } .tw-jump button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .tw-side { display: flex; flex: none; align-items: center; gap: 8px; margin-left: auto; } @media (max-width: 1500px) { .tw-jump { order: 9; flex-basis: 100%; } } @media (max-width: 1080px) { .tw-bar { gap: 8px; } .tw-bar .search { flex-basis: 160px; min-width: 120px; } #twNight { display: none; } }
-#twNote { position: absolute; z-index: 3; left: 50%; bottom: 22px; translate: -50% 0; margin: 0; padding: 8px 16px; border-radius: calc(18px * var(--r)); background: color-mix(in srgb, var(--night) 88%, transparent); color: var(--text); font-size: 14.5px; opacity: 0; transition: opacity .25s; pointer-events: none; } #twNote.on { opacity: 1; } html.calm :is(.tw-bar, .tw-card, dialog.town.bye) { transition: none; }
+/* the song in the town: smoked glass over the street, so its light is the light of what lies behind it. --lamp and --smoke go with the hour (townSong); the letters stay light in every set, because the glass is always dark. While a song plays, the lamp over the bar burns */
+.tw-play, #twNote { --text: #F7EFE3; --muted: #CFC2B5; --lamp: #FFD2A1; --smoke: 34 21 18; background: rgb(var(--smoke) / .56); backdrop-filter: blur(20px) saturate(1.3) brightness(.6); box-shadow: inset 0 0 0 1px rgb(255 228 200 / .11), 0 18px 38px -14px rgb(0 0 0 / .6); color: var(--text); } dialog.town[data-hour="night"] :is(.tw-play, #twNote) { --lamp: #FFC78C; --smoke: 12 15 27; } dialog.town[data-hour="day"] :is(.tw-play, #twNote) { --lamp: #FFF0DB; --smoke: 36 39 48; } @supports not (backdrop-filter: blur(1px)) { .tw-play, #twNote { background: rgb(var(--smoke) / .93); } }
+.tw-play { position: absolute; z-index: 3; left: 50%; bottom: 16px; display: flex; align-items: center; gap: 4px; box-sizing: border-box; width: min(540px, calc(100% - 36px)); height: 62px; padding: 0 12px 0 8px; overflow: hidden; border-radius: calc(16px * var(--r)); opacity: 0; translate: -50% 8px; transition: opacity .3s, translate .3s; pointer-events: none; } dialog.town.on .tw-play { opacity: 1; translate: -50% 0; pointer-events: auto; }
+.tw-play::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--lamp) 50%, transparent) 50% 0 / 72% 1px no-repeat, radial-gradient(58% 100% at 50% 0, color-mix(in srgb, var(--lamp) 17%, transparent), transparent); opacity: .22; transition: opacity .9s; pointer-events: none; } .tw-play.lit::before { opacity: 1; }
+.tw-song { position: relative; display: flex; flex: 1 1 0; align-items: center; gap: 12px; min-width: 0; height: 50px; margin-right: 4px; padding: 0 10px 0 3px; border: 0; border-radius: calc(10px * var(--r)); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .tw-song:hover { background: rgb(255 238 218 / .08); } #twArt { flex: none; width: 44px; height: 44px; border-radius: calc(5px * var(--r)); background: rgb(255 238 218 / .07); box-shadow: 0 0 0 1px rgb(255 228 200 / .14), 0 5px 14px -4px rgb(0 0 0 / .7); } #twArt .art { width: 44px; height: 44px; border-radius: inherit; }
+#twArt > svg { display: block; margin: 12px; color: var(--muted); } .tw-song > span:last-child { min-width: 0; } .tw-song b, .tw-song small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .tw-song b { font: 600 16px/1.3 var(--tf, inherit); } .tw-song small { color: var(--muted); font-size: 13.5px; line-height: 1.35; }
+.tw-play .iconbtn { position: relative; background: none; color: var(--muted); } .tw-play .iconbtn:hover { background: rgb(255 238 218 / .1); color: var(--text); } .tw-play .iconbtn:disabled { opacity: .35; pointer-events: none; } .tw-play #twGo { width: 42px; height: 42px; margin: 0 2px; background: var(--lamp); color: #2B1A10; } .tw-play #twGo:hover { background: color-mix(in srgb, var(--lamp), #fff 35%); } .tw-play :focus-visible { outline-color: var(--lamp); }
+.tw-play > i { position: absolute; left: 18px; right: 18px; bottom: 0; height: 2px; border-radius: 1px; background: var(--lamp); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; } @media (max-width: 520px) { .tw-play { width: calc(100% - 20px); bottom: 10px; gap: 0; } #twPick { display: none; } } html.calm .tw-play, html.calm .tw-play::before { transition: none; }
+#twNote { position: absolute; z-index: 3; left: 50%; bottom: 92px; translate: -50% 0; margin: 0; padding: 8px 16px; border-radius: calc(18px * var(--r)); font-size: 14.5px; opacity: 0; transition: opacity .25s; pointer-events: none; } #twNote.on { opacity: 1; } html.calm :is(.tw-bar, .tw-card, dialog.town.bye) { transition: none; }
 .tw-switch { flex: none; flex-wrap: nowrap; } .lk-title .tw-switch { margin-left: auto; margin-right: 10px; } .lk-title .tw-switch button { padding: 4px 11px; } #lookDlg:not(.wide) .tw-switch { display: none; } .gx-top { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; } .gx-top h2 { flex: 1; margin: 0; } .gx-top .tw-switch button { padding: 5px 13px; }
 
 /* ---------- quick search (Ctrl+K) ---------- */
@@ -3687,6 +3695,7 @@ applyLook();
     <dt><kbd>L</kbd></dt><dd>Like the playing song</dd>
     <dt><kbd>E</kbd></dt><dd>Sound settings</dd>
     <dt><kbd>C</kbd></dt><dd>Themes, as a town or a list, and everything to customize</dd>
+    <dt><kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>In the town: ten seconds back or forward (with <kbd>↑</kbd> <kbd>↓</kbd> the volume). The song’s other keys work as always, <kbd>/</kbd> finds a place</dd>
     <dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Quick search: songs, artists, mixes and actions</dd>
     <dt><kbd>Q</kbd></dt><dd>Find the line: type what somebody said in a video, or a line of a song, and jump to that moment</dd>
     <dt><kbd>F</kbd></dt><dd>The big stage: the visualizer on the whole screen (videos go full screen)</dd>
@@ -3792,6 +3801,13 @@ applyLook();
     <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="twFind" type="search" placeholder="Find a place" aria-label="Find a place" autocomplete="off" spellcheck="false"></label>
     <div class="tw-jump" id="twJump" role="group" aria-label="Show where they are"></div>
     <div class="tw-side"><button type="button" class="pill" id="twNight">Game night</button><button type="button" class="pill" id="twLook">Customize</button><div class="seg tw-switch" role="radiogroup" aria-label="Show as"><button type="button" role="radio" data-tw="town" aria-checked="true">Town</button><button type="button" role="radio" data-tw="list" aria-checked="false">List</button></div><button type="button" class="iconbtn" id="twClose" title="Close (Esc)" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
+  </div>
+  <div class="tw-play" role="group" aria-label="What is playing">
+    <button type="button" class="tw-song" id="twSong" aria-haspopup="dialog"><span id="twArt"></span><span><b id="twTitle"></b><small id="twWho"></small></span></button>
+    <button type="button" class="iconbtn" id="twPrev" title="Previous (P)" aria-label="Previous"><svg class="i"><use href="#i-prev"/></svg></button>
+    <button type="button" class="iconbtn" id="twGo" title="Play (Space)" aria-label="Play"><svg class="i"><use id="twGoIcon" href="#i-play"/></svg></button>
+    <button type="button" class="iconbtn" id="twNext" title="Next (N)" aria-label="Next"><svg class="i"><use href="#i-next"/></svg></button>
+    <button type="button" class="iconbtn" id="twPick" title="Pick a song (Ctrl+K)" aria-label="Pick a song" aria-haspopup="dialog"><svg class="i"><use href="#i-list"/></svg></button><i id="twFill"></i>
   </div>
   <p id="twNote" role="status"></p>
 </dialog>
@@ -9962,9 +9978,9 @@ async function lrclib(t) {
   }
   return hit ? { found: true, synced: hit.syncedLyrics || '', plain: hit.plainLyrics || '', instrumental: !!hit.instrumental } : { found: false };
 }
-async function lyrLoad(force) {
+async function lyrLoad(force, book) {
   const t = current;
-  if (!store.lyrics) return lyrDraw();
+  if (!store.lyrics && !book) return lyrDraw();
   if (!t || t.live) { lyr.key = ''; lyr.t = null; lyr.state = ''; return lyrDraw(); }
   if (!force && lyr.key === t.key) return;
   const req = ++lyr.req;
@@ -9978,7 +9994,24 @@ async function lyrLoad(force) {
 }
 // Finds a song's lyrics: an .lrc file beside it first, then what was found before (a miss is kept for a week),
 // then LRCLIB online unless Look up online is off. Throws when LRCLIB can't be reached.
-async function lyrFind(t, force) {
+const lyrAsked = new Map();   // lookups under way: the panel, the book and the sky ask for a song together only once
+function lyrFind(t, force) {
+  if (!force && lyrAsked.has(t.key)) return lyrAsked.get(t.key);
+  const p = lyrSeek(t, force).finally(() => { if (lyrAsked.get(t.key) === p) lyrAsked.delete(t.key); });
+  lyrAsked.set(t.key, p); return p;
+}
+/* The open book in Wizard's Study writes the song's words without the panel being open. The room itself knows a .lrc file and what was found before; this finds the rest, once the song
+   has really played for a few seconds in front of the book, so that skipping through songs asks nobody. What comes goes into lyr, where the book looks for it; when nothing comes, the ink dances on */
+const bookEar = { key: '', at: 0, sec: 0 };
+function bookLyrics() {
+  const t = current, R = room.on && window.Rooms && Rooms.now;
+  if (!t || t.live || t.guest === 'pod' || !R || R.set !== 'wizard' || store.bookInk || store.lyrics || lyr.key === t.key) { bookEar.key = ''; return; }
+  const now = performance.now(), by = now - bookEar.at; bookEar.at = now;
+  if (bookEar.key !== t.key) { bookEar.key = t.key; bookEar.sec = 0; return; }
+  if (!act().paused && by < 1500) bookEar.sec += by / 1000;
+  if (bookEar.sec >= 4) lyrLoad(false, true);
+}
+async function lyrSeek(t, force) {
   let got = null;
   try { got = await api('lyrics?' + new URLSearchParams({ f: t.src, key: t.key })); } catch (e) {}
   if (got && got.lrc) return { d: { found: true, synced: /\[\d{1,3}:\d/.test(got.lrc) ? got.lrc : '', plain: got.lrc }, from: 'From your .lrc file' };
@@ -18424,7 +18457,7 @@ if (!WALL) setInterval(() => {
 /* ================= toast & tooltip ================= */
 let toastTimer = 0;
 function toast(msg) {
-  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  const el = $('toast'); el.textContent = msg; el.classList.add('show'); if ($('townDlg').open) townSay(msg);   // (the town lies over the player's own message)
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3600);
 }
 function showTip(el) {
@@ -19691,6 +19724,7 @@ async function toggleMini() {
   syncMini(); syncMiniTime();
 }
 function syncMini() {
+  townSong();
   if (!pip) return;
   const d = pip.document, cs = getComputedStyle(document.documentElement), root = d.documentElement.style, t = current;
   for (const v of ['--night', '--deep', '--raise', '--text', '--muted', '--accent', '--on-accent', '--hover', '--sans', '--marker', '--r']) root.setProperty(v, v === '--accent' ? accentNow() : cs.getPropertyValue(v));
@@ -19705,12 +19739,14 @@ function syncMini() {
   syncMiniPlay();
 }
 function syncMiniPlay() {
+  townPlaying();
   if (!pip) return;
   const d = pip.document, playing = !!current && !act().paused;
   d.getElementById('mPlayIcon').setAttribute('href', playing ? '#i-pause' : '#i-play');
   d.getElementById('mPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play');
 }
 function syncMiniTime() {
+  townTime();
   if (!pip) return;
   const el = act(), f = pip.document.getElementById('mFill');
   f.style.width = (isFinite(el.duration) && el.duration ? el.currentTime / el.duration * 100 : 0) + '%';
@@ -19821,12 +19857,14 @@ function ckActions() {
   return A;
 }
 function ckFind(q) {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean), out = [];
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean), out = [], inTown = $('townDlg').open;
   const head = label => out.push({ head: label });
   if (!words.length) {
     const recent = [], seen = new Set(), byKey = new Map(libTracks().map(t => [t.key, t]));
     for (let k = store.hist.length - 1; k >= 0 && recent.length < 5; k--) { const t = byKey.get(store.hist[k][0]); if (t && !seen.has(t.key)) { seen.add(t.key); recent.push(t); } }
+    const soon = inTown && current ? upcoming(6) : []; if (soon.length) { head('Coming up'); soon.forEach(u => out.push(nextItem(u))); }
     if (recent.length) { head('Recently played'); recent.forEach(t => out.push(songItem(t))); }
+    if (inTown) { const L = ckActions().filter(x => TOWN_ACTS.test(x.label)); if (L.length) { head('Do something'); L.forEach(x => out.push(x)); } return out; }
     head('Do something');
     const acts = ckActions(), want = ['Play', 'Pause', 'Shuffle all songs', 'Your Wrapped', 'Full screen', 'Mini player', 'Night mode: on', 'Night mode: off'];
     acts.filter(x => want.includes(x.label)).forEach(x => out.push(x));
@@ -19841,7 +19879,7 @@ function ckFind(q) {
   const ranked = (list, hay, name, cap) => list.map(x => [score(hay(x), name(x)), x]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).slice(0, cap);
   const pool = scopeTracks(), artists = artistGroups(), albums = albumGroups().filter(g => g.tracks.length > 1), mixes = buildMixes().filter(m => m.tracks.length >= m.min);
   const groups = [
-    ['Actions', ranked(ckActions(), x => x.hay, x => x.label, 5).map(x => [x[0], x[1]])],
+    ['Actions', ranked(inTown ? ckActions().filter(x => TOWN_ACTS.test(x.label)) : ckActions(), x => x.hay, x => x.label, 5).map(x => [x[0], x[1]])],
     ['Songs', ranked(pool, t => t.hay, t => t.title, 7).map(x => [x[0] + Math.min(5, playsOf(x[1])), songItem(x[1])])],
     ['Artists', ranked(artists, g => g.name.toLowerCase(), g => g.name, 4).map(x => [x[0] + 2, groupItem('artist', x[1])])],
     ['Albums', ranked(albums, g => (g.name + ' ' + g.artist).toLowerCase(), g => g.name, 4).map(x => [x[0], groupItem('album', x[1])])],
@@ -19859,7 +19897,7 @@ function ckFind(q) {
     }
   }
   // anything typed may be something somebody said
-  const said = q.trim(), saidItem = HELPER && said.length > 2 ? { kind: 'action', icon: 'i-said', label: `Find “${said}” in what was said`, sub: 'Your videos’ subtitles and your songs’ lyrics', run: () => flOpen(said) } : null;
+  const said = q.trim(), saidItem = HELPER && !inTown && said.length > 2 ? { kind: 'action', icon: 'i-said', label: `Find “${said}” in what was said`, sub: 'Your videos’ subtitles and your songs’ lyrics', run: () => flOpen(said) } : null;
   const best = groups.flatMap(g => g[1]).sort((a, b) => b[0] - a[0])[0];
   if (best && best[0] >= 30 && !verb) { head('Top result'); out.push(best[1]); }
   for (const [label, list] of groups) {
@@ -19875,7 +19913,7 @@ function songItem(t) {
 }
 function groupItem(kind, g) {
   const sub = kind === 'artist' ? `Artist · ${plural(g.tracks.length, 'song', 'songs')}` : kind === 'album' ? `Album · ${g.artist}` : `Mix · ${plural(g.tracks.length, 'song', 'songs')}`;
-  return { kind, g, label: kind === 'mix' ? g.name : g.name, sub, run: shift => { if (shift) playGroup(g.tracks, true); else goDetail(kind, g.key); } };
+  return { kind, g, label: kind === 'mix' ? g.name : g.name, sub, run: shift => { if (shift) playGroup(g.tracks, true); else if ($('townDlg').open) playGroup(g.tracks, false); else goDetail(kind, g.key); } };
 }
 function ckIcon(x) {
   if (x.kind === 'song') return artHTML(x.t);
@@ -19897,11 +19935,17 @@ function ckMark() {
   $('ckList').querySelectorAll('.cko').forEach(li => li.setAttribute('aria-selected', +li.dataset.n === ckSel));
   const cur = $('ck' + ckSel), x = ckItems[ckSel];
   if (cur) { $('ckIn').setAttribute('aria-activedescendant', cur.id); cur.scrollIntoView({ block: 'nearest' }); } else $('ckIn').removeAttribute('aria-activedescendant');
-  $('ckEnter').textContent = !x ? 'go' : x.kind === 'song' ? 'play' : x.kind === 'action' ? 'do it' : 'open';
+  $('ckEnter').textContent = !x ? 'go' : x.kind === 'song' ? 'play' : x.kind === 'action' ? 'do it' : $('townDlg').open ? 'play' : 'open';
   $('ckShift').textContent = x && x.kind === 'song' ? 'play next' : 'shuffle it';
   $('ckShiftWrap').hidden = !x || x.kind === 'action';
 }
-function openCk() { $('ckIn').value = ''; ckRender(); $('cmdk').showModal(); $('ckIn').focus(); }
+const ckHint = $('ckIn').placeholder, TOWN_ACTS = /^(Play|Pause|Next song|Previous song|Shuffle all songs|Turn shuffle (on|off)|Repeat the list|Repeat this song|Turn repeat off|Like this song|Unlike this song|Turn Blend (on|off))$/;
+function openCk() { $('ckIn').value = ''; $('ckIn').placeholder = $('townDlg').open ? 'Search songs, artists, albums and mixes' : ckHint; ckRender(); $('cmdk').showModal(); $('ckIn').focus(); }
+// what comes next, as the player's own list has it: the row there is pressed
+function nextItem(u) { const t = tracks[u.i]; return { ...songItem(t), run: shift => { if (shift) { queueNext(t); return; } const n = upcoming(6).findIndex(x => x.i === u.i), b = $('upnext').querySelectorAll('button')[n]; if (n >= 0 && b) b.click(); else songItem(t).run(); } }; }
+// Escape closes this list and nothing else
+$('cmdk').addEventListener('keydown', e => { if (e.key === 'Escape' && $('townDlg').open) { e.preventDefault(); e.stopPropagation(); $('cmdk').close(); } });
+$('cmdk').addEventListener('close', () => { if ($('townDlg').open) $('townBox').focus({ preventScroll: true }); });   // so that Space is play and pause again, not the button that opened the list
 function ckRun(n, shift) {
   const x = ckItems[n]; if (!x) return;
   $('cmdk').close();
@@ -20115,7 +20159,7 @@ decks.forEach(d => {
       counted = true; store.plays[current.key] = playsOf(current) + 1; save();
     }
     if (current && Date.now() - lastSaved > 5000) { lastSaved = Date.now(); store.last = { key: current.key, time: el.currentTime }; save(); }
-    syncMiniTime();
+    syncMiniTime(); bookLyrics();
     if (pastEnd(el)) return;
     maybeCrossfade(el);
   });
@@ -20945,6 +20989,22 @@ let gameLeft = false;
 let mouseBtn = null;   // the button last pressed with the mouse: it keeps the focus, but Space isn't meant for it
 addEventListener('pointerdown', e => { mouseBtn = e.target.closest ? e.target.closest('button') : null; }, true);
 addEventListener('keydown', e => { if (e.key === 'Tab') mouseBtn = null; }, true);
+// the keys that only concern the song: they are the same in the player and in the town
+function songKey(key) {
+  switch (key) {
+    case 'k': case 'K': toggle(); break;
+    case 'n': case 'N': next(false); break;
+    case 'p': case 'P': prev(); break;
+    case '[': case ']': setMSpeed(speedStep(mSpeed, key === ']' ? 1 : -1)); toast(`Speed ${speedLabel(mSpeed)}`); break;
+    case '\\': setMSpeed(1); toast('Normal speed'); break;
+    case 'm': case 'M': store.muted = !store.muted; applyVolume(); save(); break;
+    case 's': case 'S': setShuffle(!store.shuffle); toast(store.shuffle ? 'Shuffle on' : 'Shuffle off'); break;
+    case 'r': case 'R': cycleRepeat(); toast({ off: 'Repeat off', all: 'Repeating the list', one: 'Repeating this song' }[store.repeat]); break;
+    case 'l': case 'L': if (current) { toggleLike(current); toast(store.likes[current.key] ? `Liked “${current.title}”` : `Removed “${current.title}” from liked songs`); } break;
+    default: return false;
+  }
+  return true;
+}
 document.addEventListener('keydown', e => {
   if (gameLeft && !pool.play) { if (e.repeat) { e.preventDefault(); return; } gameLeft = false; }   // a key held down since a game closed was meant for the game: it moves nothing here until it's pressed anew
   if (e.key === 'F11') {   // works everywhere, even while typing or with a window open
@@ -20954,10 +21014,10 @@ document.addEventListener('keydown', e => {
   }
   if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'k') {
     e.preventDefault();
-    if ($('cmdk').open) $('cmdk').close(); else if (!document.querySelector('dialog[open]') && !vOpen()) { closeCtx(); openCk(); }
+    if ($('cmdk').open) $('cmdk').close(); else if (!document.querySelector('dialog[open]:not(#townDlg)') && !vOpen()) { closeCtx(); openCk(); }
     return;
   }
-  if (e.ctrlKey && e.key.toLowerCase() === 'f' && !vOpen()) { e.preventDefault(); if (onStage()) setStage(false); if ($('tools').hidden) setView('songs'); $('q').focus(); $('q').select(); return; }
+  if (e.ctrlKey && e.key.toLowerCase() === 'f' && !vOpen()) { e.preventDefault(); if ($('townDlg').open) { if (!$('cmdk').open) $('twFind').focus(); return; } if (onStage()) setStage(false); if ($('tools').hidden) setView('songs'); $('q').focus(); $('q').select(); return; }
   // Ctrl+← →: a minute back or forward, in a song or a video
   if (e.ctrlKey && !e.altKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && !document.querySelector('dialog[open]')) {
     e.preventDefault(); const sec = e.key === 'ArrowRight' ? 60 : -60;
@@ -20972,23 +21032,14 @@ document.addEventListener('keydown', e => {
   if (vOpen()) { videoKey(e); return; }
   const onRow = e.target.classList && e.target.classList.contains('row');
   if (sky.front && skyKey(e, onRow, tag)) return;
-  const el = act();
+  if (songKey(e.key)) return;
   switch (e.key) {
     case ' ': if (tag === 'BUTTON' && e.target !== mouseBtn && !show.on) return; e.preventDefault(); toggle(); break;   // a button reached with Tab still takes Space
-    case 'k': case 'K': toggle(); break;
-    case 'n': case 'N': next(false); break;
-    case 'p': case 'P': prev(); break;
     case 'ArrowRight': case 'ArrowLeft': if (tag === 'INPUT') return; e.preventDefault(); mJump((e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 3 : 10)); break;
-    case '[': case ']': setMSpeed(speedStep(mSpeed, e.key === ']' ? 1 : -1)); toast(`Speed ${speedLabel(mSpeed)}`); break;
-    case '\\': setMSpeed(1); toast('Normal speed'); break;
     case 'b': case 'B': if (current) abCycle(act()); break;
     case '+': case '=': volStep(1); break;
     case '-': case '_': volStep(-1); break;
     case 'ArrowUp': case 'ArrowDown': if (onRow || tag === 'INPUT') return; e.preventDefault(); volStep(e.key === 'ArrowUp' ? 1 : -1); break;
-    case 'm': case 'M': store.muted = !store.muted; applyVolume(); save(); break;
-    case 's': case 'S': setShuffle(!store.shuffle); toast(store.shuffle ? 'Shuffle on' : 'Shuffle off'); break;
-    case 'r': case 'R': cycleRepeat(); toast({ off: 'Repeat off', all: 'Repeating the list', one: 'Repeating this song' }[store.repeat]); break;
-    case 'l': case 'L': if (current) { toggleLike(current); toast(store.likes[current.key] ? `Liked “${current.title}”` : `Removed “${current.title}” from liked songs`); } break;
     case 'e': case 'E': renderSound(); $('sound').showModal(); break;
     case 'c': case 'C': if (onStage()) setStage(false); themesOpen(); break;
     case 'f': case 'F': setStage(!onStage()); break;
@@ -24063,10 +24114,10 @@ const townPlaces = () => LAND.places.map(([district, t, g, where]) => ({ key: t 
 function townSay(text, ms = 3200) { const n = $('twNote'); n.textContent = text; n.classList.toggle('on', !!text); clearTimeout(town.said); if (text) town.said = setTimeout(() => n.classList.remove('on'), ms); }
 async function townOpen(mode) {
   if (town.on || town.busy) return; town.busy = true; town.mode = mode; clearTimeout(town.gone); closeCtx(); const dlg = $('townDlg'), calm = document.documentElement.classList.contains('calm'), t0 = performance.now(), no = why => { console.warn('town: ' + why); town.busy = town.on = false; town.fail = true; last(townFree); dlg.close(); townList(mode); }, last = f => { try { f(); } catch (e) { /* its things are gone already */ } };
-  dlg.classList.remove('on', 'bye'); dlg.style.setProperty('--pz', townZoom()); dlg.showModal(); $('townBox').focus({ preventScroll: true }); town.on = true;
+  dlg.classList.remove('on', 'bye'); dlg.style.setProperty('--pz', townZoom()); dlg.showModal(); $('townBox').focus({ preventScroll: true }); town.on = true; townSong();
   try { for (const f of ['land', 'draw', 'life', 'town']) await roomFile(`town/${f}.js`); if (town.inst && town.calm !== calm) townFree();
     if (!town.inst) { town.calm = calm; town.inst = await Town.create({ box: $('townBox'), places: townPlaces(), calm, here: () => look.set, open: townGo, play: p => townPlay(p.key), left: () => townShut(), covered: () => { town.over = true; }, leaving: () => { dlg.classList.remove('on'); townSay(''); }, stay: () => { dlg.classList.add('on'); }, undo: townUndo,
-      top: () => $('twJump').getBoundingClientRect().bottom / townZoom() + 12, beat: (now, dt) => beatState(now, dt, fxPlaying()), hour: () => { if (town.hour != null) return town.hour; const d = new Date(); return d.getHours() + d.getMinutes() / 60; }, due: () => refresh.tick || 8, say: text => { $('twNote').textContent = text; }, inside: d => { if (d) townSay(''); } }); if (!town.inst) return no('no drawing surface'); }
+      top: () => $('twJump').getBoundingClientRect().bottom / townZoom() + 12, low: () => 92, beat: (now, dt) => beatState(now, dt, fxPlaying()), hour: townHour, due: () => refresh.tick || 8, say: text => { $('twNote').textContent = text; }, inside: d => { if (d) townSay(''); } }); if (!town.inst) return no('no drawing surface'); }
     else town.inst.rename(p => p.artist ? p : townName(p.theme, p.game));
     townBar(); if (!await town.inst.ready(look.set) && !town.inst.draw.gl.isContextLost()) return no('its first picture did not come');
   } catch (e) { return no(e.message); }
@@ -24128,6 +24179,26 @@ function townUndo() {
   if (look.set !== w.look.set) { store.themes = w.themes; lookSet(() => { for (const k in look) if (!(k in w.look)) delete look[k]; Object.assign(look, w.look); }, true); }
   if (w.game && !gx.on) { const turn = town.turn; (async () => { for (let i = 0; i < 160 && gx.busy; i++) await new Promise(r => setTimeout(r, 50)); if (turn === town.turn && !gx.on) { await gxOpen(w.game); hold(); } })(); }   // the game that was on before stands there again
 }
+/* The song in the town: the player's own buttons once more, on a slim bar at the bottom. It says what the player says, at the same moments as the mini player (syncMini and the two after it) */
+const townHour = () => { if (town.hour != null) return town.hour; const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+function townSong() {
+  const d = $('townDlg'); if (!d.open) return; const t = current, who = t ? t.now || t.artist || '' : 'Pick one to begin', h = townHour(), k = t ? JSON.stringify([t.key, t.title, who, t.cover]) : '-', b = $('twSong');
+  d.dataset.hour = h >= 21.5 || h < 5.5 ? 'night' : h >= 6.4 && h < 16.1 ? 'day' : 'dusk';   // like the picture's own hours (town.js: hours)
+  if (b.dataset.k !== k) {   // only when it is another song: the cover never blinks
+    b.dataset.k = k; $('twArt').innerHTML = t ? artHTML(t) : '<svg class="i"><use href="#i-disc"/></svg>'; $('twTitle').textContent = t ? t.title : 'Nothing playing'; $('twWho').textContent = who; b.title = t ? [t.title, who].filter(Boolean).join('\n') : '';
+    b.setAttribute('aria-label', t ? [t.title, who].filter(Boolean).join(', ') + '. Pick another song' : 'Nothing playing. Pick a song'); $('twPrev').disabled = !t; if (b.animate && !document.documentElement.classList.contains('calm')) b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
+  } townPlaying(); townTime();
+}
+function townPlaying() { if (!$('townDlg').open) return; const on = !!current && !act().paused, b = $('twGo'); $('twGo').parentNode.classList.toggle('lit', on); $('twGoIcon').setAttribute('href', on ? '#i-pause' : '#i-play'); b.setAttribute('aria-label', on ? 'Pause' : 'Play'); b.title = on ? 'Pause (Space)' : 'Play (Space)'; }
+function townTime() { if (!$('townDlg').open) return; const el = act(); $('twFill').style.transform = `scaleX(${current && isFinite(el.duration) && el.duration ? Math.min(1, el.currentTime / el.duration).toFixed(4) : 0})`; }
+$('twPrev').addEventListener('click', prev); $('twGo').addEventListener('click', toggle); $('twNext').addEventListener('click', () => current ? next(false) : toggle()); for (const id of ['twSong', 'twPick']) $(id).addEventListener('click', openCk);
+// the player's keys in the town. The arrows alone go from place to place there, + and - go nearer and back: with Shift the arrows are the song's (left, right) and the volume's (up, down)
+function townKeys(e) {
+  if (e.ctrlKey || e.altKey || e.metaKey) return false; const b = e.target.closest('button'), way = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+  if (e.key === ' ') { if (town.inst.busy() || b && b !== mouseBtn) return false; if (!e.repeat) toggle(); return true; }   // on the way somewhere Space hurries; a button reached with Tab takes it
+  if (way && e.shiftKey) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') mJump(way * 10); else volStep(way); return true; }
+  if (e.key === '/') { $('twFind').focus(); return true; } return !e.repeat && songKey(e.key);
+}
 function townShut() { const d = $('townDlg'); if (d.open) d.close(); }
 function townClose() { if (!town.on) return; town.over = false; kickAlive(); $('townDlg').classList.add('bye'); setTimeout(townShut, document.documentElement.classList.contains('calm') ? 0 : 240); }
 function townFree() { clearTimeout(town.gone); const t = town.inst; town.inst = null; town.over = false; if (t) t.destroy(); }
@@ -24139,7 +24210,7 @@ $('townDlg').addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); if (!e.repeat) townEsc(); return; }
   if (!town.inst || town.busy) return; const field = e.target === $('twFind');
   if (field) { if (e.key === 'Enter') { e.preventDefault(); const h = $('twFind').value.trim() ? townFind($('twFind').value) : []; if (h.length) town.inst.go(h[0]); else if (town.mode === 'music' && town.land) { const l = Object.values(townMu.A.lands).find(l => l.name === town.land); playGroup(l.artists.flatMap(a => a.songs), true); townSay(l.name + '.'); } } else if (e.key === 'ArrowDown') { e.preventDefault(); if (!town.inst.step([0, 1])) town.inst.step([0, -1]); } return; }
-  if (e.target.closest('.tw-bar')) return; if (town.inst.key(e)) { e.preventDefault(); return; } if (e.key.length === 1 && /[\p{L}\d]/u.test(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey) $('twFind').focus();   // just type
+  if (townKeys(e)) { e.preventDefault(); return; } if (e.target.closest('.tw-bar')) return; if (e.target.closest('.tw-play') && e.key === 'Enter') return; if (town.inst.key(e)) e.preventDefault();
 });
 $('twFind').addEventListener('input', () => { if (town.inst) townFind($('twFind').value); });
 $('twMode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === town.mode || !town.inst) return; town.mode = b.dataset.m; if (town.mode !== 'music') town.inst.rename(p => p.artist ? p : townName(p.theme, p.game)); town.inst.mode(town.mode); townBar(); if (town.mode === 'music') townHang(); });
