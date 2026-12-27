@@ -129,3 +129,7 @@ Points from 1 to 10. Risk: 10 is dangerous. Checked against the code of 2.1.0 on
 ## Not tested, and why
 
 - Anything on a real phone or in the Android app; real loudspeakers and headphones (tests run muted, measured inside the sound chain); macOS and Linux.
+
+## 2.2.0-beta.3, the small one (26 December, night)
+
+The owner asked for something to try tonight, so the finished parts came out before the big ones. In it: five bows with their ways to play, the picker, The Sky as a set, lighter sets, the map's way back and a ship that never stands still, voices that check what's inside, an archery computer that can be beaten, plays counted by what was heard. Still in the works for beta 4: the video editor, Street race with new driving, sounds, streets, a garage and the first new car, the town as a menu, the last round on the bows. NOT TESTED on the joined version: a full round by two outside testers (still owed), the graphics card beyond a short look, ears, the real voice download.
