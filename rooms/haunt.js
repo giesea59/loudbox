@@ -71,7 +71,7 @@ const mips = (w, h, f) => { const t = gl.createTexture(), b = gl.createFramebuff
 
 let P = null, T = {}, J = null, none = null, main = null, quadM, mat, px = 1080, ox = 0, oy = 0, view = [XL, 0, AS, 1], kU = 1, half = .86, slots = [], spots = [], page = 0, seen = 0, away = 0, turned = 0, lastTurn = -1e9, dir = 1, touched = 0, over = null, pressed = ['', 0], letters = null, run = 0, lv = 0, bt = 0, inks = {}, drawn = 0, song = null, came = -1e9, burnL = 0, burnR = 0, smoke = 0, door = 0, figure = 0, stopAt = 0, near = [], hand = null, spelt = '', speltAt = 0, plan = { a: .5, b: .52, va: 0, vb: 0, w: 0 }, guide = null, tapAt = -1e9, spell = { s: '', i: 0, at: 0 }, asked = '', gust = 0;
 const PER = 10, pages = () => Math.max(1, Math.ceil(R.n / PER)), turnTo = p => { touched = performance.now(); R.fling = 0; R.aim = clamp(p, 0, pages() - 1); }, toPx = (u, v) => [ox + u * px, oy + v * px], fromPx = (x, y) => [(x - ox) / px, (y - oy) / px];
-const byLetter = () => { const s = R.ctx.sort(); return s === 'title' || s === 'artist' ? s : ''; }, first = t => { const c = String(t[byLetter()] || '').replace(/^\W+/, '').charAt(0).normalize('NFD').charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
+const byLetter = () => { const s = R.ctx.sort(); return s === 'title' || s === 'artist' ? s : ''; }, first = t => { const c = String(t[byLetter()] || '').trim().charAt(0).normalize('NFD').charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
 const GHOST = [.42, 1., .66], EMBER = [1., .62, .26];
 
 /* ---------- drawing ---------- */
@@ -127,7 +127,7 @@ raw4: mk(F3, `#version 300 es\nprecision highp float; uniform sampler2D raw; uni
     const cw = Math.round(clamp(Math.min(.405, half - .37) * px * dp * 1.04, 200, 1000)); R.sheets(cw, Math.round(cw * .30), 3, { mips: true }); this.sheets(); for (const n in inks) inks[n].gone(); inks = {}; },
   sheets() { drop(main); const mw = Math.min(3200, Math.round(R.w * Math.min(2, R.dpr) * R.fine)); main = sheet(mw, Math.round(R.h * mw / R.w), gl.RGBA16F); mat.pics.all_ = main;  pace = 14; },
   steady: false,
-  lay(n) { letters = null; if (byLetter() && !R.query) { const at = new Map(); let ok = true, last = ''; for (let i = 0; i < n; i++) { const c = first(R.list[i]); if (!at.has(c)) at.set(c, i); else if (c !== last && c !== '#') ok = false; last = c; } letters = ok ? { at } : null; } lastTurn = performance.now(); dir = 1; },
+  lay(n) { letters = null; if (byLetter() && !R.query) { const at = new Map(); let ok = true, last = ''; for (let i = 0; i < n; i++) { const c = first(R.list[i]); if (!at.has(c)) at.set(c, i); else if (c !== last && c !== '#') ok = false; if (c !== '#') last = c; } letters = ok ? { at } : null; } lastTurn = performance.now(); dir = 1; },
   ends: () => [0, pages() - 1], see: k => Math.floor(k / PER), page: () => PER, wheel: () => 1, perPx: () => 1 / Math.max(300, R.w * .5), mid: () => clamp(page * PER, 0, Math.max(0, R.n - 1)),
   step(k, key) { const i = k % PER, pg = k - i, row = i % 5, side = i >= 5; if (key === 'ArrowDown') return Math.min(R.n - 1, k + 1); if (key === 'ArrowUp') return Math.max(0, k - 1); if (key === 'ArrowRight') return side ? Math.min(R.n - 1, pg + PER + row) : Math.min(R.n - 1, pg + 5 + row); return side ? pg + row : Math.max(0, pg - 5 + row); },
   /** a name, written with a pen */

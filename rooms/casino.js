@@ -97,7 +97,7 @@ const mips = (w, h, f) => { const t = gl.createTexture(), b = gl.createFramebuff
 
 let P = null, T = {}, J = null, none = null, main = null, quadM, mat, px = 1080, ox = 0, oy = 0, view = [XL, 0, AS, 1], kU = 1, turn = 0, was = 0, roll = 0, blur = 0, touched = 0, over = null, pressed = [null, 0], letters = null, run = 0, lv = 0, bt = 0, inks = {}, drawn = 0, spin = null, hold = null, slide = 0, flap = 0, flapV = 0, lamps = new Float32Array(36), stopped = -1e9, level = 0;
 const px4 = (u, v) => [ox + u * px, oy + v * px], fromPx = (x, y) => [(x - ox) / px, (y - oy) / px], mod = (a, b) => ((a % b) + b) % b, loops = () => R.n > 29, songAt = j => loops() ? mod(j, R.n) : j >= 0 && j < R.n ? j : -1, turnTo = k => { touched = performance.now(); R.fling = 0; slide = 0; spin = null; R.aim = clamp(k, 0, Math.max(0, R.n - 1)); };
-const byLetter = () => { const s = R.ctx.sort(); return s === 'title' || s === 'artist' ? s : ''; }, first = t => { const c = String(t[byLetter()] || '').replace(/^\W+/, '').charAt(0).normalize('NFD').charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
+const byLetter = () => { const s = R.ctx.sort(); return s === 'title' || s === 'artist' ? s : ''; }, first = t => { const c = String(t[byLetter()] || '').trim().charAt(0).normalize('NFD').charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
 
 /* ---------- drawing ---------- */
 function set(pr, o) { gl.useProgram(pr.p); let unit = 0; for (const k in o) { const u = pr.u[k], v = o[k]; if (!u) continue; if (u.type === gl.SAMPLER_2D) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, v.t); gl.uniform1i(u.at, unit++); } else if (u.type === gl.INT) gl.uniform1i(u.at, v); else if (u.type === gl.FLOAT) gl.uniform1f(u.at, v); else if (u.type === gl.FLOAT_VEC2) gl.uniform2fv(u.at, v); else if (u.type === gl.FLOAT_VEC3) gl.uniform3fv(u.at, v); else if (u.type === gl.FLOAT_VEC4) gl.uniform4fv(u.at, v); } gl.activeTexture(gl.TEXTURE0); }
@@ -152,7 +152,7 @@ raw4: mk(F3, `#version 300 es\nprecision highp float; uniform sampler2D raw; uni
     const cw = Math.round(clamp((R1 - R0) * px * dp, 260, 1500)); R.sheets(cw, Math.round(cw * .096), 5, { mips: true }); this.sheets(); for (const n in inks) inks[n].gone(); inks = {}; },
   sheets() { drop(main); const mw = Math.min(3200, Math.round(R.w * Math.min(2, R.dpr) * R.fine)); main = sheet(mw, Math.round(R.h * mw / R.w), gl.RGBA16F); mat.pics.all_ = main;  pace = 14; },
   steady: false,
-  lay(n) { letters = null; spin = null; if (byLetter() && !R.query) { const at = new Map(); let ok = true, last = ''; for (let i = 0; i < n; i++) { const c = first(R.list[i]); if (!at.has(c)) at.set(c, i); else if (c !== last && c !== '#') ok = false; last = c; } letters = ok ? { at } : null; } },
+  lay(n) { letters = null; spin = null; if (byLetter() && !R.query) { const at = new Map(); let ok = true, last = ''; for (let i = 0; i < n; i++) { const c = first(R.list[i]); if (!at.has(c)) at.set(c, i); else if (c !== last && c !== '#') ok = false; if (c !== '#') last = c; } letters = ok ? { at } : null; } },
   ends: () => [0, Math.max(0, R.n - 1)], see: k => k, page: () => 12, wheel: () => 3, perPx: () => 1 / (A * 1.1 * px), mid: () => clamp(Math.round(turn), 0, Math.max(0, R.n - 1)),
   step: (k, key) => clamp(k + ({ ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 }[key] || 0), 0, R.n - 1),
   /** a song's name: the title ends at the rim, the artist stands small before it, towards the middle, where the field is narrow */
