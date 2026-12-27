@@ -1,0 +1,3 @@
+# sheet.sh out cols w files...
+o=$1; c=$2; w=$3; shift 3; node -e '
+const s=require("sharp");(async()=>{const [o,c,w,...f]=process.argv.slice(1);const h=Math.round(w*9/16);const L=await Promise.all(f.map(x=>s(x).resize(+w,h).toBuffer()));await s({create:{width:w*c,height:h*Math.ceil(f.length/c),channels:3,background:"#000"}}).composite(L.map((b,i)=>({input:b,left:(i%c)*w,top:Math.floor(i/c)*h}))).jpeg({quality:88}).toFile(o)})()' $o $c $w "$@"
