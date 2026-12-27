@@ -31,3 +31,4 @@ Brief: briefs/garage.md. Own files: games/race-garage.js (all of it), later the 
 - 26 Dec, 21:20 merged 3c983e9. race.js: record() names the best time alone by challenge, street and car (dry + Marten keeps the old name); no record when the street was changed on the way. The final bake (40 samples) is under way. Keys still held at the finish press nothing in the counting.
 - The final light is baked and in.
 - The final light is baked and in.
+- A whole evening race in the real page: started out of the garage, driven, counted, paid. Fault found: c.n was the car's normal already (the counts were lost), now c.tally.
