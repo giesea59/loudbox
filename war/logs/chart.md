@@ -18,3 +18,7 @@
 - The Sky lost your place (from an artist back it flew to the playing song): mended in sky.js keep()/fly() and index.html. sky-ways.js 9/10: the first way came to .061 from the old place (flight of 18), limit .05; the test now waits longer until the eye rests, must run again.
 - Next: words cut off at the window's edge on an artist's chart (fits.js), ways c e f g h, ship a..g, other rooms.
 - 26 Dec 19:59 (the Warlord): the computer restarted; the open edits are committed as work in progress. Go on from there.
+- 27 Dec 02:25 UTC. Proven now: ways c 6/6, sky-ways 10/10 (limit .05 kept), the click on the waiting ship (ship b) lands when aimed at her after she has stopped, ship c 8/8, e 11/11, fits 9/9 at 1100x700 (names were cut at the right edge for 3 of 8 artists: pirate.js fit() now looks at the picture and moves back a little; mended).
+- ship b had one failure once (album out of an artist: went to the whole map instead of the artist); four tries with a trace all went right (t4). Cause not proven: I think the test pointed at one name and opened a neighbour's; it now says so if that happens. Runs again.
+- Mended: in low windows (900x560) the card filled everything and the map lay under the player's buttons. edge a 17/17.
+- Queue running: ship a b d, ways e..h, films, ship c e f g, edge b c d, other rooms.
