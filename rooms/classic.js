@@ -26,7 +26,7 @@ function poster(title, W, H) {
   const P = pieces(shorter(title).normalize('NFC').toLocaleUpperCase()).slice(0, 60), n = P.length; if (!n || W < 20 || H < 16) return []; let best = null;
   const lay = (M, s) => M.map(({ r: [a, b, c], lead }) => { const need = W / s; let w = c - a < .01 ? 100 : need <= b ? 50 + 50 * (need - a) / (b - a) : 100 + 50 * (need - b) / (c - b); w = clamp(w, 50, 150); return { w, lead, size: W / (w <= 100 ? a + (b - a) * (w - 50) / 50 : b + (c - b) * (w - 100) / 50) }; });
   const tall = L => L.reduce((h, l) => h + l.size * l.lead, 0);
-  const judge = lines => { const T = lines.map(join), M = T.map(measure); let lo = 2, hi = H * 1.5; for (let i = 0; i < 20; i++) { const s = (lo + hi) / 2; tall(lay(M, s)) <= H ? lo = s : hi = s; } let L = lay(M, lo); if (tall(L) > H * 1.01) { const cap = H / M.length; L = L.map((l, i) => ({ ...l, size: Math.min(l.size, cap / l.lead) })); const k = H / tall(L); if (k < 1) L = L.map(l => ({ ...l, size: l.size * k })); }   // (a title too short to fill the height at any width stands at the left)
+  const judge = lines => { const T = lines.map((l, i) => i < lines.length - 1 ? join(l).replace(/[,;]$/, '') : join(l)), M = T.map(measure); let lo = 2, hi = H * 1.5; for (let i = 0; i < 20; i++) { const s = (lo + hi) / 2; tall(lay(M, s)) <= H ? lo = s : hi = s; } let L = lay(M, lo); if (tall(L) > H * 1.01) { const cap = H / M.length; L = L.map((l, i) => ({ ...l, size: Math.min(l.size, cap / l.lead) })); const k = H / tall(L); if (k < 1) L = L.map(l => ({ ...l, size: l.size * k })); }   // (a title too short to fill the height at any width stands at the left)
     const h = tall(L), avg = L.reduce((x, l) => x + l.size, 0) / L.length, gone = L.reduce((x, l, i) => { const [a, b, c] = M[i].r, e = l.w <= 100 ? a + (b - a) * (l.w - 50) / 50 : b + (c - b) * (l.w - 100) / 50; return x + 1 - Math.min(1, e * l.size / W); }, 0) / L.length;
     const score = h / H - gone - .5 * Math.sqrt(L.reduce((x, l) => x + (l.size - avg) ** 2, 0) / L.length) / avg - .16 * L.reduce((x, l) => x + Math.abs(l.w - 95) / 50, 0) / L.length; if (!best || score > best.score) best = { score, lines: T.map((t, i) => ({ t, ...L[i], o: M[i].o, m: M[i].m })) }; };
   if (n <= 9) for (let m = 0; m < 1 << (n - 1); m++) { const L = [[P[0]]]; for (let i = 1; i < n; i++) m >> (i - 1) & 1 ? L.push([P[i]]) : L[L.length - 1].push(P[i]); if (L.length < 7) judge(L); }
@@ -52,7 +52,7 @@ function read(img) {
   return [ground, ink ? ink.hex : lum(ground) > .3 ? '#120e10' : '#f6f1e8', third ? third.hex : ''];
 }
 function inksOf(t, then) {
-  if (!t) return DEF; if (!t.cover) { const S = slSpec(t); return [S.paper, S.ink, S.spot]; }
+  if (!t) return DEF; if (!t.cover) { const S = slSpec(t), d = lum(S.paper) < lum(S.ink), [, sat] = hexToHsl(S.spot); return sat > .35 ? [S.spot, d ? S.paper : S.ink, d ? S.ink : S.paper] : [S.paper, S.ink, S.spot]; }
   const had = inks.get(t.cover); if (had) return had;
   const img = new Image(); img.decoding = 'async'; img.onload = () => { let r = null; try { r = read(img); } catch (e) { /* a picture that can't be read */ } if (inks.size > 400) inks.delete(inks.keys().next().value); inks.set(t.cover, r || near(t)); then(); }; img.onerror = () => { inks.set(t.cover, near(t)); then(); }; img.src = t.cover; return null;
 }
@@ -64,10 +64,11 @@ function colors() {
   if (!c) { if (shownInks) { clearTimeout(waitInk); waitInk = setTimeout(() => { if (on && C.current() === t && !inks.has(t.cover)) { shownInks = near(t); paint(shownInks); } }, 400); return; } c = near(t); } clearTimeout(waitInk); shownInks = c; paint(c);
 }
 function paint([p, i, x]) {
-  const own = look.theme !== '2am' || Object.keys(look.colors).length > 0, T = lookColors(), light = root.classList.contains('light'), st = body.style, set = (k, v) => { if (st.getPropertyValue(k) !== v) st.setProperty(k, v); };
+  const t0 = C.current(), own = look.theme !== '2am' || Object.keys(look.colors).length > 0, T = lookColors(), light = root.classList.contains('light'), st = body.style, set = (k, v) => { if (st.getPropertyValue(k) !== v) st.setProperty(k, v); };
   if (look.accentMode === 'fixed') { p = look.accent; i = own ? con(T.night, p) > con(T.text, p) ? T.night : T.text : lum(p) > .18 ? '#120e10' : '#ffffff'; x = ''; }
-  let g = p, k = i; if (look.accentMode !== 'fixed' && lum(p) < .3 && lum(i) > .6) { g = i; k = p; }   // (dark covers with one light ink: the ink is the paper)
+  let g = p, k = i; if (look.accentMode !== 'fixed' && t0 && t0.cover && lum(p) < .3 && lum(i) > .6) { g = i; k = p; }   // (dark covers with one light ink: the ink is the paper)
   if (con(g, k) < 5) k = push(k, g, 5);
+  if (x && lum(x) > lum(g) && con(g, '#ffffff') > 1.85) for (let n = 0; n < 12 && con(g, x) < 1.85; n++) x = mixHex(x, '#ffffff', .25);   // (a light third color, light enough to be seen on the ground)
   let un = x && con(g, x) > 1.7 && con(x, k) > 1.6 && con(g, x) < con(g, k) * .8 ? x : mixHex(g, k, .36); if (con(un, k) < 1.6) un = mixHex(g, k, .3);
   let deep, lt; if (own || light) { deep = T.night; lt = T.text; } else { deep = mixHex(lum(k) < lum(g) ? k : g, '#000000', .25); for (let n = 0; n < 20 && lum(deep) > .016; n++) deep = mixHex(deep, '#000000', .2); lt = '#ffffff'; }
   const far = c => con(deep, c) > 3.2, bar = far(g) ? g : x && far(x) ? x : far(un) ? un : lt;

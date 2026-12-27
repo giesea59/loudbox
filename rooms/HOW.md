@@ -93,3 +93,9 @@ Only what is near exists: 15,000 songs must walk as lightly as 24. Never stop th
 ## What a room may cost
 
 `Rooms.add(set, make, needs)`: a room that draws its own sheet and shows it as one picture says `{ flat: true }`; then the 3D base keeps no smoothing, shadow or mirror buffers for it (65 MB less at 1600 x 900). One with real things in it but no shadows says `{ noShadow: true }`. A flat room makes its big sheets `* R.fine` wide: where pictures come late, the base sets that to .8 and then .62 and calls `sheets()` (or `size()`) again. Skip what lies hidden behind something else, and draw what is far and slow every second picture.
+
+## Classic is no room
+
+`rooms/classic.js` and `rooms/classic.css` live here because this folder is in the installers' lists. They dress the page's own header, list and player: the buttons are
+moved to their places while Classic is on and put back when it is off. `classicWant` in index.html decides when that is (the set is Classic, with no pattern, frame,
+picture or art behind it, and the player isn't a bar).
