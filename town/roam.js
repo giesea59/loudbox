@@ -16,8 +16,26 @@ const SIGHTS = [
   { k: 'cat', name: 'Biscuit', kind: 'Lost, says the paper down the lane', side: -1, y0: 6.55, y1: 7.65, z0: 4.9, z1: 6.7, eye: [-2.25, 7.15, 5.45], at: [-4.3, 7.10, 5.42], fov: 34 },
   { k: 'dance', name: 'Two people, late', kind: 'Dancing with the lamp on', side: -1, y0: 16.2, y1: 20.4, z0: 4.9, z1: 6.7, eye: [-.30, 18.3, 5.75], at: [-4.3, 18.3, 5.78], fov: 44 },
   { k: 'poster', name: 'Lost cat', kind: 'Answers to Biscuit and to nobody else', side: -1, y0: 17.65, y1: 18.7, z0: .85, z1: 2.0, eye: [-2.55, 18.15, 1.50], at: [-4.1, 18.17, 1.44], fov: 40 },
-  { k: 'plants', name: 'Night gardener', kind: 'The lamp is for the seedlings', side: 1, y0: 11.6, y1: 12.8, z0: 4.9, z1: 6.7, eye: [2.1, 12.2, 5.35], at: [4.3, 12.2, 5.4], fov: 38 }
-], TOUR = ['', 'records', 'toys', 'clocks', 'band', 'cat', 'laundry', '', 'dance', 'poster', 'plants', 'bar'];
+  { k: 'plants', name: 'Night gardener', kind: 'The lamp is for the seedlings', side: 1, y0: 11.6, y1: 12.8, z0: 4.9, z1: 6.7, eye: [2.1, 12.2, 5.35], at: [4.3, 12.2, 5.4], fov: 38 },
+  { k: 'stars', name: 'The room under the roof', kind: 'Every star is painted, but one', side: -1, y0: 0.95, y1: 3.9, z0: 8.18, z1: 9.93, eye: [-1.5, 2, 8.9], at: [-6.6, 2.42, 8.3], fov: 52 },
+  { k: 'telly', name: 'The late film', kind: 'Nobody ever saw how it ends', side: -1, y0: 6.57, y1: 7.63, z0: 8.18, z1: 9.93, eye: [-2.15, 7.1, 8.9], at: [-6.6, 7.1, 8.3], fov: 46 },
+  { k: 'piano', name: 'An upright', kind: 'The neighbors like it before ten', side: -1, y0: 9.7, y1: 10.9, z0: 4.93, z1: 6.68, eye: [-2.15, 10.3, 5.65], at: [-6.6, 10.3, 5.05], fov: 46 },
+  { k: 'kitchen', name: 'Tea for two', kind: 'It has gone cold', side: -1, y0: 12.9, y1: 14.1, z0: 4.93, z1: 6.68, eye: [-2.15, 13.5, 5.65], at: [-6.6, 13.5, 5.05], fov: 46 },
+  { k: 'read', name: 'The good chair', kind: 'Back in a minute, since eight', side: -1, y0: 12.9, y1: 14.1, z0: 8.18, z1: 9.93, eye: [-2.15, 13.5, 8.9], at: [-6.6, 13.5, 8.3], fov: 46 },
+  { k: 'studio', name: 'Not finished', kind: 'Careful, the red is wet', side: -1, y0: 21.9, y1: 23.1, z0: 4.93, z1: 6.68, eye: [-2.15, 22.5, 5.65], at: [-6.6, 22.5, 5.05], fov: 46 },
+  { k: 'boxes', name: 'Moving in', kind: 'Or out. Nobody labeled them', side: -1, y0: 19.1, y1: 20.3, z0: 8.18, z1: 9.93, eye: [-2.15, 19.7, 8.9], at: [-6.6, 19.7, 8.3], fov: 46 },
+  { k: 'cycles', name: 'Bicycles mended', kind: 'This one by Monday', side: -1, y0: 24.1, y1: 25.4, z0: 1, z1: 2.5, eye: [-2.3, 24.7, 1.72], at: [-6.2, 24.75, .95], fov: 46 },
+  { k: 'sewing', name: 'A dress for Saturday', kind: 'The hem is next', side: 1, y0: 4.65, y1: 7.65, z0: 4.93, z1: 6.68, eye: [1.6, 6.4, 5.65], at: [6.6, 6.15, 5.05], fov: 52 },
+  { k: 'sea', name: 'The night aquarium', kind: 'They sleep with the light on', side: 1, y0: 0.75, y1: 1.85, z0: 4.93, z1: 6.68, eye: [2.15, 1.3, 5.65], at: [6.6, 1.3, 5.05], fov: 46 },
+  { k: 'guitars', name: 'Five guitars', kind: 'One amplifier, no complaints yet', side: 1, y0: 0.75, y1: 3.75, z0: 8.18, z1: 9.93, eye: [1.5, 2.4, 8.9], at: [6.6, 2.25, 8.3], fov: 52 },
+  { k: 'tree', name: 'Still up', kind: 'It stays until the needles say so', side: 1, y0: 13.98, y1: 15.12, z0: 4.93, z1: 6.68, eye: [2.15, 14.55, 5.65], at: [6.6, 14.55, 5.55], fov: 46 },
+  { k: 'child', name: 'The moon is on', kind: 'The captain of the rocket is asleep', side: 1, y0: 11.63, y1: 12.77, z0: 8.18, z1: 9.93, eye: [2.15, 12.2, 8.9], at: [6.6, 12.2, 8.3], fov: 46 },
+  { k: 'birds', name: 'Two canaries', kind: 'They know one song between them', side: 1, y0: 22, y1: 23.2, z0: 4.93, z1: 6.68, eye: [2.15, 22.6, 5.65], at: [6.6, 22.6, 5.05], fov: 46 },
+  { k: 'redroom', name: 'Do not open the door', kind: 'Pictures, drying', side: 1, y0: 17.2, y1: 18.4, z0: 4.93, z1: 6.68, eye: [2.15, 17.8, 5.65], at: [6.6, 17.8, 5.5], fov: 46 },
+  { k: 'bath', name: 'No hurry', kind: 'One glass, one book, hot water', side: 1, y0: 24.4, y1: 25.6, z0: 8.18, z1: 9.93, eye: [2.15, 24.9, 9.33], at: [6.6, 25, 8.6], fov: 46 },
+  { k: 'desk', name: 'The last page', kind: 'Since Tuesday', side: 1, y0: 17.2, y1: 20.8, z0: 8.18, z1: 9.93, eye: [1.4, 19, 8.9], at: [6.6, 19, 8.3], fov: 54 },
+  { k: 'boat', name: 'Dry dock', kind: 'Three masts, no sea', side: 0, x0: -.6, x1: .6, z0: 4.93, z1: 6.68, eye: [.05, 24.1, 5.72], at: [0, 28, 5.2], fov: 46 }
+], TOUR = ['', 'records', 'piano', 'toys', 'sea', 'clocks', 'band', 'cat', 'tree', 'laundry', 'birds', '', 'dance', 'studio', 'poster', 'plants', 'child', 'read', 'bar', 'guitars', 'stars'];
 const script = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('no ' + f)); }; document.head.append(s); });
 /* where the camera may be: between the house fronts, under the lamps and beside the iron stairs, never inside a thing */
 const wide = (y, z) => { let w = 3.62; if (z > 3.75 && z < 5.0) w = 3.05; if (y < .2) w = z < 3.1 ? 2.75 : 3.6; if (z > 2.6 && z < 9.6 && y > 20.6) w = Math.min(w, 2.75); return w; };
@@ -34,11 +52,11 @@ async function create(o) {
   const touched = () => { st.idle = performance.now(); st.leg = null; if (st.tour >= 0) st.tour = -2; st.vy = st.vp = 0; };
   /* a ray from the camera through a spot of the window */
   const ray = (x, y) => { const r = cv.getBoundingClientRect(), nx = ((x - r.left) / r.width * 2 - 1) * TH() * r.width / r.height, ny = (1 - (y - r.top) / r.height * 2) * TH(), f = dir(st.yaw, st.pitch), rt = [Math.cos(st.yaw), -Math.sin(st.yaw), 0], up = Parlor.V.cross(rt, f); return Parlor.V.norm([0, 1, 2].map(k => f[k] + rt[k] * nx + up[k] * ny)); };
-  const hit = (x, y) => { const d = ray(x, y); let best = null, bd = 26; for (const s of SIGHTS) { const k = (s.side * 4.12 - st.p[0]) / d[0]; if (!(k > 0) || k > bd) continue; const hy = st.p[1] + d[1] * k, hz = st.p[2] + d[2] * k; if (hy > s.y0 && hy < s.y1 && hz > s.z0 && hz < s.z1) { best = s; bd = k; } } return best; };
+  const hit = (x, y) => { const d = ray(x, y); let best = null, bd = 26; for (const s of SIGHTS) { const k = s.side ? (s.side * 4.12 - st.p[0]) / d[0] : (26 - st.p[1]) / d[1]; if (!(k > 0) || k > bd) continue; const hy = s.side ? st.p[1] + d[1] * k : st.p[0] + d[0] * k, hz = st.p[2] + d[2] * k; if (hy > (s.side ? s.y0 : s.x0) && hy < (s.side ? s.y1 : s.x1) && hz > s.z0 && hz < s.z1) { best = s; bd = k; } } return best; };
   /* how far the wall is that the pointer is on: that sets how far one roll of the wheel carries */
   const reach = d => { let k = 24; for (const [c, w] of [[0, 4.1], [2, 10.5]]) { const m = d[c] > 0 ? (w - st.p[c]) / d[c] : c ? (.0 - st.p[2]) / d[2] : (-w - st.p[0]) / d[0]; if (m > 0) k = Math.min(k, m); } const e = d[1] > 0 ? (26 - st.p[1]) / d[1] : (-6 - st.p[1]) / d[1]; return Math.min(k, e > 0 ? e : k); };
   const pose = () => ({ p: st.tp.slice(), y: st.tyaw, q: st.tpitch, f: st.tfov, at: st.at });
-  function go(s, slow) { if (!st.at || st.at !== s.k) st.from.push(pose()); if (st.from.length > 12) st.from.shift(); st.at = s.k; st.tp = keep(s.eye.slice()); const [y, q] = face(st.tp, s.at); st.tyaw = near(y); st.tpitch = q; st.tfov = s.fov; st.rate = calm ? 30 : slow ? .55 : 1.7; st.vy = st.vp = 0; label(null); if (o.say) o.say(`${s.name}. ${s.kind}`); }
+  function go(s, slow) { if (!st.at || st.at !== s.k) st.from.push(pose()); if (st.from.length > 40) st.from.shift(); st.at = s.k; st.tp = keep(s.eye.slice()); const [y, q] = face(st.tp, s.at); st.tyaw = near(y); st.tpitch = q; st.tfov = s.fov; st.rate = calm ? 30 : slow ? .55 : 1.7; st.vy = st.vp = 0; label(null); if (o.say) o.say(`${s.name}. ${s.kind}`); }
   function back() { const w = st.from.pop(); if (!w) return false; touched(); st.tp = w.p; st.tyaw = near(w.y); st.tpitch = w.q; st.tfov = w.f; st.at = w.at; st.rate = calm ? 30 : 1.9; return true; }
   let shown = null; function label(s) { if (shown === (s && s.k)) return; shown = s && s.k; if (!s) { card.classList.remove('on'); return; } const b = document.createElement('b'), m = document.createElement('small'); b.textContent = s.name; m.textContent = s.kind; card.replaceChildren(b, m); card.classList.add('on'); }
   const settle = () => { if (!shown || st.mx < 0) return; const r = box.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight, x = clamp(st.mx - r.left + 18, 8, r.width - w - 8), y = clamp(st.my - r.top + 20, 8, r.height - h - 100); card.style.transform = `translate(${x}px, ${y}px)`; };
