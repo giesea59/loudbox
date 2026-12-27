@@ -1,0 +1,4 @@
+// brake.js <lv> <sky> <out> <tag> : braking from 70 mph on a straight, the game's own camera: the red light on the road
+const [, , lv = 1, sky = 'dry', out = '.', tag = ''] = process.argv; (async () => { const K = await require('./race-kit.js').open({ lv: +lv, sky, out }); try {
+  await K.play(); await K.auto(true); await K.run(9); await K.T(`S.cars.filter(k=>k!==c).forEach((k,i)=>{const f=k.far;D.car.put(k,200+i*14,i&1?3:-3,24);k.far=f});D.car.put(c,130,0,33);c.speed=33;cam.yaw=c.yaw`); await K.run(.6); await K.auto(false); await K.p.down('ArrowDown'); await K.run(.35); await K.draw(3); await K.shot(`brake-${sky}${lv}${tag}`); await K.p.up('ArrowDown'); console.log(await K.T('return [c.speed*2.237,c.brake]'), K.p.errors.slice(0, 3));
+} catch (e) { console.log('FAILED', K.sec(), e.message); } finally { await K.close(); process.exit(0); } })();
