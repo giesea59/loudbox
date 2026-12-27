@@ -6,6 +6,9 @@ try() { for w in 0 2 4 8 16; do sleep $w; "$@" 2>&1 | grep -vE 'agent-proxy|^rem
 try git -C "$wt" push origin "$b:$b" || { echo "PUSH FAILED: $b"; exit 1; }
 exec 9>$W/sync.lock; flock 9
 [ "$(git -C $repo branch --show-current)" = warlord/cloud ] || { echo "main checkout is not on warlord/cloud"; exit 1; }
+git -C $repo fetch -q origin warlord/cloud 2>/dev/null && { git -C $repo merge -q --no-edit FETCH_HEAD >/dev/null 2>&1 || { git -C $repo merge --abort; echo "MERGE CONFLICT on warlord/cloud: tell the Warlord"; exit 1; }; }
+# what the laptop wrote into this log goes into the builder's own first, so that the copy below never wipes it out
+[ -f $W/wt/$n/LOG.md ] && [ -f $repo/war/logs/$n.md ] && grep "^FROM THE LAPTOP" $repo/war/logs/$n.md | while IFS= read -r l; do grep -qxF -- "$l" $W/wt/$n/LOG.md || { printf '\n%s\n' "$l" >> $W/wt/$n/LOG.md; echo "NEW in your LOG.md: $l"; }; done
 [ -f $W/wt/$n/LOG.md ] && sed -e "s#$W#<war>#g" -e "s#$S#<scratchpad>#g" $W/wt/$n/LOG.md > $repo/war/logs/$n.md
 if [ -d $W/wt/$n/scratch/keep ]; then mkdir -p $repo/war/tests/$n; find $W/wt/$n/scratch/keep -maxdepth 2 -type f \( -name '*.js' -o -name '*.cjs' -o -name '*.mjs' -o -name '*.txt' -o -name '*.md' \) -size -200k -exec cp {} $repo/war/tests/$n/ \; ; fi
 git -C $repo add -f war/logs/$n.md $([ -d $repo/war/tests/$n ] && echo war/tests/$n) 
