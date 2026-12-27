@@ -3744,7 +3744,7 @@ applyLook();
     <dt><kbd>F11</kbd></dt><dd>Make the window full screen, with everything still on it</dd>
     <dt><kbd>H</kbd></dt><dd>Hide the controls and show the whole background, until you press H again (play, skip and volume keys still work)</dd>
     <dt><kbd>A</kbd></dt><dd>Songs like the playing one, lined up so they flow</dd>
-    <dt><kbd>O</kbd></dt><dd>The Sky, a theme: your music as stars, suns and planets to fly through. In it, <kbd>,</kbd> and <kbd>.</kbd> step from sight to sight, <kbd>Enter</kbd> goes there, <kbd>Home</kbd> goes to the playing song, <kbd>J</kbd> brings the player’s panels over it or takes them away (also in Rainy Window, Night Radio, Koi Pond, Northern Lights, Arena, Neon Alley, Deep Sea, Star Deck, Casino and Haunted House), <kbd>Esc</kbd> leads back, step by step, to the theme you had before</dd>
+    <dt><kbd>O</kbd></dt><dd>The Sky, a theme: your music as stars, suns and planets to fly through. In it, <kbd>,</kbd> and <kbd>.</kbd> step from sight to sight, <kbd>Enter</kbd> goes there, <kbd>Home</kbd> goes to the playing song, <kbd>J</kbd> brings the player’s panels over it or takes them away (also in Rainy Window, Night Radio, Koi Pond, Northern Lights, Arena, Neon Alley, Deep Sea, Star Deck, Casino, Haunted House and Dragon’s Hoard), <kbd>Esc</kbd> leads back, step by step, to the theme you had before</dd>
     <dt><kbd>T</kbd></dt><dd>Cut a show or a film to the music: the playing song gets its own video</dd>
     <dt><kbd>Y</kbd></dt><dd>Lyrics to sing along</dd>
     <dt><kbd>V</kbd></dt><dd>Karaoke: vocals off or back on</dd>
@@ -6466,7 +6466,7 @@ const stepWord = f => {   // what the button calls the place it leads to
   if (!f) return { artist: 'All artists', album: 'All albums', mix: 'All mixes' }[ui.detail.type];
   const d = f.detail; if (d) { const g = d.type === 'mix' ? buildMixes().find(x => x.key === d.key) : (d.type === 'artist' ? artistGroups() : albumGroups()).find(x => x.key === d.key); return g ? g.name : 'Back'; }
   if (f.query) return `“${f.query}”`; if (f.liked) return 'Liked songs'; if (pl !== '*' && playlists.length > 1) return pl; const set = roomSet(); return set && !store.roomOff[set] && !room.fail[set] && WHOLE[set] || 'All songs'; };
-const WHOLE = { pirate: 'Whole map', wizard: 'Whole library', west: 'Whole wall', lantern: 'Whole river', rain: 'Whole window', nightradio: 'Whole rack', pond: 'Whole pond', northern: 'Whole valley', arena: 'Whole hall', alley: 'Whole alley', deepsea: 'Whole city', stardeck: 'Whole bridge', casino: 'Whole casino', haunt: 'Whole table', sky: 'Whole sky' };
+const WHOLE = { pirate: 'Whole map', wizard: 'Whole library', west: 'Whole wall', lantern: 'Whole river', rain: 'Whole window', nightradio: 'Whole rack', pond: 'Whole pond', northern: 'Whole valley', arena: 'Whole hall', alley: 'Whole alley', deepsea: 'Whole city', stardeck: 'Whole bridge', casino: 'Whole casino', haunt: 'Whole table', hoard: 'Whole hoard', sky: 'Whole sky' };
 function stepGo(f, song) {   // song: the room shows this one there, not the place it lay at
   $('tip').hidden = true; room.to = null; ui.view = f.view; ui.detail = f.detail; ui.back = f.back; query = f.query; $('q').value = query; likedOnly = f.liked; $('likedOnly').setAttribute('aria-pressed', likedOnly);
   save(); if (f.room || song) room.back = { ...f.room, song: song ? song.key : '' }; sky.put = f.sky || null; renderView(); listEl.scrollTop = f.scroll || 0; if (f.row >= 0 && !song) { const r = vlTo(f.row); if (r) r.focus({ preventScroll: true }); } return true; }
@@ -18886,7 +18886,7 @@ const SETS = {
     colors: { night: '#0A0716', deep: '#06040F', raise: '#151024', raise2: '#1C1630', line: '#2C2148', text: '#F2ECFF', muted: '#BBA8E6', dim: '#7E6CA8' }, silkMode: 'custom', silkA: '#9B4DFF', silkB: '#FF3CAC', silkC: '#00E5FF' } },
   firefight: { name: 'Night Battle', group: 'Adventure', look: { frame: 'ops', theme: 'ember', accentMode: 'fixed', accent: '#FFB23A', font: 'bahnschrift', headFont: 'impact', tabStyle: 'tape', pattern: 'firefight', bg: 'plain',
     colors: { night: '#0B0D0A', deep: '#070806', raise: '#161A12', raise2: '#1E2318', line: '#2E3424', text: '#F1ECD2', muted: '#C4BC92', dim: '#8A8566' }, silkMode: 'custom', silkA: '#FFB23A', silkB: '#6E7A3E', silkC: '#E8E2B8' } },
-  hoard:     { name: 'Dragon\u2019s Hoard', group: 'Adventure', look: { frame: 'hoard', theme: 'ember', accentMode: 'fixed', accent: '#F3C443', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'hoard', bg: 'plain',
+  hoard:     { name: 'Dragon\u2019s Hoard', group: 'Rooms', look: { frame: 'hoard', theme: 'ember', accentMode: 'fixed', accent: '#F3C443', font: 'segoe', headFont: 'banner', tabStyle: 'scroll', pattern: 'hoard', bg: 'plain',
     colors: { night: '#0B0906', deep: '#070504', raise: '#18130B', raise2: '#211A0F', line: '#3A2C16', text: '#FBF0D2', muted: '#DCC28A', dim: '#9E8858' }, silkMode: 'custom', silkA: '#F3C443', silkB: '#2E9E5A', silkC: '#B46CFF' } },
   alley:     { name: 'Neon Alley', group: 'Rooms', look: { frame: 'alley', theme: 'neon', accentMode: 'fixed', accent: '#FF2EC4', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'alley', bg: 'plain',
     colors: { night: '#070A18', deep: '#040610', raise: '#0F1428', raise2: '#151C36', line: '#22305A', text: '#E8F6FF', muted: '#9FC6E8', dim: '#5E7CA6' }, silkMode: 'custom', silkA: '#FF2EC4', silkB: '#22E4F5', silkC: '#FFB020' } },
@@ -24127,7 +24127,7 @@ new MutationObserver(() => { const el = $('toast'); if (fan.on && el.classList.c
    things in a place: wanted posters on the sheriff's wall in the Wild West. The list itself stays in the page underneath, unseen,
    so the keyboard and screen readers work on it as always; the room draws what it holds and sends clicks back to it.
    The List button beside the sort order brings the plain list back; that's remembered for each set (store.roomOff). */
-const ROOMS = { west: 'Wall', pirate: 'Chart', wizard: 'Library', lantern: 'River', rain: 'Window', nightradio: 'Studio', pond: 'Pond', northern: 'Valley', arena: 'Hall', alley: 'Alley', deepsea: 'City', stardeck: 'Bridge', casino: 'Wheel', haunt: 'Board', sky: 'Sky' };   // set: what the room's button is called (the sky hangs at the same place, but draws itself: see skyTheme)
+const ROOMS = { west: 'Wall', pirate: 'Chart', wizard: 'Library', lantern: 'River', rain: 'Window', nightradio: 'Studio', pond: 'Pond', northern: 'Valley', arena: 'Hall', alley: 'Alley', deepsea: 'City', stardeck: 'Bridge', casino: 'Wheel', haunt: 'Board', hoard: 'Hoard', sky: 'Sky' };   // set: what the room's button is called (the sky hangs at the same place, but draws itself: see skyTheme)
 if (!store.roomOff || typeof store.roomOff !== 'object') store.roomOff = {};
 const room = { on: false, want: '', got: {}, fail: {}, last: null, back: null, to: null };   // back: where the room lay before (stepGo), to: the song the ship waits to sail to
 // Wizard’s Study: what the open book shows on its right page, the song's lyrics or ink that dances to the music (store.bookInk). Songs without words always get the ink.
