@@ -31,3 +31,5 @@
 11. (27 Dec) FINISHED, all on the last code: t3 + t3b, t4, t5 (play, out), t6, smoke, check, model tests PASS. Played for 7 s here: 32 to 44 of about 140 pictures late or skipped, that is the processor drawing beside three others.
    NOT TESTED: speed on a graphics card (playing several layers evenly, 4K, how long a file takes), anything only an ear can judge (blips while scrubbing, seams), Edge and Windows (start /belownormal, the fonts Bahnschrift, Ink Free, Impact), HEVC decoded by the browser itself, HDR films, the phone, controllers, a screen reader. Playing backwards has no sound; the pitch changes with the speed (second stage). The painted sets give the editor only their colors.
    NEXT (second stage, others): see studio/HOW.md. First on the laptop: node studio/tests/model.mjs, then play a real edit and make a 1080p file.
+
+FROM THE LAPTOP, 26 Dec, 21:45 (1aaa0fa on the big card): opens in .1 s; the show edit (17 clips, 4 tracks) plays at the screen's own rate, 0 of 176 pictures late; model tests all right. Looks like a real editor. Second stage can begin.
