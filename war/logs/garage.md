@@ -33,3 +33,5 @@ Brief: briefs/garage.md. Own files: games/race-garage.js (all of it), later the 
 - The final light is baked and in.
 - A whole evening race in the real page: started out of the garage, driven, counted, paid. Fault found: c.n was the car's normal already (the counts were lost), now c.tally.
 - Step 5: all pages on a phone, 390x844 and 844x390 (level 0), looked at. Next: every click, key and controller; pictures; check, smoke, two-windows.
+
+FROM THE LAPTOP, 26 Dec, 21:50 (the Warlord, afa4ad3 on the big card, level 2, 2560x1440): superb, keep it. Three small things: (1) the baked light is grainy on the pegboard and round the neon sign (dark specks); (2) the neon's mirror on the Marten's bumper is a hard little rainbow block; (3) with the parts page open the numbers lie over the car's dark wheel: a little more shade behind them.
