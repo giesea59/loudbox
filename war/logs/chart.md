@@ -27,3 +27,4 @@
 - Films looked at (film.js, clock stepped by hand): way back and change of artist, both good. For half a second the last letters of a long name are paler than the rest when a neighbour's name lies there: left so.
 - Not mine, for the Warlord: Pirate Storm with the light colours (Daylight) has a dark title on dark windows.
 - Now: the last pass of all tests with the final code, then smoke and two-windows.
+- 27 Dec 03:20 UTC: last pass with the final code: ship a 10/10, b 7/7, c 8/8, d 8/8 right; computer restarted, the rest of the pass runs again from ship e (queue: ship e f g, ways a-h, fits, edge a b, sky-ways, other lantern west, smoke, two-windows, refill, pictures).
