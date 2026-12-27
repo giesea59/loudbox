@@ -51,6 +51,8 @@ const films = new Map();
 export function film(src) {   // each file is only looked at once. null: there's no picture in it, or it's gone
   const id = src.at + ' ' + src.id; let f = films.get(id); if (!f) { f = (async () => { const info = await ask('media?' + where(src)); if (!info.ok) throw new Error('gone'); if (!info.n) return null; const x = new Film(src, info, await get('/api/studio/index?' + where(src), 0)); if (x.config && !(await can(x.config))) x.config = null; return x; })(); f.catch(() => films.delete(id)); films.set(id, f); f.then(x => f.now = x, () => {}); } return f;
 }
+// what's known about a file is forgotten: it's another one now, or gone
+export function drop(src) { const id = src.at + ' ' + src.id; films.delete(id); waves.delete(id); }
 export const filmNow = src => films.get(src.at + ' ' + src.id)?.now;
 const able = new Map(), can = async c => { const k = c.codec + (c.codedWidth * c.codedHeight > 2.2e6 ? 'L' : ''); if (!able.has(k)) able.set(k, typeof VideoDecoder === 'function' && VideoDecoder.isConfigSupported(c).then(r => r.supported, () => false)); return able.get(k); };
 

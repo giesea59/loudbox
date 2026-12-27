@@ -196,7 +196,7 @@ export function studioHelper({ WIN, SEP, PLAYER_DIR, VIDEOS_DIR, tool, json, log
     }
     if (what === "show") { const p = `${OUT}${SEP}${String(body.name || "").replace(/[\\/]/g, "")}`; if (exists(p)) reveal(p); return json({ ok: true }); }
     const j = jobs.get(q.get("job") || (body && body.job)); if (!j) return json({ ok: false, message: "This video isn't being made any more." }, 410); j.at = Date.now();
-    if (what === "sound") { const b = new Uint8Array(await req.arrayBuffer()), f = await Deno.open(j.pcm, { create: true, append: true }); try { for (let k = 0; k < b.length;) k += await f.write(b.subarray(k)); } finally { f.close(); } j.heard += b.length; return json({ ok: true }); }
+    if (what === "sound") { const b = new Uint8Array(await req.arrayBuffer()), f = await Deno.open(j.pcm, { create: true, append: true }); try { for (let k = 0; k < b.length;) k += await f.write(b.subarray(k)); } catch (e) { f.close(); await jobEnd(j); return json({ ok: false, message: /space/i.test(String(e)) ? "The disk is full." : "The video couldn't be written." }, 500); } f.close(); j.heard += b.length; return json({ ok: true }); }
     if (what === "pics") {
       if (!j.child) {
         const thr = String(Math.max(2, Math.min(12, Math.round((navigator.hardwareConcurrency || 8) * .5)))), pic = ["-f", "rawvideo", "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-s", `${j.W}x${j.H}`, "-r", j.rate, "-i", "pipe:0"], snd = j.heard ? ["-f", "f32le", "-ar", "48000", "-ac", "2", "-i", j.pcm] : [];

@@ -13,6 +13,7 @@ export class Pieces {
     x = { now: null, back: null }; x.ready = get(`/api/studio/sound?${where(src)}&from=${k * LEN * RATE}&len=${(LEN + TAIL) * RATE}`, p).then(b => { const s = new Int16Array(b), n = s.length >> 1, a = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: RATE }), l = a.getChannelData(0), r = a.getChannelData(1); for (let i = 0; i < n; i++) { l[i] = s[i * 2] / 32768; r[i] = s[i * 2 + 1] / 32768; } return x.now = a; }); x.ready.catch(() => { if (this.all.get(id) === x) this.all.delete(id); }); this.all.set(id, x);
     while (this.all.size > this.most) this.all.delete(this.all.keys().next().value); return x.ready;
   }
+  drop(src) { for (const id of [...this.all.keys()]) if (id.startsWith(`${src.at} ${src.id} `)) this.all.delete(id); }
   now(src, k) { return this.all.get(`${src.at} ${src.id} ${k}`)?.now; }
 }
 const turned = new WeakMap(), reversed = a => { let b = turned.get(a); if (!b) { b = new AudioBuffer({ length: a.length, numberOfChannels: 2, sampleRate: RATE }); for (const c of [0, 1]) b.getChannelData(c).set(a.getChannelData(c).slice().reverse()); turned.set(a, b); } return b; };
@@ -38,6 +39,7 @@ export function lay(ctx, to, n, buf, t0, c0, from) {
 /* ---------- live ---------- */
 export class Mixer {
   constructor(store, volume) { this.store = store; this.volume = volume; this.pieces = new Pieces(18); this.live = null; this.ctx = null; this.peak = [0, 0]; }
+  drop(src) { this.pieces.drop(src); }
   open() { if (this.ctx) return this.ctx; const c = this.ctx = new AudioContext({ sampleRate: RATE, latencyHint: 'interactive' }), m = this.master = new GainNode(c, { gain: this.volume() }), sp = new ChannelSplitterNode(c, { numberOfOutputs: 2 }); this.sum = new GainNode(c); this.sum.connect(m); m.connect(c.destination); this.sum.connect(sp); this.an = [0, 1].map(i => { const a = new AnalyserNode(c, { fftSize: 1024 }); sp.connect(a, i); return a; }); this.buf = new Float32Array(1024); return c; }
   // loads what is heard in the first moments from t (seconds) on, so that it begins at once
   ready(t, secs = 1.5) { return Promise.all(notes(this.store.now, t, t + secs).map(n => this.pieces.load(n.src, n.k, 0).catch(() => {}))); }
@@ -59,8 +61,9 @@ export class Mixer {
 
 /* ---------- for the finished file ---------- */
 // The sound from a to b (seconds) as samples: left, right, left, right … It's worked out a stretch at a time, so an evening fits into the memory
-export async function mix(p, a, b, pieces) {
-  const len = Math.round((b - a) * RATE), ctx = new OfflineAudioContext(2, len, RATE); for (const n of notes(p, a, b)) { const buf = await pieces.load(n.src, n.k, 1); lay(ctx, ctx.destination, n, buf, a, 0, a); } const r = await ctx.startRendering(), L = r.getChannelData(0), R = r.getChannelData(1), out = new Float32Array(len * 2); for (let i = 0; i < len; i++) { out[i * 2] = L[i]; out[i * 2 + 1] = R[i]; } return out;
+// A file that went away meanwhile is silent, and its name goes to lost
+export async function mix(p, a, b, pieces, lost) {
+  const len = Math.round((b - a) * RATE), ctx = new OfflineAudioContext(2, len, RATE); for (const n of notes(p, a, b)) { let buf; try { buf = await pieces.load(n.src, n.k, 1); } catch (e) { if (!lost || !/answer 404/.test(e.message)) throw e; lost.add(p.media[n.s.c.media].name); continue; } lay(ctx, ctx.destination, n, buf, a, 0, a); } const r = await ctx.startRendering(), L = r.getChannelData(0), R = r.getChannelData(1), out = new Float32Array(len * 2); for (let i = 0; i < len; i++) { out[i * 2] = L[i]; out[i * 2 + 1] = R[i]; } return out;
 }
 
 /* ---------- the song's beats ---------- */
@@ -74,6 +77,7 @@ export function beats(src, build) {
     const B = map.beats, near = t => { let k = 0; for (let i = 1; i < B.length; i++) if (Math.abs(B[i] - t) < Math.abs(B[k] - t)) k = i; return k; }, per = (B[B.length - 1] - B[0]) / (B.length - 1); for (const x of map.drops) { const i = near(x); if (Math.abs(B[i] - x) < per * .6) B[i] = x; } const kick = t => { let v = 0; map.kicks.forEach((k, i) => { if (Math.abs(k - t) < .06) v = Math.max(v, map.kstr[i]); }); return v; }, sc = [0, 0, 0, 0]; B.forEach((t, i) => sc[i & 3] += kick(t)); for (const x of map.drops) sc[near(x) & 3] += B.length / 40 + 2; const phase = sc.indexOf(Math.max(...sc)); return { ...map, bars: B.filter((_, i) => (i & 3) === phase), phase };
   })(); m.catch(() => maps.delete(id)); maps.set(id, m); m.then(x => m.now = x, () => {}); return m;
 }
+export const forgetBeats = src => maps.delete(src.at + ' ' + src.id);
 export const beatsNow = src => maps.get(src.at + ' ' + src.id)?.now;
 export function forget() { mapper?.terminate(); mapper = null; maps.clear(); mapWait.clear(); }
 // what the song does at tick t of the timeline, 0 to 1 each: for effects that follow the music. of(src) gives a song's beat map

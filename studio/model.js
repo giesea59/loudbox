@@ -98,6 +98,14 @@ export function tidy(p, keepTracks) {
 /* ---------- media ---------- */
 export function addMedia(p, m) { const same = Object.values(p.media).find(x => x.src.at === m.src.at && x.src.id === m.src.id); if (same) return [p, same.id]; const q = { ...p }, id = take(q, 'm'); q.media = { ...p.media, [id]: { ...m, id } }; return [q, id]; }
 export const setMedia = (p, id, o) => p.media[id] ? { ...p, media: { ...p.media, [id]: { ...p.media[id], ...o } } } : p;
+/* A file that is another one now: what's known about it is taken over, and clips that would reach past its end show what there is. */
+function within(p, c) {   // a clip as far as its film goes
+  const most = mediaDur(p, c); if (c.from + used(c) <= most) return c; const n = { ...c }; if (used(c) > most) { const len = Math.floor(most / (c.speed || 1)); n.len = Math.max(1, Math.min(c.len, c.kind === 'sound' || len < frame(p) ? len : whole(p, len))); if (n.fi > n.len) n.fi = n.len; if (n.fi + n.fo > n.len) n.fo = n.len - n.fi; } n.from = Math.max(0, Math.min(c.from, most - used(n))); return n;
+}
+export function renew(p, id, o) {
+  const m = p.media[id]; if (!m) return p; p = setMedia(p, id, o); if (m.kind === 'picture') return p; const l = []; for (const k in p.clips) { const c = p.clips[k], n = c.media === id ? within(p, c) : c; if (n !== c) l.push(n); }
+  return l.length ? tidy(put(p, l), true) : p;
+}
 export function dropMedia(p, id) { const ids = Object.keys(p.clips).filter(c => p.clips[c].media === id), q = ids.length ? drop(p, ids) : { ...p }; q.media = { ...p.media }; delete q.media[id]; return tidy(q); }
 
 /* ---------- tracks ---------- */
@@ -206,7 +214,7 @@ export function paste(p, b, t) {
   for (const m in b.media) { const [r, id] = addMedia(q, b.media[m]); q = r; media[m] = id; }
   for (const l of lanes) { const cs = b.clips.filter(c => c.track === l), tr0 = track(p, l), tr = tr0 && tr0.kind === kindOf(cs[0]) ? tr0 : null, ok = tr && !tr.lock && cs.every(c => free(q, l, t + c.at - b.at, t + stop(c) - b.at)); if (ok) made[l] = l; else { const kind = kindOf(cs[0]), near = q.tracks.find(x => x.kind === kind && !x.lock && !lanes.includes(x.id) && cs.every(c => free(q, x.id, t + c.at - b.at, t + stop(c) - b.at))); if (near && !Object.values(made).includes(near.id)) made[l] = near.id; else { const i = tr ? view(q).track.get(l) + (kind === 'sound' ? 1 : 0) : undefined, [r, id] = addTrack(q, kind, i, { auto: true }); q = r; made[l] = id; } } }
   q = { ...q }; const out = b.clips.map(c => { const id = take(q, 'c'); names[c.id] = id; ids.push(id); if (c.group) groups[c.group] ||= take(q, 'g'); return { ...c, id, track: made[c.track], at: t + c.at - b.at, media: c.media ? media[c.media] : null, group: c.group ? groups[c.group] : null, fx: c.fx.map(f => ({ ...f, id: take(q, 'f') })) }; });
-  q = put(q, out); if (b.joins.length) { q.joins = { ...q.joins }; for (const j of b.joins) { const id = take(q, 'j'); q.joins[id] = { ...j, id, a: names[j.a], b: names[j.b] }; } } return [tidy(q), ids];
+  q = put(q, out.map(c => within(q, c))); if (b.joins.length) { q.joins = { ...q.joins }; for (const j of b.joins) { const id = take(q, 'j'); q.joins[id] = { ...j, id, a: names[j.a], b: names[j.b] }; } } return [tidy(q), ids];
 }
 // the sound of a video becomes a clip of its own on a sound track, at the same place, and the two are one group
 export function soundOff(p, id) {
@@ -273,7 +281,7 @@ export function layers(p, n) {
 export function sounds(p) {
   const solo = p.tracks.some(t => t.solo), v = view(p), out = [];
   for (const tr of p.tracks) { if (tr.mute || solo && !tr.solo || tr.kind === 'text') continue; for (const c of on(p, tr.id)) {
-    if (c.mute || !c.media || c.kind === 'picture' || !p.media[c.media]?.sound) continue; const ja = v.joinA.get(c.id), jb = v.joinB.get(c.id), a = jb ? joinSpan(p, jb)[0] : c.at, b = ja ? joinSpan(p, ja)[1] : stop(c);
+    if (c.mute || !c.media || c.kind === 'picture' || !p.media[c.media]?.sound || p.media[c.media].lost) continue; const ja = v.joinA.get(c.id), jb = v.joinB.get(c.id), a = jb ? joinSpan(p, jb)[0] : c.at, b = ja ? joinSpan(p, ja)[1] : stop(c);
     out.push({ c, a, b, vol: tr.vol, in: jb ? [a, joinSpan(p, jb)[1]] : c.fi ? [c.at, c.at + c.fi] : null, out: ja ? [joinSpan(p, ja)[0], b] : c.fo ? [stop(c) - c.fo, stop(c)] : null });
   } } return out;
 }
@@ -316,6 +324,8 @@ export class Store {
   show(fn) { this.base ||= this.now; const q = fn(this.base); if (q && q !== this.now) { this.now = q; this.say('show'); } }
   keep(what) { const b = this.base; this.base = null; if (!b || b === this.now) return false; this.past.push([what, b]); this.later = []; this.tag = ''; this.kept = this.now; this.say('do'); return true; }
   let() { const b = this.base; this.base = null; if (b && b !== this.now) { this.now = b; this.say('show'); } }
+  // something about the project that isn't a step (a file that moved): it's put right in everything that can be undone or done again, too
+  amend(fn) { const m = new Map(), g = p => { if (!p) return p; if (!m.has(p)) m.set(p, fn(p)); return m.get(p); }; this.now = g(this.now); this.kept = g(this.kept); this.base = g(this.base); for (const l of [this.past, this.later]) for (const x of l) x[1] = g(x[1]); this.say('do'); }
   undo() { this.let(); const l = this.past.pop(); if (!l) return ''; this.later.push([l[0], this.now]); this.now = this.kept = l[1]; this.tag = ''; this.say('undo'); return l[0]; }
   redo() { this.let(); const l = this.later.pop(); if (!l) return ''; this.past.push([l[0], this.now]); this.now = this.kept = l[1]; this.tag = ''; this.say('undo'); return l[0]; }
 }
