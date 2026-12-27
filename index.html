@@ -9630,13 +9630,13 @@ function rowFor(t) { return t ? listEl.querySelector(`.row[data-i="${t.i}"]`) : 
 const inList = t => !!t && (vlOn() ? vl.list.includes(t) : !!rowFor(t));
 function rowShow(t) { const k = t && vlOn() ? vl.list.indexOf(t) : -1; if (k >= 0) return vlTo(k, 'center'); const row = rowFor(t); if (row) row.scrollIntoView({ block: 'center' }); return row; }
 function markCurrent() {
-  listEl.querySelectorAll('.row.current').forEach(old => {
+  const row = rowFor(current); listEl.querySelectorAll('.row.current').forEach(old => {
+    if (old === row && old.querySelector('.eq')) return;   // (it is marked already: its bars go on dancing while the list scrolls)
     old.classList.remove('current');
     const n = tracks[+old.dataset.i] && tracks[+old.dataset.i].n;
     old.querySelector('.num').textContent = n == null ? '' : String(n).padStart(3, '0');
   });
-  const row = rowFor(current);
-  if (row) { row.classList.add('current'); row.querySelector('.num').innerHTML = '<span class="eq" aria-label="Playing"><i></i><i></i><i></i></span>'; }
+  if (row && !(row.classList.contains('current') && row.querySelector('.eq'))) { row.classList.add('current'); row.querySelector('.num').innerHTML = '<span class="eq" aria-label="Playing"><i></i><i></i><i></i></span>'; }
 }
 function clearFilters() { query = ''; $('q').value = ''; likedOnly = false; $('likedOnly').setAttribute('aria-pressed', 'false'); }
 function showCurrentInList() {
@@ -17660,7 +17660,7 @@ function spillTick(dt, a, now) {
     const cv = $('spill'); cv.classList.toggle('on', kind !== 'metal' && kind !== 'wash'); cv.style.mixBlendMode = kind === 'ink' ? 'plus-lighter' : kind === 'glitch' ? 'normal' : SPILL_BLEND[kind] || '';
     if (kind in SPILL_ROWS) spillRows(spillNow.st, SPILL_ROWS[kind]);
   }
-  const st = spillNow.st;
+  const st = spillNow.st; spillHush(dt);
   if (kind === 'metal' || kind === 'ooze') spillMetal(st, a, now, kind === 'ooze');
   if (kind === 'metal') return; if (kind === 'wash') return spillWash(st, now, innerWidth, innerHeight, Math.min(50, dt), a);   // these only move the songs: the layer stays away
   const cv = $('spill'), dpr = Math.min(2, (window.devicePixelRatio || 1) * (document.documentElement.currentCSSZoom || 1)), W = cv.clientWidth, H = cv.clientHeight;
@@ -17760,16 +17760,23 @@ function spillRows(st, cls) {
   if (!st) {
     root.classList.remove('spill-wob', 'spill-glo', 'spill-ink', 'spill-gl');
     if (sw.io) { sw.io.disconnect(); sw.mo.disconnect(); sw.io = null; }
-    for (const el of sw.seen || []) for (const p of props) el.style.removeProperty(p);
+    for (const el of sw.seen || []) rowFxOff(el, props);
     const np = document.querySelector('.now'); if (np) { np.style.removeProperty('--wob'); np.style.removeProperty('--gx'); }
     sw.seen = null; return;
   }
   root.classList.add(...cls.split(' ').filter(Boolean));
   sw.seen = new Set(); st.rows = new Set();
-  sw.io = new IntersectionObserver(es => { for (const e of es) { if (e.isIntersecting) { st.rows.add(e.target); sw.seen.add(e.target); } else { st.rows.delete(e.target); for (const p of props) e.target.style.removeProperty(p); } } });
+  sw.io = new IntersectionObserver(es => { for (const e of es) { if (e.isIntersecting) { st.rows.add(e.target); sw.seen.add(e.target); } else { st.rows.delete(e.target); rowFxOff(e.target, props); } } });
   const watch = () => { for (const el of $('list').querySelectorAll('.row, .artist-row')) sw.io.observe(el); for (const el of sw.seen) if (!el.isConnected) { sw.seen.delete(el); st.rows.delete(el); } };   // rows leave the page as the list moves
   sw.mo = new MutationObserver(watch); sw.mo.observe($('list'), { childList: true, subtree: true }); watch();
 }
+/* What the scene does to a row (a push sideways, a glow, a tear, a stain) goes through here, and only when it differs from what the row already has: every such write has the row's words painted again.
+   While the list is scrolled the rows let go of the scene within a tenth of a second and take it up again softly when the list stands (spillHush): then a scroll only moves what is painted already, and the graphics card does that by itself. */
+let spillK = 1; const spillMoved = { at: -1e9, y: 0 };
+listEl.addEventListener('scroll', () => { const y = listEl.scrollTop; if (Math.abs(y - spillMoved.y) > 1) spillMoved.at = performance.now(); spillMoved.y = y; }, { passive: true });
+const spillHush = dt => { const on = performance.now() - spillMoved.at < 170; spillK = Math.max(0, Math.min(1, spillK + (on ? -dt / 100 : dt / 500))); };
+const rowFx = (el, name, v, d, unit) => { const c = el.rowFx || (el.rowFx = {}), n = typeof v === 'number' ? (+(v * spillK).toFixed(d) || 0).toFixed(d) + (unit || '') : v; if (c[name] !== n) { c[name] = n; el.style.setProperty(name, n); } };
+const rowFxOff = (el, props) => { el.rowFx = null; for (const p of props) el.style.removeProperty(p); };
 function spillRowsNow(st) {
   const out = [];
   for (const el of st.rows || []) { if (!el.isConnected) { st.rows.delete(el); continue; } const r = el.getBoundingClientRect(); out.push({ el, r, y: r.top + r.height / 2 }); }
@@ -17825,8 +17832,8 @@ function spillWords(st, g, W, H, now) {
     put(q, r.left / z, r.top / z);
   }
   const lr = list.getBoundingClientRect(); g.beginPath(); g.rect(lr.left / z, lr.top / z, lr.width / z, lr.height / z); g.clip();   // rows that have slid under the header or the bar are not there
-  for (const el of st.rows || []) {   // each row carries its words with it as it sways
-    if (!el.isConnected) continue; let q = w.rows.get(el); if (!q || now > q.till) { w.rows.set(el, q = read({ cv: q && q.cv }, el, el)); q.till = now + 1400 + Math.random() * 600; }
+  let fresh = 0; for (const el of st.rows || []) {   // each row carries its words with it as it sways (at most two rows a picture are read anew: scrolled in at once, nine of them held the picture up)
+    if (!el.isConnected) continue; let q = w.rows.get(el); if (!q || now > q.till) { if (fresh >= 2) { if (!q) continue; } else { fresh++; w.rows.set(el, q = read({ cv: q && q.cv }, el, el)); q.till = now + 1400 + Math.random() * 600; } }
     const r = el.getBoundingClientRect(); put(q, r.left / z, r.top / z);
   }
   let q = w.fix.list; const top = list.scrollTop, kids = list.childElementCount;   // the rest of the list: cards, headings
@@ -17860,7 +17867,7 @@ function spillBubbles(st, g, W, H, dt, a, now) {
   st.bb = st.bb.filter(b => b.y > -20).slice(-160);
   for (const { el, r: rc, y } of spillRowsNow(st)) {
     let o = 0; for (const b of st.bb) { if (b.x < rc.left || b.x > rc.right) continue; const d = (b.y - y) / 30; o += b.r * .9 * Math.exp(-d * d); }
-    el.style.setProperty('--wob', (-Math.min(10, o)).toFixed(1) + 'px');
+    rowFx(el, '--wob', (-Math.min(10, o)), 1, 'px');
   }
   for (const b of st.bb) {
     g.lineWidth = 1.2; g.strokeStyle = 'rgba(190,245,255,.55)'; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 6.283); g.stroke();
@@ -17877,7 +17884,7 @@ function spillRipple(st, g, W, H, dt, a, now) {
   for (const { el, r: rc, y } of spillRowsNow(st)) {
     let o = 0; const cx = rc.left + Math.min(220, rc.width / 2);
     for (const r of st.rings) { if (!r.big || now < r.at) continue; const t = (now - r.at) / 1000, d = Math.hypot(cx - r.x, y - r.y) - r.v * t; o += r.big * 7 * Math.sin(d / 16) * Math.exp(-((d / 45) ** 2)) * Math.exp(-t * 1.2); }
-    el.style.setProperty('--wob', Math.max(-14, Math.min(14, o)).toFixed(1) + 'px');
+    rowFx(el, '--wob', Math.max(-14, Math.min(14, o)), 1, 'px');
   }
   g.lineWidth = 1.6;
   for (const r of st.rings) {
@@ -17931,7 +17938,7 @@ function spillGlitch(st, g, W, H, dt, a, now) {
       else { dx = h.dx * (t < h.len * .6 ? 1 : .3); gx += Math.abs(h.dx) * .25; if (h.tear && t < h.len * .5) gc = `polygon(0 0, 100% 0, 100% ${h.cut}%, 0 ${h.cut}%)`; }
     }
     if (dropOn) dx += (Math.random() - .5) * 40;
-    el.style.setProperty('--wob', dx.toFixed(0) + 'px'); el.style.setProperty('--gx', gx.toFixed(1)); el.style.setProperty('--gc', gc);
+    rowFx(el, '--wob', dx, 0, 'px'); rowFx(el, '--gx', gx, 1); rowFx(el, '--gc', spillK < .5 ? 'none' : gc);
   }
   const np = document.querySelector('.now'); if (np) np.style.setProperty('--gx', (base * .8).toFixed(1));
   st.marks = st.marks.filter(m => now - m.at < m.len);
@@ -17948,7 +17955,7 @@ function spillGlitch(st, g, W, H, dt, a, now) {
 function spillWash(st, now, W, H, dt, a) {
   const rows = spillRowsNow(st).sort((p, q) => p.y - q.y), sec = Math.min(.05, dt / 1000), src = spillSource(st, now, W, H), v = liveBands(st, a, sec), n = rows.length; st.waves = st.waves || [];
   if (a.onKick) st.waves.push({ at: now, amp: 3.5 + 4 * (a.kickStr || .6), dir: (st.k = -(st.k || 1)) }); if (a.onDrop) st.waves.push({ at: now, amp: 22, dir: 1, big: 1 }); st.waves = st.waves.filter(w => now - w.at < 1600);
-  rows.forEach(({ el, y }, i) => { let o = 0, l = .55 * Math.pow(v[Math.min(7, i * 8 / Math.max(8, n) | 0)], 1.4); for (const w of st.waves) { const t = (now - w.at) / 1000 - Math.abs(y - src.y) / 1500; if (t > 0) { const e = Math.exp(-t / .16); o += w.dir * w.amp * e * Math.sin(t * 24); l += (w.big ? 1.1 : .22) * Math.exp(-t / .28); } } el.style.setProperty('--wob', Math.max(-24, Math.min(24, o)).toFixed(1) + 'px'); el.style.setProperty('--glo', Math.min(1.5, l).toFixed(2)); });
+  rows.forEach(({ el, y }, i) => { let o = 0, l = .55 * Math.pow(v[Math.min(7, i * 8 / Math.max(8, n) | 0)], 1.4); for (const w of st.waves) { const t = (now - w.at) / 1000 - Math.abs(y - src.y) / 1500; if (t > 0) { const e = Math.exp(-t / .16); o += w.dir * w.amp * e * Math.sin(t * 24); l += (w.big ? 1.1 : .22) * Math.exp(-t / .28); } } rowFx(el, '--wob', Math.max(-24, Math.min(24, o)), 1, 'px'); rowFx(el, '--glo', Math.min(1.5, l), 2); });
 }
 // Casino: the light of the wheel runs through the songs. Every kick clicks it on to the next one, as a ball clicks from
 // pocket to pocket: a glint crosses the song and it slides forward a touch. On a drop it races down the list, slows,
@@ -17962,7 +17969,7 @@ function spillCroupier(st, g, W, H, dt, a, now) {
   for (const { el, r } of rows) {
     const h = st.lit.get(el), w = st.won && st.won.el === el ? Math.max(0, 1 - (now - st.won.at) / 5200) : 0; let v = 0, p = 2;
     if (h) { p = (now - h.at) / 520; if (p >= 1) st.lit.delete(el); else v = h.str * (1 - p) * (1 - p); }
-    el.style.setProperty('--glo', (v * 1.1 + w * (1.5 + .5 * Math.sin(now / 130))).toFixed(2)); el.style.setProperty('--wob', (6 * v).toFixed(1) + 'px');
+    rowFx(el, '--glo', (v * 1.1 + w * (1.5 + .5 * Math.sin(now / 130))), 2); rowFx(el, '--wob', (6 * v), 1, 'px');
     const sweep = (u, al) => { const cx = r.left + (r.width + 260) * u - 130, gr = g.createLinearGradient(cx - 130, 0, cx + 130, 40); gr.addColorStop(0, 'rgba(255,214,140,0)'); gr.addColorStop(.5, `rgba(255,232,180,${al.toFixed(3)})`); gr.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = gr; g.fillRect(Math.max(r.left, cx - 140), r.top, Math.min(r.right, cx + 140) - Math.max(r.left, cx - 140), r.height); };
     if (document.documentElement.classList.contains('showcase')) continue;
     if (p < 1) sweep(1 - Math.pow(1 - p, 2.2), .30 * v + .04); if (w > 0) sweep(((now - st.won.at) / 1500) % 1, .34 * w);
@@ -17974,7 +17981,7 @@ function spillCroupier(st, g, W, H, dt, a, now) {
 function spillQuake(st, g, W, H, dt, a, now) {
   const sec = Math.min(.05, dt / 1000), x = paintedLive.x, E = look.pattern === 'volcano' ? x[1] : x[0], R = Math.random, rows = spillRowsNow(st);
   st.e = st.e || []; st.burn = st.burn || []; st.q = Math.max((st.q || 0) * Math.exp(-sec * 5.5), a.onKick ? 2.2 + 2.6 * (a.kickStr || .6) : 0, 13 * x[3] * (E > .05 ? 1 : 0));
-  rows.forEach(({ el, y }, i) => { const n = now / 1000; el.style.setProperty('--wob', (st.q * (Math.sin(n * 47 + y * .9) * .6 + Math.sin(n * 71 + y * 1.7) * .4)).toFixed(1) + 'px'); el.style.setProperty('--glo', (E * (.75 - .5 * y / H) + .16 * (a.bass || 0)).toFixed(2)); });
+  rows.forEach(({ el, y }, i) => { const n = now / 1000; rowFx(el, '--wob', (st.q * (Math.sin(n * 47 + y * .9) * .6 + Math.sin(n * 71 + y * 1.7) * .4)), 1, 'px'); rowFx(el, '--glo', (E * (.75 - .5 * y / H) + .16 * (a.bass || 0)), 2); });
   const film = look.pattern === 'anime' && document.documentElement.classList.contains('showcase'), add = n => { for (let i = film ? n : 0; i < n && st.e.length < 170; i++) st.e.push({ x: R() * W * 1.1 - W * .05, y: -10 - R() * 60, v: 60 + R() * 130, ph: R() * 6.3, r: .7 + R() * 1.5, t: 1, c: .12 + R() * .28, land: R() < .5 ? H * (.15 + R() * .7) : 1e9 }); };
   if (a.onKick) add(3); if (E > .03 && R() < .75 * E) add(3);
   g.lineCap = 'round';
@@ -17998,8 +18005,8 @@ function spillMetal(st, a, now, glow) {
   if (glow && a.onHat && rows.length && Math.random() < .3) st.flash.set(rows[Math.random() * rows.length | 0].el, now);
   for (const [el, at] of st.flash) if (now - at > 1200) st.flash.delete(el);
   for (const { el, y } of rows) {
-    const o = off(y); el.style.setProperty('--wob', o.toFixed(1) + 'px');
-    if (glow) { const f = st.flash.get(el), fl = f ? Math.exp(-(now - f) / 140) * (.7 + .3 * Math.sin((now - f) * .09)) : 0; el.style.setProperty('--glo', Math.min(1, Math.abs(o) / 12 + fl).toFixed(2)); }
+    const o = off(y); rowFx(el, '--wob', o, 1, 'px');
+    if (glow) { const f = st.flash.get(el), fl = f ? Math.exp(-(now - f) / 140) * (.7 + .3 * Math.sin((now - f) * .09)) : 0; rowFx(el, '--glo', Math.min(1, Math.abs(o) / 12 + fl), 2); }
   }
   if (np) np.style.setProperty('--wob', (off(npY) * .5).toFixed(1) + 'px');
 }
@@ -18071,8 +18078,8 @@ function spillSmoke(st, g, W, H, dt, a, now, kind) {
       for (const p of st.ps) if (p.y > r.top && p.y < r.bottom && p.x > r.left && p.x < r.right) w[p.c] += p.al;
       const tot = w[0] + w[1] + w[2], c = w.indexOf(Math.max(...w)), o = st.stain.get(el) || { v: 0, c };
       o.v = Math.max(o.v * Math.pow(.5, sec / 1.5), Math.min(.85, tot * .25)); if (tot > .05) o.c = c;
-      if (o.v < .01) { st.stain.delete(el); el.style.removeProperty('--inkv'); continue; }
-      st.stain.set(el, o); el.style.setProperty('--inkv', o.v.toFixed(2)); el.style.setProperty('--inkc', `rgb(${cols[o.c].map(v => v | 0).join(',')})`);
+      if (o.v < .01) { st.stain.delete(el); if (el.rowFx) rowFxOff(el, ['--inkv']); continue; }
+      st.stain.set(el, o); rowFx(el, '--inkv', o.v, 2); rowFx(el, '--inkc', `rgb(${cols[o.c].map(v => v | 0).join(',')})`);
     }
   }
 }
@@ -18100,7 +18107,7 @@ function spillWax(st, g, W, H, dt, a, now) {
   for (const { el, r, y } of spillRowsNow(st)) {
     let o = 0, w = 0; const cx = (r.left + r.right) / 2;
     for (const b of st.bl) { const d = 1 - Math.abs(y - b.y) / (b.r + r.height / 2); if (d > 0) { o += (b.x < cx ? 1 : -1) * d * d * 12; w = Math.max(w, d * (.4 + .6 * b.heat)); } }
-    el.style.setProperty('--wob', Math.max(-20, Math.min(20, o)).toFixed(1) + 'px'); el.style.setProperty('--glo', (w * .8).toFixed(2));
+    rowFx(el, '--wob', Math.max(-20, Math.min(20, o)), 1, 'px'); rowFx(el, '--glo', (w * .8), 2);
   }
   // the wax: one field over all the blobs, worked out on a coarse grid and drawn smooth
   const cs = 4, gw = Math.ceil(bw / cs), gh = Math.ceil(bh / cs);
@@ -18129,7 +18136,7 @@ function spillLight(st, g, W, H, dt, a, now) {
   for (const { el, y } of rows) {
     let o = 2.5 * Math.sin(T * .9 + y * .009);
     for (const w of st.waves) { const t = (now - w.at) / 1000 - y / 900; if (t > 0) o += w.amp * Math.exp(-t / .7) * Math.sin(t * 6); }
-    el.style.setProperty('--wob', o.toFixed(1) + 'px');
+    rowFx(el, '--wob', o, 1, 'px');
   }
   const w = 120, h = Math.max(24, Math.round(w * H / W));
   if (!st.c || st.c.height !== h) { st.c = document.createElement('canvas'); st.c.width = w; st.c.height = h; st.x = st.c.getContext('2d'); st.img = st.x.createImageData(w, h); st.at = 0; }
