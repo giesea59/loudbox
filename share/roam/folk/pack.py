@@ -156,7 +156,13 @@ def file(where):
     L = [dict(np.load(f'out/f{k}.npz')) for k in range(3)]; AO = dict(np.load('out/ao.npz')); AX = [(math.sqrt(2 / 3), 0), (-1 / math.sqrt(6), 1 / math.sqrt(2)), (-1 / math.sqrt(6), -1 / math.sqrt(2))]; blob = b''; P_ = []; Y_ = np.array([.3, .6, .1])
     for name in ORDER:
         q = pickle.load(open(f'out/p-{name}.pkl', 'rb')); v = q['v']; m = len(v); l0, h0 = v.min(0) - 1e-4, v.max(0) + 1e-4
-        if name in WALKS: E, g = AO[name], np.zeros((m, 3))
+        if name in WALKS:   # where an arm or a case rested on the cloth nothing came through at all: filled in from round about, but shaded
+            E, g = np.array(AO[name], float), np.zeros((m, 3)); lm = E.mean(1); top = np.percentile(lm, 60); e_ = np.unique(np.sort(np.concatenate([q['F'][:, [0, 1]], q['F'][:, [1, 2]], q['F'][:, [2, 0]]]), 1), axis=0); cn = np.bincount(e_.ravel(), minlength=m)[:, None] + 1e-9; hole = lm < .30 * top
+            print('  filled', hole.mean().round(3)); E[hole] = top * .45
+            for it in range(160):
+                M = np.zeros_like(E); np.add.at(M, e_[:, 0], E[e_[:, 1]]); np.add.at(M, e_[:, 1], E[e_[:, 0]]); M /= cn; E[hole] = M[hole]
+                if it > 154: E = E * .5 + M * .5
+            E[hole] *= .85
         else:
             n = q['wn']; e = np.where(np.abs(n[:, 2:]) > .9, [[1., 0, 0]], [[0, 0, 1.]]); t = np.cross(n, e); t /= np.linalg.norm(t, axis=1, keepdims=True); b_ = np.cross(n, t); R_ = [smooth(v, q['F'], np.maximum(l[name], 0)) for l in L]; E = sum(R_) / 3; g = sum((t * a[0] + b_ * a[1]) * (r @ Y_)[:, None] for r, a in zip(R_, AX)) / np.maximum(E @ Y_, .004)[:, None]; g /= np.maximum(1, np.linalg.norm(g, axis=1) / .98)[:, None]
         if name == 'keeper':   # her bag is gone, so its shade goes too: filled in from the cloth round it
