@@ -81,7 +81,7 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ int k = int(C.r*255. + 
   s.base = b;
 #ifdef WHEEL
   /* the lamp that throws your own headlights onto the road stands in the middle of the car: it may not light the front wheels from within */
-  if (fore > .5) s.base *= smoothstep(.1, .5, dot(n, axis));
+  if (fore > .5) s.n = ahead;
 #else
   s.base *= 1. - step(.55, O.y)*smoothstep(.02, .2, -dot(n, ahead));
 #endif
