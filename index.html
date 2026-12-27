@@ -2968,6 +2968,11 @@ html.roomon #case, html.roomon #artLayer { visibility: hidden; }
 html.roomfull.roomfull.roomfull { --mt: 0px; --ms: 0px; } html.roomfull body::before, html.roomfull body::after { display: none; } html.roomfull.roomfull.roomfull .now { visibility: hidden; position: fixed; left: 0; right: 0; bottom: 0; } html.roomfull.roomfull.roomfull:not(.npbar) .now { left: auto; top: 0; width: var(--panel-w); }
 html.roomfull.roomfull.roomfull .head { position: fixed; z-index: 3; left: 50%; top: 84px; translate: -50% 0; width: min(620px, calc(100% - 40px)); height: auto; padding: 0; border: 0; background: none; box-shadow: none; pointer-events: none; } html.roomfull.roomfull.roomfull .head > :not(.jobbar) { position: absolute; opacity: 0; } html.roomfull.roomfull.roomfull .head :is(.shelf, .views, .tabs, #tools > :not(.search)) { visibility: hidden; } html.roomfull .head > .jobbar { pointer-events: auto; }
 html.roomfull.roomfull.roomfull #list { position: fixed; inset: 0; z-index: 1; width: auto; height: auto; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; clip-path: none; } html.roomfull #list::before, html.roomfull #list::after { display: none; }
+/* a skin has the whole window (see skins): the page lies under it, still, and the way out lies over it */
+#skinLayer { position: fixed; inset: 0; z-index: 22; display: none; contain: strict; } html.skinned #skinLayer { display: block; } html.skinned :is(header.head, aside.now, #list) { visibility: hidden; }
+#skinOut { position: fixed; z-index: 23; top: 14px; right: 14px; display: none; gap: 1px; opacity: 0; transition: opacity .25s; font: 600 13px/1 var(--sans); } html.skinned #skinOut { display: flex; } html.skinned #skinOut:is(.show, :focus-within, :hover) { opacity: 1; }
+#skinOut button { all: unset; box-sizing: border-box; cursor: pointer; padding: 11px 15px; min-height: 36px; background: #101012; color: #fff; } #skinOut button:hover { background: #2c2c31; } #skinOut button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.sk-one { display: grid; gap: 3px; padding: 14px 0; border-top: 1px solid var(--line); } .sk-one > span { color: var(--muted); } .sk-one > small { color: var(--muted); line-height: 1.45; } .sk-one > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 @media (prefers-reduced-motion: reduce) { #roomCv { transition: none; } }
 /* ---------- the sky: the library as stars (sky.js) ---------- */
 dialog.sky { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: #03040A; color: #FFFFFF; overflow: hidden; }
@@ -3304,7 +3309,7 @@ const LOOK_DEFAULTS = {
   density: 'normal', cols: { num: true, art: true, album: true, dur: true }, rowBtns: false, card: 150, title: '',
   zoom: 100, font: 'bahnschrift', headFont: 'marker', contrast: false, spacing: false, focusRing: false, motion: 'system',
   css: '', saved: [],
-  tabStyle: 'pill', pattern: 'none', bgRotate: 'off', userFont: '', set: '', fxDetail: 'mid', mdPreset: '', silkMode: 'accent', silkD: '', silkE: '', silkA: '', silkB: '', silkC: '', slidePics: [], slideMode: 'stack', slideUse: 'yours', slideOn: 'kick', slideFit: 'contain', slideShow: 'mid', stickers: [], setArt: {}, arcadePlayers: '1', arcadeGame: 'lanes', spaceBg: 'made', fx: 'moving',   // fx: moving, still or plain (no patterns, no styled tabs, nothing moving)
+  tabStyle: 'pill', pattern: 'none', bgRotate: 'off', userFont: '', set: '', fxDetail: 'mid', mdPreset: '', silkMode: 'accent', silkD: '', silkE: '', silkA: '', silkB: '', silkC: '', slidePics: [], slideMode: 'stack', slideUse: 'yours', slideOn: 'kick', slideFit: 'contain', slideShow: 'mid', stickers: [], setArt: {}, skin: '', arcadePlayers: '1', arcadeGame: 'lanes', spaceBg: 'made', fx: 'moving',   // fx: moving, still or plain (no patterns, no styled tabs, nothing moving)
 };
 const LOOK_ENUMS = { accentMode: ['cover', 'fixed'], bg: ['glow', 'plain', 'cover', 'image'], panel: ['right', 'left', 'bottom'], frame: Object.keys(FRAMES), glass: ['off', 'soft', 'clear'], hideIdle: ['off', '5', '20'], awake: ['off', 'show', 'play'], disc: ['cd', 'vinyl', 'cover'],
   vizColor: ['accent', 'rainbow'], density: ['compact', 'normal', 'roomy'], motion: ['system', 'reduce', 'full'],
@@ -3330,6 +3335,7 @@ function cleanLook(o) {
   if (typeof o.bgImage === 'string' && (PIC_URL.test(o.bgImage) || /^data:image\/(jpeg|png|webp);base64,/.test(o.bgImage))) L.bgImage = o.bgImage;
   if (typeof o.userFont === 'string' && FONT_URL.test(o.userFont)) L.userFont = o.userFont;
   if (typeof o.set === 'string') L.set = o.set.slice(0, 40);
+  if (/^[0-9a-f]{12}$/.test(o.skin || '')) L.skin = o.skin;   // worn by every song (see skins)
   if (typeof o.mdPreset === 'string') L.mdPreset = o.mdPreset.slice(0, 200);
   for (const k of ['silkA', 'silkB', 'silkC', 'silkD', 'silkE']) if (/^#[0-9a-f]{6}$/i.test(o[k] || '')) L[k] = o[k];
   // your art: pictures shown one at a time (or a comic's pages, read in order), and up to eight stickers or animations
@@ -3436,6 +3442,7 @@ function applyLook() {
   root.classList.toggle('alive', L.fx === 'moving' && !on.calm && !classic);
   if (window.aliveReady) kickAlive();
   if (window.artReady) artSync();
+  if (window.skinReady && applyLook.skin !== L.skin) { applyLook.skin = L.skin; skinSync(); }
   let css = document.getElementById('userCss');   // your own CSS goes last, so it wins
   if (!css) { css = document.createElement('style'); css.id = 'userCss'; document.head.appendChild(css); }
   if (css.textContent !== L.css) css.textContent = L.css;
@@ -3504,12 +3511,14 @@ applyLook();
 <div id="skyBox" aria-hidden="true" hidden><div id="skyView" class="skyview"><div class="skynames"></div><span class="skyring" hidden></span><div class="skycard" hidden></div></div></div><canvas id="aliveMD" aria-hidden="true"></canvas><canvas id="aliveGL" aria-hidden="true"></canvas><canvas id="alive" aria-hidden="true"></canvas><canvas id="spill" aria-hidden="true"></canvas><canvas id="toyCv" aria-hidden="true"></canvas><div id="artLayer" hidden aria-hidden="true"></div><div id="glass" aria-hidden="true"></div><div id="case" aria-hidden="true"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><i class="c5"></i><i class="c6"></i></div>
 <div id="gameLayer"></div><div id="gxLayer"></div><button id="gamePlay" type="button"></button><div id="partyLayer" aria-hidden="true"></div><div id="partyCard" hidden></div>
 <div id="showStrip" aria-hidden="true"><div class="sc-art"></div><div class="sc-text"><div class="sc-t"></div><div class="sc-a"></div><div class="sc-bar"><i></i></div></div></div>
+<div id="skinLayer"></div><div id="skinOut" role="group" aria-label="This song’s skin"><button id="skinMenus" type="button">Menus</button><button id="skinTake" type="button">Take the skin off</button></div>
 <header class="head">
   <div class="shelf">
     <h1 id="plName">Music</h1>
     <p class="stats" id="statsP"><span id="statSongs"></span><span id="statTime"></span></p>
     <span class="spacer"></span>
     <button id="newVer" class="pill accent" type="button" hidden></button>
+    <button id="skinBtn" class="pill accent" type="button" hidden title="Back to this song’s skin (J)">Back to the skin</button>
     <button id="updateBtn" class="pill" hidden title="Download new songs from your synced playlists and rescan your Music folder"><svg class="i"><use href="#i-refresh"/></svg>Update library</button>
     <button id="wlBtn" class="pill" hidden title="Shows that cross over and everything Marvel, in order, with what you’ve watched"><svg class="i"><use href="#i-list"/></svg>Watch lists</button>
     <button id="vfBtn" class="pill" hidden title="Choose which folders the Videos tab shows"><svg class="i"><use href="#i-folder"/></svg>Folders</button>
@@ -3948,6 +3957,7 @@ applyLook();
       <button type="button" role="tab" data-tab="sets">Themes</button>
       <button type="button" role="tab" data-tab="layout">Layout</button>
       <button type="button" role="tab" data-tab="text">Text &amp; access</button>
+      <button type="button" role="tab" data-tab="skins">Skins</button>
       <button type="button" role="tab" data-tab="saved">More</button>
     </div>
   </div>
@@ -5807,7 +5817,7 @@ function heardAgain(el) { if (current && session && counted && session.pos - el.
 function setCurrent(t) {
   if (!current || current.key !== t.key) spl.since = performance.now(); current = t; counted = false; if (partyLive) { party.nowBy = party.by || ''; party.by = ''; party.skips.clear(); setTimeout(partyPush, 200); }
   session = { key: t.key, entry: null, pos: 0 };
-  showNow(); markCurrent(); renderUpNext(); if (town.on) townNow();
+  showNow(); markCurrent(); renderUpNext(); if (town.on) townNow(); if (window.skinReady) skinSync();
   store.last = { key: t.key, time: 0 }; save();
   if (look.bgRotate === 'song' && Date.now() - picChanged > 2000) nextPicture();
   // find this song's silence now, and the next one's, so its crossfade lands right
@@ -10086,7 +10096,7 @@ function lyrFind(t, force) {
 const bookEar = { key: '', at: 0, sec: 0 };
 function bookLyrics() {
   const t = current, R = room.on && window.Rooms && Rooms.now;
-  if (!t || t.live || t.guest === 'pod' || !R || R.set !== 'wizard' || store.bookInk || store.lyrics || lyr.key === t.key) { bookEar.key = ''; return; }
+  if (!t || t.live || t.guest === 'pod' || !(window.skinReady && skinUp()) && (!R || R.set !== 'wizard' || store.bookInk) || store.lyrics || lyr.key === t.key) { bookEar.key = ''; return; }
   const now = performance.now(), by = now - bookEar.at; bookEar.at = now;
   if (bookEar.key !== t.key) { bookEar.key = t.key; bookEar.sec = 0; return; }
   if (!act().paused && by < 1500) bookEar.sec += by / 1000;
@@ -10284,7 +10294,7 @@ const beat = { level: 0, bass: 0, mid: 0, high: 0, pulse: 0, hit: false, big: fa
 let beatAn = null;
 let wallRest = false, wallHalf = false;   // the desktop can't be seen: its scene rests; less than half of it can: half the pictures do
 const pool = { up: false, g: null, f: '', busy: false, seat: null, wait: false, play: false }, poolOn = () => !!(pool.g && pool.g.mode !== 'auto');   // the game behind the set (GAMES): g its table, f which one; play: it has the window to itself
-const aliveOn = () => document.documentElement.classList.contains('alive') && !document.hidden && !wallRest && !window.fanOn && !(typeof vOpen === 'function' && vOpen());
+const aliveOn = () => document.documentElement.classList.contains('alive') && !document.hidden && !(window.skinReady && skinUp()) && !wallRest && !window.fanOn && !(typeof vOpen === 'function' && vOpen());
 function kickAlive() {
   if (pool.up && !aliveOn()) poolHide();
   if (aliveRaf) return;
@@ -18637,6 +18647,7 @@ async function keepAlive() {
           else if (l === 'phone') { phoneOn = true; sharePhone(); if (!party.info) api('phone').then(r => { if (r.ok) partySeen(r.party); }, () => {}); }
           else if (l.startsWith('party ')) { try { partySays(JSON.parse(l.slice(6))); } catch (e) {} }
           else if (l.startsWith('open ')) { try { playOpened(JSON.parse(l.slice(5))); } catch (e) {} }
+          else if (l.startsWith('skin ')) { try { skinSays(JSON.parse(l.slice(5))); } catch (e) {} }
           else if (l.startsWith('icy ')) { try { radioTitle(JSON.parse(l.slice(4))); } catch (e) {} }
         }
       }
@@ -19388,6 +19399,7 @@ function lookTabHTML() {
       ${lkSeg('motion', 'Motion', [['system', 'Like Windows'], ['reduce', 'Less'], ['full', 'All']])}
       <p class="lk-note">Less motion stops the spinning disc and other animations.</p>`;
   }
+  if (lookTab === 'skins') return skinTabHTML();
   return `<p class="lk-note" style="margin-top:14px">Saved looks are now in Themes, under My themes.</p>
     <h3>Share a look as a code</h3>
     <button type="button" class="pill" data-act="copyCode">Copy look code</button>
@@ -19482,7 +19494,7 @@ async function pickFont(file) {
     lkSay('Your font is on the big titles now.');
   } catch (e) { lkSay(e.message || 'Couldn’t use that font.'); }
 }
-const lookCode = () => { const o = JSON.parse(JSON.stringify(look)); delete o.saved; delete o.setArt; delete o.bgImage; delete o.userFont; return btoa(unescape(encodeURIComponent(JSON.stringify(o)))); };
+const lookCode = () => { const o = JSON.parse(JSON.stringify(look)); delete o.saved; delete o.skin; delete o.setArt; delete o.bgImage; delete o.userFont; return btoa(unescape(encodeURIComponent(JSON.stringify(o)))); };
 
 $('lookBtn').addEventListener('click', () => themesOpen());
 $('lookClose').addEventListener('click', () => $('lookDlg').close());
@@ -19526,7 +19538,7 @@ function pickSet(id) {
   lookSet(() => {
     const keepPic = look.bg === 'image' && look.bgImage;
     look.setArt = artStash();   // the pictures or comic on the set you're leaving stay with it
-    Object.assign(look, { frame: 'none', silkMode: 'accent', silkD: '', silkE: '' }, JSON.parse(JSON.stringify(SETS[id].look)), { set: id });
+    Object.assign(look, { frame: 'none', skin: '', silkMode: 'accent', silkD: '', silkE: '' }, JSON.parse(JSON.stringify(SETS[id].look)), { set: id });
     artTake(id);
     if (keepPic) look.bg = 'image';
   }, true);
@@ -19988,6 +20000,7 @@ function ckActions() {
   if (sleep.mode) a('Turn the sleep timer off', 'i-moon', () => { setSleep(0); toast('Sleep timer off.'); }, 'sleep cancel');
   if (HELPER) { if (current && !current.guest) a('Songs like this one', 'i-alike', () => soundsLike(current), 'similar alike sounds like more same mood vibe energy tempo radio station mix fits flow queue'); a(sky.front ? 'Fly to the playing song' : 'The Sky: your music as stars', 'i-sky', () => skyOpen(current), 'sky map stars galaxy universe space night similar alike explore fly constellation library theme'); if (sky.front) a(skyAlone() ? 'Show the player over the sky' : 'Only the sky, in the whole window', 'i-expand', () => skyPanels(!store.skyPanels), 'sky full window screen panels list queue player hide show'); if (look.set === 'sky' && store.skyBack) a(skyBackName(), 'i-sky', skyReturn, 'sky leave close theme before return'); }
   a('Your Wrapped', 'i-spark', openWrap, 'wrapped recap year review stats top');
+  if (skinUp() || skinAside()) { a(skinUp() ? 'Show the menus' : 'Back to the skin', 'i-palette', () => skinMenus(skinUp()), 'skin menus'); a('Take the skin off', 'i-palette', skinOff, 'skin remove off'); } if (HELPER) a('Skins: a look for one song', 'i-palette', () => { lookTab = 'skins'; openLook(); }, 'skin skins ai agent claude codex song look');
   a('Themes', 'i-palette', () => themesOpen(), 'theme themes town vesper look scene background map menu'); a('Customize colors, layout and text', 'i-palette', openLook, 'customize theme look style font colors layout settings appearance');
   for (const id in THEMES) a(`Colors: ${THEMES[id].name}`, 'i-palette', () => setTheme(id), 'color scheme look dark light');
   for (const id in SETS) if (look.set !== id) a(`Theme: ${SETS[id].name}`, 'i-palette', () => { pickSet(id); toast(SETS[id].name); }, 'look scene background ' + themeHay(id, SETS[id]));
@@ -21177,7 +21190,7 @@ document.addEventListener('keydown', e => {
     if ($('cmdk').open) $('cmdk').close(); else if (!document.querySelector('dialog[open]:not(#townDlg)') && !vOpen()) { closeCtx(); openCk(); }
     return;
   }
-  if (e.ctrlKey && e.key.toLowerCase() === 'f' && !vOpen()) { e.preventDefault(); if ($('townDlg').open) { if (!$('cmdk').open) $('twFind').focus(); return; } if (onStage()) setStage(false); if ($('tools').hidden) setView('songs'); const q = findBox(); q.focus(); q.select(); return; }
+  if (e.ctrlKey && e.key.toLowerCase() === 'f' && !vOpen()) { e.preventDefault(); if (skinUp()) { skinFind(); return; } if ($('townDlg').open) { if (!$('cmdk').open) $('twFind').focus(); return; } if (onStage()) setStage(false); if ($('tools').hidden) setView('songs'); const q = findBox(); q.focus(); q.select(); return; }
   // Ctrl+← →: a minute back or forward, in a song or a video
   if (e.ctrlKey && !e.altKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && !document.querySelector('dialog[open]')) {
     e.preventDefault(); const sec = e.key === 'ArrowRight' ? 60 : -60;
@@ -21191,6 +21204,7 @@ document.addEventListener('keydown', e => {
   if ((tag === 'INPUT' && e.target.type !== 'range') || tag === 'SELECT' || tag === 'TEXTAREA' || document.querySelector('dialog[open]')) return;
   if (vOpen()) { videoKey(e); return; }
   const onRow = e.target.classList && e.target.classList.contains('row');
+  if (skinUp() && skinKey(e)) return;
   if (sky.front && skyKey(e, onRow, tag)) return;
   if (songKey(e.key)) return;
   switch (e.key) {
@@ -21219,8 +21233,8 @@ document.addEventListener('keydown', e => {
     case 'i': case 'I': if (current) openEdit(current); break;
     case 'u': case 'U': if (radio.ok) radioOpen(); break;
     case 'q': case 'Q': e.preventDefault(); flOpen(); break;
-    case 'Escape': if (toy.armed) toyArm(false); else if (onStage()) setStage(false); else if (!stepBack() && !e.repeat && performance.now() - (room.away || 0) > 1200) roomEsc(); break;   // (the Escape that led out of a game, the town or a window doesn't call the menus as well)
-    case 'j': case 'J': if (!e.repeat) roomEsc(); break;   // the menus over a room that has the whole window, or away
+    case 'Escape': if (toy.armed) toyArm(false); else if (onStage()) setStage(false); else if (!stepBack() && !e.repeat && performance.now() - (room.away || 0) > 1200) skinAside() ? skinMenus(false) : roomEsc(); break;   // (the Escape that led out of a game, the town or a window doesn't call the menus as well)
+    case 'j': case 'J': if (!e.repeat) skinAside() ? skinMenus(false) : roomEsc(); break;   // the menus over a room that has the whole window, or away
     case 'PageUp': case 'PageDown': case 'Home': case 'End': if (!onRow && tag !== 'INPUT' && document.documentElement.classList.contains('roomfull')) { e.preventDefault(); Rooms.turn({ PageUp: -1, PageDown: 1, Home: -1e6, End: 1e6 }[e.key]); } break;
     case 'Backspace': if (!onStage() && !toy.armed && stepBack()) e.preventDefault(); break;
     case '1': case '2': case '3': case '4': case '5': if (onStage()) setStage(false); setView(VIEWS[+e.key - 1]); break;
@@ -24274,7 +24288,7 @@ function roomWord() { const b = ui.detail && listEl.querySelector('.back span'),
 const roomSails = t => `Sails to ${t.guest ? t.title : t.artists[0]}`, roomBack = () => { const b = room.back; room.back = null; return b; };
 async function roomSync() {
   roomWord();
-  const set = roomSet(), able = set && !store.roomOff[set] && !room.fail[set] && (ui.view === 'songs' || (ui.detail && ui.view !== 'videos')) && ui.view !== 'videos' && tracks.length > 0, btn = $('roomBtn');
+  const set = roomSet(), able = set && !store.roomOff[set] && !room.fail[set] && (ui.view === 'songs' || (ui.detail && ui.view !== 'videos')) && ui.view !== 'videos' && tracks.length > 0 && !(window.skinReady && skinUp()), btn = $('roomBtn');
   btn.hidden = !set || !!room.fail[set] || ui.view !== 'songs' && !ui.detail; if (set) { const off = !!store.roomOff[set]; btn.setAttribute('aria-pressed', off); btn.title = off ? `Show the ${(ROOMS[set] || 'room').toLowerCase()} again` : 'Show the plain list'; }
   if (set === 'sky') { roomHide(); return skyTheme(able); } skyAway();
   if (!able) { roomHide(); return; }
@@ -24286,13 +24300,101 @@ async function roomSync() {
 /* A room that says full: true has the whole window: no header, no list, no bar, everything is in the room itself (search, skipping, the volume, the way out). J, Escape or the room's own way out
    brings the menus back, J, Escape or the chip beside the sort order gives them away again; which of the two you like is remembered for each set (store.roomBars). An artist's or album's page always has them. */
 if (!store.roomBars || typeof store.roomBars !== 'object') store.roomBars = {}; if (store.roomBarsV !== 2) { store.roomBarsV = 2; store.roomBars = {}; }   // (once: until then one Escape too many brought the menus back for good)
-function roomFull() { const can = room.on && !!window.Rooms && Rooms.full, c = document.documentElement.classList, on = can && !store.roomBars[Rooms.now.set] && !ui.detail && !WALL && !c.contains('gaming') && !c.contains('stage'); c.toggle('roomsolo', !!can); if (can) Rooms.box(!on && !WALL && !c.contains('stage')); $('wholeBtn').hidden = !can || on || !!ui.detail; if (on === c.contains('roomfull')) return; c.toggle('roomfull', on); if (on) { const a = document.activeElement; if (a && a !== $('q') && a.closest('.head, .now')) listEl.focus({ preventScroll: true }); if (!store.roomTold) { store.roomTold = 1; save(); toast('This one has the whole window. J or Esc brings the menus back.'); } } }
+function roomFull() { const can = room.on && !!window.Rooms && Rooms.full, c = document.documentElement.classList, on = can && !store.roomBars[Rooms.now.set] && !ui.detail && !WALL && !c.contains('gaming') && !c.contains('stage') && !(window.skinReady && skinAside()); c.toggle('roomsolo', !!can); if (can) Rooms.box(!on && !WALL && !c.contains('stage')); $('wholeBtn').hidden = !can || on || !!ui.detail || !!window.skinReady && skinAside(); if (on === c.contains('roomfull')) return; c.toggle('roomfull', on); if (on) { const a = document.activeElement; if (a && a !== $('q') && a.closest('.head, .now')) listEl.focus({ preventScroll: true }); if (!store.roomTold) { store.roomTold = 1; save(); toast('This one has the whole window. J or Esc brings the menus back.'); } } }
 function roomBars(on) { if (!room.on || !window.Rooms || !Rooms.full) return false; const s = Rooms.now.set; if (on) store.roomBars[s] = 1; else delete store.roomBars[s]; save(); roomFull(); return true; }
 function roomEsc() { return !ui.detail && room.on && !!window.Rooms && Rooms.full ? roomBars(!store.roomBars[Rooms.now.set]) : false; }
 $('wholeBtn').addEventListener('click', () => roomBars(false)); document.addEventListener('close', () => { room.away = performance.now(); }, true);
 new MutationObserver(() => { const c = document.documentElement.classList, k = c.contains('gaming') + 2 * c.contains('stage'); if (k !== room.over) { room.away = performance.now(); room.over = k; roomFull(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });   // a game or the full-screen player has the window for itself
 function roomHide(gone) { room.want = ''; room.back = null; if (room.to) { room.to = null; roomWord(); } if (toy.room) roomArm(false); if (window.Rooms) Rooms.hide(gone); room.on = false; listEl.classList.remove('roomed'); document.documentElement.classList.remove('roomon', 'roomfull', 'roomsolo'); $('wholeBtn').hidden = true; }
 function roomToggle() { const set = roomSet(); if (!set) return; if (set === 'sky' && sky.front) skyKeep(); if (store.roomOff[set]) delete store.roomOff[set]; else store.roomOff[set] = 1; save(); roomSync().then(() => { if (!room.on && current && vlOn()) rowShow(current); }); }
+/* ================= skins: a look of its own for one song =================
+   Somebody's own AI agent writes them (rooms/skins/SKINS.md), Loudbox checks them (check.js) and draws them (show.js) over the whole window, in a box they can't
+   reach out of. Off until it is turned on in Customize → Skins. A song keeps its skin and wears it whenever it plays; a skin can also be worn by everything
+   (look.skin). J or Escape brings the menus, and the two buttons in the corner always lie on top: a skin can never lock anybody in. */
+var sk = { st: null, id: '', on: null, menus: false, off: '', tried: null, raf: 0, last: 0, wait: 0, tick: 0, pics: new Map(), bad: new Set() };
+function skinUp() { return !!sk && !!sk.on && sk.up; } function skinAside() { return !!sk && !!sk.on && sk.menus; }
+const skinRoom = () => { const c = document.documentElement.classList; return !WALL && !vOpen() && !gx.on && !c.contains('gaming') && !c.contains('stage') && !c.contains('stage-back') && !$('townDlg').open; };   // is the window free for it?
+function skinWant() { const t = current, st = sk.st; if (!st || !t || !st.list) return ''; if (sk.tried) { if (sk.tried.key === t.key) return sk.tried.id; sk.tried = null; } if (sk.off && sk.off !== t.key) sk.off = ''; if (sk.off) return ''; const own = st.wear && Object.hasOwn(st.songs, t.key) ? st.songs[t.key] : '', id = own || (st.list[look.skin] ? look.skin : ''); return sk.bad.has(id) ? '' : id; }
+async function skinState(more) { try { const r = await api('skins', more); if (r.ok) sk.st = r; } catch (e) { /* the helper is away, or older */ } return sk.st; }
+let skinRun = null; function skinSync() { return skinRun = (skinRun || Promise.resolve()).then(skinDo, skinDo); }   // one after the other: a song may change while a skin still loads
+async function skinDo() {
+  const id = skinWant(); if (id !== sk.id) { const had = !!sk.on; if (sk.on) { sk.on.off(); sk.on = null; } sk.id = id; if (id) { try { await roomFile('rooms/skins/check.js'); await roomFile('rooms/skins/show.js'); const r = await api('skins/one?id=' + id); if (!r.ok) throw new Error('it is no longer there, or no longer fit to wear'); if (skinWant() !== id) return skinDo(); sk.on = Skins.put($('skinLayer'), r.skin, skinCtx); }
+      catch (e) { console.warn('skin', e); sk.bad.add(id); sk.id = ''; if (sk.on) { sk.on.off(); sk.on = null; } toast('This song’s skin couldn’t be shown. Here is Loudbox as always.'); } } if (had && !sk.on) sk.menus = false; }
+  skinPlace();
+}
+function skinPlace() {   // in front, or aside while the menus are up, a film runs, a game is on
+  const c = document.documentElement.classList, up = !!sk.on && !sk.menus && skinRoom(), was = !!sk.up; sk.up = up; $('skinBtn').hidden = !sk.on || !sk.menus; if (!sk.on) $('skinLayer').textContent = '';
+  if (up === was) return; c.toggle('skinned', up); for (const el of document.querySelectorAll('header.head, aside.now, #list')) el.inert = up; if (up) { const a = document.activeElement; if (a && a !== document.body && !a.closest('dialog, .ctx')) a.blur(); sk.last = 0; cancelAnimationFrame(sk.raf); sk.raf = requestAnimationFrame(skinFrame); if (!store.skinTold) { store.skinTold = 1; save(); toast('This song has a skin. J or Esc brings the menus back.'); } } else { cancelAnimationFrame(sk.raf); $('skinOut').classList.remove('show'); }
+  roomSync(); kickAlive();   // what lies under it rests
+}
+function skinFrame(now) { if (!skinUp()) return; sk.raf = requestAnimationFrame(skinFrame); if (document.hidden || now - sk.last < 7) return; const dt = Math.min(.2, (now - (sk.last || now - 16)) / 1000); sk.last = now; if (document.querySelector('dialog[open]') && now - sk.tick < 90) return; sk.tick = now; try { sk.on.frame(now, dt); } catch (e) { console.warn('skin', e); sk.bad.add(sk.id); toast('This skin stopped working, so it’s off.'); skinSync(); } }
+function skinMenus(on) { if (!sk.on) return false; sk.menus = on; skinPlace(); if (room.on) roomFull(); return true; }
+function skinOff() { if (!sk.on) return false; const t = current, own = sk.st.songs[t && t.key] === sk.id; if (sk.tried) sk.tried = null; else if (!own && look.skin === sk.id) lookSet(() => { look.skin = ''; }); if (t && (own || !look.skin)) sk.off = t.key; sk.menus = false; skinSync(); toast(own ? 'The skin is off. It comes back when this song plays again; Customize, Skins removes it for good.' : 'The skin is off.'); return true; }
+function skinKey(e) {   // the keys that mean something else while a skin has the window
+  switch (e.key) { case 'Escape': case 'j': case 'J': if (!e.repeat) skinMenus(true); return true; case 'f': case 'F': setWinFull(!document.fullscreenElement); return true; case 'h': case 'H': case 'x': case 'X': case 'z': case 'Z': return true;
+    case '/': e.preventDefault(); skinFind(); return true; case 'y': case 'Y': skinMenus(true); return false; default: return false; } }
+function skinFind() { if (skinUp() && !sk.on.find()) { skinMenus(true); if ($('tools').hidden) setView('songs'); findBox().focus(); } }
+const skinPlain = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function skinSearch(q, n) { const ws = skinPlain(q).split(/\s+/).filter(Boolean), out = []; for (const t of tracks) { const a = skinPlain(t.title), b = a + ' ' + skinPlain(t.artist) + ' ' + skinPlain(t.album); if (ws.every(w => b.includes(w))) out.push([a === ws.join(' ') ? 0 : a.startsWith(ws[0]) ? 1 : a.includes(ws[0]) ? 2 : 3, t]); } return out.sort((x, y) => x[0] - y[0]).slice(0, n).map(x => x[1]); }
+function skinWords() { const t = current; return t && lyr.key === t.key && lyr.state === 'synced' ? lyr : null; }
+const skinCtx = {
+  song: () => current, at: () => { const e = act(); return [e.currentTime || 0, isFinite(e.duration) && e.duration ? e.duration : current && current.dur || 0]; }, playing: () => !!current && !act().paused, beat: (now, dt) => roomCtx.beat(now, dt), calm: () => document.documentElement.classList.contains('calm') || look.fx === 'plain', liked: () => !!current && !!store.likes[current.key], shuffles: () => !!store.shuffle, repeats: () => store.repeat !== 'off', level: () => store.muted ? 0 : store.vol,
+  cover: t => { if (t.cover) return new URL(t.cover, location.href).href; if (sk.pics.has(t.key)) return sk.pics.get(t.key); sleeve(t, 720, url => { if (sk.pics.size > 12) sk.pics.clear(); sk.pics.set(t.key, url); if (sk.on && current === t) sk.on.again(); }, true); return ''; },
+  curve: n => { const m = beatMaps.get(act().src), w = current && slWaves[current.key]; if (m && m.n) return Array.from({ length: n }, (_, i) => { let s = 0, c = 0; for (let k = Math.floor(i / n * m.n), e = Math.max(k + 1, Math.floor((i + 1) / n * m.n)); k < e; k += 4) { s += m.loud[k]; c++; } return s / c; }); return w ? Array.from({ length: n }, (_, i) => { const x = i / n * 31, a = Math.floor(x), v = k => parseInt(w[Math.min(31, k)], 36) / 35; return v(a) + (v(a + 1) - v(a)) * (x - a); }) : null; },
+  lyric: s => { const L = skinWords(); if (!L) return null; s -= lyrDelay(); const i = lastAt(L.times, s + .05), l = L.lines, t = k => l[k] ? l[k].text || '' : ''; return { i, now: t(i), last: t(i - 1), after: t(i + 1), words: l[i] && l[i].words, through: l[i] ? Math.min(1, (s - l[i].t) / Math.max(.5, (l[i + 1] ? l[i + 1].t : l[i].t + 5) - l[i].t)) : 0 }; },
+  next: n => upcoming(n).map(u => ({ ...skinPick(tracks[u.i]), up: u })), find: (q, n) => skinSearch(q, n).map(skinPick),
+  do: { toggle, next: () => next(false), prev, like: () => { if (current) toggleLike(current); }, shuffle: () => setShuffle(!store.shuffle), repeat: () => cycleRepeat(), mute: () => roomCtx.deck.mute(), menus: () => skinMenus(true), seek: f => roomCtx.deck.seek(f), vol: v => setVolume(v), artist: () => { const t = current; if (t && t.akeys && t.akeys[0]) { skinMenus(true); goDetail('artist', t.akeys[0]); } }, album: () => { const t = current; if (t && t.album) { skinMenus(true); goDetail('album', albumKeyOf(t)); } },
+    play: r => { const u = r.up, t = tracks[r.i]; if (!t) return; if (u && u.qi != null && queue[u.qi] === r.i) { queue.splice(u.qi, 1); load(t, true); } else if (u && u.k != null && order[u.k] === r.i) { pos = u.k; load(t, true); } else startWith(shown.includes(r.i) ? shown : tracks.map(x => x.i), t); } } };
+function skinPick(t) { return { key: t.key, i: t.i, title: t.title, artist: t.artist, dur: t.dur }; }
+
+/* what an agent asks through the helper (loudbox.js → door.js → here): what is playing, and "put this on" */
+async function skinNow(q, short) {
+  const t = q ? skinSearch(q, 1)[0] : current; if (!t) return { ok: false, message: q ? `There is no song like “${q}” in the library.` : 'Nothing is playing. Ask the person to play the song, or name one: loudbox now "the song"' }; const here = t === current, s = { key: t.key, title: t.title, artist: t.artist, album: t.album, year: t.year, genre: t.genre, dur: t.dur, coverUrl: t.cover || '' }; if (here) { const e = act(); s.at = e.currentTime || 0; s.playing = !e.paused; if (isFinite(e.duration) && e.duration) s.dur = e.duration; } if (short) return { ok: true, song: s };
+  await roomFile('rooms/skins/check.js'); await roomFile('rooms/skins/show.js'); if (t.cover) s.colors = await Skins.coverColors(new URL(t.cover, location.href).href);
+  const m = beatMaps.get(here ? act().src : new URL(t.src, location.href).href), w = slWaves[t.key]; if (m && m.n) { s.curve = Array.from({ length: 48 }, (_, i) => { const a = Math.floor(i / 48 * m.n), b = Math.max(a + 1, Math.floor((i + 1) / 48 * m.n)); let v = 0; for (let k = a; k < b; k++) v += m.loud[k]; return Math.round(v / (b - a) * 100) / 100; }); s.bpm = m.bpm || 0; s.drops = [...m.drops].slice(0, 12).map(x => Math.round(x * 10) / 10); s.parts = skinParts(m); } else if (w) s.curve = [...w].map(c => Math.round(parseInt(c, 36) / 35 * 100) / 100);
+  try { const f = await Promise.race([lyrFind(t), new Promise((_, no) => setTimeout(no, 3500))]), l = lyrParse(f.d); s.instrumental = l.state === 'instrumental'; s.words = l.state === 'synced' ? l.lines.map(x => ({ t: Math.round(x.t * 10) / 10, s: x.text || '' })).slice(0, 400) : l.state === 'plain' ? l.plain.split(/\r?\n/).filter(x => x.trim()).slice(0, 400).map(x => ({ t: null, s: x.slice(0, 300) })) : []; } catch (e) { s.words = []; }
+  return { ok: true, song: s };
+}
+function skinParts(m) {   // the song in a few stretches: quiet, middle, loud. A stretch shorter than nine seconds belongs to its neighbour
+  const v = [], step = Math.max(1, Math.round(1 / m.hopS)); for (let i = 0; i < m.n; i += step) v.push(m.sect[i]); if (v.length < 20) return []; const s = [...v].sort((a, b) => a - b), lo = s[Math.floor(s.length * .1)], hi = s[Math.floor(s.length * .92)], is = x => hi - lo < .08 ? 1 : (x - lo) / (hi - lo) < .36 ? 0 : (x - lo) / (hi - lo) < .7 ? 1 : 2; const out = [];
+  v.forEach((x, i) => { const k = is(x), l = out[out.length - 1]; if (l && l.k === k) l.to = i + 1; else out.push({ from: i, to: i + 1, k }); }); for (let i = 1; i < out.length;) { if (out[i].to - out[i].from < 9) { out[i - 1].to = out[i].to; out.splice(i, 1); if (out[i] && out[i].k === out[i - 1].k) { out[i - 1].to = out[i].to; out.splice(i, 1); } } else i++; } return out.map(p => ({ from: p.from * step * m.hopS, to: Math.min(m.n * m.hopS, p.to * step * m.hopS), is: ['quiet', 'middle', 'loud'][p.k] }));
+}
+async function skinSays(o) {
+  const tell = data => { if (o.ask) api('skins/answer', { ask: o.ask, data }).catch(() => {}); };
+  try {
+    if (o.do === 'now') return tell(await skinNow(String(o.q || ''), !!o.short));
+    if (o.do === 'changed') { await skinState(); skinSync(); if ($('lookDlg').open && lookTab === 'skins') renderLook(true); return; }
+    if (o.do === 'off') { const had = skinOff(); return tell({ ok: true, message: had ? '' : 'No skin is on.' }); }
+    if (o.do === 'on') { await skinState(); sk.bad.delete(o.id); sk.off = ''; if (o.try) sk.tried = { id: o.id, key: o.key }; sk.menus = false; await skinSync(); if ($('lookDlg').open && lookTab === 'skins') renderLook(true); const here = !!current && current.key === o.key;
+      if (!here) return tell({ ok: true, shown: false, why: 'Another song is playing, so it isn’t on the screen now.', notes: [] }); if (sk.bad.has(o.id)) return tell({ ok: false, message: 'Loudbox couldn’t draw it. Its helper.log may say why.' }); if (!sk.st.wear && !o.try) return tell({ ok: true, shown: false, notes: [] }); if (!skinUp()) return tell({ ok: true, shown: false, why: 'Something else has the window (a video, a game), so it isn’t on the screen now.', notes: [] });
+      await new Promise(r => setTimeout(r, 2600)); return tell({ ok: true, shown: skinUp(), notes: skinUp() ? sk.on.measure().notes : [] }); }
+    tell({ ok: false, message: 'This window doesn’t know that.' });
+  } catch (e) { console.warn('skin', e); tell({ ok: false, message: 'Something went wrong in Loudbox’s window: ' + e.message }); }
+}
+/* Customize → Skins */
+const skinAsk = st => `Read ${st.guide} and make a Loudbox skin for the song that's playing. The command is ${st.command}`;
+function skinTabHTML() {
+  const st = sk.st; if (!HELPER || !st) { if (HELPER) skinState().then(() => { if (sk.st && lookTab === 'skins') renderLook(true); }); return '<p class="lk-note" style="margin-top:14px">Skins need Loudbox opened from its shortcut.</p>'; } const ids = Object.keys(st.list).filter(id => !st.list[id].tried).sort((a, b) => (st.list[b].made || 0) - (st.list[a].made || 0)), mine = current && st.songs[current.key];
+  return `<h3>A look made for one song</h3>
+    <p class="lk-note">A skin takes the whole window: its own type, drawing and movement, made for one song by your own AI (Claude Code, Codex or another that runs on this PC). J or Esc always brings the menus back.</p>
+    <label class="switch"><input type="checkbox" data-skin="wear"${st.wear ? ' checked' : ''}><span>Songs wear their skins</span><small>Off: they are kept, and no song puts one on by itself.</small></label>
+    <h3>Let an AI make them</h3>
+    <label class="switch"><input type="checkbox" data-skin="on"${st.on ? ' checked' : ''}><span>Commands for AI agents</span><small>An agent on this PC can then read what’s playing (with the words and the cover) and put a skin on. Skins are only looks: nothing in them can run. It uses your own AI account.</small></label>
+    ${st.on ? `<div class="lk-row"><label class="lk-lbl" for="skAsk">Play a song, then give your AI this</label><textarea id="skAsk" class="field" readonly spellcheck="false" style="min-height:84px">${esc(skinAsk(st))}</textarea><div class="dlgbtns" style="margin-top:8px"><button type="button" class="pill accent" data-skin="copy">Copy</button></div></div>` : ''}
+    <h3>Your skins</h3>${ids.length ? '' : '<p class="lk-note">None yet.</p>'}
+    ${ids.map(id => { const s = st.list[id], on = look.skin === id; return `<div class="sk-one"><b>${esc(s.name)}</b><span>${s.song && s.song.title ? 'For ' + esc(s.song.title) + (s.song.artist ? ', ' + esc(s.song.artist) : '') : ''}${mine === id ? ' (playing now)' : ''}</span><small>${esc(s.idea || '')}</small><div><button type="button" class="pill" data-skin="all" data-id="${id}" aria-pressed="${on}">${on ? 'Every song wears it' : 'Wear it for every song'}</button>${current && mine !== id ? `<button type="button" class="pill" data-skin="this" data-id="${id}">For the playing song</button>` : ''}<button type="button" class="pill warn" data-skin="gone" data-id="${id}">Delete</button></div></div>`; }).join('')}`;
+}
+$('lookBody').addEventListener('change', async e => { const k = e.target.dataset && e.target.dataset.skin; if (!k) return; await skinState({ [k]: e.target.checked }); if (k === 'on') lkSay(sk.st && sk.st.on ? 'The commands are on. Copy the sentence and give it to your AI.' : 'The commands are off, and the command file is gone.'); sk.off = ''; skinSync(); renderLook(true); });
+$('lookBody').addEventListener('click', async e => { const b = e.target.closest('button[data-skin]'); if (!b) return; const id = b.dataset.id;
+  if (b.dataset.skin === 'copy') { const t = skinAsk(sk.st); navigator.clipboard.writeText(t).then(() => lkSay('Copied. Paste it into Claude Code, Codex or whatever you use.'), () => { $('skAsk').select(); lkSay('Select it and press Ctrl+C.'); }); return; }
+  if (b.dataset.skin === 'all') { lookSet(() => { look.skin = look.skin === id ? '' : id; }); sk.off = ''; } else if (b.dataset.skin === 'this') { await skinState({ song: current.key, id }); sk.off = ''; }
+  else { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Sure?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Delete'; } }, 3000); return; } if (look.skin === id) lookSet(() => { look.skin = ''; }); await skinState({ forget: id }); lkSay('Deleted that skin.'); }
+  sk.menus = false; skinSync(); renderLook(true); });
+$('skinBtn').addEventListener('click', () => skinMenus(false)); $('skinMenus').addEventListener('click', () => skinMenus(true)); $('skinTake').addEventListener('click', skinOff);
+{ const o = $('skinOut'); let t = 0; const wake = () => { if (!skinUp()) return; o.classList.add('show'); clearTimeout(t); t = setTimeout(() => { if (!o.matches(':hover, :focus-within')) o.classList.remove('show'); else wake(); }, 2600); }; addEventListener('pointermove', wake, { passive: true }); addEventListener('pointerdown', wake, { passive: true }); o.addEventListener('focusin', wake); }
+new MutationObserver(() => { if (sk.on && sk.up !== (!sk.menus && skinRoom())) skinPlace(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); setInterval(() => { if (sk.on && sk.up !== (!sk.menus && skinRoom())) skinPlace(); }, 400);
+window.skinReady = true; if (HELPER && !WALL) skinState().then(() => { if (sk.st && Object.keys(sk.st.list).length) skinSync(); });
+
 /* X in a room: a room that has arm(on), down/move/up (or shoot) and mend() is played with itself: the six-shooter shoots the wall, not the list.
    The set's own toy lends its cursor and its state (toy.st: the six rounds); Reset (Z, or the button in Customize) calls the room's mend(). A room without them falls back to the list. */
 function roomToy() { return !!window.roomUp && room.on && !!window.Rooms && !!Rooms.can && Rooms.can(); } function roomMarked() { return !!window.Rooms && !!Rooms.marked && Rooms.marked(); } window.roomUp = true;   // (functions, and a flag: the toy asks before this section has run)

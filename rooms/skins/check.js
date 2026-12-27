@@ -10,8 +10,8 @@ const PIC = /^[a-z0-9][a-z0-9_-]{0,60}\.(png|jpg|jpeg|webp|gif)$/i, FONT = /^[a-
 /* the typefaces that come with Loudbox: "loudbox:<name>" in skin.json. Any Windows font works by its own name too. */
 const FACES = { __proto__: null,
   anybody: ['classic-anybody.woff2', 'wide or narrow, thin or fat (font-stretch 50% to 150%, font-weight 100 to 900)', { weight: '100 900', stretch: '50% 150%' }],
-  abril: ['casino-abril.woff2', 'fat, high contrast, a poster serif'], league: ['casino-league.woff2', 'narrow heavy capitals'], cinzel: ['deepsea-cinzel.woff2', 'Roman capitals cut in stone', { weight: '400 900' }],
-  brush: ['dojo-brush.woff2', 'a loaded brush'], book: ['dojo-book.woff2', 'a quiet book face'], fell: ['wizard-fell.woff2', 'an old press, worn metal type'], fellitalic: ['wizard-fell-i.woff2', 'the same, slanted'],
+  abril: ['casino-abril.woff2', 'fat, high contrast, a poster serif'], league: ['casino-league.woff2', 'narrow heavy capitals'], cinzel: ['deepsea-cinzel.woff2', 'Roman capitals cut in stone'],
+  brush: ['dojo-brush.woff2', 'a loaded brush; no accents'], book: ['dojo-book.woff2', 'a quiet book face'], fell: ['wizard-fell.woff2', 'an old press, worn metal type; it has no figures'], fellitalic: ['wizard-fell-i.woff2', 'the same, slanted; no figures either'],
   goudy: ['meadow-goudy.woff2', 'a warm old book face'], goudyitalic: ['meadow-goudy-i.woff2', 'the same, slanted'], chakra: ['stardeck-chakra.woff2', 'square, technical'], fondamento: ['haunt-fondamento.woff2', 'a broad pen'], metamorphous: ['haunt-metamorphous.woff2', 'carved, a little strange'],
 };
 const words = s => new Set(s.split(/\s+/).filter(Boolean));
@@ -63,7 +63,7 @@ const ATTRS = words(`id class style transform transform-origin d x y x1 y1 x2 y2
   font-family font-size font-weight font-style font-stretch font-variant font-feature-settings font-variation-settings letter-spacing word-spacing text-anchor dominant-baseline alignment-baseline baseline-shift text-decoration writing-mode xml:space
   offset stop-color stop-opacity gradientUnits gradientTransform spreadMethod clip-path clip-rule clipPathUnits mask maskUnits maskContentUnits mask-type patternUnits patternContentUnits patternTransform marker-start marker-mid marker-end markerWidth markerHeight markerUnits orient refX refY
   filter filterUnits primitiveUnits in in2 result stdDeviation edgeMode baseFrequency numOctaves seed stitchTiles type values scale xChannelSelector yChannelSelector tableValues slope intercept amplitude exponent mode operator k1 k2 k3 k4 flood-color flood-opacity radius order kernelMatrix divisor bias targetX targetY preserveAlpha kernelUnitLength
-  surfaceScale diffuseConstant specularConstant specularExponent lighting-color azimuth elevation z pointsAtX pointsAtY pointsAtZ limitingConeAngle data-text data-do data-way data-say`);
+  surfaceScale diffuseConstant specularConstant specularExponent lighting-color azimuth elevation z pointsAtX pointsAtY pointsAtZ limitingConeAngle data-text data-do data-way data-say data-curve`);
 const TEXTS = words('title artist album year time left length line next-title next-artist'), DOES = words('play next back like shuffle repeat menus find seek volume artist album mute');
 const ENT = { __proto__: null, amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 /** Reads a drawing. Gives back [tag, attributes, children] (a text is a plain string), or null with what is wrong in `bad`. */
@@ -77,6 +77,7 @@ function svg(text, files, bad, warn, where) {
     if (v.includes('\\')) stop(`a backslash in ${name}`);
     if (v.includes('(')) { for (const m of v.matchAll(/([-\w]*)\s*\(/g)) { const f = m[1].toLowerCase(); if (f && !FUNCS.has(f)) stop(`${m[1]}() is not allowed in ${name}`); } for (const m of v.matchAll(/url\s*\(([^)]*)\)?/gi)) { const u = m[1].trim().replace(/^["']|["']$/g, ''); if (!/^#[\w-]+$/.test(u)) stop(`${name}="${v.slice(0, 50)}": only url(#id), a part of this drawing`); refs.push(u.slice(1)); } }
     if (name === 'data-text') { if (!TEXTS.has(v)) stop(`data-text="${v.slice(0, 30)}" is not known. There are: ${[...TEXTS].join(', ')}`); info.texts.add(v); } if (name === 'data-do') { if (!DOES.has(v)) stop(`data-do="${v.slice(0, 30)}" is not known. There are: ${[...DOES].join(', ')}`); info.does.add(v); }
+    if (name === 'data-curve' && (tag !== 'path' || !/^(area|line)(\s+-?\d+(\.\d+)?){4}$/.test(v.trim()))) stop('data-curve belongs on a <path>: data-curve="area 0 500 1600 300" (or line): x, y, width, height');
     if (name === 'numOctaves' && +v > 5) return '5'; return v; };
   const node = () => { const m = /^<([A-Za-z][\w:-]*)/.exec(text.slice(i, i + 80)); if (!m) stop('a tag that can’t be read'); const tag = m[1]; if (!TAGS.has(tag)) stop(tag === 'style' ? '<style> belongs in skin.css: classes and ids of the drawing can be used there' : /^(animate|set)/.test(tag) ? `<${tag}> is not allowed: move things in skin.css` : `<${tag}> is not allowed in a skin`);
     if (++count > LIMITS.nodes) stop(`more than ${LIMITS.nodes} shapes: join paths, or use <use> or a picture`); i += m[0].length; const at = {}, kids = [];
@@ -119,7 +120,7 @@ function skin(files) {
   for (const u of c.urls) if (!ids.has(u.slice(1))) warn.push(`skin.css: ${u} is used but isn’t in a drawing`);
   for (const m of c.css.matchAll(/var\(\s*--font-([a-z0-9-]+)/g)) if (!s.fonts[m[1]]) warn.push(`skin.css: --font-${m[1]} isn’t named in skin.json`);
   s.does = [...does]; s.files = names.filter(n => used.has(n)); for (const n of names) if ((PIC.test(n) || FONT.test(n)) && !used.has(n)) warn.push(`${n} isn’t used`);
-  if (!/prefers-reduced-motion|\.calm\b/.test(c.css) && /@keyframes/.test(c.css)) warn.push('skin.css: with reduced motion Loudbox stops your @keyframes at their first picture. Look at it (loudbox look), and use .skin.calm if it needs another.');
+  if (/infinite/.test(c.css) && !/\.calm\b/.test(c.css)) warn.push('skin.css: with reduced motion Loudbox takes every animation straight to its end. If that isn’t a good picture, say what it should be with .skin.calm');
   return { ok: !bad.length, bad, warn, skin: bad.length ? null : s };
 }
 return { skin, css, svg, LIMITS, PIC, FONT, FACES, HERE, TEXTS, DOES, clip };
