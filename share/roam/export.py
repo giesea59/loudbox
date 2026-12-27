@@ -4,16 +4,17 @@ H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_); from PI
 T = os.environ.get('LOUDBOX', '../../') + 'town/roam/'; os.makedirs(T, exist_ok=True); LTOP, LPOW = 24., 2.6; RTOP, RPOW = 40., 2.6
 def geo():
     import lane, pack; K, L = lane.build(); F = K.F; st = [i for i, f in enumerate(F) if not f[6].startswith('train')]; bk, dr, H, *_ = pack.charts([F[i] for i in st]); lm = {i: d for i, d in zip(st, dr)}
-    SH = [(-9.6, -4.2, .05, 8.55), (-7.9, -4.2, 8.65, 15.15), (4.2, 9.2, .05, 8.35), (4.2, 8.2, 8.45, 15.95)]
+    SH = pack.SH
     def zone(c):
         for i, (x0, x1, y0, y1) in enumerate(SH):
             if x0 < c[0] < x1 and y0 < c[1] < y1 and c[2] < 3.6: return f'shop{i}'
+        if c[1] < -9.02: return 'crown'
         if abs(c[0]) > 4.34 or c[1] > 26.35: return 'rooms' + ('W' if c[0] < 0 else 'E') + str(int(max(0, min(2, c[1] // 9))))
         return 'lane' + str(int(max(0, min(2, c[1] // 9)))) + ('u' if c[2] > 4.6 else 'd')
     G = {}
     for i, f in enumerate(F):
-        m = MATS[f[4]]; g = f[6]; c = f[0].mean(0); k = 'move:' + g if g[:4] in ('spin', 'pend', 'trai', 'hang') or g == 'fan' else ('glass:' if m == 'glass' else 'still:') + zone(c); G.setdefault(k, []).append(i)
-    blob = b''; parts = []; lo, hi = np.array([-13., -15, -2]), np.array([13., 30, 14]); nv = nt = 0; KIND = dict(shade_band=1, shade_cat=2, shade_dance=3)
+        m = MATS[f[4]]; g = f[6]; c = f[0].mean(0); k = 'move:' + g if g[:4] in ('spin', 'pend', 'trai', 'hang', 'drum') or g == 'fan' else ('glass:' if m == 'glass' else 'still:') + zone(c); G.setdefault(k, []).append(i)
+    blob = b''; parts = []; lo, hi = np.array([-17., -25, -2]), np.array([17., 31, 14]); nv = nt = 0; KIND = dict(shade_band=1, shade_cat=2, shade_dance=3)
     for k, I in sorted(G.items()):
         P, N, U, UL, C, M, X = [], [], [], [], [], [], []; b = 0
         for i in I:
@@ -23,7 +24,7 @@ def geo():
         rec['p'] = np.round((P - l0) / (h0 - l0) * 65535); rec['m'] = M; rec['n'][:, :3] = np.round(N * 127); rec['u'] = U - np.where(np.abs(U).max() > 30, np.round(U.mean(0)), 0); rec['l'] = np.clip(np.round(UL * 16), 0, 65535); rec['c'] = np.round(np.clip(C, 0, 1) ** np.array([1 / 2.2] * 3 + [1]) * 255)
         # glow may be brighter than one: a goes up to 2
         gl = M[:, 0] == MATS.index('glow'); rec['c'][gl, 3] = np.round(np.clip(C[gl, 3], 0, 2) * 127.5); ix = np.array(X, np.uint32).ravel(); blob += rec.tobytes(); ip = len(blob); blob += ix.tobytes(); parts.append(dict(k=k, v=ptr, vn=n, i=ip, n=len(ix), lo=l0.tolist(), hi=h0.tolist())); nv += n; nt += len(ix) // 3
-    head = json.dumps(dict(mats=MATS, map=[4096, H], parts=parts, lamps=[dict(p=[round(x, 3) for x in l['p']], c=l['c'], w=round(l['w'], 3), r=l['r']) for l in L], hands=lane.H, swing=lane.SWING, hang=lane.HANG, fan=lane.FAN, track=lane.TRACK, vu=lane.VU, cover=lane.COVER, top=[LTOP, LPOW, RTOP, RPOW], round=json.loads(open(H_ + '/round.json').read()) if os.path.exists(H_ + '/round.json') else None), separators=(',', ':')).encode(); head += b' ' * (-len(head) % 4); out = b'ROAM' + struct.pack('<I', len(head)) + head + blob; open(T + 'lane.bin', 'wb').write(gzip.compress(out, 9)); print('corners', nv, 'triangles', nt, 'raw', len(out) / 1e6, 'packed', os.path.getsize(T + 'lane.bin') / 1e6, 'parts', len(parts))
+    head = json.dumps(dict(mats=MATS, map=[4096, H], parts=parts, lamps=[dict(p=[round(x, 3) for x in l['p']], c=l['c'], w=round(l['w'], 3), r=l['r']) for l in L], hands=lane.H, swing=lane.SWING, hang=lane.HANG, fan=lane.FAN, drums=lane.DRUM, shops=SH, track=lane.TRACK, vu=lane.VU, cover=lane.COVER, top=[LTOP, LPOW, RTOP, RPOW], round=json.loads(open(H_ + '/round.json').read()) if os.path.exists(H_ + '/round.json') else None), separators=(',', ':')).encode(); head += b' ' * (-len(head) % 4); out = b'ROAM' + struct.pack('<I', len(head)) + head + blob; open(T + 'lane.bin', 'wb').write(gzip.compress(out, 9)); print('corners', nv, 'triangles', nt, 'raw', len(out) / 1e6, 'packed', os.path.getsize(T + 'lane.bin') / 1e6, 'parts', len(parts))
 def light(q=88):
     import lane, pack; K, L = lane.build(); F = [f for f in K.F if not f[6].startswith('train')]; bk, dr, H, pos, wh, rect = pack.charts(F); W = pack.W; ID = np.zeros((H, W), np.int32)
     for n, (k, (x, y)) in enumerate(pos.items()): w, h = wh[k] if not isinstance(k, tuple) else rect[k][2:]; ID[y:y + h, x:x + w] = n + 1

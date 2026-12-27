@@ -11,12 +11,13 @@ const SIGHTS = [
   { k: 'clocks', name: 'half past', kind: 'One of them is right', side: -1, y0: 10.0, y1: 14.9, z0: .55, z1: 3.0, eye: [-2.55, 12.45, 1.68], at: [-7.0, 12.30, 1.70], fov: 40 },
   { k: 'toys', name: 'Tin Comet Toys', kind: 'The night train stops at the village', side: 1, y0: 10.1, y1: 15.7, z0: .55, z1: 3.0, eye: [2.95, 13.6, 1.28], at: [5.0, 12.75, .74], fov: 38 },
   { k: 'bar', name: 'The Low Note', kind: 'Closing time', side: 1, y0: .4, y1: 6.9, z0: .6, z1: 3.0, eye: [2.35, 3.75, 1.62], at: [6.6, 3.55, 1.60], fov: 44 },
+  { k: 'laundry', name: 'Rocket Laundry', kind: 'Nobody here but the washing', side: 1, y0: 17.0, y1: 23.9, z0: .6, z1: 3.0, eye: [2.35, 20.6, 1.60], at: [6.6, 20.6, 1.42], fov: 46 },
   { k: 'band', name: 'A trio, upstairs', kind: 'They keep time with your song', side: -1, y0: .95, y1: 3.9, z0: 4.9, z1: 6.7, eye: [-1.15, 2.42, 5.65], at: [-4.3, 2.42, 5.78], fov: 40 },
   { k: 'cat', name: 'Biscuit', kind: 'Lost, says the paper down the lane', side: -1, y0: 6.55, y1: 7.65, z0: 4.9, z1: 6.7, eye: [-2.25, 7.15, 5.45], at: [-4.3, 7.10, 5.42], fov: 34 },
   { k: 'dance', name: 'Two people, late', kind: 'Dancing with the lamp on', side: -1, y0: 16.2, y1: 20.4, z0: 4.9, z1: 6.7, eye: [-.30, 18.3, 5.75], at: [-4.3, 18.3, 5.78], fov: 44 },
   { k: 'poster', name: 'Lost cat', kind: 'Answers to Biscuit and to nobody else', side: -1, y0: 17.65, y1: 18.7, z0: .85, z1: 2.0, eye: [-2.55, 18.15, 1.50], at: [-4.1, 18.17, 1.44], fov: 40 },
   { k: 'plants', name: 'Night gardener', kind: 'The lamp is for the seedlings', side: 1, y0: 11.6, y1: 12.8, z0: 4.9, z1: 6.7, eye: [2.1, 12.2, 5.35], at: [4.3, 12.2, 5.4], fov: 38 }
-], TOUR = ['', 'records', 'toys', 'clocks', 'band', 'cat', '', 'dance', 'poster', 'plants', 'bar'];
+], TOUR = ['', 'records', 'toys', 'clocks', 'band', 'cat', 'laundry', '', 'dance', 'poster', 'plants', 'bar'];
 const script = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('no ' + f)); }; document.head.append(s); });
 /* where the camera may be: between the house fronts, under the lamps and beside the iron stairs, never inside a thing */
 const wide = (y, z) => { let w = 3.62; if (z > 3.75 && z < 5.0) w = 3.05; if (y < .2) w = z < 3.1 ? 2.75 : 3.6; if (z > 2.6 && z < 9.6 && y > 20.6) w = Math.min(w, 2.75); return w; };

@@ -4,7 +4,7 @@ import sys, time, math, bpy, numpy as np, os
 t0 = time.time(); from scene import *; import lane, pack
 H_ = os.path.dirname(os.path.abspath(__file__)); say = lambda *a: print(*a, round(time.time() - t0, 1), flush=True)
 AX = [(math.sqrt(2 / 3), 0, 1 / math.sqrt(3)), (-1 / math.sqrt(6), 1 / math.sqrt(2), 1 / math.sqrt(3)), (-1 / math.sqrt(6), -1 / math.sqrt(2), 1 / math.sqrt(3))]
-ROUND = [(0, 2.5, 1.9), (0, 7.5, 1.9), (0, 12.5, 1.9), (0, 17.5, 1.9), (0, 23, 1.9), (0, 5, 6.2), (0, 13, 6.2), (0, 21, 6.2), (-6.6, 4.3, 1.6), (-6.2, 11.9, 1.6), (6.8, 4.2, 1.6), (6.4, 12.2, 1.6)]
+ROUND = [(0, 2.5, 1.9), (0, 7.5, 1.9), (0, 12.5, 1.9), (0, 17.5, 1.9), (0, 23, 1.9), (0, 5, 6.2), (0, 13, 6.2), (0, 21, 6.2), (-6.6, 4.3, 1.6), (-6.2, 11.9, 1.6), (6.8, 4.2, 1.6), (6.4, 12.2, 1.6), (6.4, 20.4, 1.6), (0, -13.4, 1.9)]
 def world(K, Lm, rnm=None, target=None):
     s = start(64, 512, 256); mats = {n: material(n) for n in MATS}; F = [f for f in K.F if not f[6].startswith('train')]
     if rnm is not None:
@@ -25,11 +25,11 @@ if sys.argv[1] == 'light':
     for z in sorted(set(Z)): I = [i for i, q in enumerate(Z) if q == z]; o = mesh(z, [F0[i] for i in I], mats); u = o.data.uv_layers.new(name='L'); u.data.foreach_set('uv', (np.concatenate([bk[i] for i in I]) / (pack.W, H)).ravel()); O[z] = o; o.select_set(True); bpy.context.view_layer.objects.active = o
     lamps(Lm); C = {}
     for i, l in enumerate(Lm):
-        z = pack.zone(np.array(l['p'])); to = tuple([z] if z == 'rooms' else [z, 'lane'] if z != 'lane' else [k for k in O if k != 'rooms'])
+        z = pack.zone(np.array(l['p'])); to = tuple([z] if z == 'rooms' or z == 'crown' and l['w'] < 300 else [z, 'lane'] if z != 'lane' else [k for k in O if k != 'rooms'])
         if to not in C: C[to] = bpy.data.collections.new('to' + '-'.join(to)); [C[to].objects.link(O[k]) for k in to]
         bpy.data.objects[f'L{i}'].light_linking.receiver_collection = C[to]
-    print({k: len(v.data.polygons) for k, v in O.items()}); sc.cycles.use_denoising = False; sc.cycles.use_adaptive_sampling = False; sc.cycles.samples = spp; sc.cycles.sample_clamp_indirect = 3; sc.render.bake.margin = 2; sc.render.bake.margin_type = 'EXTEND'; say('ready')
-    print(bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, uv_layer='L', target='IMAGE_TEXTURES', save_mode='INTERNAL', use_clear=True, margin=2)); a = np.empty(pack.W * H * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(H, pack.W, 4)[..., :3]; np.save(f'{H_}/out/l{k}.npy', a.astype(np.float16)); say('baked', a.mean((0, 1)), a.max())
+    print({k: len(v.data.polygons) for k, v in O.items()}); sc.cycles.use_denoising = False; sc.cycles.use_adaptive_sampling = False; sc.cycles.samples = spp; seed = int(sys.argv[5]) if len(sys.argv) > 5 else 0; sc.cycles.seed = seed; sc.cycles.sample_clamp_indirect = 3; sc.render.bake.margin = 2; sc.render.bake.margin_type = 'EXTEND'; say('ready')
+    print(bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, uv_layer='L', target='IMAGE_TEXTURES', save_mode='INTERNAL', use_clear=True, margin=2)); a = np.empty(pack.W * H * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(H, pack.W, 4)[..., :3]; q = f'{H_}/out/l{k}.npy'; a = a if not seed or not os.path.exists(q) else np.load(q).astype(np.float32) * (seed / (seed + 1)) + a / (seed + 1); np.save(q, a.astype(np.float16)); say('baked', a.mean((0, 1)), a.max())
 else:
     K, Lm = lane.build(); s, F, mats = world(K, Lm); mesh('all', F, mats); lamps(Lm); s.cycles.samples = int(sys.argv[2]); s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_depth = '32'; s.view_settings.view_transform = 'Raw'
     for i, p in enumerate(ROUND): cam = bpy.data.cameras.new('c'); cam.type = 'PANO'; cam.panorama_type = 'EQUIRECTANGULAR'; cam.clip_start = .05; o = bpy.data.objects.new('c', cam); o.location = p; o.rotation_euler = (math.pi / 2, 0, 0); s.collection.objects.link(o); s.camera = o; s.render.filepath = f'{H_}/out/r{i}.exr'; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(s.render.filepath); a = np.empty(512 * 256 * 4, np.float32); im.pixels.foreach_get(a); np.save(f'{H_}/out/r{i}.npy', a.reshape(256, 512, 4)[..., :3]); say('round', i, float(a.mean()))

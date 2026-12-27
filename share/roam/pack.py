@@ -2,14 +2,16 @@
 import numpy as np, sys, os, json, pickle
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from kit import MATS
 W = 4096
-SH = [(-9.6, -4.2, .05, 8.55), (-7.9, -4.2, 8.65, 15.15), (4.2, 9.2, .05, 8.35), (4.2, 8.2, 8.45, 15.95)]
+SH = [(-9.6, -4.2, .05, 8.55), (-7.9, -4.2, 8.65, 15.15), (4.2, 9.2, .05, 8.35), (4.2, 8.2, 8.45, 15.95), (4.2, 8.6, 16.7, 24.35)]
 def zone(c):
     for i, (x0, x1, y0, y1) in enumerate(SH):
         if x0 < c[0] < x1 and y0 < c[1] < y1 and c[2] < 3.62: return f'shop{i}'
+    if c[1] < -9.02: return 'crown'
     return 'rooms' if (abs(c[0]) > 4.36 or c[1] > 26.36) and c[2] > 0 and c[1] > -.3 else 'lane'
 def dens(f, D):   # dots of light to a metre
     c = f[0].mean(0); x, y, z = c; m = MATS[f[4]]; inside = abs(x) > 4.32 or y < -.3 or y > 26.4
     if m in ('glow', 'glass', 'shade', 'steel'): return 0
+    if y < -9.02: return D * .22
     if not inside: return D * (1. if z < 4.3 else .55)
     if z > 4.1: return D * .30
     return D * .62
