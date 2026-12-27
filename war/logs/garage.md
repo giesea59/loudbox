@@ -39,3 +39,4 @@ FROM THE LAPTOP, 26 Dec, 21:50 (the Warlord, afa4ad3 on the big card, level 2, 2
 - clicks.js: the whole garage by real clicks, arrows and Enter, and a made-up controller: see the end of the log for its result. Fault mended: the paint page put the focus on the first color instead of the car's own.
 - check.js fine, smoke.js PASS 17, two-windows.js all ok but the one line the tool can't do here. clicks.js ALL FINE. levels-1.txt: middling wins 21 to 54 % (mean 39) on Normal from class E to S.
 - Third round of mends under way: the hoist and the work lamp out of the camera's way, softer window, new bake.
+- FAULT FOUND AND MENDED (windows.js, the real player with two profiles): a garage deleted or broken while a window ran was copied to the helper as nothing, and everybody's money was gone. index.html: stGarage() puts back what the window saw last. windows.js now ALL FINE.
