@@ -1,0 +1,5 @@
+'use strict';
+// steps.js: does every single step of every part make every car quicker? From bare, from half, from all but this one; and is there a price nobody would pay (dollars for a hundredth)
+const { D, G } = require('./kit'), lap = (k, up) => { const it = G.lapOf(D, k, up, .5); let r; while (!(r = it.next()).done); return r.value; }; let n = 0, quick = 0, worse = []; const per = {};
+for (const k in G.CARS) for (const [p] of G.PARTS) for (const rest of [0, 2, 5]) { let was = lap(k, { ...G.even(rest), [p]: 0 }); for (let i = 1; i <= G.MAX; i++) { const now = lap(k, { ...G.even(rest), [p]: i }); n++; if (now < was - .001) quick++; else worse.push(`${k} ${p} ${i} with ${rest}: ${(now - was).toFixed(3)}`); const q = per[p + i] = per[p + i] || [0, 0]; q[0] += was - now; q[1]++; was = now; } }
+console.log(`${n} steps, ${quick} make the lap quicker; the others: ${worse.join('; ') || 'none'}`); for (const [p, name] of G.PARTS) console.log(name.padEnd(11), [1, 2, 3, 4, 5].map(i => { const g = per[p + i][0] / per[p + i][1]; return `${G.price(p, i)} for ${g.toFixed(2)} s`; }).join('   '));

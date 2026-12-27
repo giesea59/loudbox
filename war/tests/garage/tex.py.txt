@@ -1,0 +1,72 @@
+# tex.py: the surfaces of the workshop, drawn by numbers. floor (one picture for the whole floor), four tiles (concrete, bare brick, bench wood, worn metal) and their relief
+import numpy as np, sys
+from PIL import Image, ImageFilter
+R=np.random.default_rng(5); OUT=sys.argv[1]
+def noise(n,f,oct=5,g=.55,fy=None,seed=0):
+    r=np.random.default_rng(seed+f*7); o=np.zeros((n,n),'f4'); a=1; t=0; fy=fy or f
+    for k in range(oct):
+        A,B=min(n,fy*2**k),min(n,f*2**k); q=r.random((A,B)).astype('f4'); y=np.arange(n)*A/n; x=np.arange(n)*B/n; i=y.astype(int); j=x.astype(int); u=y-i; v=x-j; u=u*u*(3-2*u); v=v*v*(3-2*v); i1=(i+1)%A; j1=(j+1)%B
+        q2=(q[i][:,j]*(1-u)[:,None]+q[i1][:,j]*u[:,None])*(1-v)[None]+(q[i][:,j1]*(1-u)[:,None]+q[i1][:,j1]*u[:,None])*v[None]; o+=q2*a; t+=a; a*=g
+    return o/t
+ss=lambda a,b,x: (lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+def blur(a,s): # goes on round the edges
+    n=a.shape[0]; fx=np.fft.fftfreq(n); k=np.exp(-2*(np.pi*s)**2*(fx[:,None]**2+fx[None]**2)); return np.fft.ifft2(np.fft.fft2(a)*k).real.astype('f4')
+def relief(h,s,n): # height in mm, mm a dot
+    dx=(np.roll(h,-1,1)-np.roll(h,1,1))/(2*s); dy=(np.roll(h,-1,0)-np.roll(h,1,0))/(2*s); l=np.sqrt(dx*dx+dy*dy+1); return np.stack([-dx/l*.5+.5, dy/l*.5+.5, np.clip((h-h.min())/(h.max()-h.min()+1e-6),0,1)],-1)
+N=1024; lin=lambda c: np.array(c,'f4')**2.2; tiles=[]; bumps=[]
+def save(a,h,s): tiles.append(np.clip(a,0,1)**(1/2.2)); bumps.append(relief(h,s,N))
+# concrete, 2 m
+g=noise(N,6,7,.6,seed=1); f=noise(N,128,3,.7,seed=2); ag=ss(.66,.72,noise(N,90,2,.5,seed=3)); pit=ss(.75,.80,noise(N,70,2,.4,seed=4)); a=.34+.16*(g-.5)+.10*(f-.5)-.05*ag-.17*pit; save(np.stack([a*1.03,a,a*.95],-1), (g-.5)*.9+(f-.5)*.35-pit*1.3,1.95)
+# bare brick, 2.25 m: thirty courses of ten
+yy,xx=np.mgrid[0:N,0:N].astype('f4')/N; w1=(noise(N,24,3,seed=9)-.5)*.0035; w2=(noise(N,24,3,seed=10)-.5)*.0035; cy=(yy+w1)*30; row=np.floor(cy); cx=(xx+w2)*10+(row%2)*.5; col=np.floor(cx)%10; fy=cy-row; fx=cx-np.floor(cx); rr=np.random.default_rng(12).random((31,11,4)).astype('f4'); b=rr[row.astype(int)%30,col.astype(int)]
+ex=np.minimum(fx,1-fx)*225; ey=np.minimum(fy,1-fy)*75; chip=(noise(N,40,4,seed=11)-.5)*9; e=np.minimum(ex,ey)-5-chip*.35; br=ss(-.6,2.2,e); fine=noise(N,100,4,.7,seed=13); blot=noise(N,20,4,seed=14)
+base=np.stack([.30+.16*b[...,0],.105+.07*b[...,0]+.03*b[...,1],.065+.04*b[...,1]],-1)*(.62+.62*b[...,2:3])*(.70+.6*fine[...,None])*(.75+.5*blot[...,None]); dk=(b[...,3]>.86)[...,None]; base=np.where(dk,base*[.42,.55,.7],base); mor=np.stack([.33+0*fx,.30+0*fx,.26+0*fx],-1)*(.6+.8*fine[...,None]); save(mor*(1-br[...,None])+base*br[...,None], br*6+(b[...,2]-.5)*2.2+(fine-.5)*1.5*br+(blot-.5)*2,2.2)
+# bench wood, 1.2 m, boards along x
+bd=np.floor(yy*6); fy=yy*6-bd; q=np.random.default_rng(3).random((7,3))[bd.astype(int)%6]; gr=np.zeros((N,N),'f4')
+for i in range(6):
+    s=noise(N,3,6,.62,fy=60,seed=30+i); k=noise(N,2,3,fy=6,seed=50+i); gr=np.where(bd==i,np.sin((s*3+k*9+yy*40)*6)*.5+.5,gr)
+fib=noise(N,8,5,.75,fy=300,seed=71); ding=ss(.70,.78,noise(N,18,4,.6,seed=72)); gap=ss(.012,.03,np.minimum(fy,1-fy)); c1=lin([.80,.62,.42]); c2=lin([.55,.37,.22]); a=(c1*(gr[...,None])+c2*(1-gr[...,None]))*(.7+.5*q[...,1:2])*(.72+.56*fib[...,None]); oil=ss(.50,.72,noise(N,5,4,seed=73))[...,None]; a=a*(1-.55*oil)*(1-.35*ding[...,None])*(.25+.75*gap[...,None]); save(a,(fib-.5)*.8+gr*.2-ding*.9-(1-gap)*3,1.17)
+# worn metal, 1 m: brightness around .5; scratches, dirt, chips
+sc=np.zeros((N,N),'f4'); r=np.random.default_rng(21); im=Image.new('L',(N,N),0)
+from PIL import ImageDraw
+d=ImageDraw.Draw(im)
+for i in range(420):
+    x,y=r.random(2)*N; an=r.normal(0,.5)+(0 if r.random()<.6 else 1.57); l=r.exponential(60)+8; d.line([x,y,x+np.cos(an)*l,y+np.sin(an)*l],fill=int(60+r.random()*150),width=1)
+sc=np.asarray(im.filter(ImageFilter.GaussianBlur(.6)),'f4')/255; dirt=noise(N,7,6,.6,seed=23); run=noise(N,60,4,.6,fy=3,seed=24); chipm=ss(.70,.735,noise(N,22,5,.62,seed=25)); o=noise(N,180,2,.6,seed=26); a=.5*(.72+.5*dirt)*(.85+.3*run)*(.95+.1*o)+sc*.16-chipm*.30; save(np.stack([a,a,a],-1), (o-.5)*.10-sc*.2-chipm*.5,.98)
+Image.fromarray((np.concatenate(tiles,0)*255).astype('u1')).save(OUT+'/race-shop-tiles.webp',quality=84,method=6); Image.fromarray((np.concatenate(bumps,0)*255).astype('u1')).save(OUT+'/race-shop-bumps.webp',quality=86,method=6)
+# the floor: 15 x 17.9 m, drawn once for all of it. x to the right, up is away from the door
+W=2048; m=lambda x,y: ((x+7.5)/15*W,(9.9-y)/17.9*W); px=W/15; py=W/17.9; g=noise(W,5,7,.58,seed=40); g2=noise(W,17,6,.6,seed=41); a=.285+.15*(g-.5)+.10*(g2-.5); Y,X=np.mgrid[0:W,0:W].astype('f4'); x=X/px-7.5; y=9.9-Y/py
+sheet=lambda: Image.new('L',(W,W),0); arr=lambda im,s: np.asarray(im.filter(ImageFilter.GaussianBlur(s)),'f4')/255
+# joints, cast in fields; cracks out of their corners
+j=np.minimum(np.abs(((x+7.5)%3.75)-1.875),np.abs(((y+8)%4.475)-2.2)); fld=np.random.default_rng(8).random((6,6))[(((y+8+2.27)/4.475).astype(int))%6,(((x+7.5+1.875)/3.75).astype(int))%6]; a*=.90+.2*fld; a*=1-.72*(1-ss(.006,.014,j)); a*=1-.18*(1-ss(.0,.16,j))
+im=sheet(); d=ImageDraw.Draw(im)
+for i in range(15):
+    p=np.array([r.uniform(-7,7),r.uniform(-7.5,9.5)]); an=r.random()*6.28
+    for k in range(int(r.integers(14,60))):
+        an+=r.normal(0,.34); q=p+np.array([np.cos(an),np.sin(an)])*.055; d.line([*m(*p),*m(*q)],fill=int(130+r.random()*120),width=1 if r.random()<.75 else 2); p=q
+a*=1-.62*np.clip(arr(im,.7)*1.6,0,1)
+# worn yellow line round the place for the car, a painted number
+im=sheet(); d=ImageDraw.Draw(im)
+for s in (-1,1): d.rectangle([*m(s*2.08-.045,3.1),*m(s*2.08+.045,-3.5)],fill=255)
+d.rectangle([*m(-2.12,3.19),*m(2.12,3.10)],fill=255); 
+for xx_ in (-6.95,-4.25,-1.55,1.15,3.85,6.55): d.rectangle([*m(xx_-.04,9.5),*m(xx_+.04,4.6)],fill=200)
+wear=ss(.30,.52,noise(W,30,6,.66,seed=44)*.62+noise(W,6,4,seed=45)*.42); ln=arr(im,.9)*wear
+# where tires roll in: two dark tracks from the door, more where they stood and turned
+tr=np.zeros((W,W),'f4')
+for cx,sd,k in [(-.80,.15,1),(.80,.15,1),(-.62,.11,.6),(.98,.11,.5)]:
+    bend=np.where(y<-3,(y+3)*.10*(1 if cx>0 else .8),0); tr+=k*np.exp(-((x-cx-bend)/sd)**2)*ss(3.4,2.2,y)
+im=sheet(); d=ImageDraw.Draw(im)
+for i in range(26):
+    cx,cy,rad,a0=r.uniform(-4.5,4.5),r.uniform(-7,3.5),r.uniform(1.5,6),r.random()*360; q0=m(cx-rad,cy+rad); q1=m(cx+rad,cy-rad); d.arc([*q0,*q1],a0,a0+r.uniform(12,50),fill=int(50+r.random()*120),width=int(r.uniform(8,20)))
+tr=tr*.50+arr(im,2.4)*.55; tr*=.45+.9*noise(W,9,6,.6,seed=47); a*=1-.55*np.clip(tr,0,1)
+# oil, old and new; rings of tins; drips of paint
+im=sheet(); d=ImageDraw.Draw(im); C=[(0.1,-1.45,.34),(-.15,-1.2,.22),(.25,1.5,.2),(-4.75,3.0,.4),(-4.6,3.3,.25),(5.7,1.4,.3),(5.6,-.4,.18),(-2.7,1.2,.13),(2.4,6.2,.3),(-.3,6.4,.26),(-6.3,.3,.3),(-3,6,.24)]
+for cx,cy,rad in C:
+    for k in range(26): q=np.array([cx,cy])+r.normal(0,rad*.42,2); s=rad*r.uniform(.12,.55); d.ellipse([*m(q[0]-s,q[1]+s),*m(q[0]+s,q[1]-s)],fill=int(120+r.random()*135))
+for k in range(420): q=np.array([r.uniform(-6.8,6.8),r.uniform(-7,8)]); s=r.exponential(.012)+.004; d.ellipse([*m(q[0]-s,q[1]+s),*m(q[0]+s,q[1]-s)],fill=int(90+r.random()*150))
+oil=arr(im,5)*(.55+.9*noise(W,12,5,.6,seed=48)); oil=np.clip(oil*1.15,0,1); im2=sheet(); d=ImageDraw.Draw(im2)
+for k in range(30): q=(r.uniform(4.4,6.9) if r.random()<.6 else r.uniform(-6.8,-4.6),r.uniform(-3,6)); s=r.uniform(.07,.14); d.ellipse([*m(q[0]-s,q[1]+s),*m(q[0]+s,q[1]-s)],outline=int(120+r.random()*110),width=2)
+a*=1-.42*arr(im2,1.0)*wear; dirt=ss(0,1.1,np.minimum(np.minimum(x+7.5,7.5-x),np.minimum(y+8,9.9-y))+.5*(g2-.5)); a*=.50+.5*dirt; c=np.stack([a*1.03,a,a*.93],-1); yl=np.array([.60,.36,.045],'f4')*(.75+.5*g2[...,None]); c=c*(1-ln[...,None]*.86)+yl*ln[...,None]*.86; c*=(1-oil[...,None]*np.array([.80,.82,.84])); 
+for k in range(70): # paint that dripped
+    q=(r.uniform(-6.8,6.8),r.uniform(-7,8)); s=int(r.exponential(1.6)+1); X0,Y0=[int(v) for v in m(*q)]; col=[(.5,.03,.02),(.02,.10,.22),(.6,.6,.55),(.55,.30,.03)][int(r.integers(4))]; c[max(0,Y0-s):Y0+s,max(0,X0-s):X0+s]=col
+Image.fromarray((np.clip(c,0,1)**(1/2.2)*255).astype('u1')).save(OUT+'/race-shop-floor.webp',quality=86,method=6)

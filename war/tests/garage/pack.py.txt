@@ -1,0 +1,15 @@
+# pack.py <out>: what bake.js worked out, as pictures
+import numpy as np, sys, os
+from PIL import Image
+o=sys.argv[1]; W,H=1536,832; sv=lambda a,n,q: Image.fromarray((np.clip(a,0,1)*255+.5).astype('u1')).save(f'{o}/race-shop-{n}.webp',quality=q,method=6)
+if os.path.exists('room.f32'):
+    a=np.fromfile('room.f32','f4').reshape(H,W,3,3)
+    for k in range(3): sv(np.sqrt(a[...,k,:]/6),f'l{k}',88); print('l',k,'floor middle',a[400,330,k])
+e=[np.fromfile(f'env{i}.f32','f4').reshape(256,512,3,3) for i in (0,1)]; sv(np.concatenate([(x[...,k,:]/2.3/16)**(1/2.5) for x in e for k in range(3)],0),'round',90)
+if os.path.exists('fl-truck.f32'):
+    from PIL import ImageFilter
+    n=np.fromfile('fl-none.f32','f4').reshape(160,100,3); c=[]
+    bl=lambda a: np.stack([np.asarray(Image.fromarray(a[...,i]).filter(ImageFilter.GaussianBlur(.8))) for i in range(3)],-1)
+    for k in ['coupe','hatch','muscle','wedge','saloon','truck']:
+        q=np.clip(bl(np.fromfile(f'fl-{k}.f32','f4').reshape(160,100,3))/bl(n),0,1); ed=np.minimum(np.minimum(np.arange(160),159-np.arange(160))[:,None],np.minimum(np.arange(100),99-np.arange(100))[None])/14.; q=1-(1-q)*np.clip(ed,0,1)[...,None]; c.append(np.sqrt(q))
+    sv(np.concatenate(c,1),'under',92)
