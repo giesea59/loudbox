@@ -13,7 +13,7 @@ float h1(vec2 p){ uvec2 q = uvec2(ivec2(floor(p)) + 32768); uint n = q.x*1597334
 float n2(vec2 x){ vec2 i = floor(x), f = fract(x); f = f*f*(3. - 2.*f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
 `;
 const STREET = HEAD + `
-uniform float ex, hz, tn, T, flash, rain; uniform vec3 band;   // band: how loud the bass, the middle and the highs are: the signs play them
+uniform float ex, vx, hz, tn, T, flash, rain; uniform vec3 band;   // band: how loud the bass, the middle and the highs are: the signs play them
 const float FAR = ${FAR.toFixed(1)}, AVE = ${AVE.toFixed(1)}, BLOCK = ${BLOCK.toFixed(1)};
 vec3 warm(float k){ return k < .62 ? mix(vec3(1., .56, .22), vec3(1., .74, .44), k/.62) : k < .86 ? vec3(1., .88, .7) : vec3(.55, .75, 1.); }
 vec3 neon(float k){ return k < .24 ? vec3(1., .09, .42) : k < .45 ? vec3(.05, .75, 1.) : k < .62 ? vec3(1., .36, .05) : k < .78 ? vec3(.95, .07, .06) : k < .9 ? vec3(.2, 1., .45) : vec3(.55, .2, 1.); }
@@ -41,7 +41,7 @@ vec3 look(vec3 e, vec3 d){ float t = (FAR - e.y)/max(d.y, 1e-3), X = e.x + d.x*t
   if (abs(x) > AVE){ w = wall(vec2(x < 0. ? x + BLOCK : x, Z), k + (x < 0. ? -1. : 0.) + 40., t); if (w.a > .5) return veil(w.rgb, t); return heaven(d); }
   float s = d.x < 0. ? -1. : 1., g = (s*AVE - x)/(abs(d.x) < 1e-4 ? s*1e-4 : d.x), Y = FAR + g*d.y; if (Y < 520.){ w = wall(vec2(Y - FAR, Z + g*d.z), k*2. + (s > 0. ? 1. : 0.) + 90., t + g); if (w.a > .5) return veil(w.rgb, t + g); }
   return Y > 520. && d.z < .09 ? veil(vec3(.1), 600.) : heaven(d); }
-void main(){ vec2 v = gl_FragCoord.xy/res; vec3 e = vec3(ex, 0., ${EYE.toFixed(1)}), d = normalize(vec3((v.x - .5)*tn*res.x/res.y, 1., (v.y - hz)*tn)); vec3 c;
+void main(){ vec2 v = gl_FragCoord.xy/res; vec3 e = vec3(ex, 0., ${EYE.toFixed(1)}), d = normalize(vec3((v.x - vx)*tn*res.x/res.y, 1., (v.y - hz)*tn)); vec3 c;
   if (d.z > -.004) c = look(e, d);
   else { float t = -e.z/d.z; vec3 p = e + d*t; float k = floor(p.x/BLOCK + .5), x = p.x - k*BLOCK; float xf = e.x + d.x*FAR/d.y, kf = floor(xf/BLOCK + .5); bool in_ = p.y < FAR || (abs(x) < AVE && kf == k && abs(xf - kf*BLOCK) < AVE);
     if (!in_) c = look(e, d);   // the foot of the houses across the street is in the way
@@ -74,9 +74,9 @@ const L = { come: lane(9, 330, 11), go: lane(8, 330, 11), right: lane(6, 260, 10
 const drive = (l, dt, stop) => { for (const c of l.a) { let gap = 1e9; for (const q of l.a) if (q !== c) { const d = ((q.p - c.p) % l.len + l.len) % l.len; if (d < gap) gap = d; } if (stop != null) { const d = ((stop - c.p) % l.len + l.len) % l.len; if (d < 40) gap = Math.min(gap, d + 5); } const want = Math.min(c.w, Math.max(0, (gap - 7.5) * .75)); c.v += Math.max(-7 * dt, Math.min(2.6 * dt, want - c.v)); c.brake = want < c.v - .15 || c.v < .4; c.p = (c.p + c.v * dt) % l.len; } };
 let cyc = 4, n = 0;
 return { ready, get out() { return S.out; }, get haze() { return S.haze; }, get raw() { return S.raw; }, mean: [.1, .08, .09],
-  /** asp: the window's shape, ex: where along the street the window is, hz: how high the horizon lies in it (0 the foot, 1 the top), tn: how much of the street fits into its height, a: the music */
-  draw({ asp, ex, hz, tn, dt, T, a, flash, rain, rad = .023 }) { size(asp); cyc = (cyc + dt) % 26; const red = cyc > 11 && cyc < 24, amber = cyc > 9.5 && cyc <= 11, cross = cyc > 13 && cyc < 22.5; drive(L.come, dt, red || amber ? 330 - 6 : null); drive(L.go, dt, null); drive(L.right, dt, cross ? null : 130 - AVE - 4); drive(L.left, dt, cross ? null : 130 - AVE - 4);
-    n = 0; const px = (x, y) => .5 + (x - ex) / y / (tn * asp), pz = (z, y) => hz + (z - EYE) / y / tn, k0 = Math.round(ex / BLOCK);
+  /** asp: the window's shape, ex: where along the street the window is, vx, hz: how far to the right and how high the end of the avenue lies in it (0 the foot, 1 the top), tn: how much of the street fits into its height, a: the music */
+  draw({ asp, ex, vx = .5, hz, tn, dt, T, a, flash, rain, rad = .023 }) { size(asp); cyc = (cyc + dt) % 26; const red = cyc > 11 && cyc < 24, amber = cyc > 9.5 && cyc <= 11, cross = cyc > 13 && cyc < 22.5; drive(L.come, dt, red || amber ? 330 - 6 : null); drive(L.go, dt, null); drive(L.right, dt, cross ? null : 130 - AVE - 4); drive(L.left, dt, cross ? null : 130 - AVE - 4);
+    n = 0; const px = (x, y) => vx + (x - ex) / y / (tn * asp), pz = (z, y) => hz + (z - EYE) / y / tn, k0 = Math.round(ex / BLOCK);
     const dot = (x, y, z, c, g, road = 1, r = 1) => { const u = px(x, y); if (u < -.08 || u > 1.08 || n > MAXD - 3) return; const k = Math.round((ex + (x - ex) * FAR / y) / BLOCK) * BLOCK; if (y > FAR + 1 && Math.abs(ex + (x - ex) * FAR / y - k) > AVE - .2) return;   /* behind the houses */ const veil = Math.exp(-Math.pow(y / (190 - 80 * rain), 1.25)), q = g * veil, v = pz(z, y); if (v > -.08 && v < 1.08) { D.set([u, v, rad * r, 1, c[0] * q, c[1] * q, c[2] * q, 0], n * 8); n++; }
       if (road) { const w = pz(-z * .92, y); if (w > -.35) { const st = 2.6 + 60 / y; D.set([u, w, rad * 1.02, st, c[0] * q * .2 * road, c[1] * q * .2 * road, c[2] * q * .2 * road, 1], n * 8); n++; } } };
     const AM = [1, .5, .15], WH = [1, .86, .66], HL = [1, .93, .8], TL = [1, .035, .03];
@@ -87,7 +87,7 @@ return { ready, get out() { return S.out; }, get haze() { return S.haze; }, get 
       if (k === k0) { for (const c of L.right.a) { const x = X - 130 + c.p; dot(x + 2, 19.4, .7, HL, 1.5, 1); dot(x - 2.1, 19.4, .85, TL, c.brake ? 1.9 : 1, 1); } for (const c of L.left.a) { const x = X + 130 - c.p; dot(x - 2, 24, .7, HL, 1.5, 1); dot(x + 2.1, 24, .85, TL, c.brake ? 1.9 : 1, 1); if (c.k > .7) dot(x, 24, 1.65, [1, .74, .25], 1.2, .4); } } }
     const vp = s => { gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); gl.viewport(0, 0, s.w, s.h); }, src = t => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); }, tri = () => gl.drawArrays(gl.TRIANGLES, 0, 3); let u;
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.SCISSOR_TEST); gl.depthMask(false); gl.bindVertexArray(none);
-    vp(S.raw); u = use(P.street); u('res', S.raw.w, S.raw.h); u('ex', ex); u('hz', hz); u('tn', tn); u('T', T); u('flash', flash); u('rain', rain); u('band', [a.bass || 0, a.mid || 0, a.high || 0]); tri(); src(S.raw); gl.generateMipmap(gl.TEXTURE_2D);
+    vp(S.raw); u = use(P.street); u('res', S.raw.w, S.raw.h); u('ex', ex); u('vx', vx); u('hz', hz); u('tn', tn); u('T', T); u('flash', flash); u('rain', rain); u('band', [a.bass || 0, a.mid || 0, a.high || 0]); tri(); src(S.raw); gl.generateMipmap(gl.TEXTURE_2D);
     vp(S.lens); u = use(P.lens); u('res', S.lens.w, S.lens.h); u('src', 0); u('rad', rad); tri();
     vp(S.out); src(S.lens); u = use(P.copy); u('res', S.out.w, S.out.h); u('src', 0); tri();
     u = use(P.dot); u('res', S.out.w, S.out.h); u('T', T); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(dv); gl.bindBuffer(gl.ARRAY_BUFFER, db); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D.subarray(0, n * 8)); if (n) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); gl.disable(gl.BLEND); gl.bindVertexArray(none);
