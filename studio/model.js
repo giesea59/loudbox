@@ -296,6 +296,7 @@ export function mend(x) {
   if (!x || typeof x !== 'object' || !Array.isArray(x.tracks) || typeof x.clips !== 'object') return null; const b = blank(), p = { ...b, ...x, media: { ...x.media }, clips: {}, joins: { ...x.joins }, marks: Array.isArray(x.marks) ? x.marks : [], v: V };
   if (!(p.rate?.[0] > 0 && p.rate[1] > 0)) p.rate = [30, 1]; p.tracks = x.tracks.map(t => mkTrack(t.id, t.kind, t)); let n = num(p.n, 0); const seen = i => { const k = +String(i).slice(1); if (k > n) n = k; };
   for (const id in x.clips) { const c = clipOf(x.clips[id]); seen(id); if (Number.isInteger(c.at) && Number.isInteger(c.len) && c.len > 0 && c.at >= 0 && p.tracks.some(t => t.id === c.track && t.kind === kindOf(c)) && (!c.media || p.media[c.media])) p.clips[id] = { ...c, id, group: c.group || null }; } for (const id of [...Object.keys(p.media), ...Object.keys(p.joins), ...p.tracks.map(t => t.id)]) seen(id); for (const id in p.clips) { p.clips[id].fx.forEach(f => seen(f.id)); if (p.clips[id].group) seen(p.clips[id].group); } p.n = n;
+  for (const id in p.media) { const { looked, lostNow, ...m } = p.media[id]; p.media[id] = m; }   // (what was only known in that window)
   for (const t of p.tracks) { let z = -1; for (const c of Object.values(p.clips).filter(c => c.track === t.id).sort((a, b) => a.at - b.at)) if (c.at < z) delete p.clips[c.id]; else z = stop(c); }
   return tidy(p, true);
 }
