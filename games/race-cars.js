@@ -85,9 +85,9 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ int k = int(C.r*255. + 
   if (film > 0.){ c = mix(c, vec3(.105, .092, .080)*ir*ao*1.1, film); q.z *= 1. - film*1.3; }
   /* the tail lamps shine on the metal round them */
   if (O.y < tail.y + .5 && q.z > 0.){ vec3 t = vec3(max(abs(abs(O.x) - tail.x) - .26, 0.), O.y - tail.y, O.z - tail.z); c += (b*.8 + .03)*vec3(1., .035, .018)*(.5 + 2.6*brakeL)*.010/(dot(t, t) + .010)*(1. - .7*film); }
-  if (q.z > 0.){ float f = (.055 + .945*pow(1. - ncv, 5.))*q.z; vec3 e = crisp(P, rc, cv)*1.3 + lampsIn(P, rc, .012 + cv*.8);
+  if (q.z > 0.){ float f = (.06 + .94*pow(1. - ncv, 5.))*q.z; vec3 e = crisp(P, rc, cv)*(1.35 + 1.2*solid*(1. - f)*(1. - f)) + lampsIn(P, rc, .012 + cv*.8);
 #ifndef LOW
-    e += neonIn(P, rc, .030 + cv*.8)*.7; if (rc.z < 0.){ if (fine < .5) e += wetIn(P, rc, 2.2)*1.6; else { float k = 1. + rc.z; e += crisp(P, vec3(rc.xy, .02 - rc.z*.8), .035 + cv)*(.05 + .80*k*k*k)*(.05 + .95*rainy)*1.1; } }
+    e += neonIn(P, rc, .030 + cv*.8)*.7; if (rc.z < 0.){ if (fine < .5) e += wetIn(P, rc, 2.2)*1.6; else { float k = 1. + rc.z; e += crisp(P, vec3(rc.xy, .02 - rc.z*.8), .035 + cv)*(.05 + .80*k*k*k)*(.05 + .95*rainy)*(1.3 + 1.8*solid); } }
 #endif
     c = c*(1. - f) + e*f*mix(ao, 1., .25)*(smoothstep(-.9, 0., rc.z)*.45 + .55);
     /* a drop: a dark rim, the street upside down in it, and one soft light */
