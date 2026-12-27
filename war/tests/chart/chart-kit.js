@@ -2,7 +2,7 @@
 // const K = await require('./chart-kit.js').open({ port, set, songs, W, H }); K.state() says everything that has to be the same again after a way back.
 const path = require('path'), fs = require('fs'), TOOLS = process.env.LOUDBOX_TOOLS || (process.env.W ? process.env.W + '/tools' : path.join(__dirname, '../../../../tools')), kit = require(path.join(TOOLS, 'room-kit.js'));
 exports.fill = require(path.join(TOOLS, 'room-shot.js')).fill;
-exports.open = async o => { const K = await kit.open({ songs: 600, W: 1100, H: 700, wait: 1200, ...o }), p = K.p; K.bad = 0; K.n = 0; K.log = [];
+exports.open = async o => { const was = f => require('child_process').execFileSync('git', ['-C', __dirname + '/../../Music/Player', 'show', '6c00e23:' + f], { maxBuffer: 1e8 }).toString(), old = process.env.KIT_OLD ? { patch: { 'rooms/pirate.js': () => was('rooms/pirate.js'), 'Player/rooms.js': () => was('rooms.js') } } : {};   /* KIT_OLD=1: the rooms as they were before this branch, to tell a new mistake from an old one */ const K = await kit.open({ songs: 600, W: 1100, H: 700, wait: 1200, ...o, ...old }), p = K.p; K.bad = 0; K.n = 0; K.log = [];
   K.say = (name, ok, more) => { K.n++; if (!ok) K.bad++; const s = (ok ? 'ok   ' : 'FAIL ') + name + (more === undefined ? '' : '  ' + JSON.stringify(more).slice(0, 700)); K.log.push(s); console.log(K.sec() + ' ' + s); return ok; };
   await p.js(`window.V9=()=>Rooms.now&&Rooms.now.room&&Rooms.now.room.voyage9?Rooms.now.room.voyage9():null;
     window.S9=()=>{const w=room.on&&window.Rooms&&Rooms.where?Rooms.where():null,b=listEl.querySelector('.detail .back'),r=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#list .row');
