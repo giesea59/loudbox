@@ -7,7 +7,7 @@ const kit = require('./chart-kit.js'), [, , PORT, OUT, W, H, WHAT, N = 600] = pr
     for (const x of w) {
       if (x === 'map') { for (let i = 0; i < 9; i++) await p.wheel(W / 2, H / 2, 200); await K.away(); await p.sleep(1200); await K.still(); await K.look('map-' + tag); }
       if (x === 'artist') { await inn(); await K.away(); await p.sleep(400); await K.look('artist-' + tag); }
-      if (x === 'waits') { await inn(); await p.move(W * .72, H * .62); await p.js(`const j=order.findIndex((i,k)=>k>pos+7&&tracks[i].akeys[0]!==ui.detail.key);pos=j;load(tracks[order[j]],true)`, true); for (let i = 0; i < 5; i++) { await p.sleep(700); await p.move(W * .72 + i, H * .62); } await K.sharp(1); await p.move(W * .72, H * .62); await K.shot('waits-' + tag); await p.move(W * .72 + 3, H * .62); await K.fast(.05); }
+      if (x === 'waits') { await inn(); await p.move(W * .72, H * .62); await p.js(`const j=order.findIndex((i,k)=>k>pos+7&&tracks[i].akeys[0]!==ui.detail.key);pos=j;load(tracks[order[j]],true)`, true); for (let i = 0; i < 9; i++) { await p.sleep(700); await p.move(W * .72 + i, H * .62); } await K.sharp(1); await p.move(W * .72, H * .62); await K.shot('waits-' + tag); await p.move(W * .72 + 3, H * .62); await K.fast(.05); }
       if (x === 'daylight') { await p.js(`lookSet(()=>{look.theme='daylight';look.colors={};look.accentMode='cover'},true)`); await inn(); await K.away(); await p.sleep(600); await K.look('daylight-' + tag); }
       if (x === 'back') { await p.js('stepBack()'); await K.still(); await K.away(); await K.look('back-' + tag); }
       if (x === set && set !== 'pirate') { await p.js(`goDetail('artist',tracks[shown[9]].akeys[0])`); await p.sleep(2500); await K.look(set + '-artist-' + tag); }
