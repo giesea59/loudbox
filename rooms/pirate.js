@@ -1288,7 +1288,7 @@ return {
     const l = R.cv.parentNode && document.getElementById('list'); this.el = l; l.addEventListener('wheel', onWheel, { passive: true }); l.addEventListener('pointerdown', onDown); l.addEventListener('pointermove', onMove); l.addEventListener('pointerup', onUp); l.addEventListener('pointercancel', onUp); l.addEventListener('pointerleave', onLeave);
   },
   // an artist's card lies over the table: the chart lies beside it or under it, wherever it can be bigger
-  place(z, b) { const c = document.querySelector('#list .dhead'); if (!c) return null; const r = c.getBoundingClientRect(), q = { x: r.right + 14, y: b.top, w: b.right - r.right - 14, h: b.height }, PW = 2.2, need = z => Math.max(PW * F0() / z.w + PW * .26, PW * .283 * F0() / (z.h * .62)); return q.w > 260 && need(q) < need(z) * .97 ? q : null; },
+  place(z, b) { const c = document.querySelector('#list .dhead'); if (!c) return null; const r = c.getBoundingClientRect(), q = { x: r.right + 14, y: b.top, w: b.right - r.right - 14, h: b.height }, PW = 2.2, need = z => Math.max(PW * F0() / z.w + PW * .26, PW * .283 * F0() / (z.h * .62)); return q.w > 200 && need(q) < need(z) * .97 ? q : null; },
   size() { R.sheets(32, 32, 1); if (coming && chart) voy.hold = true;   /* (the page has changed and with it the place for the chart: the eye waits for the new one and goes there in one move) */ bound(); const e = eyeMsg(), k = eyeKind(e); if (chart && k !== eyeWas) { wk.postMessage({ op: 'eye', ...e, ver: ++ver }); if (coming) coming.ver = ver; } eyeWas = k; },
   sorted: true,
   lay(n, was) { if (!wk) return; asking = was && was.query || ''; away = null; send(); },
