@@ -146,7 +146,7 @@ def word(t, gap=.22):
     return S, x - gap
 # ---------------------------------------------------------------- the shops
 def records(K, a, b, w, d):
-    TEAL = (.045, .095, .10); r0, r1, D = a + .12, b - .12, 5.0; room(K, r0, r1, 0, 3.55, D, 'plaster', TEAL, floorc=(.8, .8, .8), ceil=(.09, .10, .10)); R = K.R; back = -.30 - D
+    TEAL = (.045, .095, .10); r0, r1, D = a + .12, b - .12, 5.0; room(K, r0, r1, 0, 3.55, D, 'paint', TEAL, floorc=(.8, .8, .8), ceil=(.09, .10, .10)); R = K.R; back = -.30 - D
     for x in np.arange(r0 + .35, r1 - .4, .345):   # sleeves on the back wall, on little ledges
         for j, z in enumerate((1.62, 2.02, 2.42)):
             i = int(R.integers(64)); K.pic([(x, back + .05, z), (x + .312, back + .05, z), (x + .312, back + .025, z + .312), (x, back + .025, z + .312)], PIC[f's{i}'])
@@ -196,7 +196,7 @@ def wallclock(K, u, v, z, i, t, h=.75):   # a case with a door of glass, a pendu
     for q in ((u - w, u - w + .028), (u + w - .028, u + w)): K.box(*q, v, v + .115, z - h * .62, z + h * .30, 'wood', W_, e=.004)
     K.box(u - w - .02, u + w + .02, v, v + .135, z + h * .30, z + h * .335, 'wood', W_, e=.01); K.box(u - w - .02, u + w + .02, v, v + .135, z - h * .655, z - h * .62, 'wood', W_, e=.01); K.box(u - w * .7, u + w * .7, v, v + .11, z + h * .335, z + h * .39, 'wood', W_, e=.018); K.turn(u, v + .06, z - h * .655, [(0, -.09), (.016, -.08), (.022, -.05), (.012, -.03), (.05, 0)], 'wood', W_, n=14); clockface(K, u, v + .02, z + h * .10, .118, i, (.7, .52, .24), t, .03, sec=False); pend(K, u, v + .055, z - .03, h * .42, .034, per=1.0 + .5 * K.R.random())
 def clocks(K, a, b, w, d):
-    r0, r1, D = a + .12, b - .12, 3.4; W_ = (.30, .235, .14); room(K, r0, r1, 0, 3.45, D, 'plaster', W_, floorc=(.75, .62, .5), ceil=(.45, .42, .35)); back = -.30 - D; R = K.R; K.box(r0, r1, back, back + .03, 0, .95, 'wood', WALN, e=.008); K.box(r0, r1, back, back + .06, .95, 1.0, 'wood', WALN, e=.012)
+    r0, r1, D = a + .12, b - .12, 3.4; W_ = (.40, .37, .29); room(K, r0, r1, 0, 3.45, D, 'paint', W_, floorc=(.75, .62, .5), ceil=(.45, .42, .35)); back = -.30 - D; R = K.R; K.box(r0, r1, back, back + .03, 0, .95, 'wood', WALN, e=.008); K.box(r0, r1, back, back + .06, .95, 1.0, 'wood', WALN, e=.012)
     G = [(.55, 2.55, .24), (1.18, 2.72, .15), (1.62, 2.32, .20), (.98, 2.12, .13), (2.20, 2.70, .18), (2.72, 2.42, .26), (3.32, 2.72, .13), (3.42, 2.24, .15), (3.92, 2.60, .22), (.50, 1.62, .15), (4.50, 2.72, .13), (4.55, 2.30, .17), (1.36, 1.72, .10), (3.86, 2.08, .10), (5.0, 2.62, .16), (5.15, 2.18, .11)]
     for i, (u, z, r) in enumerate(G):
         if r0 + u + r < r1: clockface(K, r0 + u, back + .0, z, r, i % 12, [(.70, .52, .24), (.05, .05, .055), (.75, .74, .70), (.42, .05, .04), (.62, .62, .62), (.10, .22, .20)][(i * 5) % 6], (1.9 + (0 if i % 4 else R.normal(0, .6))) % 12, .06 + .03 * R.random())
@@ -216,7 +216,7 @@ def clocks(K, a, b, w, d):
     fill(K, (r0 + r1) / 2, -1.6, 3.0, 26)
     pendant(K, (r0 + r1) / 2, -1.7, 2.62, 3.45, (.62, .60, .52), W=30, r=.19); [pendant(K, x_, -.55, 2.55, 3.45, (.05, .09, .07), W=11, r=.11) for x_ in (w[0] + .7, w[1] - .7)]
 def bar(K, a, b, w, d):
-    r0, r1, D = a + .12, b - .12, 4.6; C = (.12, .030, .028); room(K, r0, r1, 0, 3.55, D, 'plaster', C, floorc=(.55, .45, .38), ceil=(.05, .04, .035)); back = -.30 - D; R = K.R; K.box(r0, r1, back, back + .025, 0, 1.05, 'wood', (.28, .15, .10))
+    r0, r1, D = a + .12, b - .12, 4.6; C = (.12, .030, .028); room(K, r0, r1, 0, 3.55, D, 'paint', C, floorc=(.55, .45, .38), ceil=(.05, .04, .035)); back = -.30 - D; R = K.R; K.box(r0, r1, back, back + .025, 0, 1.05, 'wood', (.28, .15, .10))
     c0, c1 = r0 + .5, r1 - .7; K.box(c0, c1, -3.25, -2.72, 0, 1.04, 'wood', (.34, .18, .11), skip='u'); K.box(c0 - .06, c1 + .06, -3.32, -2.58, 1.04, 1.10, 'wood', (.45, .22, .12), e=.016); K.tube([(c0, -2.50, .20), (c1, -2.50, .20)], .02, 'steel', BRASS, .22, n=12); n = 7; [K.box(c0 + (c1 - c0) * i / n + .08, c0 + (c1 - c0) * (i + 1) / n - .08, -2.725, -2.70, .22, .88, 'wood', (.40, .21, .13), e=.016) for i in range(n)]
     for z in (1.22, 1.62, 2.02): K.box(c0 + .2, c1 - .2, back, back + .20, z - .028, z, 'wood', (.3, .16, .1), e=.004); K.box(c0 + .2, c1 - .2, back + .01, back + .03, z - .045, z - .03, 'glow', (1, .55, .2), .55, e=0); lamp(K, (c0 + c1) / 2 - 1.4, back + .10, z - .06, (1, .55, .22), 2.2, .05); lamp(K, (c0 + c1) / 2 + 1.4, back + .10, z - .06, (1, .55, .22), 2.2, .05)
     K.box(c0 + .2, c1 - .2, back + .002, back + .008, 1.22, 2.40, 'steel', (.75, .72, .66), .06, e=0)
@@ -238,7 +238,7 @@ def bar(K, a, b, w, d):
     fill(K, m, -1.7, 3.0, 16, (1, .5, .25))
 FAN = []
 def toys(K, a, b, w, d):
-    r0, r1, D = a + .12, b - .12, 3.6; C = (.42, .30, .12); room(K, r0, r1, 0, 3.45, D, 'plaster', C, floorc=(.9, .8, .7), ceil=(.55, .5, .4)); back = -.30 - D; R = K.R
+    r0, r1, D = a + .12, b - .12, 3.6; C = (.30, .43, .42); room(K, r0, r1, 0, 3.45, D, 'paint', C, floorc=(.9, .8, .7), ceil=(.55, .5, .4)); back = -.30 - D; R = K.R
     for z in (.45, .98, 1.51, 2.04):
         K.box(r0 + .1, r1 - .1, back, back + .34, z - .03, z, 'paint', (.55, .10, .06), e=.005); u = r0 + .18
         while u < r1 - .5:
@@ -296,7 +296,13 @@ def blob(K, u, v, z, r, col, seed):
     q = np.random.default_rng(seed).uniform(0, 6.28, 6); f = lambda x, y: (lambda a, e: (lambda k: (u + r * k * math.cos(a) * math.sin(e), v + r * .8 * k * math.sin(a) * math.sin(e), z + r * k * math.cos(e)))(1 + .20 * math.sin(3 * a + q[0] + 2 * e) + .16 * math.sin(5 * e + q[1] + 2 * a) + .09 * math.sin(9 * a + q[2]) * math.sin(e)))(-x * 2 * pi, .02 + y * (pi - .04)); K.grid(f, 22, 13, 'cloth', col, 1.)
 def washer(K, u, v, z, nr, w=.74, h=1.02, load=None, on=True):
     """a machine with its round window; the washing goes round in it"""
-    E = (.66, .68, .68); K.box(u - w / 2 + .004, u + w / 2 - .004, v - .72, v, z, z + h, 'plain', E, .32, e=.012, skip='b'); cz = z + h * .46; r = .235
+    E = (.66, .68, .68); K.box(u - w / 2 + .004, u + w / 2 - .004, v - .72, v, z, z + h, 'plain', E, .32, e=.012, skip='bf'); cz = z + h * .46; r = .235; N_ = 48; hw = w / 2 - .016
+    for i in range(N_):   # its front, with a round hole
+        def edge(a): c, q = math.cos(a), math.sin(a); k = min(hw / max(abs(c), 1e-6), ((z + h - .012 - cz) if q > 0 else (cz - z - .012)) / max(abs(q), 1e-6)); return (u + c * k, v, cz + q * k)
+        a0, a1 = i / N_ * 2 * pi, (i + 1) / N_ * 2 * pi; R0 = r + .03; K.quad((u + R0 * math.cos(a0), v, cz + R0 * math.sin(a0)), edge(a0), edge(a1), (u + R0 * math.cos(a1), v, cz + R0 * math.sin(a1)), 'plain', E, .32, n=(0, 1, 0), big=False)
+    for a0 in (math.atan2(z + h - .012 - cz, hw), math.atan2(-(cz - z - .012), hw)):
+        for m_ in (0, 1):   # the corners the round walk cuts off
+            q = a0 if not m_ else pi - a0; i = math.floor((q % (2 * pi)) / (2 * pi) * N_); K.face([edge(i / N_ * 2 * pi), (u + (hw if not m_ else -hw), v, z + h - .012 if a0 > 0 else z + .012), edge((i + 1) / N_ * 2 * pi)], 'plain', E, .32, n=(0, 1, 0), big=False)
     K.box(u - w / 2 + .03, u + w / 2 - .03, v, v + .012, z + h - .20, z + h - .04, 'steel', (.60, .60, .60), .34, e=.004); K.box(u - w / 2 + .05, u - .08, v + .012, v + .02, z + h - .17, z + h - .07, 'plain', (.05, .05, .055), .25, e=.003)
     [K.turn(u + .02 + .085 * i, v + .012, z + h - .12, [(.024, 0), (.022, .018), (0, .019)], 'plain', [(.62, .10, .06), (.72, .72, .70), (.72, .72, .70), (.10, .30, .42)][i], .3, n=18, way='v') for i in range(4)]
     K.box(u - w / 2 + .075, u - w / 2 + .075 + .11, v + .0205, v + .021, z + h - .135, z + h - .10, 'glow', (1, .10, .04) if on else (.2, .02, .01), .35, e=0)
@@ -326,7 +332,7 @@ def laundry(K, a, b, w, d):
     m = (w[0] + w[1]) / 2; K.box(m - 1.3, m + 1.1, -2.35, -1.62, .84, .89, 'plain', (.62, .60, .54), .3, e=.012); [K.tube([(m + x, y, 0), (m + x, y, .84)], .02, 'steel', STEEL, .28, n=10) for x in (-1.2, 1.0) for y in (-2.25, -1.72)]
     for i, (x, h, cs) in enumerate(((-.95, 6, ((.72, .70, .66), (.40, .50, .56))), (-.45, 4, ((.52, .10, .07), (.74, .72, .68))), (.02, 7, ((.75, .73, .70), (.72, .70, .60))))):
         for j in range(h): K.box(m + x - .17 + R.normal(0, .006), m + x + .17 + R.normal(0, .006), -2.12 + R.normal(0, .006), -1.84 + R.normal(0, .006), .892 + j * .034, .924 + j * .034, 'cloth', cs[j % 2], e=.012)
-    x, y = m + 1.75, -1.55; [K.tube([(x + a_ * .30, y + b_ * .22, .14), (x + a_ * .33, y + b_ * .25, .74)], .010, 'steel', STEEL, .25, n=8) for a_ in (-1, 1) for b_ in (-1, 1)]; [K.tube([(x - q, y - q * .76, z), (x + q, y - q * .76, z), (x + q, y + q * .76, z), (x - q, y + q * .76, z), (x - q, y - q * .76, z)], .008, 'steel', STEEL, .25, n=6) for q, z in ((.33, .74), (.30, .36))]; K.box(x - .29, x + .29, y - .21, y + .21, .38, .70, 'cloth', (.30, .38, .44), e=.05); [blob(K, x + R.uniform(-.18, .18), y + R.uniform(-.1, .1), .74 + R.uniform(0, .05), .12, c, 70 + i) for i, c in enumerate(((.70, .68, .62), (.60, .22, .06), (.12, .20, .42), (.74, .72, .68)))]; [K.turn(x + a_ * .30, y + b_ * .22 - .015, .06, [(.05, 0), (.05, .03), (0, .03)], 'plain', (.05, .05, .05), .5, n=14, way='v') for a_ in (-1, 1) for b_ in (-1, 1)]
+    x, y = m + 1.75, -1.55; [K.tube([(x + a_ * .30, y + b_ * .22, .14), (x + a_ * .33, y + b_ * .25, .74)], .010, 'steel', STEEL, .25, n=8) for a_ in (-1, 1) for b_ in (-1, 1)]; [K.tube([(x - q, y - q * .76, z), (x + q, y - q * .76, z), (x + q, y + q * .76, z), (x - q, y + q * .76, z), (x - q, y - q * .76, z)], .008, 'steel', STEEL, .25, n=6) for q, z in ((.33, .74), (.30, .36))]; K.box(x - .29, x + .29, y - .21, y + .21, .38, .70, 'cloth', (.30, .38, .44), e=.05); [blob(K, x + q_, y + p_, .70 + h_, r_, c, 70 + i) for i, (q_, p_, h_, r_, c) in enumerate(((-.17, -.08, .02, .13, (.70, .68, .62)), (.16, -.09, .02, .13, (.12, .20, .42)), (-.13, .10, .02, .12, (.12, .20, .42)), (.14, .10, .02, .13, (.72, .70, .66)), (.0, .0, .07, .13, (.74, .72, .68)), (-.02, .12, .06, .09, (.60, .16, .10))))]; [K.turn(x + a_ * .30, y + b_ * .22 - .015, .06, [(.05, 0), (.05, .03), (0, .03)], 'plain', (.05, .05, .05), .5, n=14, way='v') for a_ in (-1, 1) for b_ in (-1, 1)]
     for i in range(5): chair(K, w[0] + .55 + i * .62, -.62, yaw=pi + R.normal(0, .07))
     clockface(K, r0 + .75, back, 2.72, .19, 1, (.05, .05, .055), 1.9, .05); paper(K, r1 - .7, back + .03, 2.75, .46, .46, 'p_dance'); paper(K, w[1] - .30, -.17, 1.5, .36, .36, 'p_cat')
     tubes(K, r0 + .7, (r0 + r1) / 2 - .4, -2.7, 3.28, 24); tubes(K, (r0 + r1) / 2 + .4, r1 - .7, -2.7, 3.28, 24); tubes(K, r0 + .9, (r0 + r1) / 2 - .3, -1.1, 3.28, 24); tubes(K, (r0 + r1) / 2 + .3, r1 - .9, -1.1, 3.28, 24)
@@ -391,6 +397,8 @@ def bike(K, u, v, yaw=0., col=(.05, .13, .10), lean=.16):
     bb, st, hd, hl = (-.08, 0, .30), (-.24, 0, .80), (.33, 0, .84), (.36, 0, .72); T((-.52, 0, R_), bb); T((-.52, 0, R_), st, r=.009); T(bb, st, r=.015); T(bb, hl, r=.016); T(st, hd, r=.0145); T((.32, 0, .90), hl, r=.018); T(hl, (.42, 0, .5), (.52, 0, R_), r=.012); T(st, (-.27, 0, .90), r=.012, m='steel', c=STEEL); K.box(-.40, -.15, -.055, .055, .90, .945, 'plain', (.10, .05, .03), .5, e=.02); T((.31, 0, .90), (.33, 0, 1.0), r=.011, m='steel', c=STEEL); T((.20, -.27, .98), (.33, -.22, 1.02), (.37, -.05, 1.0), (.37, .05, 1.0), (.33, .22, 1.02), (.20, .27, .98), r=.011, m='steel', c=STEEL); [K.tube([(.19, s * .27, .98), (.09, s * .27, .965)], .015, 'plain', (.10, .05, .03), .6) for s in (-1, 1)]; K.turn(-.08, .03, .30, [(.095, 0), (.095, .004), (0, .004)], 'steel', STEEL, .3, n=26, way='v'); T((-.08, .05, .30), (.05, .06, .20), r=.009, m='steel', c=STEEL); T((-.08, -.05, .30), (-.21, -.06, .40), r=.009, m='steel', c=STEEL); K.turn(.43, 0, .80, [(.0, 0), (.035, .02), (.045, .06), (0, .065)], 'steel', STEEL, .2, n=14, way='u'); K.box(.36, .58, -.14, .14, .84, 1.02, 'wood', (.8, .6, .4), e=.01); K.pop()
 def shutterdoor(K, a, b, z1, col):   # a big door of ribbed iron, down
     n = int(z1 / .075); g = lambda x, y: (a + (b - a) * x, -.10 + .012 * math.sin(y * n * 2 * pi), .10 + (z1 - .1) * y); K.grid(g, 2, n * 6, 'metal', col); [K.box(q - .05, q + .05, -.16, .0, 0, z1, 'metal', IRON) for q in (a, b)]; K.box(a - .1, b + .1, -.34, .06, z1, z1 + .34, 'metal', col, e=.02)
+def board(K, u, v, cell='p_live'):   # stands on the pavement, painted both sides
+    for s in (-1, 1): K.push(u, v, 0, yaw=-s * pi / 2, pitch=0); K.push(0, .26, 0, pitch=.24); K.box(-.29, .29, -.012, .012, .06, .98, 'wood', (.16, .13, .11), e=.004); K.pic([(-.25, .014, .17), (.25, .014, .17), (.25, .014, .93), (-.25, .014, .93)], PIC[cell]); K.pop(); K.pop()
 def crown(K):
     """the wider street at the end of the passage: seen through it only, so it's simpler"""
     K.at((0, 0, 0), (1, 0, 0), (0, 1, 0)); n = 40; Q = lambda x, y, z: (x, y, z)
@@ -428,6 +436,10 @@ def build():
     [K.box(4.3 + s * .8, 5.08 + s * .84, -.17, -.12, .0, 2.7, 'paint', (.06, .10, .16)) for s in (0, 1)]; [K.box(4.42 + s * .8, 4.98 + s * .8, -.12, -.105, q, q + .9, 'paint', (.06, .10, .16), e=.02) for s in (0, 1) for q in (.3, 1.45)]; K.box(4.0, 6.2, -.1, .10, 2.7, 2.95, 'plaster', STONE, e=.02); K.box(3.9, 6.3, -.1, .55, .0, .16, 'plaster', STONE, e=.02); lantern(K, 3.7, 3.35, v=.6, W=60); lantern(K, 6.5, 3.35, v=.6, W=60)
     K.at((W2 + 1, 0, 0), (-1, 0, 0), (0, 1, 0)); B = (.44, .40, .38); g0, g1 = 5.1 - 3.05, 5.1 + 3.05; wall(K, 0, 10.2, 0, FL[1] - .32, [(g0, g1, 0, 3.35)], 'brick', B, deep=8.); house(K, 0, 10.2, [(2.4, 1.2, 1.75), (5.1, 1.2, 1.75), (7.8, 1.2, 1.75)], 'brick', B, ['dark', 'lampa', 'dark', 'cat', 'dark', 'lampa'], winc=(.42, .40, .36)); K.box(g0 - .1, g1 + .1, -.2, .08, 3.35, 3.68, 'plaster', STONE, e=.02); [lamp(K, 5.1, v, 3.1, WARM, 40, .06) for v in (-2.5, -6)]; [K.turn(5.1, v, 3.14, [(0, 0), (.07, .02), (.11, .08), (.12, .20)], 'glow', WARM, 1.0, n=18) for v in (-2.5, -6)]
     crown(K)
+    # a clock that sticks out over the pavement, with a face either way; a board on two legs
+    K.at((-W2, 8.62, 0), (0, 1, 0), (1, 0, 0)); K.box(-.05, .05, 0, .03, 4.32, 4.78, 'metal', IRON); K.tube([(0, .02, 4.70), (0, .92, 4.70)], .016, 'metal', IRON); K.tube([(0, .02, 4.38), (0, .30, 4.42), (0, .52, 4.68)], .012, 'metal', IRON); [K.tube([(0, .62 + q, 4.70), (0, .62 + q, 4.60)], .008, 'metal', IRON) for q in (-.12, .12)]; K.turn(0, .62, 4.27, [(.36, -.075), (.375, -.06), (.375, .06), (.36, .075)], 'plain', (.03, .055, .05), .25, n=44, way='u')
+    for s in (-1, 1): K.push(s * .072, .62, 4.27, yaw=-s * pi / 2); clockface(K, 0, 0, 0, .325, 1, (.03, .055, .05), 1.9, .03); K.pop()
+    K.at((-W2, 7.0, .105), (0, 1, 0), (1, 0, 0)); board(K, .1, .98)
     # ---- things that stand about
     K.at((-W2, 0, 0), (0, 1, 0), (1, 0, 0)); bin_(K, 16.05, .36); bin_(K, 18.62, .38, lid=False); crate(K, 24.9, .4, .105, yaw=.2); crate(K, 24.95, .42, .37, yaw=-.1); crate(K, 25.42, .36, .105, yaw=-.3); bike(K, 21.4 + 4.9, .55, yaw=.0) if 0 else None; bike(K, 23.6, .42, yaw=.04)
     K.at((W2, 0, 0), (0, -1, 0), (-1, 0, 0)); bin_(K, -24.95, .40); bin_(K, -25.55, .38, h=.8); crate(K, -17.0, .34, .105, .5, .34, .28); [K.turn(-u, .40, .105, [(.0, 0), (.14, 0), (.19, .30), (.205, .30), (.205, .34), (.17, .34), (.165, .29), (0, .28)], 'plaster', (.60, .26, .15), n=26) for u in (8.05, 8.75)]
