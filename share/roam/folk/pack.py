@@ -45,7 +45,7 @@ def mood(q):
     for s in (-1, 1):
         a = 1.6 * sm * (1 + sa * s); D[:, 2] += a * .0062 * g((s * .027, -.068), (.013, .013)); D[:, 0] += s * a * .0036 * g((s * .027, -.068), (.013, .013)); D[:, 2] += a * .0022 * g((s * .036, -.034), (.018, .014)); D[:, 1] += a * .0022 * g((s * .038, -.036), (.016, .013)); D[:, 1] -= a * .0012 * g((s * .034, -.062), (.006, .014))   # corner, cheek, the fold beside the mouth
         b = 1.25 * br * (1 + ba * s); D[:, 2] += b * .0052 * g((s * (ez + .006), .024), (.020, .011)); D[:, 0] -= s * fu * .0026 * g((s * .014, .020), (.011, .010)); D[:, 2] -= fu * .0032 * g((s * .015, .020), (.012, .010)); D[:, 1] += fu * .0012 * g((s * .010, .021), (.006, .010))
-        D[:, 2] += op * .0011 * g((s * ez, .0062), (.013, .0035))
+        D[:, 2] += op * .0024 * g((s * ez, .0062), (.014, .0040)); D[:, 2] -= op * .0006 * g((s * ez, -.0055), (.013, .003))
     D *= front[:, None]; w = v + D[:, :1] * x + D[:, 1:2] * f + D[:, 2:] * u
     def nor(v): k = np.cross(v[F[:, 1]] - v[F[:, 0]], v[F[:, 2]] - v[F[:, 0]]); o = np.zeros_like(v); [np.add.at(o, F[:, j], k) for j in range(3)]; return o / (np.linalg.norm(o, axis=1, keepdims=True) + 1e-12)
     n2 = n + (nor(w) - nor(v)) * (np.abs(D).sum(1) > 1e-6)[:, None]; q['v'], q['nn'] = w, n2 / np.linalg.norm(n2, axis=1, keepdims=True); L_ = q['col'] @ np.array([.3, .6, .1]); ref = np.median(L_[(front > .5)]); dk = np.clip(1.25 - L_ / ref, 0, 1) * front   # where hair grows: brows, and what the razor left
@@ -66,6 +66,15 @@ def detail(q):
         for i in J:
             p, k, d = T.find(v[i])
             if d < .0042: up = n[i][2] < .12; g = max(0., 1 - max(0., d - .0008) / (.0026 if up else .0016)); c[i] *= 1 - g * (.80 if up else .42)
+    # hair doesn't begin at a line: short ones on the skin before it
+    m, x, f_, u = face(q); up_ = (v - m) @ u
+    if q['n'] == 'sol': kd[(kd == KIND['wool']) & (up_ > -.03)] = KIND['hair']
+    h = np.where((kd == KIND['hair']) & (up_ > -.02))[0][::3]; R = np.random.default_rng(3)
+    if len(h):
+        T = KDTree(len(h)); [T.insert(v[i], k) for k, i in enumerate(h)]; T.balance(); hc = np.median(c[h], 0)
+        for i in np.where(sk & (up_ > .012) & (np.linalg.norm(v - m, axis=1) < .22))[0]:
+            p, k, d = T.find(v[i])
+            if d < .014: g = (1 - d / .014) ** 1.5 * R.uniform(.55, 1.05); c[i] = c[i] * (1 - min(g, .95)) + hc * min(g, .95)
     return np.clip(c, 0, 1)
 def file(where):
     L = [dict(np.load(f'out/f{k}.npz')) for k in range(3)]; AO = dict(np.load('out/ao.npz')); AX = [(math.sqrt(2 / 3), 0), (-1 / math.sqrt(6), 1 / math.sqrt(2)), (-1 / math.sqrt(6), -1 / math.sqrt(2))]; blob = b''; P_ = []; Y_ = np.array([.3, .6, .1])
