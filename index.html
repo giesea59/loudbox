@@ -3042,7 +3042,7 @@ function stJoin(a, b) {
     if (on && !(key in al)) { al[key] = bl[key]; ch = true; } else if (!on && key in al) { delete al[key]; ch = true; }
     if (y > x) { la[key] = lb[key]; a.likeAt = la; ch = true; }
   }
-  for (const k of ['edits', 'merge', 'cuts', 'lyrOff', 'podPos']) { const o = stObj(b[k]); if (!o) continue; const m = stObj(a[k]) || (a[k] = {}); for (const key in o) if (!(key in m)) { m[key] = o[key]; ch = true; } }
+  for (const k of ['edits', 'merge', 'cuts', 'lyrOff', 'podPos', 'townPut', 'townHomes', 'townHung']) { const o = stObj(b[k]); if (!o) continue; const m = stObj(a[k]) || (a[k] = {}); for (const key in o) if (!(key in m)) { m[key] = o[key]; ch = true; } }
   const p = stObj(b.plays); if (p) { const m = stObj(a.plays) || (a.plays = {}); for (const key in p) if (p[key] > 0 && !(m[key] >= p[key])) { m[key] = p[key]; ch = true; } }
   if (Array.isArray(b.hist) && b.hist.length) {
     const h = Array.isArray(a.hist) ? a.hist : (a.hist = []), at = new Map(h.map(e => [e[0] + '|' + e[1], e])); let add = false;
@@ -3778,7 +3778,7 @@ applyLook();
 <dialog id="townDlg" class="town" aria-label="Vesper">
   <div id="townBox" tabindex="-1" autofocus></div>
   <div class="tw-bar">
-    <div class="seg" id="twMode" role="radiogroup" aria-label="What to look for"><button type="button" role="radio" data-m="themes">Themes</button><button type="button" role="radio" data-m="games">Games</button></div>
+    <div class="seg" id="twMode" role="radiogroup" aria-label="What to look for"><button type="button" role="radio" data-m="themes">Themes</button><button type="button" role="radio" data-m="games">Games</button><button type="button" role="radio" data-m="music">Music</button></div>
     <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="twFind" type="search" placeholder="Find a place" aria-label="Find a place" autocomplete="off" spellcheck="false"></label>
     <div class="tw-jump" id="twJump" role="group" aria-label="Show where they are"></div>
     <div class="tw-side"><button type="button" class="pill" id="twNight">Game night</button><button type="button" class="pill" id="twLook">Customize</button><div class="seg tw-switch" role="radiogroup" aria-label="Show as"><button type="button" role="radio" data-tw="town" aria-checked="true">Town</button><button type="button" role="radio" data-tw="list" aria-checked="false">List</button></div><button type="button" class="iconbtn" id="twClose" title="Close (Esc)" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
@@ -5700,7 +5700,7 @@ function heardAgain(el) { if (current && session && counted && session.pos - el.
 function setCurrent(t) {
   if (!current || current.key !== t.key) spl.since = performance.now(); current = t; counted = false; if (partyLive) { party.nowBy = party.by || ''; party.by = ''; party.skips.clear(); setTimeout(partyPush, 200); }
   session = { key: t.key, entry: null, pos: 0 };
-  showNow(); markCurrent(); renderUpNext();
+  showNow(); markCurrent(); renderUpNext(); if (town.on) townNow();
   store.last = { key: t.key, time: 0 }; save();
   if (look.bgRotate === 'song' && Date.now() - picChanged > 2000) nextPicture();
   // find this song's silence now, and the next one's, so its crossfade lands right
@@ -19797,7 +19797,7 @@ function ckActions() {
   if (clipCan()) { a(`Save the last ${store.clipSecs} seconds as a clip`, 'i-clip', clipSave, 'clip record video capture share discord replay g'); a('Clips…', 'i-clip', () => { $('clipDlg').showModal(); clipShow(); }, 'clip settings length video discord record'); }
   if (HELPER) a('Look for a new version of Loudbox', 'i-refresh', () => verLook('now').then(v => { if (v && v.latest) verOpen(); else toast((v && v.error) || 'Couldn’t look for a new version.'); }), 'update version upgrade new release whats new changelog');
   for (const k in GAMES) if (GAMES[k].hay) a(GAMES[k].play, 'i-boom', () => poolGo(k), GAMES[k].hay + ' game play friends');
-  a('Games', 'i-pad', () => gamesOpen(), 'games play arcade all town vesper'); for (const [, list] of PLAY) for (const [k, n, hook] of list) if (!GAMES[k] && GX[k]) a(`Play ${n}`, 'i-pad', () => gxOpen(k), hook + ' game play ' + (GXWORDS[k] || ''));
+  a('Games', 'i-pad', () => gamesOpen(), 'games play arcade all town vesper'); a('Your music in Vesper', 'i-palette', () => musicTown(), 'town vesper music artists map signs lands'); for (const [, list] of PLAY) for (const [k, n, hook] of list) if (!GAMES[k] && GX[k]) a(`Play ${n}`, 'i-pad', () => gxOpen(k), hook + ' game play ' + (GXWORDS[k] || ''));
   if (HELPER) { a('Play on your phone', 'i-phone', openPhone, 'phone mobile iphone android wifi pair qr code'); a(party.on ? 'End the party' : 'Start a party: friends vote from their phones', 'i-phone', () => { if (party.on) partySwitch(false); else { openPhone(); partySwitch(true); } }, 'party friends guests vote phones jukebox qr code join'); }
   a('Mono on or off', 'i-sliders', () => { ensureAudio(); store.mono = !store.mono; outStages.forEach(o => applyOut(o)); save(); toast(store.mono ? 'Mono: both ears hear everything.' : 'Stereo.'); }, 'mono stereo balance one ear');
   a('Pitch back to normal', 'i-sliders', () => { store.pitch = 0; applyPitch(); save(); toast('Pitch: normal.'); }, 'pitch key transpose semitone');
@@ -24043,6 +24043,7 @@ const townZoom = () => document.documentElement.currentCSSZoom || 1, townCan = (
 const townFont = s => s.look.headFont === 'same' ? (FONTS[s.look.font] || FONTS.segoe)[1] : HEAD_FONTS[s.look.headFont][1], townGame = {}; for (const [kind, list] of PLAY) for (const [k, name, hook] of list) townGame[k] = { name, hook, kind };
 function themesOpen() { if (!store.menuList && townCan()) townOpen('themes'); else townList('themes'); }
 function gamesOpen() { if (!store.menuList && townCan()) townOpen('games'); else townList('games'); }
+function musicTown() { if (townCan()) townOpen('music'); else { ui.view = 'artists'; store.view = 'artists'; save(); renderView(); } }   // (a small window has the list of artists instead)
 function townList(mode) { for (const b of document.querySelectorAll('.lk-title .tw-switch, .gx-top .tw-switch')) b.hidden = !townCan(); if (mode === 'games') return gxShow(); lookTab = 'sets'; openLook(); }
 // a place that is a theme and a game: Themes opens the theme, Games the game
 function townName(t, g) { const game = town.mode === 'games' ? !!g : !t, kind = game ? town.mode === 'games' ? '' : 'Game' : town.mode === 'games' ? 'Theme' : ''; return { name: game ? townGame[g].name : SETS[t].name, kind, say: kind.toLowerCase(), font: game ? '' : townFont(SETS[t]), pic: game ? { src: `games/thumbs/${g}.webp`, w: 116, h: 146 } : { src: `scenes/pick-${t}.webp`, w: 226, h: 127 } }; }
@@ -24052,21 +24053,49 @@ async function townOpen(mode) {
   if (town.on || town.busy) return; town.busy = true; town.mode = mode; clearTimeout(town.gone); closeCtx(); const dlg = $('townDlg'), calm = document.documentElement.classList.contains('calm'), t0 = performance.now(), no = why => { console.warn('town: ' + why); town.busy = town.on = false; town.fail = true; last(townFree); dlg.close(); townList(mode); }, last = f => { try { f(); } catch (e) { /* its things are gone already */ } };
   dlg.classList.remove('on', 'bye'); dlg.style.setProperty('--pz', townZoom()); dlg.showModal(); $('townBox').focus({ preventScroll: true }); town.on = true;
   try { for (const f of ['land', 'draw', 'life', 'town']) await roomFile(`town/${f}.js`); if (town.inst && town.calm !== calm) townFree();
-    if (!town.inst) { town.calm = calm; town.inst = await Town.create({ box: $('townBox'), places: townPlaces(), calm, here: () => look.set, open: townGo, left: () => townShut(), covered: () => { town.over = true; }, leaving: () => { dlg.classList.remove('on'); townSay(''); }, stay: () => { dlg.classList.add('on'); }, undo: townUndo,
+    if (!town.inst) { town.calm = calm; town.inst = await Town.create({ box: $('townBox'), places: townPlaces(), calm, here: () => look.set, open: townGo, play: p => townPlay(p.key), left: () => townShut(), covered: () => { town.over = true; }, leaving: () => { dlg.classList.remove('on'); townSay(''); }, stay: () => { dlg.classList.add('on'); }, undo: townUndo,
       top: () => $('twJump').getBoundingClientRect().bottom / townZoom() + 12, beat: (now, dt) => beatState(now, dt, fxPlaying()), hour: () => { if (town.hour != null) return town.hour; const d = new Date(); return d.getHours() + d.getMinutes() / 60; }, due: () => refresh.tick || 8, say: text => { $('twNote').textContent = text; }, inside: d => { if (d) townSay(''); } }); if (!town.inst) return no('no drawing surface'); }
-    else town.inst.rename(p => townName(p.theme, p.game));
+    else town.inst.rename(p => p.artist ? p : townName(p.theme, p.game));
     townBar(); if (!await town.inst.ready(look.set) && !town.inst.draw.gl.isContextLost()) return no('its first picture did not come');
   } catch (e) { return no(e.message); }
-  town.busy = false; if (!dlg.open) { town.on = false; town.inst.sleep(true); town.gone = setTimeout(townFree, 45000); return; } town.inst.come(look.set); dlg.classList.add('on'); town.took = performance.now() - t0;
-  const n = store.townTip || 0; if (n < 3) { store.townTip = n + 1; save(); setTimeout(() => { if (town.on && !town.inst.busy()) townSay('Drag to look around. Click a place to go there.', 6500); }, 1300); }
+  town.busy = false; if (!dlg.open) { town.on = false; town.inst.sleep(true); town.gone = setTimeout(townFree, 45000); return; } town.inst.come(look.set); dlg.classList.add('on'); town.took = performance.now() - t0; town.inst.mode(town.mode); (window.requestIdleCallback || setTimeout)(() => townHang(), { timeout: 900 });
+  const n = store.townTip || 0; if (n < 3) { store.townTip = n + 1; save(); setTimeout(() => { if (town.on && !town.inst.busy()) townSay(town.mode === 'music' ? 'Drag to look around. Click a name to play it.' : 'Drag to look around. Click a place to go there.', 6500); }, 1300); }
 }
 function townBar() {
-  const games = town.mode === 'games', G = games ? PLAY.map(([g, list]) => [g, list.map(x => x[0])]) : themeGroups().map(([g, list]) => [g, list.map(x => x[0])]); town.group = ''; $('twFind').value = ''; town.inst.find(null); $('twNight').hidden = !games; $('twLook').hidden = games; $('townDlg').setAttribute('aria-label', games ? 'Vesper: games' : 'Vesper: themes');
+  const games = town.mode === 'games', music = town.mode === 'music', G = music ? townMu.A ? Object.values(townMu.A.lands).filter(l => l.artists.length).map(l => [l.name, l.artists.map(a => 'artist:' + a.key)]) : [] : games ? PLAY.map(([g, list]) => [g, list.map(x => x[0])]) : themeGroups().map(([g, list]) => [g, list.map(x => x[0])]); town.group = ''; $('twFind').value = ''; town.inst.find(null); $('twNight').hidden = !games; $('twLook').hidden = games || music; $('twFind').placeholder = music ? 'Find an artist' : 'Find a place'; $('townDlg').setAttribute('aria-label', music ? 'Vesper: music' : games ? 'Vesper: games' : 'Vesper: themes');
   for (const b of $('twMode').children) { const on = b.dataset.m === town.mode; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
-  $('twJump').replaceChildren(...G.map(([g, list]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = g; b.setAttribute('aria-pressed', false); b.addEventListener('click', () => { const on = town.group !== g; town.group = on ? g : ''; $('twFind').value = ''; for (const c of $('twJump').children) c.setAttribute('aria-pressed', on && c === b); const n = town.inst.find(on ? townPlaces().filter(p => list.includes(games ? p.game : p.theme)).map(p => p.key) : null, 'most'); townSay(on ? `${n} places shine.` : ''); }); return b; }));
+  $('twJump').replaceChildren(...G.map(([g, list]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = g; b.setAttribute('aria-pressed', false); b.addEventListener('click', () => { const on = town.group !== g; town.group = on ? g : ''; $('twFind').value = ''; for (const c of $('twJump').children) c.setAttribute('aria-pressed', on && c === b); const n = town.inst.find(on ? music ? list : townPlaces().filter(p => list.includes(games ? p.game : p.theme)).map(p => p.key) : null, 'most'); townSay(on ? music ? `${plural(list.length, 'artist', 'artists')}. Enter plays them all.` : `${n} places shine.` : ''); town.land = on && music ? g : ''; }); return b; }));
 }
 const townHay = p => ` ${p.theme ? themeHay(p.theme, SETS[p.theme]) : ''} ${p.game ? `${townGame[p.game].name} ${townGame[p.game].hook} ${townGame[p.game].kind} ${GXWORDS[p.game] || ''}` : ''} ${LAND.districts[p.district]} `.toLowerCase().replace(/[’']/g, '').replace(/-/g, ' ');
+/* ---------- the music of the town: every artist on something that carries names (town/music.js: in which land, town/hang.js: on which thing, town/signs.js: how it looks there) ---------- */
+const townMu = { J: null, A: null, hang: null, H: null, inst: null, pics: new Map() };
+async function townPeople() {   // cheap when nothing is new; what is new is kept (homes and signs: nobody moves because a song was added)
+  for (const f of ['kinds', 'music', 'hang', 'signs']) await roomFile(`town/${f}.js`); const m = townMu; if (!m.J) m.J = (await (await fetch('town/signs.json')).json()).signs; const S = sndSpace();
+  m.A = TownMusic.lands(libTracks(), store.plays, S.n ? { n: S.n, D: S.D, X: S.X, T: S.T, P: snd.P } : null, { put: store.townPut || {}, homes: store.townHomes || {} }); m.hang = TownHang.hang(m.A, m.J, { fit: TownSign.fit, hung: store.townHung || {} });
+  if (m.A.homes !== store.townHomes || m.hang.hung !== store.townHung) { store.townHomes = m.A.homes; store.townHung = m.hang.hung; save(); } return m;
+}
+function townPic(a) {   // the cover of their most played song, or the sleeve the player draws for one that has none
+  const own = coverFor(a.songs, a.key), get = u => new Promise(y => { const i = new Image(); i.onload = () => y(i); i.onerror = () => y(null); i.src = u; }), P = townMu.pics; if (P.has(a.key)) return P.get(a.key);
+  const p = own ? get(own.cover) : new Promise(y => { sleeve(a.songs[0], 384, u => get(u).then(y), 'bare'); setTimeout(y, 4000, null); }); P.set(a.key, p); if (P.size > 160) P.delete(P.keys().next().value); return p;
+}
+const townCard = async on => TownHang.card(on.artist, { plays: playsOf, sleeve: await townPic(on.artist), more: await Promise.all(on.more.map(async a => TownHang.card(a, { plays: playsOf, sleeve: await townPic(a) }))) });
+function townSpot(s) { const q = s.faces.filter(f => f.quad && f.kind !== 'mirror').map(f => f.hit || f.quad), X = q.flat().map(p => p[0]), Y = q.flat().map(p => p[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y); return [(a + b) / 2, (c + d) / 2, b - a, d - c, ...q.map(p => p.flat())]; }
+function townArtists() {   // everybody as a place of the town; who has no sign of their own waits for a search or for their song
+  const { A, hang } = townMu, out = []; for (const [key, a] of A.at) { const h = hang.at.get(key); if (!h) continue; const extra = [...hang.on.values()].filter(o => o.second && o.artist === a).map(o => o.sign), where = {}; for (const s of [h.sign, ...extra]) if (!where[s.view]) where[s.view] = townSpot(s); const c = coverFor(a.songs, a.key), on = hang.on.get(h.sign.id);
+    out.push({ key: 'artist:' + key, artist: true, district: a.land, where, name: a.name, kind: plural(a.n, 'song', 'songs'), say: plural(a.n, 'song', 'songs'), pic: c ? { src: c.cover, w: 120, h: 120 } : null, sign: h.sign.id, extra: extra.map(s => s.id), bare: h.sign.bare, waits: !h.own, on: h.own ? null : { artist: a, more: h.sign.takes && on ? [on.artist, ...on.more].slice(0, h.sign.takes - 1) : [] } }); }
+  return out;
+}
+async function townHang() {
+  const inst = town.inst; if (!inst || town.hanging) return; town.hanging = true; try { const m = await townPeople(); if (town.inst !== inst) return; if (m.inst !== inst) { m.inst = inst; m.H = TownHung.create({ draw: inst.draw, base: 'town/', who: townCard }); m.H.set(m.J, m.hang); inst.hung(m.H); } else m.H.set(m.J, m.hang);
+    inst.artists(townArtists()); inst.mode(town.mode); if (town.mode === 'music') townBar(); townNow(); } catch (e) { console.warn('town: the music: ' + e.message); } finally { town.hanging = false; }
+}
+// who is playing now: their lamps stay up, and the land drifts that way when nobody touches it
+function townNow() { const m = townMu, inst = town.inst; if (!inst || !m.hang || m.inst !== inst) return; const a = current && m.A.at.get(current.akeys[0]), h = a && m.hang.at.get(a.key); if (!h) return inst.now(null); if (h.own || !$('twFind').value) inst.guest(h.own ? null : 'artist:' + a.key); const [x] = townSpot(h.sign); inst.now({ signs: [h.sign.id, ...[...m.hang.on.values()].filter(o => o.second && o.artist === a).map(o => o.sign.id)], view: h.sign.view, x }); }
+function townPlay(key) { const a = townMu.A && townMu.A.at.get(key.slice(7)); if (!a) return; playGroup(a.songs.slice().sort(byOrder), false); townSay(`${a.name}. ${TownMusic.because(a)}`, 4500); }
+function townMove(key, land) { (store.townPut = store.townPut || {})[key] = land; save(); townHang(); }   // "Move to …": land is an id of town/land.js, or 'dry:1' for a corner of it
+function townFindMusic(q) { const hits = townMu.A ? TownMusic.find(townMu.A, q).map(a => 'artist:' + a.key) : []; town.inst.find(q.trim() ? hits : null, 'first'); townSay(!q.trim() ? '' : hits.length ? plural(hits.length, 'artist.', 'artists.') : `Nobody called “${q.trim()}”.`, 5000); townNow(); return hits; }
 function townFind(q) {   // the same rules as the list's search; what is called that comes before what only has to do with it
+  if (town.mode === 'music') return townFindMusic(q);
   const text = q.trim().toLowerCase().replace(/[’']/g, ''), words = text.split(/[\s-]+/).filter(Boolean), one = w => [w, w.replace(/ies$/, 'y'), w.replace(/es$/, ''), w.replace(/s$/, '')].filter((v, i, L) => v.length > 2 && L.indexOf(v) === i || v === w); town.group = ''; for (const c of $('twJump').children) c.setAttribute('aria-pressed', false); if (!words.length) { town.inst.find(null); townSay(''); return []; }
   const rank = p => { const n = [p.theme && SETS[p.theme].name, p.game && townGame[p.game].name].filter(Boolean).map(x => x.toLowerCase().replace(/[’']/g, '')); return n.some(x => x === text) ? 0 : n.some(x => x.startsWith(text)) ? 1 : n.some(x => x.includes(text)) ? 2 : 3; }, hits = townPlaces().filter(p => { const hay = townHay(p); return words.every(w => one(w).some(v => hay.includes((v.length < 4 ? ' ' : '') + v))); }).sort((a, b) => rank(a) - rank(b)).map(p => p.key);
   town.inst.find(hits, 'first'); townSay(!hits.length ? `No place called “${q.trim()}”.` : hits.length === 1 ? '1 place.' : `${hits.length} places.`, 5000); return hits;
@@ -24097,12 +24126,12 @@ $('townDlg').addEventListener('cancel', e => { e.preventDefault(); townEsc(); })
 $('townDlg').addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); if (!e.repeat) townEsc(); return; }
   if (!town.inst || town.busy) return; const field = e.target === $('twFind');
-  if (field) { if (e.key === 'Enter') { e.preventDefault(); const h = $('twFind').value.trim() ? townFind($('twFind').value) : []; if (h.length) town.inst.go(h[0]); } else if (e.key === 'ArrowDown') { e.preventDefault(); if (!town.inst.step([0, 1])) town.inst.step([0, -1]); } return; }
+  if (field) { if (e.key === 'Enter') { e.preventDefault(); const h = $('twFind').value.trim() ? townFind($('twFind').value) : []; if (h.length) town.inst.go(h[0]); else if (town.mode === 'music' && town.land) { const l = Object.values(townMu.A.lands).find(l => l.name === town.land); playGroup(l.artists.flatMap(a => a.songs), true); townSay(l.name + '.'); } } else if (e.key === 'ArrowDown') { e.preventDefault(); if (!town.inst.step([0, 1])) town.inst.step([0, -1]); } return; }
   if (e.target.closest('.tw-bar')) return; if (town.inst.key(e)) { e.preventDefault(); return; } if (e.key.length === 1 && /[\p{L}\d]/u.test(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey) $('twFind').focus();   // just type
 });
 $('twFind').addEventListener('input', () => { if (town.inst) townFind($('twFind').value); });
-$('twMode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === town.mode || !town.inst) return; town.mode = b.dataset.m; town.inst.rename(p => townName(p.theme, p.game)); townBar(); });
-$('twMode').addEventListener('keydown', e => { if (/^Arrow/.test(e.key)) { e.preventDefault(); const b = [...$('twMode').children].find(x => x.dataset.m !== town.mode); b.click(); b.focus(); } });
+$('twMode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === town.mode || !town.inst) return; town.mode = b.dataset.m; if (town.mode !== 'music') town.inst.rename(p => p.artist ? p : townName(p.theme, p.game)); town.inst.mode(town.mode); townBar(); if (town.mode === 'music') townHang(); });
+$('twMode').addEventListener('keydown', e => { if (/^Arrow/.test(e.key)) { e.preventDefault(); const b = [...$('twMode').children], n = b.length, i = b.findIndex(x => x.dataset.m === town.mode), c = b[(i + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? n - 1 : 1)) % n]; c.click(); c.focus(); } });
 $('twClose').addEventListener('click', townClose); $('twNight').addEventListener('click', () => { townShut(); gxNight(); }); $('twLook').addEventListener('click', () => { townShut(); if (lookTab === 'sets') lookTab = 'layout'; openLook(); });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-tw]'); if (!b || b.getAttribute('aria-checked') === 'true') return; const list = b.dataset.tw === 'list', mode = b.closest('#gxDlg') ? 'games' : b.closest('#lookDlg') ? 'themes' : town.mode; store.menuList = list; save(); b.closest('dialog').close(); if (list) townList(mode); else townOpen(mode); });
 
