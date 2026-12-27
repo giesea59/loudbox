@@ -2894,6 +2894,21 @@ html.stage .lyr-body.plain p { font-size: clamp(18px, 2.8vh, 30px); }
 #list.inroom .row { pointer-events: none; }
 #list.inroom .detail { pointer-events: none; }   /* (the page of an artist or album lies over the whole room: only its own things take the hand) */
 #list.inroom .detail > :not(.vrows) { pointer-events: auto; }
+/* the way back in a room: a slip of its own, as the playlists are, big enough to be found. What it is made of comes from the room */
+html.roomon #list .back { gap: 9px; margin: 10px 0 2px 8px; padding: 10px 20px 10px 12px; max-width: min(420px, calc(100% - 20px)); font-size: 16px; font-weight: 600; line-height: 1.25; color: var(--text); }
+html.roomon #list .back .i { width: 20px; height: 20px; flex: none; transition: transform .18s; } html.roomon #list .back:hover .i { transform: translateX(-3px); }
+html.narrow.roomon #list .dhead { gap: 12px; } html.narrow.roomon #list .dhead .dart { width: 92px; height: 92px; }   /* (in a room nothing scrolls: the whole card has to fit) */
+/* a long name must not push the room out of the window: its card stays beside the room, the letters get smaller */
+html.roomon:not(.narrow) #list .dhead { max-width: max(400px, min(660px, 60%)); } html.roomon #list .dhead.long h2 { font-size: 32px; line-height: 1.08; } html.roomon #list .dhead.longer h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 25px; line-height: 1.12; } html.roomon #list .msel { max-width: 100%; }
+@media (max-height: 640px) { html.roomon #list .dhead { flex-direction: row; align-items: center; gap: 14px; margin-top: 6px; padding: 10px 18px 10px 10px; } html.roomon #list .dhead .dart { width: 84px; height: 84px; } html.roomon #list .dinfo h2 { font-size: 26px; } html.roomon #list .dinfo p { margin: 3px 0 8px; } html.roomon #list .merge { margin-top: 7px; } }
+@media (max-height: 700px) { html.narrow.roomon #list .dhead { flex-direction: row; align-items: center; gap: 14px; margin-top: 6px; padding: 10px 18px 10px 10px; } html.narrow.roomon #list .dhead .dart { width: 84px; height: 84px; } html.narrow.roomon #list .dinfo h2 { font-size: 26px; } html.narrow.roomon #list .dinfo p { margin: 3px 0 8px; } html.narrow.roomon #list .merge { margin-top: 7px; } }
+html.roomon #list .back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.roomon.tabs-scroll #list .back { font: 600 17px/1.25 var(--marker); color: #35200F; background: radial-gradient(130% 260% at 8% -40%, #FFF5DC, #EDD9AC 48%, #CFB07A); border-radius: calc(3px * var(--r)); text-shadow: 0 1px 0 rgba(255, 246, 220, .5); box-shadow: inset 0 0 0 1px #9C7B4A, inset 0 0 16px rgba(120, 78, 28, .34), 0 1px 2px rgba(0, 0, 0, .55), 0 9px 16px -7px rgba(0, 0, 0, .8); transition: transform .18s, box-shadow .18s; }
+html.roomon.tabs-scroll #list .back:is(:hover, :focus-visible) { color: #5A1E12; background: radial-gradient(130% 260% at 8% -40%, #FFFBEE, #F6E6BF 48%, #DCC08B); transform: translateY(-1px); box-shadow: inset 0 0 0 1px #9C7B4A, inset 0 0 16px rgba(120, 78, 28, .28), 0 2px 3px rgba(0, 0, 0, .5), 0 14px 20px -9px rgba(0, 0, 0, .85); }
+html.roomon.tabs-scroll.frame-west #list .back { padding-inline: 26px 34px; rotate: -.7deg; background: radial-gradient(circle at 13px 50%, #6B5A48 0 2px, #1C130C 2.4px 3.4px, transparent 4px), radial-gradient(circle at calc(100% - 13px) 50%, #6B5A48 0 2px, #1C130C 2.4px 3.4px, transparent 4px), linear-gradient(#EBDDB4, #CDB583); }
+html.roomon.tabs-scroll.frame-lantern #list .back { color: #3A1608; border-radius: calc(4px * var(--r)); background: radial-gradient(90% 190% at 50% 62%, #FFF0C2, #FBCB78 52%, #D98A3A); text-shadow: 0 1px 0 rgba(255, 240, 200, .5); box-shadow: inset 0 0 0 2px #4A2413, inset 0 0 0 3px rgba(120, 50, 16, .35), inset 0 0 14px rgba(170, 74, 16, .5), 0 2px 3px rgba(0, 0, 0, .5); }
+html.roomon.tabs-scroll.frame-wizard #list .back { color: #2E1B4A; box-shadow: inset 0 0 0 1px #A98645, inset 0 0 0 3px #EBD8AE, inset 0 0 0 4px rgba(150, 112, 48, .55), inset 0 0 16px rgba(120, 78, 28, .3), 0 1px 2px rgba(0, 0, 0, .6), 0 9px 16px -7px rgba(0, 0, 0, .85); }
+@media (prefers-reduced-motion: reduce) { html.roomon #list .back, html.roomon #list .back .i { transition: none; } }
 #list.roomed.grab { cursor: grabbing; }
 #list.roomed.point, #list.roomed.leafy { cursor: pointer; }
 .bookmark { position: fixed; left: 0; top: 0; z-index: 1; width: 74px; height: 50px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: calc(8px * var(--r)); } html:not(.roomon) .bookmark, html.stage .bookmark { display: none; }
@@ -3669,6 +3684,7 @@ applyLook();
     <dt><kbd>/</kbd></dt><dd>Search</dd>
     <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd></dt><dd>Move through the list and play</dd>
     <dt><kbd>Shift</kbd> <kbd>Enter</kbd></dt><dd>In the list: go to the song’s artist, with <kbd>Ctrl</kbd> instead: to its album</dd>
+    <dt><kbd>Esc</kbd></dt><dd>On the page of an artist or album: back to where you were (<kbd>Backspace</kbd> and the mouse’s back button do it too)</dd>
   </dl>
   <p style="color:var(--muted);margin:14px 0 0">Right-click a song for more options. Your laptop's media keys work too.</p>
   <form method="dialog" class="dlgbtns"><span class="spacer"></span><button class="pill accent">Close</button></form>
@@ -6205,7 +6221,7 @@ function renderView() {
 function setView(v) {
   if (!VIEWS.includes(v)) return;
   $('tip').hidden = true;
-  const same = ui.view === v && !ui.detail;
+  const same = ui.view === v && !ui.detail, up = v === 'songs' && stepRoot(); if (up && up.view === 'songs') { stepBack(true); return; }   // from an artist back to the songs: they lie there as they did
   ui.view = v; ui.detail = null; store.view = v; save();
   if (!same) { query = ''; $('q').value = ''; }
   renderView(); listEl.scrollTop = 0;
@@ -6322,7 +6338,7 @@ function renderDetail() {
   const d = ui.detail;
   const g = d.type === 'mix' ? buildMixes().find(x => x.key === d.key && x.tracks.length)
     : (d.type === 'artist' ? artistGroups() : albumGroups()).find(x => x.key === d.key);
-  if (!g) { ui.detail = null; renderView(); return; }
+  if (!g) { if (d.from) { stepBack(); return; } ui.detail = null; renderView(); return; }
   const list = d.type === 'mix' ? g.tracks.slice() : g.tracks.slice().sort(byOrder);   // a mix keeps its own order
   shown = list.map(t => t.i);
   const total = list.reduce((s, t) => s + t.dur, 0), c = g.cover;
@@ -6340,15 +6356,32 @@ function renderDetail() {
       + '</div>';
   }
   listEl.innerHTML = `<div class="detail">
-    <button class="back" data-back><svg class="i"><use href="#i-back"/></svg>${{ artist: 'All artists', album: 'All albums', mix: 'All mixes' }[d.type]}</button>
-    <div class="dhead ${d.type}">${art}
-      <div class="dinfo"><h2 class="condensed">${esc(g.name)}</h2><p>${facts}</p>
+    <button class="back" data-back title="Back (Esc)"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg><span>${esc(room.to ? roomSails(room.to) : stepWord(d.from))}</span></button>
+    <div class="dhead ${d.type}${((n) => n > 30 ? ' longer' : n > 21 ? ' long' : '')([...g.name].reduce((n, c) => n + (c > '\u2e80' ? 2 : 1), 0))}">${art}
+      <div class="dinfo"><h2 class="condensed" title="${esc(g.name)}">${esc(g.name)}</h2><p>${facts}</p>
       <div class="dbtns"><button class="pill accent" data-dplay="order"><svg class="i"><use href="#i-play"/></svg>Play</button><button class="pill" data-dplay="shuffle"><svg class="i"><use href="#i-shuffle"/></svg>Shuffle</button></div>${merge}</div>
     </div>
     ${VL_HTML}</div>`;
   vlMount(list);
 }
-function openDetail(type, key) { if (!ui.detail) ui.back = listEl.scrollTop; ui.detail = { type, key }; renderView(); listEl.scrollTop = 0; }
+function openDetail(type, key, from) { if (!ui.detail) ui.back = listEl.scrollTop; ui.detail = { type, key, from }; room.to = sky.put = null; renderView(); listEl.scrollTop = 0; }
+/* One step back. A page that was opened through a name (on the map, in the menu, in the quick search) remembers in detail.from what lay there before:
+   the view, the search, the place in the list and in the room. The button, Escape, Backspace and the mouse's back button lead there, one step at a time. */
+const stepHere = () => { const r = document.activeElement && document.activeElement.closest && document.activeElement.closest('#list .row'); return { view: ui.view, detail: ui.detail, back: ui.back, query, liked: likedOnly, scroll: listEl.scrollTop, row: r && r.dataset.k != null ? +r.dataset.k : -1, room: room.on && window.Rooms && Rooms.where ? Rooms.where() : null, sky: sky.on && sky.front && sky.inst ? { of: sky.data, at: sky.inst.keep() } : null }; };
+const stepRoot = () => { let f = ui.detail && ui.detail.from; while (f && f.detail && f.detail.from) f = f.detail.from; return f || null; };
+const stepWord = f => {   // what the button calls the place it leads to
+  if (!f) return { artist: 'All artists', album: 'All albums', mix: 'All mixes' }[ui.detail.type];
+  const d = f.detail; if (d) { const g = d.type === 'mix' ? buildMixes().find(x => x.key === d.key) : (d.type === 'artist' ? artistGroups() : albumGroups()).find(x => x.key === d.key); return g ? g.name : 'Back'; }
+  if (f.query) return `“${f.query}”`; if (f.liked) return 'Liked songs'; if (pl !== '*' && playlists.length > 1) return pl; const set = roomSet(); return set && !store.roomOff[set] && !room.fail[set] && WHOLE[set] || 'All songs'; };
+const WHOLE = { pirate: 'Whole map', wizard: 'Whole library', west: 'Whole wall', lantern: 'Whole river', sky: 'Whole sky' };
+function stepGo(f, song) {   // song: the room shows this one there, not the place it lay at
+  $('tip').hidden = true; room.to = null; ui.view = f.view; ui.detail = f.detail; ui.back = f.back; query = f.query; $('q').value = query; likedOnly = f.liked; $('likedOnly').setAttribute('aria-pressed', likedOnly);
+  save(); if (f.room || song) room.back = { ...f.room, song: song ? song.key : '' }; sky.put = f.sky || null; renderView(); listEl.scrollTop = f.scroll || 0; if (f.row >= 0 && !song) { const r = vlTo(f.row); if (r) r.focus({ preventScroll: true }); } return true; }
+function stepBack(all) { if (!ui.detail) return false; const f = all ? stepRoot() : ui.detail.from; if (f) return stepGo(f); $('tip').hidden = true; ui.detail = null; renderView(); listEl.scrollTop = ui.back || 0; return true; }
+// is this song in what lay there? And: back to the nearest step that has it
+const stepHas = (f, t) => { const d = f.detail, here = pl === '*' ? !t.guest : t.pl === pl; if (d) return here && (d.type === 'artist' ? t.akeys.includes(d.key) : d.type === 'album' ? albumKeyOf(t) === d.key : (buildMixes().find(x => x.key === d.key) || { tracks: [] }).tracks.includes(t));
+  if (t.guest) return pl === '*' && !f.query && !f.liked; return here && (!f.liked || !!store.likes[t.key]) && f.query.toLowerCase().split(/\s+/).filter(Boolean).every(w => t.hay.includes(w)); };
+const stepTo = t => { let f = ui.detail && ui.detail.from; while (f && !stepHas(f, t)) f = f.detail && f.detail.from; return f || null; };
 
 /* What older versions wrote down wrongly: a song on repeat was one long entry (listens() counts it by its length), and behind a full-screen game most of a song's
    seconds were lost (histMend). When the next song began just when this one was over, it was heard to its end, whatever the entry says. Done once, for the old entries. */
@@ -6501,8 +6534,9 @@ function renderMixes() {
     + (locked.length ? `<div class="lockbox"><h3 class="lockh">Unlocks as you listen</h3><ul class="locked">${locked.map(m => `<li><b>${esc(m.name)}.</b> ${esc(m.need)}</li>`).join('')}</ul></div>` : '');
 }
 function goDetail(type, key) {
-  ui.view = { artist: 'artists', album: 'albums', mix: 'mixes' }[type]; store.view = ui.view; save();
-  clearFilters(); openDetail(type, key);
+  const d = ui.detail, from = !d ? ui.view === 'songs' ? stepHere() : null : d.type === type && d.key === key ? d.from : stepHere();
+  ui.view = { artist: 'artists', album: 'albums', mix: 'mixes' }[type]; if (!from) store.view = ui.view; save();   // (opened from the songs: the player starts with the songs again next time)
+  clearFilters(); openDetail(type, key, from);
 }
 const albumKeyOf = t => normName(t.album && t.album !== t.pl ? t.album : t.title) + '|' + (t.albumKey || t.akeys[0]);
 
@@ -19856,7 +19890,7 @@ document.addEventListener('keydown', ensureAudio, true);
 listEl.addEventListener('click', e => {
   const tgt = e.target;
   if (tgt.closest('[data-clear]')) { clearFilters(); renderView(); return; }
-  if (tgt.closest('[data-back]')) { ui.detail = null; renderView(); listEl.scrollTop = ui.back || 0; return; }   // back where you were
+  if (tgt.closest('[data-back]')) { if (!(room.to && roomGo(room.to))) stepBack(); return; }   // back where you were
   const un = tgt.closest('[data-unmerge]');
   if (un) {
     const k = un.dataset.unmerge, name = mergedNames.get(k) || k;
@@ -19891,10 +19925,10 @@ listEl.addEventListener('click', e => {
 listEl.addEventListener('change', e => {
   const sel = e.target.closest('[data-merge]');
   if (!sel || !sel.value || !ui.detail) return;
-  const from = ui.detail.key, to = sel.value, fromName = artistNames.get(from) || from, toName = artistNames.get(to) || to;
+  const from = ui.detail.key, up = ui.detail.from, to = sel.value, fromName = artistNames.get(from) || from, toName = artistNames.get(to) || to;
   store.merge[from] = to;
   for (const k of Object.keys(store.merge)) if (store.merge[k] === from) store.merge[k] = to;   // names combined into this one move along
-  save(); rebuildLibrary(); openDetail('artist', to);
+  save(); rebuildLibrary(); openDetail('artist', to, up);
   toast(`Combined “${fromName}” into “${toName}”.`);
 });
 listEl.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('broken'); }, true);
@@ -19936,6 +19970,7 @@ $('likedOnly').addEventListener('click', e => { likedOnly = !likedOnly; e.curren
 $('singlesChip').addEventListener('click', e => { singles = !singles; e.currentTarget.setAttribute('aria-pressed', singles); renderView(); });
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('[data-pl]'); if (!b) return;
+  const up = stepRoot(); if (up && up.view === 'songs') { if (b.dataset.pl === pl && !up.query && !up.liked) { stepBack(true); return; } ui.view = 'songs'; }   // (from an artist on the map: the map, and not the grid of all artists)
   pl = b.dataset.pl; store.pl = pl; ui.detail = null; save(); renderHeader(); renderView(); listEl.scrollTop = 0;
 });
 $('keysBtn').addEventListener('click', () => $('keys').showModal());
@@ -20938,13 +20973,17 @@ document.addEventListener('keydown', e => {
     case 'i': case 'I': if (current) openEdit(current); break;
     case 'u': case 'U': if (radio.ok) radioOpen(); break;
     case 'q': case 'Q': e.preventDefault(); flOpen(); break;
-    case 'Escape': if (toy.armed) toyArm(false); else if (onStage()) setStage(false); break;
+    case 'Escape': if (toy.armed) toyArm(false); else if (onStage()) setStage(false); else stepBack(); break;
+    case 'Backspace': if (!onStage() && !toy.armed && stepBack()) e.preventDefault(); break;
     case '1': case '2': case '3': case '4': case '5': if (onStage()) setStage(false); setView(VIEWS[+e.key - 1]); break;
     case '6': if (HELPER) { if (onStage()) setStage(false); setView('videos'); } break;
     case '/': e.preventDefault(); if (onStage()) setStage(false); if ($('tools').hidden) setView('songs'); $('q').focus(); break;
     case '?': $('keys').showModal(); break;
   }
 });
+// the mouse's back button: one step back on an artist's page (and never out of the player: a room that keeps the press for itself would let the browser have it)
+for (const ev of ['pointerdown', 'pointerup']) addEventListener(ev, e => { if (e.button === 3) e.stopImmediatePropagation(); }, true);
+for (const ev of ['mousedown', 'mouseup']) addEventListener(ev, e => { if (e.button !== 3) return; e.preventDefault(); if (ev === 'mouseup' && !vOpen() && !onStage() && !pool.play && !gx.on && !document.querySelector('dialog[open]') && $('ctx').hidden && !toy.armed) stepBack(); }, true);
 window.addEventListener('beforeunload', () => {
   saveVideoPos();
   if (current) store.last = { key: current.key, time: act().currentTime };
@@ -21743,7 +21782,7 @@ function skyShine(still) {
   if (sky.front && tracks.length) { const by = ui.view === 'songs' && !ui.detail && !query ? store.sort : ''; if ((by === 'plays' || by === 'added') && L.length > 60) { L = L.slice(0, 50); if (by === 'plays') L = L.filter(t => playsOf(t) > 0); if (!L.length) L = list; } if (L.length < d.n) ids = L.map(t => d.at.get(t.key)).filter(i => i != null); }
   const sig = ids ? 'i' + ids.join() : ''; if (sig === sky.shine) return;   /* (nothing found isn't the same as nothing asked) */ const had = sky.hits; sky.shine = sig; sky.hits = ids; sky.inst.find(ids, still); if (still) return;
   clearTimeout(sky.flyT); sky.flyT = setTimeout(() => {
-    if (!sky.on || !sky.front || sky.shine !== sig) return; const q = ui.detail;
+    if (!sky.on || !sky.front || sky.shine !== sig) return; const q = ui.detail, put = sky.put; sky.put = null; if (put && put.of === d) { sky.flew = ids ? performance.now() : 0; sky.inst.fly(put.at); return; }   // one step back: to where the eye was
     if (ids) { if (!ids.length) return; sky.flew = performance.now(); if (q && q.type === 'artist' && sky.inst.toSun(d.gi.get(q.key))) return; if (q && q.type === 'album' && sky.inst.toPlanet(d.ai.get(q.key))) return; sky.inst.frameOn(ids); }
     else if (had && sky.flew && sky.inst.handled() > performance.now() - sky.flew) { const me = current ? d.at.get(current.key) : null; sky.flew = 0; if (me != null) sky.inst.go(me); else sky.inst.all(); }
   }, query ? 380 : 90);
@@ -21795,7 +21834,7 @@ function skyOpen(t) {
 function skyKeep() { if (store.skyBack) { delete store.skyBack; save(); } }   // you stay here
 function skyReturn() { const b = store.skyBack; skyKeep(); if (!b || !b.look) return; lookSet(() => { const art = artStash(); look = cleanLook(Object.assign({}, look, b.look, { setArt: art })); artTake(look.set); }, true); }
 function skyEsc() {   // one step back at a time: the list of the hole, the search, from a planet to its sun, from a sun to everything, and only then out of the sky
-  if (!$('skyHole').hidden) { skyHoleOff(); return true; } if (query) { clearFilters(); renderView(); return true; } if (sky.inst && sky.inst.back()) return true; if (store.skyBack) { skyReturn(); return true; } return false;
+  if (!$('skyHole').hidden) { skyHoleOff(); return true; } if (query) { clearFilters(); renderView(); return true; } const d = ui.detail, at = d && sky.inst ? sky.inst.keep().at : ''; if (d && (!at || at === (d.type === 'artist' ? 'sun' : 'planet')) && stepBack()) return true;   /* (from an artist's page to where you were; only who has flown further in from there comes out of that first) */ if (sky.inst && sky.inst.back()) return true; if (stepBack()) return true; if (store.skyBack) { skyReturn(); return true; } return false;
 }
 // the page's keys while the sky stands where the list was. The arrows, Enter and the letters stay the player's; what the sky needs besides is here (and with Tab on the sky itself all of its own keys work, see key() in sky.js)
 function skyKey(e, onRow, tag) {
@@ -23926,7 +23965,7 @@ new MutationObserver(() => { const el = $('toast'); if (fan.on && el.classList.c
    The List button beside the sort order brings the plain list back; that's remembered for each set (store.roomOff). */
 const ROOMS = { west: 'Wall', pirate: 'Chart', wizard: 'Library', lantern: 'River', sky: 'Sky' };   // set: what the room's button is called (the sky hangs at the same place, but draws itself: see skyTheme)
 if (!store.roomOff || typeof store.roomOff !== 'object') store.roomOff = {};
-const room = { on: false, want: '', got: {}, fail: {}, last: null };
+const room = { on: false, want: '', got: {}, fail: {}, last: null, back: null, to: null };   // back: where the room lay before (stepGo), to: the song the ship waits to sail to
 // Wizard’s Study: what the open book shows on its right page, the song's lyrics or ink that dances to the music (store.bookInk). Songs without words always get the ink.
 function bookPage(ink) { store.bookInk = !!ink; save(); $('lookBody').querySelectorAll('[data-book]').forEach(b => b.setAttribute('aria-checked', (b.dataset.book === 'ink') === store.bookInk)); if (room.on && window.Rooms && Rooms.now && Rooms.now.set === 'wizard') Rooms.tell('book'); else toast(ink ? 'Ink dances in the open book.' : 'The open book shows the lyrics.'); }
 const roomSet = () => { try { const f = new URLSearchParams(location.search).get('room'); if (f && /^[a-z]+$/.test(f)) return f; } catch (e) {} return ROOMS[look.set] ? look.set : ''; };   // ?room=example tries a room in any set
@@ -23937,20 +23976,29 @@ const roomInfo = () => {   // what is known about every song: plays, skips, when
   for (const k in store.plays) get(k).plays = store.plays[k] || 0; return m; };
 const roomCtx = {
   play: t => startWith(shown, t), menu: (t, x, y, back, kind) => openCtx(t, shown, x, y, back || listEl, kind), go: (kind, t) => goDetail(kind, kind === 'album' ? albumKeyOf(t) : t.akeys[0]),
+  // back(): one step; there(): is this name's page the open one; part(): '' everything the view holds, 'name' opened through a name, 'page' through the artists; holds(t): does a step back have this song; home(t): there; whole(t): everything, at this song; lure(t): the button says where the ship wants to go
+  back: () => stepBack(), there: (kind, t) => !!ui.detail && ui.detail.type === kind && ui.detail.key === (kind === 'album' ? albumKeyOf(t) : t.akeys[0]), part: () => !ui.detail ? '' : ui.detail.from ? 'name' : 'page', holds: t => !!stepTo(t), home: t => roomGo(t), whole: t => { if (!roomGo(t)) roomWhole(t); }, lure: t => roomLure(t),
+  busy: () => { const a = document.activeElement; let open = false; try { open = !!a && a.matches('select:open'); } catch (e) { /* an older browser doesn't know it */ } return open || !$('ctx').hidden || !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== 'range'; },   // a menu is open or somebody types
   tip: (text, x, y) => { const el = $('tip'), z = document.documentElement.currentCSSZoom || 1; el.hidden = !text; if (!text) return; el.textContent = text; const half = el.offsetWidth / 2 + 8; el.style.left = Math.max(half, Math.min(innerWidth / z - half, x / z)) + 'px'; el.style.top = Math.max(el.offsetHeight + 6, y / z) + 'px'; }, like: t => toggleLike(t), queue: t => queueNext(t), liked: t => !!store.likes[t.key], current: () => current, playing: () => !!current && !act().paused,
   beat: (now, dt) => { const on = fxPlaying(), a = beatState(now, dt * 1000, on); a.playing = on; return a; }, parts: () => partsOf(current), info: roomInfo, focus: k => { const r = vlTo(k); if (r && document.activeElement !== r) r.focus({ preventScroll: true }); return r; }, focused: () => { const r = document.activeElement && document.activeElement.closest && document.activeElement.closest('#list .row'); return r && r.dataset.k != null ? +r.dataset.k : -1; },
   calm: () => document.documentElement.classList.contains('calm'), quiet: () => !!document.querySelector('dialog[open]') || gx.on || sky.on || vOpen() || document.hidden, sort: () => store.sort, say: s => toast(s), bar: () => document.querySelector('aside.now') };
+function roomGo(t) { const f = stepTo(t); return !!f && stepGo(f, t); }
+function roomWhole(t) { ui.view = 'songs'; ui.detail = null; store.view = 'songs'; clearFilters(); pl = '*'; store.pl = pl; room.back = { song: t.key }; save(); renderHeader(); renderView(); listEl.scrollTop = 0; }
+function roomLure(t) { t = t && ui.detail && ui.detail.from ? t : null; if (t === room.to || !ui.detail) return; room.to = t; roomWord(); }
+function roomWord() { const b = ui.detail && listEl.querySelector('.back span'), w = b && (room.to ? roomSails(room.to) : stepWord(ui.detail.from)); if (b && b.textContent !== w) b.textContent = w; }   // (also when another set or the plain list comes in front)
+const roomSails = t => `Sails to ${t.guest ? t.title : t.artists[0]}`, roomBack = () => { const b = room.back; room.back = null; return b; };
 async function roomSync() {
+  roomWord();
   const set = roomSet(), able = set && !store.roomOff[set] && !room.fail[set] && (ui.view === 'songs' || (ui.detail && ui.view !== 'videos')) && ui.view !== 'videos' && tracks.length > 0, btn = $('roomBtn');
   btn.hidden = !set || !!room.fail[set] || ui.view !== 'songs' && !ui.detail; if (set) { const off = !!store.roomOff[set]; btn.setAttribute('aria-pressed', off); btn.title = off ? `Show the ${(ROOMS[set] || 'room').toLowerCase()} again` : 'Show the plain list'; }
   if (set === 'sky') { roomHide(); return skyTheme(able); } skyAway();
   if (!able) { roomHide(); return; }
   const list = vlOn() ? vl.list : []; room.want = set; listEl.classList.add('roomed'); document.documentElement.classList.add('roomon');
   if (!window.Rooms || !Rooms.has(set)) { try { await gxScript('parlor'); await gxScript('gl3d'); await roomFile('rooms.js'); await roomFile(`rooms/${set}.js`); } catch (e) { room.fail[set] = true; roomHide(); btn.hidden = true; return; } if (room.want !== set || roomSet() !== set) return roomSync(); }
-  if (!Rooms.show(set, vlOn() ? vl.list : list, roomCtx, { query, detail: !!ui.detail, top: vlOn() ? vl.host.offsetTop : 0 })) { room.fail[set] = true; roomHide(); toast('This computer\u2019s graphics can\u2019t draw the room. Here is the list.'); return; }
+  if (!Rooms.show(set, vlOn() ? vl.list : list, roomCtx, { query, detail: !!ui.detail, top: vlOn() ? vl.host.offsetTop : 0, back: roomBack() })) { room.fail[set] = true; roomHide(); toast('This computer\u2019s graphics can\u2019t draw the room. Here is the list.'); return; }
   room.on = true; if (toy.armed && !toy.room) toyArm(false); toySync();
 }
-function roomHide(gone) { room.want = ''; if (toy.room) roomArm(false); if (window.Rooms) Rooms.hide(gone); room.on = false; listEl.classList.remove('roomed'); document.documentElement.classList.remove('roomon'); }
+function roomHide(gone) { room.want = ''; room.back = null; if (room.to) { room.to = null; roomWord(); } if (toy.room) roomArm(false); if (window.Rooms) Rooms.hide(gone); room.on = false; listEl.classList.remove('roomed'); document.documentElement.classList.remove('roomon'); }
 function roomToggle() { const set = roomSet(); if (!set) return; if (set === 'sky' && sky.front) skyKeep(); if (store.roomOff[set]) delete store.roomOff[set]; else store.roomOff[set] = 1; save(); roomSync().then(() => { if (!room.on && current && vlOn()) rowShow(current); }); }
 /* X in a room: a room that has arm(on), down/move/up (or shoot) and mend() is played with itself: the six-shooter shoots the wall, not the list.
    The set's own toy lends its cursor and its state (toy.st: the six rounds); Reset (Z, or the button in Customize) calls the room's mend(). A room without them falls back to the list. */
