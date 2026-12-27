@@ -1,0 +1,11 @@
+// node studio/tests/auto.mjs [rounds] : "Cut to the beat" with films of every length, whole or cut by hand before: no hole, nothing past a film's end, it ends where the song's part ends
+import * as M from '../model.js';
+import { toBeat } from '../auto.js';
+const S = M.TICK; let bad = 0, n = 0, z = 7; const R = () => (z = (z * 1103515245 + 12345) % 2147483648) / 2147483648, any = l => l[Math.floor(R() * l.length)];
+for (let round = 0; round < (+process.argv[2] || 500); round++) {
+  let p = M.blank({ rate: any(M.RATES) }), m, s; const f = M.frame(p), lens = round === 0 ? [7, 1, 7] : round === 1 ? [6, 1.2, 5] : round === 2 ? [f / S, 19.958, 22] : Array.from({ length: 1 + Math.floor(R() * 5) }, () => any([f / S, .3, 1, 1.9, 4, 12, 40]) * (.8 + R() * .4)); let at = 0;
+  lens.forEach((l, i) => { const pic = R() < .1; [p, m] = M.addMedia(p, { kind: pic ? 'picture' : 'video', src: { at: 'video', id: 'f' + i }, name: 'f' + i, dur: pic ? 0 : Math.round(Math.max(l, .5) * (1 + R()) * S), w: 1920, h: 1080, sound: true }); const len = M.whole(p, l * S); [p] = M.add(p, { track: 't2', kind: pic ? 'picture' : 'video', media: m, at, len, speed: pic ? 1 : any([1, 1, 1, .5, 2]) }); at = M.fit(p, M.end(p) + 1); });
+  const secs = 20 + R() * 100; [p, m] = M.addMedia(p, { kind: 'sound', src: { at: 'song', id: 's' }, name: 's', dur: Math.round(secs * S), sound: true, song: true }); [p, s] = M.add(p, { track: 't3', kind: 'sound', media: m, at: 0, len: Math.round(secs * S) }); const per = .3 + R() * .5, beats = Array.from({ length: Math.floor(secs / per) }, (_, i) => .02 + R() * .01 + i * per), map = { beats, bars: beats.filter((_, i) => i % 4 === 0), drops: [] };
+  for (const every of ['beat', 'bar', 'bars']) for (const o of [0, 15, 30]) { n++; const q = toBeat(p, { song: p.clips[s], map, every, secs: o }), l = M.on(q, 't2'), want = M.fit(p, Math.min(Math.round(secs * S), o ? o * S : Infinity)); let e = 0, w = M.check(q); for (const c of l) { if (c.at !== e) w.push('a hole at ' + e / S); e = M.stop(c); } if (Math.abs(e - want) > 1) w.push('ends at ' + e / S + ' instead of ' + want / S); if (w.length) { bad++; if (bad < 6) console.log('WRONG', { round, every, o, lens }, w.slice(0, 3)); } }
+}
+console.log(`${n} cuts to the beat: ${bad ? bad + ' WRONG' : 'all right'}`); process.exit(bad ? 1 : 0);
