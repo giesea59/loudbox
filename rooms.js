@@ -122,7 +122,7 @@ function open(set, ctx) {
     if ((o.query || '') !== r.query || !wasList.length) { const to = !wasList.length && ci != null && !o.query ? clamp(room.see(ci), lo, hi) : lo; r.pos = r.aim = to; r.vel = 0; } else if (keep != null) { r.pos = r.aim = clamp(room.see(keep), lo, hi); r.vel = 0; } else { r.pos = r.aim = lo; r.vel = 0; }
     r.query = o.query || ''; r.cur = ci == null ? -1 : ci; r.fling = 0; if (o.back) put(o.back); };
   /** one step back: the room lies there as it did (b: what where() gave then; b.song: show this one instead) */
-  const put = b => { const k = b.song ? r.at.get(b.song) : null; if (b.song) { if (k != null) r.go(k); } else if (b.pos != null && b.n === r.n) { r.pos = r.aim = clamp(b.pos, ...room.ends()); r.vel = r.fling = 0; } r.sel = ctx.focused(); if (room.put) room.put(b); };
+  const put = b => { if (b.set && b.set !== set) { if (!b.song) return; b = { song: b.song }; }   /* (another set stands here now: a place on the wall is no place on the river) */ const k = b.song ? r.at.get(b.song) : null; if (b.song) { if (k != null) r.go(k); } else if (b.pos != null && b.n === r.n) { r.pos = r.aim = clamp(b.pos, ...room.ends()); r.vel = r.fling = 0; } r.sel = ctx.focused(); if (room.put) room.put(b); };
   r.last = performance.now(); r.raf = requestAnimationFrame(frame); r.start(); return r;
 }
 
@@ -141,7 +141,7 @@ return {
   /** shows the room of this set with these songs; false when this computer can't */
   show(set, list, ctx, o = {}) { clearTimeout(idleT); if (R && (R.set !== set || R.fail)) { R.close(); R = null; } if (!R) { R = open(set, ctx); if (!R) return false; } if (R.fail) { R.close(); R = null; return false; } R.shown = true; R.take(list, o); if (R.first) { R.cv.classList.add('on'); document.getElementById('list').classList.add('inroom'); } return true; },
   /** how the room lies now, for the way back to it (show(…, { back }) puts it there again) */
-  where: () => R && R.ready && R.shown && R.room ? { pos: R.aim, n: R.n, own: R.room.where ? R.room.where() : null } : null,
+  where: () => R && R.ready && R.shown && R.room ? { set: R.set, pos: R.aim, n: R.n, own: R.room.where ? R.room.where() : null } : null,
   /** the list is in front again; gone: the set was left, everything is given back now (otherwise after a minute out of sight) */
   hide(gone) { if (!R) return; if (R.armed && R.room && R.room.arm) { R.armed = false; try { R.room.arm(false); } catch (e) {} } R.tip(null); R.shown = false; R.cv.classList.remove('on'); document.getElementById('list').classList.remove('inroom'); clearTimeout(idleT); if (gone) { R.close(); R = null; } else idleT = setTimeout(() => { if (R && !R.shown) { R.close(); R = null; } }, 60000); },
   /** something happened to a song: 'skip', 'alike' (with a list of songs), 'like' */
