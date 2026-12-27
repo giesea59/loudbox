@@ -1,7 +1,8 @@
 <#
   Installs Loudbox for whoever runs it. "Install Loudbox.bat" runs this.
   1. Copies the player into <your Music folder>\Player.
-  2. Gets the tools it needs into Player\tools, from their official GitHub releases (about 260 MB):
+  2. Gets the tools it needs into Player\tools: copied when this PC has them already (Downloads\ytdlp-tools or
+     PATH, where Loudbox itself looks too), else from their official GitHub releases (about 260 MB):
      deno (runs the player's helper), yt-dlp (downloads songs and videos), ffmpeg and ffprobe.
   3. Makes "Loudbox" shortcuts on the Desktop and in the Start menu, then opens the player.
   Running it again updates the player and keeps your songs, likes and settings.
@@ -89,6 +90,41 @@ function Get-File([string]$Url, [string]$To, [string]$What) {
         catch { if ($try -eq 3) { throw "Couldn't download $What. Check your internet connection and run the installer again. ($($_.Exception.Message))" } Start-Sleep -Seconds 3 }
     }
 }
+# said once, and only when something really is downloaded
+$script:saidSize = $false
+function Say-Download { if (-not $script:saidSize) { $script:saidSize = $true; Say 'Getting the tools this PC doesn''t have yet (up to 260 MB, only the first time)...' 'Yellow' } }
+function Test-Tool([string]$Exe, [string]$Arg) {
+    $ErrorActionPreference = 'Continue'   # a tool writing to stderr isn't a failure; its exit code is
+    $global:LASTEXITCODE = 1
+    $quiet = $null   # a program that misses a DLL would stop here with a window of Windows' own: it just doesn't count instead
+    try { if (-not ('Loudbox.Quiet' -as [type])) { Add-Type -Name Quiet -Namespace Loudbox -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetErrorMode(uint mode);' }; $quiet = [Loudbox.Quiet]::SetErrorMode(3) } catch { }
+    try { & $Exe $Arg 2>&1 | Out-Null; return ($LASTEXITCODE -eq 0) } catch { return $false }
+    finally { if ($null -ne $quiet) { [Loudbox.Quiet]::SetErrorMode($quiet) | Out-Null } }
+}
+# Tools this PC already has, all of $Names from one folder, in the places where Loudbox itself looks (server.js, Loudbox.cs).
+# They are tried as a copy first: a shortcut to a program elsewhere, or one that misses its DLLs, doesn't start there and doesn't count.
+function Copy-Found([string[]]$Names, [string]$Arg) {
+    $loose = Join-Path $env:USERPROFILE 'Downloads\ytdlp-tools'
+    $dirs = @($loose) + @(Get-Command $Names[0] -CommandType Application -All -ErrorAction SilentlyContinue | ForEach-Object { Split-Path $_.Path -Parent })
+    foreach ($dir in ($dirs | Select-Object -Unique)) {
+        try {
+            if (@($Names | Where-Object { -not (Test-Path -LiteralPath (Join-Path $dir $_)) }).Count) { continue }
+            $trial = Join-Path $temp ('found-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+            New-Item -ItemType Directory -Force $trial | Out-Null
+            foreach ($n in $Names) { Copy-Item -LiteralPath (Join-Path $dir $n) -Destination $trial -Force }
+            # some ffmpeg builds keep their code in DLLs next to the exe (from a folder on PATH only ffmpeg's own)
+            if ($Names -contains 'ffmpeg.exe') {
+                Get-ChildItem -LiteralPath $dir -File -Filter '*.dll' | Where-Object { $dir -eq $loose -or $_.Name -match '^(av|sw|postproc)' } | Copy-Item -Destination $trial -Force
+            }
+            Get-ChildItem -LiteralPath $trial -File | Unblock-File
+            if (@($Names | Where-Object { -not (Test-Tool (Join-Path $trial $_) $Arg) }).Count) { continue }
+            Get-ChildItem -LiteralPath $trial -File | Copy-Item -Destination $tools -Force
+            Say "  Using the $($Names -join ' and ') this PC already has ($dir)"
+            return $true
+        } catch { }   # can't be read or copied: the next place, else the download
+    }
+    return $false
+}
 function Expand-Into([string]$Zip, [string]$Name) {
     $dir = Join-Path $temp $Name
     Expand-Archive -LiteralPath $Zip -DestinationPath $dir -Force
@@ -105,16 +141,18 @@ try {
         Get-ChildItem -LiteralPath $ToolsFrom -File | Where-Object { $_.Extension -in '.exe', '.dll' } |
             Copy-Item -Destination $tools -Force
     } else {
-        Say 'Getting the tools (about 260 MB, only the first time)...' 'Yellow'
-        if (-not (Test-Path (Join-Path $tools 'deno.exe'))) {
+        if (-not (Test-Path (Join-Path $tools 'deno.exe')) -and -not (Copy-Found 'deno.exe' '--version')) {
+            Say-Download
             $zip = Join-Path $temp 'deno.zip'
             Get-File 'https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip' $zip 'deno'
             Copy-Item (Join-Path (Expand-Into $zip 'deno') 'deno.exe') $tools -Force
         }
-        if (-not (Test-Path (Join-Path $tools 'yt-dlp.exe'))) {
+        if (-not (Test-Path (Join-Path $tools 'yt-dlp.exe')) -and -not (Copy-Found 'yt-dlp.exe' '--version')) {
+            Say-Download
             Get-File 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe' (Join-Path $tools 'yt-dlp.exe') 'yt-dlp'
         }
-        if (-not (Test-Path (Join-Path $tools 'ffmpeg.exe')) -or -not (Test-Path (Join-Path $tools 'ffprobe.exe'))) {
+        if ((-not (Test-Path (Join-Path $tools 'ffmpeg.exe')) -or -not (Test-Path (Join-Path $tools 'ffprobe.exe'))) -and -not (Copy-Found @('ffmpeg.exe', 'ffprobe.exe') '-version')) {
+            Say-Download
             # yt-dlp's own ffmpeg builds: one self-contained exe each
             $zip = Join-Path $temp 'ffmpeg.zip'
             Get-File 'https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip' $zip 'ffmpeg'
