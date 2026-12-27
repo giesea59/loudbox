@@ -198,7 +198,7 @@ function Picture(w, h) { const c = document.createElement('canvas'), t = gl.crea
 
 /* what is written along the top of the glass: [search] [A … Z or the pages] [menu]. zones: where the hand finds what, in window pixels */
 const top = { pic: null, mat: null, y: 0, h: 0, zones: [], hot: -1, on: false };
-const byLetter = () => { const s = R.ctx.sort(); return s === 'title' || s === 'artist' ? s : ''; }, first = t => { const c = String(t[byLetter()] || '').replace(/^\W+/, '').charAt(0).normalize('NFD').charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
+const byLetter = () => { const s = R.ctx.sort(); return s === 'title' || s === 'artist' ? s : ''; }, first = t => { const c = String(t[byLetter()] || '').trim().charAt(0).normalize('NFD').charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
 let letters = null; const pages = () => Math.max(1, Math.ceil(R.n / PER)), turnTo = p => { touched = performance.now(); R.fling = 0; R.aim = clamp(p, 0, pages() - 1); };
 function topPaint() {
   const find = R.ctx.finding ? R.ctx.finding() : { on: false, text: '' }, q = find.text, asks = find.on || !!q, by = byLetter(), n = pages(), k = clamp(R.h / 900, .8, 2.2) ** .8, s = 21 * k, mark = by && !asks && letters && letters.at.size > 3 ? [...letters.at].filter(e => e[1] <= Math.min(R.n - 1, page * PER + PER - 1)).pop() : null, blink = find.on && Math.floor(R.t * 1.8) % 2 === 0;
@@ -264,7 +264,7 @@ return {
     if (!R.ctx.calm()) this.pass(42);   // it has been raining for a while: some drops have run already
     bars = { up: this.bar(.10, .06, zTop - zSill + .5), top: this.bar(half * 2.6, .07, .08) };
     Object.assign(U, { pane: [1 / TW, 1 / TH, TW / w, TH / h], asp: R.w / R.h, foot: zSill - .05 }); },
-  lay(n) { letters = null; if (byLetter() && !R.query) { const at = new Map(); let ok = true, last = ''; for (let i = 0; i < n; i++) { const c = first(R.list[i]); if (!at.has(c)) at.set(c, i); else if (c !== last && c !== '#') ok = false; last = c; } letters = ok ? { at: new Map([...at].filter(([c]) => c !== '#')) } : null; } },
+  lay(n) { letters = null; if (byLetter() && !R.query) { const at = new Map(); let ok = true, last = ''; for (let i = 0; i < n; i++) { const c = first(R.list[i]); if (!at.has(c)) at.set(c, i); else if (c !== last && c !== '#') ok = false; if (c !== '#') last = c; } letters = ok ? { at: new Map([...at].filter(([c]) => c !== '#')) } : null; } },
   ends() { return [0, pages() - 1]; }, see(k) { return Math.floor(k / PER); }, page() { return PER; }, wheel() { return 1; }, perPx() { return 1 / (R.w * .4); }, mid() { return clamp(page * PER + (PER >> 1), 0, Math.max(0, R.n - 1)); },
   step(k, key) { if (key === 'ArrowDown') return k + 1; if (key === 'ArrowUp') return k - 1; const p = Math.floor(k / PER), c = cells[k % PER], d = key === 'ArrowRight' ? 1 : -1, row = cells.map((q, i) => [q, i]).filter(([q]) => q.c === c.c + d).sort((a, b) => Math.abs(a[0].r - c.r) - Math.abs(b[0].r - c.r))[0]; if (row) return clamp(p * PER + row[1], 0, R.n - 1); const edge = cells.map((q, i) => [q, i]).filter(([q]) => q.c === (d > 0 ? cells[0].c : cells[PER - 1].c)).sort((a, b) => Math.abs(a[0].r - c.r) - Math.abs(b[0].r - c.r))[0]; return p + d < 0 || p + d >= pages() ? k : clamp((p + d) * PER + edge[1], 0, R.n - 1); },
   paint(g, t, k, w, h, quick) { const r = seeded(hash(t.key, 3)), H = handOf(r), room = 1 / Math.max(1, H.wide * 1.03); g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
