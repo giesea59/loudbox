@@ -23286,6 +23286,16 @@ const RadioBrain = (() => {
   // what she tells of herself and the town (and how often each kind comes), how many of a kind in one evening, and how long all of it rests: six weeks
   const LIFE = { deep: 4, now: 3, was: 3, mind: 2, you: 1.7, mus: 1.5, lost: 1, over: 1, dez: 1, list: .9, town: 2.6, been: 2 }, ONCE = { lost: 1, over: 1, dez: 1, list: 1, been: 1, you: 3, deep: 2 }, LONG = 43 * 1440, MUCH = [.13, .38, .9];
   for (const k of [...Object.keys(LIFE), 'el']) for (const l of LINES[k]) REST[l.id] = LONG; for (const n in EPISODES) for (const l of EPISODES[n].parts) REST[l.id] = LONG;
+  // Cora on tape: her lines recorded beforehand (cora/lines.js, made by lab/cora-lines.mjs). When they are here she says nothing else: no names of songs, no numbers, no caller,
+  // because all of that would need a second voice, and she's one person. The conditions stay, so she still notices a song you never play, the rain, or that you skipped her
+  const TAPE = { on: false, desk: {}, n: 0 }, TAPE_GAP = .42;   // (between two recordings: about as long as she stops between two thoughts)
+  function tape(list) {
+    const desk = {}; for (const k in LINES) desk[k] = []; let n = 0;
+    for (const t of list || []) if (desk[t.k] && t.secs > 0) { const cond = (t.cond || '').split(',').filter(Boolean); if (/\btonight\b/.test(t.text) && !cond.some(q => /^h:|^late$|^take$/.test(q))) cond.push('h:17-6'); desk[t.k].push({ id: 'R' + t.id, k: t.k, by: 'c', cond, text: t.text, slots: [], file: t.id, secs: t.secs }); if (LIFE[t.k]) n++; }
+    const rest = Math.max(3, Math.min(43, Math.round(n / 9))) * 1440; for (const k in desk) for (const l of desk[k]) REST[l.id] = LIFE[k] ? rest : k === 'el' ? 6 * 1440 : k === 'on' ? 2 * 1440 : 1.5 * 1440;   // with few stories they come round sooner. Even "here's the next one" isn't heard two evenings running: a recording that comes back is noticed, and a song without a word before it isn't
+    TAPE.desk = desk; TAPE.n = n; TAPE.on = n >= 5; return TAPE.on;
+  }
+  const sample = () => { const a = (TAPE.desk.hear || []).concat(TAPE.desk.now || []); return TAPE.on && a.length ? a.find(l => l.k === 'hear') || a.sort((x, y) => x.secs - y.secs)[0] : null; };   // who she is, for somebody who wants to hear her first
   const evening = now => Math.floor((now - new Date(now).getTimezoneOffset() * 6e4 - 216e5) / 864e5);   // an evening's number: it goes on until six in the morning
   const saga = (host, k) => k === 'cf' || k === 'ca' ? (host === 'vesper' ? k : k + '@' + HOSTS[host].by) : k;   // how far each of them is in a story
   // ---------- how a name is said ----------
@@ -23328,7 +23338,7 @@ const RadioBrain = (() => {
   // ---------- choosing ----------
   function plan(c) {
     // c: { host, now, rnd, mem, prev, next, room, pace, events: [], hrs, lib, top, game, sleepLast, mins, skn, only; and for Cora: much, lead (seconds until it's heard), hold (the next song may wait for her: seconds), been: [games you played today], only something she owes (quiet: true) }
-    const host = HOSTS[c.host] ? c.host : 'cora', MY = DESK[host], mine = HOSTS[host].by, N = night(c.mem, c.now), took = !!N.signed && (N.host || 'vesper') !== host, min = Math.floor(c.now / 60000), d = new Date(c.now), hr = d.getHours(), rnd = c.rnd || Math.random, used = new Set(N.used);
+    const host = HOSTS[c.host] ? c.host : 'cora', onTape = host === 'cora' && TAPE.on, MY = onTape ? TAPE.desk : DESK[host], mine = HOSTS[host].by, N = night(c.mem, c.now), took = !!N.signed && (N.host || 'vesper') !== host, min = Math.floor(c.now / 60000), d = new Date(c.now), hr = d.getHours(), rnd = c.rnd || Math.random, used = new Set(N.used);
     const P = c.prev ? { ...c.prev, T: sayable(c.prev.title), A: sayable(c.prev.artist, true) } : null, X = c.next ? { ...c.next, T: sayable(c.next.title), A: sayable(c.next.artist, true) } : null;
     const noArt = x => !x.A.ok || /^unknown( artist)?$/i.test(x.A.text), late = hr >= 1 && hr < 6, hrs = c.hrs || 0;
     const V = {
@@ -23356,43 +23366,44 @@ const RadioBrain = (() => {
         case 'unread': return !!X && !X.T.ok; case 'longt': return !!X && X.T.ok && X.T.long; case 'noart': return !!X && X.T.ok && noArt(X); case 'pa3': return !!P && !!V.pa && (P.artistTonight || 0) >= 3; case 'top': return !!V.top && c.top.plays >= 10;
       } return false;
     };
-    const fresh = l => l.cond.includes('*') || !used.has(l.id) && (FREE[l.k] ? !N.recent.includes(l.id) : !(min - (c.mem.u[l.id] || -1e9) < (REST[l.id] || WEEK)));
+    const fresh = l => l.cond.includes('*') || !used.has(l.id) && (FREE[l.k] && !onTape ? !N.recent.includes(l.id) : !(min - (c.mem.u[l.id] || -1e9) < (REST[l.id] || WEEK)));
     const fits = l => l.cond.every(test) && l.slots.every(s => V[s] != null) && fresh(l) && !(l.k !== 'st' && l.slots.includes('t') && X && X.T.long) && !(c.only && l.k === 'st' && !c.only(l));
     // what only this one would say comes up more often than what anybody could (Nine wrote most of the rest, so it's his way of talking anyway)
     const wl = l => l.by && host !== 'vesper' ? 2.4 : 1, pick = (k, f) => { const a = MY[k].filter(l => fits(l) && (!f || f(l))); let r = rnd() * a.reduce((s, l) => s + wl(l), 0); for (const l of a) if ((r -= wl(l)) < 0) return l; return a[a.length - 1] || null; };
     // the next chapter; one that only fits another hour is passed over
-    const tale = k => { if ((N.per[k] || 0) >= PER_NIGHT[k]) return null; const A = MY[k], i = c.mem.saga[saga(host, k)] || 0; for (let j = i; j < Math.min(A.length, i + 3); j++) if (fits(A[j]) && secs(fill(A[j])) <= room) return A[j]; return null; };
+    const tale = k => { if ((N.per[k] || 0) >= PER_NIGHT[k]) return null; const A = MY[k], i = c.mem.saga[saga(host, k)] || 0; for (let j = i; j < Math.min(A.length, i + 3); j++) if (fits(A[j]) && dur(A[j]) <= room) return A[j]; return null; };
     const fill = l => l.text.replace(/\{(\w+)\}/g, (m, s) => V[s]), room = c.room == null ? 15 : c.room;
     const secs = t => { const w = spoken(t).replace(/\[p+\]|\/[HCT]\//g, ' ').trim().split(/\s+/).length; return (w * .25 + (t.match(/\[p\]/g) || []).length * .3 + (t.match(/\[pp\]/g) || []).length * .65 + (t.match(/[.?!](\s|$)/g) || []).length * .38 + (t.match(/\/[HCT]\//g) || []).length * .3 + .3) / .86 * (c.pace || 1); };   // measured on the voice (pace: how this one compares, learned from what it has said)
+    const dur = l => l.secs || secs(fill(l));   // (what's on tape is as long as it is)
     // ---- Cora: is it time for something of her own, and what
-    const share = MUCH[c.much == null ? 1 : c.much] || .34, owed = her ? (her.debt == null ? .4 : her.debt) + share : 0, most = c.hold ? Math.max(room, c.hold) : room, say = l => secs(fill(l)) <= most;
+    const share = MUCH[c.much == null ? 1 : c.much] || .34, owed = her ? (her.debt == null ? .4 : her.debt) + share : 0, most = c.hold ? Math.max(room, c.hold) : room, say = l => dur(l) <= most;
     const weigh = a => { let r = rnd() * a.reduce((x, y) => x + y[0], 0); for (const [w, v] of a) if ((r -= w) < 0) return v; return a.length ? a[a.length - 1][1] : null; };
-    const size = l => { const x = secs(fill(l)); return x < 9 ? 1 : x < 19 ? 2 : 3; };   // a word, a story, a long one: one after another they shouldn't all be as long
+    const size = l => { const x = dur(l); return x < 9 ? 1 : x < 19 ? 2 : 3; };   // a word, a story, a long one: one after another they shouldn't all be as long
     function own() {
       const C = [], told = her.day === eve ? Object.values(her.per).reduce((x, y) => x + y, 0) : 0;
       for (const k in LIFE) { if (k === her.kind || (per[k] || 0) >= (ONCE[k] || 9)) continue; const A = MY[k].filter(l => fits(l) && say(l)); if (!A.length) continue;
-        const follows = A.filter(l => l.cond.some(q => /^y:|^away/.test(q))); C.push([(k === 'been' && rnd() < .5 ? 0 : LIFE[k] / (1 + (per[k] || 0))) * (follows.length ? 4 : 1), () => weigh((follows.length ? follows : A).map(l => [(.6 + secs(fill(l)) / Math.max(8, Math.min(most, 30))) * (size(l) === was.size ? .45 : 1) * (l.cond.some(q => q[0] === '>') ? 3.5 : l.cond.some(q => q[0] === '=') ? 1.8 : 1), l]))]); }
+        const follows = A.filter(l => l.cond.some(q => /^y:|^away/.test(q))); C.push([(k === 'been' && rnd() < .5 ? 0 : LIFE[k] / (1 + (per[k] || 0))) * (follows.length ? 4 : 1), () => weigh((follows.length ? follows : A).map(l => [(.6 + dur(l) / Math.max(8, Math.min(most, 30))) * (size(l) === was.size ? .45 : 1) * (l.cond.some(q => q[0] === '>') ? 3.5 : l.cond.some(q => q[0] === '=') ? 1.8 : 1), l]))]); }
       // a story in parts: the next part of the one she's in, or a new one
-      const t = her.tale, E = t && EPISODES[t.n] && eve - t.day < 28 ? EPISODES[t.n] : null;
+      const t = onTape ? null : her.tale, E = t && EPISODES[t.n] && eve - t.day < 28 ? EPISODES[t.n] : null;
       if (E && E.parts[t.i]) { const p = E.parts[t.i], l = t.day === eve ? p : { ...p, text: E.again + ' [p] ' + p.text }; if (p.cond.every(test)) if (say(l)) C.push([her.kind === 'tale' ? 6 : 14, () => l]); else if (owed < 2.2 && rnd() < .5) return null; }   // no room for it here: a short word, and the part waits for the next change of song
-      else if (her.kind !== 'tale' && (per.new || 0) < (share > .8 ? 3 : 1)) { const A = Object.keys(EPISODES).filter(n => !(eve - (her.tales[n] || -99) < 43)).map(n => EPISODES[n].parts[0]).filter(l => fits(l) && say(l)); if (A.length) C.push([11, () => weigh(A.map(l => [1, l]))]); }
+      else if (!onTape && her.kind !== 'tale' && (per.new || 0) < (share > .8 ? 3 : 1)) { const A = Object.keys(EPISODES).filter(n => !(eve - (her.tales[n] || -99) < 43)).map(n => EPISODES[n].parts[0]).filter(l => fits(l) && say(l)); if (A.length) C.push([11, () => weigh(A.map(l => [1, l]))]); }
       // something that moves on: one step of one of them in an evening, and none of them two evenings in a row
-      if (her.step !== eve && her.kind !== 'thr') { const A = Object.keys(STEPS).map(n => { const h = her.th[n] || { i: 0, day: -99 }; return [STEPS[n][h.i], h]; }).filter(([l, h]) => l && eve - h.day >= 3 && l.cond.every(test) && say(l)); if (A.length) C.push([told ? 14 : 2, () => weigh(A.map(([l, h]) => [Math.min(12, eve - h.day), l]))]); }
+      if (!onTape && her.step !== eve && her.kind !== 'thr') { const A = Object.keys(STEPS).map(n => { const h = her.th[n] || { i: 0, day: -99 }; return [STEPS[n][h.i], h]; }).filter(([l, h]) => l && eve - h.day >= 3 && l.cond.every(test) && say(l)); if (A.length) C.push([told ? 14 : 2, () => weigh(A.map(([l, h]) => [Math.min(12, eve - h.day), l]))]); }
       const f = weigh(C.filter(x => x[0] > 0)); return f && f();
     }
-    const out = { lines: [], pips: null, bed: false, chime: false, sting: false }, add = l => { if (l) out.lines.push(l); return !!l; }, len = () => out.lines.reduce((s, l) => s + secs(fill(l)), 0) + (out.pips != null ? 3.5 : 0) + (out.chime ? 1.2 : 0);
+    const out = { lines: [], pips: null, bed: false, chime: false, sting: false }, add = l => { if (l) out.lines.push(l); return !!l; }, len = () => out.lines.reduce((s, l) => s + dur(l), 0) + (out.pips != null ? 3.5 : 0) + (out.chime ? 1.2 : 0) + (onTape ? Math.max(0, out.lines.length - 1) * TAPE_GAP : 0);
     const ev = c.events || [], ready = k => (N.since[k] == null ? 99 : N.since[k]) >= GAP[k];
     const front = () => pick('fr') || pick('id'), special = X && (!X.T.ok || X.T.long || (X.T.ok && noArt(X)));
     if (c.quiet && (!her || !N.signed || took || owed < 1)) return null;
-    if (!N.signed || took) { out.hello = true; const on = her ? MY.on.filter(l => fits(l) && !l.cond.includes('take') && (cn > 0 || l.cond.includes('cn<1')) && secs(fill(l)) <= room).sort((a, b) => secs(fill(b)) - secs(fill(a))) : null;   // Cora's are as long as the room lets her, and a stranger gets the most she can say about herself
-      if (!add((took && pick('on', l => l.cond.includes('take') && (!her || secs(fill(l)) <= room))) || (her ? on[Math.floor(rnd() * Math.min(cn > 0 ? 5 : 1, on.length))] : pick('on', l => !l.cond.includes('take') && secs(fill(l)) <= room) || pick('on', l => !l.cond.includes('take'))))) return null; out.chime = true; const said = l => l && /11:40/.test(fill(l)), f = front(); add(said(f) && out.lines.some(said) ? pick('fr', l => !said(l)) : f); }   // (the station's name once is enough)
+    if ((!N.signed || took) && !(onTape && !MY.on.some(l => fits(l) && dur(l) <= room && !l.cond.includes('take') && (cn > 0 || l.cond.includes('cn<1'))))) { out.hello = true; const on = her ? MY.on.filter(l => fits(l) && !l.cond.includes('take') && (cn > 0 || l.cond.includes('cn<1')) && dur(l) <= room).sort((a, b) => dur(b) - dur(a)) : null;   // Cora's are as long as the room lets her, and a stranger gets the most she can say about herself
+      if (!add((took && pick('on', l => l.cond.includes('take') && (!her || dur(l) <= room))) || (her ? on[Math.floor(rnd() * Math.min(cn > 0 ? 5 : 1, on.length))] : pick('on', l => !l.cond.includes('take') && dur(l) <= room) || pick('on', l => !l.cond.includes('take'))))) return null; out.chime = true; const said = l => l && /11:40/.test(fill(l)), f = front(); add(said(f) && out.lines.some(said) ? pick('fr', l => !said(l)) : f); }   // (the station's name once is enough)
     else if (c.sleepLast && !used.has('last')) { add(pick('rx_last')); out.last = true; add(front()); }
     else if (her && her.el !== eve && last >= -420 && last < 400 && !(last < -90 && X && X.dur > 0 && last + X.dur > -40 && last + X.dur < 200) && add(pick('el', l => l.cond.includes('at:0')) || pick('el'))) out.mine = true;   // twenty to twelve: that minute is hers (and if the next change of song falls closer to it, she waits for that)
     else {
       const f = her && owed >= 1 && !(owed < 1.7 && ev.length) ? own() : null; if (!f && c.quiet) return null;
       if (f) {
         // nothing after a question, nothing around something sad: the next song simply begins
-        const bare = f.k === 'you' || f.cond.includes('~'); out.mine = true; out.hold = secs(fill(f)) > room; if (!bare && !out.hold && P && V.pt && rnd() < .28) add(pick('bk', l => V.pa || !l.slots.includes('pa'))); add(f); if (!bare && rnd() < .36) add(front());
+        const bare = f.k === 'you' || f.cond.includes('~'); out.mine = true; out.hold = dur(f) > room; if (!bare && !out.hold && P && V.pt && rnd() < .28) add(pick('bk', l => V.pa || !l.slots.includes('pa'))); add(f); if (!bare && rnd() < .36) add(front());
       } else {
       const rx = ev.includes('cut') ? 'rx_cut' : ev.includes('skip') ? 'rx_skip' : ev.includes('pause') ? 'rx_pause' : ev.includes('timer') && V.mins ? 'rx_timer' : ev.includes('heart') ? 'rx_heart' : ev.includes('down') ? 'rx_down' : ev.includes('up') ? 'rx_up' : '';
       if (rx && add(pick(rx))) { if (P && V.pt && rnd() < .4 && rx !== 'rx_heart') add(pick('bk')); add(front()); }
@@ -23401,7 +23412,7 @@ const RadioBrain = (() => {
       else if (rnd() < (her ? .5 : .15) && N.breaks > 1) { out.chime = rnd() < .5; if (her && P && V.pt && rnd() < .5) add(pick('bk', l => V.pa || !l.slots.includes('pa'))); add(rnd() < .55 ? pick('id') : front()); }
       else {
         // one feature, between a word about the last song and the name of the next
-        const inRoom = l => secs(fill(l)) <= (her ? Math.min(room, 13) : room), kinds = Object.keys(GAP).filter(k => ready(k) && (k === 'cf' || k === 'ca' ? tale(k) : pick(k, inRoom)) && (PER_NIGHT[k] == null || (N.per[k] || 0) < PER_NIGHT[k]));
+        const inRoom = l => dur(l) <= (her ? Math.min(room, 13) : room), kinds = Object.keys(GAP).filter(k => ready(k) && (k === 'cf' || k === 'ca' ? tale(k) : pick(k, inRoom)) && (PER_NIGHT[k] == null || (N.per[k] || 0) < PER_NIGHT[k]));
         const wt = k => WEIGHT[k] * (k !== 'st' && !(N.since[k] < 90) && N.breaks > 1 ? 2.2 : 1);   // what the town has not been heard from tonight comes first
         let tot = 0; for (const k of kinds) tot += wt(k); let r = rnd() * tot, kind = ''; for (const k of kinds) { r -= wt(k); if (r <= 0) { kind = k; break; } }
         const f = kind ? (kind === 'cf' || kind === 'ca' ? tale(kind) : pick(kind, inRoom)) : null, named = f && f.slots.includes('t'), back = f && f.slots.some(s => s === 'pt' || s === 'pa');
@@ -23414,11 +23425,13 @@ const RadioBrain = (() => {
     // too long for the room there is: the extras go first, then the feature, until one word is left, or nothing
     const drop = f => { const i = out.lines.findIndex(f); if (i < 0) return false; const l = out.lines[i]; out.lines.splice(i, 1); if (l.k === 'ad') out.bed = false; if (l.k === 'tr') out.sting = false; if (l.k === 'ca') out.phone = false; if (l.k === 'ts') { out.pips = null; drop(x => x.k === 'ta'); } return true; };
     const top = out.hold ? most : room; while (len() > top) { if (drop(l => l.k === 'tg') || (out.chime && !(out.chime = false)) || (out.lines.length > 1 && drop(l => l.k === 'bk')) || (out.lines.length > 1 && drop(l => l.k === 'fr' || l.k === 'id'))) continue;
-      const l = out.lines[0]; if (!l) break; out.lines.length = 0; out.mine = out.hold = false; out.pips = null; out.bed = out.sting = out.phone = false; if (l.k !== 'on') { const s = front(); if (s && secs(fill(s)) <= room) { add(s); break; } } const w = pick('id', x => secs(fill(x)) <= room); if (w) add(w); break; }
+      const l = out.lines[0]; if (!l) break; out.lines.length = 0; out.mine = out.hold = false; out.pips = null; out.bed = out.sting = out.phone = false; if (l.k !== 'on') { const s = front(); if (s && dur(s) <= room) { add(s); break; } } const w = pick('id', x => dur(x) <= room); if (w) add(w); break; }
+    if (onTape && !out.lines.length && !c.quiet && rnd() < share) { const f = own(); if (f) { add(f); out.mine = true; out.hold = dur(f) > room; } }   // (hardly any short things on tape yet: then a story, or nothing)
+    if (onTape && !N.signed) out.hello = true;
     if (!out.lines.length) return null;
     // the words, split by who says them
     const parts = []; let who = 'H';
-    for (const l of out.lines) for (const seg of ('/H/' + fill(l)).split(/(\/[HCT]\/)/)) { const m = /^\/([HCT])\/$/.exec(seg); if (m) { who = m[1]; continue; } const t = seg.trim(); if (!t) continue; if (parts.length && parts[parts.length - 1].who === who && !out.pips) parts[parts.length - 1].text += ' ' + t; else parts.push({ who, text: t, k: l.k }); }
+    for (const l of out.lines) for (const seg of ('/H/' + fill(l)).split(/(\/[HCT]\/)/)) { const m = /^\/([HCT])\/$/.exec(seg); if (m) { who = m[1]; continue; } const t = seg.trim(); if (!t) continue; if (parts.length && parts[parts.length - 1].who === who && !out.pips && !l.file) parts[parts.length - 1].text += ' ' + t; else parts.push(l.file ? { who, text: t, k: l.k, file: l.file } : { who, text: t, k: l.k }); }
     for (const p of parts) p.text = p.text.replace(/(^|[.?!] (?:\[p+\] )*)([a-z])/g, (m, a, b) => a + b.toUpperCase());   // "eleven o'clock" opens a sentence now and then
     if (out.pips != null) { const i = parts.findIndex(p => p.k === 'ta'); if (i >= 0) parts[i].afterPips = true; }
     const piece = out.mine ? out.lines.find(l => LIFE[l.k] || l.k === 'tale' || l.k === 'thr' || l.k === 'el') : null;
@@ -23429,7 +23442,7 @@ const RadioBrain = (() => {
   function commit(p, mem, now) {
     const N = night(mem, now), min = Math.floor(now / 60000); N.last = min; N.breaks++; if (p.hello) { N.signed = true; N.host = p.host; } N.hour = new Date(now).getHours(); N.was = false;
     for (const k in GAP) N.since[k] = (N.since[k] == null ? 99 : N.since[k]) + 1;
-    p.ids.forEach((id, i) => { const k = p.kinds[i]; N.used.push(id); if (FREE[k]) { N.recent.push(id); if (N.recent.length > 26) N.recent.shift(); } else mem.u[id] = min; if (GAP[k] != null) N.since[k] = 0; if (PER_NIGHT[k]) N.per[k] = (N.per[k] || 0) + 1; if (k === 'cf' || k === 'ca') mem.saga[saga(p.host, k)] = (DESK[p.host][k].findIndex(l => l.id === id) + 1) % DESK[p.host][k].length; });
+    p.ids.forEach((id, i) => { const k = p.kinds[i]; N.used.push(id); if (FREE[k]) { N.recent.push(id); if (N.recent.length > 26) N.recent.shift(); } if (!FREE[k] || p.host === 'cora' && TAPE.on) mem.u[id] = min; if (GAP[k] != null) N.since[k] = 0; if (PER_NIGHT[k]) N.per[k] = (N.per[k] || 0) + 1; if (k === 'cf' || k === 'ca') mem.saga[saga(p.host, k)] = (DESK[p.host][k].findIndex(l => l.id === id) + 1) % DESK[p.host][k].length; });
     if (p.host === 'cora') {   // what she has told, so that it's told once and in its order
       const h = mem.her || (mem.her = { nights: 0, day: 0, told: {}, th: {}, tales: {}, tale: null, per: {}, kind: '', sad: 0, step: 0, el: 0 }), eve = evening(now), m = p.mine; if (h.day !== eve) { h.day = eve; h.nights++; h.per = {}; }
       if (!p.hello && !(m && m.k === 'el')) h.debt = Math.min(2.4, (h.debt == null ? .4 : h.debt) + (MUCH[p.much == null ? 1 : p.much] || .38)) - (m ? 1 : 0);
@@ -23441,7 +23454,7 @@ const RadioBrain = (() => {
     if (p.last) N.used.push('last'); for (const k of p.sets || []) mem.saga[k] = 1;   // met: from now on there can be news of it
   }
   const song = (mem, now) => { const N = night(mem, now); N.songs++; N.last = Math.floor(now / 60000); };
-  return { STATION, spoken, plan, commit, song, night, sayable, clockWords, ago, hourWord, HOSTS, LINES, DESK, COUNT, EPISODES, STEPS, LIFE, evening };
+  return { STATION, TAPE, TAPE_GAP, tape, sample, spoken, plan, commit, song, night, sayable, clockWords, ago, hourWord, HOSTS, LINES, DESK, COUNT, EPISODES, STEPS, LIFE, evening };
 })();
 /* /radio:brain */
 if (!store.onair || typeof store.onair !== 'object') store.onair = {}; store.onair = Object.assign({ on: false, talk: 1, much: 1, host: '', cap: true, mem: {}, last: null }, store.onair); if (!store.onair.mem || typeof store.onair.mem !== 'object') store.onair.mem = {};
@@ -23529,6 +23542,8 @@ function radioChain() {
   c.host = G(1); const post = G(HOST_LV), wet = G(.13);
   c.low = F('peaking', 210, .9, 3); c.air = F('peaking', 2900, 1, 4.5); c.top = F('lowpass', 6200, .7);
   line(c.host, F('highpass', 110, .7), c.low, c.air, c.top, comp, shape(x => { const y = Math.tanh(1.5 * x + .12) - Math.tanh(.12); return y / 1.02; }), post, c.lv); post.connect(room); room.connect(wet); wet.connect(c.lv);
+  // Cora's recordings: a gentle hand on the level and nothing else, or the loud and the quiet words, which are the acting, come out the same
+  const soft = actx.createDynamicsCompressor(); soft.threshold.value = -18; soft.knee.value = 12; soft.ratio.value = 2.2; soft.attack.value = .008; soft.release.value = .25; c.tape = G(1); line(c.tape, F('highpass', 75, .7), soft, G(1.35), shape(x => { const v = Math.abs(x); return v < .6 ? x : Math.sign(x) * (.6 + .35 * Math.tanh((v - .6) / .35)); }), post);   // (only the very top of a shout is rounded)
   // line two: a telephone, with its narrow band and its hard edge
   c.phone = G(1); line(c.phone, F('highpass', 420, .8), F('highpass', 420, .8), F('peaking', 1500, 1.2, 6), F('lowpass', 2700, .8), F('lowpass', 2700, .8), shape(x => Math.max(-.6, Math.min(.6, x * 2.6)) / .6 * .55), G(PHONE_LV), c.lv);
   // Pip: a small speaker in a small box
@@ -23540,8 +23555,11 @@ function radioChain() {
 function radioChainOff() { const c = radio.chain; if (!c) return; radioCut(0); try { c.duck.stop(); c.duck.disconnect(); c.duckTo.disconnect(); c.bus.disconnect(); } catch (e) { /* already gone */ } radio.chain = null; }
 // what the helper sent, as sound: silence at both ends cut off, and how loud it is over time (the music's fader follows that)
 function radioBuffer(b64, hz) {
-  const bin = atob(b64), n = bin.length >> 1; let a = 0, z = n; const f = new Float32Array(n); for (let i = 0; i < n; i++) { const v = bin.charCodeAt(i * 2) | bin.charCodeAt(i * 2 + 1) << 8; f[i] = (v > 32767 ? v - 65536 : v) / 32768; }
-  while (a < n && Math.abs(f[a]) < .012) a++; while (z > a && Math.abs(f[z - 1]) < .012) z--; a = Math.max(0, a - Math.round(hz * .02)); z = Math.min(n, z + Math.round(hz * .06)); if (z - a < hz * .05) return null;
+  const bin = atob(b64), n = bin.length >> 1, f = new Float32Array(n); for (let i = 0; i < n; i++) { const v = bin.charCodeAt(i * 2) | bin.charCodeAt(i * 2 + 1) << 8; f[i] = (v > 32767 ? v - 65536 : v) / 32768; }
+  return radioSound(f, hz);
+}
+function radioSound(f, hz) {
+  const n = f.length; let a = 0, z = n; while (a < n && Math.abs(f[a]) < .012) a++; while (z > a && Math.abs(f[z - 1]) < .012) z--; a = Math.max(0, a - Math.round(hz * .02)); z = Math.min(n, z + Math.round(hz * .06)); if (z - a < hz * .05) return null;
   const buf = actx.createBuffer(1, z - a, hz); buf.copyToChannel(f.subarray(a, z), 0);
   const hop = Math.round(hz * .01), m = Math.ceil((z - a) / hop), env = new Float32Array(m); let sum = 0, cnt = 0; for (let i = 0; i < m; i++) { let s = 0; const e = Math.min(z, a + (i + 1) * hop); for (let j = a + i * hop; j < e; j++) s += f[j] * f[j]; env[i] = Math.sqrt(s / hop); if (env[i] > .02) { sum += env[i] * env[i]; cnt++; } }
   return { buf, env, rms: Math.sqrt(sum / Math.max(1, cnt)) };
@@ -23602,7 +23620,20 @@ function radioWords(now) {   // what is being said at this moment
 const radioHost = () => Object.hasOwn(RadioBrain.HOSTS, store.onair.host) ? store.onair.host : 'cora';   // (older copies kept the name of a Windows voice in there)
 const radioName = id => RadioBrain.HOSTS[id || radioHost()].name, RADIO_TO = { H: 'host', C: 'phone', T: 'small' }, RADIO_GUEST = { C: 'fig', T: 'pip' }, RADIO_PACE = { vesper: 1, cora: 1, hollis: 1.15 };
 const radioMood = p => p.bed ? 'bright' : (h => h >= 1 && h < 6)(new Date().getHours()) ? 'low' : 'plain', radioPaceKey = (id, mood) => id + mood + (radio.better && radio.better.have ? radio.better.name : '');
+// Cora's recordings: small files beside the page. The last few stay in memory, so that a second look at the same plan costs nothing
+const radioTapes = new Map();
+async function radioTape(file) {
+  if (radioTapes.has(file)) return radioTapes.get(file); const r = await fetch(`cora/${file}.opus`); if (!r.ok) throw new Error(`cora/${file}.opus: ${r.status}`);
+  const s = await actx.decodeAudioData(await r.arrayBuffer()), f = new Float32Array(s.length); for (let c = 0; c < s.numberOfChannels; c++) { const d = s.getChannelData(c); for (let i = 0; i < f.length; i++) f[i] += d[i] / s.numberOfChannels; }
+  const b = radioSound(f, s.sampleRate); if (!b) throw new Error(`cora/${file}.opus is silent`); b.tape = true; radioTapes.set(file, b); while (radioTapes.size > 8) radioTapes.delete(radioTapes.keys().next().value); return b;
+}
+async function radioRoll(plan) {   // a plan made of recordings: no voice has to be made for it
+  if (!radioChain()) return false; const tl = []; let t = 0; if (plan.chime) { tl.push({ fx: 'chime', at: 0 }); t = .95; }
+  try { for (const p of plan.parts) { const b = await radioTape(p.file); tl.push({ who: 'H', at: t, len: b.buf.duration, b, text: p.text }); t += b.buf.duration + RadioBrain.TAPE_GAP; } } catch (e) { console.warn(e); return false; }
+  plan.own = false; plan.tl = tl; plan.len = t - RadioBrain.TAPE_GAP; plan.cues = tl.filter(x => x.who).flatMap(x => radioCues(x).map(q => ({ at: q.at, t: q.t.replace(/'/g, '’') }))); plan.words = plan.parts.map(p => p.text).join(' ').replace(/'/g, '’'); return true;
+}
 async function radioMake(plan) {   // the plan's words become sound; false if the voice didn't come
+  if (plan.parts.length && plan.parts.every(p => p.file)) return radioRoll(plan);
   const cap = t => t.replace(/^(\s*(?:\[p+\]\s*)*)([a-z])/, (m, a, b) => a + b.toUpperCase()), mood = plan.mood || radioMood(plan);
   let r; try { r = await api('radio', { desk: plan.host, say: plan.parts.map(p => ({ host: RADIO_GUEST[p.who] || plan.host, mood: p.who === 'H' ? mood : 'plain', text: RadioBrain.spoken(cap(p.text)) })) }); } catch (e) { return false; }
   if (!r || !r.ok || !r.pcm || r.pcm.length !== plan.parts.length || !radioChain()) return false;
@@ -23621,7 +23652,7 @@ function radioAir(plan, t0, sample) {   // on the air at t0 (the sound clock's t
   c.low.gain.value = plan.own ? 3 : 1.5; c.air.gain.value = plan.own ? 4.5 : 1.5; c.top.frequency.value = plan.own ? 6200 : 10500;   // the computer's own voices are thin and hiss: more chest, nothing above the words. A better one needs less help
   for (const x of plan.tl) {
     if (x.fx === 'chime') radioChime(t0 + x.at, c.fx); else if (x.fx === 'pips') radioPips(t0 + x.at, c.fx); else if (x.fx === 'stab') radioStab(t0 + x.at, c.fx);
-    if (!x.who) continue; const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = x.b.buf; g.gain.value = Math.min(6, .1 / Math.max(.02, x.b.rms)); s.connect(g); g.connect(c[RADIO_TO[x.who]]); s.start(t0 + x.at); srcs.push(s, g);
+    if (!x.who) continue; const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = x.b.buf; g.gain.value = Math.min(6, .1 / Math.max(.02, x.b.rms)); s.connect(g); g.connect(x.b.tape ? c.tape : c[RADIO_TO[x.who]]); s.start(t0 + x.at); srcs.push(s, g);
   }
   if (plan.bed) radioBed(t0 + .05, plan.len - .1, c.fx);
   if (plan.hold && !sample) { const h = new Date().getHours() + new Date().getMinutes() / 60, g = actx.createGain(); g.gain.value = c.lv.gain.value; g.connect(c.bus); srcs.push(g, ...radioTown(Math.max(actx.currentTime + .02, t0 + plan.lag - 1.6), Math.max(t0 + plan.len, t0 + plan.lag + 1), g, h >= 20.5 && h < 21.5 ? 'rain' : Math.random() < .35 ? 'train' : 'harbor')); }
@@ -23652,7 +23683,7 @@ function radioCut(fade = .1) {   // stop talking, now
 // ---------- "Hear": one of them says who they are. The music goes down under it, as for a break, and never stops
 async function radioHear(id) {
   const was = radio.hear, my = ++radio.hearN; if (radio.live) { radioCut(.08); await new Promise(r => setTimeout(r, 380)); } radio.hear = ''; if (was === id || my !== radio.hearN) return radioShow();
-  ensureAudio(); radio.hear = id; radioShow(); const plan = { host: id, mood: 'plain', parts: [{ who: 'H', text: RadioBrain.HOSTS[id].hear }], est: 0 }, ok = await radioMake(plan); if (my !== radio.hearN) return;
+  ensureAudio(); radio.hear = id; radioShow(); const own = id === 'cora' && RadioBrain.sample(), plan = { host: id, mood: 'plain', parts: [own ? { who: 'H', text: own.text, file: own.file } : { who: 'H', text: RadioBrain.HOSTS[id].hear }], est: 0 }, ok = await radioMake(plan); if (my !== radio.hearN) return;
   if (!ok || radio.live) { radio.hear = ''; radioShow(); if (!ok) toast('The voice didn’t come. Try once more.'); return; }
   radioAir(plan, actx.currentTime + .12, true); const L = radio.live; radioShow();
   setTimeout(() => { if (radio.live === L) { radioDone(L); if (!store.onair.on) radioChainOff(); } }, (plan.len + .5) * 1000);
@@ -23803,8 +23834,8 @@ for (const [id, k, names] of [['radioTalk', 'talk', RADIO_TALK.map(x => x[0])], 
 $('radioStudio').addEventListener('click', () => { $('radioDlg').close(); if (look.set !== 'nightradio') pickSet('nightradio'); });
 addEventListener('resize', () => { if (radio.live) radioShow(); });
 // is there a voice on this computer? Only then is there a radio
-async function radioAsk(n) { try { const r = await api('radio', {}); radio.voices = (r && r.voices) || []; radio.better = (r && r.better) || null; if (radio.better && radio.better.on) radioVoices(); } catch (e) { /* asked once more */ } radio.ok = radio.voices.some(v => /^en/i.test(v.lang)) || !!(radio.better && radio.better.have); if (radio.ok && store.onair.on) radioSet(true); else radioShow(); if (!radio.ok && n) setTimeout(radioAsk, 9000, n - 1); }
-if (HELPER) setTimeout(radioAsk, 1500, 2);
+async function radioAsk(n) { try { const r = await api('radio', {}); radio.voices = (r && r.voices) || []; radio.better = (r && r.better) || null; if (radio.better && radio.better.on) radioVoices(); } catch (e) { /* asked once more */ } radio.ok = RadioBrain.TAPE.on || radio.voices.some(v => /^en/i.test(v.lang)) || !!(radio.better && radio.better.have); if (radio.ok && store.onair.on) radioSet(true); else radioShow(); if (!radio.ok && n) setTimeout(radioAsk, 9000, n - 1); }
+if (HELPER) { const s = document.createElement('script'), go = () => { try { RadioBrain.tape(window.CORA_LINES); } catch (e) { console.warn(e); } setTimeout(radioAsk, 1200, 2); }; s.src = 'cora/lines.js'; s.onload = go; s.onerror = go; document.head.append(s); }   // (without her recordings she speaks as the others do)
 // ---------- Night Radio, the studio: a photograph that lives. The page works out what the two meters read (from the real left and
 // right of the sound, with a meter's own slowness), whether the ON AIR lamp burns, how far the desk lamp sags on a heavy kick, how
 // far the wheel has turned and how hard it rains (by the town's clock: from half past eight until half past nine); the picture is
