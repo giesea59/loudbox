@@ -21,7 +21,7 @@ def wall(K, u0, u1, z0, z1, holes, mat, col=(.5,) * 3, deep=.24, rev=None, v=0.)
         if run: K.quad((a, v, run[0]), (b, v, run[0]), (b, v, run[1]), (a, v, run[1]), mat, col, n=(0, 1, 0))
     m, k = rev or (mat, col)
     for a, b, c, d in [h[:4] for h in holes]:
-        K.quad((a, v, c), (a, v - deep, c), (a, v - deep, d), (a, v, d), m, k, n=(1, 0, 0)); K.quad((b, v, c), (b, v - deep, c), (b, v - deep, d), (b, v, d), m, k, n=(-1, 0, 0)); K.quad((a, v, d), (b, v, d), (b, v - deep, d), (a, v - deep, d), m, k, n=(0, 0, -1)); K.quad((a, v, c), (b, v, c), (b, v - deep, c), (a, v - deep, c), m, k, n=(0, 0, 1))
+        K.quad((a, v, c), (a, v - deep, c), (a, v - deep, d), (a, v, d), m, k, n=(1, 0, 0)); K.quad((b, v, c), (b, v - deep, c), (b, v - deep, d), (b, v, d), m, k, n=(-1, 0, 0)); K.quad((a, v, d), (b, v, d), (b, v - deep, d), (a, v - deep, d), m, k, n=(0, 0, -1)); (None if deep > 1 and c < .01 else K.quad((a, v, c), (b, v, c), (b, v - deep, c), (a, v - deep, c), m, k, n=(0, 0, 1)))
 def sash(K, a, b, c, d, col=WHITE, open_=0., v=-.13, bars=1, stone=True, arch=False):
     """a window with two sashes that slide, its sill and what holds the wall over it"""
     w = .055; J = lambda x: x + K.R.normal(0, .0012)
@@ -182,11 +182,11 @@ def records(K, a, b, w, d):
 def fill(K, u, v, z, W, tint=(1, .66, .36)): lamp(K, u, v, z, tint, W, .35)
 def lathe_disc(s, u, v, z, r, cell, n=48):
     x0, y0, x1, y1 = cell; cx, cy, rx, ry = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2; an = np.arange(n + 1) / n * 2 * pi
-    for k in range(n): q = [(0, 0), (math.cos(an[k]), math.sin(an[k])), (math.cos(an[k + 1]), math.sin(an[k + 1]))]; s.face([(u + r * x, v + r * y, z) for x, y in q], 'pic', (1, 1, 1), .0, n=(0, 0, 1), uv=np.array([[cx + rx * x, cy + ry * y] for x, y in q]), big=False)
+    q = [(math.cos(t), math.sin(t)) for t in an[:-1]]; s.face([(u + r * x, v + r * y, z) for x, y in q], 'pic', (1, 1, 1), .0, n=(0, 0, 1), uv=np.array([[cx + rx * x, cy + ry * y] for x, y in q]), big=False)
 Kit.lathe_disc = lathe_disc
 def clockface(K, u, v, z, r, i, col, t, deep=.06, sec=True, lit=.0):
     K.turn(u, v, z, [(r * 1.10, 0), (r * 1.13, .008), (r * 1.13, deep * .7), (r * 1.06, deep), (r * 1.0, deep * .92), (r * .985, deep * .55), (0, deep * .55)], 'plain' if col[0] < .6 or col[1] > .6 else 'steel', col, .3, n=40, way='v'); x0, y0, x1, y1 = PIC[f'c{i}']; cx, cy, rx, ry = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 * .985, (y1 - y0) / 2 * .985; n = 40; an = np.arange(n + 1) / n * 2 * pi; y = v + deep * .57; K.group, was = 'still', K.group
-    for k in range(n): q = [(0, 0), (math.cos(an[k]), math.sin(an[k])), (math.cos(an[k + 1]), math.sin(an[k + 1]))]; K.face([(u + r * .985 * a, y, z + r * .985 * b) for a, b in q], 'pic', (1, 1, 1), lit, n=(0, 1, 0), uv=np.array([[cx + rx * a, cy + ry * b] for a, b in q]), big=False)
+    q = [(math.cos(t), math.sin(t)) for t in an[:-1]]; K.face([(u + r * .985 * a, y, z + r * .985 * b) for a, b in q], 'pic', (1, 1, 1), lit, n=(0, 1, 0), uv=np.array([[cx + rx * a, cy + ry * b] for a, b in q]), big=False)
     H.append(dict(p=(V(u, y + .006, z) @ K.B + K.O).tolist(), x=K.B[0].tolist(), n=K.B[1].tolist(), r=r, t=t, dark=i % 12 in (2, 4, 6, 10), sec=sec)); K.group = was
 H = []; SWING = []; VU = []; COVER = []
 def pend(K, u, v, z, l, r=.045, per=1.6):
@@ -406,10 +406,10 @@ def crown(K):
     """the wider street at the end of the passage: seen through it only, so it's simpler"""
     K.at((0, 0, 0), (1, 0, 0), (0, 1, 0)); n = 40; Q = lambda x, y, z: (x, y, z)
     for i in range(n):
-        for j in range(12): x0, x1 = -16 + 32 * i / n, -16 + 32 * (i + 1) / n; y0, y1 = -17.5 + 8.5 * j / 12, -17.5 + 8.5 * (j + 1) / 12; q = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]; K.F.append((np.array([(x, y, -.03) for x, y in q]), np.repeat(V(0, 0, 1)[None], 4, 0), np.array([[x, y] for x, y in q]) / SZ['setts'], [(.42, .42, .42, float(np.clip(.47 + .22 * G2(x * .6, y * .9), 0, 1))) for x, y in q], 1, True, 'still', 1.))
-    K.box(-16, 16, -20.4, -17.5, -.1, .10, 'slab', (.5, .5, .5), .40, e=.02)
-    K.at((-15.0, -20.4, 0), (1, 0, 0), (0, 1, 0)); u = 0.
-    for nm, wd, c, ic, tint, W in (('f_clocks', 6.4, (.12, .16, .12), (.30, .28, .20), WARM, 30), ('f_oven', 7.2, (.42, .24, .05), (.62, .44, .22), (1, .70, .36), 46), ('f_records', 6.2, (.05, .07, .09), (.26, .34, .36), (.92, .95, 1), 30), ('f_toys', 6.6, (.30, .05, .04), (.40, .22, .14), WARM, 26)):
+        for j in range(12): x0, x1 = -17 + 34 * i / n, -17 + 34 * (i + 1) / n; y0, y1 = -17.5 + 8.5 * j / 12, -17.5 + 8.5 * (j + 1) / 12; q = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]; K.F.append((np.array([(x, y, -.03) for x, y in q]), np.repeat(V(0, 0, 1)[None], 4, 0), np.array([[x, y] for x, y in q]) / SZ['setts'], [(.42, .42, .42, float(np.clip(.47 + .22 * G2(x * .6, y * .9), 0, 1))) for x, y in q], 1, True, 'still', 1.))
+    K.box(-17, 17, -20.4, -17.5, -.1, .10, 'slab', (.5, .5, .5), .40, e=.02)
+    K.at((16.6, -20.4, 0), (-1, 0, 0), (0, 1, 0)); u = 0.
+    for nm, wd, c, ic, tint, W in (('f_thread', 6.4, (.12, .16, .12), (.30, .28, .20), WARM, 30), ('f_oven', 7.2, (.42, .24, .05), (.62, .44, .22), (1, .70, .36), 46), ('f_books', 6.2, (.05, .07, .09), (.26, .34, .36), (.92, .95, 1), 30), ('f_noodle', 6.6, (.30, .05, .04), (.40, .22, .14), WARM, 26), ('f_fern', 6.8, (.07, .11, .08), (.30, .36, .28), (1, .86, .66), 28)):
         K.push(u); w, d = front(K, 0, wd, c, nm, door=1, lamps=2); r0, r1 = .12, wd - .12; room(K, r0, r1, 0, 3.4, 3.2, 'paint', ic, ceil=(.6, .56, .48)); [lamp(K, r0 + (r1 - r0) * q, -1.6, 2.7, tint, W, .2) for q in (.28, .72)]; [pendant(K, r0 + (r1 - r0) * q, -1.4, 2.5, 3.4, (.1, .1, .1), W=6, r=.16) for q in (.25, .5, .75)]
         for z in (.75, 1.2, 1.65, 2.1):
             K.box(r0 + .3, r1 - .3, -3.45, -3.12, z - .03, z, 'wood', OAK); x = r0 + .4
@@ -436,7 +436,7 @@ def build():
     pipe(K, 10.95, .1, 10.6); pipe(K, 2.52, .1, 10.6, (.10, .09, .08)); gooseneck(K, 1.22, 2.95, (.05, .05, .05), W=20, reach=.45); ac(K, 5.6, 5.3); ac(K, 8.0, 8.55); [paper(K, u, .004, z, s, s, c, turn=K.R.normal(0, .05)) for u, z, s, c in ((2.12, 1.62, .42, 'p_swap'), (.36, 1.66, .4, 'p_cat'))]
     # ---- the far end: a house across, a gate through the near one
     K.at((-W2 - 1, L, 0), (1, 0, 0), (0, -1, 0)); B = (.46, .42, .40); wall(K, 0, 10.2, 0, FL[1] - .32, [(4.3, 5.9, 0, 2.7), (1.7, 3.1, 1.0, 2.6), (7.1, 8.5, 1.0, 2.6)], 'brick', B); house(K, 0, 10.2, [(2.4, 1.2, 1.75), (5.1, 1.2, 1.75), (7.8, 1.2, 1.75)], 'brick', B, ['lampa', 'dance', 'plants', 'dark', 'tv', 'lampa'], winc=(.50, .48, .42)); [(sash(K, u, u + 1.4, 1.0, 2.6, (.42, .40, .36), bars=2), upstairs(K, u, u + 1.4, 1.0, 2.6, k, 0, 3.4)) for u, k in ((1.7, 'lampa'), (7.1, 'dark'))]
-    [K.box(4.3 + s * .8, 5.08 + s * .84, -.17, -.12, .0, 2.7, 'paint', (.06, .10, .16)) for s in (0, 1)]; [K.box(4.42 + s * .8, 4.98 + s * .8, -.12, -.105, q, q + .9, 'paint', (.06, .10, .16), e=.02) for s in (0, 1) for q in (.3, 1.45)]; K.box(4.0, 6.2, -.1, .10, 2.7, 2.95, 'plaster', STONE, e=.02); K.box(3.9, 6.3, -.1, .55, .0, .16, 'plaster', STONE, e=.02); lantern(K, 3.7, 3.35, v=.6, W=60); lantern(K, 6.5, 3.35, v=.6, W=60)
+    [K.box(4.3 + s * .8, 5.08 + s * .84, -.17, -.12, .0, 2.7, 'paint', (.06, .10, .16)) for s in (0, 1)]; [K.box(4.42 + s * .8, 4.98 + s * .8, -.12, -.105, q, q + .9, 'paint', (.06, .10, .16), e=.02) for s in (0, 1) for q in (.3, 1.45)]; K.box(4.3, 5.9, -.24, -.19, 0, 2.7, 'paint', (.05, .05, .05), e=0); K.box(4.0, 6.2, -.1, .10, 2.7, 2.95, 'plaster', STONE, e=.02); K.box(3.9, 6.3, -.1, .55, .0, .16, 'plaster', STONE, e=.02); lantern(K, 3.7, 3.35, v=.6, W=60); lantern(K, 6.5, 3.35, v=.6, W=60)
     K.at((W2 + 1, 0, 0), (-1, 0, 0), (0, 1, 0)); B = (.44, .40, .38); g0, g1 = 5.1 - 3.05, 5.1 + 3.05; wall(K, 0, 10.2, 0, FL[1] - .32, [(g0, g1, 0, 3.35)], 'brick', B, deep=8.); house(K, 0, 10.2, [(2.4, 1.2, 1.75), (5.1, 1.2, 1.75), (7.8, 1.2, 1.75)], 'brick', B, ['dark', 'lampa', 'dark', 'cat', 'dark', 'lampa'], winc=(.42, .40, .36)); K.box(g0 - .1, g1 + .1, -.2, .08, 3.35, 3.68, 'plaster', STONE, e=.02); [lamp(K, 5.1, v, 3.1, WARM, 40, .06) for v in (-2.5, -6)]; [K.turn(5.1, v, 3.14, [(0, 0), (.07, .02), (.11, .08), (.12, .20)], 'glow', WARM, 1.0, n=18) for v in (-2.5, -6)]
     crown(K)
     # a clock that sticks out over the pavement, with a face either way; a board on two legs

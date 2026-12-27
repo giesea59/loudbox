@@ -21,7 +21,7 @@ const SIGHTS = [
 const script = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('no ' + f)); }; document.head.append(s); });
 /* where the camera may be: between the house fronts, under the lamps and beside the iron stairs, never inside a thing */
 const wide = (y, z) => { let w = 3.62; if (z > 3.75 && z < 5.0) w = 3.05; if (y < .2) w = z < 3.1 ? 2.75 : 3.6; if (z > 2.6 && z < 9.6 && y > 20.6) w = Math.min(w, 2.75); return w; };
-const keep = p => { p[2] = clamp(p[2], .28, 9.4); if (p[1] < .35 && p[2] > 2.95) { if (p[1] > -.4) p[1] = .35; else p[2] = 2.95; } p[1] = clamp(p[1], -5.6, 25.1); const w = wide(p[1], p[2]); p[0] = clamp(p[0], -w, w); return p; };
+const keep = p => { p[2] = clamp(p[2], .28, 9.4); if (p[1] < .35 && p[2] > 2.95) { if (p[1] > -.4) p[1] = .35; else p[2] = 2.95; } p[1] = clamp(p[1], -5.6 + Math.min(3, Math.max(0, Math.abs(p[0]) - .3) * 2), 25.1); const w = wide(p[1], p[2]); p[0] = clamp(p[0], -w, w); return p; };
 
 async function create(o) {
   const box = o.box, calm = !!o.calm; if (typeof Parlor === 'undefined') await script(o.games + 'parlor.js'); if (!Parlor.world) await script(o.games + 'gl3d.js'); for (const [n, f] of [['RoamDraw', 'roam-draw'], ['RoamLife', 'roam-life']]) if (!window[n]) await script(o.base + f + '.js');

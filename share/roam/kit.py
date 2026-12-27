@@ -77,6 +77,7 @@ class Kit:
         for i in range(nu):
             for j in range(nv):
                 q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]; uv = np.array([(U[x], W[y]) for x, y in q]) * (uvk or (lu / S, lv / S)); c = col(U[i], W[j]) if callable(col) else col; s.face([P[x] for x in q], mat, c, a, ns=[N[x] for x in q], uv=uv, big=False)
+                if callable(col): f = s.F[-1]; cc = [(*col(U[x], W[y]), a) for x, y in q]; cc = cc if np.allclose(f[0][0], P[q[0]] @ s.B + s.O) else cc[::-1]; s.F[-1] = (*f[:3], cc, *f[4:])
                 if both: s.face([P[x] for x in q[::-1]], mat, c, a, ns=[-N[x] for x in q[::-1]], uv=uv[::-1], big=False)
     def pic(s, p, cell, a=0., col=(1, 1, 1), mat='pic', **k):
         """a picture from the sheet: cell (x0, y0, x1, y1) in shares of it, y up; p: four corners from bottom left. a: how much it shines by itself"""
