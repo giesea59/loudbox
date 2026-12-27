@@ -6364,7 +6364,7 @@ const stepRoot = () => { let f = ui.detail && ui.detail.from; while (f && f.deta
 const stepWord = f => {   // what the button calls the place it leads to
   if (!f) return { artist: 'All artists', album: 'All albums', mix: 'All mixes' }[ui.detail.type];
   const d = f.detail; if (d) { const g = d.type === 'mix' ? buildMixes().find(x => x.key === d.key) : (d.type === 'artist' ? artistGroups() : albumGroups()).find(x => x.key === d.key); return g ? g.name : 'Back'; }
-  if (f.query) return `“${f.query}”`; if (f.liked) return 'Liked songs'; if (pl !== '*') return pl; const set = roomSet(); return set && !store.roomOff[set] && !room.fail[set] && WHOLE[set] || 'All songs'; };
+  if (f.query) return `“${f.query}”`; if (f.liked) return 'Liked songs'; if (pl !== '*' && playlists.length > 1) return pl; const set = roomSet(); return set && !store.roomOff[set] && !room.fail[set] && WHOLE[set] || 'All songs'; };
 const WHOLE = { pirate: 'Whole map', wizard: 'Whole library', west: 'Whole wall', lantern: 'Whole river', sky: 'Whole sky' };
 function stepGo(f, song) {   // song: the room shows this one there, not the place it lay at
   $('tip').hidden = true; room.to = null; ui.view = f.view; ui.detail = f.detail; ui.back = f.back; query = f.query; $('q').value = query; likedOnly = f.liked; $('likedOnly').setAttribute('aria-pressed', likedOnly);
