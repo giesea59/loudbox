@@ -10,7 +10,7 @@ without internet, and it can go louder than other players without crackling.
 1. Go to **[Releases](../../releases/latest)** and download `Loudbox.zip`.
 2. Unzip it (right-click > Extract All) and double-click **Install Loudbox.bat**.
    If Windows says it protected your PC, click "More info" > "Run anyway".
-3. The first time, it downloads the tools it needs from their official GitHub pages (about 260 MB):
+3. The first time, it downloads the tools your PC doesn't have yet from their official GitHub pages (up to 260 MB):
    [deno](https://github.com/denoland/deno), [yt-dlp](https://github.com/yt-dlp/yt-dlp) and
    [ffmpeg](https://github.com/yt-dlp/FFmpeg-Builds). After that, everything works offline.
 4. Loudbox goes into your Music folder (`Music\Player`), gets Desktop and Start menu shortcuts,

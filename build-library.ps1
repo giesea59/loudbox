@@ -103,7 +103,7 @@ foreach ($folder in $folders) {
         $stamp = '{0}|{1}' -f $f.Length, $f.LastWriteTimeUtc.Ticks
         $meta = $cache[$f.FullName]
         if (-not $meta -or $meta.stamp -ne $stamp) {
-            $j = (& $ffprobe -v quiet -select_streams a:0 -show_entries 'format=duration:format_tags=title,artist,album,date,purl,comment:stream_tags=title,artist,album,date,purl,comment' -of json $f.FullName | Out-String) | ConvertFrom-Json
+            $j = (& $ffprobe -v quiet -select_streams a:0 -show_entries 'format=duration:format_tags=title,artist,album,date,genre,purl,comment:stream_tags=title,artist,album,date,genre,purl,comment' -of json $f.FullName | Out-String) | ConvertFrom-Json
             # MP3 and M4A keep their tags on the file; Opus and Ogg keep them on the audio stream
             $tags = $j.format.tags
             if (-not ($tags -and $tags.title) -and $j.streams -and $j.streams[0].tags) { $tags = $j.streams[0].tags }
@@ -114,7 +114,7 @@ foreach ($folder in $folders) {
             if ($tags.date -match '^(\d{4})') { $year = $Matches[1] }
             $dur = 0
             if ($j.format.duration) { $dur = [math]::Round([double]$j.format.duration, 1) }
-            $meta = [pscustomobject]@{ stamp = $stamp; t = $tags.title; a = $tags.artist; al = $tags.album; y = $year; d = $dur; id = $id; lu = $null }
+            $meta = [pscustomobject]@{ stamp = $stamp; t = $tags.title; a = $tags.artist; al = $tags.album; y = $year; g = $tags.genre; d = $dur; id = $id; lu = $null }
             $probed++
             if ($probed % 100 -eq 0) { Write-Host "  $probed songs read..." }
         }
@@ -321,7 +321,7 @@ foreach ($e in $entries) {
     $tracks.Add([ordered]@{
         p = $e.folder
         f = '../' + [Uri]::EscapeDataString($e.folder) + '/' + [Uri]::EscapeDataString($f.Name)
-        n = $num; t = $title; a = $m.a; al = $m.al; y = $m.y; d = $m.d; id = $m.id
+        n = $num; t = $title; a = $m.a; al = $m.al; y = $m.y; g = $m.g; d = $m.d; id = $m.id
         c = $cover; col = $color
         lu = $(if ($null -ne $m.lu -and $m.lu -gt -70) { $m.lu } else { $null })
         added = [int64]($f.CreationTimeUtc - $epoch).TotalSeconds
