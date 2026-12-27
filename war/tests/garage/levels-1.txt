@@ -1,0 +1,6 @@
+middling hatch 0 normal: won 54%, mean place 1.7 (111212311111211413221224), 1.2 s behind the first, form 1.217, walls 1.8
+middling hatch 3 normal: won 46%, mean place 2.0 (121121211232412333114411), 1.0 s behind the first, form 1.211, walls 1.2
+middling truck 0 normal: won 33%, mean place 1.9 (222313112213121113233222), 1.0 s behind the first, form 1.204, walls 7.8
+middling truck 3 normal: won 42%, mean place 2.3 (351312213121522411144311), 1.4 s behind the first, form 1.195, walls 5.0
+middling wedge 5 normal: won 38%, mean place 2.6 (123314153311315233541151), 1.9 s behind the first, form 1.213, walls 2.9
+middling coupe 5 normal: won 21%, mean place 2.4 (522421233211433231222421), 1.8 s behind the first, form 1.235, walls 2.5
