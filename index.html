@@ -2917,7 +2917,7 @@ html.stage .lyr-body.plain p { font-size: clamp(18px, 2.8vh, 30px); }
 #roomCv { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; display: block; opacity: 0; transition: opacity .6s ease; pointer-events: none; }
 #roomCv.on { opacity: 1; }
 #list.inroom { overflow: hidden; cursor: default; touch-action: none; outline: none; }
-#list .vrows { transition: opacity .5s; } #list.inroom .vrows { opacity: 0; pointer-events: none; }   /* (until the room can be seen the plain list stays, and works) */
+#list .vrows { transition: opacity .5s; } #list.inroom .vrows { opacity: 0; pointer-events: none; } #list.inroom.saysnone > .empty { opacity: 0; pointer-events: none; }   /* (until the room can be seen the plain list stays, and works) */
 #list.inroom .row { pointer-events: none; }
 #list.inroom .detail { pointer-events: none; }   /* (the page of an artist or album lies over the whole room: only its own things take the hand) */
 #list.inroom .detail > :not(.vrows) { pointer-events: auto; }
@@ -6332,8 +6332,11 @@ function songList() {
     plays: (a, b) => playsOf(b) - playsOf(a) || byOrder(a, b),
     added: (a, b) => b.added - a.added || byOrder(a, b),
   };
-  return v.sort(sorters[store.sort] || byOrder);
+  v.sort(sorters[store.sort] || byOrder); if (!words.length || !(roomHas() || {}).best) return v;
+  const q = query.toLowerCase(), at = s => { s = String(s || '').toLowerCase(); return s.startsWith(q) ? 0 : (' ' + s.replace(/["'([]/g, ' ')).includes(' ' + q) ? 2 : 4; }, by = [[], [], [], [], []];   // a room with one simple search: the titles that begin with it, the artists, then those with a word that begins with it, then the rest
+  for (const t of v) { const a = at(t.title), b = at(t.artist); by[Math.min(a, b + (b < 4 ? 1 : 0))].push(t); } return by.flat();
 }
+function roomHas() { return room.on && window.Rooms && Rooms.now && Rooms.now.shown && Rooms.now.room || null; }   // the room in front, if there is one
 /* Only the songs in sight are in the page, and a few above and below; each stands at its place by its number in the
    list, so 15,000 songs move like 24. All rows are equally tall: a ResizeObserver says when a set or the window changes
    that. The row with the keyboard's focus stays in the page when it leaves the screen (vl.pin), so the keys go on working. */
@@ -20085,7 +20088,7 @@ $('upnext').addEventListener('click', e => {
 $('upnext').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('broken'); }, true);
 document.querySelector('.views').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
 let renderTimer = 0;
-$('q').addEventListener('input', e => { query = e.target.value.trim(); clearTimeout(renderTimer); renderTimer = setTimeout(() => { renderView(); listEl.scrollTop = 0; }, 70); });   // what was found begins at its top, wherever the list stood
+$('q').addEventListener('input', e => { query = e.target.value.trim(); clearTimeout(renderTimer); renderTimer = setTimeout(() => { renderView(); listEl.scrollTop = 0; }, (roomHas() || {}).wait || 70); });   // what was found begins at its top, wherever the list stood
 $('q').addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.target.value = ''; query = ''; renderView(); e.target.blur(); }
   if (e.key === 'Enter' && ui.view === 'songs' && shown.length) { startWith(shown, tracks[shown[0]]); e.target.blur(); }
