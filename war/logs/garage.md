@@ -44,3 +44,4 @@ FROM THE LAPTOP, 26 Dec, 21:50 (the Warlord, afa4ad3 on the big card, level 2, 2
 - Options, Players: 'What you race in': my own car or any stock car (the Shrike first), paid as the lowest class. clicks.js ALL FINE, book.js fine, hours.js 5.6 h.
 - Pictures of the end in scratch/show (looked at): garage-shrike, garage-shrike-no-words, upgrades-before, upgrades-after, evenings, counting, on the street. Small, for the car builder: the Shrike's front lip is lit white by its own headlights.
 - Merged warlord/race again (ae3d17a, the testers' faults mended), no conflict.
+- 26 Dec 23:29 (the Warlord): paused for beta 3; open edits, if any, are committed as work in progress. Go on from there.
