@@ -51,7 +51,7 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
   vocals, drums, bass and the rest on your own graphics card (a one-time 144 MB download, then about half a minute a song), and the scenes follow
   each part: in Anime Sword Fight, she fights to the singing and he swings to the beat.
 - **Video editor (new):** press `J` and cut your own videos: pull films, songs, pictures and words onto a timeline with as many
-  tracks as you like. Every song brings its beats as fine lines, and cuts jump to them. Everything is saved by itself, your films
+  tracks as you like. Every song brings its beats as fine lines, and cuts jump to them. Or press Cut to the beat, and your videos are cut the way the song goes. Everything is saved by itself, your films
   are never changed, and the finished video (up to 4K) lands in your Videos folder.
 - **Clips (new in 1.8):** press `G` and the last 30 seconds of the scene and the music are a video, small enough for a Discord
   message and ready to paste.
