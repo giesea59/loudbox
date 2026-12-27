@@ -16,3 +16,4 @@ Brief: briefs/garage.md. Own files: games/race-garage.js (all of it), later the 
 - Read all of it. The book rewritten: the loss of a sale stands in the thing's own entry (before: a counter of its own; two windows that sold or raced the same thing lost money). A window whose garage vanished takes a new name for its count. Cars of a newer version stay paid for. A gift that was bought before gives its price back. A private window keeps it while it's open.
 - scratch/keep/kit.js (street, driving and garage without a page), book.js: 241,596 checks over 2,000 random stories with up to four windows and the helper between them, all fine. The same test on the old file finds four faults.
 - Next: person.js (the model person), hours.js (a new driver's evenings), tuning.
+- 26 Dec 19:59 (the Warlord): the computer restarted; the open edits are committed as work in progress. Go on from there.

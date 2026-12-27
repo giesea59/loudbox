@@ -1,0 +1,157 @@
+  1   3:01  kit1 beat ines               6th no   2:16 lap 65.8  walls 1  +140   6th place 65, 7 clean 35, Slides 10, Your best lap in this car 30  | E 51.61 hatch
+  2   6:05  kit1 beat ines               3rd no   2:19 lap 66.9  walls 2  +180   3rd place 125, 4 clean 20, 1 close pass 15, Slides 20  | E 51.46 hatch | bought Weight 1 (120)
+  3   9:03  kit1 beat ines               1st yes  2:12 lap 61.0  walls 0  +475   1st place 210, 6 clean 30, 2 passes 30, Slides 10, Not a scratch 45, Your best lap in this car 30, The evening 120  | E 51.10 hatch | bought Turbo 1 (160)
+  4  12:03  their own                    2nd      2:14 lap 61.7  walls 3  +325   2nd place 210, 4 clean 25, 3 passes 55, Slides 35  | D 50.16 hatch | bought Tires 1 (200), Engine 1 (170), Suspension 1 (130)
+  5  14:55  kit2 beat oskar              1st yes  2:07 lap 59.2  walls 1  +435   1st place 210, 9 clean 45, 2 passes 30, Your best lap in this car 30, The evening 120  | D 50.12 hatch | bought Brakes 1 (100)
+  6  16:52  kit3 beat teo                4th yes  1:11 lap 71.8  walls 0  +210   4th place 50, 3 clean 15, Not a scratch 25, The evening 120  | D 49.99 hatch | bought Suspension 2 (640)
+  7  19:44  kit4 beat ines+oskar         1st yes  2:07 lap 59.0  walls 2  +425   1st place 210, 7 clean 35, 2 passes 30, Your best lap in this car 30, The evening 120  | D 49.99 hatch
+  8  22:35  their own                    1st      2:06 lap 61.8  walls 0  +445   1st place 275, 10 clean 65, 2 passes 35, Slides 10, Not a scratch 60  | D 49.86 hatch | bought Weight 2 (600)
+  9  25:42  kit5 beat kit                2nd no   2:22 lap 66.1  walls 1  +240   2nd place 160, 5 clean 25, 4 passes 55  | D 49.82 hatch | bought Brakes 2 (490)
+ 10  28:52  kit5 beat kit                3rd no   2:25 lap 67.4  walls 0  +240   3rd place 125, 4 clean 20, 3 passes 40, Slides 10, Not a scratch 45  | D 49.82 hatch
+ 11  31:53  kit5 beat kit                2nd no   2:15 lap 65.1  walls 0  +335   2nd place 160, 6 clean 30, 2 passes 30, Slides 70, Not a scratch 45  | D 49.82 hatch
+ 12  34:52  kit5 beat kit                1st yes  2:14 lap 61.9  walls 1  +425   1st place 210, 6 clean 30, 3 passes 40, Slides 25, The evening 120  | D 49.49 hatch | bought Engine 2 (830)
+ 13  37:50  kit6 beat teo                1st no   2:12 lap 62.4  walls 1  +280   1st place 210, 9 clean 45, 1 close pass 15, Slides 10  | D 49.49 hatch
+ 14  40:45  kit6 beat teo                2nd no   2:10 lap 61.0  walls 1  +250   2nd place 160, 10 clean 50, 2 passes 30, Slides 10  | D 49.49 hatch
+ 15  43:39  their own                    1st      2:08 lap 59.2  walls 1  +340   1st place 275, 7 clean 45, 1 close pass 20  | D 49.27 hatch | bought Turbo 2 (790)
+ 16  46:41  their own                    5th      2:17 lap 64.3  walls 0  +255   5th place 105, 7 clean 45, 1 close pass 20, Slides 25, Not a scratch 60  | D 49.27 hatch
+ 17  49:31  kit6 beat teo                1st yes  2:05 lap 58.2  walls 0  +485   1st place 210, 8 clean 40, 2 passes 30, Slides 10, Not a scratch 45, Your best lap in this car 30, The evening 120  | D 49.27 hatch
+ 18  52:15  kit7 duel june               1st yes  1:59 lap 57.2  walls 1  +450   You were first 210, 11 clean 55, Slides 35, Your best lap in this car 30, The evening 120  | C 48.78 hatch | bought Tires 2 (1010)
+ 19  54:59  kit8 duel kit                1st yes  1:58 lap 56.9  walls 1  +420   You were first 210, 12 clean 60, Your best lap in this car 30, The evening 120  | C 48.78 hatch
+ 20  57:49  their own                    2nd      2:05 lap 58.4  walls 3  +420   2nd place 270, 6 clean 50, 3 passes 70, Slides 30  | C 48.78 hatch
+ 21  61:43  kit9 beat kit+oskar          1st yes  3:08 lap 60.2  walls 1  +785   1st place 315, 10 clean 50, 2 passes 30, Slides 90, The evening 300  | C 48.66 hatch | bought Suspension 3 (1530)
+ 22  64:36  ines1 beat kit               2nd yes  2:08 lap 58.7  walls 1  +570   2nd place 210, 7 clean 45, 4 passes 75, Slides 70, The evening 170  | C 48.66 hatch
+ 23  66:28  ines2 beat june              3rd no   1:06 lap 66.7  walls 2  +115   3rd place 80, 2 clean 15, 1 close pass 20  | C 48.62 hatch | bought Brakes 3 (1170)
+ 24  68:16  ines2 beat june              1st yes  1:03 lap 63.1  walls 1  +370   1st place 135, 3 clean 20, Slides 45, The evening 170  | C 48.62 hatch
+ 25  71:06  ines3 beat teo+oskar         1st yes  2:05 lap 57.6  walls 0  +610   1st place 275, 8 clean 50, 1 close pass 20, Slides 35, Not a scratch 60, The evening 170  | C 48.62 hatch
+ 26  73:58  ines4 beat ines              1st yes  2:06 lap 58.4  walls 0  +645   1st place 275, 8 clean 50, 1 close pass 20, Slides 70, Not a scratch 60, The evening 170  | C 48.62 hatch
+ 27  76:45  ines5 duel oskar             1st yes  2:01 lap 57.1  walls 1  +585   You were first 275, 7 clean 45, Slides 95, The evening 170  | C 48.54 hatch | bought Weight 3 (1440)
+ 28  79:38  ines6 beat june+kit          1st yes  2:08 lap 59.6  walls 0  +630   1st place 275, 9 clean 60, 1 close pass 20, Slides 45, Not a scratch 60, The evening 170  | C 48.54 hatch
+ 29  82:28  ines7 beat ines              1st yes  2:04 lap 57.2  walls 0  +625   1st place 275, 9 clean 60, 2 passes 35, Slides 25, Not a scratch 60, The evening 170  | C 48.54 hatch
+ 30  86:01  ines8 duel ines              1st yes  2:48 lap 54.4  walls 3  +765   You were first 410, 13 clean 85, Slides 60, Your best lap in this car 40, The evening 170  | C 48.36 hatch | bought Turbo 3 (1890)
+ 31  88:51  ines9 win ines               2nd no   2:04 lap 59.2  walls 3  +300   2nd place 210, 5 clean 35, 1 close pass 20, Slides 35  | C 48.36 hatch
+ 32  91:38  their own                    2nd      2:02 lap 59.1  walls 2  +445   2nd place 270, 7 clean 60, 1 close pass 25, Slides 90  | C 48.36 hatch
+ 33  94:30  ines9 win ines               2nd no   2:06 lap 59.2  walls 0  +445   2nd place 210, 6 clean 40, 4 passes 75, Slides 60, Not a scratch 60  | C 48.36 hatch
+ 34  97:10  ines9 win ines               1st yes  1:54 lap 54.0  walls 0  +940   1st place 275, 12 clean 80, 3 passes 55, Not a scratch 60, Your best lap in this car 40, The evening 430  | C 48.19 hatch | bought Engine 3 (1980)
+ 35  99:59  their own                    2nd      2:03 lap 58.8  walls 0  +545   2nd place 270, 9 clean 75, 2 passes 50, Slides 75, Not a scratch 75  | C 48.19 hatch
+ 36 102:46  teo1 beat kit+ines           2nd no   2:02 lap 57.1  walls 2  +495   2nd place 270, 8 clean 70, 2 passes 50, Slides 105  | C 48.19 hatch
+ 37 105:35  teo1 beat kit+ines           3rd no   2:03 lap 59.1  walls 4  +395   3rd place 215, 8 clean 70, 2 passes 50, Slides 60  | C 48.15 hatch | bought Brakes 4 (2150)
+ 38 108:28  teo1 beat kit+ines           4th no   2:08 lap 61.8  walls 1  +325   4th place 170, 9 clean 75, 2 passes 50, Slides 30  | C 48.15 hatch
+ 39 111:18  teo1 beat kit+ines           2nd yes  2:05 lap 59.1  walls 1  +650   2nd place 270, 8 clean 70, 1 close pass 25, Slides 45, The evening 240  | C 48.15 hatch
+ 40 114:15  teo2 slide teo               6th yes  2:12 lap 63.1  walls 0  +705   6th place 110, 2 clean 15, 2 passes 50, Slides 215, Not a scratch 75, The evening 240  | C 48.15 hatch
+ 41 117:03  teo3 beat mara               1st yes  2:03 lap 57.2  walls 1  +780   1st place 355, 9 clean 75, 2 passes 50, Slides 60, The evening 240  | C 48.15 hatch
+ 42 119:47  their own                    1st      1:58 lap 54.9  walls 1  +680   1st place 460, 8 clean 90, 1 close pass 30, Slides 100  | B 47.65 hatch | bought Tires 3 (2430)
+ 43 122:36  their own                    3rd      2:04 lap 58.2  walls 0  +615   3rd place 275, 8 clean 90, 1 close pass 30, Slides 120, Not a scratch 100  | B 47.65 hatch
+ 44 125:31  teo4 beat teo                1st yes  2:10 lap 60.8  walls 1  +730   1st place 355, 7 clean 60, Slides 75, The evening 240  | B 47.65 hatch
+ 45 127:19  teo5 duel june               1st yes  1:02 lap 62.4  walls 1  +495   You were first 180, 5 clean 45, Slides 30, The evening 240  | B 47.61 hatch | bought Weight 4 (2640)
+ 46 130:18  teo6 slide teo               6th yes  2:14 lap 65.4  walls 0  +750   6th place 110, 2 clean 15, 4 passes 95, Slides 215, Not a scratch 75, The evening 240  | B 47.61 hatch
+ 47 133:05  teo7 beat teo+mara           1st yes  2:01 lap 57.5  walls 2  +780   1st place 355, 8 clean 70, 1 close pass 25, Slides 90, The evening 240  | B 47.61 hatch
+ 48 136:37  teo8 duel teo                1st yes  2:46 lap 53.9  walls 1  +1095  You were first 535, 15 clean 130, Slides 140, Your best lap in this car 50, The evening 240  | B 47.61 hatch
+ 49 139:22  their own                    2nd      1:59 lap 55.8  walls 3  +475   2nd place 350, 6 clean 65, Slides 60  | B 47.49 hatch | bought Suspension 4 (2810)
+ 50 142:09  teo9 win teo                 2nd no   2:02 lap 55.9  walls 6  +415   2nd place 270, 9 clean 75, 1 close pass 25, Slides 45  | B 47.49 hatch
+ 51 144:56  teo9 win teo                 1st yes  2:02 lap 56.4  walls 2  +1135  1st place 355, 8 clean 70, 2 passes 50, Slides 60, The evening 600  | B 47.49 hatch
+ 52 147:40  oskar1 beat teo              2nd yes  1:59 lap 54.4  walls 0  +830   2nd place 270, 11 clean 95, 1 close pass 25, Slides 45, Not a scratch 75, The evening 320  | B 47.49 hatch
+ 53 150:25  oskar2 beat june+ines        2nd no   2:00 lap 57.0  walls 0  +525   2nd place 270, 10 clean 85, 2 passes 50, Slides 45, Not a scratch 75  | B 47.49 hatch
+ 54 153:06  oskar2 beat june+ines        1st yes  1:55 lap 54.2  walls 1  +775   1st place 355, 10 clean 85, Slides 15, The evening 320  | B 47.38 hatch | bought Turbo 4 (3470)
+ 55 156:57  oskar3 beat kit              2nd no   3:05 lap 58.8  walls 4  +675   2nd place 410, 13 clean 110, Slides 155  | B 47.38 hatch
+ 56 160:48  oskar3 beat kit              2nd no   3:06 lap 56.7  walls 2  +665   2nd place 410, 13 clean 110, 3 passes 70, Slides 75  | B 47.38 hatch
+ 57 164:34  oskar3 beat kit              1st yes  3:00 lap 55.9  walls 2  +1065  1st place 535, 13 clean 110, 1 close pass 25, Slides 75, The evening 320  | B 47.38 hatch
+ 58 166:20  oskar4 beat mara             2nd no   1:01 lap 61.1  walls 0  +265   2nd place 135, 4 clean 35, 1 close pass 25, Slides 30, Not a scratch 40  | B 47.38 hatch
+ 59 168:09  oskar4 beat mara             4th no   1:04 lap 64.4  walls 1  +130   4th place 85, 5 clean 45  | B 47.30 hatch | bought Engine 4 (3630)
+ 60 169:55  oskar4 beat mara             1st yes  1:00 lap 60.1  walls 0  +635   1st place 180, 5 clean 45, 2 passes 50, Not a scratch 40, The evening 320  | B 47.30 hatch
+ 61 172:41  oskar5 beat oskar            2nd yes  2:01 lap 57.7  walls 0  +855   2nd place 270, 9 clean 75, 3 passes 70, Slides 45, Not a scratch 75, The evening 320  | B 47.30 hatch
+ 62 175:22  oskar6 duel ines             1st yes  1:55 lap 54.9  walls 1  +820   You were first 355, 8 clean 70, Slides 75, The evening 320  | B 47.30 hatch
+ 63 178:08  their own                    2nd      2:01 lap 57.3  walls 1  +600   2nd place 350, 8 clean 90, 2 passes 60, Slides 100  | B 47.30 hatch
+ 64 180:56  oskar7 beat oskar+june       3rd no   2:02 lap 56.5  walls 1  +340   3rd place 215, 8 clean 70, 1 close pass 25, Slides 30  | B 47.30 hatch
+ 65 183:41  oskar7 beat oskar+june       2nd no   2:00 lap 56.5  walls 0  +560   2nd place 270, 10 clean 85, 1 close pass 25, Slides 105, Not a scratch 75  | B 47.30 hatch
+ 66 186:28  oskar7 beat oskar+june       2nd no   2:01 lap 56.3  walls 3  +420   2nd place 270, 7 clean 60, Slides 90  | B 47.25 hatch | bought Brakes 5 (3580)
+ 67 189:15  oskar7 beat oskar+june       1st yes  2:01 lap 56.3  walls 2  +850   1st place 355, 7 clean 60, 3 passes 70, Slides 45, The evening 320  | B 47.25 hatch
+ 68 191:53  oskar8 duel oskar            1st yes  1:52 lap 54.7  walls 0  +880   You were first 355, 10 clean 85, Slides 45, Not a scratch 75, The evening 320  | B 47.25 hatch
+ 69 195:33  oskar9 win oskar             1st yes  2:54 lap 53.6  walls 2  +1630  1st place 535, 15 clean 130, 3 passes 70, Slides 45, Your best lap in this car 50, The evening 800  | B 47.25 hatch
+ 70 198:20  june1 beat oskar             4th no   2:01 lap 58.2  walls 0  +490   4th place 220, 9 clean 100, 1 close pass 30, Slides 40, Not a scratch 100  | B 47.25 hatch
+ 71 201:07  june1 beat oskar             3rd yes  2:02 lap 57.2  walls 0  +1055  3rd place 275, 9 clean 100, 3 passes 90, Slides 80, Not a scratch 100, The evening 410  | B 46.73 hatch | bought Tires 4 (4460)
+ 72 203:52  june2 beat mara+kit          2nd no   1:59 lap 55.9  walls 1  +615   2nd place 350, 7 clean 75, 3 passes 90, Slides 100  | B 46.73 hatch
+ 73 206:33  their own                    1st      1:56 lap 53.6  walls 2  +650   1st place 460, 10 clean 110, 2 passes 60, Slides 20  | B 46.73 hatch
+ 74 209:16  june2 beat mara+kit          1st yes  1:58 lap 54.1  walls 0  +1230  1st place 460, 9 clean 100, 2 passes 60, Slides 100, Not a scratch 100, The evening 410  | B 46.73 hatch
+ 75 212:05  june3 slide june             3rd no   2:03 lap 57.9  walls 1  +565   3rd place 275, 3 clean 35, Slides 255  | B 46.73 hatch
+ 76 214:57  june3 slide june             4th yes  2:07 lap 61.0  walls 0  +1110  4th place 220, 3 clean 35, 1 close pass 30, Slides 315, Not a scratch 100, The evening 410  | B 46.73 hatch
+ 77 217:36  their own                    1st      1:54 lap 53.6  walls 1  +720   1st place 460, 11 clean 120, 2 passes 60, Slides 80  | B 46.61 hatch | bought Suspension 5 (4680)
+ 78 219:24  june4 beat june              2nd no   1:02 lap 62.7  walls 1  +305   2nd place 175, 2 clean 20, 1 close pass 30, Slides 80  | B 46.61 hatch
+ 79 221:11  june4 beat june              1st yes  1:01 lap 61.4  walls 1  +785   1st place 230, 4 clean 45, 2 passes 60, Slides 40, The evening 410  | B 46.61 hatch
+ 80 224:02  june5 beat teo+ines          2nd yes  2:06 lap 59.4  walls 1  +1005  2nd place 350, 7 clean 75, 3 passes 90, Slides 80, The evening 410  | B 46.61 hatch
+ 81 226:37  june6 duel mara              1st yes  1:50 lap 52.3  walls 2  +1065  You were first 460, 10 clean 110, Slides 20, Your best lap in this car 65, The evening 410  | B 46.61 hatch
+ 82 229:17  june7 beat june              1st no   1:55 lap 54.4  walls 3  +690   1st place 460, 8 clean 90, 2 passes 60, Slides 80  | B 46.61 hatch | bought Weight 5 (4400)
+ 83 232:00  june7 beat june              1st no   1:57 lap 55.2  walls 4  +665   1st place 460, 7 clean 75, 1 close pass 30, Slides 100  | B 46.61 hatch
+ 84 234:46  june7 beat june              2nd no   2:00 lap 56.6  walls 0  +740   2nd place 350, 10 clean 110, 2 passes 60, Slides 120, Not a scratch 100  | B 46.61 hatch
+ 85 237:30  june7 beat june              1st no   1:59 lap 56.6  walls 2  +660   1st place 460, 9 clean 100, 2 passes 60, Slides 40  | B 46.61 hatch
+ 86 240:11  their own                    2nd      1:56 lap 54.1  walls 1  +560   2nd place 350, 9 clean 100, 1 close pass 30, Slides 80  | B 46.61 hatch
+ 87 242:58  june7 beat june              1st no   2:02 lap 56.8  walls 1  +660   1st place 460, 8 clean 90, 3 passes 90, Slides 20  | B 46.61 hatch
+ 88 245:36  june7 beat june              1st no   1:52 lap 52.6  walls 3  +640   1st place 460, 8 clean 90, 1 close pass 30, Slides 60  | B 46.61 hatch
+ 89 248:16  june7 beat june              1st no   1:54 lap 52.1  walls 2  +755   1st place 460, 9 clean 100, 1 close pass 30, Slides 100, Your best lap in this car 65  | B 46.61 hatch
+ 90 250:55  their own                    1st      1:54 lap 54.3  walls 4  +640   1st place 460, 8 clean 90, 1 close pass 30, Slides 60  | B 46.61 hatch
+ 91 253:36  june7 beat june              1st no   1:56 lap 54.8  walls 5  +645   1st place 460, 5 clean 55, 1 close pass 30, Slides 100  | B 46.61 hatch | bought THE MUSCLE for 5000
+ 92 256:19  june7 beat june              1st yes  1:57 lap 52.4  walls 0  +1200  1st place 460, 11 clean 120, 1 close pass 30, Slides 80, Not a scratch 100, The evening 410  | B 46.61 hatch
+ 93 258:59  june8 duel june              1st yes  1:55 lap 53.9  walls 2  +1080  You were first 460, 8 clean 90, Slides 120, The evening 410  | B 46.61 hatch
+ 94 261:46  june9 win june               4th no   2:02 lap 57.9  walls 0  +550   4th place 220, 12 clean 130, 2 passes 60, Slides 40, Not a scratch 100  | B 46.61 hatch
+ 95 264:29  their own                    2nd      1:57 lap 54.4  walls 0  +640   2nd place 350, 11 clean 120, 1 close pass 30, Slides 40, Not a scratch 100  | B 46.61 hatch
+ 96 267:10  their own                    1st      1:56 lap 54.7  walls 0  +890   1st place 460, 9 clean 100, 3 passes 90, Slides 140, Not a scratch 100  | B 46.61 hatch
+ 97 269:55  june9 win june               3rd no   2:00 lap 57.6  walls 1  +465   3rd place 275, 8 clean 90, Slides 100  | A 46.55 hatch | bought Engine 5 (6050)
+ 98 272:32  june9 win june               1st yes  1:51 lap 52.9  walls 2  +1710  1st place 460, 8 clean 90, 1 close pass 30, Slides 100, The evening 1030  | A 46.55 hatch
+ 99 275:14  mara1 beat june              2nd no   1:57 lap 53.8  walls 0  +785   2nd place 350, 10 clean 110, 4 passes 125, Slides 100, Not a scratch 100  | A 46.55 hatch
+100 277:49  their own                    1st      1:49 lap 51.7  walls 1  +990   1st place 590, 12 clean 170, 3 passes 120, Slides 25, Your best lap in this car 85  | A 46.55 hatch
+101 280:35  mara1 beat june              5th no   2:01 lap 58.0  walls 0  +635   5th place 175, 9 clean 100, 2 passes 60, Slides 200, Not a scratch 100  | A 46.55 hatch
+102 283:20  mara1 beat june              3rd no   1:59 lap 55.9  walls 0  +565   3rd place 275, 11 clean 120, 1 close pass 30, Slides 40, Not a scratch 100  | A 46.55 hatch
+103 285:59  mara1 beat june              1st yes  1:54 lap 53.4  walls 2  +1230  1st place 460, 9 clean 100, 3 passes 90, Slides 60, The evening 520  | A 46.55 hatch
+104 288:44  mara2 beat oskar+teo         3rd yes  1:59 lap 57.6  walls 6  +965   3rd place 275, 9 clean 100, 1 close pass 30, Slides 40, The evening 520  | A 46.52 hatch | bought Turbo 5 (5780)
+105 290:30  mara3 beat mara              2nd no   1:01 lap 61.4  walls 1  +360   2nd place 175, 5 clean 55, 3 passes 90, Slides 40  | A 46.52 hatch
+106 292:18  mara3 beat mara              4th no   1:03 lap 63.2  walls 0  +255   4th place 110, 4 clean 45, 1 close pass 30, Slides 20, Not a scratch 50  | A 46.52 hatch
+107 294:05  mara3 beat mara              2nd no   1:01 lap 61.6  walls 0  +340   2nd place 175, 5 clean 55, 2 passes 60, Not a scratch 50  | A 46.52 hatch
+108 295:54  mara3 beat mara              2nd no   1:04 lap 64.4  walls 0  +310   2nd place 175, 4 clean 45, Slides 40, Not a scratch 50  | A 46.52 hatch
+109 297:40  mara3 beat mara              1st yes  1:00 lap 60.9  walls 1  +830   1st place 230, 2 clean 20, 2 passes 60, The evening 520  | A 46.52 hatch
+110 300:30  mara4 beat june+kit          3rd no   2:04 lap 56.5  walls 1  +425   3rd place 275, 9 clean 100, 1 close pass 30, Slides 20  | A 46.52 hatch | bought THE COUPE for 3500
+111 303:21  mara4 beat june+kit          3rd no   2:05 lap 60.5  walls 0  +575   3rd place 275, 9 clean 100, 2 passes 60, Slides 40, Not a scratch 100  | A 46.52 hatch
+112 306:09  mara4 beat june+kit          1st yes  2:03 lap 57.3  walls 1  +1215  1st place 460, 7 clean 75, 2 passes 60, Slides 100, The evening 520  | A 46.52 hatch
+113 308:43  mara5 duel oskar             1st no   1:49 lap 52.9  walls 2  +650   You were first 460, 8 clean 90, Slides 100  | A 46.52 hatch
+114 311:18  mara5 duel oskar             1st yes  1:49 lap 52.1  walls 0  +1280  You were first 460, 9 clean 100, Slides 100, Not a scratch 100, The evening 520  | A 46.52 hatch
+115 314:04  mara6 beat mara              3rd no   2:00 lap 57.9  walls 0  +600   3rd place 275, 13 clean 145, Slides 80, Not a scratch 100  | A 46.52 hatch
+116 316:42  mara6 beat mara              1st yes  1:52 lap 52.4  walls 4  +1160  1st place 460, 11 clean 120, 2 passes 60, The evening 520  | A 46.52 hatch
+117 318:28  mara7 win june               3rd no   1:01 lap 61.6  walls 1  +325   3rd place 140, 5 clean 55, 3 passes 90, Slides 40  | A 46.52 hatch
+118 320:16  mara7 win june               4th no   1:02 lap 62.7  walls 0  +275   4th place 110, 6 clean 65, 1 close pass 30, Slides 20, Not a scratch 50  | A 46.52 hatch
+119 322:07  mara7 win june               5th no   1:05 lap 65.6  walls 0  +240   5th place 90, 1 clean corner 10, 1 close pass 30, Slides 60, Not a scratch 50  | A 46.52 hatch
+120 323:52  mara7 win june               1st yes  0:59 lap 60.0  walls 0  +895   1st place 230, 6 clean 65, 1 close pass 30, Not a scratch 50, The evening 520  | A 46.52 hatch
+121 327:15  mara8 duel mara              1st yes  2:38 lap 50.8  walls 2  +1535  You were first 695, 14 clean 155, Slides 100, Your best lap in this car 65, The evening 520  | A 46.00 hatch | bought Tires 5 (7430)
+122 329:54  mara9 win mara               2nd no   1:54 lap 52.2  walls 0  +740   2nd place 350, 11 clean 120, 3 passes 90, Slides 80, Not a scratch 100  | A 46.00 hatch
+123 332:36  mara9 win mara               2nd no   1:57 lap 52.8  walls 3  +500   2nd place 350, 8 clean 90, Slides 60  | A 46.00 hatch
+124 335:17  mara9 win mara               2nd no   1:55 lap 54.2  walls 0  +730   2nd place 350, 9 clean 100, 2 passes 60, Slides 120, Not a scratch 100  | A 46.00 hatch
+125 337:56  mara9 win mara               1st yes  1:53 lap 51.9  walls 0  +2050  1st place 460, 10 clean 110, 2 passes 60, Slides 20, Not a scratch 100, The evening 1300  | A 46.00 hatch
+126 340:34  rafa1 beat kit+ines          1st yes  1:52 lap 52.2  walls 0  +1630  1st place 590, 9 clean 125, 1 close pass 40, Slides 50, Not a scratch 125, The evening 700  | A 46.00 hatch
+127 343:16  rafa2 beat june+teo          1st yes  1:57 lap 54.8  walls 0  +1765  1st place 590, 11 clean 155, 3 passes 120, Slides 75, Not a scratch 125, The evening 700  | A 46.00 hatch
+128 345:00  rafa3 beat rafa              2nd no   0:59 lap 59.1  walls 2  +330   2nd place 225, 3 clean 40, 1 close pass 40, Slides 25  | A 46.00 hatch
+129 346:48  rafa3 beat rafa              4th no   1:02 lap 62.4  walls 1  +235   4th place 140, 5 clean 70, Slides 25  | A 46.00 hatch
+130 348:32  rafa3 beat rafa              2nd no   0:59 lap 59.3  walls 0  +410   2nd place 225, 4 clean 55, 1 close pass 40, Slides 25, Not a scratch 65  | A 46.00 hatch
+131 350:19  rafa3 beat rafa              3rd no   1:02 lap 62.1  walls 1  +335   3rd place 175, 4 clean 55, 2 passes 80, Slides 25  | A 46.00 hatch
+132 352:02  rafa3 beat rafa              1st yes  0:57 lap 57.9  walls 0  +1185  1st place 295, 6 clean 85, 1 close pass 40, Not a scratch 65, The evening 700  | A 46.00 hatch
+133 354:39  rafa4 duel mara              1st yes  1:51 lap 53.7  walls 3  +1490  You were first 590, 9 clean 125, Slides 75, The evening 700  | A 46.00 hatch
+134 357:21  their own                    2nd      1:57 lap 53.3  walls 0  +890   2nd place 450, 7 clean 100, 1 close pass 40, Slides 175, Not a scratch 125  | A 46.00 hatch
+135 360:50  rafa5 beat mara+june         1st yes  2:44 lap 51.6  walls 0  +2240  1st place 880, 12 clean 170, Slides 300, Not a scratch 190, The evening 700  | A 46.00 hatch
+136 363:28  rafa6 beat rafa              2nd no   1:52 lap 53.2  walls 0  +870   2nd place 450, 10 clean 140, 2 passes 80, Slides 75, Not a scratch 125  | A 46.00 hatch
+137 366:09  rafa6 beat rafa              2nd no   1:55 lap 52.9  walls 1  +820   2nd place 450, 10 clean 140, 2 passes 80, Slides 150  | A 46.00 hatch
+138 368:51  rafa6 beat rafa              2nd no   1:57 lap 53.4  walls 0  +965   2nd place 450, 8 clean 110, 4 passes 155, Slides 125, Not a scratch 125  | A 46.00 hatch
+139 371:31  rafa6 beat rafa              2nd no   1:54 lap 52.9  walls 1  +895   2nd place 450, 9 clean 125, 5 passes 195, Slides 125  | A 46.00 hatch
+140 374:12  rafa6 beat rafa              2nd no   1:55 lap 54.7  walls 1  +980   2nd place 450, 6 clean 85, 5 passes 195, Slides 250  | A 46.00 hatch
+141 376:56  rafa6 beat rafa              2nd no   1:58 lap 55.2  walls 2  +840   2nd place 450, 8 clean 110, 2 passes 80, Slides 200  | A 46.00 hatch
+142 379:32  rafa6 beat rafa              1st yes  1:51 lap 50.9  walls 0  +1755  1st place 590, 9 clean 125, 1 close pass 40, Slides 175, Not a scratch 125, The evening 700  | A 46.00 hatch
+143 382:08  their own                    1st      1:51 lap 51.2  walls 1  +870   1st place 590, 9 clean 125, 2 passes 80, Slides 75  | A 46.00 hatch
+144 384:52  rafa7 win oskar              2nd no   1:59 lap 54.7  walls 1  +870   2nd place 450, 10 clean 140, 4 passes 155, Slides 125  | A 46.00 hatch
+145 387:35  rafa7 win oskar              2nd no   1:58 lap 54.1  walls 1  +765   2nd place 450, 8 clean 110, 2 passes 80, Slides 125  | A 46.00 hatch
+146 390:10  rafa7 win oskar              1st yes  1:49 lap 51.2  walls 2  +1510  1st place 590, 11 clean 155, 1 close pass 40, Slides 25, The evening 700  | A 46.00 hatch
+147 393:38  rafa8 win rafa               1st yes  2:43 lap 51.1  walls 2  +2110  1st place 880, 15 clean 210, 3 passes 120, Slides 200, The evening 700  | A 46.00 hatch
+148 396:15  rafa9 duel rafa              1st yes  1:51 lap 52.8  walls 1  +2530  You were first 590, 10 clean 140, Slides 50, The evening 1750  | A 46.00 hatch
+seed 1 normal grows: through after 148 races, 6.6 h; won 47% of all; worst one tried 8 times in vain (june7 8, rafa6 6, mara3 4); least money from a race 115, first 140; at the end hatch 46.00, 32465 left, form 1.169
+  1 First night       16 races, 9 done, won 9, till 1.03 h, 361 a race, cars worth 51.6 to 48.7 (evening 51.6)
+  2 One corner left   12 races, 9 done, won 8, till 1.62 h, 550 a race, cars worth 48.7 to 48.2 (evening 49.6)
+  3 Sideways          13 races, 9 done, won 6, till 2.42 h, 673 a race, cars worth 48.2 to 47.5 (evening 48.5)
+  4 Pie night         17 races, 9 done, won 7, till 3.26 h, 701 a race, cars worth 47.5 to 47.3 (evening 47.8)
+  5 High score        23 races, 9 done, won 13, till 4.54 h, 812 a race, cars worth 47.3 to 46.6 (evening 47.2)
+  6 Between moves     26 races, 9 done, won 9, till 5.63 h, 749 a race, cars worth 46.6 to 46.0 (evening 46.6)
+  7 The milk race     21 races, 9 done, won 9, till 6.60 h, 1168 a race, cars worth 46.0 to 46.0 (evening 46.1)
+  where it came from: the place 45%, The evening 24%, clean corner 11%, Slide 9%, close passe 5%, Not a scratch 4%, close pas 1%, Your best lap in this car 1%; 107725 in all

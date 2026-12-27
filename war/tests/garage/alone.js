@@ -1,0 +1,1 @@
+const P=require('./person.js');const [,,car='coupe',person='middling']=process.argv;for(let s=1;s<4;s++){const r=P.run({mine:{car},them:[],seed:s,person});console.log(car,person,r.time.toFixed(1),r.best.toFixed(2),'walls',r.walls,'clean',r.clean,'slides',r.slides,r.slide);}
