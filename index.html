@@ -2895,6 +2895,8 @@ html.stage .lyr-body.plain p { font-size: clamp(18px, 2.8vh, 30px); }
 html.roomon #list .back { gap: 9px; margin: 10px 0 2px 8px; padding: 10px 20px 10px 12px; max-width: min(420px, calc(100% - 20px)); font-size: 16px; font-weight: 600; line-height: 1.25; color: var(--text); }
 html.roomon #list .back .i { width: 20px; height: 20px; flex: none; transition: transform .18s; } html.roomon #list .back:hover .i { transform: translateX(-3px); }
 html.narrow.roomon #list .dhead { gap: 12px; } html.narrow.roomon #list .dhead .dart { width: 92px; height: 92px; }   /* (in a room nothing scrolls: the whole card has to fit) */
+/* a long name must not push the room out of the window: its card stays beside the room, the letters get smaller */
+html.roomon:not(.narrow) #list .dhead { max-width: max(400px, min(660px, 60%)); } html.roomon #list .dhead.long h2 { font-size: 32px; line-height: 1.08; } html.roomon #list .dhead.longer h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 25px; line-height: 1.12; } html.roomon #list .msel { max-width: 100%; }
 @media (max-height: 640px) { html.roomon #list .dhead { flex-direction: row; align-items: center; gap: 14px; margin-top: 6px; padding: 10px 18px 10px 10px; } html.roomon #list .dhead .dart { width: 84px; height: 84px; } html.roomon #list .dinfo h2 { font-size: 26px; } html.roomon #list .dinfo p { margin: 3px 0 8px; } html.roomon #list .merge { margin-top: 7px; } }
 @media (max-height: 700px) { html.narrow.roomon #list .dhead { flex-direction: row; align-items: center; gap: 14px; margin-top: 6px; padding: 10px 18px 10px 10px; } html.narrow.roomon #list .dhead .dart { width: 84px; height: 84px; } html.narrow.roomon #list .dinfo h2 { font-size: 26px; } html.narrow.roomon #list .dinfo p { margin: 3px 0 8px; } html.narrow.roomon #list .merge { margin-top: 7px; } }
 html.roomon #list .back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -6349,8 +6351,8 @@ function renderDetail() {
   }
   listEl.innerHTML = `<div class="detail">
     <button class="back" data-back title="Back (Esc)"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg><span>${esc(room.to ? roomSails(room.to) : stepWord(d.from))}</span></button>
-    <div class="dhead ${d.type}">${art}
-      <div class="dinfo"><h2 class="condensed">${esc(g.name)}</h2><p>${facts}</p>
+    <div class="dhead ${d.type}${((n) => n > 30 ? ' longer' : n > 21 ? ' long' : '')([...g.name].reduce((n, c) => n + (c > '\u2e80' ? 2 : 1), 0))}">${art}
+      <div class="dinfo"><h2 class="condensed" title="${esc(g.name)}">${esc(g.name)}</h2><p>${facts}</p>
       <div class="dbtns"><button class="pill accent" data-dplay="order"><svg class="i"><use href="#i-play"/></svg>Play</button><button class="pill" data-dplay="shuffle"><svg class="i"><use href="#i-shuffle"/></svg>Shuffle</button></div>${merge}</div>
     </div>
     ${VL_HTML}</div>`;
