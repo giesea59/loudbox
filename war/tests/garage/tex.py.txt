@@ -16,7 +16,7 @@ def relief(h,s,n): # height in mm, mm a dot
 N=1024; lin=lambda c: np.array(c,'f4')**2.2; tiles=[]; bumps=[]
 def save(a,h,s): tiles.append(np.clip(a,0,1)**(1/2.2)); bumps.append(relief(h,s,N))
 # concrete, 2 m
-g=noise(N,6,7,.6,seed=1); f=noise(N,128,3,.7,seed=2); ag=ss(.66,.72,noise(N,90,2,.5,seed=3)); pit=ss(.75,.80,noise(N,70,2,.4,seed=4)); a=.34+.16*(g-.5)+.10*(f-.5)-.05*ag-.17*pit; save(np.stack([a*1.03,a,a*.95],-1), (g-.5)*.9+(f-.5)*.35-pit*1.3,1.95)
+g=noise(N,6,7,.6,seed=1); f=noise(N,128,3,.7,seed=2); ag=ss(.66,.72,noise(N,90,2,.5,seed=3)); pit=ss(.75,.80,noise(N,70,2,.4,seed=4)); a=.34+.16*(g-.5)+.10*(f-.5)-.03*ag-.06*pit; save(np.stack([a*1.03,a,a*.95],-1), (g-.5)*.9+(f-.5)*.35-pit*.7,1.95)
 # bare brick, 2.25 m: thirty courses of ten
 yy,xx=np.mgrid[0:N,0:N].astype('f4')/N; w1=(noise(N,24,3,seed=9)-.5)*.0035; w2=(noise(N,24,3,seed=10)-.5)*.0035; cy=(yy+w1)*30; row=np.floor(cy); cx=(xx+w2)*10+(row%2)*.5; col=np.floor(cx)%10; fy=cy-row; fx=cx-np.floor(cx); rr=np.random.default_rng(12).random((31,11,4)).astype('f4'); b=rr[row.astype(int)%30,col.astype(int)]
 ex=np.minimum(fx,1-fx)*225; ey=np.minimum(fy,1-fy)*75; chip=(noise(N,40,4,seed=11)-.5)*9; e=np.minimum(ex,ey)-5-chip*.35; br=ss(-.6,2.2,e); fine=noise(N,100,4,.7,seed=13); blot=noise(N,20,4,seed=14)
@@ -25,7 +25,7 @@ base=np.stack([.30+.16*b[...,0],.105+.07*b[...,0]+.03*b[...,1],.065+.04*b[...,1]
 bd=np.floor(yy*6); fy=yy*6-bd; q=np.random.default_rng(3).random((7,3))[bd.astype(int)%6]; gr=np.zeros((N,N),'f4')
 for i in range(6):
     s=noise(N,3,6,.62,fy=60,seed=30+i); k=noise(N,2,3,fy=6,seed=50+i); gr=np.where(bd==i,np.sin((s*3+k*9+yy*40)*6)*.5+.5,gr)
-fib=noise(N,8,5,.75,fy=300,seed=71); ding=ss(.70,.78,noise(N,18,4,.6,seed=72)); gap=ss(.012,.03,np.minimum(fy,1-fy)); c1=lin([.80,.62,.42]); c2=lin([.55,.37,.22]); a=(c1*(gr[...,None])+c2*(1-gr[...,None]))*(.7+.5*q[...,1:2])*(.72+.56*fib[...,None]); oil=ss(.50,.72,noise(N,5,4,seed=73))[...,None]; a=a*(1-.55*oil)*(1-.35*ding[...,None])*(.25+.75*gap[...,None]); save(a,(fib-.5)*.8+gr*.2-ding*.9-(1-gap)*3,1.17)
+fib=noise(N,8,5,.75,fy=300,seed=71); ding=ss(.70,.78,noise(N,18,4,.6,seed=72)); gap=ss(.012,.03,np.minimum(fy,1-fy)); c1=lin([.76,.58,.40]); c2=lin([.62,.44,.28]); a=(c1*(gr[...,None])+c2*(1-gr[...,None]))*(.7+.5*q[...,1:2])*(.72+.56*fib[...,None]); oil=ss(.50,.72,noise(N,5,4,seed=73))[...,None]; a=a*(1-.28*oil)*(1-.35*ding[...,None])*(.25+.75*gap[...,None]); save(a,(fib-.5)*.8+gr*.2-ding*.9-(1-gap)*3,1.17)
 # worn metal, 1 m: brightness around .5; scratches, dirt, chips
 sc=np.zeros((N,N),'f4'); r=np.random.default_rng(21); im=Image.new('L',(N,N),0)
 from PIL import ImageDraw
@@ -68,5 +68,5 @@ oil=arr(im,5)*(.55+.9*noise(W,12,5,.6,seed=48)); oil=np.clip(oil*1.15,0,1); im2=
 for k in range(30): q=(r.uniform(4.4,6.9) if r.random()<.6 else r.uniform(-6.8,-4.6),r.uniform(-3,6)); s=r.uniform(.07,.14); d.ellipse([*m(q[0]-s,q[1]+s),*m(q[0]+s,q[1]-s)],outline=int(120+r.random()*110),width=2)
 a*=1-.42*arr(im2,1.0)*wear; dirt=ss(0,1.1,np.minimum(np.minimum(x+7.5,7.5-x),np.minimum(y+8,9.9-y))+.5*(g2-.5)); a*=.50+.5*dirt; c=np.stack([a*1.03,a,a*.93],-1); yl=np.array([.60,.36,.045],'f4')*(.75+.5*g2[...,None]); c=c*(1-ln[...,None]*.86)+yl*ln[...,None]*.86; c*=(1-oil[...,None]*np.array([.80,.82,.84])); 
 for k in range(70): # paint that dripped
-    q=(r.uniform(-6.8,6.8),r.uniform(-7,8)); s=int(r.exponential(1.6)+1); X0,Y0=[int(v) for v in m(*q)]; col=[(.5,.03,.02),(.02,.10,.22),(.6,.6,.55),(.55,.30,.03)][int(r.integers(4))]; c[max(0,Y0-s):Y0+s,max(0,X0-s):X0+s]=col
-Image.fromarray((np.clip(c,0,1)**(1/2.2)*255).astype('u1')).save(OUT+'/race-shop-floor.webp',quality=86,method=6)
+    q=(r.uniform(-6.8,6.8),r.uniform(-7,8)); s=int(r.exponential(1.1)+1); X0,Y0=[int(v) for v in m(*q)]; col=[(.5,.03,.02),(.02,.10,.22),(.6,.6,.55),(.55,.30,.03)][int(r.integers(4))]; yy2,xx2=np.ogrid[-s:s+1,-s:s+1]; dsk=yy2**2+xx2**2<=s*s*(1+.3*np.random.default_rng(k).random((2*s+1,2*s+1))); q3=c[Y0-s:Y0+s+1,X0-s:X0+s+1]; q3[dsk[:q3.shape[0],:q3.shape[1]]]=col
+Image.fromarray((np.clip(c,0,1)**(1/2.2)*255).astype('u1')).save(OUT+'/race-shop-floor.webp',quality=93,method=6)
