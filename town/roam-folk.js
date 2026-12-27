@@ -15,14 +15,30 @@ float cloth(int k, vec2 q, out float amp){ float cell, h; if (k == ${id('knit')}
   else if (k == ${id('puff')}){ cell = .003; h = n2(q*vec2(210., 330.)); amp = .0004; }
   else { cell = .0022; h = n2(q*620.)*.5 + n2(q*1500.)*.3 + .2*(.5 + .5*sin((q.x - q.y)/.0032*2.*PI)); amp = .0004; }
   float f = max(length(dFdx(q)), length(dFdy(q)))/cell; float on = smoothstep(.62, .22, f); amp *= on; return mix(.5, h, on); }
+/* the same in all directions, so that nothing is drawn out where the cloth turns away */
+float n3(vec3 p){ return (n2(p.xy + p.z*1.7) + n2(p.yz + 9.1 + p.x*1.3) + n2(p.zx + 4.7 + p.y*1.9))/3.; }
+float ridge(vec3 p){ return 1. - abs(n3(p)*2. - 1.)*2.2; }
+/* how it creases: long soft pulls that end in sharp edges; what's quilted puckers finely. In metres */
+float crease(int k, vec3 p){ if (k == ${id('puff')}) return .0022*ridge(p*vec3(26., 26., 9.)) + .0005*ridge(p*vec3(80., 80., 34.) + 3.);
+  if (k == ${id('leather')}) return .0016*ridge(p*42.) + .0006*ridge(p*130.) + .00015*n3(p*520.);
+  if (k == ${id('denim')} || k == ${id('cotton')}) return .0030*ridge(p*vec3(9., 9., 15.)) + .0004*ridge(p*vec3(34., 34., 50.) + 5.);
+  if (k == ${id('knit')}) return .0014*n3(p*26.) + .0003*n3(p*300.);
+  return .0040*ridge(p*vec3(9., 9., 6.)) + .0009*ridge(p*vec3(31., 31., 20.) + 2.) + .0003*n3(p*240.); }
+vec3 bumped(vec3 n, vec3 P, float h){ vec3 sx = dFdx(P), sy = dFdy(P), R1 = cross(sy, n), R2 = cross(n, sx); float det = dot(sx, R1); vec3 g = sign(det)*(dFdx(h)*R1 + dFdy(h)*R2); return normalize(abs(det)*n - g); }
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ s.base = vec3(0.); s.alpha = 1.; s.rough = 1.; s.coat = 0.; vec3 v = normalize(eye - P), n = normalize(wN); int k = pK; vec3 b = pow(C.rgb, vec3(2.2)); if (dot(n, v) < -.12 && k != ${id('hair')}) n = -n;
   if (k == ${id('glow')}){ s.emis = film(b*2.2); return; }
   float r = .9, metal = 0., f0_ = .04, sheen = 0.; bool woven = k == ${id('wool')} || k == ${id('denim')} || k == ${id('knit')} || k == ${id('cotton')} || k == ${id('leather')} || k == ${id('puff')};
   vec3 G_ = pG, rN = normalize(pR), nd = n;
+float oil = 0.;
 #ifndef LOW
-  if (woven){ vec3 an = abs(rN); vec2 q = an.y > max(an.x, an.z) ? pM.xz : an.x > an.z ? pM.yz : pM.xy; float am, h = cloth(k, q, am); vec3 sx = dFdx(P), sy = dFdy(P), R1 = cross(sy, n), R2 = cross(n, sx); float det = dot(sx, R1); vec3 g = sign(det)*(dFdx(h)*R1 + dFdy(h)*R2)*am; nd = normalize(mix(n, normalize(abs(det)*n - g), .8)); b *= mix(.80, 1.16, h); }
+  if (woven){ vec3 an = abs(rN); vec2 q = an.y > max(an.x, an.z) ? pM.xz : an.x > an.z ? pM.yz : pM.xy; float am, h = cloth(k, q, am); vec3 sx = dFdx(P), sy = dFdy(P), R1 = cross(sy, n), R2 = cross(n, sx); float det = dot(sx, R1); vec3 g = sign(det)*(dFdx(h)*R1 + dFdy(h)*R2)*am; nd = normalize(mix(n, normalize(abs(det)*n - g), .8)); b *= mix(.74, 1.22, h); nd = normalize(nd + (bumped(n, P, crease(k, pM)) - n)*.85); b *= .84 + .32*n3(pM*vec3(60., 60., 45.)); }
+  if (k == ${id('skin')}){ /* pores, the fine net between them, and blood that shows here more and there less */ float near_ = smoothstep(.0011, .0003, length(fwidth(pM))), po = n3(pM*820.), mo = n3(pM*62.); nd = normalize(n + (bumped(n, P, -.00016*smoothstep(.52, .30, po) + .00011*ridge(pM*430.)) - n)*near_*1.); b *= mix(1., .74 + .44*po, near_*.8)*mix(vec3(1.05, 1.03, .98), vec3(1.02, .86, .82), smoothstep(.38, .66, mo))*(.93 + .14*n3(pM*150. + 3.)); b *= mix(1., .80, smoothstep(.70, .76, n3(pM*340. + 7.))*near_); oil = mo;
+    /* brows are hairs that lie across: C.a tells how thick they grow (1: none) */
+    float bw = (1. - C.a)*2.; if (bw > .03){ float ln = n2(vec2(pM.x*330. + pM.z*620.*sign(pM.x), pM.z*3000. - abs(pM.x)*1500.)); float hr = smoothstep(.62 - bw*.42, .74 - bw*.30, ln); b *= mix(1., mix(1.55, .40, hr), min(bw*1.3, 1.)); }
+    }
+  if (k == ${id('hair')}){ /* strands; from close by, the skin shows between them at the edge */ float st = n2(vec2(pM.x*2300. + pM.y*1700., pM.z*42.)), s2 = n2(vec2(pM.y*900. - pM.x*1100., pM.z*24. + 5.)); b *= .45 + .75*st + .5*s2; nd = normalize(n + cross(n, vec3(0., 0., 1.))*(st - .5)*1.1); }
 #endif
-  if (k == ${id('skin')}){ r = .44 + .10*n2(pM.xz*700.); f0_ = .028; } else if (k == ${id('wool')}){ r = .95; sheen = .30; } else if (k == ${id('knit')}){ r = .95; sheen = .26; } else if (k == ${id('denim')}){ r = .85; sheen = .12; } else if (k == ${id('cotton')}){ r = .88; sheen = .10; } else if (k == ${id('leather')}) r = .36; else if (k == ${id('hair')}){ r = .40; f0_ = .05; } else if (k == ${id('eye')}){ r = .05; } else if (k == ${id('plain')}) r = .40; else if (k == ${id('steel')}){ r = .26; metal = 1.; } else if (k == ${id('puff')}){ r = .46; sheen = .05; } else if (k == ${id('paper')}) r = .7; else if (k == ${id('glass')}) r = .03;
+  if (k == ${id('skin')}){ r = .46 - .12*oil + .10*n2(pM.xz*700.); f0_ = .036; } else if (k == ${id('wool')}){ r = .95; sheen = .30; } else if (k == ${id('knit')}){ r = .95; sheen = .26; } else if (k == ${id('denim')}){ r = .85; sheen = .12; } else if (k == ${id('cotton')}){ r = .88; sheen = .10; } else if (k == ${id('leather')}) r = .36; else if (k == ${id('hair')}){ r = .46; f0_ = .045; } else if (k == ${id('eye')}){ r = .05; } else if (k == ${id('plain')}) r = .40; else if (k == ${id('steel')}){ r = .26; metal = 1.; } else if (k == ${id('puff')}){ r = .46; sheen = .05; } else if (k == ${id('paper')}) r = .7; else if (k == ${id('glass')}) r = .03;
   float nv = max(dot(n, v), .03), Eu = .02; vec3 E, sp = vec3(0.), dif = vec3(0.), f0 = mix(vec3(f0_), b, metal); float a2 = max(r*r, .0016); a2 *= a2; float a2w = clamp(a2 + .0004, 0., 1.);
   /* the lamps: for those who stay the light is known already, for passers-by it is worked out here */
   for (int i = 0; i < 24; i++){ if (i >= lmN) break; vec3 l = lmP[i].xyz - P; float d2 = dot(l, l); if (d2 > 90. && walk_ < .5) continue; l *= inversesqrt(d2); float fade = walk_ > .5 ? 1. - smoothstep(180., 400., d2) : 1. - smoothstep(50., 90., d2), raw = dot(nd, l); if (walk_ > .5) dif += lmC[i]*max((raw + .15)/1.15, 0.)/(d2 + .02)*fade; float nl = max(raw, 0.); if (nl <= 0.) continue; float e = nl/(d2 + .02)*fade; Eu += e*dot(lmC[i], vec3(.3, .6, .1));
@@ -37,6 +53,9 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ s.base = vec3(0.); s.al
 #ifndef LOW
   float F5 = pow(1. - nv, 5.); vec3 F = f0 + (max(vec3(1. - r), f0) - f0)*F5; c += sp*PI*F*got; c += E*mix(vec3(dot(b, vec3(.33))), b, .5)*sheen*pow(1. - nv, 2.4)*1.6 + E*sheen*.035*pow(1. - nv, 3.);
   if (r < .8 || metal > .5){ vec3 rr = reflect(-v, nd); float lod = clamp(log2(max(r*r*180., .01)) + .6, 0., 7.); vec3 e = min(around(P, rr, lod), vec3(mix(40., 3., smoothstep(.1, .5, r)))); float seen_ = metal > .5 ? 1. : mix(.25, 1., clamp(lum*3., 0., 1.)); vec3 add = e*F*(1. - .55*r)*seen_; if (k == ${id('hair')}) add *= .35; if (k == ${id('glass')}){ s.alpha = clamp(.10 + F5 + dot(sp*PI*F*got + add, vec3(.33))*.5, 0., .9); s.emis = film(c*.10 + add*1.6 + sp*PI*F*got)/s.alpha*.9; return; } c += add; }
+#endif
+#ifndef LOW
+  if (k == ${id('eye')}){ /* an eye is wet: a lamp stands in it, small and sharp, wherever one looks from */ vec3 rr = reflect(-v, n), up_ = normalize(v + vec3(-v.y, v.x, 0.)*.35 + vec3(0., 0., .55)); float w = max(dot(rr, up_), 0.); c += vec3(1., .90, .76)*(pow(w, 160.)*2.4 + pow(w, 14.)*.05)*clamp(.10 + lum*2.4, 0., 1.4); }
 #endif
   if (k == ${id('glass')}) s.alpha = .12;
   s.emis = film(c); }`;

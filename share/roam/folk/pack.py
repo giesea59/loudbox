@@ -32,6 +32,41 @@ def smooth(v, F, E, n=2):   # the bake's grain, let out over the neighbours
     e = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0); c = np.bincount(e.ravel(), minlength=len(v)) + 1.2
     for _ in range(n): m = E * 1.2; np.add.at(m, e[:, 0], E[e[:, 1]]); np.add.at(m, e[:, 1], E[e[:, 0]]); E = m / c[:, None]
     return E
+# how they feel, a little more to one side than to the other. smile (corners up), left more than right by; brows up, by; furrow; lids open
+MOOD = dict(tom=(.75, .30, .55, .9, 0., .8), iris=(.9, -.25, .45, -.5, 0., .5), otto=(.10, .25, -.35, .35, 1., .1), sol=(.55, .35, .55, .8, 0., .6), gus=(.8, .4, .5, .5, 0., .3), nell=(.25, -.5, .35, .8, .35, .4), keeper=(.35, .3, .2, .5, .5, .4), abel=(.2, .3, .1, .4, .5, .5), june=(.45, -.3, .4, .5, 0., .6))
+def face(q):
+    """the face's own places: the middle between the eyes, which way is left, front, up"""
+    v, kd, n = q['v'], q['kind'], q['nn']; ey = v[kd == KIND['eye']]; m = ey.mean(0); d = ey - m; x = np.linalg.svd(d - 0, full_matrices=False)[2][0]; nm = n[(kd == KIND['skin']) & (np.linalg.norm(v - m, axis=1) < .05)].mean(0); f = nm - x * (nm @ x); f /= np.linalg.norm(f); u = np.cross(x, f); 
+    if u[2] < 0: x = -x; u = -u
+    return m, x, f, u
+def mood(q):
+    sm, sa, br, ba, fu, op = MOOD[q['n']]; m, x, f, u = face(q); v, F, n = q['v'], q['F'], q['nn']; sk = q['kind'] == KIND['skin']; p = np.stack([(v - m) @ x, (v - m) @ f, (v - m) @ u], 1); front = smoothstep(-.03, .0, p[:, 1]) * sk * smoothstep(.12, .10, np.linalg.norm(p, axis=1)); D = np.zeros_like(p); ez = np.abs(p[q['kind'] == KIND['eye']][:, 0]).mean()
+    g = lambda c, r: np.exp(-(((p[:, [0, 2]] - c) / r) ** 2).sum(1))
+    for s in (-1, 1):
+        a = 1.6 * sm * (1 + sa * s); D[:, 2] += a * .0062 * g((s * .027, -.068), (.013, .013)); D[:, 0] += s * a * .0036 * g((s * .027, -.068), (.013, .013)); D[:, 2] += a * .0022 * g((s * .036, -.034), (.018, .014)); D[:, 1] += a * .0022 * g((s * .038, -.036), (.016, .013)); D[:, 1] -= a * .0012 * g((s * .034, -.062), (.006, .014))   # corner, cheek, the fold beside the mouth
+        b = 1.25 * br * (1 + ba * s); D[:, 2] += b * .0052 * g((s * (ez + .006), .024), (.020, .011)); D[:, 0] -= s * fu * .0026 * g((s * .014, .020), (.011, .010)); D[:, 2] -= fu * .0032 * g((s * .015, .020), (.012, .010)); D[:, 1] += fu * .0012 * g((s * .010, .021), (.006, .010))
+        D[:, 2] += op * .0011 * g((s * ez, .0062), (.013, .0035))
+    D *= front[:, None]; w = v + D[:, :1] * x + D[:, 1:2] * f + D[:, 2:] * u
+    def nor(v): k = np.cross(v[F[:, 1]] - v[F[:, 0]], v[F[:, 2]] - v[F[:, 0]]); o = np.zeros_like(v); [np.add.at(o, F[:, j], k) for j in range(3)]; return o / (np.linalg.norm(o, axis=1, keepdims=True) + 1e-12)
+    n2 = n + (nor(w) - nor(v)) * (np.abs(D).sum(1) > 1e-6)[:, None]; q['v'], q['nn'] = w, n2 / np.linalg.norm(n2, axis=1, keepdims=True); L_ = q['col'] @ np.array([.3, .6, .1]); ref = np.median(L_[(front > .5)]); dk = np.clip(1.25 - L_ / ref, 0, 1) * front   # where hair grows: brows, and what the razor left
+    return smoothstep(.12, .5, dk) * (p[:, 2] > .009) * (p[:, 2] < .045), smoothstep(.05, .45, dk) * (p[:, 2] < -.045) * (np.abs(p[:, 0]) < .075) * (q['col'][:, 0] / (q['col'][:, 1] + 1e-6) < 2.0)
+def detail(q):
+    """what a face lives by: every fold a little darker, every edge a little lighter, a dark line where the lashes grow"""
+    from mathutils.kdtree import KDTree
+    v, F, n, kd, c = q['v'], q['F'], q['nn'], q['kind'], np.array(q['col'], float); e = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0); cn = np.bincount(e.ravel(), minlength=len(v))[:, None] + 1e-9
+    def mean(a): m = np.zeros_like(a); np.add.at(m, e[:, 0], a[e[:, 1]]); np.add.at(m, e[:, 1], a[e[:, 0]]); return m / cn
+    sk = kd == KIND['skin']; w = v.copy(); K = np.zeros(len(v))
+    for i, k in enumerate((1, 1, 1, 1, 1, 1, 1, 1)):
+        w = mean(w) * .5 + w * .5
+        if i in (0, 2, 7): K += ((w - v) * n).sum(1) / (.00028, .0006, .0013)[(0, 2, 7).index(i)] * (.30, .40, .30)[(0, 2, 7).index(i)]   # + where it is hollow
+    K = K * .6 + mean(K[:, None])[:, 0] * .4; f = np.exp(-np.clip(K, -.35, 1.5) * .62)[:, None]; c[sk] = c[sk] * (f[sk] ** np.array([.85, 1.12, 1.15]))
+    ey = np.where(kd == KIND['eye'])[0]
+    if len(ey):
+        T = KDTree(len(ey)); [T.insert(v[i], k) for k, i in enumerate(ey)]; T.balance(); mid = v[ey].mean(0); J = np.where(sk & (np.linalg.norm(v - mid, axis=1) < .075))[0]
+        for i in J:
+            p, k, d = T.find(v[i])
+            if d < .0042: up = n[i][2] < .12; g = max(0., 1 - max(0., d - .0008) / (.0026 if up else .0016)); c[i] *= 1 - g * (.80 if up else .42)
+    return np.clip(c, 0, 1)
 def file(where):
     L = [dict(np.load(f'out/f{k}.npz')) for k in range(3)]; AO = dict(np.load('out/ao.npz')); AX = [(math.sqrt(2 / 3), 0), (-1 / math.sqrt(6), 1 / math.sqrt(2)), (-1 / math.sqrt(6), -1 / math.sqrt(2))]; blob = b''; P_ = []; Y_ = np.array([.3, .6, .1])
     for name in ORDER:
@@ -39,8 +74,9 @@ def file(where):
         if name in WALKS: E, g = AO[name], np.zeros((m, 3))
         else:
             n = q['wn']; e = np.where(np.abs(n[:, 2:]) > .9, [[1., 0, 0]], [[0, 0, 1.]]); t = np.cross(n, e); t /= np.linalg.norm(t, axis=1, keepdims=True); b_ = np.cross(n, t); R_ = [smooth(v, q['F'], np.maximum(l[name], 0)) for l in L]; E = sum(R_) / 3; g = sum((t * a[0] + b_ * a[1]) * (r @ Y_)[:, None] for r, a in zip(R_, AX)) / np.maximum(E @ Y_, .004)[:, None]; g /= np.maximum(1, np.linalg.norm(g, axis=1) / .98)[:, None]
+        brow_, beard_ = mood(q); q['col'] = detail(q); hair_ = 1 - .5 * np.clip(brow_, 0, 1)
         F = q['F']; gl = q['kind'][F[:, 0]] == KIND['glass']; F = np.concatenate([F[~gl], F[gl]]); used_, ix = np.unique(F.ravel(), return_index=True); o = used_[np.argsort(ix)]; to = np.zeros(m, int); to[o] = np.arange(len(o)); F = to[F]; m = len(o)   # in the order they're needed: packs smaller, draws faster
-        rec = np.zeros(m, dtype=[('p', '<u2', 3), ('_', '<u2'), ('n', 'i1', 4), ('c', 'u1', 4), ('b', 'u1', 4), ('w', 'u1', 4), ('e', 'u1', 4), ('g', 'i1', 4)]); rec['p'] = np.round((v[o] - l0) / (h0 - l0) * 65535); rec['n'][:, :3] = np.round(q['nn'][o] * 127); rec['c'][:, :3] = np.round(np.clip(q['col'][o], 0, 1) ** (1 / 2.2) * 255); rec['c'][:, 3] = 255; rec['b'] = q['bi'][o]; bw = np.round(q['bw'][o] * 255).astype(int); bw[:, 0] += 255 - bw.sum(1); rec['w'] = bw
+        rec = np.zeros(m, dtype=[('p', '<u2', 3), ('_', '<u2'), ('n', 'i1', 4), ('c', 'u1', 4), ('b', 'u1', 4), ('w', 'u1', 4), ('e', 'u1', 4), ('g', 'i1', 4)]); rec['p'] = np.round((v[o] - l0) / (h0 - l0) * 65535); rec['n'][:, :3] = np.round(q['nn'][o] * 127); rec['c'][:, :3] = np.round(np.clip(q['col'][o], 0, 1) ** (1 / 2.2) * 255); rec['c'][:, 3] = np.round(hair_[o] * 255); rec['b'] = q['bi'][o]; bw = np.round(q['bw'][o] * 255).astype(int); bw[:, 0] += 255 - bw.sum(1); rec['w'] = bw
         rec['e'][:, :3] = np.round(np.clip(E[o] / LTOP, 0, 1) ** (1 / LPOW) * 255); rec['e'][:, 3] = q['kind'][o]; rec['g'][:, :3] = np.round(np.clip(g[o], -1, 1) * 127)
         ptr = len(blob); blob += rec.tobytes(); ip = len(blob); blob += F.astype('<u4').tobytes(); cp = len(blob); N = len(q['Q']); xs = float(np.abs(q['X']).max()) + 1e-6; blob += np.concatenate([np.round(q['Q'] * 32767), np.round(q['X'] / xs * 32767)], 2).astype('<i2').tobytes(); blob += b' ' * (-len(blob) % 4)
         P_.append(dict(n=name, v=ptr, vn=m, i=ip, ni=int((~gl).sum() * 3), ng=int(gl.sum() * 3), c=cp, N=N, L=q['L'], xs=xs, lo=l0.tolist(), hi=h0.tolist(), at=list(map(float, q['at'])), walk=q['walk'] or None)); print(name, m, 'points', len(F), 'triangles, light', E.mean(0).round(3))
