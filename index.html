@@ -3740,7 +3740,7 @@ applyLook();
     <dt><kbd>F11</kbd></dt><dd>Make the window full screen, with everything still on it</dd>
     <dt><kbd>H</kbd></dt><dd>Hide the controls and show the whole background, until you press H again (play, skip and volume keys still work)</dd>
     <dt><kbd>A</kbd></dt><dd>Songs like the playing one, lined up so they flow</dd>
-    <dt><kbd>O</kbd></dt><dd>The Sky, a theme: your music as stars, suns and planets to fly through. In it, <kbd>,</kbd> and <kbd>.</kbd> step from sight to sight, <kbd>Enter</kbd> goes there, <kbd>Home</kbd> goes to the playing song, <kbd>J</kbd> brings the player’s panels over it or takes them away (also in Rainy Window, Night Radio and Koi Pond), <kbd>Esc</kbd> leads back, step by step, to the theme you had before</dd>
+    <dt><kbd>O</kbd></dt><dd>The Sky, a theme: your music as stars, suns and planets to fly through. In it, <kbd>,</kbd> and <kbd>.</kbd> step from sight to sight, <kbd>Enter</kbd> goes there, <kbd>Home</kbd> goes to the playing song, <kbd>J</kbd> brings the player’s panels over it or takes them away (also in Rainy Window, Night Radio, Koi Pond and Northern Lights), <kbd>Esc</kbd> leads back, step by step, to the theme you had before</dd>
     <dt><kbd>T</kbd></dt><dd>Cut a show or a film to the music: the playing song gets its own video</dd>
     <dt><kbd>Y</kbd></dt><dd>Lyrics to sing along</dd>
     <dt><kbd>V</kbd></dt><dd>Karaoke: vocals off or back on</dd>
@@ -6460,7 +6460,7 @@ const stepWord = f => {   // what the button calls the place it leads to
   if (!f) return { artist: 'All artists', album: 'All albums', mix: 'All mixes' }[ui.detail.type];
   const d = f.detail; if (d) { const g = d.type === 'mix' ? buildMixes().find(x => x.key === d.key) : (d.type === 'artist' ? artistGroups() : albumGroups()).find(x => x.key === d.key); return g ? g.name : 'Back'; }
   if (f.query) return `“${f.query}”`; if (f.liked) return 'Liked songs'; if (pl !== '*' && playlists.length > 1) return pl; const set = roomSet(); return set && !store.roomOff[set] && !room.fail[set] && WHOLE[set] || 'All songs'; };
-const WHOLE = { pirate: 'Whole map', wizard: 'Whole library', west: 'Whole wall', lantern: 'Whole river', rain: 'Whole window', nightradio: 'Whole rack', pond: 'Whole pond', sky: 'Whole sky' };
+const WHOLE = { pirate: 'Whole map', wizard: 'Whole library', west: 'Whole wall', lantern: 'Whole river', rain: 'Whole window', nightradio: 'Whole rack', pond: 'Whole pond', northern: 'Whole valley', sky: 'Whole sky' };
 function stepGo(f, song) {   // song: the room shows this one there, not the place it lay at
   $('tip').hidden = true; room.to = null; ui.view = f.view; ui.detail = f.detail; ui.back = f.back; query = f.query; $('q').value = query; likedOnly = f.liked; $('likedOnly').setAttribute('aria-pressed', likedOnly);
   save(); if (f.room || song) room.back = { ...f.room, song: song ? song.key : '' }; sky.put = f.sky || null; renderView(); listEl.scrollTop = f.scroll || 0; if (f.row >= 0 && !song) { const r = vlTo(f.row); if (r) r.focus({ preventScroll: true }); } return true; }
@@ -18903,7 +18903,7 @@ const SETS = {
     colors: { night: '#0C0A14', deep: '#07060C', raise: '#16121F', raise2: '#1D1828', line: '#30283F', text: '#F2ECFF', muted: '#C8B8E6', dim: '#867AA0' }, silkMode: 'custom', silkA: '#B48CFF', silkB: '#96FFDC', silkC: '#FFC86A' } },
   sky: { name: 'The Sky', group: 'Rooms', look: { frame: 'sky', theme: 'midnight', accentMode: 'fixed', accent: '#FFD9A0', font: 'segoe', headFont: 'banner', tabStyle: 'pill', pattern: 'sky', bg: 'plain',
     colors: { night: '#05060F', deep: '#03040B', raise: '#0D1020', raise2: '#161A2E', line: '#2B3252', text: '#F1F3FF', muted: '#AEB7D4', dim: '#7E88AC' }, silkMode: 'custom', silkA: '#FFD9A0', silkB: '#8E7BFF', silkC: '#7FB4FF' } },
-  northern: { name: 'Northern Lights', group: 'Nature', look: { frame: 'aurora', theme: 'arctic', accentMode: 'fixed', accent: '#7AFFC8', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'northern', bg: 'plain',
+  northern: { name: 'Northern Lights', group: 'Rooms', look: { frame: 'aurora', theme: 'arctic', accentMode: 'fixed', accent: '#7AFFC8', font: 'bahnschrift', headFont: 'same', tabStyle: 'neon', pattern: 'northern', bg: 'plain',
     colors: { night: '#060C14', deep: '#04080E', raise: '#0D1622', raise2: '#121D2C', line: '#1F3046', text: '#E8FFF8', muted: '#A8D4CC', dim: '#6A9690' }, silkMode: 'custom', silkA: '#7AFFC8', silkB: '#9AD8FF', silkC: '#D9B8FF' } },
   arena: { name: 'Arena Concert', group: 'Town', look: { frame: 'arena', theme: 'neon', accentMode: 'fixed', accent: '#FF4FD0', font: 'bahnschrift', headFont: 'impact', tabStyle: 'neon', pattern: 'arena', bg: 'plain',
     colors: { night: '#08060E', deep: '#050409', raise: '#120E1C', raise2: '#181326', line: '#2A2240', text: '#FFF0FB', muted: '#D2B4E6', dim: '#8E78A8' }, silkMode: 'custom', silkA: '#FF4FD0', silkB: '#4FD8FF', silkC: '#FFC850' } },
@@ -24121,7 +24121,7 @@ new MutationObserver(() => { const el = $('toast'); if (fan.on && el.classList.c
    things in a place: wanted posters on the sheriff's wall in the Wild West. The list itself stays in the page underneath, unseen,
    so the keyboard and screen readers work on it as always; the room draws what it holds and sends clicks back to it.
    The List button beside the sort order brings the plain list back; that's remembered for each set (store.roomOff). */
-const ROOMS = { west: 'Wall', pirate: 'Chart', wizard: 'Library', lantern: 'River', rain: 'Window', nightradio: 'Studio', pond: 'Pond', sky: 'Sky' };   // set: what the room's button is called (the sky hangs at the same place, but draws itself: see skyTheme)
+const ROOMS = { west: 'Wall', pirate: 'Chart', wizard: 'Library', lantern: 'River', rain: 'Window', nightradio: 'Studio', pond: 'Pond', northern: 'Valley', sky: 'Sky' };   // set: what the room's button is called (the sky hangs at the same place, but draws itself: see skyTheme)
 if (!store.roomOff || typeof store.roomOff !== 'object') store.roomOff = {};
 const room = { on: false, want: '', got: {}, fail: {}, last: null, back: null, to: null };   // back: where the room lay before (stepGo), to: the song the ship waits to sail to
 // Wizard’s Study: what the open book shows on its right page, the song's lyrics or ink that dances to the music (store.bookInk). Songs without words always get the ink.
