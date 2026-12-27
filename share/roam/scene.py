@@ -48,3 +48,21 @@ def lamps(L):
     for i, l in enumerate(L): d = bpy.data.lights.new(f'L{i}', 'POINT'); d.energy = l['w']; d.color = l['c']; d.shadow_soft_size = l['r']; o = bpy.data.objects.new(f'L{i}', d); o.location = l['p']; o.visible_camera = False; bpy.context.scene.collection.objects.link(o)
 def start(samples=64, w=1280, h=720):
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; c = s.cycles; c.device = 'CPU'; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.max_bounces = 8; c.diffuse_bounces = 4; c.glossy_bounces = 4; c.transparent_max_bounces = 12; c.sample_clamp_indirect = 6; c.caustics_reflective = False; c.caustics_refractive = False; s.render.resolution_x = w; s.render.resolution_y = h; s.render.threads_mode = 'AUTO'; W = bpy.data.worlds.new('w'); s.world = W; W.use_nodes = True; bg = W.node_tree.nodes.get('Background') or W.node_tree.nodes.new('ShaderNodeBackground'); bg.inputs[0].default_value = (.046, .042, .056, 1); bg.inputs[1].default_value = 3.2; return s
+
+# ---------------------------------------------------------------- who is about (made in folk/, one file each)
+FOLK = os.environ.get('FOLK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'folk', 'out')); STAY = ('keeper', 'tom', 'iris', 'otto', 'sol', 'nell', 'gus'); ROUGH = {0: .48, 5: .38, 6: .42, 7: .06, 8: .4, 9: .25, 10: .45}
+def folk(names=STAY):
+    """the people who stay where they are, as the tracer sees them -> {name: (object, record)}, their lamps"""
+    import pickle; M = {}; out = {}; L = []
+    def mat(k):
+        if k not in M:
+            m = M[k] = bpy.data.materials.new(f'folk{k}'); N = Nodes(m); o = N.new('ShaderNodeOutputMaterial'); c = N.new('ShaderNodeVertexColor', layer_name='C')
+            if k == 13: t = N.new('ShaderNodeBsdfTransparent'); t.inputs[0].default_value = (.9, .92, .92, 1); N.link(t.outputs[0], o.inputs[0])
+            elif k == 11: e = N.new('ShaderNodeEmission'); N.link(c.outputs[0], e.inputs[0]); e.inputs[1].default_value = 2.2; N.link(e.outputs[0], o.inputs[0]); m.cycles.emission_sampling = 'NONE'
+            else: b = N.new('ShaderNodeBsdfPrincipled'); N.link(c.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = ROUGH.get(k, .9); b.inputs['Metallic'].default_value = 1. if k == 9 else 0.; at = N.new('ShaderNodeAttribute', attribute_name='NK'); lp = N.new('ShaderNodeLightPath'); g = N.new('ShaderNodeNewGeometry'); n = N.mix(N.m('MULTIPLY', N.m('LESS_THAN', lp.outputs['Ray Depth'], .5), at.outputs['Fac']) if False else N.m('LESS_THAN', lp.outputs['Ray Depth'], .5 if BAKING else -1), g.outputs['Normal'], at.outputs['Vector']); N.link(n, b.inputs['Normal']); N.link(b.outputs[0], o.inputs[0])
+        return M[k]
+    for n in names:
+        q = pickle.load(open(f'{FOLK}/p-{n}.pkl', 'rb')); me = bpy.data.meshes.new(n); F = q['F']; me.vertices.add(len(q['wv'])); me.vertices.foreach_set('co', q['wv'].astype(np.float32).ravel()); me.loops.add(F.size); me.loops.foreach_set('vertex_index', F.ravel().astype(np.int32)); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.arange(len(F)) * 3); kf = q['kind'][F[:, 0]].astype(int); used = sorted(set(kf)); [me.materials.append(mat(k)) for k in used]; me.polygons.foreach_set('material_index', np.searchsorted(used, kf)); a = me.color_attributes.new('C', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.column_stack([np.clip(q['col'], 0, 1), np.ones(len(kf) * 0 + len(q['wv']))]).astype(np.float32).ravel()); a = me.attributes.new('NK', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', q['wn'].astype(np.float32).ravel()); me.update(); me.normals_split_custom_set_from_vertices(q['wn'].astype(np.float32)); o = bpy.data.objects.new(n, me); bpy.context.scene.collection.objects.link(o); out[n] = (o, q)
+        if q['lamp']: L.append((n, q['lamp']))
+    return out, L
+BAKING = False
