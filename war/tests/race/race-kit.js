@@ -5,7 +5,7 @@ const { launch, sleep } = require(process.env.W + '/tools/drive.js'), fs = requi
 exports.open = async ({ port = 43850, lv = 2, sky = 'dry', W = 1600, H = 900, dpr = 1, out = '.', car, store = {}, music = true, ...more }) => {
   const storage = { 'loudbox-race-force': String(lv), 'loudbox-race-sky': sky, ...(car ? { 'loudbox-race-car': car } : {}), ...store }, p = await launch({ port, W, H, dpr, out, storage, timeout: 170000, ...more }), t0 = Date.now(); fs.mkdirSync(out, { recursive: true });
   if (music) await p.play(1).catch(e => console.log('music:', e.message.slice(0, 80)));
-  await p.js(`window.__open=gxOpen('race');return 1`, true); let ok = false; for (let i = 0; i < 600 && !ok; i++) { await sleep(300); ok = await p.js(`return !!(gx.g&&gx.g.ready()&&gx.g.T&&gx.g.T.ready)`); }
+  if (more.pre) await p.js(more.pre); await p.js(`window.__open=gxOpen('race');return 1`, true); let ok = false; for (let i = 0; i < 600 && !ok; i++) { await sleep(300); ok = await p.js(`return !!(gx.g&&gx.g.ready()&&gx.g.T&&gx.g.T.ready)`); }
   await p.js(`await window.__open; const f = gx.g.frame; window.__f = f; window.__M = { kick: 0, bass: .3, mid: .3, high: .3, loud: .5 }; gx.g.frame = () => {}; window.R_ = { quiet(on) { const w = gx.g.T.W; if (on && !w.__r) { w.__r = w.render; w.render = () => {}; } if (!on && w.__r) { w.render = w.__r; delete w.__r; } }, step(dt) { f(dt, beatState(performance.now(), dt * 1000, true), null); } };`);
   const K = { p, sec: () => ((Date.now() - t0) / 1000).toFixed(1), ready: ok, sleep,
     T: code => p.js(`const { S, W, T_: T, D, cam } = gx.g.T, c = S.cams[0].c; ${code}`),
