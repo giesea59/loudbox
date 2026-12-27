@@ -25,7 +25,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'surfaces.py'
 for k in [*CORNER, *FROM, *GUEST]:
     if k not in [s['id'] for s in OUT]: print('no such sign:', k)
 for s in OUT:   # which corner of its land, from how many artists on, whether it is the land's place for guests, how many it takes at once
-    i = s['id']; i in CORNER and s.update(corner=CORNER[i]); i in FROM and s.update({'from': FROM[i]}); i in GUEST and s.update(guest=1); n = [f['look']['n'] for f in s['faces'] if f.get('draw') == 'rowOf']; n and s.update(takes=n[0]); F = s.pop('faces'); s['faces'] = F
+    i = s['id']; i in CORNER and s.update(corner=CORNER[i]); i in FROM and s.update({'from': FROM[i]}); i in GUEST and s.update(guest=1); all(f['kind'] in ('light', 'carve') or f.get('draw') in ('sparks', 'stones') for f in s['faces']) and s.update(bare=1); n = [f['look']['n'] for f in s['faces'] if f.get('draw') == 'rowOf']; n and s.update(takes=n[0]); F = s.pop('faces'); s['faces'] = F
 P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../test/worldmenu/ring/signs.json')
 json.dump(dict(note='Surfaces of the town that carry a name or a sleeve, in pixels of the ring pictures. Fields: lab/town/signs/README.txt. Written by lab/town/signs/make.py', signs=OUT), open(P, 'w'), separators=(',', ':'))
 n = {}; [n.setdefault(s['land'], []).append(s['size']) for s in OUT]; print(len(OUT), 'signs,', sum(len(s['faces']) for s in OUT), 'faces;', ' '.join(f"{k} {len(v)} ({v.count(1)}/{v.count(2)}/{v.count(3)})" for k, v in n.items()), os.path.getsize(P) // 1024, 'KB')

@@ -16,7 +16,7 @@ function create(o) {
   async function one(s, w) {
     const who = await o.who(w), at = { K, base: o.base + 'signs/' }, parts = await TownSign.both(S, s, who, at), rest = join(parts, 'rest', K), lit = [join(parts, 'lit', K).c], b = s.faces.findIndex(f => f.kind === 'bulbs');
     if (b >= 0) for (const t of [.15, .29]) { const q = await TownSign.bake(S, { ...s, faces: [s.faces[b]] }, who, { ...at, on: 1, t }); lit.push(join(parts.map((p, i) => i === b ? { box: p.box, lit: q[0].c } : p), 'lit', K).c); }   // the running lights: three pictures, one after the other
-    return { box: rest.box, rest: rest.c, lit };
+    return { box: rest.box, rest: rest.c, lit, still: !s.faces.some(f => f.kind === 'light' || f.draw === 'sparks') };
   }
   async function work() {
     while (!dead) {
@@ -25,11 +25,11 @@ function create(o) {
         for (const s of signs) { if (dead || !D.has(id)) break; if (s.view !== id) continue; const w = wants(s.id), n = name(w); if (n === (done.get(key(s)) || '')) continue; if (!w) { D.sign(id, s.id, null); done.delete(key(s)); continue; }
           clearTimeout(closing); if (!S) S = TownSigns.create(); if (!S) return; if (!im) { im = await createImageBitmap(await (await fetch(`${o.base}${id}.webp`)).blob(), { colorSpaceConversion: 'none' }); await idle(); S.view(id, im); }
           await idle(); const p = await one(s, w); if (dead || !D.has(id) || name(wants(s.id)) !== n) continue; D.sign(id, s.id, p, level.get(s.id) || 0); done.set(key(s), n); if (o.changed) o.changed(s.id); }
-      } catch (e) { console.warn('town: signs: ' + e.message); queue = queue.filter(v => v !== id); } finally { if (im) { if (S) S.free(id); im.close(); } }
+      } catch (e) { if (dead) return; console.warn('town: signs: ' + e.message); queue = queue.filter(v => v !== id); } finally { if (im) { if (S) S.free(id); im.close(); } }
     }
-    run = null; if (S && !dead) closing = setTimeout(() => { if (run || !S) return; const x = S.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); S = null; }, 12000);   // its graphics are given back when nothing is left to do
+    if (S && !dead) closing = setTimeout(() => { if (run || !S) return; const x = S.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); S = null; }, 12000);   // its graphics are given back when nothing is left to do
   }
-  const go = () => { if (!run && !dead) run = work(); };
+  const go = () => { if (!run && !dead) run = Promise.resolve().then(work).finally(() => { run = null; }); };   // (not run = work(): with nothing to do it is over before it has begun, and then it would look busy for ever)
   return {
     set(list, hang) { signs = list; on = hang.on; queue = [...new Set(signs.map(s => s.view))]; go(); }, near(ids) { first = ids; },
     view(id) { for (const k of [...done.keys()]) if (k.startsWith(id + ' ')) done.delete(k); queue.push(id); go(); },
