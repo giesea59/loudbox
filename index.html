@@ -24140,6 +24140,8 @@ const roomInfo = () => {   // what is known about every song: plays, skips, when
   for (const [k, ts, s] of store.hist) { const x = get(k), t = byKey.get(k); if (s >= Math.min(30, ((t && t.dur) || 60) / 2)) { if (ts > x.last) { x.last = ts; const d = new Date(ts * 1000); x.hour = d.getHours(); x.day = d.getDay(); } if (!x.first || ts < x.first) x.first = ts; } else if (s >= 1 && s < 20) x.skips++; }
   for (const k in store.plays) get(k).plays = store.plays[k] || 0; return m; };
 const roomCtx = {
+  // a room that can't be drawn here: the list again, and long enough on the screen to read (or photograph) why; one that takes long says what it waits for
+  failed: (set, why) => { room.fail[set] = true; if (room.want === set) roomHide(); roomSay(`${SETS[set].name} can\u2019t be drawn here, so here is the list. (${why.replace(/\s+/g, ' ').slice(0, 260)})`); }, turned: () => { if (room.on) roomFull(); }, slow: (set, at) => { if (room.want === set) roomSay(`${SETS[set].name} is still being prepared: ${at}`); },
   play: t => startWith(shown, t), menu: (t, x, y, back, kind) => openCtx(t, shown, x, y, back || listEl, kind), go: (kind, t) => goDetail(kind, kind === 'album' ? albumKeyOf(t) : t.akeys[0]),
   // back(): one step; there(): is this name's page the open one; part(): '' everything the view holds, 'name' opened through a name, 'page' through the artists; holds(t): does a step back have this song; home(t): there; whole(t): everything, at this song; lure(t): the button says where the ship wants to go
   back: () => stepBack() || roomEsc(), there: (kind, t) => !!ui.detail && ui.detail.type === kind && ui.detail.key === (kind === 'album' ? albumKeyOf(t) : t.akeys[0]), part: () => !ui.detail ? '' : ui.detail.from ? 'name' : 'page', holds: t => !!stepTo(t), home: t => roomGo(t), whole: t => { if (!roomGo(t)) roomWhole(t); }, lure: t => roomLure(t),
@@ -24157,6 +24159,7 @@ function roomWhole(t) { ui.view = 'songs'; ui.detail = null; store.view = 'songs
 function roomLure(t) { t = t && ui.detail && ui.detail.from ? t : null; if (t === room.to || !ui.detail) return; room.to = t; roomWord(); }
 function roomWord() { const b = ui.detail && listEl.querySelector('.back span'), w = b && (room.to ? roomSails(room.to) : stepWord(ui.detail.from)); if (b && b.textContent !== w) b.textContent = w; }   // (also when another set or the plain list comes in front)
 const roomSails = t => `Sails to ${t.guest ? t.title : t.artists[0]}`, roomBack = () => { const b = room.back; room.back = null; return b; };
+function roomSay(s) { toast(s); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), 15000); }
 async function roomSync() {
   roomWord();
   const set = roomSet(), able = set && !store.roomOff[set] && !room.fail[set] && (ui.view === 'songs' || (ui.detail && ui.view !== 'videos')) && ui.view !== 'videos' && tracks.length > 0, btn = $('roomBtn');

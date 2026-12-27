@@ -93,3 +93,9 @@ Only what is near exists: 15,000 songs must walk as lightly as 24. Never stop th
 ## What a room may cost
 
 `Rooms.add(set, make, needs)`: a room that draws its own sheet and shows it as one picture says `{ flat: true }`; then the 3D base keeps no smoothing, shadow or mirror buffers for it (65 MB less at 1600 x 900). One with real things in it but no shadows says `{ noShadow: true }`. A flat room makes its big sheets `* R.fine` wide: where pictures come late, the base sets that to .8 and then .62 and calls `sheets()` (or `size()`) again. Skip what lies hidden behind something else, and draw what is far and slow every second picture.
+
+## Programs, and rooms that can't open
+
+Build programs with `P = await R.programs({ name: [vertex, fragment, plainer fragment] })` (rooms/deepsea.js). They are built side by side while the page goes on, and one that fails says its name; `null` comes back when somebody left meanwhile. Inside a loop read pictures with `textureLod(pic, uv, 0.)`, never `texture`: on Windows a loop whose length isn't fixed can't be built with it, or takes minutes.
+
+A room that throws while it opens or draws its first picture is given up: the plain list and the player's own controls come back, and a message says why. A room that needs longer than 2.5 seconds gives the controls back until it stands.
