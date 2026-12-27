@@ -2036,7 +2036,7 @@ async function radioProgram(door, spec, text) {   // one piece of text, one run 
 // has the same engine speak them a whole passage at a time (radio-speaker.ps1). The program stays for words nobody knows (what it makes
 // of them is kept in words.json), and for everything where this way doesn't work
 let radioWordsJs = null, radioOwnWay = 0;   // (the time from which on it may be tried: it failed once, so not again for ten minutes)
-const radioKokoro = (door) => { const [prog, model] = [door.run[0].split("/")[0], VOICE_PACK.files[1][0].split("/").pop().replace(/\.tar\.bz2$/, "")], d = `${door.dir}${SEP}`; return { dll: `${d}${prog}${SEP}bin${SEP}onnxruntime.dll`, exe: `${d}${prog}${SEP}bin${SEP}sherpa-onnx-offline-tts.exe`, dir: `${d}${model}${SEP}`, words: `${d}words.json` }; };
+const radioKokoro = (door) => { const [prog, model] = VOICE_PACK.files.map(voiceName), d = `${door.dir}${SEP}`; return { dll: `${d}${prog}${SEP}bin${SEP}onnxruntime.dll`, exe: `${d}${prog}${SEP}bin${SEP}sherpa-onnx-offline-tts.exe`, dir: `${d}${model}${SEP}`, words: `${d}words.json` }; };
 async function radioUnknown(k, kind, list) {   // how the program would say these: it writes down what it reads when it's asked to
   const got = {}, ask = async (ws) => {
     const child = new Deno.Command(k.exe, { cwd: k.dir, args: ["--debug=1", "--kokoro-model=model.onnx", "--kokoro-voices=voices.bin", "--kokoro-tokens=tokens.txt", "--kokoro-data-dir=espeak-ng-data", "--kokoro-lexicon=lexicon-us-en.txt", ...(kind === "gb" ? ["--kokoro-lang=en"] : []), "--num-threads=2", "--sid=3", `--output-filename=..${SEP}say-word.wav`, ws.map((w) => `${w}.`).join(" ")], stdin: "null", stdout: "piped", stderr: "piped" }).spawn(), timer = setTimeout(() => { try { child.kill(); } catch { /* gone */ } }, 40000);
@@ -2101,47 +2101,125 @@ async function radioVoice(body) {
   radioBusy = job.then(() => {}); return await job;
 }
 // Better voices: Kokoro 82M (Apache 2.0) and the program that speaks it, sherpa-onnx (with espeak-ng inside, GPL 3), one download from their
-// makers' own address, checked against these fingerprints, unpacked into voices/kokoro and tried before it counts. Never part of
-// Loudbox's own download. A download that breaks off goes on where it stopped.
+// makers' own address, unpacked and tried in a corner of its own (voices/.get) before it becomes voices/kokoro. Never part of Loudbox's own download.
+// What counts is what's inside: every file that is used has its fingerprint here, and nothing is run before all of them were compared. So the
+// voices may be packed anew by their makers (they were, on 26 December, for a change in the Chinese words nobody needs here). The program is a
+// program: its package has to be the very one that was looked at. A name with a / at its end is a whole folder with one fingerprint
 const VOICE_PACK = (() => { try { return JSON.parse(Deno.env.get("LOUDBOX_VOICES") || "null"); } catch { return null; } })() || { from: "https://github.com/k2-fsa/sherpa-onnx/releases/download/", files: [   // (another list only for testing)
-  ["v1.13.5/sherpa-onnx-v1.13.5-win-x64-shared-MT-Release.tar.bz2", 24499217, "70b7193e40ce5c393a218c6383069a64cf6479962ae87cdc19373b8b57e3f285"],
-  ["tts-models/kokoro-multi-lang-v1_0.tar.bz2", 349886476, "60703707bc05ccd48d60e1eb723f38b07d6e474795a0b6a588d7220400e0f7a4"]] };
-const VOICE_HOME = `${VOICES_DIR}${SEP}kokoro`, VOICE_GET = `${VOICES_DIR}${SEP}.get`, VOICE_TOTAL = VOICE_PACK.files.reduce((n, f) => n + f[1], 0), voicePart = (f) => `${VOICE_GET}${SEP}${f[0].split("/").pop()}`;
-const VOICE_ENGINE = (() => { const [prog, model] = VOICE_PACK.files.map((f) => f[0].split("/").pop().replace(/\.tar\.bz2$/, "")), k = (n) => `${model}/${n}`; return {
+  { at: "v1.13.5/sherpa-onnx-v1.13.5-win-x64-shared-MT-Release.tar.bz2", name: "the program that speaks", sizes: [24499217], sha: "70b7193e40ce5c393a218c6383069a64cf6479962ae87cdc19373b8b57e3f285", open: 20247040, inside: {
+    "bin/sherpa-onnx-offline-tts.exe": "9807a2f13ebdcf4ce2f9ae2c3592fe76b3b3f9ddae5e3ef6bf4a93e56c66ffdd",
+    "bin/onnxruntime.dll": "b9f6713c3602a4742680a7e6a77e3f9ac4a676ad9447bce609e53efcda795d7e",
+    "bin/onnxruntime_providers_shared.dll": "1f8b8ebfb07aad2c692669ba77c45b5a24e72b9c708bc3f2be4103ff29370c60" } },
+  { at: "tts-models/kokoro-multi-lang-v1_0.tar.bz2", name: "the voices", sizes: [349894751, 349886476], most: 5e8, open: 384077374, inside: {   // (sizes: today's package, then the ones before it)
+    "model.onnx": "b40f62b166ac8164b0627ef48a0b358eda0985e272fb03ef5252e7206305da11",
+    "voices.bin": "1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29",
+    "tokens.txt": "6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425",
+    "lexicon-us-en.txt": "7daaab53a181be9885b853a8582bf1838186317e5dadacbcef9c426d6fa0da14",
+    "lexicon-gb-en.txt": "c4cbb37316f62210dff52718a7afcaae24f50c032cc75ab47ae67b831d1049e7",
+    "espeak-ng-data/": "90386dbde93e96bf69a01319c241ffd033c8c737e4ac3651f28421665a76d3e8" } }] };
+const VOICE_HOME = `${VOICES_DIR}${SEP}kokoro`, VOICE_GET = `${VOICES_DIR}${SEP}.get`, VOICE_NEW = `${VOICE_GET}${SEP}kokoro`, voiceName = (f) => f.at.split("/").pop().replace(/\.tar\.bz2$/, ""), voicePart = (f) => `${VOICE_GET}${SEP}${f.at.split("/").pop()}`, voiceFile = (f, n) => `${VOICE_NEW}${SEP}${voiceName(f)}${SEP}${n.replaceAll("/", SEP)}`;
+const VOICE_ENGINE = (() => { const [prog, model] = VOICE_PACK.files.map(voiceName), k = (n) => `${model}/${n}`; return {
   name: "Kokoro", run: [`${prog}/bin/sherpa-onnx-offline-tts.exe`, `--kokoro-model=${k("model.onnx")}`, `--kokoro-voices=${k("voices.bin")}`, `--kokoro-tokens=${k("tokens.txt")}`, `--kokoro-data-dir=${k("espeak-ng-data")}`, `--kokoro-lexicon=${model}/lexicon-{english}-en.txt`, "--kokoro-length-scale={slow}", "--tts-silence-scale=1", "--num-threads=4", "--sid={sid}", "--output-filename={out}", "{text}"],
   // am_michael, af_heart, bm_george, bf_emma, am_puck, by their numbers in this package
   hosts: { vesper: { sid: 16, english: "us", slow: 1.04, breath: .35, rest: 110 }, cora: { sid: 3, english: "us", slow: 1, breath: .25 }, hollis: { sid: 26, english: "gb", slow: 1.14, breath: .6, rest: 280 }, fig: { sid: 21, english: "gb", slow: 1.04, breath: .45, pitch: .94 }, pip: { sid: 18, english: "us", slow: 1, breath: .4, pitch: 1.16 } } }; })();
-const voiceGet = { on: false, step: "", message: "", child: null, run: 0, seen: 0, at: 0 };
-function voiceQuiet() { const g = VOICE_PACK.files.reduce((n, f) => n + fileSize(voicePart(f)), 0), now = Date.now(); if (g !== voiceGet.seen || !voiceGet.on) { voiceGet.seen = g; voiceGet.at = now; } return voiceGet.on && voiceGet.step === "get" && now - voiceGet.at > 7000; }   // nothing has come in for a while (the window asks all the time while it loads)
-const voiceState = () => ({ quiet: voiceQuiet(), can: WIN, have: !!radioDoor, name: radioDoor ? radioDoor.name : "", size: radioDoor ? radioDoor.size : 0, own: !!radioDoor && radioDoor.dir === VOICE_HOME, total: VOICE_TOTAL, got: radioDoor ? 0 : VOICE_PACK.files.reduce((n, f) => n + Math.min(f[1], fileSize(voicePart(f))), 0), on: voiceGet.on, step: voiceGet.step, message: voiceGet.message });
-async function voiceFetch() {
-  if (voiceGet.on || radioDoor || !WIN) return; const my = ++voiceGet.run; Object.assign(voiceGet, { on: true, step: "get", message: "", at: Date.now() }); const gone = (p) => { try { Deno.removeSync(p, { recursive: true }); } catch { /* not there */ } }, stopped = () => { if (!voiceGet.on || voiceGet.run !== my) throw new Error(""); };
-  const go = async (cmd, args) => { voiceGet.child = new Deno.Command(cmd, { args, stdin: "null", stdout: "piped", stderr: "null" }).spawn(); try { const r = await voiceGet.child.output(); stopped(); return r; } finally { voiceGet.child = null; } };
+const VOICE_CHANGED = "The makers have changed this package. Loudbox doesn't use it until it has been looked at. An update will bring it.";
+const voiceGet = { on: false, step: "", message: "", file: 0, more: false, child: null, run: 0, seen: 0, at: 0, pace: [] };
+// beside every part lies a note: how big the whole file is and which version of it (size, tag), and "no" when its contents were others than these here
+const voiceNote = (f) => { try { return JSON.parse(Deno.readTextFileSync(`${voicePart(f)}.json`)); } catch { return null; } }, voiceKeep = (f, note) => Deno.writeTextFileSync(`${voicePart(f)}.json`, JSON.stringify(note));
+const voiceSize = (f) => voiceNote(f)?.size || f.sizes[0], voiceFull = (f) => { const n = fileSize(voicePart(f)), w = voiceNote(f); return n > 0 && (w ? n === w.size : f.sizes.includes(n)); }, voiceList = (f) => JSON.stringify([f.sha, f.inside]), voiceNo = () => VOICE_PACK.files.some((f) => voiceNote(f)?.no === voiceList(f));
+function voiceState() {
+  const files = VOICE_PACK.files, now = Date.now(), got = files.map((f) => Math.min(voiceSize(f), fileSize(voicePart(f)))), all = got.reduce((n, x) => n + x, 0), total = files.reduce((n, f) => n + voiceSize(f), 0), g = voiceGet, get = g.on && g.step === "get";
+  if (all !== g.seen || !g.on) { g.seen = all; g.at = now; } if (!get) g.pace = []; else if (!g.pace.length || now - g.pace[g.pace.length - 1][0] > 1900) { g.pace.push([now, all]); while (now - g.pace[0][0] > 90000) g.pace.shift(); }
+  const p = g.pace, speed = p.length > 5 ? (p[p.length - 1][1] - p[0][1]) / (p[p.length - 1][0] - p[0][0]) * 1000 : 0;
+  // the bar isn't full before the first word was spoken: loading is nine tenths of it
+  const open = g.step === "unpack" ? files.reduce((n, f) => n + Object.keys(f.inside).reduce((m, k) => m + (k.endsWith("/") ? 0 : fileSize(voiceFile(f, k))), 0), 0) / files.reduce((n, f) => n + f.open, 0) : 0, bar = g.step === "try" ? .98 : g.step === "check" && all >= total ? .96 : g.step === "unpack" ? .9 + .06 * Math.min(1, open) : .9 * all / total;
+  return { quiet: get && now - g.at > 7000, can: WIN, have: !!radioDoor, name: radioDoor ? radioDoor.name : "", size: radioDoor ? radioDoor.size : 0, own: !!radioDoor && radioDoor.dir === VOICE_HOME, total, got: radioDoor ? 0 : all, on: g.on, step: g.step, bar,
+    file: g.file, files: files.length, what: files[g.file].name, fileGot: got[g.file], fileTotal: voiceSize(files[g.file]), left: speed > 100 ? Math.round((total - all) / speed) : 0, more: g.more, changed: !g.on && !radioDoor && voiceNo(), message: radioDoor ? "" : g.message || (!g.on && voiceNo() ? VOICE_CHANGED : "") };   // (got: 0 for a file that's in use already)
+}
+// what a server says about a file: the last answer counts, the ones before it only send us on
+function voiceHead(text) { const h = text.split(/\r?\n\r?\n/).filter((x) => /^HTTP\//.test(x)).pop() || "", one = (n) => (new RegExp(`^${n}:[ \\t]*(.*?)[ \\t]*$`, "im").exec(h) || [])[1] || ""; return { http: +(/^HTTP\/\S+ (\d+)/.exec(h) || [])[1] || 0, size: +((/\/(\d+)$/.exec(one("content-range")) || [])[1] || one("content-length")) || 0, tag: one("etag") || one("last-modified") }; }
+async function voiceSum(p, stopped) { const h = (await import("node:crypto")).createHash("sha256"); for await (const c of (await Deno.open(p)).readable) { h.update(c); stopped(); } return h.digest("hex"); }
+async function voiceOdd(f, stopped) {   // the first of the files we use that isn't there or isn't the one that was looked at, or ""
+  for (const [n, sum] of Object.entries(f.inside)) { let is = ""; const p = voiceFile(f, n);
+    if (n.endsWith("/")) { const all = [], walk = (d, r) => { for (const e of Deno.readDirSync(d)) if (e.isDirectory) walk(`${d}${e.name}${SEP}`, `${r}${e.name}/`); else all.push([`${r}${e.name}`, `${d}${e.name}`]); }; try { walk(p, ""); } catch { return n; }
+      const h = (await import("node:crypto")).createHash("sha256"); for (const [r, x] of all.sort((x, y) => x[0] < y[0] ? -1 : 1)) h.update(`${r} ${await voiceSum(x, stopped)}\n`); is = h.digest("hex"); }
+    else if (fileSize(p)) is = await voiceSum(p, stopped);
+    if (is !== sum) return n; }
+  return "";
+}
+async function voiceFetch() {   // (it never deletes a folder it didn't make itself: somebody may have put voices there by hand meanwhile)
+  if (voiceGet.on || radioDoor || !WIN) return; const my = ++voiceGet.run, files = VOICE_PACK.files; Object.assign(voiceGet, { on: true, step: "get", message: "", at: Date.now(), file: 0, more: false, pace: [] });
+  const gone = (p) => { try { Deno.removeSync(p, { recursive: true }); } catch { /* not there */ } }, drop = (f) => { gone(voicePart(f)); gone(`${voicePart(f)}.json`); voiceGet.more = false; }, stopped = () => { if (!voiceGet.on || voiceGet.run !== my) throw new Error(""); }, wait = async (s) => { for (const z = Date.now() + s * 1000 * (VOICE_PACK.wait ?? 1); Date.now() < z;) { await new Promise((ok) => setTimeout(ok, 200)); stopped(); } };
+  const go = async (cmd, args) => { stopped(); const c = new Deno.Command(cmd, { args, stdin: "null", stdout: "piped", stderr: "null" }).spawn(); voiceGet.child = c; try { const r = await c.output(); stopped(); return r; } finally { if (voiceGet.child === c) voiceGet.child = null; } };
+  const curl = (f, ...args) => go(CURL, ["-sSL", "--connect-timeout", "20", ...args, VOICE_PACK.from + f.at]), tar = (...args) => go(`${Deno.env.get("SystemRoot") || "C:\\Windows"}\\System32\\tar.exe`, args);
+  const free = async () => VOICE_PACK.free ?? (Number(decode((await go("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `[IO.DriveInfo]::new('${VOICES_DIR.slice(0, 1)}').AvailableFreeSpace`])).stdout)) || Infinity), kept = () => files.reduce((n, f) => n + fileSize(voicePart(f)), 0) > 1e6 ? " What is here already is kept." : "";
+  const changed = (f, now) => { if (now) voiceKeep(f, { ...now, no: voiceList(f) }); else drop(f); return new Error(VOICE_CHANGED); };
+  // Is what's here the beginning of what's there now? Four small pieces of it are asked for and compared. (null: no answer)
+  const same = async (f, had) => { const n = Math.min(had, 16384); for (const x of [0, .37, .71, 1]) { const from = Math.floor((had - n) * x), r = await curl(f, "-f", "--max-time", "60", "--max-filesize", String(n), "-r", `${from}-${from + n - 1}`, "-o", "-"); if (r.code === 63) return false; if (r.code || r.stdout.length !== n) return null; const mine = new Uint8Array(n), d = await Deno.open(voicePart(f)); try { await d.seek(from, Deno.SeekMode.Start); for (let i = 0, k; i < n && (k = await d.read(mine.subarray(i))); ) i += k; } finally { d.close(); } if (mine.some((b, i) => b !== r.stdout[i])) return false; } return true; };
+  const load = async (f) => {   // until the whole file is here
+    const to = voicePart(f), start = fileSize(to), top = `${to}.head`, broke = "The connection broke off.", none = "Nothing came through. Is this computer online?", busy = "The makers' server doesn't answer properly right now."; let room = false, sum = "", swaps = 0, came = false; voiceGet.more = start > 1e6;
+    for (let dry = 0; ;) {   // dry: how often in a row nothing much came
+      voiceGet.step = "get"; let wrong = "";
+      if (voiceFull(f) && voiceNote(f)?.no !== voiceList(f)) {
+        if (!f.sha) return; voiceGet.step = "check"; const is = await voiceSum(to, stopped); if (is === f.sha) return;
+        const note = voiceNote(f); drop(f); if (sum && is === sum) throw changed(f, note); if (sum) throw new Error("The download came out damaged twice, so nothing was changed. Try again another day."); sum = is; continue;   // (the same wrong file twice isn't damaged, it's another one)
+      }
+      // how big is it now, and which version? Nothing is loaded for that
+      let now = voiceHead(decode((await curl(f, "-I", "--max-time", "60")).stdout)), had = fileSize(to); const was = voiceNote(f);
+      if (now.http === 404 || now.http === 410) throw new Error(`The makers have moved this package. An update of Loudbox will know the new place.${kept()}`);
+      if (now.http === 405 || now.http === 501 || now.http === 200 && !now.size) now = { http: 200, size: f.sizes[0], tag: "" };   // (a server that doesn't tell)
+      if (now.http !== 200) wrong = now.http ? busy : came ? broke : none;
+      else {
+        const note = { size: now.size, tag: now.tag };
+        if (was && was.no === voiceList(f) && was.size === now.size && was.tag === now.tag) throw new Error(VOICE_CHANGED);   // nothing new since last time
+        if (f.sha ? now.size !== f.sizes[0] : now.size > f.most) { gone(to); throw changed(f, note); }
+        const mine = !had || (was && !was.no && was.tag && was.size === now.size && was.tag === now.tag) || (had <= now.size && !was?.no && await same(f, had));
+        if (mine === null) wrong = broke;
+        else {
+          if (!mine) { drop(f); had = 0; } voiceKeep(f, note); if (had === now.size) continue;
+          if (!room) { const later = files.slice(files.indexOf(f) + 1), need = now.size - had + later.reduce((n, x) => n + Math.max(0, voiceSize(x) - fileSize(voicePart(x))), 0) + files.reduce((n, x) => n + x.open, 0) + 1e8; if (await free() < need) throw new Error(`There isn't enough room on this drive. The voices need ${need > 1e9 ? `${(need / 1e9).toFixed(1)} GB` : `${Math.ceil(need / 1e7) * 10} MB`} to move in.${kept()}`); room = true; }
+          // is the answer another file than the one that was asked about (exchanged a moment ago)? Then it's stopped at once, and what it added is cut off again
+          const said = () => { try { return voiceHead(Deno.readTextFileSync(top)); } catch { return { http: 0, size: 0, tag: "" }; } }, other = (h) => h.http >= 200 && h.http < 300 && (h.size !== 0 && h.size !== now.size || h.tag !== "" && now.tag !== "" && h.tag !== now.tag);
+          gone(top); const look = setInterval(() => { if (other(said())) try { voiceGet.child?.kill(); } catch { /* it just ended */ } }, 1000);
+          let r; try { r = await curl(f, "-f", "--speed-limit", "200", "--speed-time", "20", "--max-filesize", String(now.size - had), "-D", top, ...(had ? ["-C", String(had)] : []), "-o", to); } finally { clearInterval(look); }
+          const h = said(), got = fileSize(to) - had; gone(top);
+          if (other(h) || had && h.http === 200) { if (had && h.http === 200) drop(f); else if (got > 0) Deno.truncateSync(to, had); if (++swaps > 3) throw new Error(`The makers are changing this package right now. Try again later.${kept()}`); await wait(1); continue; }   // (200: it only ever starts at the beginning)
+          if (r.code === 23) throw new Error(`The download can't be written. Is the drive full?${kept()}`);
+          if (got > 0) came = true; if (got > 1e6) dry = 0; if (had + got !== now.size) wrong = h.http >= 400 ? busy : came ? broke : none;
+        }
+      }
+      if (wrong) { if (++dry > (came ? 14 : 3)) throw new Error(wrong + kept()); await wait([1.5, 1.5, 1.5, 4, 8, 15, 30][Math.min(6, dry - 1)]); }   // with something coming in it's worth a quarter of an hour of patience
+    }
+  };
   try {
-    Deno.mkdirSync(VOICE_GET, { recursive: true });
-    const free = Number(decode((await go("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `[IO.DriveInfo]::new('${VOICES_DIR.slice(0, 1)}').AvailableFreeSpace`])).stdout)); if (free > 0 && free < 1e9) throw new Error("There isn't enough room on this drive. The voices need 1 GB.");
-    for (const f of VOICE_PACK.files) {
-      const to = voicePart(f);
-      // tries: how often in a row nothing much came (a line that says nothing for 20 seconds counts as broken off). bad: how often the whole file was there and wasn't the right one: then it's fetched once more from the start, and no more
-      for (let tries = 0, bad = 0; ;) {
-        voiceGet.step = "get"; if (fileSize(to) > f[1]) gone(to); const had = fileSize(to); let code = 0;
-        if (had < f[1]) code = (await go(CURL, ["-fsSL", "--connect-timeout", "20", "--speed-limit", "200", "--speed-time", "20", "--max-filesize", String(f[1]), "-C", "-", "-o", to, VOICE_PACK.from + f[0]])).code;
-        if (fileSize(to) === f[1]) { voiceGet.step = "check"; const h = (await import("node:crypto")).createHash("sha256"); for await (const c of (await Deno.open(to)).readable) h.update(c); stopped(); if (h.digest("hex") === f[2]) break; code = 0; }
-        if (!code || code === 63) { gone(to); if (++bad > 1) throw new Error("The download came out damaged twice, so nothing was changed. Try again another day."); }   // (63: it's bigger than it should be)
-        else if (fileSize(to) - had > 1e6) tries = 0; else if (++tries > 3) throw new Error(fileSize(to) > 1e6 ? "The connection broke off. What is here already is kept." : "Nothing came through. Is this computer online?");
-        await new Promise((ok) => setTimeout(ok, 1500)); stopped();
+    const there = async () => { if (!radioDoor) { const d = await radioBetter(); stopped(); radioDoor = radioDoor || d; } return !!radioDoor; };
+    Deno.mkdirSync(VOICE_GET, { recursive: true }); for (const [i, f] of files.entries()) { if (await there()) break; voiceGet.file = i; await load(f); }
+    if (!await there()) {
+      gone(VOICE_NEW); Deno.mkdirSync(VOICE_NEW, { recursive: true });
+      for (const [i, f] of files.entries()) for (let again = false; ;) {   // only what's used is unpacked, and compared before any of it is run
+        voiceGet.file = i; voiceGet.step = "unpack"; gone(`${VOICE_NEW}${SEP}${voiceName(f)}`); const r = await tar("-xf", voicePart(f), "-C", VOICE_NEW, ...Object.keys(f.inside).map((n) => `${voiceName(f)}/${n.replace(/\/$/, "")}`));
+        voiceGet.step = "check"; const odd = await voiceOdd(f, stopped); if (!odd) break; log(`voices: ${odd} isn't the file it should be`);
+        if (r.code && await free() < 5e7) throw new Error(`The drive is full.${kept()}`);
+        if (f.sha && !r.code) throw new Error("Something on this computer took a file of it away again, maybe a virus scanner. Everything stays as it was.");   // (the package was the right one)
+        if (!r.code || !(await tar("-tf", voicePart(f))).code) throw changed(f, voiceNote(f) || { size: fileSize(voicePart(f)), tag: "" });   // the package is whole: these are other files
+        drop(f); if (again) throw new Error("The download came out damaged twice, so nothing was changed. Try again another day."); again = true; await load(f);
+      }
+      voiceGet.step = "try"; if (!await radioProgram({ dir: VOICE_NEW, ...VOICE_ENGINE }, VOICE_ENGINE.hosts.vesper, "This is the eleven forty, out of Vesper. The night program.")) throw new Error("These voices don't run on this computer, so everything stays as it was.");
+      stopped(); Deno.writeTextFileSync(`${VOICE_NEW}${SEP}engine.json`, JSON.stringify(VOICE_ENGINE, null, 1));
+      if (!await there()) {
+        for (let i = 1; exists(VOICE_HOME); i++) if (!exists(`${VOICE_HOME}-old-${i}`)) Deno.renameSync(VOICE_HOME, `${VOICE_HOME}-old-${i}`);   // something that isn't an engine lies in its place: it's put aside, not deleted
+        for (let i = 0; ; i++) try { Deno.renameSync(VOICE_NEW, VOICE_HOME); break; } catch (e) { if (i > 20) throw e; await wait(.5); }   // (a virus scanner may still be looking at it)
+        await there();
       }
     }
-    voiceGet.step = "unpack"; gone(VOICE_HOME); Deno.mkdirSync(VOICE_HOME, { recursive: true });
-    for (const f of VOICE_PACK.files) if ((await go(`${Deno.env.get("SystemRoot") || "C:\\Windows"}\\System32\\tar.exe`, ["-xf", voicePart(f), "-C", VOICE_HOME])).code) throw new Error("The download couldn't be unpacked. Is the disk full?");
-    voiceGet.step = "try"; if (!await radioProgram({ dir: VOICE_HOME, ...VOICE_ENGINE }, VOICE_ENGINE.hosts.vesper, "This is the eleven forty, out of Vesper. The night program.")) throw new Error("These voices don't run on this computer, so everything stays as it was.");
-    stopped(); Deno.writeTextFileSync(`${VOICE_HOME}${SEP}engine.json`, JSON.stringify(VOICE_ENGINE, null, 1)); gone(VOICE_GET); radioDoor = await radioBetter();
-  } catch (e) { if (voiceGet.run !== my) return; voiceGet.message = e.message; if (e.message) log(`voices: ${e.message}`); if (!radioDoor) gone(VOICE_HOME); }
+    gone(VOICE_GET);
+  } catch (e) { if (voiceGet.run !== my) return; if (e.message) { log(`voices: ${e.message}`); radioDoor = radioDoor || await radioBetter(); if (voiceGet.run !== my) return; } voiceGet.message = radioDoor ? "" : e.message; gone(radioDoor ? VOICE_GET : VOICE_NEW); }
   voiceGet.on = false; voiceGet.step = "";
 }
-async function voiceDo(what) {   // the button in the radio's window: get them, stop, or take them away again
-  if (what === "get") { if (radioDoor === undefined) radioDoor = await radioBetter(); voiceFetch(); }
+async function voiceDo(what) {   // the buttons in the radio's window: get them, stop, throw away what is here of a download, or take the voices away again
+  if (!radioDoor && !voiceGet.on) radioDoor = await radioBetter(); if (what === "get") voiceFetch();
   else if (what === "stop" && voiceGet.on) { voiceGet.on = false; try { voiceGet.child?.kill(); } catch { /* it just ended */ } }
+  else if (what === "drop" && !voiceGet.on) { try { Deno.removeSync(VOICE_GET, { recursive: true }); } catch { /* not there */ } voiceGet.message = ""; }
   else if (what === "clear" && !voiceGet.on) { await radioBusy; try { Deno.removeSync(VOICE_HOME, { recursive: true }); } catch { /* not there */ } try { Deno.removeSync(VOICE_GET, { recursive: true }); } catch { /* not there */ } radioSaid.clear(); radioDoor = await radioBetter(); voiceGet.message = ""; }
   return voiceState();
 }

@@ -4,6 +4,7 @@ A room shows the songs of a set as things in a place. It is one file, `rooms/<se
 `rooms/example.js` is the plainest one there can be (70 lines, try it with `?room=example` behind the address);
 `rooms/west.js` is a full one. To give a set its room: write the file, add the set to `ROOMS` in index.html
 (section "rooms": `{ west: 'Wall', study: 'Shelf' }`, the word is for the tooltip), done. Folders are already in the installers' lists.
+The Sky hangs at the same joint (`ROOMS`, `roomSync`, the List button) but is no room of this kind: it draws itself (`sky.js`), see `skyTheme` in index.html.
 
 ## What you get (`R`, handed to your function in `Rooms.add('<set>', R => ({ … }))`)
 - `R.W`: the 3D world of `games/gl3d.js` on a canvas behind the whole page (`R.gl` too). x right, y away, z up, metres. You set `W.env`
@@ -36,6 +37,16 @@ A room shows the songs of a set as things in a place. It is one file, `rooms/<se
 - `frame(f)` gets `f.dt`, `f.pos`, `f.vel`, `f.hover`, `f.sel` (the keyboard's song), `f.cur` (the playing one), `f.playing`, `f.calm`
   (reduced motion: nothing moves by itself), `f.carry`, and `f.a`: the music (`kick`, `snare`, `bass`, `onKick`, `onDrop`, `drop`, `level`,
   `vox`, `drm`, `bas`, `oth` when the song is split). The song should play the room; without music it still lives.
+
+## One step back
+Whoever opens an artist or an album through a name (in the room, the menu, the keyboard) comes back to where they were with the button over the card ("Whole map", "Whole wall": `WHOLE` in
+index.html), Escape, Backspace, the mouse's back button or "Songs". The page keeps what lay there before (`stepHere`, `stepGo`), the base keeps your walk (`R.pos`). A room with more to remember has
+- `where()`: anything you need to lie as you do now, and `put(b)`: `b.own` is what `where()` gave, `b.song` the key of a song to show instead (after `lay`; `was.back` holds the same).
+- `empty(x, y)`: a click on nothing. `hit` may also give a thing that is no song: `{ k: -1, part: 'ship', say, x, y, go() }`; a click calls `go`.
+- `place(zone, list)`: on an artist's page the songs' place lies under the card; give another one (`{ x, y, w, h }`, in the window) if yours is better beside it.
+- `R.ctx.back()` goes one step back, `R.ctx.part()` says what is shown: '' (what the view holds), 'name' (opened through a name), 'page' (through the Artists view); `R.ctx.there(part, t)`: is that name's page the open one?
+  `R.ctx.holds(t)`: is there a step back that has this song, `R.ctx.home(t)`: go there, `R.ctx.whole(t)`: everything, at this song, `R.ctx.lure(t)`: the button says "Sails to …" (null: its own word again), `R.ctx.busy()`: a menu is open.
+What is shown never changes what plays next. `rooms/pirate.js` uses all of it: the ship (`sailTo`, `brink`, `underWay`).
 
 ## X: the set's toy plays with the room itself
 X (the button with the spark, and the key) arms the set's toy: the six-shooter in the Wild West, the wand, the cannon. With a room in front it must

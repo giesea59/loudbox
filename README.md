@@ -49,30 +49,31 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
   and Loudbox evens it out. There are starting points too, if you have no microphone.
 - **Karaoke and parts of a song (new in 1.8):** press `V` and the vocals are gone, or hear just the drums. Loudbox splits songs into
   vocals, drums, bass and the rest on your own graphics card (a one-time 144 MB download, then about half a minute a song), and the scenes follow
-  each part: in Eclipse Duel, she fights to the singing and he swings to the beat.
+  each part: in Anime Sword Fight, she fights to the singing and he swings to the beat.
 - **Clips (new in 1.8):** press `G` and the last 30 seconds of the scene and the music are a video, small enough for a Discord
   message and ready to paste.
 - **Scene on the desktop (new in 1.8, Windows):** press `D` and the scene plays behind your desktop icons, in time with the music.
 - **Phones and parties (new in 1.8):** play your library in your phone's browser, or start a party: friends scan a code, vote for
   the next song, and use the scene's tool on your screen from their phones. Over your own network only, off until you switch it on.
   If the Wi-Fi keeps devices apart (guest, hotel, school), the PC can make its own.
-- **Games behind your music (new in 2.0):** pool, air hockey, bowling and darts are sets of their own, with a real table, lane or board
+- **Games behind your music (new in 2.0):** pool, air hockey, bowling and darts are themes of their own, with a real table, lane or board
   behind your songs, and so are four fair games (hoop shot, alley roll, whack a gopher and the tin-duck gallery) and three sports (ping pong, a nine-hole putting green and field goal kicking). Neon Arcade turns into a rhythm game you play to your song's own beat, with a runner on the side. Let them play
   themselves, play the computer, or play a friend who joined your party from their phone (pool, bowling, darts, hoops and
   alley roll). Paint the hoop shot in your team's colors, with your city's letters or a picture of your own on the medallion, and pick the colors of the other rooms too (the pool cloth, the lanes, the barn, the booths). On a phone, bowling, darts, hoops, alley roll, the tin ducks, ping pong, golf, field goals and Star Deck
-  can be played with motion: tilt to aim, swing the phone to throw. In Starship, shoot the asteroids that come at you; Star Deck
+  can be played with motion: tilt to aim, swing the phone to throw. In Ringed Planet, shoot the asteroids that come at you; Star Deck
   is a full game, with raiders that shoot back, power rocks and a giant rock every third sector.
 - **Game night (new in 2.1):** five short games and one scoreboard, for two of you or you against the computer. The later games are worth more.
   On the PC and in the Android app.
 - **Eight more games (new in 2.2), all in one town:** street race, downhill, chess, checkers, brick breaker, tug of war, name that song (with
   snippets of your own songs) and fastest finger. That makes 42.
 - **Songs like this, and the sky (new in 2.2):** Loudbox listens to your songs in the background, on your PC, and finds the ones that sound
-  alike. Right-click a song for a queue in the same mood, or press `O` and fly through your library as a night sky.
+  alike. Right-click a song for a queue in the same mood. Or pick the theme The Sky (or press `O`): your library is the night sky, what you
+  search shines in it, and a click on a star plays it.
 - **Wake up with music (new in 2.1):** at the time you set, a song and its scene fade in slowly. On the PC, Loudbox has to stay open (press
   Good night for a dark clock that keeps the PC awake); the Android app rings with the phone locked. Under Sleep.
 - **Android app (new in 2.0, early):** copies the playlists you pick from your PC to your phone, so they play anywhere, with the
   lock screen, the scenes, the games and the tuning. Over your own network. Once the music is on the phone the PC isn't needed:
-  the app keeps your playlist links up to date by itself (the ones your PC has, and any you paste in), and your set can be the
+  the app keeps your playlist links up to date by itself (the ones your PC has, and any you paste in), and your theme can be the
   phone's live wallpaper, on the home screen and the lock screen. It finds its own updates, on your PC first and then on GitHub, and puts them in place once you allow it.
   For 64-bit phones (most phones from 2017 on).
 - **Videos:** plays the videos in your Videos folder and any other folders you choose (Downloads,
@@ -89,26 +90,26 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
 - **Controls:** media keys and headphone buttons, double-press a volume button to skip songs,
   a sleep timer, a mini player, full screen, and keyboard shortcuts (press `?` in the player).
 - **Customize:** themes, colors, fonts and layout.
-- **Sets:** looks that change the colors, fonts, background pattern and the style of playlist names in one click (Grand Voyage, Comic Panel, Neon Arcade, Lo-fi Café, Sakura Night, Terminal).
+- **Themes:** 65 looks, each with a picture of itself, in groups (simple ones, rooms made of your songs, games, town, adventure, nature, space, colors), with a search box and the ones you used last on top. One click changes the scene, the colors, the fonts and the buttons.
 - **Your own backgrounds and fonts:** add several pictures, have them change with each song or on a timer, and use any font file for the big titles.
-- **Share a set:** save your look, then share it as one `.loudboxset` file with its picture and font inside. Friends add it from Customize → Sets.
+- **Share a theme:** save your look, then share it as one `.loudboxset` file with its picture and font inside. Friends add it from Customize → Themes.
 - **Living backgrounds (new in 1.2):** backgrounds that move to the music. Loudbox maps each song's
-  kicks, snares, hi-hats and drops, so the scene hits on the beat. New sets: Starship (fly through
+  kicks, snares, hi-hats and drops, so the scene hits on the beat. Among the themes: Ringed Planet (fly through
   space past meteors, comets and asteroids, or through your own picture), Acid Trip (an old-school
-  MilkDrop visualizer), Smoke, Ink, Liquid Metal, Aurora and Plasma.
+  MilkDrop visualizer), Smoke, Ink, Liquid Metal, Aurora Lake and Plasma Ball.
 - **Neon Arcade games:** games that play themselves on a beat chart made from the song, for up to
   4 players, with READY / GO! at the start of each song. New in 1.3: pick Lanes, Runner (race from
   downtown over rooftops, through a subway and down a highway to a bridge at sunrise, a new area
   at each big moment, with a drone chasing you in the loud parts), Shooter (stages through a nebula, an asteroid
   belt, a planet and a space station, a different boss at each big moment, power-up capsules and
   your results at the end) or Bricks (stages of shaped walls in an order picked by the song, a boss wall at each big moment,
-  capsules for a wide paddle, lasers or a fireball, and multiball) under Customize → Sets.
-- **Painted worlds with tools (new in 1.7):** Eclipse Duel, Wild West, Dragon’s Hoard, Haunted Manor,
-  Casino, Sunken City, Mad Lab and many more: painted scenes that move with the music. Most have a tool
+  capsules for a wide paddle, lasers or a fireball, and multiball) under Customize → Themes.
+- **Painted worlds with tools (new in 1.7):** Anime Sword Fight, Wild West, Dragon’s Hoard, Haunted Manor,
+  Casino, Sunken City, Mad Scientist’s Lab and many more: painted scenes that move with the music. Most have a tool
   you can turn on the player itself (press `X`, then click or hold): lasers, a black hole, a katana,
   dragon fire, a grappling hook. Press `Z` to put everything back.
 - **Beat sync:** Bluetooth headphones play sound later than the computer thinks. Tap along to a
-  song once (Customize → Sets) and every background lands on the beat you hear.
+  song once (Customize → Themes) and every background lands on the beat you hear.
 - **Lyrics to sing along (new in 1.2):** press `Y` or click Lyrics. The current line lights up and
   follows the song; click a line to jump there. Lyrics come from a `.lrc` file next to the song
   (same name), or are looked up on [LRCLIB](https://lrclib.net) (you can turn that off).
@@ -128,7 +129,7 @@ Please only download music and videos you have the right to download.
 | `build-library.ps1` | Reads your songs' tags, fetches cover art, measures loudness and writes `library.js`. |
 | `scan-library.js` | The same library scan in JavaScript, used on macOS and Linux. |
 | `find-line.js` | Find the line: searches every subtitle line of your videos and every line of your songs' lyrics for what you typed, typos and all. |
-| `sky.js` | The sky: your library as stars to fly through; songs that sound alike stand close together. |
+| `sky.js` | The Sky, a theme: your library as stars to fly through; songs that sound alike stand close together. |
 | `sky-things.js`, `sky-shapes.js`, `sky-shapes.bin` | What else is out there: odd places, a station, ships, and rare things. How they live, their shapes, and the light on them (worked out by `share/bake-sky.js`). |
 | `fanedit.js` | Cut it to the music: cuts a film or a show to the playing song, on the beat, as it plays. Loaded when it is opened. |
 | `skip-intro.js` | Finds the recap, the title sequence and the credits of an episode by comparing its sound with other episodes of the show. |
