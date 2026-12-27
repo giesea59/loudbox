@@ -4317,7 +4317,7 @@ function setLibrary(lib) {
     return {
       i, key: t.id || t.f, src: t.f, pl: t.p, n: t.n == null ? null : t.n, title, artist: '', artists, akeys: keys,
       album: ed && ed.album ? ed.album : album, albumKey: '', edited: !!ed,
-      year: t.y || '', dur: t.d || 0, cover: t.c || '', col: isHex(t.col) ? t.col : '',
+      year: t.y || '', genre: t.g || '', dur: t.d || 0, cover: t.c || '', col: isHex(t.col) ? t.col : '',
       lu: typeof t.lu === 'number' ? t.lu : null, added: t.added || 0,
       hay: (raw + ' ' + (t.a || '') + ' ' + album).toLowerCase(),
     };
