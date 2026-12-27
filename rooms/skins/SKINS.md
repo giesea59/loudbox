@@ -16,7 +16,7 @@ The command is the `loudbox` file in Loudbox's own folder (two folders above thi
 4. Write. Then `loudbox look my-skin` makes six pictures of it in `my-skin/looks`, and says what can't be read or reached. **Open the pictures.** Mend, look again. Expect to do this five times or more: the first one is never good.
 5. `loudbox skin my-skin` puts it on and keeps it for this song. It says how it runs. Tell the person that Escape brings the menus back, and ask what they'd change.
 
-`loudbox skin my-skin --try` only shows it. `loudbox look my-skin wide` makes just one picture. `--for "another song"` works on a song that isn't playing. `loudbox off` takes it off. `loudbox help` has the rest.
+`loudbox skin my-skin --try` only shows it. `loudbox look my-skin wide` makes just one picture, `loudbox look my-skin --at 1:28` one of that second. `--for "another song"` works on a song that isn't playing. `loudbox off` takes it off. `loudbox help` has the rest.
 
 ## The idea comes first
 
@@ -27,11 +27,12 @@ A skin that could belong to any song is worth nothing. Before any CSS, write dow
 - **What is the one movement?** One thing answers the music, and it's the thing the song is about: the flame, the boat, the lamp behind the cloth. All the rest holds still.
 - **What is it made of?** Name the materials (enamel, board with three inks, engraved lines on paper) and draw only what those materials can do. Three inks means three colors, everywhere.
 
-Three examples are in `examples/`. Read one whole, to see how the parts are used, then do something that looks like none of them:
+Four examples are in `examples/`. Read one whole, to see how the parts are used, then do something that looks like none of them:
 
 - `last-bus`: enamel, lit cloth, a line with nine stops named after places in the song.
 - `forty-contents`: a matchbox in three inks. One match burns exactly as long as the song. At the chorus the red turns black.
 - `high-water`: an engraved tide table. The water is the song's own loudness, and a boat rides it.
+- `wash-with-similar`: a shirt's care label. Every line of the song has a washing symbol of its own, and when the lost sock turns up, the whites go pink. An AI made it with nothing but this guide.
 
 ### What gives an AI away
 
@@ -55,7 +56,7 @@ People see at once when nobody meant it. Don't use: purple-to-blue gradients, gl
 | `art.svg` | A drawing behind the parts. |
 | `front.svg` | A drawing in front of them; the mouse goes through it. |
 | pictures | `.png .jpg .webp .gif`, up to 16, 8 MB each. Use `.webp`. |
-| fonts | `.woff2 .ttf .otf`, up to 5. Only ones that may be passed on (Google Fonts are fine). |
+| fonts | `.woff2 .ttf .otf`, up to 5, 4 MB each. Only ones that may be passed on (Google Fonts are fine). |
 
 Names are plain: `paper.webp`, no folders. `.md`, `.txt` and `.py` files are left alone.
 
@@ -81,7 +82,7 @@ Names are plain: `paper.webp`, no folders. `.md`, `.txt` and `.py` files are lef
 Everything is inside `.skin`, which is the window. Everything starts plain. What you don't want, hide with `display: none`. You can't reach anything outside, and `:root` doesn't exist: use `.skin`.
 
 ```
-.skin  .wide|.tall .small  .playing|.paused .liked .muted .shuffled .repeating .calm .sung .has-words .no-cover .no-album .no-year .m-<moment>
+.skin  .wide|.tall .small  .playing|.paused .liked .muted .shuffled .repeating .calm .sung .has-words .line-<n> .no-cover .no-album .no-year .m-<moment>
   .art                     your art.svg, behind everything (a box you can place and give a ground)
   .cover                   the cover, an img
   .title  .word .letter    the title. Each has --i (its number); .letter.past is behind the song's place. .short .middling .long .endless by length
@@ -96,11 +97,16 @@ Everything is inside `.skin`, which is the window. Everything starts plain. What
   .front                   your front.svg
 ```
 
-`.line.next` and the button `.next` share a word: write `.next:not(.line)` or `.controls .next`.
+Watch out for these:
+
+- `.line.next` and the button `.next` share a word: write `.next:not(.line)` or `.controls .next`. `.track` and `.done` are in the progress and in the volume.
+- `.time` and `.length` stand inside `.progress`, so an absolute place counts from its corner, not the window's.
+- A part you haven't given a `position` lies under all that have one. If your buttons are gone, that's why.
+- `.line-7` is on `.skin` while line 7 is sung (the numbers in `loudbox now`): a drawing can change with every line.
 
 Every box also has `::before` and `::after`. `.progress`, `.volume` (and drawings that seek) go left to right; `--way: up`, `down`, `left` or `round` changes how the mouse is read.
 
-**Text that fits:** a box with a width and a height and `--fit: 1` gets the largest type at which the text fits in it, for any title. `--fit: stack` makes a poster: the words are broken into lines that each fill the width. `--fit-min` and `--fit-max` are pixels. Works on `.title .artist .album .line`. No padding on such a box.
+**Text that fits:** a box with a width and a height and `--fit: 1` gets the largest type at which the text fits in it, for any title. `--fit: stack` makes a poster: the words are broken into lines (`.tier`) that each fill the width. `--fit-min` and `--fit-max` are pixels. Works on `.title .artist .album .line`. No padding on such a box.
 
 **Units:** `cqw` and `cqh` are hundredths of the window. Use both, and `clamp()` for small text. For a window that is higher than wide: `@container (max-aspect-ratio: 5/4) { … }`.
 

@@ -1,0 +1,105 @@
+/* A care label under the needle. Black print and red thread on white satin; the red of one lost sock gets into everything after 1:20. */
+.skin {
+  --ink: #141312; --red: #cf1f2e; --white: #f6f5f1; 
+  --rx: 6.4cqw; --ry: 59.5cqh; --rw: min(60.4cqw, 112cqh); --s: calc(var(--rw) * .0262);
+  font-family: var(--font-label), Arial, Helvetica, sans-serif; font-weight: 700; color: var(--ink);
+  background: #4c6c96 url(cloth.webp) 50% 50% / cover;
+}
+/* two labels hang from one seam: the first is ::before, the second .lyric. ::after is the dye, over the white and under the print */
+.skin::before, .lyric { position: absolute; background: var(--white) url(satin.webp) 0 0 / 100% 100%; background-blend-mode: multiply; box-shadow: 0 .3cqh .5cqh #0a162859, 0 1cqh 2.6cqh #0a16286b; }
+.skin::before, .skin::after { content: ""; position: absolute; left: 3.6cqw; width: 66cqw; top: 8.4cqh; bottom: -4cqh; }
+.skin::after, .lyric::before { background: url(dye.webp) 0 0 / 100% 100%; mix-blend-mode: multiply; opacity: calc(clamp(0, (var(--pos) - .39) * 2.6, 1) * .92); }
+.lyric::before { content: ""; position: absolute; inset: 0; z-index: -1; scale: -1 1; }
+.skin > * { z-index: 2; }
+
+/* ---------- print ---------- */
+.album, .year, .length { position: absolute; top: 13.4cqh; font-size: clamp(12px, 1.95cqh, 1.5cqw); line-height: 1.2; white-space: nowrap; }
+.album { left: 6.4cqw; max-width: 24cqw; overflow: hidden; text-overflow: ellipsis; } .album::before { content: "Style  "; white-space: pre; font-weight: 400; }
+.year { left: 33cqw; } .year::before { content: "Made  "; white-space: pre; font-weight: 400; }
+.length { right: 33.2cqw; top: 8.4cqh; } .length::before { content: "Size  "; white-space: pre; font-weight: 400; }
+.title { position: absolute; left: 6.1cqw; top: 17cqh; width: 60.9cqw; height: 41cqh; --fit: stack; line-height: .765; -webkit-mask: url(print.webp) 0 0 / 100% 100%; mask: url(print.webp) 0 0 / 100% 100%; }
+.title.long, .title.endless { line-height: .9; }
+.title .word { letter-spacing: -.045em; } .title .letter:last-child { letter-spacing: 0; }
+.title .tier { word-spacing: -.075em; } .title:not(.long, .endless) .tier > .word:first-child { margin-left: -.05em; }
+.title.middling .tier .word { letter-spacing: -.04em; } .title.middling .tier:nth-child(2) .word { letter-spacing: -.034em; }
+
+.controls { position: absolute; inset: 0; pointer-events: none; } .controls button { pointer-events: auto; }
+
+/* ---------- the row of symbols: wash tub, bleach on its side, tumble dry, iron ---------- */
+.art { left: var(--rx); top: var(--ry); right: auto; bottom: auto; width: var(--rw); height: calc(var(--rw) * .1967); }
+.ink { fill: none; stroke: var(--ink); stroke-width: 7; stroke-linejoin: miter; }
+.water { fill: var(--red); opacity: calc(.12 + var(--pos) * .78); }
+.slosh { transform: translate(calc(var(--flow) * 140px), calc(10px - var(--level) * 18px)); }
+.deg { font-family: var(--font-label), Arial, sans-serif; font-weight: 700; font-size: 84px; letter-spacing: -4px; fill: var(--ink); }
+.controls button, .volume { position: absolute; font-size: var(--s); line-height: 1; text-align: center; top: calc(var(--ry) + var(--rw) * .02); height: calc(var(--rw) * .159); }
+.controls .back { left: calc(var(--rx) + var(--rw) * .314); width: calc(var(--rw) * .113); padding-left: calc(var(--rw) * .024); }
+.controls .next { left: calc(var(--rx) + var(--rw) * .650); width: calc(var(--rw) * .113); padding-right: calc(var(--rw) * .024); }
+.controls .play { left: calc(var(--rx) + var(--rw) * .4595); width: calc(var(--rw) * .158); font-size: calc(var(--s) * 1.35); }
+.controls button:hover .say { text-decoration: underline; text-decoration-thickness: .14em; text-underline-offset: .2em; }
+.volume { left: calc(var(--rx) + var(--rw) * .82); width: calc(var(--rw) * .155); }
+.volume .say { position: absolute; left: 0; right: 0; top: 50%; }
+.volume .track { position: absolute; left: 0; right: 0; bottom: 11%; height: calc(var(--rw) * .0075); background: #14131340; }
+
+/* ---------- the red zigzag that sews the labels on ---------- */
+.progress { position: absolute; z-index: 4; left: 0; right: 0; top: 5cqh; height: 7cqh; }
+.bars { position: absolute; inset: 0; height: auto; gap: 0; align-items: center; filter: drop-shadow(0 .14cqh .1cqh #10182c70); }
+.bars i { height: calc(18% + var(--h) * 82%); opacity: 1; background: none; position: relative; }
+.bars i.past { background: linear-gradient(90deg, #a01120, #e23546 45%, #b81828); clip-path: polygon(-8% 100%, 26% 100%, 108% 0, 74% 0); }
+.bars i.past:nth-child(even) { clip-path: polygon(-8% 0, 26% 0, 108% 100%, 74% 100%); }
+.bars i:not(.past)::before { content: ""; position: absolute; left: -.12cqw; bottom: 0; width: .24cqw; height: .24cqw; border-radius: 50%; background: #0b1424a0; }
+.bars i:not(.past):nth-child(even)::before { bottom: auto; top: 0; }
+.progress .track { position: absolute; inset: 0; height: auto; background: none; }
+.progress .done { background: none; }
+.progress .done::after { content: ""; position: absolute; right: -7.1cqh; bottom: -2cqh; width: 14.2cqh; height: 18cqh; background: url(needle.webp) 0 0 / 100% 100%; transition: translate .18s; }
+.paused .progress .done::after { translate: 0 -2.6cqh; }
+.time { display: none; }
+
+/* ---------- the second label: this line as an instruction ---------- */
+.lyric { left: 72.6cqw; width: 23.6cqw; top: 8.4cqh; height: 59cqh; }
+.front { left: calc(74.8cqw - min(20cqw, 31cqh) * .088); top: 14cqh; right: auto; bottom: auto; width: min(20cqw, 31cqh); height: min(20cqw, 31cqh); }
+.line { position: absolute; left: 2.2cqw; right: 1.2cqw; text-wrap: pretty; }
+.line.now { top: 39.5cqh; font-size: clamp(17px, 3.7cqh, 2.3cqw); line-height: 1.08; letter-spacing: -.02em; }
+.line.last, .line.next { display: none; }
+.skin:not(.has-words) .lyric::after { content: "Follow the instructions on the machine."; position: absolute; left: 2.2cqw; right: 2cqw; top: 39.5cqh; font-size: clamp(17px, 3.7cqh, 2.3cqw); line-height: 1.08; letter-spacing: -.02em; }
+.p { display: none; fill: none; stroke: var(--ink); stroke-width: 9; stroke-linejoin: round; stroke-linecap: butt; }
+.p text { font-family: var(--font-label), Arial, sans-serif; font-weight: 700; fill: var(--ink); stroke: none; } .big { font-size: 104px; } .mid { font-size: 62px; letter-spacing: -3px; }
+.dot, .p .red { fill: var(--ink); stroke: none; } .p .red { fill: var(--red); }
+.fold { transform: translate(-26px, 0); }
+.nine { transform: translate(14px, 14px) scale(.93); }
+.mill { stroke-width: 9; stroke-dasharray: 4 5; } .gone { stroke-width: 6; stroke-dasharray: 13 9; } .no { stroke-width: 10; } .bar { stroke-width: 30; } .solid { fill: var(--ink); stroke: none; }
+.shirt { stroke-width: 7; transform-origin: 100px 100px; rotate: -14deg; }
+.round { rotate: calc(var(--turn) * 1turn); }
+.m-nine .nine, .m-shirts .shirts, .m-quarter .quarter, .m-tuesday .tuesday, .m-spin .spin, .m-warm .warm, .m-fold .fold, .m-sock .sock, .m-shoes .shoes, .m-heart .heart, .m-stop .stop, .m-door .door { display: block; }
+.skin:not(.has-words) .p { display: none; } .skin:not(.has-words) .warm { display: block; }
+.controls :is(.like, .shuffle, .repeat) { top: 62.2cqh; height: 4.6cqh; min-height: 28px; font-size: clamp(12px, 1.95cqh, 1.45cqw); font-weight: 400; }
+.controls .like { left: 74.8cqw; } .controls .shuffle { left: 79.6cqw; } .controls .repeat { left: 86.2cqw; }
+.liked .like, .shuffled .shuffle, .repeating .repeat { font-weight: 700; color: var(--red); }
+
+/* ---------- the name tape, and the spare button ---------- */
+.artist { position: absolute; left: 72.6cqw; right: 0; top: 72cqh; height: 8.8cqh; border: 0 solid transparent; border-width: 0 1.6cqw 0 2.2cqw; --fit: 1; --fit-min: 17; --fit-max: 58; display: flex; align-items: center; font-family: var(--font-tape), Georgia, serif; font-style: italic; font-weight: 400; line-height: .98; color: var(--red); background: #f3efe4 url(satin.webp) 0 0 / 60cqw 40cqh; background-origin: border-box; background-blend-mode: multiply; box-shadow: 0 .2cqh .4cqh #0a162870; }
+.menus { position: absolute; left: 73.6cqw; bottom: 5cqh; height: 9.6cqh; padding-left: 11.4cqh; font-size: clamp(13px, 2.1cqh, 20px); color: #fff; }
+.menus::before { content: ""; position: absolute; left: 0; top: 0; width: 9.6cqh; height: 9.6cqh; border-radius: 50%; background: url(button.webp) 0 0 / 100% 100%; box-shadow: 0 .5cqh .9cqh #0a1628a0; }
+
+/* ---------- small print ---------- */
+.songs { position: absolute; left: 6.4cqw; width: 60.4cqw; top: 83cqh; bottom: 0; border-top: .4cqh solid var(--ink); font-size: clamp(12px, 1.9cqh, 1.4cqw); line-height: 1.3; overflow: hidden; }
+.songs::before { content: "Wash with similar"; line-height: 5cqh; }
+.find { position: absolute; right: 0; top: 0; width: 14cqw; height: 5cqh; line-height: 5cqh; text-align: right; } .find:focus { text-align: left; border-bottom: .3cqh solid; }
+.rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 3cqw; margin-top: -.3cqh; }
+.row { height: 3.4cqh; align-items: center; } .row-artist { display: none; } .row-title, .row-time { font-weight: 400; } .row-time { flex: none; }
+.row:hover { background: var(--ink); color: #fff; }
+.cover { display: none; }
+
+/* a window as high as it is wide: the second label comes out from under the first */
+@container (max-aspect-ratio: 5/4) {
+  .album, .artist, .title, .volume, .controls button, .art, .songs { --rx: 7.4cqw; --ry: 47cqh; --rw: 85.2cqw; --s: calc(var(--rw) * .0262); }
+  .skin::before, .skin::after { left: 4cqw; width: 92cqw; bottom: auto; height: 57cqh; z-index: 1; }
+  .album { left: 7.4cqw; max-width: 40cqw; } .year { left: 45cqw; } .length { right: 7.4cqw; } .album, .year, .length { font-size: clamp(12px, 1.7cqh, 2.2cqw); }
+  .title { left: 7cqw; width: 86cqw; top: 16.6cqh; height: 29.4cqh; }
+  .lyric { z-index: 0; left: 10cqw; width: 80cqw; top: 60cqh; height: 44cqh; }
+  .artist { left: 52cqw; top: 67.4cqh; height: 6.6cqh; border-left-width: 3cqw; border-right-width: 3cqw; }
+  .front { left: 13cqw; top: 74.4cqh; width: 11cqh; height: 11cqh; }
+  .line, .skin:not(.has-words) .lyric::after { left: 18cqw; right: 3cqw; } .line.now, .skin:not(.has-words) .lyric::after { top: 17.4cqh; font-size: clamp(17px, 2.7cqh, 3.4cqw); }
+  .controls :is(.like, .shuffle, .repeat) { top: 68.4cqh; font-size: clamp(12px, 1.7cqh, 2.2cqw); } .controls .like { left: 13.6cqw; } .controls .shuffle { left: 22cqw; } .controls .repeat { left: 33cqw; }
+  .songs { left: 13.6cqw; width: 72.8cqw; top: 86cqh; font-size: clamp(12px, 1.6cqh, 2.1cqw); } .songs::before { line-height: 4.2cqh; } .find { height: 4.2cqh; line-height: 4.2cqh; width: 30cqw; } .row { height: 2.9cqh; }
+  .menus { left: auto; right: 0; width: 9cqw; bottom: 3cqh; height: auto; padding: 5.6cqh 0 0; text-align: center; font-size: clamp(11px, 1.4cqh, 1.9cqw); } .menus::before { left: calc(50% - 2.5cqh); width: 5cqh; height: 5cqh; }
+}

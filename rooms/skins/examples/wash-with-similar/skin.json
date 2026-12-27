@@ -1,0 +1,24 @@
+{
+  "name": "Wash With Similar",
+  "idea": "The care label inside Romeo's shirt, being sewn on while the song plays: every line is a washing instruction, and once the lost red sock turns up, the whites go pink.",
+  "by": "Claude",
+  "fonts": { "label": "label.woff2", "tape": "loudbox:goudyitalic" },
+  "rows": 6,
+  "bars": 150,
+  "moments": [
+    { "name": "nine", "from": 0, "to": 15 },
+    { "name": "shirts", "from": 15, "to": 22 },
+    { "name": "quarter", "from": 22, "to": 31 },
+    { "name": "tuesday", "from": 31, "to": 44 },
+    { "name": "spin", "from": 44, "to": 52 },
+    { "name": "warm", "from": 52, "to": 68 },
+    { "name": "fold", "from": 68, "to": 80 },
+    { "name": "sock", "from": 80, "to": 96 },
+    { "name": "spin", "from": 96, "to": 124 },
+    { "name": "shoes", "from": 124, "to": 132 },
+    { "name": "heart", "from": 132, "to": 140 },
+    { "name": "spin", "from": 140, "to": 172 },
+    { "name": "stop", "from": 172, "to": 190 },
+    { "name": "door", "from": 190, "to": 206 }
+  ]
+}

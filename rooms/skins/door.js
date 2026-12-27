@@ -64,9 +64,9 @@ export function skinDoor({ playerDir, sep: SEP, origin, port, send, windows, bro
     const im = cropped(await readPng(bytes), shot.w, shot.h), rep = reports.get(name) || { notes: ["the skin didn't finish loading"], texts: [] }; reports.delete(name); const notes = [...rep.notes, ...readable(im, rep.texts || [])];
     return { name: shot.name, says: shot.says, w: im.w, h: im.h, notes, png: b64(await writePng(im)) };
   }
-  async function look(files, song, only) {
+  async function look(files, song, only, sec) {
     const app = browser(); if (!app) return { ok: false, message: "There is no Edge or Chrome here to make pictures with. Put the skin on (loudbox skin) and ask the person how it looks." };
-    const token = crypto.randomUUID().replaceAll("-", "").slice(0, 16), dir = `${LOOK}${SEP}${token}`; write(dir, files); const skin = one(dir, token, `${origin}/Player/skins/.look/${token}/`), shots = [...LOOKS, ...[...new Map((skin?.moments || []).map((m) => [m.name, m])).values()].slice(0, 6).map((m) => ({ name: `7-${m.name}`, w: 1600, h: 900, sec: m.from + Math.min(3, (m.to - m.from) / 2), loud: .8, says: `the moment “${m.name}”` }))].filter((s) => !only || s.name.includes(only));
+    const token = crypto.randomUUID().replaceAll("-", "").slice(0, 16), dir = `${LOOK}${SEP}${token}`; write(dir, files); const skin = one(dir, token, `${origin}/Player/skins/.look/${token}/`), shots = Number.isFinite(sec) && sec >= 0 ? [{ name: `at-${Math.floor(sec / 60)}-${String(Math.floor(sec % 60)).padStart(2, "0")}`, w: 1600, h: 900, sec, loud: .8, says: `the song at ${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}` }] : [...LOOKS, ...[...new Map((skin?.moments || []).map((m) => [m.name, m])).values()].slice(0, 6).map((m) => ({ name: `7-${m.name}`, w: 1600, h: 900, sec: m.from + Math.min(3, (m.to - m.from) / 2), loud: .8, says: `the moment “${m.name}”` }))].filter((s) => !only || s.name.includes(only));
     stage.set(token, { skin, song, shots }); const out = [];
     try { for (let k = 0; k < shots.length; k += 2) out.push(...await Promise.all([k, k + 1].filter((i) => shots[i]).map((i) => shoot(app, token, shots[i], i)))); } catch (e) { return { ok: false, message: `The pictures couldn't be made: ${e.message}` }; } finally { stage.delete(token); seen.delete(token); try { Deno.removeSync(dir, { recursive: true }); } catch { /* next time */ } }
     return { ok: true, looks: out };
@@ -90,7 +90,7 @@ export function skinDoor({ playerDir, sep: SEP, origin, port, send, windows, bro
     if (path === "/api/agent/skin" || path === "/api/agent/look") {
       let files; try { files = filesOf(body); } catch { return { ok: false, message: "The files couldn't be read." }; } const r = check(files); if (!r.ok) return { ok: false, bad: r.bad, warn: r.warn };
       const now = await ask("now", { q: clip(body.q, 200), short: path.endsWith("skin") }); if (!now.ok) { if (path.endsWith("skin") || body.q) return { ...now, warn: r.warn }; }
-      if (path.endsWith("look")) return { ...await (looking = looking.catch(() => {}).then(() => look(files, now.ok ? now.song : null, clip(body.only, 40)))), warn: r.warn };
+      if (path.endsWith("look")) return { ...await (looking = looking.catch(() => {}).then(() => look(files, now.ok ? now.song : null, clip(body.only, 40), body.sec == null ? NaN : +body.sec))), warn: r.warn };
       const id = await idOf(files), key = now.song.key; if (!book.list[id]) write(`${DIR}${SEP}${id}`, files);
       const old = !body.try && book.songs[key]; book.list[id] = { name: r.skin.name, idea: r.skin.idea, by: r.skin.by, song: { title: now.song.title, artist: now.song.artist }, made: Date.now(), ...(body.try ? { tried: true } : {}) }; if (!body.try) book.songs[key] = id;
       for (const [k, s] of Object.entries(book.list)) if (k !== id && (s.tried || k === old && s.name === r.skin.name) && !(s.tried && Object.values(book.songs).includes(k))) forget(k);   // yesterday's tries, and the last version of this very skin
