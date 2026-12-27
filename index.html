@@ -22731,7 +22731,8 @@ const RadioBrain = (() => {
   // ---------- Cora's part: what she tells between the songs. Her life is fixed (she's 25, and never two years the same thing): when a line
   // is added, it has to fit all the others. She tells the comfortable version first; what is true comes later, a piece at a time, and some of it never.
   // More conditions for these: ~ a sad one (one a night at most, never on the first evening), =name what it's called, >name only on a night after that
-  // one, y:name only the night after it, * may be said again any night, cn>9 so many nights with her before this one, away>6 days you were gone, pl:golf you played that today,
+  // one, y:name only the night after it, ^ ends on a neat last line (never two of those in a row, and none right after a sad one), m:cross/silly/tired/quiet her mood (never the
+  // same twice in a row, and nothing silly right after a sad one), * may be said again any night, cn>9 so many nights with her before this one, away>6 days you were gone, pl:golf you played that today,
   // dw:5 a Friday, mo:1 in January
   const CORA = {
     // her life right now
@@ -23280,7 +23281,7 @@ const RadioBrain = (() => {
   const DESK = {}; for (const h in HOSTS) { DESK[h] = {}; for (const k in LINES) DESK[h][k] = LINES[k].filter(l => !l.by || l.by.includes(HOSTS[h].by)); }   // what each of them can say
   // her stories in parts and the things that move on, as lines like all the others: the id says which part it is
   const EPISODES = {}, STEPS = {}, REST = {};
-  for (const n in TALES) { const [title, cond, again, ...parts] = TALES[n]; EPISODES[n] = { title, again, parts: parts.map((text, i) => ({ id: `T${n}${i}`, k: 'tale', n, i, of: parts.length, by: 'c', cond: i ? [] : cond.split(',').filter(Boolean), text, slots: [] })) }; COUNT += parts.length; }
+  for (const n in TALES) { const [title, cond, again, ...parts] = TALES[n]; EPISODES[n] = { title, again, parts: parts.map((raw, i) => { const m = /^([\^:,a-z]*)\|/.exec(raw); return { id: `T${n}${i}`, k: 'tale', n, i, of: parts.length, by: 'c', cond: [...(i ? [] : cond.split(',')), ...(m ? m[1].split(',') : [])].filter(Boolean), text: m ? raw.slice(m[0].length) : raw, slots: [] }; }) }; COUNT += parts.length; }
   for (const n in THREADS) { STEPS[n] = THREADS[n].map((raw, i) => { const at = raw.indexOf('|'); return { id: `H${n}${i}`, k: 'thr', n, i, of: THREADS[n].length, by: 'c', cond: raw.slice(0, at).split(',').filter(Boolean), text: raw.slice(at + 1), slots: [] }; }); COUNT += STEPS[n].length; }
   // what she tells of herself and the town (and how often each kind comes), how many of a kind in one evening, and how long all of it rests: six weeks
   const LIFE = { deep: 4, now: 3, was: 3, mind: 2, you: 1.7, mus: 1.5, lost: 1, over: 1, dez: 1, list: .9, town: 2.6, been: 2 }, ONCE = { lost: 1, over: 1, dez: 1, list: 1, been: 1, you: 3, deep: 2 }, LONG = 43 * 1440, MUCH = [.13, .38, .9];
@@ -23339,11 +23340,11 @@ const RadioBrain = (() => {
       score: c.game ? String(c.game.score) : null, game: c.game ? c.game.name : null, mins: c.mins ? String(c.mins) : null,
     };
     // Cora: which evening this is, and what she has told so far
-    const her = host === 'cora' ? c.mem.her || (c.mem.her = { nights: 0, day: 0, told: {}, th: {}, tales: {}, tale: null, per: {}, kind: '', sad: 0, step: 0, el: 0 }) : null, eve = evening(c.now), cn = her ? her.nights - (her.day === eve ? 1 : 0) : 0, per = her && her.day === eve ? her.per : {}, air = new Date(c.now + (c.lead || 0) * 1000), last = (air.getHours() - 23) * 3600 + (air.getMinutes() - 40) * 60 + air.getSeconds();   // last: how long the last bus up from the harbor has been gone, when these words are heard
+    const her = host === 'cora' ? c.mem.her || (c.mem.her = { nights: 0, day: 0, told: {}, th: {}, tales: {}, tale: null, per: {}, kind: '', sad: 0, step: 0, el: 0 }) : null, eve = evening(c.now), cn = her ? her.nights - (her.day === eve ? 1 : 0) : 0, per = her && her.day === eve ? her.per : {}, was = her && her.was && her.was.day === eve ? her.was : {}, air = new Date(c.now + (c.lead || 0) * 1000), last = (air.getHours() - 23) * 3600 + (air.getMinutes() - 40) * 60 + air.getSeconds();   // last: how long the last bus up from the harbor has been gone, when these words are heard
     const num = (v, op, x) => op === '>' ? v > x : op === '<' ? v < x : v === x;
     const test = q => {
       let m; if (q[0] === '+' || q[0] === '=' || q === '*') return true;
-      if (her) { const T = her.told; if (q === 'ls') return c.much === 2; if (q === '~') return cn > 0 && her.sad !== eve; if (q[0] === '!') return T[q.slice(1)] == null; if ((m = /^>(\w+?)(?:\+(\d+))?$/.exec(q))) return T[m[1]] != null && eve - T[m[1]] >= (+m[2] || 1); if ((m = /^y:(\w+)$/.exec(q))) return T[m[1]] === eve - 1;
+      if (her) { const T = her.told; if (q === 'ls') return c.much === 2; if (q === '~') return cn > 0 && her.sad !== eve; if (q === '^') return !(was.neat || was.sad); if (q.startsWith('m:')) return was.mood !== q && !(q === 'm:silly' && was.sad); if (q[0] === '!') return T[q.slice(1)] == null; if ((m = /^>(\w+?)(?:\+(\d+))?$/.exec(q))) return T[m[1]] != null && eve - T[m[1]] >= (+m[2] || 1); if ((m = /^y:(\w+)$/.exec(q))) return T[m[1]] === eve - 1;
         if ((m = /^pl:(.+)$/.exec(q))) return m[1].split('/').some(x => (c.been || []).includes(x)); if ((m = /^at:(\d)$/.exec(q))) return m[1] === '0' ? last >= -3 && last < 62 : m[1] === '1' ? last >= 60 && last < 400 : last >= -420 && last < -90; } if ((m = /^h:(\d+)-(\d+)$/.exec(q))) { const a = +m[1], b = +m[2] % 24 || 24; return a < b ? hr >= a && hr < b : hr >= a || hr < b; }
       if ((m = /^(n|pn|sk|y|hrs|songs|lib|skn|cf|ca|dn|cn|away|dw|mo)([<>=:])(\d+)$/.exec(q))) { const k = m[1], v = k === 'n' ? X && (X.plays || 0) : k === 'pn' ? P && (P.plays || 0) : k === 'sk' ? X && (X.skips || 0) : k === 'y' ? X && +X.year > 1900 && +X.year : k === 'hrs' ? hrs : k === 'songs' ? N.songs : k === 'lib' ? c.lib || 0 : k === 'skn' ? c.skn || 0 : k === 'cn' ? cn : k === 'away' ? N.gone || 0 : k === 'dw' ? air.getDay() : k === 'mo' ? air.getMonth() + 1 : c.mem.saga[saga(host, k)] || 0; return v !== null && v !== false && v !== undefined && num(v, m[2], +m[3]); }
       const day = 86400000;
@@ -23366,13 +23367,14 @@ const RadioBrain = (() => {
     // ---- Cora: is it time for something of her own, and what
     const share = MUCH[c.much == null ? 1 : c.much] || .34, owed = her ? (her.debt == null ? .4 : her.debt) + share : 0, most = c.hold ? Math.max(room, c.hold) : room, say = l => secs(fill(l)) <= most;
     const weigh = a => { let r = rnd() * a.reduce((x, y) => x + y[0], 0); for (const [w, v] of a) if ((r -= w) < 0) return v; return a.length ? a[a.length - 1][1] : null; };
+    const size = l => { const x = secs(fill(l)); return x < 9 ? 1 : x < 19 ? 2 : 3; };   // a word, a story, a long one: one after another they shouldn't all be as long
     function own() {
       const C = [], told = her.day === eve ? Object.values(her.per).reduce((x, y) => x + y, 0) : 0;
       for (const k in LIFE) { if (k === her.kind || (per[k] || 0) >= (ONCE[k] || 9)) continue; const A = MY[k].filter(l => fits(l) && say(l)); if (!A.length) continue;
-        const follows = A.filter(l => l.cond.some(q => /^y:|^away/.test(q))); C.push([(k === 'been' && rnd() < .5 ? 0 : LIFE[k] / (1 + (per[k] || 0))) * (follows.length ? 4 : 1), () => weigh((follows.length ? follows : A).map(l => [(.6 + secs(fill(l)) / Math.max(8, Math.min(most, 30))) * (l.cond.some(q => q[0] === '>') ? 3.5 : l.cond.some(q => q[0] === '=') ? 1.8 : 1), l]))]); }
+        const follows = A.filter(l => l.cond.some(q => /^y:|^away/.test(q))); C.push([(k === 'been' && rnd() < .5 ? 0 : LIFE[k] / (1 + (per[k] || 0))) * (follows.length ? 4 : 1), () => weigh((follows.length ? follows : A).map(l => [(.6 + secs(fill(l)) / Math.max(8, Math.min(most, 30))) * (size(l) === was.size ? .45 : 1) * (l.cond.some(q => q[0] === '>') ? 3.5 : l.cond.some(q => q[0] === '=') ? 1.8 : 1), l]))]); }
       // a story in parts: the next part of the one she's in, or a new one
       const t = her.tale, E = t && EPISODES[t.n] && eve - t.day < 28 ? EPISODES[t.n] : null;
-      if (E && E.parts[t.i]) { const p = E.parts[t.i], l = t.day === eve ? p : { ...p, text: E.again + ' [p] ' + p.text }; if (say(l)) C.push([her.kind === 'tale' ? 6 : 14, () => l]); else if (owed < 2.2 && rnd() < .5) return null; }   // no room for it here: a short word, and the part waits for the next change of song
+      if (E && E.parts[t.i]) { const p = E.parts[t.i], l = t.day === eve ? p : { ...p, text: E.again + ' [p] ' + p.text }; if (p.cond.every(test)) if (say(l)) C.push([her.kind === 'tale' ? 6 : 14, () => l]); else if (owed < 2.2 && rnd() < .5) return null; }   // no room for it here: a short word, and the part waits for the next change of song
       else if (her.kind !== 'tale' && (per.new || 0) < (share > .8 ? 3 : 1)) { const A = Object.keys(EPISODES).filter(n => !(eve - (her.tales[n] || -99) < 43)).map(n => EPISODES[n].parts[0]).filter(l => fits(l) && say(l)); if (A.length) C.push([11, () => weigh(A.map(l => [1, l]))]); }
       // something that moves on: one step of one of them in an evening, and none of them two evenings in a row
       if (her.step !== eve && her.kind !== 'thr') { const A = Object.keys(STEPS).map(n => { const h = her.th[n] || { i: 0, day: -99 }; return [STEPS[n][h.i], h]; }).filter(([l, h]) => l && eve - h.day >= 3 && l.cond.every(test) && say(l)); if (A.length) C.push([told ? 14 : 2, () => weigh(A.map(([l, h]) => [Math.min(12, eve - h.day), l]))]); }
@@ -23420,7 +23422,7 @@ const RadioBrain = (() => {
     for (const p of parts) p.text = p.text.replace(/(^|[.?!] (?:\[p+\] )*)([a-z])/g, (m, a, b) => a + b.toUpperCase());   // "eleven o'clock" opens a sentence now and then
     if (out.pips != null) { const i = parts.findIndex(p => p.k === 'ta'); if (i >= 0) parts[i].afterPips = true; }
     const piece = out.mine ? out.lines.find(l => LIFE[l.k] || l.k === 'tale' || l.k === 'thr' || l.k === 'el') : null;
-    return { host, mine: piece && { id: piece.id, k: piece.k, n: piece.n, i: piece.i, of: piece.of, sad: piece.cond.includes('~'), names: piece.cond.filter(q => q[0] === '=').map(q => q.slice(1)), title: piece.k === 'tale' ? EPISODES[piece.n].title : TITLES[piece.k] || '', text: fill(piece) }, hold: !!out.hold, hello: !!out.hello && (out.lines.some(l => l.k === 'on') || !pick('on')), parts, sets: out.lines.flatMap(l => l.cond.filter(q => q[0] === '+').map(q => q.slice(1))), much: c.much, ids: out.lines.map(l => l.id), kinds: out.lines.map(l => l.k), pips: out.pips, bed: out.bed, chime: out.chime, sting: out.sting, phone: !!out.phone, last: !!out.last, est: len(), text: parts.map(p => (p.who === 'H' ? '' : p.who === 'C' ? 'MRS. FIG: ' : 'PIP: ') + p.text).join(' ').replace(/\s*\[p+\]\s*/g, ' ') };
+    return { host, mine: piece && { id: piece.id, k: piece.k, n: piece.n, i: piece.i, of: piece.of, sad: piece.cond.includes('~'), neat: piece.cond.includes('^'), mood: piece.cond.find(q => q.startsWith('m:')) || '', size: size(piece), names: piece.cond.filter(q => q[0] === '=').map(q => q.slice(1)), title: piece.k === 'tale' ? EPISODES[piece.n].title : TITLES[piece.k] || '', text: fill(piece) }, hold: !!out.hold, hello: !!out.hello && (out.lines.some(l => l.k === 'on') || !pick('on')), parts, sets: out.lines.flatMap(l => l.cond.filter(q => q[0] === '+').map(q => q.slice(1))), much: c.much, neat: out.lines.some(l => l.cond.includes('^')), ids: out.lines.map(l => l.id), kinds: out.lines.map(l => l.k), pips: out.pips, bed: out.bed, chime: out.chime, sting: out.sting, phone: !!out.phone, last: !!out.last, est: len(), text: parts.map(p => (p.who === 'H' ? '' : p.who === 'C' ? 'MRS. FIG: ' : 'PIP: ') + p.text).join(' ').replace(/\s*\[p+\]\s*/g, ' ') };
   }
   const TITLES = { lost: 'Lost property', over: 'Overheard', dez: 'Dez’s bread', list: 'The list' };
   // it went on the air: now it counts as said
@@ -23431,8 +23433,9 @@ const RadioBrain = (() => {
     if (p.host === 'cora') {   // what she has told, so that it's told once and in its order
       const h = mem.her || (mem.her = { nights: 0, day: 0, told: {}, th: {}, tales: {}, tale: null, per: {}, kind: '', sad: 0, step: 0, el: 0 }), eve = evening(now), m = p.mine; if (h.day !== eve) { h.day = eve; h.nights++; h.per = {}; }
       if (!p.hello && !(m && m.k === 'el')) h.debt = Math.min(2.4, (h.debt == null ? .4 : h.debt) + (MUCH[p.much == null ? 1 : p.much] || .38)) - (m ? 1 : 0);
+      if (!m && p.neat) h.was = { ...(h.was && h.was.day === eve ? h.was : {}), day: eve, neat: true };   // (a joke about the next song counts as well)
       if (m && m.k === 'el') h.el = eve; else if (m) { h.kind = m.k; h.per[m.k] = (h.per[m.k] || 0) + 1; }
-      if (m) { if (m.sad) h.sad = eve; for (const n of m.names) h.told[n] = eve;
+      if (m) { h.was = { day: eve, neat: !!m.neat, sad: !!m.sad, mood: m.mood || '', size: m.size }; if (m.sad) h.sad = eve; for (const n of m.names) h.told[n] = eve;
         if (m.k === 'tale') { if (!m.i) { h.tales[m.n] = eve; h.per.new = (h.per.new || 0) + 1; } h.tale = m.i + 1 < m.of ? { n: m.n, i: m.i + 1, day: eve } : null; if (!h.tale) h.told[m.n] = eve; }
         if (m.k === 'thr') { h.th[m.n] = { i: m.i + 1, day: eve }; h.told[m.n + (m.i + 1)] = eve; h.step = eve; } } }
     if (p.last) N.used.push('last'); for (const k of p.sets || []) mem.saga[k] = 1;   // met: from now on there can be news of it
