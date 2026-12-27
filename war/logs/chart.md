@@ -28,3 +28,5 @@
 - Not mine, for the Warlord: Pirate Storm with the light colours (Daylight) has a dark title on dark windows.
 - Now: the last pass of all tests with the final code, then smoke and two-windows.
 - 27 Dec 03:20 UTC: last pass with the final code: ship a 10/10, b 7/7, c 8/8, d 8/8 right; computer restarted, the rest of the pass runs again from ship e (queue: ship e f g, ways a-h, fits, edge a b, sky-ways, other lantern west, smoke, two-windows, refill, pictures).
+- 27 Dec 04:20 UTC. The click on a name that led nowhere (ways c yesterday, ways a tonight) was NOT the test: clicks.js caught it, 1 of 40: "Go to The Tin Harbor" stood there and 43 ms later the press found nothing, because the loupe was passing. Mended (said, in pirate.js hit()); then 0 of 120, ways a 7/7, b 6/6.
+- Last pass so far: ship e 11/11, f 8/8, g 7/7, ways c 6/6, d 5/5, e 8/8, f 8/8, g 8/8, h 7/7, fits 1100x700 9/9; fits 2560x1440 8/9 (being looked at). refill.js: the short standstill of the music when a whole library is replaced came once in West (not touched here), never in Pirate: this computer.
