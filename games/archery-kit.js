@@ -121,7 +121,7 @@ void main(){ float R = P.z, r = length(X), e = 1.2, u = r/R; if (kind < .5){ if 
     c = mix(c, vec4(k, 1.), in_); }
   if (own < .5){ float q = smoothstep(R - 4.6, R - 2.4, r)*(1. - smoothstep(R + 1.0, R + 3.0, r)), t = clamp((r - R + 4.6)/7., 0., 1.); vec3 k = vec3(.022, .021, .025)*(.7 + .6*n3(vec3(d*30., 4.))) + cool*.16*pow(max(0., dot(d, vec2(.5, .86))), 3.)*(1. - t) + warm*.10*pow(max(0., dot(d, vec2(-.6, -.8))), 4.)*t; c = mix(c, vec4(k, 1.), q); }   /* the glass sits in a thin dark rubber: a smooth edge to what the picture of the bow has around it */
   if (own < .5 && tb > 0. && u > .97 && u < 1.16){ float g = n3(vec3(atan(X.y, X.x)*46., u*60., 2.)); c.rgb += (cool*.026 + warm*.018)*smoothstep(.97, 1.01, u)*smoothstep(1.16, 1.06, u)*(.55 + .6*g); }   /* the inside of the tube is dark, not black: a little evening gets in */
-  if (r > R){ float a = (tb > 0. ? .34 : .12)*smoothstep(1.05, 1.7, u)*(1. - .4*smoothstep(1.7, 3.4, u))*rnd; c = mix(c, vec4(vec3(.010, .010, .016), 1.), a); }   /* the eye is on the glass: what lies around it steps back a little */
+  if (r > R){ float a = (tb > 0. ? .30 : .12)*smoothstep(1.08, 1.30, u)*(1. - .4*smoothstep(1.6, 3.8, u))*rnd; c = mix(c, vec4(vec3(.010, .010, .016), 1.), a); }   /* the eye is on the glass: what lies around it steps back a little */
   o = c*al; }`;
 function paint(G, RM) {
   const gl = G.gl, bare = gl.createVertexArray(), P = {}, mk = (k, vs, fs, at) => P[k] || (P[k] = G.prog(vs, fs, at)), look = { dep: null, front: false, plate: null, hz: [.105, .075, .118], dusk: [.27, .165, .185] };
