@@ -5,6 +5,7 @@
      places    [{ key, theme, game, district, where, name, kind, pic: { src, w, h }, font, say }]
      here      () => key of the place where you are now        open(place) => a promise: true when it can be seen       left(place)   the camera is through, close the town
      covered   () => nothing of the page can be seen any more   through(place)   the page begins to be seen again       top()   how high the bar at the top is
+     undo(place)   the journey there was a mistake: the page takes back what open() did
      beat      (now, dt) => { bass, kick, level }               hour() => 0..24        say(text)       due() => seconds between two pictures of the screen, in ms
    t.come(key)  the camera comes out of that place          t.go(key)  goes to a place          t.find(keys or null, fly)  only these shine
    t.back()  one step back, false when there is none        t.key(event)  true when it was one of ours         t.sleep(on)  t.destroy()  t.state() for tests
@@ -35,7 +36,7 @@ async function create(o) {
   const U = q => q.view === 'sky' ? st.u : q.g.X[q.vi] + q.x, nearOf = q => q.n == null ? D.has(q.view) ? q.n = D.near(q.view, q.x, q.y) : D.near(q.view, q.x, q.y) : q.n;
   const st = { G: RING, other: null, nk: 0, w: 1, h: 1, dpr: 1, u: RING.W[0] / 2, v: 760, z: .7, T: RING.rest, vu: 0, vv: 0, vz: 0, tu: RING.W[0] / 2, tv: 760, tz: .7, rate: 6, t: Math.random() * 600, last: 0, raf: 0, idle: performance.now(), drift: 0, way: 1, down: null, hover: null, sel: null, zone: null, still: 0, found: null, trip: null, come: null, dim: 0, q: 1, over: false, off: true, dead: false,   // off: nothing is drawn until the camera has its place (come), otherwise the first picture would be given back before it is seen
     
-    f: null, g: null, fa: 0, ga: 0, ba: 0, bs: null, frames: 0, mx: -1, my: -1, fingers: new Map(), hand: 0, alpha: 1, slow: 0, inner: 0 };
+    f: null, g: null, fa: 0, ga: 0, ba: 0, bs: null, frames: 0, mx: -1, my: -1, fingers: new Map(), hand: 0, again: false, dT: 0, alpha: 1, slow: 0, inner: 0 };
   /* the camera */
   const z0 = (g = st.G) => g.closed ? st.h / 1300 : Math.max(st.w / (g.R * .965), st.h / (H * .965)) / (1 - g.rest * .45), zTop = (g = st.G) => Math.max(z0(g) * 1.22, 1.5 / st.dpr), Tof = (z, g = st.G) => mix(g.rest, g.deep, smooth(1, Math.max(1.05, zTop(g) / z0(g)), z / z0(g)));
   const C = () => ({ u: st.u, v: st.v, z: st.z, T: st.T, w: st.w, h: st.h });
@@ -109,11 +110,11 @@ async function create(o) {
     for (const p of places) { const q = spotOf(p.key); if (!q || q === f || q.g !== st.G || st.found && !st.found.has(p.key)) continue; const r = pos(q), a = r[0] - o0[0], b = r[1] - o0[1], along = a * dx + b * dy, off = Math.abs(a * dy) + Math.abs(b * dx); if (!f && Math.hypot(a, b) < 320) { if (Math.hypot(a, b) - 1e4 < bs) { bs = Math.hypot(a, b) - 1e4; best = q; } continue; } if (along < 6) continue; const k = along + off * 2.2; if (k < bs) { bs = k; best = q; } }
     if (best) { best.p.b.focus({ focusVisible: true, preventScroll: true }); if (st.sel !== best) choose(best); } return !!best; }
   function key(e) {
-    const k = e.key; if (e.ctrlKey || e.altKey || e.metaKey) return false; if (st.trip) { if (k === 'Escape' || k === 'Enter' || k === ' ') { hurry(); return true; } return false; }
+    const k = e.key; if (e.ctrlKey || e.altKey || e.metaKey) return false; if (st.trip) { if (k === 'Escape') return undo(); if (k === 'Enter' || k === ' ') { hurry(); return true; } return false; }
     if (DIR[k]) { step(DIR[k]); return true; } if (k === '+' || k === '=' || k === 'PageUp') { touched(); const q = st.sel, g = q && NEAR[q.p.district]; if (g && st.G === RING && st.tz > zTop() * .97) { enter(g); return true; } aim(q && q.view !== 'sky' ? st.tu + wrap(U(q) - st.tu) : st.tu, q && q.view !== 'sky' ? q.y : st.tv, st.tz * 1.3, 5); st.near = true; wake(); return true; } if (k === '-' || k === 'PageDown') { if (st.tz < z0() * 1.12) away(); else aim(st.tu, st.tv, st.tz / 1.3, 5); st.near = st.tz > z0() * 1.05; wake(); return true; }
     if (k === 'Home') { const q = spotOf(o.here()); if (q) { q.p.b.focus({ focusVisible: true, preventScroll: true }); choose(q); } return true; } return false;
   }
-  function back() { if (st.trip) { hurry(); return true; } if (st.G !== RING) { leave(); return true; } if (st.near || st.tz > z0() * 1.12 || st.tv < bounds(st.tz).rest - 330) { away(); return true; } return false; }
+  function back() { if (st.trip) return undo(); if (st.G !== RING) { leave(); return true; } if (st.near || st.tz > z0() * 1.12 || st.tv < bounds(st.tz).rest - 330) { away(); return true; } return false; }
   /* only some places shine (a search, a group); the camera goes to where most of them are, or to the first */
   function find(keys, fly) {
     const good = (keys || []).filter(k => places.some(p => p.key === k)); st.found = keys ? new Set(good) : null; wake(); if (!keys) { st.sel = null; return 0; } if (!fly || !good.length) return good.length; if (st.G !== RING) leave(); touched(); st.idle = performance.now() + 8000; const best = good.map(k => spotOf(k, RING));
@@ -122,9 +123,11 @@ async function create(o) {
   /* the journey: the camera goes toward the place, and while it does the theme or the game wakes up behind the picture and comes through it */
   function go(q) {
     if (typeof q === 'string') q = spotOf(q); if (!q) return null; if (st.trip) return hurry(); if (q.g !== st.G) leave(); st.come = null; st.alpha = 1; st.sel = q; st.hover = q; project(q, C()); touched();
-    st.trip = { q, t: 0, u: st.u, v: st.v, z: st.z, T: st.T, asked: false, ready: false, fade: -1, quick: calm, pu: q.view === 'sky' ? st.u : st.u + wrap(U(q) - st.u), z1: Math.max(st.z * 1.5, 1.9 / st.dpr) }; st.vu = st.vv = st.vz = 0; if (o.say) o.say(`Going to ${q.p.name}.`); if (o.leaving) o.leaving(q.p); wake(); return st.trip;
+    st.trip = { q, t: 0, tu: st.tu, tv: st.tv, tz: st.tz, u: st.u, v: st.v, z: st.z, T: st.T, asked: false, ready: false, fade: -1, quick: calm, pu: q.view === 'sky' ? st.u : st.u + wrap(U(q) - st.u), z1: Math.max(st.z * 1.5, 1.9 / st.dpr) }; st.vu = st.vv = st.vz = 0; if (o.say) o.say(`Going to ${q.p.name}.`); if (o.leaving) o.leaving(q.p); wake(); return st.trip;
   }
   function hurry() { if (st.trip) st.trip.quick = true; wake(); }
+  /* Escape on the way: not there after all. The camera turns round to where it stood, and the page takes back what it had begun */
+  function undo() { const q = st.trip; if (!q) return false; st.trip = null; st.sel = st.hover = null; st.idle = performance.now(); st.vu = st.vv = st.vz = 0; st.again = true; st.dT = st.T - Tof(st.z); aim(q.tu, q.tv, q.tz, 4.5); if (o.say) o.say('Back in town.'); if (o.undo) o.undo(q.q.p); wake(); return true; }
   function travel(dt) {
     const q = st.trip; q.t += dt; const k = clamp(q.t / 1.15, 0, 1), e = k * k * (3 - 2 * k), a = 1 - (1 - k) ** 2.4, more = Math.max(0, q.t - 1.15);
     const vv = q.q.view === 'sky' ? q.q.y : clamp(q.q.y, 200, 1290); st.u = mix(q.u, q.pu, a); st.v = mix(q.v, vv, a); st.T = mix(q.T, .52, e * e) + Math.min(.05, more * .02); st.z = q.z * Math.pow(q.z1 / q.z, e * k) * (1 + more * .05);
@@ -134,7 +137,7 @@ async function create(o) {
   }
   // the way in: out of the place where you are, back to where you see the land round it
   function come(k) {
-    st.off = false; fit(); st.G = RING; st.other = null; st.nk = 0; const p = spotOf(k, RING), z = z0(), b = bounds(z); st.trip = null; st.near = false; st.sel = st.hover = st.zone = null; st.found = null; st.f = st.g = st.bs = null; st.fa = st.ga = st.ba = st.dim = 0; st.tz = st.z = z; st.T = Tof(z); st.vu = st.vv = st.vz = 0; const pu = p && p.view !== 'sky' ? U(p) : st.keepU == null ? RING.W[0] * .56 : st.keepU; aim(pu, b.rest, z, 6); st.u = st.tu; st.v = st.tv; st.idle = performance.now(); st.over = false; st.alpha = calm ? 1 : 0; box.style.opacity = st.shownA = st.alpha;
+    st.off = false; st.again = false; st.dT = 0; fit(); st.G = RING; st.other = null; st.nk = 0; const p = spotOf(k, RING), z = z0(), b = bounds(z); st.trip = null; st.near = false; st.sel = st.hover = st.zone = null; st.found = null; st.f = st.g = st.bs = null; st.fa = st.ga = st.ba = st.dim = 0; st.tz = st.z = z; st.T = Tof(z); st.vu = st.vv = st.vz = 0; const pu = p && p.view !== 'sky' ? U(p) : st.keepU == null ? RING.W[0] * .56 : st.keepU; aim(pu, b.rest, z, 6); st.u = st.tu; st.v = st.tv; st.idle = performance.now(); st.over = false; st.alpha = calm ? 1 : 0; box.style.opacity = st.shownA = st.alpha;
     st.come = calm || !p ? { t: calm ? 9 : 0, p: null } : { t: 0, p, u: p.view === 'sky' ? st.u : pu, v: clamp(p.y, -700, 1290), z: Math.max(z * 1.5, 1.7 / st.dpr), T: .46 }; st.last = 0; wake();
   }
   function arrive(dt) { const q = st.come; q.t += dt; const k = clamp(q.t / 1.05, 0, 1), e = 1 - (1 - k) ** 3; if (q.p) { st.u = mix(q.u, st.tu, e); st.v = mix(q.v, st.tv, e); st.z = q.z * Math.pow(st.tz / q.z, e); st.T = mix(q.T, Tof(st.tz), e); } st.alpha = smooth(0, .3, q.t); if (k >= 1) { st.come = null; st.alpha = 1; } if (st.alpha >= 1 && !st.over) { st.over = true; if (o.covered) o.covered(); } }
@@ -158,7 +161,8 @@ async function create(o) {
       // nobody touches it: it drifts on, slowly, past everything there is
       const g = st.G, hold = st.down || st.hover && t - st.hand < 7000 || st.sel || st.near || calm || st.found || st.other || t - st.idle < 3400; st.drift += ((hold ? 0 : 1) - st.drift) * (1 - Math.exp(-dt * (hold ? 5 : .55)));
       if (st.drift > .002 && !st.down) { const b = bounds(st.tz), room = g.closed ? 1e9 : st.way > 0 ? b.u1 - st.tu : st.tu - b.u0; if (!g.closed && room < 2) st.way = -st.way; const sp = clamp(st.w * .0165, 15, 44) / st.z * st.drift * (g.closed ? 1 : .5 * clamp(room / 170, .06, 1)); st.tu += st.way * sp * dt; if (!g.closed) st.tu = clamp(st.tu, b.u0, Math.max(b.u0, b.u1)); if (st.drift > .2) { st.tv += (clamp(b.rest + Math.sin(st.t * .11) * 16, b.v0, b.v1) - st.tv) * (1 - Math.exp(-dt * .25)); st.rate = Math.min(st.rate, 3); } }
-      const w = st.rate; [st.u, st.vu] = spring(st.u, st.tu, st.vu, w, dt); [st.v, st.vv] = spring(st.v, st.tv, st.vv, w, dt); [st.z, st.vz] = spring(st.z, st.tz, st.vz, Math.max(w, 4), dt); st.T = Tof(st.z); if (g.closed && Math.abs(st.u) > g.R * 4) { const m = Math.round(st.u / g.R) * g.R; st.u -= m; st.tu -= m; }
+      const w = st.rate; [st.u, st.vu] = spring(st.u, st.tu, st.vu, w, dt); [st.v, st.vv] = spring(st.v, st.tv, st.vv, w, dt); [st.z, st.vz] = spring(st.z, st.tz, st.vz, Math.max(w, 4), dt); st.dT = Math.abs(st.dT) < .002 ? 0 : st.dT * Math.exp(-dt * 4.5); st.T = Tof(st.z) + st.dT; if (g.closed && Math.abs(st.u) > g.R * 4) { const m = Math.round(st.u / g.R) * g.R; st.u -= m; st.tu -= m; }
+      if (st.again) { st.alpha = calm ? 1 : Math.min(1, st.alpha + dt / .22); if (st.alpha >= 1) { st.again = false; st.over = true; if (o.covered) o.covered(); } }   // turned round: the town is all there again
       if (calm) { st.u = st.tu; st.v = st.tv; st.z = st.tz; st.T = Tof(st.z); st.vu = st.vv = st.vz = 0; }
     }
     // the other stage: the land goes on toward the district until the nearer view is all there; on the way back the nearer view goes out over the land

@@ -24052,7 +24052,7 @@ async function townOpen(mode) {
   if (town.on || town.busy) return; town.busy = true; town.mode = mode; clearTimeout(town.gone); closeCtx(); const dlg = $('townDlg'), calm = document.documentElement.classList.contains('calm'), t0 = performance.now(), no = why => { console.warn('town: ' + why); town.busy = town.on = false; town.fail = true; last(townFree); dlg.close(); townList(mode); }, last = f => { try { f(); } catch (e) { /* its things are gone already */ } };
   dlg.classList.remove('on', 'bye'); dlg.style.setProperty('--pz', townZoom()); dlg.showModal(); $('townBox').focus({ preventScroll: true }); town.on = true;
   try { for (const f of ['land', 'draw', 'life', 'town']) await roomFile(`town/${f}.js`); if (town.inst && town.calm !== calm) townFree();
-    if (!town.inst) { town.calm = calm; town.inst = await Town.create({ box: $('townBox'), places: townPlaces(), calm, here: () => look.set, open: townGo, left: () => townShut(), covered: () => { town.over = true; }, leaving: () => { dlg.classList.remove('on'); townSay(''); }, stay: () => { dlg.classList.add('on'); },
+    if (!town.inst) { town.calm = calm; town.inst = await Town.create({ box: $('townBox'), places: townPlaces(), calm, here: () => look.set, open: townGo, left: () => townShut(), covered: () => { town.over = true; }, leaving: () => { dlg.classList.remove('on'); townSay(''); }, stay: () => { dlg.classList.add('on'); }, undo: townUndo,
       top: () => $('twJump').getBoundingClientRect().bottom / townZoom() + 12, beat: (now, dt) => beatState(now, dt, fxPlaying()), hour: () => { if (town.hour != null) return town.hour; const d = new Date(); return d.getHours() + d.getMinutes() / 60; }, due: () => refresh.tick || 8, say: text => { $('twNote').textContent = text; }, inside: d => { if (d) townSay(''); } }); if (!town.inst) return no('no drawing surface'); }
     else town.inst.rename(p => townName(p.theme, p.game));
     townBar(); if (!await town.inst.ready(look.set) && !town.inst.draw.gl.isContextLost()) return no('its first picture did not come');
@@ -24073,19 +24073,29 @@ function townFind(q) {   // the same rules as the list's search; what is called 
 }
 /* You arrive: the theme or the game wakes up behind the picture of the town. True as soon as it can be seen */
 async function townGo(p) {
-  const wait = ms => new Promise(r => setTimeout(r, ms)), game = town.mode === 'games' ? p.game : p.theme ? '' : p.game; town.over = false; kickAlive();
-  if (game) { if (!await gxOpen(game)) { town.over = true; return false; } for (let i = 0; i < 20 && gx.on && gx.g && !gx.g.ready(); i++) await wait(50); return true; }
+  const wait = ms => new Promise(r => setTimeout(r, ms)), game = town.mode === 'games' ? p.game : p.theme ? '' : p.game, turn = town.turn = (town.turn || 0) + 1; town.was = { look: JSON.parse(JSON.stringify(look)), themes: store.themes, game: gx.on ? gx.k : '' }; for (let i = 0; i < 160 && gx.busy; i++) await wait(50); if (turn !== town.turn) return false; town.over = false; kickAlive();   // (a game that was called off may still be loading)
+  if (game) { const up = await gxOpen(game); if (turn !== town.turn) { if (up && gx.on) { if (gx.g) gx.g.stop(); gxClose(); $('townBox').focus({ preventScroll: true }); } return false; } if (!up) { town.over = true; return false; } for (let i = 0; i < 20 && gx.on && gx.g && !gx.g.ready(); i++) await wait(50); return true; }
   if (gx.on && gx.g) gx.g.stop(); const id = p.theme; if (look.set !== id) pickSet(id); await wait(60);
   if (ROOMS[id] && !store.roomOff[id] && !room.fail[id] && (id !== 'sky' || HELPER)) { for (let i = 0; i < 40 && !(id === 'sky' ? sky.on && $('skyBox').classList.contains('on') : room.on || room.fail[id]); i++) await wait(50); await wait(80); }
   else if (aliveOn()) for (let i = 0, was = -1, n = 0; i < 36 && n < 3; i++) { await wait(33); if (aliveKind && aliveT !== was) { was = aliveT; n++; } }
   return true;
 }
+/* Escape on the way there: the theme you had is back as you had it, and the game that was opening is closed again */
+function townUndo() {
+  const w = town.was, hold = () => { if (town.on) $('townBox').focus({ preventScroll: true }); }; town.was = null; town.turn++; $('townDlg').classList.add('on'); hold(); if (!w) return;
+  if (gx.on && gx.k !== w.game) { if (gx.g) gx.g.stop(); gxClose(); }
+  if (look.set !== w.look.set) { store.themes = w.themes; lookSet(() => { for (const k in look) if (!(k in w.look)) delete look[k]; Object.assign(look, w.look); }, true); }
+  if (w.game && !gx.on) { const turn = town.turn; (async () => { for (let i = 0; i < 160 && gx.busy; i++) await new Promise(r => setTimeout(r, 50)); if (turn === town.turn && !gx.on) { await gxOpen(w.game); hold(); } })(); }   // the game that was on before stands there again
+}
 function townShut() { const d = $('townDlg'); if (d.open) d.close(); }
 function townClose() { if (!town.on) return; town.over = false; kickAlive(); $('townDlg').classList.add('bye'); setTimeout(townShut, document.documentElement.classList.contains('calm') ? 0 : 240); }
 function townFree() { clearTimeout(town.gone); const t = town.inst; town.inst = null; town.over = false; if (t) t.destroy(); }
 $('townDlg').addEventListener('close', () => { town.on = town.over = town.busy = false; townSay(''); $('townDlg').classList.remove('on', 'bye'); if (town.inst) { town.inst.sleep(true); $('townBox').style.opacity = 0; clearTimeout(town.gone); town.gone = setTimeout(townFree, 45000); } kickAlive(); if (gx.on && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); });
-$('townDlg').addEventListener('cancel', e => { e.preventDefault(); if ($('twFind').value) { $('twFind').value = ''; townFind(''); return; } if (town.group) { town.group = ''; for (const c of $('twJump').children) c.setAttribute('aria-pressed', false); town.inst.find(null); townSay(''); return; } if (!town.inst || town.busy || !town.inst.back()) townClose(); });
+/* Escape is one step back. The key itself is caught, not only the dialog's own 'cancel': the browser asks 'cancel' once, and when only the wheel or the pointer was used since, the next Escape closes the dialog without asking */
+function townEsc() { if ($('twFind').value) { $('twFind').value = ''; townFind(''); return; } if (town.group) { town.group = ''; for (const c of $('twJump').children) c.setAttribute('aria-pressed', false); town.inst.find(null); townSay(''); return; } if (!town.inst || town.busy || !town.inst.back()) townClose(); }
+$('townDlg').addEventListener('cancel', e => { e.preventDefault(); townEsc(); });
 $('townDlg').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); if (!e.repeat) townEsc(); return; }
   if (!town.inst || town.busy) return; const field = e.target === $('twFind');
   if (field) { if (e.key === 'Enter') { e.preventDefault(); const h = $('twFind').value.trim() ? townFind($('twFind').value) : []; if (h.length) town.inst.go(h[0]); } else if (e.key === 'ArrowDown') { e.preventDefault(); if (!town.inst.step([0, 1])) town.inst.step([0, -1]); } return; }
   if (e.target.closest('.tw-bar')) return; if (town.inst.key(e)) { e.preventDefault(); return; } if (e.key.length === 1 && /[\p{L}\d]/u.test(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey) $('twFind').focus();   // just type
