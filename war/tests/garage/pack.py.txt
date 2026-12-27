@@ -7,7 +7,7 @@ if os.path.exists('room.f32'):
     for k in range(3): sv(np.sqrt(a[...,k,:]/6),f'l{k}',96); print('l',k,'floor middle',a[400,330,k])
 e=[np.fromfile(f'env{i}.f32','f4').reshape(256,512,3,3) for i in (0,1)]
 def soft(x): # the gap under the door and the sign, as something shiny gives them back: no hard edges, and not brighter than the lamps
-    m=x.max(-1,keepdims=True); x=x*np.minimum(1,1.1/np.maximum(m,1e-6)*(1+.25*np.log1p(np.maximum(m-1.1,0)))); g=np.exp(-(np.arange(-7,8)/3.2)**2/2); g/=g.sum(); x=sum(w*np.roll(x,i-7,1) for i,w in enumerate(g)); p=np.pad(x,((7,7),(0,0),(0,0)),'edge'); return sum(w*p[i:i+256] for i,w in enumerate(g)).astype('f4')
+    m=x.max(-1,keepdims=True); x=x*np.minimum(1,.45/np.maximum(m,1e-6)*(1+.25*np.log1p(np.maximum(m-.45,0)))); g=np.exp(-(np.arange(-7,8)/3.2)**2/2); g/=g.sum(); x=sum(w*np.roll(x,i-7,1) for i,w in enumerate(g)); p=np.pad(x,((7,7),(0,0),(0,0)),'edge'); return sum(w*p[i:i+256] for i,w in enumerate(g)).astype('f4')
 sv(np.concatenate([((soft(x[...,k,:]) if k==2 else x[...,k,:])/2.3/16)**(1/2.5) for x in e for k in range(3)],0),'round',95)
 if os.path.exists('fl-truck.f32'):
     from PIL import ImageFilter
