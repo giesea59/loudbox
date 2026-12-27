@@ -98,7 +98,7 @@ $probed = 0
 Write-Host ''
 Write-Host 'Reading song tags...' -ForegroundColor Cyan
 foreach ($folder in $folders) {
-    $files = Get-ChildItem -LiteralPath $folder.FullName -File | Where-Object { $audioExt -contains $_.Extension.ToLower() } | Sort-Object Name
+    $files = Get-ChildItem -LiteralPath $folder.FullName -File | Where-Object { $audioExt -contains $_.Extension.ToLower() -and $_.Name -notmatch '\.temp\.[^.]+$' } | Sort-Object Name   # .temp.: a song that's still being downloaded
     foreach ($f in $files) {
         $stamp = '{0}|{1}' -f $f.Length, $f.LastWriteTimeUtc.Ticks
         $meta = $cache[$f.FullName]
