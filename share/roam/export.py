@@ -13,7 +13,7 @@ def geo():
         return 'lane' + str(int(max(0, min(2, c[1] // 9)))) + ('u' if c[2] > 4.6 else 'd')
     G = {}
     for i, f in enumerate(F):
-        m = MATS[f[4]]; g = f[6]; c = f[0].mean(0); k = 'move:' + g if g[:4] in ('spin', 'pend', 'trai', 'hang', 'drum') or g == 'fan' else ('glass:' if m == 'glass' else 'still:') + zone(c); G.setdefault(k, []).append(i)
+        m = MATS[f[4]]; g = f[6]; c = f[0].mean(0); k = 'move:' + g if g[:4] in ('spin', 'pend', 'trai', 'hang', 'drum') or g == 'fan' else ('glass:' if m == 'glass' else 'ground:' if m in ('setts', 'slab') else 'still:') + zone(c); G.setdefault(k, []).append(i)
     blob = b''; parts = []; lo, hi = np.array([-17., -25, -2]), np.array([17., 31, 14]); nv = nt = 0; KIND = dict(shade_band=1, shade_cat=2, shade_dance=3)
     for k, I in sorted(G.items()):
         P, N, U, UL, C, M, X = [], [], [], [], [], [], []; b = 0
