@@ -67,8 +67,8 @@ work on the ROOM, not on the list under it. A room gets all of that by having th
 
 ## The whole window
 A room with `full: true` gets the whole window: the header, the plain list and the player bar step aside (`html.roomfull`, `roomFull` in index.html) and `R.zone` is the window.
-J or Escape brings the menus back and gives them away again (as in The Sky), and which of the two somebody likes is remembered for each set (`store.roomBars`). With the menus up, `R.zone` is the place between them: lay your songs
-out inside it both ways. An artist's or album's page always has its menus. Such a room must hold everything a first-timer needs, by mouse and by keyboard:
+J or Escape brings the menus back and gives them away again (as in The Sky), and which of the two somebody likes is remembered for each set (`store.roomBars`). With the menus up, the room's canvas is the place between them (`R.boxed`, `Rooms.box`):
+`R.w`, `R.h` and every x and y count from its own corner, so lay everything out as ever and nothing lies under a panel. In a listener of your own take `R.ox`, `R.oy` off the pointer's place. While a game has the window, the room is away. An artist's or album's page always has its menus. Such a room must hold everything a first-timer needs, by mouse and by keyboard:
 - a way to find a song: `R.ctx.find()` puts the keyboard into the (unseen) search box, `R.ctx.finding()` says `{ on, text }` for you to show, `R.ctx.unfind()` ends it. What was found comes as a new list, as always.
 - the player: `R.ctx.deck` has `toggle()`, `next()`, `prev()`, `playing()`, `level()` and `vol(0 … 100)`, `mute()`, `at()` → `[seconds, length]`, `seek(0 … 1)`.
 - the way out, in plain sight: `R.ctx.menus(true)`.

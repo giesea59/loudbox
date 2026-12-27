@@ -1634,7 +1634,7 @@ html.showcase #smashLayer { visibility: hidden; } html.showcase .sm-part { trans
 html.smashed .head, html.smashed .now, html.smashed .shelf, html.smashed .bar, html.smashed .tools, html.smashed .views, html.smashed .tabs, html.smashed .controls, html.smashed .extras, html.smashed .vol { overflow: visible !important; } html.smash .row, html.smash .row * { user-select: none; -webkit-user-drag: none; }
 html.smash .head { position: relative; z-index: 5; } html.smash .now { z-index: 6; } html.sm-drag, html.sm-drag * { cursor: grabbing !important; } html.smash :is(#lookBtn, #toyBtn) { position: relative; z-index: 70; }
 #gameLayer { position: fixed; inset: 0; z-index: -1; pointer-events: none; display: none; } #gameLayer.on { display: block; }
-html.gaming #gameLayer { z-index: 3; pointer-events: auto; } html.gaming .now { z-index: 4; } html.gaming :is(.head, .list) { opacity: 0; pointer-events: none; visibility: hidden; } html.gaming #case { z-index: 3; } html.gaming.roomsolo #roomCv { visibility: hidden; } html.gaming.gaming.roomsolo .now { background: var(--deep); }   /* a room with controls of its own steps aside while a game has the window: two sets of buttons would lie over each other */
+html.gaming #gameLayer { z-index: 3; pointer-events: auto; } html.gaming .now { z-index: 4; } html.gaming :is(.head, .list) { opacity: 0; pointer-events: none; visibility: hidden; } html.gaming #case { z-index: 3; } html.gaming.roomsolo #roomCv, html.roomsolo :is(#aliveGL, #aliveMD, #alive) { visibility: hidden; } html.gaming.gaming.roomsolo .now { background: var(--deep); }   /* a room with controls of its own steps aside while a game has the window: two sets of buttons would lie over each other */
 #gxLayer { position: fixed; inset: 0; z-index: 3; display: none; background: #000; }
 /* while a game's room loads: its own picture, dark and out of focus, slowly coming closer, behind the menu */
 .gxcover { position: absolute; inset: 0; overflow: hidden; background: #07060B; pointer-events: none; transition: opacity .6s ease; animation: gxin .35s .25s both; } .gxcover.gone { opacity: 0; animation: none; }
@@ -17555,7 +17555,7 @@ function drawAlive(now) {
   if (!aliveOn()) { kickAlive(); return; }
   if (!due(now, 60)) { aliveRaf = requestAnimationFrame(drawAlive); return; }
   if (look.pattern === 'sky') { if (aliveKind !== 'sky') { aliveKind = 'sky'; glCv.classList.remove('on'); mdCv.classList.remove('on'); aliveCv.classList.remove('thru'); ag.setTransform(1, 0, 0, 1, 0, 0); ag.clearRect(0, 0, aliveCv.width, aliveCv.height); spillOff(); } return; }   // the sky draws itself (sky.js); kickAlive starts this again with the next set
-  if (gx.on || sky.on || room.on || town.over) { aliveRaf = requestAnimationFrame(drawAlive); return; }   // a game from the Games window or the sky is in front: the set waits
+  if (gx.on || sky.on || room.on || town.over) { spillOff(); aliveRaf = requestAnimationFrame(drawAlive); return; }   // a game from the Games window or the sky is in front: the set waits
   const playing = fxPlaying();
   if (playing) aliveIdle = now;
   // paused, it keeps drifting gently for a while (at half the frame rate), then rests until music plays
@@ -21085,7 +21085,7 @@ document.addEventListener('keydown', e => {
     case 'i': case 'I': if (current) openEdit(current); break;
     case 'u': case 'U': if (radio.ok) radioOpen(); break;
     case 'q': case 'Q': e.preventDefault(); flOpen(); break;
-    case 'Escape': if (toy.armed) toyArm(false); else if (onStage()) setStage(false); else if (!stepBack()) roomEsc(); break;
+    case 'Escape': if (toy.armed) toyArm(false); else if (onStage()) setStage(false); else if (!stepBack() && !e.repeat && performance.now() - (room.away || 0) > 1200) roomEsc(); break;   // (the Escape that led out of a game, the town or a window doesn't call the menus as well)
     case 'j': case 'J': if (!e.repeat) roomEsc(); break;   // the menus over a room that has the whole window, or away
     case 'PageUp': case 'PageDown': case 'Home': case 'End': if (!onRow && tag !== 'INPUT' && document.documentElement.classList.contains('roomfull')) { e.preventDefault(); Rooms.turn({ PageUp: -1, PageDown: 1, Home: -1e6, End: 1e6 }[e.key]); } break;
     case 'Backspace': if (!onStage() && !toy.armed && stepBack()) e.preventDefault(); break;
@@ -24145,16 +24145,16 @@ async function roomSync() {
   const list = vlOn() ? vl.list : []; room.want = set; listEl.classList.add('roomed'); document.documentElement.classList.add('roomon');
   if (!window.Rooms || !Rooms.has(set)) { try { await gxScript('parlor'); await gxScript('gl3d'); await roomFile('rooms.js'); await roomFile(`rooms/${set}.js`); } catch (e) { room.fail[set] = true; roomHide(); btn.hidden = true; return; } if (room.want !== set || roomSet() !== set) return roomSync(); }
   if (!Rooms.show(set, vlOn() ? vl.list : list, roomCtx, { query, detail: !!ui.detail, top: vlOn() ? vl.host.offsetTop : 0, back: roomBack() })) { room.fail[set] = true; roomHide(); toast('This computer\u2019s graphics can\u2019t draw the room. Here is the list.'); return; }
-  room.on = true; if (toy.armed && !toy.room) toyArm(false); toySync(); roomFull();
+  room.on = true; spillOff(); if (toy.armed && !toy.room) toyArm(false); toySync(); roomFull();
 }
 /* A room that says full: true has the whole window: no header, no list, no bar, everything is in the room itself (search, skipping, the volume, the way out). J, Escape or the room's own way out
    brings the menus back, J, Escape or the chip beside the sort order gives them away again; which of the two you like is remembered for each set (store.roomBars). An artist's or album's page always has them. */
-if (!store.roomBars || typeof store.roomBars !== 'object') store.roomBars = {};
-function roomFull() { const can = room.on && !!window.Rooms && Rooms.full, c = document.documentElement.classList, on = can && !store.roomBars[Rooms.now.set] && !ui.detail && !WALL && !c.contains('gaming') && !c.contains('stage'); c.toggle('roomsolo', !!can); $('wholeBtn').hidden = !can || on || !!ui.detail; if (on === c.contains('roomfull')) return; c.toggle('roomfull', on); if (on) { const a = document.activeElement; if (a && a !== $('q') && a.closest('.head, .now')) listEl.focus({ preventScroll: true }); if (!store.roomTold) { store.roomTold = 1; save(); toast('This one has the whole window. J or Esc brings the menus back.'); } } }
+if (!store.roomBars || typeof store.roomBars !== 'object') store.roomBars = {}; if (store.roomBarsV !== 2) { store.roomBarsV = 2; store.roomBars = {}; }   // (once: until then one Escape too many brought the menus back for good)
+function roomFull() { const can = room.on && !!window.Rooms && Rooms.full, c = document.documentElement.classList, on = can && !store.roomBars[Rooms.now.set] && !ui.detail && !WALL && !c.contains('gaming') && !c.contains('stage'); c.toggle('roomsolo', !!can); if (can) Rooms.box(!on && !WALL && !c.contains('stage')); $('wholeBtn').hidden = !can || on || !!ui.detail; if (on === c.contains('roomfull')) return; c.toggle('roomfull', on); if (on) { const a = document.activeElement; if (a && a !== $('q') && a.closest('.head, .now')) listEl.focus({ preventScroll: true }); if (!store.roomTold) { store.roomTold = 1; save(); toast('This one has the whole window. J or Esc brings the menus back.'); } } }
 function roomBars(on) { if (!room.on || !window.Rooms || !Rooms.full) return false; const s = Rooms.now.set; if (on) store.roomBars[s] = 1; else delete store.roomBars[s]; save(); roomFull(); return true; }
 function roomEsc() { return !ui.detail && room.on && !!window.Rooms && Rooms.full ? roomBars(!store.roomBars[Rooms.now.set]) : false; }
-$('wholeBtn').addEventListener('click', () => roomBars(false));
-new MutationObserver(() => { const c = document.documentElement.classList, k = c.contains('gaming') + 2 * c.contains('stage'); if (k !== room.over) { room.over = k; roomFull(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });   // a game or the full-screen player has the window for itself
+$('wholeBtn').addEventListener('click', () => roomBars(false)); document.addEventListener('close', () => { room.away = performance.now(); }, true);
+new MutationObserver(() => { const c = document.documentElement.classList, k = c.contains('gaming') + 2 * c.contains('stage'); if (k !== room.over) { room.away = performance.now(); room.over = k; roomFull(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });   // a game or the full-screen player has the window for itself
 function roomHide(gone) { room.want = ''; room.back = null; if (room.to) { room.to = null; roomWord(); } if (toy.room) roomArm(false); if (window.Rooms) Rooms.hide(gone); room.on = false; listEl.classList.remove('roomed'); document.documentElement.classList.remove('roomon', 'roomfull', 'roomsolo'); $('wholeBtn').hidden = true; }
 function roomToggle() { const set = roomSet(); if (!set) return; if (set === 'sky' && sky.front) skyKeep(); if (store.roomOff[set]) delete store.roomOff[set]; else store.roomOff[set] = 1; save(); roomSync().then(() => { if (!room.on && current && vlOn()) rowShow(current); }); }
 /* X in a room: a room that has arm(on), down/move/up (or shoot) and mend() is played with itself: the six-shooter shoots the wall, not the list.
