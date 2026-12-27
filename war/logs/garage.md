@@ -17,3 +17,11 @@ Brief: briefs/garage.md. Own files: games/race-garage.js (all of it), later the 
 - scratch/keep/kit.js (street, driving and garage without a page), book.js: 241,596 checks over 2,000 random stories with up to four windows and the helper between them, all fine. The same test on the old file finds four faults.
 - Next: person.js (the model person), hours.js (a new driver's evenings), tuning.
 - 26 Dec 19:59 (the Warlord): the computer restarted; the open edits are committed as work in progress. Go on from there.
+## Step 2 stands (numbers), step 3 (the menu) is written, not yet tried through
+- scratch/keep/person.js: the model person (200 ms late, keys on or off, now and then the wrong moment; new, middling, good) in a whole race run like race.js. People differ by 5 to 25 % from what a car is worth, so no fixed pace of the others can be fair to all.
+- DECISION: the book keeps how you drive ("form": your race time against what the car is worth, corrected after every race) and on Normal the others drive about as well as you do; Easy 3.4 % slower, Hard 1.6 % quicker, the same in every class. Said openly in the menu. level.js: a middling person wins 33 to 50 % on Normal in every class, Easy about 85 %.
+- hours.js (scratch/keep/hours-1.txt, hours-2.txt): the ladder takes 5.5 to 6.6 h (six drivers simulated: 5.0 h on Easy, 7.0 h for somebody who never learns); worst race of a new driver brings 85 to 150, the cheapest part costs 100. Races without touching a wall are one lap now (before 8 to 14 tries in vain).
+- Prices per step 150, 750, 1800, 3300, 5500 (times .65 to 1.35 by part). Evenings worth 51.6, 49.6, 48.5, 47.8, 47.2, 46.6, 46.1.
+- race-garage.js second half: RaceGarage.open: the door, seven pages, the counting. race.js: hooks only. parlor.js: one line, B on a controller does what Escape does on a game's own page.
+- Next: merge warlord/race, numbers again, try the menu through, then the workshop (games/race-shop.js).
+- 26 Dec, 20:15 merged warlord/race (e7f1b02 line). race.js: theirs plus my hooks. sky() asks the garage first (GA.street()), reset() changes the street when it has to; the form is only learned on a dry street. Worth of every car and the 33 to 38 % on Normal are the same after the merge. The menu runs in the real page (scratch/keep/g.js on top of race-kit.js). Next: look at all pages, then race-shop.js.
