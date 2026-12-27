@@ -32,11 +32,14 @@ if sys.argv[1] == 'light':
         bpy.data.objects[f'L{i}'].light_linking.receiver_collection = C[to]
     print({k: len(v.data.polygons) for k, v in O.items()}); sc.cycles.use_denoising = False; sc.cycles.use_adaptive_sampling = False; sc.cycles.samples = spp; seed = int(sys.argv[5]) if len(sys.argv) > 5 else 0; sc.cycles.seed = seed; sc.cycles.sample_clamp_indirect = 3; sc.render.bake.margin = 0   # the pieces fill their places on the map; a margin would run over the neighbours, which are other objects
     say('ready')
+    FK_ = {} if seed else FK   # once is enough for them: their neighbours are asked too
     # the people first: light on every point of them, along the same slanted ways
-    sel = list(bpy.context.selected_objects); bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o, _ in FK.values()]; bpy.context.view_layer.objects.active = next(iter(FK.values()))[0]; sc.cycles.samples = spp * 8
-    print(bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS')); r = {}; q = f'{H_}/folk/out/f{k}.npz'; old = dict(np.load(q)) if seed and os.path.exists(q) else {}
-    for n, (o, w) in FK.items(): a = np.empty(len(w['wv']) * 4, np.float32); o.data.color_attributes['B'].data.foreach_get('color', a); a = a.reshape(-1, 4)[:, :3]; r[n] = old[n] * (seed / (seed + 1)) + a / (seed + 1) if n in old else a; print(n, w['z'], a.mean(0), a.max())
-    np.savez(q, **r); say('people'); bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in sel]; bpy.context.view_layer.objects.active = sel[0]; sc.cycles.samples = spp
+    sel = list(bpy.context.selected_objects); bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o, _ in FK_.values()]; bpy.context.view_layer.objects.active = next(iter(FK.values()))[0]; sc.cycles.samples = spp * 4
+    if FK_: print(bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS'))
+    r = {}; q = f'{H_}/folk/out/f{k}.npz'; old = dict(np.load(q)) if seed and os.path.exists(q) else {}
+    for n, (o, w) in FK_.items(): a = np.empty(len(w['wv']) * 4, np.float32); o.data.color_attributes['B'].data.foreach_get('color', a); a = a.reshape(-1, 4)[:, :3]; r[n] = old[n] * (seed / (seed + 1)) + a / (seed + 1) if n in old else a; print(n, w['z'], a.mean(0), a.max())
+    if FK_: np.savez(q, **r)
+    say('people'); bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in sel]; bpy.context.view_layer.objects.active = sel[0]; sc.cycles.samples = spp
     if os.environ.get('PEOPLE'): sys.exit()
     print(bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, uv_layer='L', target='IMAGE_TEXTURES', save_mode='INTERNAL', use_clear=True, margin=0)); a = np.empty(pack.W * H * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(H, pack.W, 4)[..., :3]; q = f'{H_}/out/l{k}.npy'; a = a if not seed or not os.path.exists(q) else np.load(q).astype(np.float32) * (seed / (seed + 1)) + a / (seed + 1); np.save(q, a.astype(np.float16)); say('baked', a.mean((0, 1)), a.max())
 else:

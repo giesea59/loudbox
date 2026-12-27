@@ -2,18 +2,21 @@
    python pack.py file <where>   with the light from the bake -> folk.bin for the app"""
 import sys, pickle, json, struct, gzip, os, time
 from person import *; from cast import CAST
-RB = ['root', 'spine04', 'spine03', 'spine01', 'neck01', 'neck03', 'head', 'eye.L', 'eye.R', 'orbicularis03.L', 'orbicularis03.R'] + [f'{b}.{q}' for q in 'LR' for b in ('clavicle', 'upperarm01', 'upperarm02', 'lowerarm01', 'lowerarm02', 'wrist', 'finger2-1', 'upperleg01', 'lowerleg01', 'foot')]; NB = len(RB)
+RB = ['root', 'spine04', 'spine03', 'spine01', 'neck01', 'neck03', 'head', 'eye.L', 'eye.R', 'orbicularis03.L', 'orbicularis03.R'] + [f'{b}.{q}' for q in 'LR' for b in ('clavicle', 'upperarm01', 'upperarm02', 'lowerarm01', 'lowerarm02', 'wrist', 'finger2-1', 'upperleg01', 'lowerleg01', 'foot')] + ['toe3-1.L', 'toe3-1.R']; NB = len(RB)
 def up(b):   # which of the few stands for this one
     while b not in RB: b = SK['bones'][b]['parent'] or 'root'
     return RB.index(b)
-TO = np.array([up(b) if not (b.startswith('finger') and not b.startswith('finger1')) else RB.index('finger2-1.' + b[-1]) for b in BONES]); RI = [BI[b] for b in RB]
+TO = np.array([RB.index('toe3-1.' + b[-1]) if b.startswith('toe') else up(b) if not (b.startswith('finger') and not b.startswith('finger1')) else RB.index('finger2-1.' + b[-1]) for b in BONES]); RI = [BI[b] for b in RB]
 def quat(M): from mathutils import Matrix; q = Matrix(M.tolist()).to_quaternion(); return [q.x, q.y, q.z, q.w]
 FPS = 12; ORDER = ['keeper', 'tom', 'iris', 'otto', 'sol', 'nell', 'gus', 'abel', 'june']; WALKS = ('abel', 'june')
 def pre(names):
     for n in names:
         t0 = time.time(); d = pickle.load(open(f'out/{n}.pkl', 'rb')); c = CAST[n](); B = type('B', (), d['B'] if isinstance(d['B'], dict) else dict(zip(('head', 'tail', 'J', 'JT'), d['B'])))(); P = Pose(B); c(P); assert np.abs(P.H - d['H']).max() < 1e-3, (n, np.abs(P.H - d['H']).max()); H0, G0 = P.H.copy(), P.G.copy(); v, nn, o, kd, col, w, F, b = [], [], [], [], [], [], [], 0
         for p in d['parts']:
-            m = len(p['v']); W_ = np.zeros((m, NB), np.float32); np.add.at(W_.T, TO, p['w'].T); v.append(p['v']); nn.append(p['n']); o.append(p['o']); kd.append(np.full(m, p['kind'])); col.append(p['col']); w.append(W_); F += [tuple(i + b for i in f) for f in p['F']]; b += m
+            m = len(p['v']); w_ = p['w'].copy()
+            if p['name'] in ('shoe', 'sole'):   # a shoe bends where the toes do
+                for q in 'LR': A = [BI[b] for b in BONES if b.endswith('.' + q) and b.startswith(('foot', 'toe'))]; S_ = w_[:, A].sum(1); an = B.J['foot.' + q]; t_ = smoothstep(an[1] + .095, an[1] + .150, np.asarray(p['o'])[:, 1]); w_[:, A] = 0; w_[:, BI['foot.' + q]] = S_ * (1 - t_); w_[:, BI['toe3-1.' + q]] = S_ * t_
+            W_ = np.zeros((m, NB), np.float32); np.add.at(W_.T, TO, w_.T); v.append(p['v']); nn.append(p['n']); o.append(p['o']); kd.append(np.full(m, p['kind'])); col.append(p['col']); w.append(W_); F += [tuple(i + b for i in f) for f in p['F']]; b += m
         v, nn, o, kd, col, w = map(np.concatenate, (v, nn, o, kd, col, w)); ix = np.argsort(-w, 1)[:, :4]; ww = np.take_along_axis(w, ix, 1); ww /= ww.sum(1, keepdims=True); tri_ = np.array([(f[0], f[j - 1], f[j]) for f in F for j in range(2, len(f))]); ar = np.linalg.norm(np.cross(v[tri_[:, 1]] - v[tri_[:, 0]], v[tri_[:, 2]] - v[tri_[:, 0]]), axis=1); tri_ = tri_[ar > 1e-10]
         N = max(8, round(c.L * (FPS if n not in WALKS else 26))); Q, X_ = [], []
         for k in range(N):
@@ -23,8 +26,8 @@ def pre(names):
         Q = np.array(Q)
         for k in range(1, N): s_ = np.sign((Q[k] * Q[k - 1]).sum(1)); Q[k] *= np.where(s_ == 0, 1, s_)[:, None]
         at = getattr(c, 'at', (0, 0, 0, 0)); ca, sa = math.cos(at[3]), math.sin(at[3]); M = np.array([[ca, sa, 0], [-sa, ca, 0], [0, 0, 1]]); lamp = d.get('lamp'); lamp = lamp and dict(lamp, p=(np.array(lamp['p']) @ M + V(*at[:3])).tolist())
-        r_ = (dict(n=n, v=v, nn=nn, o=o, kind=kd, col=col, bi=ix, bw=ww, F=tri_, L=c.L, Q=Q, X=np.array(X_), at=at, walk=n in WALKS and dict(speed=c.speed), lamp=lamp, wv=v @ M + V(*at[:3]), wn=nn @ M)); pickle.dump(r_, open(f'out/p-{n}.pkl', 'wb')); print(n, len(v), 'points', len(tri_), 'triangles', N, 'steps', round(time.time() - t0, 1), flush=True)
-LTOP, LPOW, PAVE = 24., 2.6, .10
+        r_ = (dict(n=n, v=v, nn=nn, o=o, kind=kd, col=col, bi=ix, bw=ww, F=tri_, L=c.L, Q=Q, X=np.array(X_), at=at, walk=n in WALKS and dict(speed=c.speed), lamp=lamp, wv=v @ M + V(*at[:3]), wn=nn @ M)); pickle.dump(r_, open(f'out/p-{n}.tmp', 'wb')); os.replace(f'out/p-{n}.tmp', f'out/p-{n}.pkl'); print(n, len(v), 'points', len(tri_), 'triangles', N, 'steps', round(time.time() - t0, 1), flush=True)
+LTOP, LPOW, PAVE = 24., 2.6, .092
 def smooth(v, F, E, n=2):   # the bake's grain, let out over the neighbours
     e = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0); c = np.bincount(e.ravel(), minlength=len(v)) + 1.2
     for _ in range(n): m = E * 1.2; np.add.at(m, e[:, 0], E[e[:, 1]]); np.add.at(m, e[:, 1], E[e[:, 0]]); E = m / c[:, None]

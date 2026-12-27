@@ -177,21 +177,28 @@ class Walk(Act):
     def __init__(s): s.L = 2 * s.step / s.speed; super().__init__()
     def foot(s, P, q, ph):
         """where the ankle is and how the foot tips, at a share of the stride (0: the heel comes down)"""
-        ph %= 1; ST = .61; a = s.step * 2 * ST / 2; tip = float(np.interp(ph, [0, .07, .14, .36, .50, .61, .70, .80, .92, 1], [.34, .10, 0, 0, -.42, -1.02, -.80, -.12, .30, .34])); z0 = P.B.J['foot.' + q][2] + s.sole; c, n = math.cos(tip), math.sin(tip)
+        ph %= 1; ST = .61; a = s.step * ST; fr = a - .085; tip = float(np.interp(ph, [0, .07, .14, .36, .50, .61, .70, .80, .92, 1], [.32, .10, 0, 0, -.38, -.92, -.80, -.12, .28, .32])); z0 = P.B.J['foot.' + q][2] + s.sole; c, n = math.cos(tip), math.sin(tip)
         def ank(y, tip):   # the place on the ground it turns about: the heel first, the ball at the end
             c, n = math.cos(tip), math.sin(tip)
             if tip >= 0: b = -.055; return y + b + (-b) * c - z0 * n * 1.0, (-b) * n + z0 * c
             b = .135; return y + b - b * c + z0 * -n * 1.0, b * -n + z0 * c
-        if ph <= ST: y = a - 2 * a * ph / ST; Y_, z = ank(y, tip)
+        if ph <= ST: y = fr - 2 * a * ph / ST; Y_, z = ank(y, tip)
         else:
-            k = (ph - ST) / (1 - ST); y0, zz0 = ank(-a, -1.02); y1, zz1 = ank(a, .34); e = k * k * (3 - 2 * k); e = .65 * e + .35 * k; Y_ = y0 + (y1 - y0) * e; z = zz0 * (1 - k) ** 1.6 + zz1 * k ** 1.6 + .050 * math.sin(pi * k) ** 1.2
+            k = (ph - ST) / (1 - ST); y0, zz0 = ank(fr - 2 * a, -.92); y1, zz1 = ank(fr, .32); e = k * k * (3 - 2 * k); e = .65 * e + .35 * k; Y_ = y0 + (y1 - y0) * e; z = zz0 * (1 - k) ** 1.6 + zz1 * k ** 1.6 + .050 * math.sin(pi * k) ** 1.2
         return Y_, z, tip
+    def ground(s, P, q, sd, y, z, on):
+        """the sole neither sinks in nor hangs over the ground: heel, ball and tip of the toes are looked at, the ankle goes up or down"""
+        an, J = P.B.J['foot.' + q], P.B.J; f, e = BI['foot.' + q], BI[f'toe3-1.{q}']; sole = -s.sole; pts = [(f, V(an[0], an[1] - .070, sole)), (f, V(an[0], an[1] + .125, sole)), (e, V(an[0] + sd * .02, an[1] + .195, sole + .012))]; R = P.G[f].copy()
+        for _ in range(4):
+            lo = min((P.H[b] + P.G[b] @ (p - P.B.head[b]))[2] for b, p in pts) + 0.
+            if (on and abs(lo) < .0008) or (not on and lo > .004): break
+            z -= lo if on else lo - .004; k = P.at('upperleg01.' + q); P.leg(q, V(sd * .075, y, z), V(k[0] + sd * .05, 3, .7)); P.set('foot.' + q, R @ P.G[f].T)
     def do(s, P, t):
         rest = t is None; ph = 0 if rest else (t / s.L) % 1; w = 2 * pi * ph
         if rest: s.torso(P, sway=0); s.feet(P, (-.085, .02), (.085, -.02)); F = None
         else:
-            P.shift = V(.018 * math.sin(w), .0, -s.bob * 1.35 + s.bob * -math.cos(2 * w + .35) * -1 * .9 - .012); P.solve(); P.turn('root', Z, .10 * math.cos(w)); P.turn('root', Y, .045 * math.sin(w)); P.turn('root', X, -s.lean); P.turn('spine03', Z, -.13 * math.cos(w)); P.turn('spine01', Z, -.08 * math.cos(w)); P.turn('spine03', Y, -.05 * math.sin(w)); P.turn('neck01', Z, .10 * math.cos(w)); P.turn('neck01', X, s.lean * .7); s.look(P, 0, -.05)
-            for q, o, sd in (('L', 0, -1), ('R', .5, 1)): Y_, z, tip = s.foot(P, q, ph + o); k = P.at('upperleg01.' + q); P.leg(q, V(sd * .075, Y_, z), V(k[0] + sd * .05, 3, .7)); P.set('foot.' + q, rot(Z, -sd * .10) @ rot(X, tip) @ P.G[BI['foot.' + q]].T); [P.turn(f'toe{i}-1.{q}', X, -min(0, tip + .15) * .75) for i in range(1, 6)] if tip < -.15 else None
+            P.shift = V(.018 * math.sin(w), .0, -s.bob * 1.35 + s.bob * -math.cos(2 * w + .35) * -1 * .9 - .020); P.solve(); P.turn('root', Z, .10 * math.cos(w)); P.turn('root', Y, .045 * math.sin(w)); P.turn('root', X, -s.lean); P.turn('spine03', Z, -.13 * math.cos(w)); P.turn('spine01', Z, -.08 * math.cos(w)); P.turn('spine03', Y, -.05 * math.sin(w)); P.turn('neck01', Z, .10 * math.cos(w)); P.turn('neck01', X, s.lean * .7); s.look(P, 0, -.05)
+            for q, o, sd in (('L', 0, -1), ('R', .5, 1)): Y_, z, tip = s.foot(P, q, ph + o); k = P.at('upperleg01.' + q); P.leg(q, V(sd * .075, Y_, z), V(k[0] + sd * .05, 3, .7)); P.set('foot.' + q, rot(Z, -sd * .10) @ rot(X, tip) @ P.G[BI['foot.' + q]].T); [P.turn(f'toe{i}-1.{q}', X, -tip * .9) for i in range(1, 6)] if tip < 0 else None; s.ground(P, q, sd, Y_, z, (ph + o) % 1 <= .61)
         for q, o, sd in (('L', 0, -1), ('R', .5, 1)):
             sh = P.at('upperarm01.' + q); a = 0 if rest else s.swing * -math.cos(w + 2 * pi * o)
             if q in s.pockets: P.arm(q, V(sd * .225, .115 + .01 * a, .910 + P.shift[2]), V(sd * .75, -.75, 1.)); P.hand(q, V(-sd * .72, -.16, -.68), V(-sd * .8, -.1, .62)); P.curl(q, .3)
