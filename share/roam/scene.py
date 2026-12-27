@@ -2,7 +2,8 @@
 import bpy, numpy as np, math, os, sys
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
 from kit import MATS, SIZE
-def img(n, raw=False): i = bpy.data.images.load(f'{H}/tex/{n}.png', check_existing=True); i.colorspace_settings.name = 'Non-Color' if raw else 'sRGB'; return i
+STREET = bool(os.environ.get('STREET'))
+def img(n, raw=False): i = bpy.data.images.load(f'{H}/tex/{"pics2" if n == "pics" and STREET else n}.png', check_existing=True); i.colorspace_settings.name = 'Non-Color' if raw else 'sRGB'; return i
 class Nodes:
     def __init__(s, m): m.use_nodes = True; s.t = m.node_tree; s.t.nodes.clear()
     def new(s, k, **q):
@@ -36,7 +37,7 @@ def material(name, plain=False):
     if name in ('setts', 'slab'):
         depth = N.m('MULTIPLY', N.m('SUBTRACT', A, .5), .045 if name == 'setts' else .030); hgt = N.m('MULTIPLY', n.outputs[1], .021 if name == 'setts' else .0095); w = N.smooth(-.0010, .0016, N.m('SUBTRACT', depth, N.m('SUBTRACT', hgt, .011 if name == 'setts' else .0045))); damp = N.smooth(-.55, .02, N.m('SUBTRACT', A, .62)); base = N.mix(damp, base, N.mul(base, (.46, .46, .48))); rough = N.m('ADD', N.m('MULTIPLY', rough, N.m('SUBTRACT', 1, N.m('MULTIPLY', damp, .70))), 0); base = N.mix(w, base, N.mul(base, (.5, .5, .5))); rough = N.m('ADD', N.m('MULTIPLY', rough, N.m('SUBTRACT', 1, w)), N.m('MULTIPLY', w, .02)); N.set(nm.inputs[0], N.m('MULTIPLY', N.m('SUBTRACT', 1, w), strength))
     else:
-        low = N.smooth(1.5, 0., sp.outputs[2]); outd = N.smooth(4.37, 4.35, N.m('ABSOLUTE', sp.outputs[0])); k = N.m('SUBTRACT', 1, N.m('MULTIPLY', N.m('ADD', N.m('MULTIPLY', sc.outputs[0], .5), N.m('ADD', N.m('MULTIPLY', sc.outputs[1], .35), N.m('MULTIPLY', low, .35))), N.m('MULTIPLY', outd, .62)), clamp=True); cc = N.new('ShaderNodeCombineXYZ'); [N.link(k, cc.inputs[i]) for i in range(3)]; base = N.mul(base, cc.outputs[0]) if name in ('brick', 'plaster', 'paint', 'metal') else base; nm.inputs[0].default_value = strength
+        low = N.smooth(1.5, 0., sp.outputs[2]); outd = N.smooth(6.15, 6.13, N.m('ABSOLUTE', N.m('ADD', sp.outputs[1], 14.5))) if STREET else N.smooth(4.37, 4.35, N.m('ABSOLUTE', sp.outputs[0])); k = N.m('SUBTRACT', 1, N.m('MULTIPLY', N.m('ADD', N.m('MULTIPLY', sc.outputs[0], .5), N.m('ADD', N.m('MULTIPLY', sc.outputs[1], .35), N.m('MULTIPLY', low, .35))), N.m('MULTIPLY', outd, .62)), clamp=True); cc = N.new('ShaderNodeCombineXYZ'); [N.link(k, cc.inputs[i]) for i in range(3)]; base = N.mul(base, cc.outputs[0]) if name in ('brick', 'plaster', 'paint', 'metal') else base; nm.inputs[0].default_value = strength
     N.link(n.outputs[0], nm.inputs[1]); N.link(base, b.inputs['Base Color']); N.link(rough, b.inputs['Roughness'])
     if not plain: N.link(nm.outputs[0], b.inputs['Normal'])
     N.link(b.outputs[0], out.inputs[0]); return m

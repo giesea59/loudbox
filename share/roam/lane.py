@@ -1,7 +1,7 @@
 """The lane: four shops, the rooms over them, the street between. x across, y along, z up, metres. build() gives the Kit with everything in it and the lamps."""
 import numpy as np, math, json, os
 from kit import Kit, V
-PIC = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tex/pics.json'))); LAMPS = []; pi = math.pi
+PIC = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tex/pics2.json' if os.environ.get('STREET') else 'tex/pics.json'))); LAMPS = []; pi = math.pi
 W2, L = 4.1, 26.0; FL = [0, 4.05, 7.3, 10.55]
 DARK = (.030, .028, .026); IRON = (.035, .036, .038); STONE = (.62, .58, .52); BRASS = (.78, .56, .26); STEEL = (.62, .62, .62); WHITE = (.82, .80, .74); OAK = (.95, .80, .62); WALN = (.42, .30, .22)
 def lamp(K, u, v, z, col, W, r=.03, d=None, cone=None, vis=False):
