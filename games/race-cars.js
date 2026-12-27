@@ -17,7 +17,7 @@ float worn(vec3 o){ if (dress.x < .5) return 0.; vec3 w = fwidth(o)*.75 + 1e-4; 
 const KIT = { wheels: '', wing: 'wing2', hood: 'hood0', pipe: 'pipe0', lip: false, wide: false, drop: 0, caliper: [.55, .20, .02], rim: null }, RIMS = { '': [.15, .155, .165], B: [.34, .215, .095], C: [.42, .42, .43] };
 /* what each kind of bit is made of: color; how rough, how much metal, how much clear coat */
 const STUFF = [[.3, .01, .016, .34, 0, 1], [.008, .008, .009, .08, 0, .6], [.018, .018, .019, .55, 0, 0], [.55, .53, .5, .24, 1, 0], [.056, .054, .053, .60, 0, 0], [.045, .045, .048, .75, 0, 0], [.10, .004, .005, .2, 0, .6], [.55, .55, .56, .15, .6, .4], [.35, .12, .01, .2, 0, .6], [.085, .030, .028, .8, 0, 0], [.16, .17, .20, .8, 0, 0], [.75, .73, .68, .2, 0, 1], [.01, .01, .012, .05, 0, 1], [.72, .72, .68, .4, 0, 0], [.02, .03, .05, .5, 0, 0], [.8, .8, .8, .08, 1, 0], [.35, .34, .33, .3, 1, 0], [.55, .20, .02, .35, 0, .6], [.02, .02, .022, .3, 0, 1], [.017, .017, .018, .9, 0, 0], [.9, .95, 1, .5, 0, 0], [.6, .6, .62, .03, 0, 1], [.1, .004, .005, .04, 0, 1], [.012, .014, .015, .03, 0, 1], [.8, .8, .8, .3, 1, 0], [.16, .16, .17, .28, 1, 0], [.030, .030, .031, .45, 0, 0], [.32, .32, .33, .42, 1, 0]];
-const LIGHT = `uniform vec3 KB[28], KP[28], paintA, paintB, helm, ahead, side, calC, rimC, flip; uniform float brakeL, lampL, turnL, rainy, self, rush, run;
+const LIGHT = `uniform vec3 KB[28], KP[28], paintA, paintB, helm, ahead, side, calC, rimC, flip; uniform float brakeL, lampL, turnL, rainy, self, rush, run; uniform vec2 own;
 /* the light of the nearest street lamps, straight from them */
 vec3 lampE(vec3 p, vec3 n){ vec3 c = vec3(0.); for (int i = 0; i < 6; i++){ vec3 l = lampP[i].xyz - p; float d2 = dot(l, l); l *= inversesqrt(d2); c += lampC[i]*.46*max(l.z, 0.)*max(dot(n, l)*.92 + .08, 0.)/(d2 + 2.); } return c; }
 /* the nearest signs, with sharp edges: they slide over the paint as you pass. And what the wet road under the car gives back of the street, for all that looks down */
@@ -83,7 +83,8 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ int k = int(C.r*255. + 
   /* the lamp that throws your own headlights onto the road stands in the middle of the car: it may not light the front wheels from within */
   if (fore > .5) s.n = ahead;
 #else
-  s.base *= 1. - step(.55, O.y)*smoothstep(.02, .2, -dot(n, ahead));
+  /* the body stands in that lamp's way as well: whatever faces it (the inside of an arch, the top of a lip, the back of a vent) is turned just out of its light, and other cars' lamps still reach it. Its color alone gone, the shine stayed: a white edge */
+  { vec3 l = normalize(ahead*(own.x - O.y) + cross(side, ahead)*(own.y - O.z) - side*O.x); if (dot(l, ahead) < -.8) s.n = normalize(s.n - l*max(dot(s.n, l) + .05, 0.)); }
 #endif
   if (k == 19) { s.base = vec3(0.); q.y = 1.; } s.rough = max(q.x, .12); s.metal = q.y; s.ao = ao; s.coat = 0.; s.alpha = 1.; s.emis = c; }`;
 const GLASS = town => `${town.ROUND}${LIGHT}
@@ -129,7 +130,7 @@ async function load(W, T, base, kinds = KINDS) {
   const flat = W.mesh({ a: [-1.6, -3.2, .035, 1.6, -3.2, .035, 1.6, 3.2, .035, -1.6, 3.2, .035], n: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], u: [0, 0, 1, 0, 1, 1, 0, 1], i: [0, 1, 2, 0, 2, 3] });
   const cast = { ...dark, name: 'cast', push: -2, u: { dark: .5, col: 0, cols: 6 } }, casts = {}; for (const k of kinds) casts[k] = shade[k][0] === dark ? cast : { ...cast, pics: shade[k][0].pics }; const SH = I4(), C = { files, ready: under.done, use: w => { W = w; }, mats: { body, wheel, glass, dark }, colors: COLORS };
   /** a car to look at: which one, which color, the driver's helmet */
-  C.make = (kind, color, helm, kit) => ({ kind, kit: { ...KIT, ...kit }, D: files[kind].data, M: files[kind].mesh, color, spot: T.spot(), base: I4(), body: I4(), w: [I4(), I4(), I4(), I4()], turn: [0, 0, 0, 0], was: [0, 0, 0, 0], wu: [0, 1, 2, 3].map(i => ({ hub: [0, 0, 0, 1], axis: [1, 0, 0], spinB: 0, fore: i < 2 ? 1 : 0, tw: files[kind].data.tw, rimR: files[kind].data.rim, see: 1, turned: 0 })), ground: { dark: .94, col: shade[kind][1], cols: shade[kind][2] }, u: { paintA: COLORS[color][1], paintB: COLORS[color][2], paintC: COLORS[color][3], flip: COLORS[color][4] || COLORS[color][1], helm: helm || [.75, .73, .68], calC: KIT.caliper, rimC: KB.slice(75, 78), side: [1, 0, 0], dress: DRESS[kind], brakeL: 0, lampL: 1, turnL: 0, rush: 0, run: 0 } });
+  C.make = (kind, color, helm, kit) => ({ kind, kit: { ...KIT, ...kit }, D: files[kind].data, M: files[kind].mesh, color, spot: T.spot(), base: I4(), body: I4(), w: [I4(), I4(), I4(), I4()], turn: [0, 0, 0, 0], was: [0, 0, 0, 0], wu: [0, 1, 2, 3].map(i => ({ hub: [0, 0, 0, 1], axis: [1, 0, 0], spinB: 0, fore: i < 2 ? 1 : 0, tw: files[kind].data.tw, rimR: files[kind].data.rim, see: 1, turned: 0 })), ground: { dark: .94, col: shade[kind][1], cols: shade[kind][2] }, u: { paintA: COLORS[color][1], paintB: COLORS[color][2], paintC: COLORS[color][3], flip: COLORS[color][4] || COLORS[color][1], helm: helm || [.75, .73, .68], calC: KIT.caliper, rimC: KB.slice(75, 78), side: [1, 0, 0], dress: DRESS[kind], own: [files[kind].data.head[0][1] - 2.1, files[kind].data.head[0][2]], brakeL: 0, lampL: 1, turnL: 0, rush: 0, run: 0 } });
   /** what a car wears; anything left out stays as it is */
   C.wear = (L, kit) => { Object.assign(L.kit, kit); return L; };
   /** one of each thing it's made of, for W.plan */
