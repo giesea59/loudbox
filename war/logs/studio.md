@@ -18,3 +18,4 @@
    NEXT: export against preview (t2.cjs), then the window.
 6. (16:50) t2.cjs PASS: eight kinds of films with a dissolve, a title, exposure and moving opacity, 384 pictures in the file, 0 wrong; the preview against the file at 40 times .69 of 255 on average (worst .98); clicks within 2 ms (AVI 23 ms, the MP3's own delay). 88 s for 12.8 s of 1080p with the processor drawing beside three others.
    The window's first version opens: studio.js, shelf.js, panel.js, stage.js (handles in the picture, a source looked at first with I and O), edits.js, outbox.js, auto.js (cuts films to a song's bars: the director's place), studio.css; time.js and ui.js are good and stay, with small changes. NEXT: try all of it with the mouse, look at it hard.
+- 26 Dec 19:59 (the Warlord): the computer restarted; the open edits are committed as work in progress. Go on from there.
