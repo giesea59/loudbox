@@ -2,8 +2,8 @@
 const { launch, sleep } = require(process.env.W + '/tools/drive.js'), fs = require('fs'), port = +process.env.PORT || 43850, [, , out = '.', list = 'bowling'] = process.argv;
 (async () => { const p = await launch({ port, W: 1280, H: 760, out, timeout: 60000 }); try { await p.play(1); await sleep(400); const g = p.guard();
   const rep = (k, code, vk, text) => p.send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key: k, code, windowsVirtualKeyCode: vk, text, autoRepeat: true });
-  const st = () => p.js(`const R=document.querySelector('#gxLayer .parlor'),m=R&&R.querySelector('.mn');return !gx.on?'closed':(gx.g.mode+' '+(m.hidden?'playing':'menu "'+(m.querySelector('h2')||{}).textContent+'"'))`);
-  const click = s => p.js(`const b=[...document.querySelectorAll('#gxLayer .parlor '+${JSON.stringify(s)})].find(b=>b.getClientRects().length&&!b.disabled);if(!b)return 'no '+${JSON.stringify(s)};b.click();return ''`, true);
+  const st = () => p.js(`const R=document.querySelector('#gxLayer :is(.parlor,.pool)'),m=R&&R.querySelector('.mn');return !gx.on?'closed':(gx.g.mode+' '+(m.hidden?'playing':'menu "'+(m.querySelector('h2')||{}).textContent+'"'))`);
+  const click = s => p.js(`const b=[...document.querySelectorAll('#gxLayer :is(.parlor,.pool) '+${JSON.stringify(s)})].find(b=>b.getClientRects().length&&!b.disabled);if(!b)return 'no '+${JSON.stringify(s)};b.click();return ''`, true);
   for (const id of list.split(',')) { const e0 = p.errors.length, L = []; try {
     await p.js(`localStorage.removeItem('loudbox-how-${id}');window.__o=gxOpen('${id}');return 1`, true); let ok = 0; for (let i = 0; i < 80 && !ok; i++) { await sleep(250); ok = await p.js(`return !!(gx.on&&gx.g&&gx.g.ready())`); } L.push('ready ' + !!ok); await sleep(300);
     L.push('button: ' + await p.js(`return (document.querySelector('#gxLayer .pmbig')||{innerText:'none'}).innerText.replace(/\\n+/g,' / ')`)); await p.shot(id + '-menu');

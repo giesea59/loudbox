@@ -1,0 +1,5 @@
+// show.js <W> <H> <outdir> <sky> : one still of the race in front of the cinema, the car sliding or standing on its brakes
+const [,,WW=1280,HH=720,out='.',sky='rain',only='']=process.argv;(async()=>{const K=await require('./race-eye.js').open({port:43850,lv:2,sky,out,W:+WW,H:+HH,music:false,car:'coupe,copper'});try{await K.play();await K.run(4);await K.auto(true);const mi=await K.T('return S.cars.indexOf(c)');
+ await K.p.js(`document.querySelector('#gxLayer .pmkeys').hidden=true`);const go=s=>K.T(`const n=S.cars.length;let j=0;for(const k of S.cars){const f=k.far;D.car.put(k,k===c?${s}:${s}-7-(j++)*9,k===c?-1:(j&1?2.6:-3),24);k.far=f}`);
+ for(const [n,s,eye,at,fov] of [['front',118,[3.4,6.2,1.0],[-1.2,0,.75],.62],['rear',114,[2.9,-6.6,1.2],[-1.5,4,1.45],.66],['low',122,[2.2,5.6,.5],[-1.6,-1.5,1.1],.8]]){if(only&&n!==only)continue;await go(s);await K.run(.5);await K.cam(mi,eye,at,fov,.35);await K.pic(n,3)}
+ console.log(K.p.errors.slice(0,3),K.sec())}catch(e){console.log('FAILED',K.sec(),e.message)}finally{await K.close();process.exit(0)}})();
