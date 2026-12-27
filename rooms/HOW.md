@@ -65,6 +65,19 @@ work on the ROOM, not on the list under it. A room gets all of that by having th
   away: a thing that was shot off comes back by itself. Never stop the music for it: no long work in a press.
 `rooms/west.js` is the example: search for "X: the six-shooter".
 
+## The whole window
+A room with `full: true` gets the whole window: the header, the plain list and the player bar step aside (`html.roomfull`, `roomFull` in index.html) and `R.zone` is the window.
+J or Escape brings the menus back and gives them away again (as in The Sky), and which of the two somebody likes is remembered for each set (`store.roomBars`). With the menus up, the room's canvas is the place between them (`R.boxed`, `Rooms.box`):
+`R.w`, `R.h` and every x and y count from its own corner, so lay everything out as ever and nothing lies under a panel. In a listener of your own take `R.ox`, `R.oy` off the pointer's place. While a game has the window, the room is away. An artist's or album's page always has its menus. Such a room must hold everything a first-timer needs, by mouse and by keyboard:
+- a way to find a song: `R.ctx.find()` puts the keyboard into the (unseen) search box, `R.ctx.finding()` says `{ on, text }` for you to show, `R.ctx.unfind()` ends it. What was found comes as a new list, as always.
+- the player: `R.ctx.deck` has `toggle()`, `next()`, `prev()`, `playing()`, `level()` and `vol(0 … 100)`, `mute()`, `at()` → `[seconds, length]`, `seek(0 … 1)`.
+- the way out, in plain sight: `R.ctx.menus(true)`.
+A thing in the room that isn't a song comes from `hit` as `{ k: -1, part, say, x, y, go() }`. With `grip(e, 'down' | 'move' | 'up', dx, dy)` it can be dragged (a knob, a needle), and `roll(x, y, notches)` of the room
+is asked first when the wheel turns: true means a thing took it. The controls can also be real buttons of the page, laid on the things of the room by their corners (`rooms/wizard-desk.js`: the drawers, the strip, the tabs of the book; they stand there only while `html.roomfull` is on).
+`full` may be a getter: a room that needs space for its controls gives false in a small window and keeps the menus (call `roomFull()` when that changes). A room with `carry` says in `drop(x, y)` where a thing let go plays next, since the player's bar is away.
+No two sets may share the same idea of an interface. `rooms/rain.js` is the example: a radio, a record's sleeve, writing on the glass.
+A camera may have `shift: [x, y]` (half pictures), as a photographer's shift lens: upright things stay upright though the eye is above them.
+
 ## What the base does for you
 A press of the mouse doesn't move the keyboard's place (a click plays; only keys walk the room).
 The page's own list stays in the page, unseen, so screen readers and the keyboard have a normal list: arrows, Enter, Home, End, Page,
@@ -75,3 +88,7 @@ The first picture of a room is drawn unseen; it is shown when the graphics card 
 ## The bar
 `lab/next/BAR.md`: a still that could be a photo, four things alive at different speeds, one moment worth sending, under 50 ms to the hand.
 Only what is near exists: 15,000 songs must walk as lightly as 24. Never stop the music: no long work in one piece.
+
+## What a room may cost
+
+`Rooms.add(set, make, needs)`: a room that draws its own sheet and shows it as one picture says `{ flat: true }`; then the 3D base keeps no smoothing, shadow or mirror buffers for it (65 MB less at 1600 x 900). One with real things in it but no shadows says `{ noShadow: true }`. A flat room makes its big sheets `* R.fine` wide: where pictures come late, the base sets that to .8 and then .62 and calls `sheets()` (or `size()`) again. Skip what lies hidden behind something else, and draw what is far and slow every second picture.
