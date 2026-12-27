@@ -14,7 +14,7 @@ import { editsOpen } from './edits.js';
 import { autoOpen } from './auto.js';
 import { JOINS } from './fx.js';
 import { TITLE } from './text.js';
-import { el, I, btn, esc, clock, menuIs, menuShut, ask, long } from './ui.js';
+import { el, I, btn, esc, put, clock, menuIs, menuShut, ask, long } from './ui.js';
 const S = M.TICK, clamp = (v, a, b) => v < a ? a : v > b ? b : v, nap = ms => new Promise(r => setTimeout(r, ms));
 let E = null, sheet = null;
 const looks = () => sheet ||= new Promise((ok, no) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('./studio.css', import.meta.url).href; l.onload = ok; l.onerror = () => { sheet = null; no(new Error('no looks')); }; document.head.append(l); });
@@ -54,7 +54,7 @@ export class Editor {
     if (how.song || how.video) { await this.fresh(); const s = how.song && this.bridge.songs().find(x => x.src === how.song), v = how.video && this.bridge.videos().find(x => x.id === how.video); if (s) await this.put({ kind: 'song', at: 'song', id: s.src, name: s.name, dur: s.dur }); if (v) await this.put({ kind: 'video', at: 'video', id: v.id, name: v.name, dur: v.dur }); return; }
     let l = []; try { l = (await api('edits')).list || []; } catch (e) { /* the helper is starting */ } this.edits = l; const id = how.id || (l.find(x => x.id === this.mine.last) || l[0])?.id; if (id && await this.load(id)) return; this.reset(M.blank({ id: this.newId() }), null);
   }
-  async fresh(shape) { await this.save(true); this.reset(M.blank({ id: this.newId(), shape, name: this.freeName() }), null); }
+  async fresh(shape) { await this.save(true); try { this.edits = (await api('edits')).list || []; } catch (e) { /* the old list will do */ } this.reset(M.blank({ id: this.newId(), shape, name: this.freeName() }), null); }
   freeName() { const l = new Set((this.edits || []).map(x => x.name)); if (this.p && Object.keys(this.p.clips).length) l.add(this.p.name); let n = 'New edit'; for (let k = 2; l.has(n); k++) n = `New edit ${k}`; return n; }
   async load(id) {
     await this.save(true); let r; try { r = await api('edit?id=' + encodeURIComponent(id)); } catch (e) { r = null; } const p = r && r.ok && M.mend(r.project); if (!p) { this.toast('This edit can’t be read any more.'); return false; }
@@ -130,7 +130,7 @@ export class Editor {
   step(d) { this.show.pause(); const p = this.src ? this.src.store.now : this.p; this.seek(M.fit(p, this.t + d * M.frame(p))); if (!this.src) this.time.show(this.t); }
   onTime(t) { if (this.src) { this.src.t = t; this.stage.source(); } else if (this.show.rate) this.time.follow(); else { this.time.place(); if (t !== this.lastT) { this.lastT = t; this.panel.values(); } } this.clockShow(); this.stage.dirty = true; if (this.show.rate) this.wants.look(1000); }
   onState() { const r = this.show.rate; this.thumbs.hold = !!r; if (!r) { this.thumbs.go(); this.panel.values(); this.view.t = this.t; } this.root.classList.toggle('plays', !!r); this.bar?.(); }
-  clockShow() { const p = this.src ? this.src.store.now : this.p, fps = p.rate[0] / p.rate[1], a = clock(this.t / S + 1e-6, fps), b = clock(M.end(p) / S, fps), e = this.clocks; if (!e) return; if (e[0].textContent !== a) e[0].textContent = a; if (e[1].textContent !== b) e[1].textContent = b; }
+  clockShow() { const p = this.src ? this.src.store.now : this.p, fps = p.rate[0] / p.rate[1], a = clock(this.t / S + 1e-6, fps), b = clock(M.end(p) / S, fps), e = this.clocks; if (!e) return; put(e[0], a); put(e[1], b); }
 
   /* ---------- the source: a video looked at before it's put on the timeline ---------- */
   // the preview shows it alone, I and O mark a part, and that part goes on the timeline
@@ -197,7 +197,7 @@ export class Editor {
     // files dropped anywhere (a picture in this window that's pulled isn't one of them)
     this.on(r, 'dragstart', e => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); });
     this.on(r, 'dragover', e => { e.stopPropagation(); if (![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; r.classList.add('dropping'); clearTimeout(this.dropT); this.dropT = setTimeout(() => r.classList.remove('dropping'), 300); }); this.on(r, 'drop', e => { e.stopPropagation(); e.preventDefault(); r.classList.remove('dropping'); const f = [...(e.dataTransfer?.files || [])]; if (f.length) this.shelf.files(f, true); }); this.ro = new ResizeObserver(() => this.stage.fit()); this.ro.observe(this.$('.st-view'));
-    this.on(r, 'contextmenu', e => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); }); this.mo = new MutationObserver(() => { this.colors = null; this.time.colors(); this.stage.dirty = true; }); this.mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+    this.on(r, 'contextmenu', e => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); }); const paint = () => { if (this.closed) return; this.colors = null; this.time.colors(); this.stage.dirty = true; }; this.mo = new MutationObserver(() => { paint(); clearTimeout(this.paintT); this.paintT = setTimeout(paint, 800); /* the accent takes .7 s to get there */ }); this.mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
   }
   escape() { if (menuIs()) return menuShut(); if (this.time.cancel() || this.stage.cancel()) return; if (this.stage.isFull) return this.stage.full(); if (this.src) return this.source(null); if (this.tool !== 'pick') return this.use('pick'); if (this.sel.size || this.joinSel || this.gap) return this.pick([]); this.close(); }
   key(e) {
@@ -218,7 +218,7 @@ export class Editor {
   leave() { const p = this.store.kept; if (this.savedAs === p || !Object.keys(p.clips).length) return; const b = JSON.stringify({ project: p, changed: Date.now(), dur: M.end(p) / S, view: this.view }); fetch('/api/studio/save', { method: 'POST', headers: { 'x-music-player': '1' }, body: b, keepalive: b.length < 6e4 }).catch(() => {}); }
   async close() { if (this.closing) return; this.closing = true; this.store.let(); this.show.pause(); this.source(null); const s = this.save(true); await Promise.race([s, nap(1500)]); this.end(); }
   end() {
-    if (this.closed) return; this.closed = true; clearTimeout(this.saveT); clearTimeout(this.toastT); clearTimeout(this.dropT); cancelAnimationFrame(this.raf); if (job.on === this) job.on = null; for (const f of this.off) f(); this.ro?.disconnect(); this.mo?.disconnect(); for (const x of ['shelf', 'panel', 'stage', 'time', 'show', 'mixer', 'thumbs']) try { this[x]?.close(); } catch (e) { console.error(e); } this.wants?.stop(); forget(); if (this.root.open) this.root.close(); this.root.remove(); if (E === this) E = null; this.bridge.closed();
+    if (this.closed) return; this.closed = true; clearTimeout(this.saveT); clearTimeout(this.toastT); clearTimeout(this.dropT); clearTimeout(this.paintT); cancelAnimationFrame(this.raf); if (job.on === this) job.on = null; for (const f of this.off) f(); this.ro?.disconnect(); this.mo?.disconnect(); for (const x of ['shelf', 'panel', 'stage', 'time', 'show', 'mixer', 'thumbs']) try { this[x]?.close(); } catch (e) { console.error(e); } this.wants?.stop(); forget(); if (this.root.open) this.root.close(); this.root.remove(); if (E === this) E = null; this.bridge.closed();
   }
 }
 const near = (a, t) => { let lo = 0, hi = a.length - 1, r = -1; while (lo <= hi) { const m = lo + hi >> 1; if (a[m] <= t) { r = m; lo = m + 1; } else hi = m - 1; } return [a[r], a[r + 1]].filter(x => x !== undefined); };

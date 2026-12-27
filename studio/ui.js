@@ -11,6 +11,8 @@ const ICON = {
 export const I = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n] || ''}</svg>`;
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const el = (html, on) => { const t = document.createElement('template'); t.innerHTML = html.trim(); const e = t.content.firstElementChild; if (on) for (const k in on) e.addEventListener(k, on[k]); return e; };
+// new words in an element: only its text is changed, no node comes or goes (the player's styles ask "has it …" in many places, and every new node makes the browser work them all out again: 7 to 15 ms)
+export const put = (e, t) => { const n = e.firstChild; if (n && n.nodeType === 3 && !n.nextSibling) { if (n.data !== t) n.data = t; } else e.textContent = t; };
 export const btn = (icon, name, keys, cls = '') => `<button type="button" class="st-ib ${cls}" title="${esc(name)}${keys ? ` (${esc(keys)})` : ''}" aria-label="${esc(name)}">${I(icon)}</button>`;
 // where a pointer is inside an element (the player can be shown larger or smaller)
 export const local = (e, on) => { const r = on.getBoundingClientRect(), k = on.offsetWidth / r.width || 1; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
