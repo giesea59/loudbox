@@ -123,12 +123,13 @@ function model() {
   for (const q of charts) { let best = null; for (let i = 0; i < sky.length; i++) { if (sky[i][0] + q.w > LW) break; let y = 0, w = q.w; for (let j = i; w > 0; j++) { y = max(y, sky[j][1]); w -= sky[j][2]; } if (!best || y < best[1]) best = [i, y]; } const [i, y] = best, x = sky[i][0], end = x + q.w, rest = []; for (let j = i; j < sky.length; j++) { const e = sky[j], r = e[0] + e[2]; if (r > end) rest.push(e[0] >= end ? e : [end, e[1], r - end]); } sky = [...sky.slice(0, i), [x, y + q.h, q.w], ...rest]; for (let j = sky.length - 1; j > 0; j--) if (sky[j][1] === sky[j - 1][1]) { sky[j - 1][2] += sky[j][2]; sky.splice(j, 1); } q.x = x; q.y = y; high = max(high, y + q.h); for (const [k, u, v] of q.v) { o.u1[k * 2] = (x + 1 + u * (q.w - 2)) / LW; o.u1[k * 2 + 1] = (y + 1 + v * (q.h - 2)) / LH; } } o.high = high; o.charts = charts.length;
   return { ...o, lamps, glow }; }
 /* ---- what everything in the room is made of. The light on it is baked (three pictures: the tubes, the warm lamps, the sign and the street), what shines mirrors the baked room; so the cars' paint finds the same room all round it ---- */
-const ROUND = `precision highp sampler2DArray; uniform sampler2DArray rnd; uniform vec4 prI; uniform vec3 prA, prB; uniform vec2 prT; uniform vec4 lampP[6]; uniform vec3 lampC[6], wL; uniform float look9;
+const ROUND = `#define INDOORS
+precision highp sampler2DArray; uniform sampler2DArray rnd; uniform vec4 prI; uniform vec3 prA, prB; uniform vec2 prT; uniform vec4 lampP[6]; uniform vec3 lampC[6], wL; uniform float look9;
 vec3 rdec(vec3 c){ return pow(c, vec3(2.5))*16.; }
 vec3 rlook(vec3 d, float i, float lod){ vec2 q = vec2(atan(d.x, d.y)/(2.*PI) + .5, acos(clamp(d.z, -1., 1.))/PI); lod = max(0., lod + min(lod, 1.)); return (rdec(textureLod(rnd, vec3(q, i), lod).rgb)*wL.x + rdec(textureLod(rnd, vec3(q, i + 1.), lod).rgb)*wL.y + rdec(textureLod(rnd, vec3(q, i + 2.), lod).rgb)*wL.z)*look9; }
 vec3 rbox(vec3 p, vec3 d, vec3 c){ d += (step(0., d)*2. - 1.)*1e-4; vec3 q = clamp(p, vec3(-7.4, -7.9, .03), vec3(7.4, 9.8, 5.)), k = max((vec3(7.5, 9.9, 5.2) - q)/d, (vec3(-7.5, -8., 0.) - q)/d); return normalize(q + d*min(min(k.x, k.y), k.z) - c); }
 vec3 around(vec3 p, vec3 d, float lod){ return rlook(rbox(p, d, prA), prI.x, lod); }
-uniform float fine; vec3 crisp(vec3 p, vec3 d, float blur){ return around(p, d, blur*7.); }
+uniform float fine; vec3 crisp(vec3 p, vec3 d, float blur){ return around(p, d, blur*7.)*1.7; }
 /* the tubes themselves, thin and long */
 vec3 lampsIn(vec3 p, vec3 d, float w){ vec3 c = vec3(0.); if (d.z < .02) return c; for (int i = 0; i < 4; i++){ vec3 l = lampP[i].xyz - p; if (l.z < .02) continue; float t = l.z/d.z, s = w*t; vec2 q = abs(p.xy + d.xy*t - lampP[i].xy) - vec2(.021, .85); c += lampC[i]*(1. - smoothstep(-s*.5, s, max(q.x, q.y)))*(.12/(.02 + s)); } return c*wL.x; }
 `;

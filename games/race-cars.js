@@ -48,6 +48,8 @@ ${town.ROUND}${LIGHT}${WORN}${BITS}
 #ifdef WHEEL
 ${RUBBER}
 #endif
+/* a sign on the street is a hundred times as bright as the wall it hangs on; our picture of the street holds only what a screen can show. A clear coat throws back one part in twenty: there it takes the real difference to see the sign and not the wall */
+vec3 keen(vec3 e){ float l = max(e.r, max(e.g, e.b)); return e*(.50 + 3.1*smoothstep(.22, 1.9, l)); }
 void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ int k = int(C.r*255. + .5); vec3 v = eye - P; float dist = length(v); v /= dist; vec3 n = s.n, nc = n, b = k == 0 ? mix(paintA, paintC, worn(O)) : k == 18 ? paintB : k == 11 ? helm : k == 17 ? calC : k == 25 ? rimC : KB[k], q = KP[k]; if (k == 0) b = mix(b, flip, smoothstep(.75, .15, abs(dot(n, v)))); float ao = C.a, bead = 0., cv = 0.; if (k == 5 || k > 8 && k < 13) ao = mix(ao, 1., .22);   /* some light comes in through the windows on every side */
   if (k == 25){ b = mix(b, vec3(.62, .61, .6), C.g); q.x = mix(.3, .12, C.g); }
 #ifdef WHEEL
@@ -69,7 +71,7 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ int k = int(C.r*255. + 
 #endif
   float nv = clamp(dot(n, v), .001, 1.), ncv = clamp(dot(nc, v), .001, 1.); vec3 r = reflect(-v, n), rc = reflect(-v, n), ir = around(P, n, 6.)*1.5 + lampE(P, n) + vec3(.012, .009, .014), c; ir += (around(P, vec3(n.xy*.4, .9), 6.)*.55 + lampE(P, vec3(0., 0., 1.))*.22)*(.5 - .5*n.z)*smoothstep(-.35, .4, ao); float low = smoothstep(-.9, -.1, r.z)*.45 + .55, spao = mix(ao, 1., .15)*mix(ao, 1., smoothstep(-.3, .5, r.z))*low;
   if (k == 18 && C.g > .5){ float w = weave(O); b *= .55 + 1.1*w; q.z = .75; }
-  if (k == 0 || k == 18 && self > .5){ float fl = 1.;
+  if (k == 0 || k == 18 && self > .5){ float fl = 1., so = k == 18 ? 1. : solid;
 #ifndef LOW
     { float w = length(fwidth(O))*420.; if (w < 1.){ vec3 g = floor(O*420.); fl = 1. + (h1(g.xy + g.z*7.) - .5)*.8*(1. - w); } }
 #endif
@@ -78,16 +80,20 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ int k = int(C.r*255. + 
 #ifndef LOW
     if (r.z < 0.) e0 += wetIn(P, r, 4.2)*1.5;
 #endif
-    vec3 deep = b*mix(vec3(.42) + b*.4, vec3(1.), smoothstep(.1, .8, nv)); c = b*ir*ao*mix(.36, 1.05, solid) + deep*e0*(.3 + .7*nv)*spao*mix(1.35, .35, solid); }
+    vec3 deep = b*mix(vec3(.30) + b*.5, vec3(1.), smoothstep(.1, .9, nv)), rich = b*(.45 + .55*b/max(max(b.r, max(b.g, b.b)), .02)); e0 *= .55 + .75*smoothstep(.15, 1.3, max(e0.r, max(e0.g, e0.b)));
+#ifdef INDOORS
+    e0 *= 1.7; ir *= 1.35;   /* here one stands and looks at the color */
+#endif
+    c = rich*ir*ao*mix(.24, .84, so) + deep*e0*(.3 + .7*nv)*spao*mix(1.35, .30, so); }
   else if (k == 26){ float wire; vec3 hole = mesh(O, v, ao, ir, wire); c = mix(hole*ao, b*ir*ao + around(P, r, 4.5)*.05*spao, wire); }
   else if (k == 19) c = b*ir*ao;   /* a hole with something dark in it: nothing of the street mirrors in there */
   else { vec3 f0 = mix(vec3(.04), b, q.y), F = f0 + (1. - f0)*pow(1. - nv, 5.)*(1. - q.x)*(1. - q.x*.5); c = b*(1. - q.y)*ir*ao + (around(P, r, .6 + q.x*7.5) + lampsIn(P, r, .04 + q.x*.6)*(1. - q.x*.7))*F*spao; }
   if (film > 0.){ c = mix(c, vec3(.105, .092, .080)*ir*ao*1.1, film); q.z *= 1. - film*1.3; }
   /* the tail lamps shine on the metal round them */
   if (O.y < tail.y + .5 && q.z > 0.){ vec3 t = vec3(max(abs(abs(O.x) - tail.x) - .26, 0.), O.y - tail.y, O.z - tail.z); c += (b*.8 + .03)*vec3(1., .035, .018)*(.5 + 2.6*brakeL)*.010/(dot(t, t) + .010)*(1. - .7*film); }
-  if (q.z > 0.){ float f = (.06 + .94*pow(1. - ncv, 5.))*q.z; vec3 e = crisp(P, rc, cv)*(1.35 + 1.2*solid*(1. - f)*(1. - f)) + lampsIn(P, rc, .012 + cv*.8);
+  if (q.z > 0.){ float f = (.06 + .94*pow(1. - ncv, 5.))*q.z; vec3 e = keen(crisp(P, rc, cv))*1.35 + lampsIn(P, rc, .012 + cv*.8);
 #ifndef LOW
-    e += neonIn(P, rc, .030 + cv*.8)*.7; if (rc.z < 0.){ if (fine < .5) e += wetIn(P, rc, 2.2)*1.6; else { float k = 1. + rc.z; e += crisp(P, vec3(rc.xy, .02 - rc.z*.8), .035 + cv)*(.05 + .80*k*k*k)*(.05 + .95*rainy)*(1.3 + 1.8*solid); } }
+    e += neonIn(P, rc, .030 + cv*.8)*.7; if (rc.z < 0.){ if (fine < .5) e += wetIn(P, rc, 2.2)*1.6; else { float k = 1. + rc.z; e += crisp(P, vec3(rc.xy, .02 - rc.z*.8), .035 + cv)*(.05 + .80*k*k*k)*(.05 + .95*rainy)*2.2; } }
 #endif
     c = c*(1. - f) + e*f*mix(ao, 1., .25)*(smoothstep(-.9, 0., rc.z)*.45 + .55);
     /* a drop: a dark rim, the street upside down in it, and one soft light */
