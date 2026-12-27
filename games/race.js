@@ -3,7 +3,7 @@
    race-town.js holds the town and its light, race-cars.js the cars and their paint, race-drive.js how they drive (and the computer drivers), race-sound.js the engine. gl3d.js draws. */
 const Race = (() => {
 const { clamp, mix, V, table } = Parlor, PI = Math.PI, ang = a => { a = (a + PI) % (2 * PI); return (a < 0 ? a + 2 * PI : a) - PI; }, near = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-dt * k));
-const PARTS = ['race-pace', 'race-town', 'race-cars', 'race-drive', 'race-sound', 'race-garage'], LAPS = 2, PAINTS = ['copper', 'ice', 'pearl', 'plum', 'sun', 'moss', 'night', 'cherry', 'ink'];
+const PARTS = ['race-pace', 'race-town', 'race-cars', 'race-drive', 'race-sound', 'race-garage'], LAPS = 2, PAINTS = ['heron', 'chalk', 'dusk', 'copper', 'ice', 'pearl', 'plum', 'sun', 'moss', 'night', 'cherry', 'ink'];
 const MODES = [['race', 'Race', 'Six cars, two laps']];
 /* the challenge, for everyone driving: how much the car helps you (race-drive.js: it holds the line, keeps the back in and ends a slide for you), how fast the others are on top of their level, how much a wall costs */
 const CHL = [{ help: 1, pace: -.05, wall: .5 }, { help: .78, pace: 0, wall: 1 }, { help: .42, pace: .025, wall: 1.3 }, { help: .10, pace: .05, wall: 1.6 }], LEVEL = { easy: .79, normal: .855, hard: .94 };
