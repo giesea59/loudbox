@@ -598,7 +598,8 @@ html.calm .switch input, html.calm .switch input::before { transition: none; }
 /* ---------- narrow windows (860px or less, counting the size setting; set by applyLook) ---------- */
 html.narrow .head { padding: 14px 14px 10px; }
 html.narrow .shelf h1 { font-size: 34px; }
-html.narrow .views button { padding: 8px 9px; }
+html.narrow .views button { padding: 8px 9px; flex: none; outline-offset: -2px; }
+html.narrow .views { max-width: 100%; overflow-x: auto; scrollbar-width: none; }   /* six tabs are wider than a very narrow window: they scroll, the page doesn't grow */
 html.narrow .row { grid-template-columns: var(--row-cols-n, var(--art) minmax(0, 1fr) 30px 42px); gap: 10px; padding: var(--row-pad) 8px; }
 html.narrow .row .num, html.narrow .row .al, html.narrow .row .qn { display: none; }
 html.narrow .grid { grid-template-columns: repeat(auto-fill, minmax(calc(var(--card) * .79), 1fr)); }
@@ -2995,10 +2996,10 @@ if (WALL) { document.documentElement.classList.add('wall'); for (const k of ['se
    They live in this window's storage, which belongs to the program showing the page (Loudbox.exe,
    or Edge before it). The helper keeps a copy in Player\state.json, so they come along when that
    program changes, and a new window with empty storage starts from that copy. */
-const STATE_KEYS = ['musicPlayer.v1', 'musicPlayer.look', 'musicPlayer.videos'], STAMP_KEY = 'musicPlayer.savedAt', SEEN_KEY = 'musicPlayer.seenAt', SENT_KEY = 'musicPlayer.sentAt';   // seenAt: the time on the helper's copy this window last agreed with
+const RACE_KEY = 'loudbox-race-garage', STATE_KEYS = ['musicPlayer.v1', 'musicPlayer.look', 'musicPlayer.videos', RACE_KEY], STAMP_KEY = 'musicPlayer.savedAt', SEEN_KEY = 'musicPlayer.seenAt', SENT_KEY = 'musicPlayer.sentAt';   // seenAt: the time on the helper's copy this window last agreed with
 // Each copy carries the time it last changed, so the newer one wins: an old window (Edge's
 // storage from before Loudbox.exe, say) takes the helper's newer copy instead of writing over it.
-const readState = () => { const s = {}; for (const k of STATE_KEYS) { const v = localStorage.getItem(k); if (v !== null) s[k] = v; } return s; };
+const readState = () => { const s = {}; for (const k of STATE_KEYS) { const v = k === RACE_KEY ? stGarage() : localStorage.getItem(k); if (v !== null) s[k] = v; } return s; };
 try {
   if (WALL) throw 0;
   // synchronous on purpose: everything below reads the storage straight away
@@ -3014,7 +3015,7 @@ try {
     // was open at the same time), they are put into it: see stJoin.
     const more = has && mine !== (+localStorage.getItem(SEEN_KEY) || 0) && stJoinText(own);
     localStorage.setItem(STAMP_KEY, String(theirs + (more ? 1 : 0))); localStorage.setItem(SEEN_KEY, String(theirs));
-  }
+  } else if (saved && stParse(saved[RACE_KEY]) && !stParse(own[RACE_KEY])) localStorage.setItem(RACE_KEY, saved[RACE_KEY]);   // this window's garage is gone or broken: the helper still has it
 } catch (e) {}
 /* Two copies that grew apart become one. a stays and gets what only b knows: likes, your own titles, artists you joined, where songs begin and end,
    lyrics timing and places in podcasts from both; plays, the higher number; the history of both, by time. In videos: the later place, watched marks,
@@ -3046,10 +3047,19 @@ function stJoinV(a, b) {
   if (Array.isArray(b.own) && b.own.length) { const m = Array.isArray(a.own) ? a.own : (a.own = []), have = new Set(m.map(x => JSON.stringify(x))); for (const x of b.own) if (!have.has(JSON.stringify(x))) { m.push(x); ch = true; } }
   return ch;
 }
+// a garage that vanished or broke while this window ran is put back from what the window saw last: without this, the next copy to the helper would have been one without it
+function stGarage() { const v = localStorage.getItem(RACE_KEY); if (stParse(v)) return stGarage.kept = v; if (!stGarage.kept) return v; try { localStorage.setItem(RACE_KEY, stGarage.kept); } catch (e) { /* no room */ } return stGarage.kept; }
+// the garage of Street race (book in games/race-garage.js): a count only ever goes up, so the higher one is right; of a choice the later one (the time is its last number). Joined twice it stays the same
+function stJoinG(a, b) {
+  let ch = false; const d = stObj(a.d) || (a.d = {}), t = stObj(a.t) || (a.t = {});
+  for (const [w, q] of Object.entries(stObj(b.d) || {})) for (const k in stObj(q) || {}) { const m = stObj(d[w]) || (d[w] = {}); if (+q[k] > (+m[k] || 0)) { m[k] = +q[k]; ch = true; } }
+  for (const [k, e] of Object.entries(stObj(b.t) || {})) { if (!Array.isArray(e)) continue; const o = Array.isArray(t[k]) ? t[k] : [-1], x = +e.at(-1) || 0, y = +o.at(-1) || 0; if (x > y || x === y && JSON.stringify(e) > JSON.stringify(o)) { t[k] = e; ch = true; } }
+  return ch;
+}
 // at the start, before anything has read the storage: what's in it now (the helper's newer copy) gets what the old texts knew
 function stJoinText(old) {
   let ch = false;
-  for (const [k, join] of [['musicPlayer.v1', stJoin], ['musicPlayer.videos', stJoinV]]) { const b = stParse(old[k]); if (!b) continue; const now = localStorage.getItem(k), a = stParse(now); if (!a) { localStorage.setItem(k, old[k]); ch = true; } else if (join(a, b)) { localStorage.setItem(k, JSON.stringify(a)); ch = true; } }
+  for (const [k, join] of [['musicPlayer.v1', stJoin], ['musicPlayer.videos', stJoinV], [RACE_KEY, stJoinG]]) { const b = stParse(old[k]); if (!b) continue; const now = localStorage.getItem(k), a = stParse(now); if (!a) { localStorage.setItem(k, old[k]); ch = true; } else if (join(a, b)) { localStorage.setItem(k, JSON.stringify(a)); ch = true; } }
   return ch;
 }
 let stateSent = null, stateSeen = JSON.stringify(readState()), stateUsed = false, stateTimer = 0;
@@ -3072,12 +3082,12 @@ async function backupState() {
       stateAsked = Date.now();
       if (ht && ht !== seen && stSent().includes(ht)) localStorage.setItem(SEEN_KEY, String(ht));
       else if (ht && ht !== seen && ht !== mine) {
-        const a = stParse(hs['musicPlayer.v1']), va = stParse(hs['musicPlayer.videos']);
-        const adds = (a ? stJoin(a, store) : true) | (va ? stJoinV(va, vstore) : true);   // does this window know anything that copy doesn't?
-        const got = (a ? stJoin(store, a) : false) | (va ? stJoinV(vstore, va) : false);    // and the other way round: taken in here, while the window runs
+        const a = stParse(hs['musicPlayer.v1']), va = stParse(hs['musicPlayer.videos']), ga = stParse(hs[RACE_KEY]), gm = stParse(localStorage.getItem(RACE_KEY)) || {};
+        const adds = (a ? stJoin(a, store) : true) | (va ? stJoinV(va, vstore) : true) | (ga ? stJoinG(ga, gm) : !!gm.d);   // does this window know anything that copy doesn't?
+        const got = (a ? stJoin(store, a) : false) | (va ? stJoinV(vstore, va) : false) | (ga && stJoinG(gm, ga) ? (localStorage.setItem(RACE_KEY, JSON.stringify(gm)), true) : false);    // and the other way round: taken in here, while the window runs
         if (got) { saveNow(); saveV(); try { renderView(); if (current) $('likeBtn').setAttribute('aria-pressed', !!store.likes[current.key]); } catch (e) { /* not on the page yet */ } }
         if (ht > mine) {   // theirs is the newer one: its settings stay, ours only adds to it
-          if (adds) { other = { savedAt: ht + 1 }; for (const k of STATE_KEYS) { const v = k === 'musicPlayer.v1' && a ? JSON.stringify(a) : k === 'musicPlayer.videos' && va ? JSON.stringify(va) : typeof hs[k] === 'string' ? hs[k] : localStorage.getItem(k); if (v != null) other[k] = v; } }
+          if (adds) { other = { savedAt: ht + 1 }; for (const k of STATE_KEYS) { const v = k === 'musicPlayer.v1' && a ? JSON.stringify(a) : k === 'musicPlayer.videos' && va ? JSON.stringify(va) : k === RACE_KEY && ga ? JSON.stringify(ga) : typeof hs[k] === 'string' ? hs[k] : localStorage.getItem(k); if (v != null) other[k] = v; } }
           else localStorage.setItem(SEEN_KEY, String(ht));
         } else { localStorage.setItem(SEEN_KEY, String(ht)); if (got) localStorage.setItem(STAMP_KEY, String(Math.max(mine + 1, +localStorage.getItem(STAMP_KEY) || 0))); }
       }
@@ -20908,10 +20918,12 @@ setInterval(() => {
   if (performance.now() - show.idleAt > wait * 1000) setShowcase(true, true);
 }, 1000);
 
+let gameLeft = false;
 let mouseBtn = null;   // the button last pressed with the mouse: it keeps the focus, but Space isn't meant for it
 addEventListener('pointerdown', e => { mouseBtn = e.target.closest ? e.target.closest('button') : null; }, true);
 addEventListener('keydown', e => { if (e.key === 'Tab') mouseBtn = null; }, true);
 document.addEventListener('keydown', e => {
+  if (gameLeft && !pool.play) { if (e.repeat) { e.preventDefault(); return; } gameLeft = false; }   // a key held down since a game closed was meant for the game: it moves nothing here until it's pressed anew
   if (e.key === 'F11') {   // works everywhere, even while typing or with a window open
     e.preventDefault();
     if (onStage()) { winFull = true; setStage(false); } else setWinFull(!document.fullscreenElement);
@@ -21396,7 +21408,7 @@ function poolFrame(dt, a) {   // called for every picture while the set is on
 function poolHide() { if (pool.up) { clearTimeout(pool.rest); pool.rest = setTimeout(function rest() { if (pool.up || !pool.g || poolOn()) return; if (pool.play || pool.wait || pool.seat) { pool.rest = setTimeout(rest, 60000); return; } pool.g.destroy(); pool.g = null; }, GAME_REST); } pool.up = false; $('gameLayer').classList.remove('on'); if (pool.g && (poolOn() || pool.play)) pool.g.stop(); }
 function poolPlay() { const M = GAMES[look.pattern]; if (!M) return; if (!aliveOn()) return toast('Set Effects to Moving in Customize to play.'); if (onStage()) setStage(false); if (!pool.g || pool.f !== M.file) { pool.then = true; return poolLoad(); } if (poolOn() || pool.play) return pool.g.stop(); if (toy.armed) toyArm(false); setShowcase(false); poolMode('menu'); pool.g.menu(); }
 function poolGo(k) { if (look.pattern !== k) pickSet(GAMES[k].set); setTimeout(poolPlay, 120); }
-function poolMode(m) { if (m !== 'auto' && !pool.play && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); pool.play = m !== 'auto'; document.documentElement.classList.toggle('gaming', pool.play); if (m === 'auto') { if (pool.seat || pool.wait) { pool.seat = null; pool.wait = false; partyPush(true); partyCard(); } } else { aliveIdle = performance.now(); kickAlive(); } }
+function poolMode(m) { if (m === 'auto' && pool.play) gameLeft = true; if (m !== 'auto' && !pool.play && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); pool.play = m !== 'auto'; document.documentElement.classList.toggle('gaming', pool.play); if (m === 'auto') { if (pool.seat || pool.wait) { pool.seat = null; pool.wait = false; partyPush(true); partyCard(); } } else { aliveIdle = performance.now(); kickAlive(); } }
 function poolInvite() { pool.wait = true; pool.g.hush(`Waiting for a friend. They scan the code and tap ${GAMES[look.pattern].play}.`); if (!party.on) partySwitch(true); else partyPush(true); partyCard(); }
 function poolHear(m) {
   if (m.k === 'join') { if (!pool.wait || pool.seat || !pool.g) return; pool.seat = m.id; pool.wait = false; partyCard(); partyPush(true); pool.g.start('friend', m.name); } else if (m.id === pool.seat && pool.g) { if (m.k === 'end') { toast(`${m.name} left the table.`); pool.seat = null; pool.g.stop(true); partyPush(true); } else pool.g.hear(m); }
@@ -21498,8 +21510,8 @@ async function gxOpen(k, night) {
 function gxCover(k) { gxUncover(true); const pb = $('gxLayer').querySelector('.pb'); if (!pb || gx.g.ready()) return; const c = gx.cover = document.createElement('div'); c.className = 'gxcover'; c.innerHTML = `<i style="background-image:url(games/thumbs/${k}.webp)"></i>`; pb.parentNode.insertBefore(c, pb); gx.coverN = 0; }   // before the players' bar: the menu and everything else of the game stays in front
 function gxUncover(now) { const c = gx.cover; if (!c) return; gx.cover = null; if (now) c.remove(); else { c.classList.add('gone'); setTimeout(() => c.remove(), 700); } }
 function gxFit() { const b = document.querySelector('.now').getBoundingClientRect(), low = b.top > innerHeight * .5, s = $('gxLayer').style, k = [0, !low && b.left > innerWidth * .4 ? innerWidth - b.left : 0, low ? innerHeight - b.top : 0, !low && b.right < innerWidth * .6 ? b.right : 0].map(v => Math.max(0, Math.round(v)) + 'px').join(' '); if (gx.fit !== k) { gx.fit = k; s.inset = k; } if (gx.g) gx.g.insets({ t: 0, r: 0, b: 0, l: 0 }); }   // the layer is as big as what the player's own panel leaves free
-function gxFrame(now) { if (!gx.on) return; gx.raf = requestAnimationFrame(gxFrame); if (!due(now, gx.g && gx.g.open || gx.n && gx.n.up() ? 30 : handRate())) return; if (padBusy()) hand.at = now; const dt = Math.max(0, Math.min(50, now - gx.last)); gx.last = now; if (!pal || now - palAt > 400) { palAt = now; readPalette(); } gxFit(); if (gx.cover && gx.g && gx.g.ready() && ++gx.coverN > 3) gxUncover(); if (!gx.g) return; gx.g.frame(dt / 1000, bit.on ? bitState(now, dt) : beatState(now, dt, fxPlaying()), pal && pal.acc ? pal.acc.map(v => v / 255) : null); }
-function gxClose() { if (!gx.on) return; gx.on = false; gxUncover(true); bitSongs.done(); if (gx.n && gx.n.up()) gx.n.hide(); if (gx.g && gx.g.night) gx.g.night(null); pool.play = false; cancelAnimationFrame(gx.raf); document.documentElement.classList.remove('gaming', 'gx'); aliveIdle = performance.now(); kickAlive(); clearTimeout(gx.rest); gx.rest = setTimeout(() => { if (gx.on || gx.busy || !gx.g) return; gx.g.destroy(); gx.g = null; }, GAME_REST); }
+function gxFrame(now) { if (!gx.on) return; gx.raf = requestAnimationFrame(gxFrame); const hz = gx.g && gx.g.open || gx.n && gx.n.up() ? 30 : handRate(); if (!due(now, hz)) return; if (gx.g) Parlor.beat.wants(hz); if (padBusy()) hand.at = now; const dt = Math.max(0, Math.min(50, now - gx.last)); gx.last = now; if (!pal || now - palAt > 400) { palAt = now; readPalette(); } gxFit(); if (gx.cover && gx.g && gx.g.ready() && ++gx.coverN > 3) gxUncover(); if (!gx.g) return; gx.g.frame(dt / 1000, bit.on ? bitState(now, dt) : beatState(now, dt, fxPlaying()), pal && pal.acc ? pal.acc.map(v => v / 255) : null); }
+function gxClose() { if (!gx.on) return; gx.on = false; gxUncover(true); bitSongs.done(); if (gx.n && gx.n.up()) gx.n.hide(); if (gx.g && gx.g.night) gx.g.night(null); pool.play = false; gameLeft = true; cancelAnimationFrame(gx.raf); document.documentElement.classList.remove('gaming', 'gx'); aliveIdle = performance.now(); kickAlive(); clearTimeout(gx.rest); gx.rest = setTimeout(() => { if (gx.on || gx.busy || !gx.g) return; gx.g.destroy(); gx.g = null; }, GAME_REST); }
 
 /* ================= the party =================
    Friends vote from their phones. The songs they picked wait in party.songs, most votes first, and play after your own "Play next"
