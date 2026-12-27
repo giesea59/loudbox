@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Loudbox skin</title><meta name="viewport" content="width=device-width">
+<style>html, body { margin: 0; background: #000; overflow: hidden; } #at { position: absolute; left: 0; top: 0; }</style>
+<script src="check.js"></script><script src="show.js"></script></head>
+<body><div id="at"></div>
+<script>
+/* One skin alone in the page, standing still at one moment of a song: `loudbox look` has Edge or Chrome take its picture (see door.js). */
+(async () => {
+  const q = new URLSearchParams(location.search), get = p => fetch(p, { headers: { 'x-music-player': '1' } }).then(r => r.json()), token = q.get('look') || '', k = +q.get('shot') || 0, d = await get('/api/skins/stage?look=' + token), shot = d.shots[k], at = document.getElementById('at');
+  at.style.width = shot.w + 'px'; at.style.height = shot.h + 'px';
+  const s = d.song, song = shot.other || !s ? { key: 'x', title: 'The Night We Counted Every Light Between the Harbour and the Hill (Live from the Old Post Office)', artist: 'Marguerite and the Long Way Home Orchestra', album: '', year: '', dur: 312 } : { key: s.key, title: s.title, artist: s.artist, album: s.album, year: s.year, dur: s.dur, cover: s.coverUrl || '' };
+  const len = song.dur || 200, t = shot.sec != null ? shot.sec : shot.at * len, more = [['Low Tide, High Street', 'Ana Quiet', 201], ['Copper', 'The Small Hours', 187], ['Nine Lives of Mr. Pell', 'Pell & Daughter', 244], ['Wintergreen', 'Odd Socks', 163], ['Say It Slower', 'June Harbour', 222], ['Paper Boats', 'Tin Weather', 198], ['Two Left Shoes', 'Mavis Orr', 176], ['The Long Field', 'Harrow', 305]].map((x, i) => ({ key: 'n' + i, title: x[0], artist: x[1], dur: x[2] }));
+  const lines = shot.other ? [] : (s && s.words || []).filter(w => w.t != null), v = shot.loud, still = () => {};
+  const ctx = { song: () => song, cover: () => song.cover || '', at: () => [t, len], playing: () => v > 0, beat: () => ({ level: v * .8, bass: v * .8, kick: v > .9 ? .8 : v * .3, snare: v * .2, hat: v * .3, high: v * .5, energy: v * .85, drop: 0, mid: v * .6 }), calm: () => !!shot.calm, liked: () => false, shuffles: () => false, repeats: () => false, level: () => 70, next: n => more.slice(0, n), find: () => [],
+    curve: n => { const c = s && s.curve && s.curve.length ? s.curve : [.2, .3, .4, .4, .7, .8, .5, .4, .8, .9, .6, .3]; return Array.from({ length: n }, (_, i) => c[Math.floor(i / n * c.length)]); },
+    lyric: x => { if (!lines.length) return null; let i = -1; while (i + 1 < lines.length && lines[i + 1].t <= x) i++; return { i, now: i < 0 ? '' : lines[i].s, last: i > 0 ? lines[i - 1].s : '', after: lines[i + 1] ? lines[i + 1].s : '', through: .5 }; },
+    do: { toggle: still, next: still, prev: still, like: still, shuffle: still, repeat: still, mute: still, menus: still, artist: still, album: still, seek: still, vol: still, play: still } };
+  let on; try { on = Skins.put(at, d.skin, ctx); } catch (e) { return fetch('/api/skins/seen', { method: 'POST', headers: { 'x-music-player': '1', 'content-type': 'application/json' }, body: JSON.stringify({ name: token + '-' + k, notes: ['it can’t be shown: ' + e.message] }) }); }
+  const go = () => on.frame(performance.now(), .016); go(); await on.ready(); for (let i = 0; i < 4; i++) { go(); await new Promise(r => setTimeout(r, 60)); } const m = on.measure();
+  await fetch('/api/skins/seen', { method: 'POST', headers: { 'x-music-player': '1', 'content-type': 'application/json' }, body: JSON.stringify({ name: token + '-' + k, notes: m.notes.filter(n => !n.startsWith('too heavy')), texts: m.texts }) });
+})();
+</script></body></html>
