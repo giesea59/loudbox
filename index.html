@@ -2980,7 +2980,7 @@ if (WALL) { document.documentElement.classList.add('wall'); for (const k of ['se
 const RACE_KEY = 'loudbox-race-garage', STATE_KEYS = ['musicPlayer.v1', 'musicPlayer.look', 'musicPlayer.videos', RACE_KEY], STAMP_KEY = 'musicPlayer.savedAt', SEEN_KEY = 'musicPlayer.seenAt', SENT_KEY = 'musicPlayer.sentAt';   // seenAt: the time on the helper's copy this window last agreed with
 // Each copy carries the time it last changed, so the newer one wins: an old window (Edge's
 // storage from before Loudbox.exe, say) takes the helper's newer copy instead of writing over it.
-const readState = () => { const s = {}; for (const k of STATE_KEYS) { const v = localStorage.getItem(k); if (v !== null) s[k] = v; } return s; };
+const readState = () => { const s = {}; for (const k of STATE_KEYS) { const v = k === RACE_KEY ? stGarage() : localStorage.getItem(k); if (v !== null) s[k] = v; } return s; };
 try {
   if (WALL) throw 0;
   // synchronous on purpose: everything below reads the storage straight away
@@ -3028,6 +3028,8 @@ function stJoinV(a, b) {
   if (Array.isArray(b.own) && b.own.length) { const m = Array.isArray(a.own) ? a.own : (a.own = []), have = new Set(m.map(x => JSON.stringify(x))); for (const x of b.own) if (!have.has(JSON.stringify(x))) { m.push(x); ch = true; } }
   return ch;
 }
+// a garage that vanished or broke while this window ran is put back from what the window saw last: without this, the next copy to the helper would have been one without it
+function stGarage() { const v = localStorage.getItem(RACE_KEY); if (stParse(v)) return stGarage.kept = v; if (!stGarage.kept) return v; try { localStorage.setItem(RACE_KEY, stGarage.kept); } catch (e) { /* no room */ } return stGarage.kept; }
 // the garage of Street race (book in games/race-garage.js): a count only ever goes up, so the higher one is right; of a choice the later one (the time is its last number). Joined twice it stays the same
 function stJoinG(a, b) {
   let ch = false; const d = stObj(a.d) || (a.d = {}), t = stObj(a.t) || (a.t = {});
