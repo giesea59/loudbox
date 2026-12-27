@@ -23,6 +23,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, num = (v, d) => Number.isF
 /* ---------- looking ---------- */
 export const frame = p => TICK * p.rate[1] / p.rate[0];                       // ticks a picture
 export const fit = (p, t) => { const f = frame(p); return Math.round(Math.round(t / f) * f); };   // the nearest edge between two pictures
+export const whole = (p, t) => { const f = frame(p); return Math.round(Math.max(1, Math.floor(t / f + .01)) * f); };   // as many whole pictures as fit into t
 export const frameAt = (p, t) => Math.floor((t + .01) / frame(p));            // which picture is seen at t
 const views = new WeakMap();
 // everything that's asked all the time, worked out once a project: the clips of each track in order, the end, who touches whom

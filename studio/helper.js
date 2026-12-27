@@ -33,11 +33,11 @@ export function studioHelper({ WIN, SEP, PLAYER_DIR, VIDEOS_DIR, tool, json, log
     e = { sig }; known.set(tag, e); e.ready = learn(file, st, await hex(`${file}|${sig}`)).catch((x) => { log(`studio, looking at a file: ${x}`); known.delete(tag); return null; }); return e.ready;
   }
   async function learn(file, st, key) {
-    const f = `${CACHE}${SEP}${key}.json`; try { const j = JSON.parse(Deno.readTextFileSync(f)); if (j.v === 3 && (!j.n || exists(`${CACHE}${SEP}${key}.idx`))) return { ...j, file }; } catch { /* new */ }
-    if (PICTURE.test(file)) { const r = await probe(file, false), v = r.v || {}; return { v: 3, key, file, size: st.size, picture: true, dur: 0, w: v.width || 0, h: v.height || 0 }; }
-    const { v, a, dur, start } = await probe(file, true), e = { v: 3, key, size: st.size, time: st.mtime?.getTime() || 0, dur, start, sound: !!a, n: 0 }; let ix = null;
+    const f = `${CACHE}${SEP}${key}.json`; try { const j = JSON.parse(Deno.readTextFileSync(f)); if (j.v === 4 && (!j.n || exists(`${CACHE}${SEP}${key}.idx`))) return { ...j, file }; } catch { /* new */ }
+    if (PICTURE.test(file)) { const r = await probe(file, false), v = r.v || {}; return { v: 4, key, file, size: st.size, picture: true, dur: 0, w: v.width || 0, h: v.height || 0 }; }
+    const { v, a, dur, start } = await probe(file, true), e = { v: 4, key, size: st.size, time: st.mtime?.getTime() || 0, dur, start, sound: !!a, n: 0 }; let ix = null;
     if (v) {
-      const side = (v.side_data_list || []).find((x) => x.rotation !== undefined), sar = /^(\d+):(\d+)$/.exec(v.sample_aspect_ratio || ""), px = sar && +sar[1] && +sar[2] ? sar[1] / sar[2] : 1, [fn, fd] = String(v.avg_frame_rate || v.r_frame_rate || "").split("/").map(Number);
+      const side = (v.side_data_list || []).find((x) => x.rotation !== undefined), sar = /^(\d+):(\d+)$/.exec(v.sample_aspect_ratio || ""), px0 = sar && +sar[1] && +sar[2] ? sar[1] / sar[2] : 1, px = Math.abs(px0 - 1) < .006 ? 1 : px0 /* a rounding, not another shape */, [fn, fd] = String(v.avg_frame_rate || v.r_frame_rate || "").split("/").map(Number);
       // which way the film is turned (a phone held upright writes it lying and says so), in quarter turns to the right
       const turn = side ? ((Math.round(-side.rotation / 90) % 4) + 4) % 4 : 0, hdr = /smpte2084|arib-std-b67/.test(v.color_transfer || ""), depth = +(/p(\d\d)(?:le|be)$/.exec(v.pix_fmt || "")?.[1] || 8);
       Object.assign(e, { cw: v.width, ch: v.height, turn, px, w: Math.round(turn & 1 ? v.height : v.width * px), h: Math.round(turn & 1 ? v.width * px : v.height), fps: fn > 0 && fd > 0 ? fn / fd : 0, codec: v.codec_name, hdr, depth, pix: v.pix_fmt || "", color: colorOf(v, hdr) });
