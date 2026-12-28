@@ -202,6 +202,8 @@ return {
   get now() { return R; }, clamp,
   /** can the room in front have the whole window (rooms/HOW.md, "The whole window")? */
   get full() { return !!(R && R.shown && !R.fail && R.room && R.room.full && (R.first || performance.now() - R.born < 2500)); },
+  /** letters typed into this room are a question to it, J too: only Escape brings the menus */
+  get typed() { return !!(R && R.room && R.room.typed); },
   /** the page's menus are up (true): a room with controls of its own stands between them, so that nothing lies over anything */
   box(on) { if (R) R.boxed = !!on; },
   /** Page up, Page down, Home, End when no song has the keyboard: d pages on, or to the beginning or the end */
