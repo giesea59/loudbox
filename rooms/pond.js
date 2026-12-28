@@ -108,7 +108,7 @@ function write(g, s, x, y, z, seed, brush, thick = 1) { const q = spell(s); if (
 const fitTo = (g, s, z, max) => { s = String(s || ''); if (wide(g, s, z) <= max) return s; while (s.length > 1 && wide(g, s + '...', z) > max) s = s.slice(0, -1).trimEnd(); return s + '...'; };
 const SIGN = { like: 'M64 104C20 74 18 50 26 38c10-15 30-12 38 4 8-16 28-19 38-4 8 12 6 36-38 66z', shuffle: 'M20 44h20l48 42h14M20 86h20l12-11M74 55l12-11h16', repeat: 'M28 62V48c0-6 4-10 10-10h52M100 66v14c0 6-4 10-10 10H38', one: 'M28 62V48c0-6 4-10 10-10h52M100 66v14c0 6-4 10-10 10H38M58 56l8-5v28' }, TIP = { shuffle: 'M98 30l18 14-18 14zM98 72l18 14-18 14z', repeat: 'M86 22l22 16-22 16zM42 74L20 90l22 16z', one: 'M86 22l22 16-22 16zM42 74L20 90l22 16z' };
 /** what is written on something of the garden: name, how big in pixels, what it depends on, how it is painted */
-const ink = (name, w, h, sig, f) => { let p = inks[name]; if (!p) p = inks[name] = Picture(w, h); p.paint(sig, f); return p; };
+const ink = (name, w, h, sig, f) => { let p = inks[name]; w = Math.max(2, Math.round(w)); h = Math.max(2, Math.round(h)); if (p && (p.w !== w || p.h !== h)) { p.gone(); p = null; } if (!p) p = inks[name] = Picture(w, h); p.paint(sig, f); return p; };   // (a sign whose words grew, page 9 to page 10, gets a larger picture)
 
 /* ---------- the boards on the cord ---------- */
 /** what hangs there now: [what it says, which board, what it does] from the left, and from the right */
