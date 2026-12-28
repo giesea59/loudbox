@@ -1,6 +1,6 @@
 """The lane: four shops, the rooms over them, the street between. x across, y along, z up, metres. build() gives the Kit with everything in it and the lamps."""
 import numpy as np, math, json, os
-from kit import Kit, V
+from kit import Kit, V, MATS
 PIC = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tex/pics2.json' if os.environ.get('STREET') else 'tex/pics.json'))); LAMPS = []; SHEETS = []; pi = math.pi
 W2, L = 4.1, 26.0; FL = [0, 4.05, 7.3, 10.55]
 DARK = (.030, .028, .026); IRON = (.035, .036, .038); STONE = (.62, .58, .52); BRASS = (.78, .56, .26); STEEL = (.62, .62, .62); WHITE = (.82, .80, .74); OAK = (.95, .80, .62); WALN = (.42, .30, .22)
@@ -495,4 +495,8 @@ def build():
     K.at((0, 0, 0), (1, 0, 0), (0, 1, 0))   # wires over the lane, a line of washing high up
     cable(K, [(-W2, 7.4, 6.9), (W2, 9.1, 7.3)], sag=.35, r=.009); cable(K, [(-W2, 7.4, 6.75), (W2, 12.2, 6.6)], sag=.42, r=.007); cable(K, [(-W2, 15.3, 7.9), (W2, 14.6, 7.6)], sag=.25, r=.010); cable(K, [(-W2, 19.0, 6.4), (W2, 22.4, 6.9)], sag=.5, r=.008); cable(K, [(-W2 + .04, 15.3, 7.9), (-W2 + .05, 26, 7.95)], sag=.10, r=.008); cable(K, [(W2 - .04, 0, 3.98), (W2 - .05, 8.3, 7.2)], sag=.2, r=.007)
     K.at((W2, 5.38, .108), (0, -1, 0), (-1, 0, 0)); K.push(0, .30, 0); gig(K); K.pop()
-    import wear; wear.all_(K); return K, LAMPS
+    import wear; wear.all_(K)
+    for lo, hi, mats in GONE: K.F = [f for f in K.F if not (MATS[f[4]] in mats and (f[0].min(0) >= lo).all() and (f[0].max(0) <= hi).all())]
+    return K, LAMPS
+# made finer in people/things.py: the lamp and the clock parts on the bench, the folded towels, the two small trees
+GONE = [((-6.86, 9.14, .868), (-6.29, 10.6, 1.48), ('steel',)), ((-6.84, 9.6, 1.30), (-6.6, 9.86, 1.47), ('plain', 'glow')), ((5.92, 20.93, .888), (6.24, 22.28, 1.14), ('cloth',)), ((3.2, 7.5, .36), (4.09, 9.3, 1.35), ('cloth', 'wood'))]

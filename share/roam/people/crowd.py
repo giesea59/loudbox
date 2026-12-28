@@ -7,15 +7,15 @@ from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation as Rot
 pi = math.pi; HERE = os.path.dirname(os.path.abspath(__file__)); R_ = os.path.join(os.environ.get('ROCKETBOX', HERE + '/Microsoft-Rocketbox'), 'Assets/'); LIT = os.environ.get('LIT', HERE + '/../folk/out/'); FPS = 30
 KEEP = ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'REye', 'LEye', 'MJaw', 'REyeBlinkTop', 'LEyeBlinkTop'] + [f'{s} {b}' for s in 'LR' for b in ('Clavicle', 'UpperArm', 'Forearm', 'Hand', *[f'Finger{i}{j}' for i in range(5) for j in ('', 1, 2)], 'Thigh', 'Calf', 'Foot', 'Toe0')]; KEEP = ['Bip01 ' + k for k in KEEP] + ['thing']; NB = len(KEEP)
-KIND = dict(cloth=0, hand=1, head=2, eye=3, glass=4, steel=5, plain=6, hair=7, lens=8, paper=9, glow=10)
+KIND = dict(cloth=0, hand=1, head=2, eye=3, glass=4, steel=5, plain=6, hair=7, lens=8, paper=9, glow=10, leaf=11, towel=12, enamel=13)
 WHO = {q['n']: q for q in [
     dict(n='keeper', who='Business_Female_02', clip=[('f_try_door_inwards', 0, 99), ('f_idle_look_around_01', 0, 99)], at=(3.60, 9.60, .108, -pi / 2), face={'AK_44_MouthSmileLeft': .1, 'AK_45_MouthSmileRight': .1}),
     dict(n='tom', who='Male_Adult_12', clip=[('m_drink_idle', 0, 9), ('m_drink_drinking', 0, 99), ('m_drink_idle', 9, 20)], at=(-3.28, 13.92, .105, pi + .42), hold='cup', face={'AU_12_LipCornerPuller': .35, 'AU_06_CheekRaiser': .4}),
     dict(n='iris', who='Female_Adult_14', clip=[('f_gestic_listen_relaxed_01', 0, 99), ('f_gestic_laugh_low', 0, 99), ('f_gestic_talk_relaxed_01', 0, 99)], at=(-3.12, 12.88, .105, -.42), face={'AU_12_LipCornerPuller': .5, 'AU_06_CheekRaiser': .5}),
-    dict(n='otto', who='Male_Adult_05', clip=[('m_sit_table_idle_neutral_01', 0, 24)], at=(-7.42, 9.80, 0, -pi / 2), sit=.41, face={'AU_04_BrowLowerer': .25}),
+    dict(n='otto', who='Male_Adult_05', clip=[('m_sit_table_idle_neutral_01', 0, 24)], at=(-7.42, 9.95, 0, -pi / 2), sit=.41, face={'AU_04_BrowLowerer': .25}),
     dict(n='sol', who='Business_Male_04', clip=[('m_drink_idle', 0, 99)], at=(7.86, 4.32, 0, pi / 2), face={'AU_12_LipCornerPuller': .22, 'AU_06_CheekRaiser': .3}, hold='tumbler'),
-    dict(n='nell', who='Female_Adult_08', clip=[('f_sit_chair_breathe_01', 0, 99)], upper=('f_cell_phone_textmessage', 2.5, 18), at=(5.02, 21.69, 0, pi / 2), sit=.45, hold='phone', face={'AU_12_LipCornerPuller': .25}),
-    dict(n='gus', who='Male_Adult_20', clip=[('m_cell_phone_textmessage', 2.5, 18)], at=(3.62, 6.18, .108, pi / 2), hold='phone', face={'AU_12_LipCornerPuller': .5, 'AU_06_CheekRaiser': .5}),
+    dict(n='nell', who='Female_Adult_08', clip=[('f_sit_chair_breathe_01', 0, 99)], upper=('f_cell_phone_textmessage', 2.5, 18), keep='L', at=(5.02, 21.69, 0, pi / 2), sit=.45, hold='phone', face={'AU_12_LipCornerPuller': .25}),
+    dict(n='gus', who='Male_Adult_20', clip=[('m_cell_phone_textmessage', 2.5, 18)], left='m_idle_neutral_01', at=(3.62, 6.18, .108, pi / 2), hold='phone', face={'AU_12_LipCornerPuller': .5, 'AU_06_CheekRaiser': .5}),
     dict(n='abel', who='Male_Adult_03', walk='m_walk_neutral_01', at=(0, 0, 0, 0), hold='case'),
     dict(n='june', who='Female_Adult_07', walk='f_walk_neutral_01', at=(0, 0, 0, 0))]}
 def nm(v): return v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
@@ -109,8 +109,10 @@ def act(a, q):
     else:
         Q, x0 = join([clip(a, *c, step) for c in q['clip']])
         if 'upper' in q:
-            Q2, _ = join([clip(a, *q['upper'], step)]); up = set(); [up.add(i) for i, b in enumerate(B) if b == 'Bip01 Spine1' or a['par'][i] in up]; n = min(len(Q), len(Q2)); Q, x0 = Q[:n].copy(), x0[:n]; Q2 = Q2[:n]; u = sorted(up); Q[:, u] = Q2[:, u]; s = B.index('Bip01 Spine'); Q[:, s] = slerp(Q[:, s], Q2[:, s], .5)
+            Q2, _ = join([clip(a, *q['upper'], step)]); up = set(); [up.add(i) for i, b in enumerate(B) if b != f"Bip01 {q.get('keep', '-')} Clavicle" and (b == 'Bip01 Spine1' or a['par'][i] in up)]; n = min(len(Q), len(Q2)); Q, x0 = Q[:n].copy(), x0[:n]; Q2 = Q2[:n]; u = sorted(up); Q[:, u] = Q2[:, u]; s = B.index('Bip01 Spine'); Q[:, s] = slerp(Q[:, s], Q2[:, s], .5)
             if n < len(Q2) or True: k = 9; w = (np.arange(1, k + 1) / (k + 1))[:, None]; Q = np.concatenate([slerp(Q[-k:], Q[:k], w[..., None]), Q[k:-k]]); x0 = np.concatenate([x0[-k:] * (1 - w) + x0[:k] * w, x0[k:-k]])
+        if 'left' in q:   # the left arm out of another movement, as it hangs from this back
+            Q3, _ = join([clip(a, q['left'], 0, 99, step)]); Q3 = Q3[np.arange(len(Q)) % len(Q3)]; ar = set(); [ar.add(i) for i, b in enumerate(B) if b == 'Bip01 L Clavicle' or a['par'][i] in ar]; ar = sorted(ar); S, S3 = qr(Q), qr(Q3); c = B.index('Bip01 Spine2'); S[:, ar] = (S[:, c] @ S3[:, c].transpose(0, 2, 1))[:, None] @ S3[:, ar]; return S, x0, speed, FPS / step
     return qr(Q), x0, speed, FPS / step
 # ---------------------------------------------------------------- the light that was traced for them
 def average(U, X, texs):   # what colour they are, roughly, for the light they throw back
@@ -127,15 +129,18 @@ def lit(r):
         return e, np.zeros((N_, 3))
     try: L = [np.maximum(np.load(LIT + f'f{k}.npz')[n], 0) for k in range(3)]; assert len(L[0]) == N_
     except Exception as x: print(n, 'no light yet', x); return np.full((N_, 3), .5), np.zeros((N_, 3))
-    T = cKDTree(wv[sk]); d, i = T.query(wv[sk], 32); al = (wn[sk][i] * wn[sk][:, None]).sum(2) > .3   # light goes a few millimetres into skin and comes out beside: more so the red
-    for k in range(3):
+    if len(sk): T = cKDTree(wv[sk]); d, i = T.query(wv[sk], 32); al = (wn[sk][i] * wn[sk][:, None]).sum(2) > .3   # light goes a few millimetres into skin and comes out beside: more so the red
+    for k in range(3 if len(sk) else 0):
         o = L[k].copy()
         for ch, r_ in enumerate((.0055, .003, .002)): w = np.exp(-(d / r_) ** 2) * al; o[sk, ch] = (L[k][sk, ch][i] * w).sum(1) / w.sum(1)
         L[k] = o
     hr = np.where(X == KIND['hair'])[0]   # light goes through hair: what is in its shade gets much of what falls on the strands round it
     if len(hr):
-        s_ = hr; T = cKDTree(wv[s_]); d, i = T.query(wv[hr], min(300, len(hr))); w = np.exp(-(d / .055) ** 2) * (.15 + np.clip((wn[s_][i] * wn[hr][:, None]).sum(2), 0, 1))
-        for k in range(3): v = L[k][s_][i]; m = (v ** 1.5 * w[..., None]).sum(1) / np.maximum((v ** .5 * w[..., None]).sum(1), 1e-6); L[k] = L[k].copy(); L[k][hr] = .10 * L[k][hr] + .90 * m
+        al = average(r['U'], X, r['tex']) @ [.3, .6, .1]; sk_ = face_light(r); cap = np.where((X == KIND['head']) & (al < .40 * sk_))[0] if sk_ > .09 else np.zeros(0, int); to = np.r_[hr, cap]
+        for c0 in range(0, len(to), 1500):
+            t = to[c0:c0 + 1500]; D = ((wv[t][:, None] - wv[hr][None]) ** 2).sum(2); w = np.exp(-D / .055 ** 2) * (.12 + np.clip(wn[t] @ wn[hr].T, 0, 1)); w /= w.sum(1, keepdims=True); mix = np.where(np.isin(t, cap), .6, .92)[:, None]
+            if c0 == 0: L0 = [l.copy() for l in L]; L = [l.copy() for l in L]
+            for k in range(3): L[k][t] = (1 - mix) * L0[k][t] + mix * (w @ L0[k][hr])
     Y = np.array([.3, .6, .1]); e = np.where(np.abs(wn[:, 2:]) > .9, [[1., 0, 0]], [[0, 0, 1.]]); t = nm(np.cross(wn, e)); b = np.cross(wn, t); AX = [(math.sqrt(2 / 3), 0), (-1 / math.sqrt(6), 1 / math.sqrt(2)), (-1 / math.sqrt(6), -1 / math.sqrt(2))]; E = sum(L) / 3; g = sum((t * a[0] + b * a[1]) * (l @ Y)[:, None] for l, a in zip(L, AX)) / np.maximum(E @ Y, .004)[:, None]; return E, g / np.maximum(1, np.linalg.norm(g, axis=1) / .98)[:, None]
 def make(n):
     q = WHO[n]; d = glob.glob(R_ + f"Avatars/*/{q['who']}")[0]; a = rig.load(f"{d}/Export/{q['who']}_facial.fbx"); v = a['v']; [v.__iadd__(a['K'][k] * s) for k, s in q.get('face', {}).items() if k in a['K']]; blink = a['K'].get('AU_45_Blink'); B = a['B']; bi = lambda k: B.index('Bip01 ' + k)
@@ -190,7 +195,7 @@ def make(n):
     P = P @ Zr; N = N @ Zr
     for k in range(1, len(S)): Qs[k] *= np.where((Qs[k] * Qs[k - 1]).sum(1) < 0, -1, 1)[:, None]
     ob = np.argsort(-Wv, 1)[:, :4]; bw = np.take_along_axis(Wv, ob, 1); bw /= bw.sum(1, keepdims=True); k = 0; GG = qr(Qs[k]); pv = sum(Wv[:, j:j + 1] * (P @ GG[j].T + Xs[k][j]) for j in range(NB)); pn = nm(sum(Wv[:, j:j + 1] * (N @ GG[j].T) for j in range(NB))); ca, sa = math.cos(q['at'][3]), math.sin(q['at'][3]); M = np.array([[ca, sa, 0], [-sa, ca, 0], [0, 0, 1]]); wv, wn = pv @ M + q['at'][:3], pn @ M; print('  stands', wv.min(0).round(2), wv.max(0).round(2))
-    r = dict(q=q, P=P, N=N, U=U, X=X_, F=F, bi=ob, bw=bw, Q=Qs, Xs=Xs, L=len(S) / fps, wv=wv, wn=wn, tex=tex, speed=speed); pickle.dump(r, open(f'{HERE}/out/{n}.pkl', 'wb')); kd = np.array([1, 0, 0, 7, 13, 9, 8, 3, 13, 12, 11])[X_]; pickle.dump(dict(n=n, wv=wv, wn=wn, F=F, col=np.where((X_ >= 4)[:, None] & (X_ != KIND['hair'])[:, None], decode(U), average(U, X_, tex)), kind=kd, at=q['at'], lamp=None, walk=speed is not None), open(LIT + f'p-{n}.pkl', 'wb')); return r
+    r = dict(q=q, P=P, N=N, U=U, X=X_, F=F, bi=ob, bw=bw, Q=Qs, Xs=Xs, L=len(S) / fps, wv=wv, wn=wn, tex=tex, speed=speed); pickle.dump(r, open(f'{HERE}/out/{n}.pkl', 'wb')); kd = np.array([1, 0, 0, 7, 13, 9, 8, 3, 13, 12, 11, 1, 1, 8])[X_]; pickle.dump(dict(n=n, wv=wv, wn=wn, F=F, col=np.where((X_ >= 4)[:, None] & (X_ != KIND['hair'])[:, None], decode(U), average(U, X_, tex)), kind=kd, at=q['at'], lamp=None, walk=speed is not None), open(LIT + f'p-{n}.pkl', 'wb')); return r
 def code(c): c = np.clip(np.round(np.array(c) ** (1 / 2.2) * 255), 0, 255); return np.array([(c[0] * 256 + c[1]) / 65535, c[2] / 255])
 def decode(U): a = np.round(U[:, 0] * 65535).astype(int); return (np.stack([a // 256, a % 256, np.round(U[:, 1] * 255)], 1) / 255.) ** 2.2
 def pictures(r, T):
@@ -206,7 +211,7 @@ def write(ps, T, file='people.bin'):
     blob = b''; W_ = []
     for p in ps:
         E, g = lit(p); P, F = p['P'], p['F']; k = p['X'][F[:, 0]]; cl = np.isin(k, (KIND['glass'], KIND['lens'])); hr = k == KIND['hair']; so = ~cl & ~hr; F = np.concatenate([F[so], F[hr], F[cl]]); used, ix = np.unique(F.ravel(), return_index=True); o = used[np.argsort(ix)]; to = np.zeros(len(P), int); to[o] = np.arange(len(o)); F = to[F]; m = len(o); P = P[o]; l0, h0 = P.min(0) - 1e-4, P.max(0) + 1e-4; r = np.zeros(m, dtype=[('p', '<u2', 3), ('_', '<u2'), ('n', 'i1', 4), ('u', '<u2', 2), ('b', 'u1', 4), ('w', 'u1', 4), ('e', 'u1', 4), ('g', 'i1', 4)]); r['p'] = np.round((P - l0) / (h0 - l0) * 65535); r['n'][:, :3] = np.round(p['N'][o] * 127); r['u'] = np.round(np.clip(p['U'][o], 0, 1) * 65535); r['b'] = p['bi'][o]; w = np.round(p['bw'][o] * 255).astype(int); w[:, 0] += 255 - w.sum(1); r['w'] = w; r['e'][:, :3] = np.round(np.clip(E[o] / LTOP, 0, 1) ** (1 / LPOW) * 255); r['e'][:, 3] = p['X'][o]; r['g'][:, :3] = np.round(np.clip(g[o], -1, 1) * 127)
-        ptr = len(blob); blob += r.tobytes(); ip = len(blob); blob += F.astype('<u4').tobytes(); cp = len(blob); xs = float(np.abs(p['Xs']).max()) + 1e-6; blob += np.concatenate([np.round(p['Q'] * 32767), np.round(p['Xs'] / xs * 32767)], 2).astype('<i2').tobytes(); blob += b' ' * (-len(blob) % 4); q = p['q']; W_.append(dict(n=q['n'], v=ptr, vn=m, i=ip, ni=int(so.sum() * 3), nh=int(hr.sum() * 3), ng=int(cl.sum() * 3), c=cp, N=len(p['Q']), L=p['L'], xs=xs, lo=l0.tolist(), hi=h0.tolist(), at=list(map(float, q['at'])), walk=dict(speed=p['speed']) if p['speed'] else None, skin=face_light(p), tex=list(p['tex'])))
+        ptr = len(blob); blob += r.tobytes(); ip = len(blob); blob += F.astype('<u4').tobytes(); cp = len(blob); xs = float(np.abs(p['Xs']).max()) + 1e-6; blob += np.concatenate([np.round(p['Q'] * 32767), np.round(p['Xs'] / xs * 32767)], 2).astype('<i2').tobytes(); blob += b' ' * (-len(blob) % 4); q = p['q']; W_.append(dict(n=q['n'], v=ptr, vn=m, i=ip, ni=int(so.sum() * 3), nh=int(hr.sum() * 3), ng=int(cl.sum() * 3), c=cp, N=len(p['Q']), L=p['L'], xs=xs, lo=l0.tolist(), hi=h0.tolist(), at=list(map(float, q['at'])), walk=dict(speed=p['speed']) if p['speed'] else None, skin=face_light(p) if p['tex'] else 0, tex=list(p['tex'])))
     h = json.dumps(dict(bones=NB, top=[LTOP, LPOW], pave=.092, who=W_, kinds=KIND), separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); out = b'FOLK' + struct.pack('<I', len(h)) + h + blob; open(T + file, 'wb').write(gzip.compress(out, 9)); print(file, round(len(out) / 1e6, 2), 'MB, packed', round(os.path.getsize(T + file) / 1e6, 2))
 def strip(out, names):
     from PIL import ImageDraw; rows = []
@@ -224,4 +229,4 @@ if __name__ == '__main__':
     if sys.argv[1] == 'strip': strip(sys.argv[2], sys.argv[3:])
     elif sys.argv[1] == 'make': [make(n) for n in sys.argv[2:]]
     elif sys.argv[1] == 'pics': [pictures(pickle.load(open(f'{HERE}/out/{n}.pkl', 'rb')), sys.argv[2]) for n in sys.argv[3:]]
-    else: write([pickle.load(open(f'{HERE}/out/{n}.pkl', 'rb')) for n in (sys.argv[2:] or WHO)], sys.argv[1])
+    else: write([pickle.load(open(f'{HERE}/out/{n}.pkl', 'rb')) for n in (sys.argv[2:] or [*WHO, 'desk', 'towels', 'plants'])], sys.argv[1])
