@@ -1,7 +1,7 @@
 """The lane: four shops, the rooms over them, the street between. x across, y along, z up, metres. build() gives the Kit with everything in it and the lamps."""
 import numpy as np, math, json, os
 from kit import Kit, V, MATS
-PIC = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tex/pics2.json' if os.environ.get('STREET') else 'tex/pics.json'))); LAMPS = []; SHEETS = []; pi = math.pi
+PIC = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tex/pics2.json' if os.environ.get('STREET') else 'tex/pics.json'))); LAMPS = []; SHEETS = []; FRONTS = []; pi = math.pi
 W2, L = 4.1, 26.0; FL = [0, 4.05, 7.3, 10.55]
 DARK = (.030, .028, .026); IRON = (.035, .036, .038); STONE = (.62, .58, .52); BRASS = (.78, .56, .26); STEEL = (.62, .62, .62); WHITE = (.82, .80, .74); OAK = (.95, .80, .62); WALN = (.42, .30, .22)
 def lamp(K, u, v, z, col, W, r=.03, d=None, cone=None, vis=False):
@@ -304,12 +304,14 @@ def blob(K, u, v, z, r, col, seed):
 def washer(K, u, v, z, nr, w=.74, h=1.02, load=None, on=True):
     """a machine with its round window; the washing goes round in it"""
     E = (.66, .68, .68); K.box(u - w / 2 + .004, u + w / 2 - .004, v - .72, v, z, z + h, 'plain', E, .32, e=.012, skip='bf'); cz = z + h * .46; r = .235; N_ = 48; hw = w / 2 - .016
+    n0 = len(K.F)
     for i in range(N_):   # its front, with a round hole
         def edge(a): c, q = math.cos(a), math.sin(a); k = min(hw / max(abs(c), 1e-6), ((z + h - .012 - cz) if q > 0 else (cz - z - .012)) / max(abs(q), 1e-6)); return (u + c * k, v, cz + q * k)
         a0, a1 = i / N_ * 2 * pi, (i + 1) / N_ * 2 * pi; R0 = r + .03; K.quad((u + R0 * math.cos(a0), v, cz + R0 * math.sin(a0)), edge(a0), edge(a1), (u + R0 * math.cos(a1), v, cz + R0 * math.sin(a1)), 'plain', E, .32, n=(0, 1, 0), big=False)
     for a0 in (math.atan2(z + h - .012 - cz, hw), math.atan2(-(cz - z - .012), hw)):
         for m_ in (0, 1):   # the corners the round walk cuts off
             q = a0 if not m_ else pi - a0; i = math.floor((q % (2 * pi)) / (2 * pi) * N_); K.face([edge(i / N_ * 2 * pi), (u + (hw if not m_ else -hw), v, z + h - .012 if a0 > 0 else z + .012), edge((i + 1) / N_ * 2 * pi)], 'plain', E, .32, n=(0, 1, 0), big=False)
+    FRONTS.append((n0, len(K.F)))   # one piece on the map of light, or it shows how it was cut
     K.box(u - w / 2 + .03, u + w / 2 - .03, v, v + .012, z + h - .20, z + h - .04, 'steel', (.60, .60, .60), .34, e=.004); K.box(u - w / 2 + .05, u - .08, v + .012, v + .02, z + h - .17, z + h - .07, 'plain', (.05, .05, .055), .25, e=.003)
     [K.turn(u + .02 + .085 * i, v + .012, z + h - .12, [(.024, 0), (.022, .018), (0, .019)], 'plain', [(.62, .10, .06), (.72, .72, .70), (.72, .72, .70), (.10, .30, .42)][i], .3, n=18, way='v') for i in range(4)]
     K.box(u - w / 2 + .075, u - w / 2 + .075 + .11, v + .0205, v + .021, z + h - .135, z + h - .10, 'glow', (1, .10, .04) if on else (.2, .02, .01), .35, e=0)
@@ -464,7 +466,7 @@ def crown(K):
     for x, y in ((-3.6, -17.9), (6.4, -17.9), (-8.5, -9.3)):   # lamp posts
         K.turn(x, y, .10, [(.13, 0), (.13, .1), (.085, .18), (.085, .9), (.05, 1.0), (.045, 4.3), (.07, 4.34), (.03, 4.42), (.03, 4.5)], 'metal', IRON, n=14); z = 5.02; K.turn(x, y, z, [(0, .05), (.03, .045), (.05, .0), (.21, -.10), (.225, -.12), (.2, -.12)], 'metal', IRON, n=6, smooth=False); K.turn(x, y, z - .54, [(0, 0), (.10, .0), (.11, .03), (.095, .04)], 'metal', IRON, n=6, smooth=False); [K.tube([(x + .2 * math.cos(i * pi / 3), y + .2 * math.sin(i * pi / 3), z - .12), (x + .1 * math.cos(i * pi / 3), y + .1 * math.sin(i * pi / 3), z - .5)], .008, 'metal', IRON, n=5) for i in range(6)]; K.turn(x, y, z - .38, [(0, 0), (.035, .02), (.05, .09), (.04, .16), (.015, .22), (.012, .26)], 'glow', (1, .55, .20), 1.8, n=14); LAMPS.append(dict(p=[x, y, z - .3], c=[1, .55, .20], w=420., r=.05, d=None, cone=None))
 def build():
-    SHEETS.clear(); K = Kit(4); street(K)
+    import pack; SHEETS.clear(); FRONTS.clear(); K = Kit(4); street(K)
     # ---- west: records, clocks, an old workshop
     K.at((-W2, 0, 0), (0, 1, 0), (1, 0, 0)); w, d = front(K, 0, 8.6, (.050, .085, .115), 'f_records', door=1, lamps=3); records(K, 0, 8.6, w, d); house(K, 0, 8.6, [(1.5, 1.05, 1.75), (3.35, 1.05, 1.75), (5.25, 1.05, 1.75), (7.1, 1.05, 1.75)], 'brick', (.5, .5, .5), ['band', 'band', 'blind', 'cat', 'stars', '+', 'dark:2', 'telly'], winc=(.62, .60, .54))
     K.at((-W2, 8.6, 0), (0, 1, 0), (1, 0, 0)); w, d = front(K, 0, 6.6, (.33, .30, .22), 'f_clocks', door=-1, lamps=2, board='open'); clocks(K, 0, 6.6, w, d); house(K, 0, 6.6, [(1.7, 1.2, 1.7), (4.9, 1.2, 1.7)], 'plaster', (.42, .47, .47), ['piano', 'kitchen', 'dark:1', 'read'], winc=(.10, .13, .13), corn=.8)
@@ -496,7 +498,9 @@ def build():
     cable(K, [(-W2, 7.4, 6.9), (W2, 9.1, 7.3)], sag=.35, r=.009); cable(K, [(-W2, 7.4, 6.75), (W2, 12.2, 6.6)], sag=.42, r=.007); cable(K, [(-W2, 15.3, 7.9), (W2, 14.6, 7.6)], sag=.25, r=.010); cable(K, [(-W2, 19.0, 6.4), (W2, 22.4, 6.9)], sag=.5, r=.008); cable(K, [(-W2 + .04, 15.3, 7.9), (-W2 + .05, 26, 7.95)], sag=.10, r=.008); cable(K, [(W2 - .04, 0, 3.98), (W2 - .05, 8.3, 7.2)], sag=.2, r=.007)
     K.at((W2, 5.38, .108), (0, -1, 0), (-1, 0, 0)); K.push(0, .30, 0); gig(K); K.pop()
     import wear; wear.all_(K)
-    for lo, hi, mats in GONE: K.F = [f for f in K.F if not (MATS[f[4]] in mats and (f[0].min(0) >= lo).all() and (f[0].max(0) <= hi).all())]
+    keep = np.array([not any(MATS[f[4]] in mats and (f[0].min(0) >= lo).all() and (f[0].max(0) <= hi).all() for lo, hi, mats in GONE) for f in K.F]); at_ = np.concatenate([[0], np.cumsum(keep)]); K.F = [f for f, k in zip(K.F, keep) if k]
+    for Q in (SHEETS, FRONTS): Q[:] = [(int(at_[a]), int(at_[b])) for a, b in Q]
+    pack.fronts(K, FRONTS)
     return K, LAMPS
 # made finer in people/things.py: the lamp and the clock parts on the bench, the folded towels, the two small trees
 GONE = [((-6.86, 9.14, .868), (-6.29, 10.6, 1.48), ('steel',)), ((-6.84, 9.6, 1.30), (-6.6, 9.86, 1.47), ('plain', 'glow')), ((5.92, 20.93, .888), (6.24, 22.28, 1.14), ('cloth',)), ((3.2, 7.5, .36), (4.09, 9.3, 1.35), ('cloth', 'wood'))]

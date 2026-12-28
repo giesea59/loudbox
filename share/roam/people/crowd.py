@@ -18,6 +18,7 @@ WHO = {q['n']: q for q in [
     dict(n='gus', who='Male_Adult_20', clip=[('m_cell_phone_textmessage', 2.5, 18)], left='m_idle_neutral_01', at=(3.62, 6.18, .108, pi / 2), hold='phone', face={'AU_12_LipCornerPuller': .5, 'AU_06_CheekRaiser': .5}),
     dict(n='abel', who='Male_Adult_03', walk='m_walk_neutral_01', at=(0, 0, 0, 0), hold='case'),
     dict(n='june', who='Female_Adult_07', walk='f_walk_neutral_01', at=(0, 0, 0, 0))]}
+if os.environ.get('CROWN'): import crown; WHO = crown.who()   # the people of the street beyond the arch instead
 def nm(v): return v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
 def rough(a, axis, ang): x, y, z = axis; c, s = math.cos(ang), math.sin(ang); k = 1 - c; return np.array([[c + x * x * k, x * y * k - z * s, x * z * k + y * s], [y * x * k + z * s, c + y * y * k, y * z * k - x * s], [z * x * k - y * s, z * y * k + x * s, c + z * z * k]])
 def mean_normals(P, F):   # one direction for every place, whatever pictures meet there
@@ -114,6 +115,38 @@ def act(a, q):
         if 'left' in q:   # the left arm out of another movement, as it hangs from this back
             Q3, _ = join([clip(a, q['left'], 0, 99, step)]); Q3 = Q3[np.arange(len(Q)) % len(Q3)]; ar = set(); [ar.add(i) for i, b in enumerate(B) if b == 'Bip01 L Clavicle' or a['par'][i] in ar]; ar = sorted(ar); S, S3 = qr(Q), qr(Q3); c = B.index('Bip01 Spine2'); S[:, ar] = (S[:, c] @ S3[:, c].transpose(0, 2, 1))[:, None] @ S3[:, ar]; return S, x0, speed, FPS / step
     return qr(Q), x0, speed, FPS / step
+def turnto(d0, n0, d1, n1):   # the turn that lays one pair of directions on another
+    f = lambda d, n: (lambda x, z: np.stack([x, np.cross(z, x), z], 1))(nm(d), nm(n - (n @ nm(d)) * nm(d))); return f(np.asarray(d1, float), np.asarray(n1, float)) @ f(np.asarray(d0, float), np.asarray(n0, float)).T
+def steer(a, S, x0, q, fps, org):
+    """a recorded movement, and over it what this one does: leans, looks, and hands that go where they should. Everything as they see it: x to their right, y ahead, z up, from between their hips"""
+    B = a['B']; bi = lambda k: B.index('Bip01 ' + k); H = a['H']; S = S.copy(); fl = np.array([-1., -1, 1]); under = {}
+    for i in range(len(B)):
+        j = i
+        while j > 0: under.setdefault(j, []).append(i); j = a['par'][j]
+    turn = lambda k, i, R: S[k].__setitem__(under[i], R @ S[k][under[i]])
+    ax = np.eye(3)
+    for k in range(len(S)):
+        d = q['do'](k / fps); q['k'] = k
+        for b, w in (('Spine', .4), ('Spine1', .3), ('Spine2', .3)): turn(k, bi(b), rough(None, ax[2], d.get('twist', 0) * w) @ rough(None, ax[1], d.get('side', 0) * w) @ rough(None, ax[0], d.get('lean', 0) * w))
+        for b, w in (('Neck', .4), ('Head', .6)): turn(k, bi(b), rough(None, ax[2], d.get('yaw', 0) * w) @ rough(None, ax[0], -d.get('pitch', 0) * w) @ rough(None, ax[1], d.get('roll', 0) * w))
+        if k == 0: X = chain(a, S[:1], x0[:1])[0]
+        else: X = chain(a, S[k:k + 1], x0[k:k + 1])[0]
+        if 'LR' in d: d.update(d['LR'](lambda b: (X[bi(b)] - org) * fl, lambda b, v: S[k, bi(b)] @ (np.array(v) * fl) * fl))
+        for sd, o in (('L', -1), ('R', 1)):
+            h = d.get(sd)
+            if h is None: continue
+            u, f, w = bi(f'{sd} UpperArm'), bi(f'{sd} Forearm'), bi(f'{sd} Hand'); A = X[u]; T = np.asarray(h['at'], float) * fl + org; l1, l2 = np.linalg.norm(H[f] - H[u]), np.linalg.norm(H[w] - H[f]); v = T - A; L_ = min(np.linalg.norm(v), (l1 + l2) * .995); v = nm(v); T = A + v * L_
+            pole = np.asarray(h.get('elbow', (o * .55, -.35, -.75)), float) * fl; pole = nm(pole - (pole @ v) * v); c = (l1 * l1 + L_ * L_ - l2 * l2) / (2 * l1 * L_); E = A + v * l1 * c + pole * l1 * math.sqrt(max(0, 1 - c * c))
+            up0, fo0 = X[f] - X[u], X[w] - X[f]; n0 = np.cross(up0, fo0); up1, fo1 = E - A, T - E; n1 = np.cross(up1, fo1); n0 = n0 if np.linalg.norm(n0) > 1e-4 else n1; turn(k, u, turnto(up0, n0, up1, n1)); fo0 = S[k, f] @ (H[w] - H[f]); nn = S[k, u] @ S[k, u].T @ n1; turn(k, f, turnto(fo0, nn - (nn @ nm(fo0)) * nm(fo0), fo1, n1))
+            if 'fing' in h:
+                fd = nm(H[bi(f'{sd} Finger2')] - H[w]); pm = nm(sum((H[bi(f'{sd} Finger{i}')] + H[bi(f'{sd} Finger{i}2')]) / 2 - H[bi(f'{sd} Finger{i}1')] for i in (1, 2, 3))); G = turnto(fd, pm, np.asarray(h['fing'], float) * fl, np.asarray(h['palm'], float) * fl)
+                ax_ = nm(fo1); rel = Rot.from_matrix(G @ S[k, w].T).as_rotvec(); tw = float(np.clip(rel @ ax_, -1.6, 1.6)) * .5; S[k, f] = rough(None, ax_, tw) @ S[k, f]; [S[k].__setitem__(i, rough(None, ax_, tw) @ S[k, i]) for i in under[f] if i not in under[w] and i != f]; turn(k, w, G @ S[k, w].T)
+            if 'curl' in h:
+                cu = np.broadcast_to(h['curl'], 4); E_ = {i: m for j in range(4) for i, m in fist(a, sd, float(cu[j]), h.get('thumb', .4)).items() if f'Finger{j + 1}' in B[i] or 'Finger0' in B[i]}
+                for i in under[w]:
+                    if i in E_: S[k, i] = S[k, a['par'][i]] @ E_[i]
+            X = chain(a, S[k:k + 1], x0[k:k + 1])[0]
+    return S, x0
 # ---------------------------------------------------------------- the light that was traced for them
 def average(U, X, texs):   # what colour they are, roughly, for the light they throw back
     col = np.full((len(U), 3), .3)
@@ -123,11 +156,11 @@ def average(U, X, texs):   # what colour they are, roughly, for the light they t
     return col
 def lit(r):
     q, wv, wn, X = r['q'], r['wv'], r['wn'], r['X']; n = q['n']; N_ = len(wv); sk = np.where(np.isin(X, (KIND['head'], KIND['hand'])))[0]
-    if 'walk' in q:
+    if 'walk' in q or 'ride' in q:
         try: e = np.load(LIT + 'ao.npz')[n]; e = e if e.ndim == 2 else np.repeat(e[:, None], 3, 1); assert len(e) == N_
         except Exception as x: print(n, 'no shade yet', x); e = np.full((N_, 3), .8)
         return e, np.zeros((N_, 3))
-    try: L = [np.maximum(np.load(LIT + f'f{k}.npz')[n], 0) for k in range(3)]; assert len(L[0]) == N_
+    try: L = [np.maximum(np.load(LIT + f'{"s" if os.environ.get("CROWN") else "f"}{k}.npz')[n], 0) for k in range(3)]; assert len(L[0]) == N_
     except Exception as x: print(n, 'no light yet', x); return np.full((N_, 3), .5), np.zeros((N_, 3))
     if len(sk): T = cKDTree(wv[sk]); d, i = T.query(wv[sk], 32); al = (wn[sk][i] * wn[sk][:, None]).sum(2) > .3   # light goes a few millimetres into skin and comes out beside: more so the red
     for k in range(3 if len(sk) else 0):
@@ -144,10 +177,11 @@ def lit(r):
     Y = np.array([.3, .6, .1]); e = np.where(np.abs(wn[:, 2:]) > .9, [[1., 0, 0]], [[0, 0, 1.]]); t = nm(np.cross(wn, e)); b = np.cross(wn, t); AX = [(math.sqrt(2 / 3), 0), (-1 / math.sqrt(6), 1 / math.sqrt(2)), (-1 / math.sqrt(6), -1 / math.sqrt(2))]; E = sum(L) / 3; g = sum((t * a[0] + b * a[1]) * (l @ Y)[:, None] for l, a in zip(L, AX)) / np.maximum(E @ Y, .004)[:, None]; return E, g / np.maximum(1, np.linalg.norm(g, axis=1) / .98)[:, None]
 def make(n):
     q = WHO[n]; d = glob.glob(R_ + f"Avatars/*/{q['who']}")[0]; a = rig.load(f"{d}/Export/{q['who']}_facial.fbx"); v = a['v']; [v.__iadd__(a['K'][k] * s) for k, s in q.get('face', {}).items() if k in a['K']]; blink = a['K'].get('AU_45_Blink'); B = a['B']; bi = lambda k: B.index('Bip01 ' + k)
-    S, x0, speed, fps = act(a, q); ix = [B.index(k) for k in KEEP[:-1]]; up = lambda i: KEEP.index(B[i]) if B[i] in KEEP else up(a['par'][i]); W = np.zeros((len(v), NB), np.float32)
+    S, x0, speed, fps = act(a, q); org = x0[0] * [1, 1, 0]; ix = [B.index(k) for k in KEEP[:-1]]; up = lambda i: KEEP.index(B[i]) if B[i] in KEEP else up(a['par'][i]); W = np.zeros((len(v), NB), np.float32)
     for i in range(len(B)): W[:, up(i)] += a['W'][:, i]
     if 'sit' in q:
         X = chain(a, S[:1], x0[:1]); p = rig.skin(a, S[0], X[0]); th = a['W'][:, [bi('L Thigh'), bi('R Thigh'), bi('Pelvis')]].sum(1) > .7; x0 = x0 + [0, 0, q['sit'] - p[th][:, 2].min()]
+    if 'do' in q: S, x0 = steer(a, S, x0, q, fps, org)
     # what they hold
     things = []; h = q.get('hold'); mid = len(S) // 2; X = chain(a, S, x0)
     if h in ('tumbler', 'cup'):
@@ -160,6 +194,7 @@ def make(n):
     elif h == 'case':
         S = bend(a, S, {**fist(a, 'R', 1.25, .7)}); X = chain(a, S, x0); k = len(S) // 4; c = X[k, bi('R Finger2')] * .5 + X[k, bi('R Finger21')] * .5 + [0, 0, -.022]; lea = (.085, .040, .018); y = np.array([0., 1, 0]); xx = np.array([1., 0, 0]); zz = np.array([0, 0, 1.]); o = c - zz * .205
         things += [(*slab(o, (y, zz, xx), (.205, .150, .046), .014), lea, 'plain'), (*slab(o + zz * .035, (y, zz, xx), (.207, .0025, .048), .002), (.05, .022, .010), 'plain'), (*tube([c + y * t_ + zz * h_ for t_, h_ in ((-.062, -.055), (-.060, -.02), (-.048, -.004), (-.02, 0), (.02, 0), (.048, -.004), (.060, -.02), (.062, -.055))], .0085), (.055, .025, .012), 'plain')] + [(*slab(o + zz * .035 + y * t_ - xx * .049, (y, zz, xx), (.013, .017, .003), .002), (.62, .50, .26), 'steel') for t_ in (-.12, .12)] + [(*slab(o + zz * .035 + y * t_ + xx * .049, (y, zz, xx), (.013, .017, .003), .002), (.62, .50, .26), 'steel') for t_ in (-.12, .12)]; at = ('thing', k)
+    if 'props' in q: things += [(np.asarray(v_, float) * [-1, -1, 1] + org, f_, c_, k_, o_) for v_, f_, c_, k_, o_ in q['props']()]; at = ('still', 0) if h is None else at
     # one point for each place, normal and spot on the picture
     c = a['T'].ravel(); mats = a['mats']; key = np.c_[a['lv'][c], np.round(a['uv'][c] * 8192), np.round(a['nn'][c] * 60), a['mt'].repeat(3)].astype(np.int64); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); F = inv.ravel().reshape(-1, 3); c = c[first]; P, N, U, Wv, mt = v[a['lv'][c]], a['nn'][c], a['uv'][c] % 1.0000001, W[a['lv'][c]], a['mt'].repeat(3)[first]; name = lambda *k: np.array([any(j in x for j in k) for x in mats])[mt]
     tex = {('head' if 'head' in x else 'glasses' if 'glasses' in x else 'hair' if 'opacity' in x else 'body'): f'{d}/Textures/{x}' for x in mats}; fin = lambda *k: Wv[:, [i for i, j in enumerate(KEEP) if any(b in j for b in k)]].sum(1) > .5
@@ -171,17 +206,17 @@ def make(n):
     n0 = len(P); D = mean_normals(P, F); P, N, D, U, Wv, X_, F = finer(P, N, D, U, Wv, X_, F, np.where(~np.isin(X_[F[:, 0]], (KIND['hair'], KIND['lens'], KIND['eye'])))[0])
     if 'glasses' in tex:   # frames are solid, what is in them is clear
         g = X_ == KIND['lens']; im = np.asarray(Image.open(tex['glasses'] + '_opacity_color.tga').convert('RGBA') if os.path.exists(tex['glasses'] + '_opacity_color.tga') else Image.open(tex['glasses'] + '_color.tga').convert('RGBA')); G = np.where(g[F[:, 0]])[0]; uv = U[F[G]].mean(1) % 1; al = im[((1 - uv[:, 1]) * (im.shape[0] - 1)).astype(int), (uv[:, 0] * (im.shape[1] - 1)).astype(int)]; print('glasses', len(G), 'clear', (al[:, 3] < 200).sum(), al.mean(0)); so = G[al[:, 3] >= 200]; o = len(P); j = F[so].ravel(); P, N, U, Wv, X_ = np.r_[P, P[j]], np.r_[N, N[j]], np.r_[U, np.tile(code((.05, .045, .04)), (len(j), 1))], np.r_[Wv, Wv[j]], np.r_[X_, np.full(len(j), KIND['plain'])]; F[so] = np.arange(len(j)).reshape(-1, 3) + o; tex.pop('glasses')
-    for tv, tf, col, kd in things:   # from where it is held back to the pose everything rests in
-        i, k = at; o = len(P); tn = mean_normals(tv, tf)
+    for tv, tf, col, kd, *own in things:   # from where it is held back to the pose everything rests in
+        i, k = at if not own else ('still', 0) if own[0] == 'still' else (bi(own[0]), 0); i = 'thing' if i == 'still' else i; tf = np.array(tf); o = len(P); tn = mean_normals(tv, tf)
         if i != 'thing': tv = (tv - X[k, i]) @ S[k, i] + a['H'][i]; tn = tn @ S[k, i]
-        w = np.zeros((len(tv), NB), np.float32); w[:, NB - 1 if i == 'thing' else KEEP.index(B[i])] = 1; P = np.r_[P, tv]; N = np.r_[N, tn]; U = np.r_[U, np.tile(code(col), (len(tv), 1))]; Wv = np.r_[Wv, w]; X_ = np.r_[X_, np.full(len(tv), KIND[kd])]; F = np.r_[F, tf + o]
+        w = np.zeros((len(tv), NB), np.float32); w[:, NB - 1 if i == 'thing' else KEEP.index(B[i])] = 1; P = np.r_[P, tv]; N = np.r_[N, tn]; U = np.r_[U, np.broadcast_to(code(col), (len(tv), 2))]; Wv = np.r_[Wv, w]; X_ = np.r_[X_, np.full(len(tv), KIND[kd])]; F = np.r_[F, tf + o]
     print(n, n0, '->', len(P), 'points', len(F), 'triangles', len(S) / fps, 's')
     # step by step, turned to look along +y as everybody here
     Zr = np.diag([-1., -1, 1]); r = np.random.default_rng(sum(map(ord, n))); T_ = len(S) / fps; bl, sac, t = [], [], 1.2
     while t < T_ - .4 and speed is None: bl.append(t); t += r.choice([.4, 2.4, 3.6, 5.]) + r.random()
     t = 0
     while t < T_: sac.append((t, r.normal(0, .06), r.normal(0, .03))); t += r.choice([.6, 1.1, 2.1, 3.2])
-    hip = x0.mean(0) * [1, 1, 0] if speed else x0[0] * [1, 1, 0]; Qs, Xs = np.zeros((len(S), NB, 4)), np.zeros((len(S), NB, 3)); hb = bi('R Hand'); fo = bi('R UpperArm')
+    hip = x0.mean(0) * [1, 1, 0] if speed else org; Qs, Xs = np.zeros((len(S), NB, 4)), np.zeros((len(S), NB, 3)); hb = bi('R Hand'); fo = bi('R UpperArm')
     for k in range(len(S)):
         t = k / fps; bk = max([0.] + [max(0, 1 - abs(t - b_) / .13) for b_ in bl]); sx = [e for e in sac if e[0] <= t][-1]; G = S[k][ix].copy(); x = X[k][ix].copy()
         for j, w in lids.items():
@@ -190,13 +225,14 @@ def make(n):
         for j in (6, 7): G[j] = G[j] @ rough(None, (0, 0, 1), sx[1]) @ rough(None, (1, 0, 0), sx[2])
         x = x - hip - np.einsum('nij,nj->ni', G, a['H'][ix]); 
         if things and at[0] == 'thing': d_ = X[k, hb] - X[k, fo]; d0 = X[at[1], hb] - X[at[1], fo]; ph = .22 * (math.atan2(d_[1], -d_[2]) - math.atan2(d0[1], -d0[2])); g = rough(None, (1, 0, 0), ph); cc = lambda k_: X[k_, bi('R Finger2')] * .5 + X[k_, bi('R Finger21')] * .5; xt = cc(k) - hip - g @ cc(at[1])
+        elif at[0] == 'still' if things else False: g, xt = np.eye(3), -hip
         else: g, xt = np.eye(3), np.zeros(3)
         G = np.concatenate([G, g[None]]); x = np.concatenate([x, xt[None]]); Qs[k] = Rot.from_matrix(Zr @ G @ Zr).as_quat(); Xs[k] = x @ Zr
     P = P @ Zr; N = N @ Zr
     for k in range(1, len(S)): Qs[k] *= np.where((Qs[k] * Qs[k - 1]).sum(1) < 0, -1, 1)[:, None]
     ob = np.argsort(-Wv, 1)[:, :4]; bw = np.take_along_axis(Wv, ob, 1); bw /= bw.sum(1, keepdims=True); k = 0; GG = qr(Qs[k]); pv = sum(Wv[:, j:j + 1] * (P @ GG[j].T + Xs[k][j]) for j in range(NB)); pn = nm(sum(Wv[:, j:j + 1] * (N @ GG[j].T) for j in range(NB))); ca, sa = math.cos(q['at'][3]), math.sin(q['at'][3]); M = np.array([[ca, sa, 0], [-sa, ca, 0], [0, 0, 1]]); wv, wn = pv @ M + q['at'][:3], pn @ M; print('  stands', wv.min(0).round(2), wv.max(0).round(2))
     r = dict(q=q, P=P, N=N, U=U, X=X_, F=F, bi=ob, bw=bw, Q=Qs, Xs=Xs, L=len(S) / fps, wv=wv, wn=wn, tex=tex, speed=speed); pickle.dump(r, open(f'{HERE}/out/{n}.pkl', 'wb')); kd = np.array([1, 0, 0, 7, 13, 9, 8, 3, 13, 12, 11, 1, 1, 8])[X_]; pickle.dump(dict(n=n, wv=wv, wn=wn, F=F, col=np.where((X_ >= 4)[:, None] & (X_ != KIND['hair'])[:, None], decode(U), average(U, X_, tex)), kind=kd, at=q['at'], lamp=None, walk=speed is not None), open(LIT + f'p-{n}.pkl', 'wb')); return r
-def code(c): c = np.clip(np.round(np.array(c) ** (1 / 2.2) * 255), 0, 255); return np.array([(c[0] * 256 + c[1]) / 65535, c[2] / 255])
+def code(c): c = np.clip(np.round(np.maximum(np.array(c, float), 0) ** (1 / 2.2) * 255), 0, 255).T; return np.array([(c[0] * 256 + c[1]) / 65535, c[2] / 255]).T
 def decode(U): a = np.round(U[:, 0] * 65535).astype(int); return (np.stack([a // 256, a % 256, np.round(U[:, 1] * 255)], 1) / 255.) ** 2.2
 def pictures(r, T):
     n = r['q']['n']; tot = 0
@@ -217,7 +253,7 @@ def write(ps, T, file='people.bin'):
     blob = b''; W_ = []
     for p in ps:
         E, g = lit(p); P, F = p['P'], p['F']; k = p['X'][F[:, 0]]; cl = np.isin(k, (KIND['glass'], KIND['lens'])); hr = k == KIND['hair']; so = ~cl & ~hr; F = np.concatenate([F[so], F[hr], F[cl]]); used, ix = np.unique(F.ravel(), return_index=True); o = used[np.argsort(ix)]; to = np.zeros(len(P), int); to[o] = np.arange(len(o)); F = to[F]; m = len(o); P = P[o]; l0, h0 = P.min(0) - 1e-4, P.max(0) + 1e-4; r = np.zeros(m, dtype=[('p', '<u2', 3), ('_', '<u2'), ('n', 'i1', 4), ('u', '<u2', 2), ('b', 'u1', 4), ('w', 'u1', 4), ('e', 'u1', 4), ('g', 'i1', 4)]); r['p'] = np.round((P - l0) / (h0 - l0) * 65535); r['n'][:, :3] = np.round(p['N'][o] * 127); r['u'] = np.round(np.clip(p['U'][o], 0, 1) * 65535); r['b'] = p['bi'][o]; w = np.round(p['bw'][o] * 255).astype(int); w[:, 0] += 255 - w.sum(1); r['w'] = w; r['e'][:, :3] = np.round(np.clip(E[o] / LTOP, 0, 1) ** (1 / LPOW) * 255); r['e'][:, 3] = p['X'][o]; r['g'][:, :3] = np.round(np.clip(g[o], -1, 1) * 127)
-        ptr = len(blob); blob += r.tobytes(); ip = len(blob); blob += F.astype('<u4').tobytes(); cp = len(blob); xs = float(np.abs(p['Xs']).max()) + 1e-6; blob += np.concatenate([np.round(p['Q'] * 32767), np.round(p['Xs'] / xs * 32767)], 2).astype('<i2').tobytes(); blob += b' ' * (-len(blob) % 4); q = p['q']; W_.append(dict(n=q['n'], v=ptr, vn=m, i=ip, ni=int(so.sum() * 3), nh=int(hr.sum() * 3), ng=int(cl.sum() * 3), c=cp, N=len(p['Q']), L=p['L'], xs=xs, lo=l0.tolist(), hi=h0.tolist(), at=list(map(float, q['at'])), walk=dict(speed=p['speed'], feet=soles(p)) if p['speed'] else None, skin=face_light(p) if p['tex'] else 0, tex=list(p['tex'])))
+        ptr = len(blob); blob += r.tobytes(); ip = len(blob); blob += F.astype('<u4').tobytes(); cp = len(blob); xs = float(np.abs(p['Xs']).max()) + 1e-6; blob += np.concatenate([np.round(p['Q'] * 32767), np.round(p['Xs'] / xs * 32767)], 2).astype('<i2').tobytes(); blob += b' ' * (-len(blob) % 4); q = p['q']; W_.append(dict(n=q['n'], v=ptr, vn=m, i=ip, ni=int(so.sum() * 3), nh=int(hr.sum() * 3), ng=int(cl.sum() * 3), c=cp, N=len(p['Q']), L=p['L'], xs=xs, lo=l0.tolist(), hi=h0.tolist(), at=list(map(float, q['at'])), walk=dict(speed=p['speed'], feet=soles(p)) if p['speed'] else dict(speed=0, ride=1) if p['q'].get('ride') else None, skin=face_light(p) if p['tex'] else 0, tex=list(p['tex'])))
     h = json.dumps(dict(bones=NB, top=[LTOP, LPOW], pave=.102, who=W_, kinds=KIND), separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); out = b'FOLK' + struct.pack('<I', len(h)) + h + blob; open(T + file, 'wb').write(gzip.compress(out, 9)); print(file, round(len(out) / 1e6, 2), 'MB, packed', round(os.path.getsize(T + file) / 1e6, 2))
 def strip(out, names):
     from PIL import ImageDraw; rows = []
@@ -235,4 +271,4 @@ if __name__ == '__main__':
     if sys.argv[1] == 'strip': strip(sys.argv[2], sys.argv[3:])
     elif sys.argv[1] == 'make': [make(n) for n in sys.argv[2:]]
     elif sys.argv[1] == 'pics': [pictures(pickle.load(open(f'{HERE}/out/{n}.pkl', 'rb')), sys.argv[2]) for n in sys.argv[3:]]
-    else: write([pickle.load(open(f'{HERE}/out/{n}.pkl', 'rb')) for n in (sys.argv[2:] or [*WHO, 'desk', 'towels', 'plants'])], sys.argv[1])
+    else: write([pickle.load(open(f'{HERE}/out/{n}.pkl', 'rb')) for n in (sys.argv[2:] or [*WHO, *([] if os.environ.get('CROWN') else ['desk', 'towels', 'plants'])])], sys.argv[1], 'street-folk.bin' if os.environ.get('CROWN') else 'people.bin')

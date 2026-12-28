@@ -51,7 +51,7 @@ def start(samples=64, w=1280, h=720):
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; c = s.cycles; c.device = 'CPU'; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.max_bounces = 8; c.diffuse_bounces = 4; c.glossy_bounces = 4; c.transparent_max_bounces = 12; c.sample_clamp_indirect = 6; c.caustics_reflective = False; c.caustics_refractive = False; s.render.resolution_x = w; s.render.resolution_y = h; s.render.threads_mode = 'AUTO'; W = bpy.data.worlds.new('w'); s.world = W; W.use_nodes = True; bg = W.node_tree.nodes.get('Background') or W.node_tree.nodes.new('ShaderNodeBackground'); bg.inputs[0].default_value = (.046, .042, .056, 1); bg.inputs[1].default_value = 3.2; return s
 
 # ---------------------------------------------------------------- who is about (made in folk/, one file each)
-FOLK = os.environ.get('FOLK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'folk', 'out')); STAY = ('keeper', 'tom', 'iris', 'otto', 'sol', 'nell', 'gus', 'desk', 'towels', 'plants'); ROUGH = {0: .48, 5: .38, 6: .42, 7: .06, 8: .4, 9: .25, 10: .45}
+FOLK = os.environ.get('FOLK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'folk', 'out')); STAY = ('keeper', 'tom', 'iris', 'otto', 'sol', 'nell', 'gus', 'desk', 'towels', 'plants'); STREETERS = ('baker', 'cook', 'eater', 'friend', 'reader', 'florist', 'waits'); ROUGH = {0: .48, 5: .38, 6: .42, 7: .06, 8: .4, 9: .25, 10: .45}
 def folk(names=STAY):
     """the people who stay where they are, as the tracer sees them -> {name: (object, record)}, their lamps"""
     import pickle; M = {}; out = {}; L = []
