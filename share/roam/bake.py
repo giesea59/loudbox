@@ -1,7 +1,7 @@
 """blender -b -P bake.py -- light <samples> [passes] [dots per metre]   the light on everything, seen along three slanted ways (so that bumps can turn to it): outs/l<k>.npy, the mean of all passes so far (outs/passes.json counts them; a pass that was cut off is simply made again)
    … -- where   outs/w-place.npy, w-look.npy, w-along.npy: which place each dot is, which way it looks, along which way its picture lies
    … -- round <samples>   outs/r<n>.npy: what's all round a few places, for things that shine.   Also as python bake.py … where bpy is installed"""
-import sys, os, time, math, json; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_); sys.argv = sys.argv[sys.argv.index('--'):] if '--' in sys.argv else sys.argv
+import sys, os, time, math, json, gc; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_); sys.argv = sys.argv[sys.argv.index('--'):] if '--' in sys.argv else sys.argv
 t0 = time.time(); import bpy, numpy as np; from scene import *; import pack, scene
 say = lambda *a: print(*a, round(time.time() - t0, 1), flush=True)
 AX = [(math.sqrt(2 / 3), 0, 1 / math.sqrt(3)), (-1 / math.sqrt(6), 1 / math.sqrt(2), 1 / math.sqrt(3)), (-1 / math.sqrt(6), -1 / math.sqrt(2), 1 / math.sqrt(3))]
@@ -26,13 +26,14 @@ if sys.argv[1] == 'light':
         if n in ('glow', 'glass', 'shade') or not b: continue
         lp = N.new('ShaderNodeLightPath'); g = N.new('ShaderNodeNewGeometry'); nm = N.new('ShaderNodeNormalMap', uv_map='T'); first = N.m('LESS_THAN', lp.outputs['Ray Depth'], .5); N.link(N.mix(first, g.outputs['Normal'], nm.outputs[0]), b[0].inputs['Normal']); turn.append(nm)
         if n == 'steel': N.link(N.m('SUBTRACT', 1, first), b[0].inputs['Metallic'])   # how much light falls on it is asked, not what it does with it
-    O = bodies(F, bk, H, mats); scene.BAKING = True; FK, fl = folk(STREETERS if pack.ST else STAY); Lm = Lm + [l for _, l in fl]; lamps(Lm); C = {}
+    nF = len(F); O = bodies(F, bk, H, mats); F = bk = None; gc.collect(); scene.BAKING = True;   # the faces as Python knows them take more memory than the picture
+    FK, fl = folk(STREETERS if pack.ST else STAY); Lm = Lm + [l for _, l in fl]; lamps(Lm); C = {}
     for o, q in FK.values(): q['z'] = pack.zone(q['wv'].mean(0)); a = o.data.color_attributes.new('B', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = a
     for i, l in enumerate(Lm):
         z = pack.zone(np.array(l['p'])); to = tuple([z] if z in ('rooms', 'tram') or z == 'crown' and l['w'] < 300 else [z, 'lane'] if z != 'lane' else [k for k in O if k not in ('rooms', 'tram')])
         if to not in C: C[to] = bpy.data.collections.new('to' + '-'.join(to)); [C[to].objects.link(O[k]) for k in to if k in O]; [C[to].objects.link(o) for o, q in FK.values() if q['z'] in to]
         bpy.data.objects[f'L{i}'].light_linking.receiver_collection = C[to]
-    sc.cycles.use_denoising = False; sc.cycles.use_adaptive_sampling = False; sc.cycles.samples = spp; sc.cycles.sample_clamp_indirect = 3; sc.render.bake.margin = 0; pj = OUT + '/passes.json'; key = [H, len(F), D]; done = json.load(open(pj)) if os.path.exists(pj) else {}; done = done if done.get('key') == key else dict(key=key, n=[0, 0, 0]); say('ready', {k: len(o.data.polygons) for k, o in O.items()}, 'passes so far', done['n'])
+    sc.cycles.use_denoising = False; sc.cycles.use_adaptive_sampling = False; sc.cycles.samples = spp; sc.cycles.sample_clamp_indirect = 3; sc.render.bake.margin = 0; pj = OUT + '/passes.json'; key = [H, nF, D]; done = json.load(open(pj)) if os.path.exists(pj) else {}; done = done if done.get('key') == key else dict(key=key, n=[0, 0, 0]); say('ready', {k: len(o.data.polygons) for k, o in O.items()}, 'passes so far', done['n'])
     for p in range(passes):
         for k in range(3):
             if done['n'][k] > min(done['n']): continue
@@ -47,10 +48,10 @@ elif sys.argv[1] == 'where':
     F, Lm, bk, H = lay(float(sys.argv[2]) if len(sys.argv) > 2 else 60.); sc = start(1, 512, 256); threads(sc); sc.cycles.use_denoising = False; sc.cycles.use_adaptive_sampling = False; im = picture(H)
     for name in ('place', 'look', 'along'):
         m = bpy.data.materials.new(name); N = Nodes(m); o = N.new('ShaderNodeOutputMaterial'); e = N.new('ShaderNodeEmission'); N.link(e.outputs[0], o.inputs[0]); g = N.new('ShaderNodeNewGeometry'); v = g.outputs['Position'] if name == 'place' else g.outputs['Normal'] if name == 'look' else N.new('ShaderNodeTangent', direction_type='UV_MAP', uv_map='T').outputs[0]; a = N.new('ShaderNodeVectorMath', operation='ADD'); N.link(v, a.inputs[0]); a.inputs[1].default_value = (100,) * 3 if name == 'place' else (2,) * 3; N.link(a.outputs[0], e.inputs[0]); N.set(e.inputs[1], 1.); target(m, im)
-        if name == 'place': O = bodies(F, bk, H, {n: m for n in MATS})
+        if name == 'place': O = bodies(F, bk, H, {n: m for n in MATS}); F = bk = None; gc.collect()
         else: [o_.data.materials.__setitem__(i, m) for o_ in O.values() for i in range(len(o_.data.materials))]
         pick(list(O.values())); bpy.ops.object.bake(type='EMIT', uv_layer='L', target='IMAGE_TEXTURES', save_mode='INTERNAL', use_clear=True, margin=0); a = read(im, H).copy(); on = a[..., 0] > .01; a[on] -= 100 if name == 'place' else 2; a[~on] = 0; np.save(f'{OUT}/w-{name}.npy', a.astype(np.float32 if name == 'place' else np.float16)); say(name, 'covered', on.mean(), a[on].min(0), a[on].max(0))
 else:
-    K, Lm = pack.build(); s = start(64, 512, 256); threads(s); mats = {n: material(n) for n in MATS}; mesh('all', [f for f in K.F if not pack.moving(f[6])], mats); FK, fl = folk(STREETERS if pack.ST else STAY); lamps(Lm + [l for _, l in fl]); s.cycles.samples = int(sys.argv[2]); s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_depth = '32'; s.view_settings.view_transform = 'Raw'
-    for i, p in enumerate(ROUND): cam = bpy.data.cameras.new('c'); cam.type = 'PANO'; cam.panorama_type = 'EQUIRECTANGULAR'; cam.clip_start = .05; o = bpy.data.objects.new('c', cam); o.location = p; o.rotation_euler = (math.pi / 2, 0, 0); s.collection.objects.link(o); s.camera = o; s.render.filepath = f'{OUT}/r{i}.exr'.replace(chr(92), '/'); bpy.ops.render.render(write_still=True); im = bpy.data.images.load(s.render.filepath); a = np.empty(512 * 256 * 4, np.float32); im.pixels.foreach_get(a); np.save(f'{OUT}/r{i}.npy', a.reshape(256, 512, 4)[..., :3]); say('round', i, float(a.mean()))
+    K, Lm = pack.build(); RW = 1024 if pack.ST else 512; s = start(64, RW, RW // 2); threads(s); mats = {n: material(n) for n in MATS}; mesh('all', [f for f in K.F if not pack.moving(f[6])], mats); FK, fl = folk(STREETERS if pack.ST else STAY); lamps(Lm + [l for _, l in fl]); s.cycles.samples = int(sys.argv[2]); s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_depth = '32'; s.view_settings.view_transform = 'Raw'
+    for i, p in enumerate(ROUND): cam = bpy.data.cameras.new('c'); cam.type = 'PANO'; cam.panorama_type = 'EQUIRECTANGULAR'; cam.clip_start = .05; o = bpy.data.objects.new('c', cam); o.location = p; o.rotation_euler = (math.pi / 2, 0, 0); s.collection.objects.link(o); s.camera = o; s.render.filepath = f'{OUT}/r{i}.exr'.replace(chr(92), '/'); bpy.ops.render.render(write_still=True); im = bpy.data.images.load(s.render.filepath); a = np.empty(RW * RW * 2, np.float32); im.pixels.foreach_get(a); np.save(f'{OUT}/r{i}.npy', a.reshape(RW // 2, RW, 4)[..., :3]); say('round', i, float(a.mean()))
     json.dump([[p[0] - pack.AWAY, *p[1:]] if p[0] > 100 else list(p) for p in ROUND], open(H_ + ('/round-street.json' if pack.ST else '/round.json'), 'w'))
