@@ -22071,13 +22071,20 @@ function skyNowSong() {
 }
 function skyNowPlay() { if (!skyAlone()) return; const on = !!current && !act().paused, b = $('skyPlay'); $('skySong').classList.toggle('lit', on); $('skyPlayIcon').setAttribute('href', on ? '#i-pause' : '#i-play'); b.setAttribute('aria-label', on ? 'Pause' : 'Play'); b.title = on ? 'Pause (Space)' : 'Play (Space)'; }
 function skyNowTime() { if (!skyAlone()) return; const el = act(), d = current && isFinite(el.duration) ? el.duration : 0; $('skySeekRow').hidden = !d; if (!d || seeking) return; setRange($('skySeek'), el.currentTime / d * 1000); $('skyTm').textContent = `${fmt(el.currentTime)} / ${fmt(d)}`; }
+// an artist's name was typed: then the way leads to the artist, not to one of the songs. By the name itself, or because nearly all that was found is theirs
+function skyWho() {
+  const d = sky.data, h = sky.hits, plain = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), q = plain(query); if (!d || !h || h.length < 2 || !q || ui.detail) return -1; const c = new Map(); for (const i of h) c.set(d.group[i], (c.get(d.group[i]) || 0) + 1);
+  let best = -1, bs = 0; for (const [g, m] of c) { const a = plain(d.groupName[g]), part = m / h.length, k = a === q && part > .08 ? 3 + part : a.startsWith(q) && q.length > 2 && part > .3 ? 2 + part : part > .75 ? 1 + part : 0; if (k > bs) { bs = k; best = g; } } return best;
+}
+function skyToWho(g) { if (!(g >= 0) || !sky.inst.toSun(g)) return false; sky.who = g; sky.flew = performance.now(); const n = sky.data.groupName[g]; $('skySay').textContent = n; skySay(`Enter plays ${n}. The arrow keys go through the songs.`); return true; }
 // what was found: how many stars, or which of them. Enter flies to the first and Enter again plays it, the arrow keys go on to the others
 function skyCount() { const h = $('skyQ').value.trim() && query ? sky.hits : null; $('skyHits').textContent = !h ? '' : !h.length ? 'Nothing' : sky.hitAt >= 0 && h.length > 1 ? `${sky.hitAt + 1} of ${h.length}` : plural(h.length, 'song', 'songs'); }
-$('skyQ').addEventListener('input', e => { sky.hitAt = -1; if (sky.inst) sky.inst.point(-1); $('q').value = e.target.value; $('q').dispatchEvent(new Event('input')); });
+$('skyQ').addEventListener('input', e => { sky.hitAt = sky.who = -1; if (sky.inst) sky.inst.point(-1); $('q').value = e.target.value; $('q').dispatchEvent(new Event('input')); });
 $('skyQ').addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (e.target.value) { e.target.value = ''; e.target.dispatchEvent(new Event('input')); } $('skyPad').focus({ preventScroll: true }); return; }
   if (e.key !== 'Enter' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); const h = sky.hits, n = h && query ? h.length : 0, up = e.key === 'ArrowUp' || e.shiftKey; if (!n || !sky.inst) return;
-  if (e.key === 'Enter' && !up && sky.hitAt >= 0) { skyPlay(h[sky.hitAt]); return; } sky.hitAt = !(sky.hitAt >= 0) ? up ? n - 1 : 0 : (sky.hitAt + (up ? n - 1 : 1)) % n;
+  if (e.key === 'Enter' && !up && sky.hitAt >= 0) { skyPlay(h[sky.hitAt]); return; } if (e.key === 'Enter' && !up) { const g = skyWho(); if (g >= 0) { if (sky.who === g) { const d = sky.data; skyAlbum(Array.from(d.group.keys()).filter(i => d.group[i] === g), d.groupName[g]); return; } clearTimeout(sky.flyT); if (skyToWho(g)) return; } }
+  sky.hitAt = !(sky.hitAt >= 0) ? up ? n - 1 : 0 : (sky.hitAt + (up ? n - 1 : 1)) % n;
   const i = h[sky.hitAt], t = sky.data.T[i]; clearTimeout(sky.flyT); sky.inst.go(i); sky.inst.point(i); sky.flew = performance.now(); $('skySay').textContent = `${t.title}, ${t.artist}`; skyCount(); skySay(n > 1 ? 'Enter plays it. The arrow keys go to the next one.' : 'Enter plays it.');
 });
 for (const ev of ['input', 'change']) $('skySeek').addEventListener(ev, e => { setRange(e.target, +e.target.value); const s = $('seek'); s.value = e.target.value; s.dispatchEvent(new Event(ev)); if (ev === 'input') $('skyTm').textContent = `${$('tCur').textContent} / ${$('tDur').textContent}`; });
@@ -22119,7 +22126,7 @@ function skyShine(still) {
   const sig = ids ? 'i' + ids.join() : ''; if (sig === sky.shine) return;   /* (nothing found isn't the same as nothing asked) */ const had = sky.hits; sky.shine = sig; sky.hits = ids; sky.hitAt = -1; skyCount(); sky.inst.find(ids, still); if (still) return;
   clearTimeout(sky.flyT); sky.flyT = setTimeout(() => {
     if (!sky.on || !sky.front || sky.shine !== sig) return; const q = ui.detail, put = sky.put; sky.put = null; if (put && put.of === d) { sky.flew = ids ? performance.now() : 0; sky.inst.fly(put.at); return; }   // one step back: to where the eye was
-    if (ids) { if (!ids.length) return; sky.flew = performance.now(); if (q && q.type === 'artist' && sky.inst.toSun(d.gi.get(q.key))) return; if (q && q.type === 'album' && sky.inst.toPlanet(d.ai.get(q.key))) return; sky.inst.frameOn(ids); }
+    if (ids) { if (!ids.length) return; sky.flew = performance.now(); if (q && q.type === 'artist' && sky.inst.toSun(d.gi.get(q.key))) return; if (q && q.type === 'album' && sky.inst.toPlanet(d.ai.get(q.key))) return; if (query && skyToWho(skyWho())) return; sky.inst.frameOn(ids); }
     else if (had && sky.flew && sky.inst.handled() > performance.now() - sky.flew) { const me = current ? d.at.get(current.key) : null; sky.flew = 0; if (me != null) sky.inst.go(me); else sky.inst.all(); }
   }, query ? 380 : 90);
 }
