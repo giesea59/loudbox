@@ -50,7 +50,7 @@ Remove-Item -Path (Join-Path $root 'files\phone\*.apk'), (Join-Path $root 'files
 Copy-Item -LiteralPath (Join-Path $player 'games') -Destination (Join-Path $root 'files') -Recurse -Force
 # the rooms: how some sets show the songs (posters on a wall in the Wild West)
 Copy-Item -LiteralPath (Join-Path $player 'rooms') -Destination (Join-Path $root 'files') -Recurse -Force
-Remove-Item -LiteralPath (Join-Path $root 'files\rooms\painters') -Recurse -Force -ErrorAction SilentlyContinue   # the scripts that painted the rooms stay at home
+foreach ($scripts in 'painters', 'breaking') { Remove-Item -LiteralPath (Join-Path $root "files\rooms\$scripts") -Recurse -Force -ErrorAction SilentlyContinue }   # the scripts that painted the rooms stay at home
 # the town: themes and games as places you drift past
 Copy-Item -LiteralPath (Join-Path $player 'town') -Destination (Join-Path $root 'files') -Recurse -Force
 # Cora's recorded stories
