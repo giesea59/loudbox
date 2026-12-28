@@ -2,7 +2,7 @@
 
    A sign is worked out once, in the picture's own pixels, two window pixels to one of the picture (K), as two small pictures: at rest and with its own lamps up. The town only has to lay
    them over the view and mix between the two, so a sign costs next to nothing while it is looked at.
-     const S = TownSigns.create();                                   null when the graphics can't do it
+     const S = TownSigns.create(); await S.ready;                    null when the graphics can't do it
      S.view(id, image)                                               the picture of a view, once
      const b = S.bake(sign, who, { on: 0..1, K: 2, t: seconds })     a canvas of the size of sign.box * K (rgb + how much of the picture it replaces)
    who = { name, songs: [titles], sleeve: canvas or image or null, seed }          sign = one entry of signs.json
@@ -91,12 +91,13 @@ function homo(from, to) { const M = [], b = []; from.forEach(([x, y], i) => { co
 const UNIT = [[0, 0], [1, 0], [1, 1], [0, 1]], at = (h, x, y) => { const w = h[6] * x + h[7] * y + h[8]; return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w]; };
 function create() {
   const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: false, antialias: false, depth: false, preserveDrawingBuffer: true, powerPreference: 'low-power' }); if (!gl) return null;
-  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); return x; }, P = gl.createProgram(); gl.attachShader(P, sh(gl.VERTEX_SHADER, V)); gl.attachShader(P, sh(gl.FRAGMENT_SHADER, F)); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(P)); gl.useProgram(P);
-  const U = {}; for (let i = 0, n = gl.getProgramParameter(P, gl.ACTIVE_UNIFORMS); i < n; i++) { const k = gl.getActiveUniform(P, i).name; U[k.replace('[0]', '')] = gl.getUniformLocation(P, k); }
+  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }, par = gl.getExtension('KHR_parallel_shader_compile'), P = gl.createProgram(), xs = [sh(gl.VERTEX_SHADER, V), sh(gl.FRAGMENT_SHADER, F)]; for (const x of xs) gl.attachShader(P, x); gl.linkProgram(P);
+  // the very first time a graphics card needs up to eight seconds for this: nobody may stand still for it, so it is only asked now and then whether it is done
+  const U = {}, ready = (async () => { while (par && !gl.isContextLost() && !gl.getProgramParameter(P, par.COMPLETION_STATUS_KHR)) await new Promise(r => setTimeout(r, 40)); if (gl.isContextLost()) throw Error('its graphics are gone'); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) throw Error(xs.map(x => gl.getShaderInfoLog(x)).join('') + gl.getProgramInfoLog(P)); gl.useProgram(P); for (let i = 0, n = gl.getProgramParameter(P, gl.ACTIVE_UNIFORMS); i < n; i++) { const k = gl.getActiveUniform(P, i).name; U[k.replace('[0]', '')] = gl.getUniformLocation(P, k); } })(); ready.catch(() => {});
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const an = gl.getExtension('EXT_texture_filter_anisotropic'), views = new Map();
   function tex(src, { mip = true, pre = false } = {}) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pre); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src); for (const q of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); if (mip) { gl.generateMipmap(gl.TEXTURE_2D); an && gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8); } return t; }
-  const S = { gl, views,
+  const S = { gl, views, ready,
     view(id, img) { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, c = document.createElement('canvas'); c.width = w / 2 | 0; c.height = h / 2 | 0; const x = c.getContext('2d'); x.filter = 'blur(4px)'; x.drawImage(img, 0, 0, c.width, c.height); const v = { w, h, img, pic: tex(img, { mip: false }), soft: tex(c, { mip: false }) }; views.set(id, v); return v; },
     free(id) { const v = views.get(id); if (v) { gl.deleteTexture(v.pic); gl.deleteTexture(v.soft); views.delete(id); } },
     // the light of a surface as a whole, from its corners inward
