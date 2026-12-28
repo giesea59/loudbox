@@ -36,7 +36,7 @@ def one(i):
     for p in M.data.polygons:
         for v in p.vertices: pm[v] = max(pm.get(v, 0), mats[p.material_index])
     for v, m in pm.items(): kp.add([v], [1., .72, .45][m], 'REPLACE')
-    for want in (99999, 2700, 1300):   # near: as they were modelled; farther off: lighter
+    for want in (99999, 2700, 1300, 750):   # near: as they were modelled; farther off: lighter
         md = M.modifiers.new('d', 'DECIMATE'); md.ratio = min(1, want / tot); md.use_collapse_triangulate = True; md.vertex_group = 'keep_'; md.vertex_group_factor = .5; o = M.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = o.to_mesh(); me.calc_loop_triangles(); Mw = np.array(M.matrix_world); gi = {g.index: g.name for g in M.vertex_groups}
         uv = np.empty(len(me.loops) * 2); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); W = np.zeros((len(me.vertices), len(B)))
         for v in me.vertices:
