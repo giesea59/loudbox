@@ -1,0 +1,8 @@
+Where The Hunt's things come from
+
+Animals: hunt-animals.bin, hunt-goose-*.webp, hunt-crow-*.webp, hunt-roe-deer-*.webp, hunt-red-deer-*.webp, hunt-wild-boar-*.webp, hunt-wolf-*.webp, hunt-european-bison-*.webp
+  Fur Loop by offbyone1, https://github.com/offbyone1/fur-loop, CC0 1.0 (public domain). Its mammals' skeletons and motions are Quaternius' "Ultimate Animated Animal Pack", CC0 1.0.
+  Changed here: put into one file with their motions worked out ahead, normal maps made smaller (rooms/hunt-tools/pack.py).
+Letters: hunt-goudy.woff2, hunt-goudy-i.woff2: the same file as rooms/meadow-goudy (see hunt-goudy-LICENSE.txt).
+Bow and gloved hand: games/archery-walnut-*.webp, Loudbox's own.
+Boughs and leaves: hunt-bough.webp, hunt-leaves.webp, drawn by rooms/hunt-tools/tex.py. Land, grass, trees, sky, sign, arrow, light and sounds are made in rooms/hunt.js.
