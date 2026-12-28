@@ -10,6 +10,8 @@
      undo(place)   the journey there was a mistake: the page takes back what open() did
      beat      (now, dt) => { bass, kick, level }               hour() => 0..24        say(text)       due() => seconds between two pictures of the screen, in ms
    t.come(key)  the camera comes out of that place          t.go(key)  goes to a place          t.find(keys or null, fly)  only these shine
+     menu(place, x, y, from)   the right button, a long press or the menu key on somebody's name
+   t.show(key)  flies to somebody's sign and lights it, without playing
    t.back()  one step back, false when there is none        t.key(event)  true when it was one of ours         t.sleep(on)  t.destroy()  t.state() for tests
 
    There are two kinds of stages: the ring (all views side by side, all the way round) and, for a crowded district, one view from nearer by that comes up over it. st.G is the one the
@@ -71,6 +73,7 @@ async function create(o) {
     if (e.button || e.target.closest('button')) return; const [x, y] = at(e); st.hand = performance.now(); if (st.trip) { hurry(); return; } const caught = st.flung && Math.hypot(st.vu, st.vv) * st.z > 150; /* the land was thrown and still flies: this hand stops it, and means nothing that happened to be under it */ touched(); st.fingers.set(e.pointerId, [x, y]); try { box.setPointerCapture(e.pointerId); } catch (err) { /* the finger is gone already */ }
     if (st.fingers.size === 2) { const [a, b] = [...st.fingers.values()], m = under((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); st.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: st.z, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, ...m }; st.down = null; return; }
     st.tu = st.u; st.tv = st.v; st.vu = st.vv = 0; st.down = { caught, x, y, x0: x, y0: y, moved: 0, t: performance.now(), p: pick(x, y), track: [[performance.now(), x, y]], ...under(x, y) }; wake();
+    clearTimeout(st.press); if (e.pointerType !== 'mouse' && o.menu && st.down.p && st.down.p.p.artist) { const d = st.down; st.press = setTimeout(() => { if (st.down === d && d.moved < 9 && !st.trip) { st.asked = performance.now(); menu(d.p, e.clientX, e.clientY, box); } }, 520); }
   });
   on(box, 'pointermove', e => {
     const [x, y] = at(e); st.mx = x; st.my = y; st.still = performance.now(); if (st.fingers.has(e.pointerId)) st.fingers.set(e.pointerId, [x, y]); wake(); if (st.trip) return; if (e.movementX || e.movementY) st.sel = null;
@@ -79,8 +82,14 @@ async function create(o) {
     d.moved = Math.max(d.moved, Math.hypot(x - d.x0, y - d.y0)); const now = performance.now(); st.hand = now; d.track.push([now, x, y]); while (d.track.length > 2 && now - d.track[0][0] > 90) d.track.shift();
     if (d.moved > 4) { touched(); st.was = null; st.hover = st.zone = null; box.style.cursor = 'grabbing'; const s = S({ z: st.tz, T: Tof(st.tz) }, d.n); let u = d.u - (x - st.w / 2) / s, v = d.v - (y - st.h / 2) / s; const b = bounds(st.tz), soft = (q, a, c) => c < a ? (a + c) / 2 : q < a ? a - 130 * (1 - Math.exp((q - a) / 260)) : q > c ? c + 130 * (1 - Math.exp((c - q) / 260)) : q; const edge = st.G === RING ? 1 : 0; st.tu = st.G.closed ? u : edge ? soft(u, b.u0, b.u1) : clamp(u, b.u0, Math.max(b.u0, b.u1)); st.tv = edge ? soft(v, b.v0, b.v1) : clamp(v, b.v0, b.v1); st.rate = 18; }
   });
+  /* the right button, the menu key, or a finger that stays on somebody's name: the page's menu for them (o.menu) */
+  function menu(q, x, y, from) { clearTimeout(st.press); st.down = st.pinch = null; st.fingers.clear(); touched(); st.idle = performance.now() + 9000; st.sel = q; box.style.cursor = 'grab'; wake(); o.menu(q.p, x, y, from); }
+  on(box, 'contextmenu', e => {
+    if (!o.menu || st.trip || !P.length) return; const k = e.target.dataset && e.target.dataset.place, q = k ? spotOf(k) : pick(...at(e)); if (!q || !q.p.artist) return; e.preventDefault(); e.stopPropagation(); if (performance.now() - st.asked < 1200) return;   /* (a finger that stayed has had its menu: Windows asks once more when it lifts) */
+    const w = k && api.where(k); menu(q, w ? w.x : e.clientX, w ? w.y : e.clientY, k ? e.target : box);
+  });
   const letGo = (e, gone) => {
-    st.fingers.delete(e.pointerId); if (st.pinch) { if (st.fingers.size < 2) st.pinch = null; return; } const d = st.down; st.down = null; if (!d) return; if (gone) { aim(st.tu, st.tv, null, 5); return; } const [x, y] = at(e); box.style.cursor = 'grab'; st.idle = performance.now();
+    clearTimeout(st.press); st.fingers.delete(e.pointerId); if (st.pinch) { if (st.fingers.size < 2) st.pinch = null; return; } const d = st.down; st.down = null; if (!d) return; if (gone) { aim(st.tu, st.tv, null, 5); return; } const [x, y] = at(e); box.style.cursor = 'grab'; st.idle = performance.now();
     if (d.moved > 4) {   // thrown: it goes on with the speed of the hand and slows down by itself
       const now = performance.now(), a = d.track[0], dt = Math.max(16, now - a[0]) / 1000, fresh = now - d.track[d.track.length - 1][0] < 70, s = S(C(), d.n), k = calm || !fresh ? 0 : 1, vu = clamp(-(x - a[1]) / dt / s, -5200, 5200) * k, vv = clamp(-(y - a[2]) / dt / s, -3200, 3200) * k;
       if (Math.hypot(vu, vv) > 70) { const w = 2.3, b = bounds(st.tz); st.vu = vu; st.vv = vv; st.flung = true; const u = st.u + vu / w, v = st.v + vv / w; aim(u, v, null, st.G.closed || u > b.u0 && u < b.u1 ? w : 4); if (vu) st.way = Math.sign(vu); } else aim(st.tu, st.tv, null, 6); return;
@@ -122,14 +131,17 @@ async function create(o) {
   function find(keys, fly) {
     if (st.mode === 'music') guest(fly === 'first' && keys ? keys[0] : null); const good = (keys || []).filter(k => places.some(p => p.key === k && p.spots[0].g !== NOWHERE)); st.found = keys ? new Set(good) : null; wake(); if (!keys) { st.sel = null; return 0; } if (!fly || !good.length) return good.length; if (st.G !== RING && !(fly === 'first' && places.find(p => p.key === good[0]).spots.some(q => q.g === st.G))) leave(); touched(); st.idle = performance.now() + 8000; const best = good.map(k => { const b = places.find(p => p.key === k); return b.artist ? b.spots[0] : b.spots.find(q => q.g === RING) || b.spots[0]; });   // (an artist: where their own sign is, in the nearer view too)
     if (fly === 'most' && best[0].g !== RING) { if (st.G !== best[0].g) { if (st.G !== RING) leave(); enter(best[0].g); } st.sel = null; return good.length; }
-    if (fly === 'first') { const p = best[0].p, q = !p.artist && p.spots.find(q => q.g === st.G) || best[0]; if (q.g !== st.G && q.g !== RING) enter(q.g); st.sel = q; look(q, 3); return good.length; } st.sel = null; let far = null, bn = 0; for (const q of best) { if (q.view === 'sky') continue; const n = best.filter(r => r.view !== 'sky' && Math.abs(wrap(U(r) - U(q))) < st.w * .42 / st.tz).length - Math.abs(wrap(U(q) - st.tu)) / st.G.R; if (n > bn) { bn = n; far = q; } } if (far) aim(st.tu + wrap(U(far) - st.tu), bounds(z0()).rest, z0(), 3); else if (best[0]) look(best[0], 3); return good.length;
+    if (fly === 'first') { const p = best[0].p, q = !p.artist && p.spots.find(q => q.g === st.G) || best[0]; if (q.g !== st.G && q.g !== RING) enter(q.g); st.sel = q; look(q, 3); return good.length; } st.sel = null; let far = null, bn = 0; for (const q of best) { if (q.view === 'sky') continue; const n = best.filter(r => r.view !== 'sky' && Math.abs(wrap(U(r) - U(q))) < st.w * .42 / st.tz).length - Math.abs(wrap(U(q) - st.tu)) / st.G.R; if (n > bn) { bn = n; far = q; } } if (far) aim(st.tu + wrap(U(far) - st.tu) + (o.aside ? o.aside() : 0) / 2 / z0(), bounds(z0()).rest, z0(), 3); else if (best[0]) look(best[0], 3); return good.length;
   }
   /* the journey: the camera goes toward the place, and while it does the theme or the game wakes up behind the picture and comes through it */
   function go(q) {
-    if (typeof q === 'string') q = spotOf(q); if (!q) return null; if (st.trip) return hurry(); if (q.p.artist) { const was = !st.near && q.g === st.G ? { v: st.tv, z: st.tz } : st.was; if (o.play) o.play(q.p); st.sel = q; touched(); st.idle = performance.now() + 9000; if (q.g === st.G) { const z = zTop(); aim(st.tu + wrap(U(q) - st.tu) + (o.aside ? o.aside() : 0) / 2 / S({ z, T: Tof(z) }, nearOf(q)), q.y, z, 3); st.near = true; st.was = was; } wake(); return null; }   // an artist: nearer, and their music. Nothing closes
+    if (typeof q === 'string') q = spotOf(q); if (!q) return null; if (st.trip) return hurry(); if (q.p.artist) { if (o.play) o.play(q.p); bring(q); return null; }   // an artist: nearer, and their music. Nothing closes
     if (q.g !== st.G) leave(); st.come = null; st.alpha = 1; st.sel = q; st.hover = q; project(q, C()); touched();
     st.trip = { q, t: 0, tu: st.tu, tv: st.tv, tz: st.tz, u: st.u, v: st.v, z: st.z, T: st.T, asked: false, ready: false, fade: -1, quick: calm, pu: q.view === 'sky' ? st.u : st.u + wrap(U(q) - st.u), z1: Math.max(st.z * 1.5, 1.9 / st.dpr) }; st.vu = st.vv = st.vz = 0; if (o.say) o.say(`Going to ${q.p.name}.`); if (o.leaving) o.leaving(q.p); wake(); return st.trip;
   }
+  // to somebody's sign, wherever it hangs: into a nearer view or out of it, and close, beside what the page has laid over the right side
+  function bring(q) { const was = !st.near && q.g === st.G ? { v: st.tv, z: st.tz } : q.g === st.G ? st.was : null; if (q.g !== st.G) { if (st.G !== RING) leave(); if (q.g !== RING) enter(q.g); } touched(); st.idle = performance.now() + 9000; const z = zTop(); aim(st.tu + wrap(U(q) - st.tu) + (o.aside ? o.aside() : 0) / 2 / S({ z, T: Tof(z) }, nearOf(q)), q.y, z, 3); st.near = true; st.was = was; st.sel = q; wake(); }
+  function show2(k) { const p = places.find(p => p.key === k); if (!p || st.trip) return false; if (p.waits) guest(k); const q = places.find(p => p.key === k).spots[0]; if (q.g === NOWHERE) return false; st.found = null; bring(q); return true; }
   // done with them: the camera goes back to where it stood, unless a hand has moved it since
   function rest() { const w = st.was; st.was = null; st.sel = null; if (w && st.near && !st.trip) { touched(); st.near = false; aim(st.tu, w.v, w.z, 3.4); } wake(); }
   function hurry() { if (st.trip) st.trip.quick = true; wake(); }
@@ -195,8 +207,8 @@ async function create(o) {
     if (st.shownA !== st.alpha) { st.shownA = st.alpha; box.style.opacity = st.alpha; }
   }
   fit(); hours(); on(window, 'resize', () => wake()); on(document, 'visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(st.raf); st.raf = 0; } else { st.last = 0; wake(); } });
-  return {
-    hung, artists, mode, guest, now, rest, lamps, come, go: k => go(k), find, back, key, choose: k => { const q = spotOf(k); if (q) choose(q); }, step, hurry, enter: d => { if (NEAR[d]) enter(NEAR[d]); }, leave, places, draw: D, canvas: cv, busy: () => !!st.trip,
+  const api = {
+    show: show2, hung, artists, mode, guest, now, rest, lamps, come, go: k => go(k), find, back, key, choose: k => { const q = spotOf(k); if (q) choose(q); }, step, hurry, enter: d => { if (NEAR[d]) enter(NEAR[d]); }, leave, places, draw: D, canvas: cv, busy: () => !!st.trip,
     // the first picture: the view where the camera starts, all of it, before anything is shown; the small ones of the whole land after it
     async ready(k) { fit(); const q = spotOf(k, RING), u = ((st.keepU || RING.W[0] / 2) % RING.R + RING.R) % RING.R, id = q && q.vi >= 0 ? q.view : RING.ids[Math.max(0, RING.X.findLastIndex(x => x <= u))], ok = await load(id, true); (async () => { for (const v in sizes) { if (st.dead) return; await D.stand(v); } wake(); })(); return ok; },
     sleep(v) { st.off = v; if (v) { cancelAnimationFrame(st.raf); st.raf = 0; } else { st.last = 0; wake(); } },
@@ -204,8 +216,9 @@ async function create(o) {
     where: k => { const q = spotOf(k); if (!q) return null; deep(q); project(q, C()); const r = box.getBoundingClientRect(), z = r.width / st.w; return { x: r.left + (q.sx + (q.in[0] - q.x) * q.s) * z, y: r.top + (q.sy + (q.in[1] - q.y) * q.s) * z, rx: q.rx * q.s * z, ry: q.ry * q.s * z, view: q.view, on: q.g === st.G }; },
     pick: (x, y) => { for (const q of P) if (q.g === st.G) project(q, C()); const q = pick(x, y); return q && q.key; }, set: v => Object.assign(st, v), aim: (u, v, z, r) => { touched(); aim(u, v == null ? bounds(st.tz).rest : v, z, r); wake(); }, z0, zTop, RING,
     state: () => ({ u: +st.u.toFixed(1), v: +st.v.toFixed(1), z: +st.z.toFixed(3), T: +st.T.toFixed(3), rest: +z0().toFixed(3), top: +zTop().toFixed(3), drift: +st.drift.toFixed(2), way: st.way, stage: st.G.id || 'ring', nk: +st.nk.toFixed(2), sel: st.sel && st.sel.key, hover: st.hover && st.hover.key, zone: st.zone || '', trip: st.trip && st.trip.q.key, come: !!st.come, near: !!st.near, found: st.found ? st.found.size : -1, frames: st.frames, alpha: +st.alpha.toFixed(2), over: st.over, night: +(st.night || 0).toFixed(2), pale: +(st.pale || 0).toFixed(2), views: Object.keys(sizes).filter(D.has), whole: st.whole, q: +st.q.toFixed(2), card: cardFor }),
-    destroy() { if (st.dead) return; st.dead = true; if (SG) SG.free(); cancelAnimationFrame(st.raf); ac.abort(); cv.remove(); D.destroy(); box.replaceChildren(); box.style.opacity = ''; box.style.cursor = ''; },
+    destroy() { if (st.dead) return; st.dead = true; clearTimeout(st.press); if (SG) SG.free(); cancelAnimationFrame(st.raf); ac.abort(); cv.remove(); D.destroy(); box.replaceChildren(); box.style.opacity = ''; box.style.cursor = ''; },
   };
+  return api;
 }
 window.Town = { create };
 })();
