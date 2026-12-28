@@ -21,6 +21,13 @@ Z = np.diag([-1., -1, 1])   # they look toward -y in their files, here toward +y
 def imp(f): bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.preferences.addon_enable(module='io_scene_fbx'); bpy.ops.import_scene.fbx(filepath=f, use_custom_normals=True); return next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 def heads(A): return {b.name: Z @ np.array((A.matrix_world @ b.head_local)[:]) for b in A.data.bones}
 def rest(A): return {b.name: Z @ np.array((A.matrix_world @ b.matrix_local).to_3x3().normalized()) for b in A.data.bones}
+def turn(d): c, s = np.cos(np.radians(d)), np.sin(np.radians(d)); return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+FACE = (.06, .02, .012)   # how far a point of the face goes at most, in metres: mouth open, eyes shut, mouth wide
+def face(P, G, H, low):   # what the bones of the face do to every point: the jaw drops, the lids close over the eye, the corners of the mouth go out
+    h = lambda b: H['Bip01 ' + b] - np.array([0, 0, low]); g = lambda *n: sum((G.get('Bip01 ' + k, 0) for k in n), np.zeros(len(P))); by = lambda w, c, d: w[:, None] * ((P - c) @ turn(d).T + c - P)
+    jaw = by(np.clip(g('MJaw', 'MTongue', 'MBottomLip', 'LMouthBottom', 'RMouthBottom') + .45 * g('LMouthCorner', 'RMouthCorner'), 0, 1), h('MJaw'), -17); lid = sum(by(g(s + 'EyeBlinkTop'), h(s + 'Eye'), -LID[0]) + by(g(s + 'EyeBlinkBottom'), h(s + 'Eye'), LID[1]) for s in 'LR')
+    wide = np.zeros_like(P); [wide.__iadd__(g(s + 'MouthCorner')[:, None] * np.array([np.sign(h(s + 'MouthCorner')[0]) * .0065, -.002, .0025])) for s in 'LR']; return [jaw, lid, wide]
+LID = (38, 7)
 def one(i):
     n = WHO[i]; A = imp(RB + f'Assets/Avatars/{n}/Export/{n.split("/")[-1]}.fbx'); M = max((o for o in bpy.data.objects if o.type == 'MESH'), key=lambda o: len(o.data.vertices)); H = heads(A); Rr = rest(A); R0 = np.array([Rr['Bip01 ' + SRC[b]] for b in B]); J = np.array([H['Bip01 ' + SRC[b]] for b in B]); low = min((M.matrix_world @ v.co).z for v in M.data.vertices); A.data.pose_position = 'REST'; res = []
     mats = [0 if 'body' in m.name.lower() else 1 if 'head' in m.name.lower() else 2 for m in M.data.materials]; tot = len(M.data.loop_triangles) or sum(len(p.vertices) - 2 for p in M.data.polygons)
@@ -35,6 +42,10 @@ def one(i):
         for v in me.vertices:
             for g in v.groups:
                 if gi[g.group] in H: W[v.index, BI[to(gi[g.group])]] += g.weight
+        G = {}
+        for v in me.vertices:
+            for g in v.groups:
+                if re.search('Jaw|Tongue|Lip|Mouth|Blink', gi[g.group]): G.setdefault(gi[g.group], np.zeros(len(me.vertices)))[v.index] = g.weight
         W[W.sum(1) < 1e-5, 0] = 1; W /= W.sum(1)[:, None]; P = np.array([v.co[:] for v in me.vertices]) @ Mw[:3, :3].T + Mw[:3, 3]; P = P @ Z.T; P[:, 2] -= low; N_ = np.array([v.normal[:] for v in me.vertices]) @ np.linalg.inv(Mw[:3, :3]); N_ = N_ @ Z.T; N_ /= np.linalg.norm(N_, axis=1)[:, None] + 1e-9
         key, vs, ts = {}, [], []
         for t in me.loop_triangles:
@@ -43,7 +54,7 @@ def one(i):
                 q = me.loops[l].vertex_index; k = (q, mt, round(uv[l][0], 4), round(uv[l][1], 4))
                 if k not in key: key[k] = len(vs); vs.append(k)
                 ts.append(key[k])
-        ix = np.array([k[0] for k in vs]); U = np.array([[k[2], k[3]] for k in vs]); res.append(dict(p=P[ix], n=N_[ix], w=W[ix], m=np.array([k[1] for k in vs]), uv=np.stack([U[:, 0] % 1.0001, 1 - U[:, 1] % 1.0001], 1), t=np.array(ts).reshape(-1, 3))); o.to_mesh_clear(); M.modifiers.remove(md)
+        ix = np.array([k[0] for k in vs]); U = np.array([[k[2], k[3]] for k in vs]); fc = face(P, G, H, low) if not res else None; res.append(dict(face=[q[ix] for q in fc] if fc else None, p=P[ix], n=N_[ix], w=W[ix], m=np.array([k[1] for k in vs]), uv=np.stack([U[:, 0] % 1.0001, 1 - U[:, 1] % 1.0001], 1), t=np.array(ts).reshape(-1, 3))); o.to_mesh_clear(); M.modifiers.remove(md)
     J[:, 2] -= low; return n, J, res, float(res[0]['p'][:, 2].max()), R0
 def skin_of(im, ref, lo=.10, hi=.22):   # how little a colour is that person's skin
     s = im.sum(-1, keepdims=True) + 1e-3; c = im / s; r = ref / ref.sum(); d = np.sqrt((((c - r) * np.array([1.6, 1, 1.6])) ** 2).sum(-1)); l = im.mean(-1) / ref.mean(); return np.clip((d - lo * .35) / (hi * .35), 0, 1) * 1. + (np.clip((.42 - l) / .12, 0, 1)) * (1 - np.clip((d - lo * .35) / (hi * .35), 0, 1))
@@ -61,10 +72,10 @@ def sharp(i, me):   # the photographs as they were taken: never made smaller, on
     d = RB + f'Assets/Avatars/{WHO[i]}/Textures/'; F = {k: next((d + f for f in sorted(os.listdir(d)) if re.search(k + r'_color\.', f)), None) for k in ('body', 'head', 'opacity')}; n = 0
     for j, k in enumerate(('body', 'head', 'opacity')):
         if not F[k]: continue
-        im = Image.open(F[k]); W, H = im.size; m = Image.new('L', (W, H)); dr = ImageDraw.Draw(m); q = me[0]
-        for t in q['t']:
+        im = Image.open(F[k]); W, H = im.size; m = Image.new('L', (W, H)); dr = ImageDraw.Draw(m)
+        for q, t in [(q, t) for q in me for t in q['t']]:   # (near and far bodies: both must find their skin)
             if q['m'][t[0]] == j: dr.polygon([(q['uv'][v][0] * W, q['uv'][v][1] * H) for v in t], fill=255)
-        use = np.asarray(m.filter(ImageFilter.BoxBlur(12))) > 0; a = np.asarray(im.convert('RGB' if j < 2 else 'RGBA')).copy(); c = a[use][:, :3].mean(0) if use.any() else np.zeros(3)
+        use = np.asarray(m.filter(ImageFilter.BoxBlur(20))) > 0; a = np.asarray(im.convert('RGB' if j < 2 else 'RGBA')).copy(); c = a[use][:, :3].mean(0) if use.any() else np.zeros(3)
         if j == 2: al = a[..., 3].astype(np.float32) / 255; w = (al[..., None] * use[..., None]); c = (a[..., :3] * w).sum((0, 1)) / (w.sum() + 1e-6); kk = np.clip((al - .12) / .3, 0, 1)[..., None]; a = np.vstack([a[..., :3] * kk + c * (1 - kk), np.repeat((al * use * 255)[..., None], 3, 2)]).astype('uint8')
         else: a[~use] = c
         Image.fromarray(a).save(OUT + f'arena-photo-{i}{"bho"[j]}.webp', quality=(74, 76, 74)[j], method=4); n += os.path.getsize(OUT + f'arena-photo-{i}{"bho"[j]}.webp')
@@ -118,9 +129,11 @@ def normals(v, t): n = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]
 blob = bytearray(); META = dict(bones=B, par=[BI[PAR[b]] if b in PAR else -1 for b in B], folk=[], things=[], clips=[], rate=RATE)
 def pad():
     while len(blob) % 4: blob.append(0)
-def put(p, n, w, m, uv, t):
+def put(p, n, w, m, uv, t, face=None):
     ix = np.argsort(-w, 1)[:, :4]; w4 = np.take_along_axis(w, ix, 1); w4 /= w4.sum(1)[:, None]; w8 = np.round(w4 * 255).astype(int); w8[:, 0] += 255 - w8.sum(1); a = np.zeros(len(p), dtype=[('p', '<i2', 3), ('m', 'u1'), ('x', 'u1'), ('n', 'i1', 3), ('y', 'u1'), ('uv', '<u2', 2), ('b', 'u1', 4), ('w', 'u1', 4)]); a['p'] = np.round(p * 12000).clip(-32767, 32767); a['m'] = m; a['n'] = np.round(n * 127); a['uv'] = np.round(np.clip(uv, 0, 1) * 65535); a['b'] = ix; a['w'] = w8
-    pad(); vo = len(blob); blob.extend(a.tobytes()); pad(); io = len(blob); blob.extend(t.astype('<u2').tobytes()); return dict(v=vo, nv=len(p), i=io, ni=t.size)
+    pad(); vo = len(blob); blob.extend(a.tobytes()); pad(); io = len(blob); blob.extend(t.astype('<u2').tobytes()); r = dict(v=vo, nv=len(p), i=io, ni=t.size)
+    if face: pad(); r['f'] = len(blob); blob.extend(np.concatenate([np.pad(np.round(np.clip(q / k, -1, 1) * 127), ((0, 0), (0, 1))) for q, k in zip(face, FACE)], 1).astype('i1').tobytes())
+    return r
 # ---- what the band holds: x along the neck (away from the body), y out of its face, z up; a guitar, a bass, a microphone on its stand
 MET, BODY_, DARK, NECK = EYE, SHIRT, SHOE, PANTS
 def boxm(x0, x1, y0, y1, z0, z1, mat): P = np.array([[x, y, z] for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)], float); q = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]; P2 = np.array([P[i] for f in q for i in f]); t = np.array([[k * 4, k * 4 + 1, k * 4 + 2] for k in range(6)] + [[k * 4, k * 4 + 2, k * 4 + 3] for k in range(6)]); return P2, t, mat
@@ -145,7 +158,7 @@ if __name__ == '__main__':
     if 'sharp' in WHAT: print('photos, KB', [sharp(i, M[i][2]) for i in only or range(len(WHO))], flush=True)
     if only: sys.exit()
     from PIL import Image
-    for (n, J, L, tall, _r), (_, sk) in zip(M, X): META['folk'].append(dict(name=n.split('/')[1], sex='f' if 'Female' in n else 'm', tall=round(tall, 3), skin=sk[:3], fair=sk[3], photo=[int((L[0]['m'] == j).any() and os.path.exists(OUT + f'arena-photo-{len(META["folk"])}{"bho"[j]}.webp')) for j in range(3)], joints=np.round(J, 4).tolist(), lod=[put(q['p'], q['n'], q['w'], q['m'] + 10, q['uv'], q['t']) for q in L]))
+    for (n, J, L, tall, _r), (_, sk) in zip(M, X): META['folk'].append(dict(name=n.split('/')[1], sex='f' if 'Female' in n else 'm', tall=round(tall, 3), skin=sk[:3], fair=sk[3], photo=[int((L[0]['m'] == j).any() and os.path.exists(OUT + f'arena-photo-{len(META["folk"])}{"bho"[j]}.webp')) for j in range(3)], joints=np.round(J, 4).tolist(), lod=[put(q['p'], q['n'], q['w'], q['m'] + 10, q['uv'], q['t'], q['face']) for q in L]))
     print([(f['name'], f['tall'], [l['ni'] // 3 for l in f['lod']], [l['nv'] for l in f['lod']]) for f in META['folk']])
     for k, ps in THINGS().items(): v = [np.concatenate([p[j] for p in ps]) for j in (0, 4, 2, 3)]; o = np.cumsum([0] + [len(p[0]) for p in ps]); t = np.vstack([p[1] + a for p, a in zip(ps, o)]); META['things'].append(dict(name=k, lod=[put(*v, np.zeros((len(v[0]), 2)), t)]))
     for c, say in C:
