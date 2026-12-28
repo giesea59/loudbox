@@ -24589,7 +24589,7 @@ function townFindMusic(q) { const hits = townMu.A ? TownMusic.find(townMu.A, q).
 function townFind(q) {   // the same rules as the list's search; what is called that comes before what only has to do with it
   if (town.mode === 'music') return townFindMusic(q);
   const text = q.trim().toLowerCase().replace(/[’']/g, ''), words = text.split(/[\s-]+/).filter(Boolean), one = w => [w, w.replace(/ies$/, 'y'), w.replace(/es$/, ''), w.replace(/s$/, '')].filter((v, i, L) => v.length > 2 && L.indexOf(v) === i || v === w); town.group = ''; for (const c of $('twJump').children) c.setAttribute('aria-pressed', false); if (!words.length) { town.inst.find(null); townSay(''); return []; }
-  const rank = p => { const n = [p.lane && 'Lantern Lane', p.drive && 'The drive-in', p.theme && SETS[p.theme].name, p.game && townGame[p.game].name].filter(Boolean).map(x => x.toLowerCase().replace(/[’']/g, '')); return n.some(x => x === text) ? 0 : n.some(x => x.startsWith(text)) ? 1 : n.some(x => x.includes(text)) ? 2 : 3; }, hits = townPlaces().filter(p => { const hay = townHay(p); return words.every(w => one(w).some(v => hay.includes((v.length < 4 ? ' ' : '') + v))); }).sort((a, b) => rank(a) - rank(b)).map(p => p.key);
+  const rank = p => { const n = [p.lane && 'Lantern Lane', p.drive && 'Drive in', p.theme && SETS[p.theme].name, p.game && townGame[p.game].name].filter(Boolean).map(x => x.toLowerCase().replace(/[’']/g, '')); return n.some(x => x === text) ? 0 : n.some(x => x.startsWith(text)) ? 1 : n.some(x => x.includes(text)) ? 2 : 3; }, hits = townPlaces().filter(p => { const hay = townHay(p); return words.every(w => one(w).some(v => hay.includes((v.length < 4 ? ' ' : '') + v))); }).sort((a, b) => rank(a) - rank(b)).map(p => p.key);
   town.inst.find(hits, 'first'); townSay(!hits.length ? `No place called “${q.trim()}”.` : hits.length === 1 ? '1 place.' : `${hits.length} places.`, 5000); return hits;
 }
 /* You arrive: the theme or the game wakes up behind the picture of the town. True as soon as it can be seen */
@@ -24706,7 +24706,7 @@ window.driveIn = {
   guests(list) { drive.held.guests = list; if (drive.inst) drive.inst.guests(list); },
   signal(id, what) { return drive.on ? drive.inst.signal(id, what) : false; },
   async play(o) {   // a film from somewhere else, such as a guest's phone: { url, title, from (whose it is), needs, dur, subs }
-    await loadVideos(); let k = videos.findIndex(v => v.id === 'guest:' + o.url); if (k < 0) { const v = { id: 'guest:' + o.url, url: o.url, title: o.title || 'A film', file: o.title || '', folder: o.from ? `Brought by ${o.from}` : 'Brought along', subs: o.subs || [], size: o.size || 0, added: 0, dur: o.dur || 0, h: 0, thumb: '', opened: true, needs: o.needs || null }; openedVideos.push(v); videos.push(v); k = videos.length - 1; }
+    await loadVideos(); let k = videos.findIndex(v => v.id === 'guest:' + o.url); if (k < 0) { const v = { id: 'guest:' + o.url, url: o.url, title: o.title || 'A film', file: o.title || '', folder: o.from ? `Brought by ${o.from}` : 'Brought along', subs: o.subs || [], size: o.size || 0, added: Math.floor(Date.now() / 1000), dur: o.dur || 0, h: 0, thumb: '', opened: true, needs: o.needs || null }; openedVideos.push(v); videos.push(v); k = videos.length - 1; }
     await driveGo('phone'); openVideo(k, [k]); return k;
   }
 };
