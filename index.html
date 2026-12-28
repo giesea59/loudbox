@@ -21122,12 +21122,15 @@ function casinoCursor(g, x, y, S) {
   if (S.mode === 'deal') { cardDraw(g, { x, y, z: 14, vx: 0, vy: 0, a: Math.atan2(S.vy, S.vx) + Math.PI / 2, f: Math.PI, r: 0, s: 0 }, u, 1); return; }
   const r = 15 * u; g.globalAlpha = .7; g.drawImage(casinoShadow(), x - r * 1.1 + 6, y - r * .5 + 10, r * 2.2, r * 1.1); g.globalAlpha = 1; chipDraw(g, x, y, r, S.hand || 0, .6, .4, 3.3 * u, 1);
 }
+/** X while the room is still opening: it waits for the first picture and starts then. A second X takes that back */
+function roomSoon() { const R = window.Rooms && listRoomed() ? Rooms.now : null; if (!R || R.fail || !R.room || typeof R.room.arm !== 'function') return false; if (room.soon) { clearInterval(room.soon); room.soon = 0; return true; } const set = R.set, t = performance.now(), end = () => { clearInterval(room.soon); room.soon = 0; }; room.soon = setInterval(() => { if (!listRoomed() || !Rooms.now || Rooms.now.set !== set || toy.armed || performance.now() - t > 12000) end(); else if (roomToy()) { end(); toyArm(true); } }, 50); return true; }
 function toyArm(on) {
   if (gx.on) return;
   if (toy.room || (on && roomToy())) return roomArm(!!on);   // a room is in front: X plays with the room itself, not with the list under it (see rooms)
+  if (on && !toy.armed && roomSoon()) return;
   if (GAMES[look.pattern] && !GAMES[look.pattern].over) { if (on !== !!toy.armed || on) poolPlay(); return; }
   const T = toyNow(); on = !!on && !!T && !document.documentElement.classList.contains('stage'); if (on === toy.armed) return; toy.armed = on; document.documentElement.classList.toggle('toy-armed', on); $('toyBtn').setAttribute('aria-pressed', on);
-  if (on) { if (toy.kind !== look.pattern) { toy.kind = look.pattern; toy.st = T.init(); } toast(listRoomed() ? `${T.name}: for show only in this theme so far. Your songs and the player stay whole. X to stop.` : `${T.name}: ${T.say} X to stop.`); toyPuff(); requestAnimationFrame(() => { if (toy.armed) toyWake(); }); } else if (toy.m.down) { toy.m.down = false; if (T && T.up) T.up(toy.st); }
+  if (on) { if (toy.kind !== look.pattern) { toy.kind = look.pattern; toy.st = T.init(); } toast(listRoomed() ? `${T.name}. X to stop.` : `${T.name}: ${T.say} X to stop.`); toyPuff(); requestAnimationFrame(() => { if (toy.armed) toyWake(); }); } else if (toy.m.down) { toy.m.down = false; if (T && T.up) T.up(toy.st); }
   if (!on && smash.toy && smash.on && !smash.loose && !smash.gone) smashSet(false);
   toyRun();
 }

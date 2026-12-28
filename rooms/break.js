@@ -54,7 +54,7 @@ function centred(m) { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i
 
 /* ---------- sound: everything is made here, from what things are made of (rings that die away, and noise) ---------- */
 function Ear(R) {
-  let ac = null, out = null, over = false; const B = new Map(), last = new Map(), loud = () => { let g = 'soft'; try { g = localStorage.getItem('loudbox-game-sounds') || 'soft'; } catch (e) { /* no storage here */ } return g === 'off' ? 0 : R.ctx.deck.level() / 100 * (g === 'full' ? .95 : .5); };
+  let ac = null, out = null, over = false; const B = new Map(), last = new Map(), loud = () => { let g = 'soft'; try { g = localStorage.getItem('loudbox-game-sounds') || 'soft'; } catch (e) { /* no storage here */ } return g === 'off' ? 0 : (R.ctx.deck.level() / 100) ** 2 * (g === 'full' ? .95 : .5); };   // (squared, as the songs' own volume is: at a low volume a crash stays under the song)
   const start = () => { if (ac) return ac; ac = new window.AudioContext(); const c = ac.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 5; c.attack.value = .002; c.release.value = .12; out = ac.createGain(); out.connect(c); c.connect(ac.destination); return ac; };
   /** a sound from a recipe: f(rate) gives what stands at every moment, for len seconds. It's made a few thousandths of a second at a time while nobody waits for it (work), or at once when it must be heard now */
   const JOB = new Map(), make = (name, len, f) => { if (B.has(name)) return B.get(name); let j = JOB.get(name); if (!j) { const a = start(), sr = a.sampleRate, n = Math.floor(sr * len); JOB.set(name, j = { sr, n, i: 0, top: 1e-6, d: new Float32Array(n), g: f(sr) }); } if (ahead) return null; work(name, 1e9); return B.get(name); };
