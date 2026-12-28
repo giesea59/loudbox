@@ -339,9 +339,9 @@ async function create(o) {
   /* ---------- rain: drops on the glass, and the patter on the roof ---------- */
   let G2 = null, patter = null;
   function rain(to, say) { st.rain = !!to; side.querySelector('[data-rain]').setAttribute('aria-pressed', st.rain); if (say) { vstore.drive = Object.assign({}, vstore.drive, { rain: st.rain }); saveV(); } if (st.rain && st.on) { wet(); rainSound(true); } else { rainSound(false); setTimeout(() => { if (!st.rain || !st.on) dry(); }, 1200); } next(); }
-  /* rain on a parked car, heard from inside: dull pats on the roof, ticks on the windscreen, a soft wash outside. Three circles of different lengths (rain-*.opus, share/rain-sound/make.js) that never meet again in
+  /* rain on a parked car, heard from inside: soft pats on the roof, a little brighter ones on the windscreen, and the rain outside, all of it without a ring. Three circles of different lengths (rain-*.opus, share/rain-sound/make.js) that never meet again in
      the same way, and gusts that go through them. It is as loud as the film's own volume says and silent when that is muted; under a film that runs it lies far below people talking */
-  const WET = [['roof', 23.7, 1, .8], ['glass', 17.3, .34, .7], ['wash', 13.1, .5, 2.3]]; let wetFiles = null;   // the file, its circle in seconds, how loud, and how loud with the windows down
+  const WET = [['roof', 23.7, .9, .7], ['glass', 17.3, .2, .8], ['wash', 13.1, .85, 1.9]]; let wetFiles = null;   // the file, its circle in seconds, how loud, and how loud with the windows down
   const wetness = () => vid.muted || alone() ? 0 : vid.volume * (st.mode === 'film' && !vid.paused ? .11 : .27);
   function rainMix(slow) { if (patter) try { patter.g.gain.setTargetAtTime(wetness(), actx.currentTime, slow ? .9 : .06); } catch (e) { /* gone */ } }
   function rainSound(to) {
