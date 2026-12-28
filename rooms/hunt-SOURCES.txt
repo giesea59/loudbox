@@ -5,4 +5,4 @@ Animals: hunt-animals.bin, hunt-goose-*.webp, hunt-crow-*.webp, hunt-roe-deer-*.
   Changed here: put into one file with their motions worked out ahead, normal maps made smaller (rooms/hunt-tools/pack.py).
 Letters: hunt-goudy.woff2, hunt-goudy-i.woff2: the same file as rooms/meadow-goudy (see hunt-goudy-LICENSE.txt).
 Bow and gloved hand: games/archery-walnut-*.webp, Loudbox's own.
-Boughs and leaves: hunt-bough.webp, hunt-leaves.webp, drawn by rooms/hunt-tools/tex.py. Land, grass, trees, sky, sign, arrow, light and sounds are made in rooms/hunt.js.
+Boughs, leaves and mountains: hunt-bough.webp, hunt-leaves.webp (tex.py), hunt-peaks.webp (peaks.py), drawn by rooms/hunt-tools. Birds' wings, land, grass, trees, sky, sign, arrow, light and sounds are made in rooms/hunt.js.

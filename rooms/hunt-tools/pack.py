@@ -60,6 +60,30 @@ for name,clips,fps in [('goose',['Walk','Idle','Eating'],15),('crow',['Walk','Id
             d=np.roll(y,-1,0)-y;dn=z<z.min(0)+.25*(z.max(0)-z.min(0));cl[an['name']]['v']=float(np.median(d[dn])/(T/nf))
     P=P@A[:3,:3].T;N=N@A[:3,:3].T
     head[name]=dict(n=len(P),i=sum(mat),cards=mat[1] if len(mat)>1 else 0,bones=len(used),lo=P.min(0).tolist(),hi=P.max(0).tolist(),P=put(P.astype(np.float32)),N=put((N*127).round().astype(np.int8)),U=put(U.astype(np.float32)),J=put(JJ.astype(np.uint8)),W=put((WW*255).round().astype(np.uint8)),I=put(np.concatenate(I).astype(np.uint16)),clips=cl)
+    if name in('goose','crow'):   # a bird on the wing: neck forward, legs back, worked out from how it stands
+        idx={n.get('name'):i for i,n in enumerate(J['nodes'])}
+        def stand(turn):
+            G={}
+            for i in order:
+                tr,ro,sc=rest[i];M=np.eye(4);M[:3,:3]=quat(ro/np.linalg.norm(ro))@turn.get(i,np.eye(3))*sc;M[:3,3]=tr;G[i]=(G[par[i]]@M) if i in par else M
+            return np.array([(A@G[jo[u]]@IB[u]@np.linalg.inv(A))[:3,:4] for u in used])
+        rx=lambda d:np.array([[1,0,0],[0,np.cos(np.radians(d)),-np.sin(np.radians(d))],[0,np.sin(np.radians(d)),np.cos(np.radians(d))]])
+        vh=np.c_[P,np.ones(len(P))];hd=[i for i in range(len(P)) if used[JJ[i][WW[i].argmax()]]==[J['nodes'][k]['name'] for k in jo].index('Head')];ft=np.argsort(P[:,2])[:80]
+        def at(F,ii):return np.array([sum(WW[i][q]*(F[JJ[i][q]]@vh[i]) for q in range(4)) for i in ii]).mean(0)
+        best=None
+        for n1 in range(-90,91,15):
+            for n2 in range(-60,61,20):
+                F=stand({idx['Neck1']:rx(n1),idx['Neck2']:rx(n2)});h_=at(F,hd);zt=(P[:,2].max()*.62);sc_=-h_[1]-3*abs(h_[2]-zt)
+                if best is None or sc_>best[0]:best=(sc_,n1,n2)
+        T_={idx['Neck1']:rx(best[1]),idx['Neck2']:rx(best[2])};bl=None
+        for l1 in range(-120,121,20):
+            F=stand({**T_,idx['LegUp.L']:rx(l1),idx['LegUp.R']:rx(l1)});f_=at(F,ft);v_=f_[1]+.8*f_[2]
+            if bl is None or v_>bl[0]:bl=(v_,l1)
+        hb=None
+        for h1 in range(-90,91,15):
+            F=stand({**T_,idx['Head']:rx(h1)});i=hd;pp=np.array([sum(WW[k][q]*(F[JJ[k][q]]@vh[k]) for q in range(4)) for k in i]);v_=np.ptp(pp[:,1])-1.5*np.ptp(pp[:,2])
+            if hb is None or v_>hb[0]:hb=(v_,h1)
+        F=stand({**T_,idx['Head']:rx(hb[1]),idx['LegUp.L']:rx(bl[1]),idx['LegUp.R']:rx(bl[1])});fr=np.array([F,F]);big=float(np.abs(fr).max());cl['Fly']=dict(o=put((fr/big*32767).round().astype(np.int16)),n=2,t=1.,s=big);print('fly',best,bl,hb,at(F,hd).round(2),at(F,ft).round(2))
     names=[J['nodes'][jo[u]]['name'] for u in used];head[name]['head']=names.index('Head') if 'Head' in names else 0
     print(name,len(P),len(used),{k:(v['n'],round(v['t'],2),round(v.get('v',0),2)) for k,v in cl.items()},P.min(0).round(2),P.max(0).round(2))
 h=json.dumps(head,separators=(',',':'),default=float).encode();h+=b' '*((4-len(h)%4)%4);open(OUT+'hunt-animals.bin','wb').write(struct.pack('<I',len(h))+h+blob);print(len(blob))
