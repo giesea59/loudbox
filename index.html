@@ -21239,6 +21239,7 @@ document.addEventListener('keydown', e => {
     if (onStage()) { winFull = true; setStage(false); } else setWinFull(!document.fullscreenElement);
     return;
   }
+  if (e.ctrlKey && !e.altKey && /^[fk]$/i.test(e.key) && drive.on && !document.querySelector('dialog[open]') && drive.inst.find()) { e.preventDefault(); return; }   // the drive-in's own search
   if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     if ($('cmdk').open) $('cmdk').close(); else if (!document.querySelector('dialog[open]:not(#townDlg)') && !vOpen()) { closeCtx(); openCk(); }
