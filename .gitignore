@@ -16,6 +16,8 @@
 !/sky-shapes.bin
 !/rooms.js
 !/rooms/
+!/town/
+!/cora/
 !/fanedit.js
 !/volume-keys.ps1
 !/radio-voice.ps1
@@ -31,6 +33,7 @@
 !/scenes/
 !/phone/
 !/games/
+!/studio/
 !/android/
 /android/build/
 /phone/*.apk

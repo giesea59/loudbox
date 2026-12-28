@@ -1,0 +1,12 @@
+{
+  "name": "Last Bus",
+  "idea": "The front of the last bus of the night: the title is its destination, rolled up on lit cloth, and the song is the line it drives.",
+  "by": "Claude",
+  "fonts": { "blind": "loudbox:league", "sign": "hammersmith.woff2" },
+  "rows": 5,
+  "bars": 9,
+  "moments": [
+    { "name": "chorus", "from": 62, "to": 96 },
+    { "name": "home", "from": 182, "to": 228 }
+  ]
+}

@@ -88,7 +88,7 @@ say(); say("Reading song tags...");
 const toRead = [];
 for (const folder of folders) {
   const dir = `${MUSIC}${SEP}${folder}`;
-  const files = [...Deno.readDirSync(dir)].filter((e) => e.isFile && AUDIO.has((/\.[^.]+$/.exec(e.name)?.[0] || "").toLowerCase()))
+  const files = [...Deno.readDirSync(dir)].filter((e) => e.isFile && !/\.temp\.[^.]+$/i.test(e.name) && AUDIO.has((/\.[^.]+$/.exec(e.name)?.[0] || "").toLowerCase()))
     .map((e) => e.name).sort((a, b) => a.localeCompare(b));
   for (const name of files) {
     const full = `${dir}${SEP}${name}`, st = Deno.statSync(full);
@@ -99,12 +99,12 @@ for (const folder of folders) {
   }
 }
 await eachLimited(toRead, 8, async ([e, stamp]) => {
-  const out = await run(FFPROBE, ["-v", "error", "-select_streams", "a:0", "-show_entries", "format=duration:format_tags=title,artist,album,date,purl,comment:stream_tags=title,artist,album,date,purl,comment", "-of", "json", e.full]);
+  const out = await run(FFPROBE, ["-v", "error", "-select_streams", "a:0", "-show_entries", "format=duration:format_tags=title,artist,album,date,genre,purl,comment:stream_tags=title,artist,album,date,genre,purl,comment", "-of", "json", e.full]);
   let j = {}; try { j = JSON.parse(dec(out.stdout) || "{}"); } catch { /* unreadable */ }
   const ft = j.format?.tags, tags = (ft && (ft.title || ft.TITLE) ? ft : j.streams?.[0]?.tags) || ft || {},   // Opus and Ogg keep their tags on the audio stream
     tag = (k) => tags[k] ?? tags[k.toUpperCase()] ?? null;
   const url = tag("purl") || tag("comment") || "";
-  e.meta = { stamp, t: tag("title"), a: tag("artist"), al: tag("album"), y: /^(\d{4})/.exec(tag("date") || "")?.[1] || null,
+  e.meta = { stamp, t: tag("title"), a: tag("artist"), al: tag("album"), y: /^(\d{4})/.exec(tag("date") || "")?.[1] || null, g: tag("genre")?.slice(0, 80) || null,
     d: j.format?.duration ? Math.round(+j.format.duration * 10) / 10 : 0, id: /[?&]v=([\w-]{11})/.exec(url)?.[1] || null, lu: null };
   if (++probed % 100 === 0) say(`  ${probed} songs read...`);
 });
@@ -218,7 +218,7 @@ const tracks = entries.map((e) => {
   const pic = m.pic || (m.id && hasYt.has(m.id) ? m.id : folderCover[e.folder]) || null;   // the picture inside the file, else YouTube's, else the folder's
   return {
     p: e.folder, f: `../${esc(e.folder)}/${esc(e.name)}`, n: num ? +num[1] : null, t: m.t || (num ? num[2] : base),
-    a: m.a ?? null, al: m.al ?? null, y: m.y ?? null, d: m.d, id: m.id ?? null, c: pic ? `covers/${pic}.jpg` : null, col: (pic && colors[pic]) || null,
+    a: m.a ?? null, al: m.al ?? null, y: m.y ?? null, g: m.g ?? undefined, d: m.d, id: m.id ?? null, c: pic ? `covers/${pic}.jpg` : null, col: (pic && colors[pic]) || null,
     lu: m.lu != null && m.lu > -70 ? m.lu : null, added: Math.floor((e.st.birthtime || e.st.mtime || new Date(0)).getTime() / 1000),
   };
 });

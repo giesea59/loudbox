@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" preserveAspectRatio="xMaxYMid meet">
+  <!-- the number box: the minutes that are left, on a roll of its own -->
+  <g class="number" text-anchor="middle">
+    <text class="digits" x="205" y="385" data-text="left">2:23</text>
+    <text class="mins" x="205" y="105">MINUTES LEFT</text>
+  </g>
+</svg>

@@ -1,0 +1,92 @@
+/* The paint of the bus at night, and the light that falls on it from the blind */
+.skin {
+  --lamp: #ffe48f; --cloth: #0b0b0c; --cream: #ede3c8; --line: #c8261d; --ink: #14181a;
+  font-family: var(--font-sign), "Gill Sans MT", sans-serif; color: var(--cream);
+  background:
+    radial-gradient(60cqw 26cqh at 47cqw 62cqh, rgb(255 214 120 / calc(.2 + var(--level) * .08)), transparent),
+    linear-gradient(#0c1a17, #13352c 9cqh, #11302a 60cqh, #0a1d19 97cqh, #050d0b);
+}
+/* the two seams of the panel, with their screws */
+.skin::before, .skin::after { content: ""; position: absolute; left: 0; right: 0; height: 2.4cqh; background: radial-gradient(circle at 50% 50%, #0008 0 .28cqh, #7fa09455 .3cqh .5cqh, transparent .55cqh) 0 0 / 5cqw 100%; border-bottom: 1px solid #0009; box-shadow: 0 1px #ffffff12; }
+.skin::before { top: 1.2cqh; } .skin::after { bottom: 1cqh; }
+
+/* ---------- the blind: lit cloth behind glass ---------- */
+.art, .front { left: 4cqw; right: 4cqw; top: 6cqh; bottom: auto; height: 49cqh; border-radius: 1.6cqh; overflow: hidden; }
+.art {
+  background:
+    linear-gradient(90deg, transparent calc(100% - 38cqh), #000 calc(100% - 38cqh) calc(100% - 37.2cqh), transparent calc(100% - 37.2cqh)),
+    linear-gradient(#1f1a0c, #151207 12%, #0d0c08 30%, #0d0c08 70%, #171307 90%, #241e0e),
+    var(--cloth);
+}
+.digits { font-family: var(--font-blind); font-size: 285px; fill: var(--lamp); }
+.mins { font-family: var(--font-sign); font-size: 25px; fill: var(--lamp); letter-spacing: 3px; opacity: .8; }
+.title {
+  position: absolute; left: 7cqw; top: 15cqh; width: calc(86cqw - 40cqh); height: 38cqh; --fit: 1; --fit-max: 620;
+  display: flex; flex-wrap: wrap; align-content: center; align-items: center; column-gap: .2em;
+  font-family: var(--font-blind); line-height: .92; text-transform: uppercase; color: var(--lamp);
+  text-shadow: 0 0 .015em #fff8, 0 0 .2em rgb(255 184 60 / calc(.35 + var(--level) * .3));
+  translate: 0 calc(var(--bass) * .25cqh);
+}
+.artist { position: absolute; left: 7cqw; top: 8.6cqh; font-size: 3.6cqh; color: var(--lamp); }
+.artist::before { content: "via "; opacity: .75; }
+/* the next destination on the roll, cut off by the edge of the glass */
+.album { display: none; }
+/* the cloth's weave, the glass over it and the chrome round it */
+.front { box-shadow: 0 0 0 .55cqh #0b0d0d, 0 0 0 .8cqh #cfd6d2, 0 0 0 1.25cqh #59635f, 0 0 0 1.4cqh #0b0d0d, 0 1.4cqh 3cqh .6cqh #000b, 0 0 9cqh 1cqh rgb(255 214 120 / calc(.1 + var(--level) * .12)); }
+.front::before { content: ""; position: absolute; inset: 0; background: url(cloth.webp) 0 0 / 30cqh; mix-blend-mode: multiply; opacity: .34; }
+.front::after { content: ""; position: absolute; inset: 0; background: linear-gradient(104deg, transparent 18%, #ffffff0d 24% 31%, transparent 32.5% 35%, #ffffff08 36% 38%, transparent 40%), linear-gradient(#0009, transparent 9%, transparent 90%, #0009); }
+
+/* ---------- the sign inside that says what comes: the words ---------- */
+.lyric { position: absolute; left: 4cqw; width: 59cqw; top: 60cqh; height: 6.6cqh; padding: 0 1.6cqw; display: flex; align-items: center; background: #070808; box-shadow: inset 0 0 0 .25cqh #2b332f, 0 1px #ffffff1c; }
+.line.now { flex: 1; font-size: clamp(16px, 3.5cqh, 3.1cqw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #ffb21c; }
+.line.last, .line.next { display: none; }
+.skin:not(.has-words) .lyric { visibility: hidden; }
+
+/* ---------- the line it drives: nine stops from start to end ---------- */
+.progress { position: absolute; left: 4cqw; top: 69cqh; width: 59cqw; height: 18.500cqh; background: var(--cream); color: var(--ink); border-radius: .5cqh; box-shadow: 0 .5cqh 1.6cqh #0009, inset 0 0 0 1px #fff8; }
+.track { position: absolute; left: 3.2cqw; right: 6.4cqw; top: 12.100cqh; height: 1.5cqh; background: #b9ae93; }
+.progress .done { background: var(--line); }
+.progress .done::after { content: ""; position: absolute; right: -1.7cqh; top: -1.15cqh; width: 3.4cqh; height: 3.8cqh; border-radius: .7cqh .7cqh .4cqh .4cqh; background: linear-gradient(var(--line) 30%, #fff4d0 30% 62%, var(--line) 62%); box-shadow: 0 0 0 .3cqh var(--cream); }
+.bars { position: absolute; z-index: 1; left: 3.2cqw; right: 6.4cqw; top: 12.850cqh; height: 0; justify-content: space-between; align-items: center; gap: 0; }
+.bars i { position: relative; flex: 0 0 0; height: 0; opacity: 1; background: none; }
+.bars i::before { content: ""; position: absolute; left: -1.050cqh; top: -1.050cqh; width: 2.1cqh; height: 2.1cqh; border-radius: 50%; background: #fff; border: .42cqh solid #8b8168; }
+.bars i.past::before { border-color: var(--ink); }
+.bars i::after { position: absolute; left: -.2cqh; bottom: 1.500cqh; font-size: clamp(11px, 1.950cqh, 1.300cqw); line-height: 1; white-space: nowrap; transform-origin: 0 100%; rotate: -32deg; color: #6a614c; }
+.bars i.past::after { color: var(--ink); }
+.bars i:nth-child(1)::after { content: "Depot"; } .bars i:nth-child(2)::after { content: "Gasworks"; } .bars i:nth-child(3)::after { content: "All Night Café"; } .bars i:nth-child(4)::after { content: "Hospital"; } .bars i:nth-child(5)::after { content: "The Arches"; } .bars i:nth-child(6)::after { content: "Mill Lane"; } .bars i:nth-child(7)::after { content: "Six Lamps"; } .bars i:nth-child(8)::after { content: "Chapel"; } .bars i:nth-child(9)::after { content: "Marrow St"; }
+.time, .length { position: absolute; bottom: .9cqh; font-size: clamp(12px, 1.9cqh, 20px); } .time { left: 2.4cqw; } .length { right: 5.2cqw; }
+
+/* ---------- the bell push: the only thing you press on a bus ---------- */
+.controls { position: absolute; left: 65cqw; top: 60cqh; width: 11cqw; height: 27.500cqh; padding-bottom: 6.500cqh; display: grid; justify-items: center; align-items: center; }
+.play { grid-row: 1; width: min(20cqh, 10.600cqw); aspect-ratio: 1; border-radius: 50%; text-align: center; font-size: min(2.900cqh, 1.700cqw); color: #fff;
+  --ring: radial-gradient(circle closest-side, transparent 71%, #1a1d1c 72% 74%, #59635f 75%, #f4f7f5 82%, #aab4af 88%, #e9eeeb 93%, #56605b 98%, transparent 99%);
+  background: var(--ring), radial-gradient(circle at 40% 32%, #ff8468, #d9321f 26%, #a81a10 52%, #6f0d08 74%);
+  box-shadow: 0 .6cqh 1.4cqh #000a; }
+.play:active, .paused .play { background: var(--ring), radial-gradient(circle at 48% 44%, #c23a28, #a3211a 30%, #7a1009 56%, #4a0805 74%); }
+.back, .next:not(.line) { position: absolute; bottom: 0; font-size: clamp(14px, 2.300cqh, 1.500cqw); padding: .8cqh .9cqw; background: #0a1613; color: var(--cream); box-shadow: inset 0 0 0 1px #ffffff30; }
+.back { left: 0; } .next:not(.line) { right: 0; }
+.back:hover, .next:hover:not(.line), .menus:hover { background: var(--cream); color: var(--ink); }
+.like, .shuffle, .repeat { display: none; }
+
+/* ---------- the timetable in its frame: what comes next, and the search ---------- */
+.songs { position: absolute; left: 78cqw; right: 4cqw; top: 60cqh; height: 27.500cqh; padding: 1.300cqh 1cqw; background: #f3efe2; color: var(--ink); box-shadow: 0 0 0 .4cqh #8f9a95, 0 .6cqh 1.6cqh #000a; overflow: hidden; }
+.find { width: 100%; height: 4.300cqh; font-size: clamp(13px, 2.100cqh, 20px); border-bottom: .35cqh solid var(--ink); }
+.rows li + li { border-top: 1px solid #14181a33; }
+.row { height: 4.050cqh; align-items: center; font-size: clamp(12px, 1.900cqh, 19px); gap: .6em; } .row-artist { display: none; } .row-time { font-variant-numeric: tabular-nums; }
+.row:hover { background: var(--ink); color: #f3efe2; }
+.volume { position: absolute; left: 4cqw; bottom: 5cqh; width: 24cqw; height: 3cqh; display: flex; align-items: center; gap: 1cqw; font-size: clamp(12px, 1.900cqh, 18px); } .volume .track { position: relative; left: 0; right: 0; top: 0; flex: 1; height: .5cqh; background: #ffffff30; }
+.menus { position: absolute; right: 4cqw; bottom: 4.200cqh; font-size: clamp(13px, 1.900cqh, 18px); padding: .8cqh .9cqw; }
+
+/* the blind rolls into place when the song begins; at the chorus the lamps come up */
+@keyframes roll { from { translate: 0 -46cqh; } 60% { translate: 0 1.500cqh; } to { translate: 0 0; } }
+.word { animation: roll 1.8s cubic-bezier(.3, .1, .3, 1) both; }
+.m-chorus .title, .m-home .title { color: #fff3cc; }
+.year, .cover { display: none; }
+
+/* half a screen, or a small window: the timetable goes under the line */
+@container (max-aspect-ratio: 5/4) {
+  .art, .front { height: 34cqh; } .title { top: 14cqh; height: 24cqh; width: calc(86cqw - 28cqh); } .art { background: linear-gradient(90deg, transparent calc(100% - 26.500cqh), #000 calc(100% - 26.500cqh) calc(100% - 26cqh), transparent calc(100% - 26cqh)), #0d0c08; }
+  .lyric { top: 45cqh; width: 92cqw; height: 5cqh; } .progress { top: 52cqh; width: 92cqw; height: 15cqh; } .track, .bars { right: 11cqw; } .length { right: 9cqw; } .track { top: 9.600cqh; height: 1.200cqh; } .bars { top: 10.200cqh; } .line.now { font-size: 2.500cqh; } .bars i::after { font-size: 1.700cqh; } .progress .done::after { top: -1.300cqh; }
+  .controls { left: 4cqw; top: 70cqh; width: 36cqw; height: 21cqh; padding: 0 0 4cqh; } .play { width: 14cqh; font-size: 2.100cqh; } .back, .next:not(.line) { font-size: 1.900cqh; padding: 1cqh 2cqw; }
+  .songs { left: 45cqw; top: 70cqh; height: 21cqh; padding: 1cqh 2cqw; } .find { height: 3.600cqh; font-size: 1.700cqh; } .row { height: 3.100cqh; font-size: 1.600cqh; } .volume { bottom: 3.400cqh; width: 60cqw; } .menus { bottom: 3cqh; }
+}

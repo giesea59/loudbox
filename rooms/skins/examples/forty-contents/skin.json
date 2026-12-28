@@ -1,0 +1,27 @@
+{
+  "name": "Forty Contents",
+  "idea": "A cheap matchbox label in three inks, and one match along the bottom that burns from head to end exactly as long as the song.",
+  "by": "Claude",
+  "fonts": {
+    "big": "loudbox:anybody",
+    "small": "loudbox:league"
+  },
+  "rows": 5,
+  "moments": [
+    {
+      "name": "chorus",
+      "from": 30,
+      "to": 44
+    },
+    {
+      "name": "chorus",
+      "from": 84,
+      "to": 98
+    },
+    {
+      "name": "chorus",
+      "from": 130,
+      "to": 163
+    }
+  ]
+}
