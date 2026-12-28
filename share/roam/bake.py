@@ -32,9 +32,9 @@ if sys.argv[1] == 'light':
         bpy.data.objects[f'L{i}'].light_linking.receiver_collection = C[to]
     print({k: len(v.data.polygons) for k, v in O.items()}); sc.cycles.use_denoising = False; sc.cycles.use_adaptive_sampling = False; sc.cycles.samples = spp; seed = int(sys.argv[5]) if len(sys.argv) > 5 else 0; sc.cycles.seed = seed; sc.cycles.sample_clamp_indirect = 3; sc.render.bake.margin = 0   # the pieces fill their places on the map; a margin would run over the neighbours, which are other objects
     say('ready')
-    FK_ = {} if seed else FK   # once is enough for them: their neighbours are asked too
+    ONLY = os.environ.get('ONLY', '').split(','); FK_ = {n: q for n, q in FK.items() if n in ONLY} if ONLY[0] else {} if seed else FK   # once is enough for them: their neighbours are asked too
     # the people first: light on every point of them, along the same slanted ways
-    sel = list(bpy.context.selected_objects); bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o, _ in FK_.values()]; bpy.context.view_layer.objects.active = next(iter(FK.values()))[0]; sc.cycles.samples = spp * 4
+    sel = list(bpy.context.selected_objects); bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o, _ in FK_.values()]; bpy.context.view_layer.objects.active = next(iter(FK_.values()))[0]; sc.cycles.samples = spp * 4
     if FK_: print(bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS'))
     r = {}; q = f'{H_}/folk/out/f{k}.npz'; old = dict(np.load(q)) if seed and os.path.exists(q) else {}
     for n, (o, w) in FK_.items(): a = np.empty(len(w['wv']) * 4, np.float32); o.data.color_attributes['B'].data.foreach_get('color', a); a = a.reshape(-1, 4)[:, :3]; r[n] = old[n] * (seed / (seed + 1)) + a / (seed + 1) if n in old else a; print(n, w['z'], a.mean(0), a.max())
