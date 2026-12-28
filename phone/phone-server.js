@@ -303,6 +303,9 @@ function filmSays(g, w, m) {
   else if (m.do === "off") { if (own) tell({ type: "film", do: "off", id: f.id, by: whoOf(g) }); }
   else if (m.do === "vote") { if (f) tell({ type: "film", do: "vote", id: f.id, on: !!m.on, by: whoOf(g) }); }
 }
+// a phone that fell asleep doesn't say goodbye: its line looks fine for most of a minute. No word for twelve seconds although a piece is waited for: it counts as away until it's heard again
+setInterval(() => { if (party) for (const f of party.films.values()) if (f.w && !f.w.nap && Date.now() - (f.w.heard || 0) > 12_000 && [...party.wants.values()].some((x) => x.w === f.w)) { f.w.nap = true; for (const y of party.films.values()) if (y.w === f.w) tell({ type: "film", do: "gone", id: y.id }); } }, 3000);
+function heard(g, w) { w.heard = Date.now(); if (!w.nap) return; w.nap = false; for (const f of party.films.values()) if (f.w === w) tell({ type: "film", do: "back", id: f.id, by: whoOf(g) }); }
 function filmStop(q) { const x = party?.wants.get(q); if (!x) return; party.wants.delete(q); x.dead = true; x.rd?.cancel().catch(() => {}); if (x.w) say(x.w, { t: "stop", q }); }
 async function filmPiece(req, q) {
   const g = await guestOf(req); if (!g) return json({ error: "not in the party" }, 401);
@@ -310,7 +313,7 @@ async function filmPiece(req, q) {
   if (req.headers.get("origin") !== `http://${req.headers.get("host")}` || req.headers.get("content-type") !== "application/octet-stream" || +(req.headers.get("content-length") ?? -1) !== x.n || !req.body) return json({ error: "not that" }, 400);
   let left = x.n; const rd = x.rd = req.body.getReader();
   try {
-    while (left > 0) { const { value, done } = await rd.read(); if (x.dead) return json({ error: "not needed any more" }, 410); if (done || value.length > left) break; left -= value.length; await pass(q, value); }
+    while (left > 0) { const { value, done } = await rd.read(); if (x.dead) return json({ error: "not needed any more" }, 410); if (done || value.length > left) break; left -= value.length; heard(g, x.w); await pass(q, value); }
   } catch { /* the phone went away halfway */ }
   if (party?.wants.get(q) === x) party.wants.delete(q); if (left) rd.cancel().catch(() => {});
   return left ? json({ error: "cut off" }, 400) : json({ ok: true });
@@ -344,8 +347,8 @@ async function partySocket(req) {
   if (req.headers.get("origin") !== `http://${req.headers.get("host")}`) return json({ error: "forbidden" }, 403);
   if (g.socks.size > 3) { const [first] = g.socks; g.socks.delete(first); filmsGone(first); try { first.close(); } catch { /* closed */ } }   // a phone that comes and goes leaves dead lines behind: the oldest makes room
   const { socket: w, response } = Deno.upgradeWebSocket(req, { idleTimeout: 40 });
-  w.onopen = () => { g.socks.add(w); say(w, { t: "me", id: g.id, name: g.name, color: g.color }); say(w, stateFor(g)); if (party) { for (const [id, jpg] of party.pics) say(w, { t: "pic", id, jpg }); shelfOut(g, w); } if (party?.view) say(w, { t: "view", jpg: party.view }); crowd(); shout(); };
-  w.onmessage = (e) => { if (typeof e.data !== "string" || e.data.length > 6000 || !party || ![...party.guests.values()].includes(g)) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === "object") guestSays(g, w, m); };
+  w.onopen = () => { w.heard = Date.now(); g.socks.add(w); say(w, { t: "me", id: g.id, name: g.name, color: g.color }); say(w, stateFor(g)); if (party) { for (const [id, jpg] of party.pics) say(w, { t: "pic", id, jpg }); shelfOut(g, w); } if (party?.view) say(w, { t: "view", jpg: party.view }); crowd(); shout(); };
+  w.onmessage = (e) => { if (typeof e.data !== "string" || e.data.length > 6000 || !party || ![...party.guests.values()].includes(g)) return; let m; try { m = JSON.parse(e.data); } catch { return; } heard(g, w); if (m && typeof m === "object") guestSays(g, w, m); };
   w.onclose = w.onerror = () => { filmsGone(w); if (!g.socks.delete(w)) return; tell({ type: "guest", id: g.id, name: g.name, color: g.color, do: "aim", on: false, x: 0, y: 0 }); if (party) { crowd(); shout(); } };
   return response;
 }

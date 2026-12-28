@@ -74,6 +74,7 @@ export function filmShelf({ sep, videosDir, origin, log, toPhones, changed, look
   const lead = (f) => { let b = null; for (const r of f.readers) if (!r.low && (!b || r.at > b.at)) b = r; return b; };
   const dur = (f) => f.info?.dur || f.kind.d || 0, need = (f) => dur(f) ? f.size / dur(f) : 0;   // bytes a second the film runs at
   const ahead = (f) => Math.max(AHEAD[0], Math.min(AHEAD[1], Math.ceil(need(f) * 25 / MB)));
+  const left = (f) => { const l = lead(f); if (f.here || !l || !need(f)) return 0; let i = at(l.pos), n = 0; for (;; i++) { const c = f.ch.get(i); if (!c) break; n += c.n - (i === at(l.pos) ? l.pos - i * CH : 0); if (c.n < len(f, i)) break; } return Math.max(0, Math.floor(n / need(f))); };   // seconds of the film that are here although the phone is away
   const inHand = (f, i) => { const c = f.ch.get(i); return !!c && c.n === len(f, i); };
   const wanted = (f, i) => { const l = lead(f); for (const r of f.readers) { const p = at(r.pos); if (i >= p && i <= p + (r === l ? ahead(f) : 6)) return true; } return false; };
   function plan(f) {
@@ -116,7 +117,7 @@ export function filmShelf({ sep, videosDir, origin, log, toPhones, changed, look
     for (const [q, a] of asks) if (t - a.at > QUIET) { asks.delete(q); toPhones({ type: "filmStop", q }); if (a.proof) prove(a.f); }   // got stuck on the way: asked for again, from where it stopped
     for (const f of films.values()) {
       if (f.busyT > 400) { const r = f.busyB / f.busyT * 1000; f.rate = f.rate ? f.rate * .75 + r * .25 : r; f.busyB = f.busyT = 0; } if (!f.readers.size) trim(f);
-      const w = [...f.readers].find((r) => r.wake && !r.low), was = f.stuck; f.stuck = !!w && t - w.since > 2500; if (was !== f.stuck) news = true; if (f.readers.size) plan(f);
+      const w = [...f.readers].find((r) => r.wake && !r.low), was = f.stuck; f.stuck = !!w && t - w.since > 2500; if (was !== f.stuck) news = true; const q = f.stuck && t - f.line > 4000; if (q !== !!f.quiet) { f.quiet = q; news = true; } if (f.readers.size) plan(f);
     }
     if (news || [...films.values()].some((f) => f.keep && f.keep.state === "on") || Date.now() - last > 2000 && [...films.values()].some((f) => f.readers.size)) say();
   }, 500);
@@ -175,11 +176,11 @@ export function filmShelf({ sep, videosDir, origin, log, toPhones, changed, look
 
   // ---------- telling ----------
   let last = 0, sayT = 0;
-  const list = () => [...films.values()].map((f) => ({ key: f.key, id: f.id, by: f.by, name: f.name, title: f.title, size: f.size, ext: f.ext, state: f.state, why: f.why, here: f.here || !!f.path, lost: !!f.lost && !f.here, stuck: f.stuck && !f.path || false, on: !!f.on, dur: Math.round(dur(f)), w: f.kind.w, h: f.kind.h, v: f.kind.v, a: f.kind.a, subs: f.kind.subs,
-    needs: f.state === "ready" ? f.info.needs || "" : needs(f), rate: Math.round(f.rate), need: Math.round(need(f)), slow: slow(f), votes: [...f.votes], pic: !!f.pic, url: `/_film/${f.key}/${encodeURIComponent(f.name)}`, keep: f.keep && { state: f.keep.state, part: f.keep.n / f.size, why: f.keep.why } }));
+  const list = () => [...films.values()].map((f) => ({ key: f.key, id: f.id, by: f.by, name: f.name, title: f.title, size: f.size, ext: f.ext, state: f.state, why: f.why, here: f.here || !!f.path, lost: !!f.lost && !f.here, stuck: f.stuck && !f.path || false, quiet: f.quiet && !f.path || false, on: !!f.on, dur: Math.round(dur(f)), w: f.kind.w, h: f.kind.h, v: f.kind.v, a: f.kind.a, subs: f.kind.subs,
+    needs: f.state === "ready" ? f.info.needs || "" : needs(f), rate: Math.round(f.rate), need: Math.round(need(f)), slow: slow(f), left: left(f), votes: [...f.votes], pic: !!f.pic, url: `/_film/${f.key}/${encodeURIComponent(f.name)}`, keep: f.keep && { state: f.keep.state, part: f.keep.n / f.size, why: f.keep.why } }));
   const slow = (f) => !f.path && f.got > 12 * MB && f.rate > 0 && need(f) > 0 && f.rate < need(f) * 1.1;
   function say() {   // to the player's windows and to the phones, at most a few times a second
-    if (sayT) return; sayT = setTimeout(() => { sayT = 0; last = Date.now(); const l = list(), s = JSON.stringify(l); if (s === told) return; told = s; changed(l); toPhones({ type: "films", list: l.map(({ url: _u, key: _k, name: _n, need: _d, ...x }) => x) }); }, Math.max(20, 250 - (Date.now() - last)));
+    if (sayT) return; sayT = setTimeout(() => { sayT = 0; last = Date.now(); const l = list(), s = JSON.stringify(l); if (s === told) return; told = s; changed(l); toPhones({ type: "films", list: l.map(({ url: _u, key: _k, name: _n, need: _d, left: _l, ...x }) => x) }); }, Math.max(20, 250 - (Date.now() - last)));
   }
   return {
     news, piece, list,

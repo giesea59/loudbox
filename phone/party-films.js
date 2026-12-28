@@ -63,7 +63,7 @@ async function filmWant(m) {
 }
 function filmsOpen() { films.hiAt = performance.now(); for (const id of films.mine.keys()) send({ t: 'film', do: 'back', id }); const p = films.car.paint; if (p) send({ t: 'car', paint: p }); if (films.car.lights) send({ t: 'sig', k: 'lights', on: true }); if (films.car.hazard) send({ t: 'sig', k: 'hazard', on: true }); }
 /* a phone that slept, or lost the Wi-Fi for a moment, often thinks its line is still good. It asks every few seconds, and takes a new one when nothing comes back */
-function filmsBeat() { if (!me || over || document.hidden) return; if (ws && ws.readyState === 1 && performance.now() - films.hiAt > 7500) { const old = ws; old.onclose = old.onmessage = null; ws = null; for (const c of films.fly.values()) c.abort(); try { old.close(); } catch (e) { /* closed */ } $('lost').hidden = false; tries = 0; connect(); return; } send({ t: 'hi' }); }
+function filmsBeat() { if (!me || over) return; if (!document.hidden && ws && ws.readyState === 1 && performance.now() - films.hiAt > 7500) { const old = ws; old.onclose = old.onmessage = null; ws = null; for (const c of films.fly.values()) c.abort(); try { old.close(); } catch (e) { /* closed */ } $('lost').hidden = false; tries = 0; connect(); return; } send({ t: 'hi' }); }
 setInterval(filmsBeat, 2500); document.addEventListener('visibilitychange', () => { if (!document.hidden && ws) { if (performance.now() - films.hiAt > 3500) films.hiAt = performance.now() - 5200; filmsBeat();   /* (an answer within two and a half seconds, or a new line) */ if (films.list.some(f => f.own)) awake(); } });
 addEventListener('beforeunload', e => { if (films.list.some(f => f.own && f.on && f.state === 'ready' && !(f.keep && f.keep.state === 'done'))) e.preventDefault(); });
 
