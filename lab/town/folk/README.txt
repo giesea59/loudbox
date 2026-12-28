@@ -15,3 +15,8 @@ What the player reads:   town/folk.js        bodies, bones, the walk, the drawin
 3. What hides them. front.py <view> <empty picture> <town/view-front.webp>: outlines by hand with the row their foot stands in; strings of lamps are found by their light.
 4. Where they go: folk-life.js, in pixels of the painted picture. ways, streams, spots, step. The eye of a view (how high the camera, how long the lens) was measured from the painted people.
 stand.cjs: the cage at the fair keeps its posts straight. sedan.py: the car that waits on Crown Street, cut out of the painting.
+5. How they move (folk.js, pose). Nothing is pulled along at once: every goal is followed in three stages (chase), the first moves the hips, the second the trunk and the shoulder, the last the hand or the head; how quick is another number for
+   everybody and every time. Small things move and then hold still (drift), never in waves. Weight goes over before a foot is lifted and sinks in when it comes down (dip); who stands, stands on a straight leg, the other knee is loose. A foot
+   the body has left behind is lifted sooner. face() turns somebody together with the feet.
+   What they do (folk-life.js): two who stand face to face talk in turns (pairs), some passers-by stop at something (linger, sights), nobody stands beside somebody who looks the same, people come out of a door and go in (door, front.py).
+   node motion-test.js measures all that without a picture. Keep: start over .2, shoulder over .06, again under .5, sink under 20, twins under 1. Then look: one person, ten seconds, twice as large.
