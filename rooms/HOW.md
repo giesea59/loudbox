@@ -84,7 +84,7 @@ What X does belongs to the set and to nothing else: a thing of THIS place breaks
 - One blow, several answers: a hard one does more than a soft one, what flies hits the next thing, what is spilled runs, what has a wire sparks, and the
   music goes through all of it. Then leave them a mess worth looking at, and a rewind worth watching.
 - With Animations: Calm there is no shake, no flash and no slow motion; things still break and come back.
-`rooms/streamroom-break.js` is the example. The lab reads `parts()` of it.
+`rooms/streamroom-break.js` is the example. The lab reads `parts()` of it. How to do the next one, step by step: `rooms/BREAKING.md`.
 
 ## The whole window
 A room with `full: true` gets the whole window: the header, the plain list and the player bar step aside (`html.roomfull`, `roomFull` in index.html) and `R.zone` is the window.
