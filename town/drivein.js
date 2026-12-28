@@ -13,8 +13,8 @@
 
    The pictures (2496 x 1664, all taken from the same seat, so they lie on each other to the pixel; made by lab/town/drivein/plates.py):
      dusk, night   the place without the film, early and late        lit   only what a white screen adds to the night        tail   only what the cars' rear lamps add
-     lot           the car park from a crane, with the very same cars: the way in (lab/town/drivein/lot.py)        lotcars   whose car is whose there (lotcars.py) and what stands there at all (lotcards.py)        lotbare   the ground without all that, small
-     near          how near things are, where the sky is, where our own hood mirrors        cars   whose car a spot belongs to, where its paint is */
+     lot           the car park from a crane, with the very same cars: the way in (lab/town/drivein/lot.py)        lotcars   whose car is whose there (lotcars.py)
+     near          where the sky is, where our own hood mirrors (and how near things are: only the sea looks at that)        cars   whose car a spot belongs to, where its paint is */
 (() => {
 const PW = 2496, PH = 1664, SCR = [516, 157, 1463, 822], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -38,11 +38,10 @@ vec3 lin(vec3 c){ return c*c*(c*.305306 + .682171) + c*.012523; } vec3 eye(vec3 
 `;
 /* the seat */
 const SEAT = HEAD + `
-uniform sampler2D dusk, night, lit, tail, near, cars, film; uniform vec4 map, look; uniform vec3 paint[9]; uniform vec4 lamp[9]; uniform vec4 folk[4]; uniform vec2 head; uniform float t, k, glow, air, ambient, seed, rain, alpha, shine, lamps;
+uniform sampler2D dusk, night, lit, tail, near, cars, film; uniform vec4 map, look; uniform vec3 paint[9]; uniform vec4 lamp[9]; uniform float t, k, glow, air, ambient, seed, rain, alpha, shine, lamps;
 vec3 F(vec2 q, float l){ return lin(textureLod(film, clamp(q, .04, .96), l).rgb); }
 void main(){
-  vec2 p = vec2(gl_FragCoord.x, map.w - gl_FragCoord.y)*map.x + map.yz, uv = p/P; vec3 n0 = texture(near, uv).rgb;
-  vec2 q = p - head*n0.r; for (int i = 0; i < 4; i++){ vec2 d = (q - folk[i].xy)/folk[i].z; float w = exp(-dot(d, d)*1.6)*smoothstep(1.5, .5, abs(d.y)); q.x -= folk[i].w*w; }   // somebody in a car turns the head
+  vec2 p = vec2(gl_FragCoord.x, map.w - gl_FragCoord.y)*map.x + map.yz, q = p, uv;   // (one solid picture: nothing in it may ever be pushed about by how near it is, or the cars look like rubber)
   uv = q/P; vec3 A = texture(near, uv).rgb; ivec4 C = ivec4(texelFetch(cars, ivec2(clamp(uv, 0., .9999)*vec2(textureSize(cars, 0))), 0)*255. + .5);
   float sky = smoothstep(.2, .6, A.g), rest = smoothstep(.72, .98, A.g);
   // the clouds wander, two pictures of them taking turns
@@ -77,27 +76,15 @@ void main(){
   s += (dice(ivec3(gl_FragCoord.xy, int(seed))) + dice(ivec3(gl_FragCoord.xy, int(seed) + 77)) - 1.)*(2.2/255.);
   o = vec4(s, alpha);
 }`;
-/* the way in: the car park from a crane five meters up. It sinks and goes forward: the ground moves as ground does, and what stands on it (every car, the posts with the loudspeakers, the kiosk: LOTCARDS, made by
-   lab/town/drivein/lotcards.py) moves as a whole and is never bent. Everything from the fence backward (its foot: LOTFOOT) stays with the screen, which ends where it stands in the seat's picture; the friends' cars
-   end exactly on theirs. Close by, one goes further than far away (4 meters and 8): the posts pass the window, the cars in front keep their distance. go: how far on the way (0 to 1), how high, the line of the
-   horizon, how strong a meter is; fix: how much the ground has to give, under each row of cars, so that their wheels end where they stand in the seat's picture; box, mv: a card's place in the picture, and how one gets from the window to it now (mw: a moment ago, for what is drawn out by the speed) */
-const LOTFOOT = 836, LOTHZ = 607, LOTF = 1920, LOTSCR = [805, 256, 887, 498];   // where the screen stands in the crane's picture
-const LOTCARDS = [[0,716,410,890,865],[341,836,570,933,918],[563,835,760,927,920],[791,833,900,926,921,1.676,578.5,1185.8,846.0],[951,838,1072,914,926],[1122,834,1231,929,924,1.692,1128.0,1188.6,1176.0],[1278,834,1387,929,924,1.692,1390.0,1188.6,1332.0],[1431,838,1546,912,926],[1572,834,1699,930,925,1.533,1908.0,1189.4,1641.5],[1745,839,1932,942,932],[1932,845,2150,934,930],[2139,853,2376,944,938],[64,897,385,1025,1015],[299,895,629,1044,1034],[584,900,818,1029,1026],[914,908,1117,1074,1068,1.85,819.5,1286.5,1015.0],[1397,908,1592,1074,1069,1.823,1676.5,1283.7,1493.0],[1680,904,1929,1043,1040],[1956,915,2270,1065,1055],[2213,913,2496,1041,1040],[0,999,357,1256,1215],[2227,1035,2496,1306,1230],[570,978,862,1244,1234,1.878,300.0,1365.8,717.5],[1608,998,1996,1268,1256,1.374,2200.0,1398.6,1802.5],[439,1178,515,1444,1438],[877,1186,938,1447,1441],[1590,1192,1653,1459,1453],[2034,1190,2109,1471,1462],[45,1231,77,1343,1438],[0,1329,411,1664,1660],[2165,1355,2496,1664,1690],[940,1277,1562,1664,1720]]
+/* the way in, as in a film: the car park from a crane, one solid picture that slowly comes closer (cam: about which point, how large), a cut through black, and one sits in the car. The two pictures were taken from
+   different heights: they are never melted into each other, and nothing in them moves by itself */
+const LOTSCR = [805, 256, 887, 498];   // where the screen stands in the crane's picture
 const LOT = HEAD + `
-uniform sampler2D pic, who, bare; uniform vec4 map, cam, lot, go, fix, box[N], mv[N], mw[N]; uniform vec3 paint[9]; uniform float shut, seed, alpha, shine; float fine;   // (how fine the picture is read is said by hand: at the edge of a card the graphics card would guess wrong and draw a hair)
-vec3 car(vec2 q){ vec3 c = lin(textureLod(pic, q/P, fine).rgb); vec4 C = texelFetch(who, ivec2(clamp(q, vec2(0.), P - 1.)), 0); int n = int(C.r*255. + .5); if (n < 1 || n > 8 || paint[n].r < 0.) return c;   // friends' paint, as in the seat
+uniform sampler2D pic, who; uniform vec4 map, cam, lot; uniform vec3 paint[9]; uniform float shut, seed, shine;
+vec3 car(vec2 q, float fine){ vec3 c = lin(textureLod(pic, q/P, fine).rgb); vec4 C = texelFetch(who, ivec2(clamp(q, vec2(0.), P - 1.)), 0); int n = int(C.r*255. + .5); if (n < 1 || n > 8 || paint[n].r < 0.) return c;   // friends' paint, as in the seat
   const float was[9] = float[9](1., .0395, .0805, .0164, .0104, .0429, .0132, .0210, .0109); float y = dot(c, vec3(.2126, .7152, .0722)), h = y/was[n], d = h < 1. ? h : 1. + .8*(1. - exp(-(h - 1.)/.8)); return mix(c, paint[n]*.16*d + c*max(1. - 1.35/max(h, 1e-4), 0.)*.8, C.g); }
-float own(ivec2 i, int n){ int b = int(texelFetch(who, clamp(i, ivec2(0), ivec2(P) - 1), 0).b*255. + .5); return b == n ? 1. : b == n + 64 ? .45 : 0.; }
-float cover(vec2 q, int n){ q -= .5; ivec2 i = ivec2(floor(q)); vec2 f = q - vec2(i); return mix(mix(own(i, n), own(i + ivec2(1, 0), n), f.x), mix(own(i + ivec2(0, 1), n), own(i + 1, n), f.x), f.y); }
-vec3 ground(vec2 q, float on){ float zf = go.w*5./(FOOT - go.z), k = 1. - 4.*on/zf, g = go.w*go.y, Y = q.y - FOOT; if (Y > 0.){ float z, z0, y = Y; for (int i = 0; i < 3; i++){ z = k*g/(max(y, 0.) + g/zf); z0 = z + on*(4. + 4.*(1. - smoothstep(3., 11., z))); float E = go.z + go.w*5./z0; y = Y - on*mix(mix(fix.x*clamp((E - FOOT)/88., 0., 1.), fix.y, clamp((E - FOOT - 88.)/144., 0., 1.)), fix.z, clamp((E - FOOT - 232.)/177., 0., 1.)); } q = vec2(P.x*.5 + (q.x - P.x*.5)*z/(k*z0), min(go.z + go.w*5./z0, P.y - 1.)); }
-  int b = int(texelFetch(who, ivec2(clamp(q, vec2(0.), P - 1.)), 0).b*255. + .5) & 63; if (b < 1) return lin(textureLod(pic, q/P, fine).rgb); vec4 B = box[b - 1]; vec2 e = vec2(1125., 1098.) + abs(mod(q, vec2(860., 320.)) - vec2(430., 160.));   // where a car stood: the ground's own tone, dark where its wheels were, and grain from a free piece of it
-  return lin(textureLod(bare, q/P, 0.).rgb)*mix(.16, 1., max(smoothstep(.03, .42, (B.w - q.y)/(B.w - B.y)), smoothstep(.45, .92, abs(q.x*2. - B.x - B.z)/(B.z - B.x))))*clamp(lin(textureLod(pic, e/P, fine).rgb)/max(lin(textureLod(bare, e/P, 0.).rgb), .003), .35, 2.4); }
-bool near(vec2 q){ return q.y > fix.w || q.x < 420. && q.y > 690.; }   // everything else stays as it is (fix.w: how high up the highest car or post reaches now)
-vec3 at(vec2 p, float m){ vec2 q = (p - cam.xy)/cam.z + cam.xy, i = step(lot.xy - 3., q)*step(q, lot.xy + lot.zw + 3.); if (i.x*i.y > 0.) return vec3(.80, .86, 1.)*.055 + shine*vec3(1., .95, .86); vec3 c = vec3(0.); float left = 1.;
-  if (near(q)) for (int n = N - 1; n >= 0; n--){ vec3 a = mix(mv[n].xyz, mw[n].xyz, m); vec2 s = q*a.z + a.xy; if (s.x > box[n].x && s.y > box[n].y && s.x < box[n].z && s.y < box[n].w){ float k = min(left, cover(s, n + 1)); if (k > 0.){ c += k*car(s); left -= k; if (left < .02) return c; } } }
-  return c + left*ground(q, go.x*(1. - cam.w*m)); }
-void main(){ fine = max(0., log2(map.x/cam.z)); vec2 p = vec2(gl_FragCoord.x, map.w - gl_FragCoord.y)*map.x + map.yz; vec3 c = vec3(0.); if (!near((p - cam.xy)/cam.z + cam.xy)) c = at(p, 0.); else for (int i = 0; i < 6; i++) c += at(p, (float(i) + dice(ivec3(gl_FragCoord.xy, i)))/6.)/6.;   // what goes by fast is drawn out, as on film
-  c *= shut; vec3 s = eye(c); s += (dice(ivec3(gl_FragCoord.xy, int(seed))) + dice(ivec3(gl_FragCoord.xy, int(seed) + 77)) - 1.)*(2.2/255.); o = vec4(s, alpha); }`.replace(/\bN\b/g, LOTCARDS.length).replace(/\bFOOT\b/g, LOTFOOT + '.');
+void main(){ vec2 q = (vec2(gl_FragCoord.x, map.w - gl_FragCoord.y)*map.x + map.yz - cam.xy)/cam.z + cam.xy, i = smoothstep(-.7, .7, q - lot.xy)*smoothstep(-.7, .7, lot.xy + lot.zw - q); vec3 c = mix(car(q, max(0., log2(map.x/cam.z))), vec3(.80, .86, 1.)*.055 + shine*vec3(1., .95, .86), i.x*i.y);
+  c *= shut; vec3 s = eye(c); s += (dice(ivec3(gl_FragCoord.xy, int(seed))) + dice(ivec3(gl_FragCoord.xy, int(seed) + 77)) - 1.)*(2.2/255.); o = vec4(s, 1.); }`;
 /* the film, very small: sixteen looks into the picture for every dot */
 const SMALL = `#version 300 es
 precision highp float; uniform sampler2D src; uniform vec4 fit; uniform float alpha; out vec4 o; void main(){ vec2 g = gl_FragCoord.xy, z = vec2(64., 36.); vec3 c = vec3(0.); float n = 0.; for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++){ vec2 u = (g - .5 + (vec2(i, j) + .5)/4.)/z, v = (u - fit.xy)/fit.zw; if (v.x > 0. && v.x < 1. && v.y > 0. && v.y < 1.) c += texture(src, v).rgb; n += 1.; } o = vec4(c/n, alpha); }`;
@@ -121,7 +108,7 @@ const CSS = `
 .vplayer.drive:is(.awake, .dr-lobby) .vbar, .vplayer.drive .vbar:focus-within, .vplayer.drive.awake .vctl, .vplayer.drive .vctl:focus-within { opacity: 1; pointer-events: auto; }
 .vplayer.drive:not(.awake):not(.dr-lobby) { cursor: none; } .vplayer.drive :is(.vmenu, .vsound, .vskip, .vahead) { z-index: 5; } .vplayer.drive .vosd { z-index: 5; }
 .vplayer.drive.dr-lobby .vbar > :not(.dr-back, .dr-side, #vFsBtn, .vmeta), .vplayer.drive.dr-lobby .vmeta > * { display: none; } .vplayer.drive:not(.dr-lobby) .dr-back { display: none; }
-.vplayer.drive.dr-lobby .vbar { background: none; } .vplayer.drive.dr-in :is(.vbar, .vctl) { opacity: 0 !important; pointer-events: none !important; transition: none !important; }
+.vplayer.drive.dr-lobby .vbar { background: none; } .vplayer.drive.dr-in :is(.vbar, .vctl) { opacity: 0 !important; pointer-events: none !important; transition: none !important; } .vplayer.drive .dr-names { transition: opacity .5s; } .vplayer.drive.dr-in .dr-names { opacity: 0; transition: none; }
 .vplayer.drive :is(.dr-back, .dr-side .pill, .dr-side .seg) { background: rgb(14 15 20 / .62); color: #F3EEE6; box-shadow: inset 0 0 0 1px rgb(255 240 220 / .15); backdrop-filter: blur(12px); }
 .vplayer.drive .dr-side { display: flex; align-items: center; gap: 8px; } .vplayer.drive .dr-side .seg { border: 0; } .vplayer.drive .dr-side .seg button { color: rgb(243 238 230 / .74); } .vplayer.drive .dr-side .seg button[aria-checked="true"] { background: rgb(255 244 228 / .92); color: #16130f; }
 .vplayer.drive.dr-lobby .dr-side { position: fixed; right: 18px; bottom: 16px; }
@@ -164,7 +151,7 @@ html:has(.vplayer.dr-lobby:not([hidden])) #fTickets { inset: auto auto 10px 50%;
 async function create(o) {
   const box = o.box, calm = !!o.calm; if (!$('drCss')) { const s = document.createElement('style'); s.id = 'drCss'; s.textContent = CSS; document.head.append(s); }
   const cv = document.createElement('canvas'); cv.className = 'dr-cv'; cv.setAttribute('aria-hidden', 'true'); const gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); if (!gl) return null;
-  const st = { on: false, mode: 'lobby', wide: false, k: .12, kTo: .12, W: 1, H: 1, dpr: 1, L: null, r: [0, 0, 1, 1], t0: performance.now(), last: 0, raf: 0, timer: 0, fps: 60, slow: 0, frames: 0, head: [0, 0], headTo: [0, 0], glow: 0, glowTo: 0, air: 0, shine: 0, alpha: 1, trip: null, rain: false, wet: 0, page: 0, lampT: 0, folk: [0, 0, 0, 0], drops: null, seen: 0, back: null, guests: [], behind: [], cars: new Map(), away: new Map(), all: null, shift: 0, wave: -1e9, sig: new Map(), gone: false, filmAt: 0, dim: -1, eve: 0, film: 0, sound: 'off', q: '', az: !!(vstore.drive && vstore.drive.az) };
+  const st = { on: false, mode: 'lobby', wide: false, k: .12, kTo: .12, W: 1, H: 1, dpr: 1, L: null, r: [0, 0, 1, 1], t0: performance.now(), last: 0, raf: 0, timer: 0, fps: 60, slow: 0, frames: 0, glow: 0, glowTo: 0, air: 0, shine: 0, alpha: 1, trip: null, rain: false, wet: 0, page: 0, lampT: 0, drops: null, seen: 0, back: null, guests: [], behind: [], cars: new Map(), away: new Map(), all: null, shift: 0, wave: -1e9, sig: new Map(), gone: false, filmAt: 0, dim: -1, eve: 0, film: 0, sound: 'off', q: '', az: !!(vstore.drive && vstore.drive.az) };
   const ac = new AbortController(), on = (el, ev, f, q) => el.addEventListener(ev, f, { signal: ac.signal, ...q });
   /* ---------- the drawing ---------- */
   const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
@@ -185,9 +172,10 @@ async function create(o) {
   function draw(now) {
     const t = calm ? 0 : (now - st.t0) / 1000, L = st.L, W = cv.width, H = cv.height, z = 1 / (L.s * st.dpr), trip = st.trip; gl.viewport(0, 0, W, H); st.frames++;
     const map = [z, -L.x / L.s, -L.y / L.s, H], seed = st.mode === 'film' ? 7 : (now / 90 | 0) % 997;
-    if (trip && trip.lot && trip.a < 1) { gl.useProgram(lot.p); bind(lot, [['pic', T.lot], ['who', T.lotcars], ['bare', T.lotbare]]); gl.uniform4fv(lot.u.fix, fix); gl.uniform4fv(lot.u.box, cardBox); gl.uniform4fv(lot.u.mv, cardNow); gl.uniform4fv(lot.u.mw, cardWas); gl.uniform3fv(lot.u.paint, paint); gl.uniform4f(lot.u.map, ...map); gl.uniform4f(lot.u.cam, ...trip.cam); gl.uniform4f(lot.u.go, ...trip.go); gl.uniform4f(lot.u.lot, ...trip.scr); gl.uniform1f(lot.u.shut, trip.shut); gl.uniform1f(lot.u.seed, seed); gl.uniform1f(lot.u.alpha, 1); gl.uniform1f(lot.u.shine, st.shine); gl.drawArrays(gl.TRIANGLES, 0, 3); if (trip.a <= 0) return; }
+    if (trip && trip.lot && !trip.sat) { gl.useProgram(lot.p); bind(lot, [['pic', T.lot], ['who', T.lotcars]]); gl.uniform3fv(lot.u.paint, paint); gl.uniform4f(lot.u.map, ...map); gl.uniform4f(lot.u.cam, LOTSCR[0] + LOTSCR[2] / 2, LOTSCR[1] + LOTSCR[3] / 2, trip.z, 0); gl.uniform4f(lot.u.lot, ...LOTSCR); gl.uniform1f(lot.u.shut, trip.a); gl.uniform1f(lot.u.seed, seed); gl.uniform1f(lot.u.shine, st.shine); gl.drawArrays(gl.TRIANGLES, 0, 3); return; }
+    if (trip && trip.z !== 1) { const cx = SCR[0] + SCR[2] / 2, cy = SCR[1] + SCR[3] / 2; map[0] /= trip.z; map[1] = cx + (map[1] - cx) / trip.z; map[2] = cy + (map[2] - cy) / trip.z; }   // one settles into the seat: the whole picture at once, toward the middle of the screen
     const u = seat.u; gl.useProgram(seat.p); bind(seat, [['dusk', T.dusk], ['night', T.night], ['lit', T.lit], ['tail', T.tail], ['near', T.near], ['cars', T.cars], ['film', dots]]); gl.uniform4f(u.map, ...map); gl.uniform4f(u.look, mix(.95, .56, smooth(.45, 1, st.k)), st.mode === 'film' ? 0 : 1.6, 1, 1); gl.uniform1f(u.t, t); gl.uniform1f(u.k, st.k); gl.uniform1f(u.glow, st.glow * (calm ? 1 : 1 + .035 * Math.sin(t * 23) * Math.sin(t * 7.1) + .02 * Math.sin(t * 41)) * mix(.36, 1.3, smooth(.1, .85, st.k))); gl.uniform1f(u.air, st.glow * mix(.8, 1.25, st.k) * (1 + st.wet)); gl.uniform1f(u.ambient, ambient()); gl.uniform1f(u.seed, seed); gl.uniform1f(u.rain, st.wet); gl.uniform1f(u.shine, st.shine);
-    gl.uniform2f(u.head, st.head[0], st.head[1] + (trip ? trip.sink : 0)); gl.uniform3fv(u.paint, paint); gl.uniform4fv(u.lamp, lamp); gl.uniform1f(u.lamps, lamp.some(v => v > 0) ? 1 : 0); gl.uniform4fv(u.folk, [224, 1108, 34, st.folk[0], 768, 1106, 22, st.folk[1], 1737, 1102, 22, st.folk[2], 2264, 1114, 34, st.folk[3]]); const a = trip ? trip.a : 1; gl.uniform1f(u.alpha, a); if (a < 1) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); } gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND);
+    gl.uniform3fv(u.paint, paint); gl.uniform4fv(u.lamp, lamp); gl.uniform1f(u.lamps, lamp.some(v => v > 0) ? 1 : 0); const a = trip ? trip.a : 1; gl.uniform1f(u.alpha, a); if (a < 1) { gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); } gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND);
   }
   const ambient = () => mix(.055, .0045, smooth(0, .75, st.k));   // how bright the bare screen is: gray at dusk, nearly black at night
   /* the screen's own gray lies under the film's black, as it does outdoors, for the first two minutes; then the film has its own black again */
@@ -202,8 +190,6 @@ async function create(o) {
     const ease = (a, b, r) => a + (b - a) * (1 - Math.exp(-dt * r)), t = (now - st.t0) / 1000; if (st.trip) trip(now);
     // evening falls while the film runs: at the start there is still light in the west, after three quarters of an hour it is night
     if (st.mode === 'film') { if (!vid.paused) st.film += dt; st.eve = Math.max(st.eve + (vid.paused ? 0 : dt), Math.min(2700, vid.currentTime || 0)); st.kTo = Math.max(st.kTo, .30 + .70 * smooth(0, 2700, st.eve)); } st.k = ease(st.k, st.kTo, st.trip ? 6 : .5); st.glow = ease(st.glow, st.glowTo, 5); st.wet = ease(st.wet, st.rain ? 1 : 0, .8); dim();
-    if (!calm && st.mode !== 'film') { const b = [Math.sin(t * .37) * 1.6 + Math.sin(t * .23 + 1) * 1.2, Math.sin(t * .9) * 1.1]; st.head[0] = ease(st.head[0], st.headTo[0] + b[0], 3); st.head[1] = ease(st.head[1], st.headTo[1] + b[1], 3); }
-    if (!calm) for (let i = 0; i < 4; i++) { const s = t * .11 + i * 7.3, turn = Math.sin(s * 2.1 + i) * Math.sin(s * 1.3 + 2 * i), a = Math.abs(turn) > .55 ? Math.sign(turn) : 0; st.folk[i] = ease(st.folk[i], a * (i === 0 || i === 3 ? 5 : 3), 1.6); }
     // rear lamps: somebody's foot is on the brake now and then; friends' signals
     if (now > st.lampT) { st.lampT = now + 5000 + Math.random() * 9000; if (st.mode !== 'film' && !calm) { const free = CARS.filter(c => !st.guests.some(g => g.car === c)), c = free[Math.random() * free.length | 0]; if (c) st.sig.set('b' + c.id, { car: c.id, what: 'brake', at: now, len: 1200 + Math.random() * 1600 }); } }
     lamp.fill(0); for (const g of st.guests) if (g.here) lamp[g.car.id * 4] = .20 * smooth(.35, .8, st.k);   // at night friends have their small lights on: so one can read the plates
@@ -231,7 +217,7 @@ async function create(o) {
   function tune() { const b = side.querySelector('[data-music]'), on = !!current && !act().paused; if (st.mode === 'film' || !current || !on && b.hidden) { b.hidden = true; return; } const t = on ? 'Pause' : 'Play'; b.hidden = false; if (b.dataset.on === t) return; b.dataset.on = t; b.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${on ? 'pause' : 'play'}"/></svg>Music`; b.title = `${t} the music (Space)`; b.setAttribute('aria-label', `${t} the music`); }
   for (const d of decks) for (const ev of ['play', 'pause']) on(d.el, ev, () => st.on && setTimeout(tune, 0));
   const ro = new ResizeObserver(() => { if (st.on) size(); }); ro.observe(box);
-  on(box, 'pointermove', e => { if (calm || st.mode === 'film') return; st.headTo = [(.5 - e.clientX / innerWidth) * 11, (.5 - e.clientY / innerHeight) * 6]; }); on(document, 'visibilitychange', () => { if (!document.hidden) next(); }); on(box, 'pointerdown', () => { if (st.trip) st.trip.fast = true; });
+  on(document, 'visibilitychange', () => { if (!document.hidden) next(); }); on(box, 'pointerdown', () => { if (st.trip) st.trip.fast = true; });
   on(cv, 'webglcontextlost', e => { e.preventDefault(); if (st.gone) return; st.gone = true; o.lost(); });
   on(backB, 'click', () => o.left()); on(side, 'click', e => { const s = e.target.closest('[data-s]'); if (s) sound(s.dataset.s, true); if (e.target.closest('[data-rain]')) rain(!st.rain, true); if (e.target.closest('[data-music]')) { toggle(); setTimeout(tune, 60); } if (e.target.closest('[data-friends]')) { openPhone(); if (!party.on) partySwitch(true); } });
   on(side, 'keydown', e => { const s = e.target.closest('[data-s]'), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!s || !d) return; e.preventDefault(); e.stopPropagation(); const L = [...side.querySelectorAll('[data-s]')], b = L[(L.indexOf(s) + d + L.length) % L.length]; b.focus(); sound(b.dataset.s, true); });
@@ -273,7 +259,7 @@ async function create(o) {
   });
   on(slide, 'wheel', e => { const n = pagesOf(), d = Math.sign(e.deltaY); if (st.mode !== 'lobby' || n < 2 || !d || performance.now() - st.seen < 350 || st.page + d < 0 || st.page + d >= n) return; st.seen = performance.now(); turn(d); }, { passive: true });
   function start(f) { if (f) openVideo(f.k, f.list); }
-  const mode = m => { st.mode = m; box.classList.toggle('dr-lobby', m !== 'film'); slide.classList.toggle('on', m !== 'film' && !st.trip); setTimeout(tune, 0); if (m !== 'film') { st.headTo = [0, 0]; sit(); } };
+  const mode = m => { st.mode = m; box.classList.toggle('dr-lobby', m !== 'film'); slide.classList.toggle('on', m !== 'film' && !st.trip); setTimeout(tune, 0); if (m !== 'film') sit(); };
   const lampOn = async () => { slide.classList.add('on'); st.glowTo = 1; if (!calm && slide.animate) slide.animate([{ opacity: 0 }, { opacity: .7, offset: .12 }, { opacity: .25, offset: .2 }, { opacity: .85, offset: .34 }, { opacity: .6, offset: .42 }, { opacity: 1 }], { duration: 900 }); st.filmAt = 0; };
   function lobby(k) { clearInterval(st.count); st.again = false; mode('lobby'); st.glowTo = 1; box.style.setProperty('--lamp', st.k > .5 ? .86 : 1); posters(k); st.back = null; next(); }
   /* the interval: ten seconds of leader, then the next one */
@@ -319,25 +305,18 @@ async function create(o) {
     else if (to) { st.wide = true; box.classList.add('dr-wide'); } st.dim = -1; dim(); applyVideoView(); applyVideoPicture(); next();
   }
 
-  /* ---------- the way in: over the rows, down between the cars, into the seat ---------- */
+  /* ---------- the way in: the car park from above, a cut, the seat ---------- */
   async function arrive(film, from) {
-    const first = !st.been && !calm && !film; st.been = true; box.classList.add('dr-in'); if (first && !T.lot) cv.style.visibility = 'hidden'; /* dark until the crane's picture is there: not the seat first and then up again */ if (first && !T.lot) try { const [b, c, e] = await Promise.all(['lot', 'lotcars', 'lotbare'].map(picture)); T.lotcars = texture(c, 1); T.lotbare = texture(e); e.close(); T.lot = texture(b); b.close(); c.close(); } catch (e) { /* without the crane, then */ }
-    cv.style.visibility = ''; if (!st.on) return; st.trip = { t0: performance.now(), lot: first && !!T.lot, len: first && T.lot ? 5200 : calm ? 1 : 900, a: first && T.lot ? 0 : 1, sink: 0, shut: 1, hold: from === 'town', town: from === 'town', cam: [PW / 2, PH / 2, 1, 0], go: [0, 5, LOTHZ, LOTF], scr: LOTSCR, film }; box.classList.add('dr-in'); next(); await new Promise(r => { st.trip.done = r; });
+    const first = !st.been && !calm && !film; st.been = true; box.classList.add('dr-in'); if (first && !T.lot) cv.style.visibility = 'hidden'; /* dark until the crane's picture is there: not the seat first and then up again */ if (first && !T.lot) try { const [b, c] = await Promise.all(['lot', 'lotcars'].map(picture)); T.lotcars = texture(c, 1); T.lot = texture(b); b.close(); c.close(); } catch (e) { /* without the crane, then */ }
+    cv.style.visibility = ''; if (!st.on) return; st.trip = { t0: performance.now(), lot: first && !!T.lot, len: first && T.lot ? 3700 : calm ? 1 : 900, a: first && T.lot && from !== 'town' ? 0 : 1, z: 1, sat: !(first && T.lot), hold: from === 'town', town: from === 'town', film }; box.classList.add('dr-in'); next(); await new Promise(r => { st.trip.done = r; });
   }
-  /* what stands in the crane's picture, on this part of the way (on), from this height: how large, where its middle and its foot are */
-  const CARDS = LOTCARDS.map((q, i) => ({ mid: q[8] || (q[0] + q[2]) / 2, foot: i < LOTCARDS.length - 1 ? q[4] : 1290, end: q[5] ? [q[5] * LOTSCR[2] / SCR[2], LOTSCR[0] + LOTSCR[2] / 2 + (q[6] - SCR[0] - SCR[2] / 2) * LOTSCR[2] / SCR[2], LOTSCR[1] + (q[7] - SCR[1]) * LOTSCR[2] / SCR[2]] : null }));   // (our own car goes down and out below us: its hood counts, not its wheels)
-  function stands(c, on, high) { const zf = LOTF * 5 / (LOTFOOT - LOTHZ), k = 1 - 4 * on / zf, z0 = LOTF * 5 / (c.foot - LOTHZ); let a = .3, b = z0; for (let i = 0; i < 22; i++) { const m = (a + b) / 2; if (m + on * (4 + 4 * (1 - smooth(3, 11, m))) > z0) b = m; else a = m; } const s = k * z0 / a; return [s, PW / 2 + (c.mid - PW / 2) * s, LOTFOOT + (k / a - 1 / zf) * LOTF * high]; }
-  const LOW = 1.55, off = f => { const L = CARDS.filter(c => c.end && f(c.foot)); return L.reduce((a, c) => a + c.end[2] - stands(c, 1, LOW)[2], 0) / L.length; }, fix = [off(y => y < 1000), off(y => y > 1000 && y < 1150), off(y => y > 1150), 0], give = y => { const t = (a, w) => clamp((y - LOTFOOT - a) / w, 0, 1); return mix(mix(fix[0] * t(0, 88), fix[1], t(88, 144)), fix[2], t(232, 177)); };
-  for (const c of CARDS) { c.give = give(c.foot); if (c.end) { const p = stands(c, 1, LOW); c.end = c.end.map((v, i) => i < 2 ? v - p[i] : 0); } }
-  const cardBox = new Float32Array(LOTCARDS.flatMap(q => q.slice(0, 4))), cardNow = new Float32Array(CARDS.length * 4), cardWas = new Float32Array(CARDS.length * 4), cardsAt = (out, on, high) => CARDS.forEach((c, i) => { let p = stands(c, on, high); if (c.end) p = p.map((v, j) => v + c.end[j] * on); p[2] += c.give * on; out.set([c.mid - p[1] / p[0], c.foot - p[2] / p[0], 1 / p[0], 0], i * 4); if (i) fix[3] = Math.min(i > 1 ? fix[3] : LOTFOOT - 8, p[2] - (c.foot - LOTCARDS[i][1]) * p[0] - 4); });
   function trip(now) {
     const q = st.trip; if (q.hold) { if ($('townDlg').open && now - q.t0 < 9000) { if (!q.s0) q.s0 = q.t0; } else { q.hold = false; q.t0 = now; } }   // from the town: the car park already shows through while its picture fades, and only then the camera sets off
-    if (q.fast && !q.cut) { q.cut = true; q.t0 = now - Math.max(now - q.t0, q.len * .80); } const s = q.hold ? 0 : clamp((now - q.t0) / q.len, 0, 1), e = smooth(0, 1, s);
-    if (q.lot) { const w = smooth(0, .73, s), [x, y, sw, sh] = q.scr, z = mix(1.01, SCR[2] / sw, w), cx = x + sw / 2, cy = y + sh / 2, px = mix(PW / 2, SCR[0] + SCR[2] / 2, w), py = mix(PH / 2 + (cy - PH / 2) * 1.01, SCR[1] + SCR[3] / 2, w); q.cam = [(px - cx * z) / (1 - z), (py - cy * z) / (1 - z), z, .05 * Math.sin(Math.PI * w)];
-      q.go[0] = Math.pow(w, 1.25); q.go[1] = mix(5, LOW, w); cardsAt(cardNow, q.go[0], q.go[1]); cardsAt(cardWas, q.go[0] * (1 - q.cam[3]), q.go[1]); q.shut = q.town ? 1 : smooth(0, .09, s); q.a = smooth(.57, .73, s); q.sink = -mix(330, 0, smooth(.54, 1, s)); }
-    else { q.a = 1; q.sink = -mix(q.film ? 0 : 46, 0, e); }
+    if (q.fast && !q.cut) { q.cut = true; q.t0 = now - Math.max(now - q.t0, q.len * .80); } const s = q.hold ? 0 : clamp((now - q.t0) / q.len, 0, 1);
+    if (q.lot) { const cut = .66; q.sat = s >= cut; if (!q.sat) { q.a = (q.town ? 1 : smooth(0, .10, s)) * smooth(cut, cut - .07, s); q.z = 1 + .075 * Math.pow(s / cut, 1.25); } else { const w = (s - cut) / (1 - cut); q.a = smooth(0, .28, w); q.z = 1 + .035 * Math.pow(1 - w, 3); } }
+    else { q.a = 1; q.z = q.film ? 1 : 1 + .022 * Math.pow(1 - s, 3); }
     if (s >= .8) q.done();   // the projector starts while we settle
-    if (s >= 1) { const then = q.then; st.trip = null; box.classList.remove('dr-in'); if (T.lot) { gl.deleteTexture(T.lot); gl.deleteTexture(T.lotcars); gl.deleteTexture(T.lotbare); T.lot = T.lotcars = T.lotbare = null; } q.done(); if (st.late) { st.late = false; news(); } if (then) then(); }
+    if (s >= 1) { const then = q.then; st.trip = null; box.classList.remove('dr-in'); if (T.lot) { gl.deleteTexture(T.lot); gl.deleteTexture(T.lotcars); T.lot = T.lotcars = null; } q.done(); if (st.late) { st.late = false; news(); } if (then) then(); }
   }
 
   /* ---------- the sound: from the car's own radio, or through open windows from all the others ---------- */
