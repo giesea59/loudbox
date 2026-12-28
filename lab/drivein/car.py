@@ -46,6 +46,12 @@ m = blur(shape(paint), .8); ref = np.percentile(Y[(m > .9) & (yy > 1380) & (yy <
 la = np.dstack([srgb(small(D) / 2.6), srgb(small(shine)), np.zeros((H, W)), small(m)]).clip(0, 1); la[la[..., 3] < .004] = 0
 Image.fromarray((la * 255 + .5).astype(np.uint8)).save(f'{out}/lot-paint.webp', quality=92, alpha_quality=95, method=6)
 
+# the whole car cut out, for the small ones on the PC
+CUT = [[(492, 1358), (500, 1330), (549, 1205), (566, 1150), (580, 1130), (592, 1117), (601, 1113), (928, 1068), (1267, 1118), (1285, 1126), (1297, 1145), (1306, 1166), (1331, 1236), (1356, 1306), (1367, 1346), (1372, 1365)],
+       [(357, 1744), (345, 1757), (333, 1775), (322, 1791), (321, 1802), (332, 1816), (352, 1829), (381, 1839), (928, 1848), (1475, 1840), (1506, 1830), (1523, 1818), (1534, 1804), (1535, 1793), (1526, 1780), (1515, 1764), (1503, 1748), (928, 1700)],
+       [(421, 1860), (421, 1938), (440, 1964), (470, 1972), (545, 1968), (566, 1950), (567, 1870)], [(1302, 1870), (1303, 1950), (1322, 1968), (1395, 1972), (1428, 1964), (1445, 1938), (1446, 1860)]]
+cut = blur(shape(lambda d: [full(d, p) for p in [ROOF, BODY, SKIRT] + CUT]), .9); c8 = (small(cut).clip(0, 1) * 255 + .5).astype(np.uint8); Image.fromarray(np.dstack([np.zeros_like(c8)] * 3 + [c8])).save(f'{out}/lot-cut.webp', quality=60, alpha_quality=90, method=6)
+
 # ---------- the lamps ----------
 near = blur(Y, 34) + .004; skin = np.clip(Y / near, 0, 3)[..., None]; tone = np.clip(B / (B.max(2, keepdims=True) + .01), .35, 1); give = skin * tone   # how much of a light every spot sends back, and in which color
 disc = lambda cx, cy, r, soft=2.: np.clip((r - np.hypot(ax - (MID - cx), yy - cy)) / soft + .5, 0, 1)
