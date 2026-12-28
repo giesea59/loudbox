@@ -47,7 +47,7 @@ async function create(o) {
   /* the camera */
   const z0 = (g = st.G) => g.closed ? st.h / 1300 : Math.max(st.w / (g.R * .965), st.h / (H * .965)) / (1 - g.rest * .45), zTop = (g = st.G) => Math.max(z0(g) * 1.22, 1.5 / st.dpr), Tof = (z, g = st.G) => mix(g.rest, g.deep, smooth(1, Math.max(1.05, zTop(g) / z0(g)), z / z0(g)));
   const C = () => ({ u: st.u, v: st.v, z: st.z, T: st.T, w: st.w, h: st.h });
-  function bounds(z, g = st.G) { const T = Tof(z, g), half = st.w / 2 / S({ z, T }, 0), up = st.h / 2 / S({ z, T }, 0), dn = st.h / 2 / S({ z, T }, 1), v1 = Math.max(up, H - 3 - dn); return { u0: half, u1: g.R - half, v0: g === RING ? up - 1180 : up, v1, rest: g === RING ? Math.min(v1, up + 95) : (up + v1) / 2 }; }
+  function bounds(z, g = st.G) { const T = Tof(z, g), half = st.w / 2 / S({ z, T }, 0), up = st.h / 2 / S({ z, T }, 0), dn = st.h / 2 / S({ z, T }, .8), v1 = Math.max(up, H - 3 - dn); return { u0: half, u1: g.R - half, v0: g === RING ? up - 1180 : up, v1, rest: g === RING ? Math.min(v1, up + 95) : (up + v1) / 2 }; }
   const wrap = d => st.G.closed ? d - Math.round(d / st.G.R) * st.G.R : d;
   function aim(u, v, z, rate) { const g = st.G, zz = clamp(z == null ? st.tz : z, z0(), zTop()), b = bounds(zz); st.tz = zz; st.tu = g.closed ? u : b.u1 > b.u0 ? clamp(u, b.u0, b.u1) : g.R / 2; st.tv = clamp(v, b.v0, b.v1); if (rate) st.rate = rate; }
   const touched = () => { st.idle = performance.now(); st.drift = 0; st.flung = false; if (st.come && st.come.at) { st.come = null; st.alpha = 1; aim(st.u, st.v, st.z, 6); if (!st.over) setTimeout(() => { box.style.transition = ''; if (!st.dead && !st.off && !st.trip && !st.over) { st.over = true; if (o.covered) o.covered(); } }, 330); } };
