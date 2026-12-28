@@ -151,6 +151,8 @@ void main(){ vec2 u = vec2(U.x, 1. - U.y), p = 1./vec2(textureSize(pic, 0)); vec
     { const V = []; [['back', 'back'], ['back', 'ring'], ['play', 'play'], ['play', 'pause'], ['play', 'ring'], ['next', 'next'], ['next', 'ring']].forEach(([s, g], i) => { const b = J.sign[s].bulbs[g]; b.forEach(([u, v], j) => V.push(u, v, Math.round(J.sign[s].br * 1e5) + j / b.length * .999, i)); }); [vaB, vbB, nB] = grid(V); }
     { const V = []; for (const h of J.pa) h.forEach((q, i) => { for (const e of [0, 1, 2, 0, 2, 3]) V.push(...q[e], 12 - i); }); [vaS, vbS, nS] = grid(V); }
     mat = { name: 'arena', code: 'uniform sampler2D all_; void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ s.base = vec3(0.); s.ao = 0.; s.rough = 1.; s.emis = texture(all_, U).rgb; }', pics: { all_: null }, noFog: true, noShadow: true }; },
+  /** the large photographs are still coming in: that is no moment to judge how fast this computer is */
+  fetching: () => !!folk && folk.owed > 0,
   /** the people that move: loaded beside the room, so that nobody waits for them */
   async people() { try { if (!window.ArenaPeople) await new Promise((ok, no) => { const x = document.createElement('script'); x.src = R.HERE + 'rooms/arena-people.js'; x.onload = ok; x.onerror = () => { x.remove(); no(); }; document.head.append(x); }); if (!P) return; const A = ArenaPeople(gl, R.HERE); await A.open(); if (!P) { A.close(); return; } folk = A; this.seats(); } catch (e) { console.warn('Arena: the painted crowd stays alone', e); } },
   /** who stands where, and the sheet they are drawn on: the lower half of the picture, its edges smoothed by the card */
