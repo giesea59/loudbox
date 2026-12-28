@@ -61,6 +61,12 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
 - **Phones and parties (new in 1.8):** play your library in your phone's browser, or start a party: friends scan a code, vote for
   the next song, and use the scene's tool on your screen from their phones. Over your own network only, off until you switch it on.
   If the Wi-Fi keeps devices apart (guest, hotel, school), the PC can make its own.
+- **Friends bring films (new):** at a party, a friend picks a film on their phone and it runs from there to your screen over the
+  Wi-Fi. You let each one in; it isn't copied unless you say so. Up to 40 friends vote for what comes next, honk, flash their
+  headlights and ask for a pause. If the phone falls asleep, the film waits and says so.
+- **The drive-in (new):** your films on a big screen by the sea, seen from a car, with the evening falling while the film runs. From the
+  town, from Videos, or with `D` while a film plays. At a party every friend's car stands in the lot with their name and paint, and
+  their lamps and horns are really there; their films run on the big screen, and in the interval their phones vote for the next one.
 - **Games behind your music (new in 2.0):** pool, air hockey, bowling and darts are themes of their own, with a real table, lane or board
   behind your songs, and so are four fair games (hoop shot, alley roll, whack a gopher and the tin-duck gallery) and three sports (ping pong, a nine-hole putting green and field goal kicking). Neon Arcade turns into a rhythm game you play to your song's own beat, with a runner on the side. Let them play
   themselves, play the computer, or play a friend who joined your party from their phone (pool, bowling, darts, hoops and
@@ -130,7 +136,7 @@ Please only download music and videos you have the right to download.
 |---|---|
 | `index.html` | The whole player: one page of HTML, CSS and JavaScript. |
 | `server.js` | A small helper run by [deno](https://deno.com). It serves the player and your Music and Videos folders to this PC only (`127.0.0.1:43117`), and runs downloads, conversions and library updates. It closes itself a minute after the player closes. |
-| `phone/` | The phone version and the party. While one of them is on, `phone-server.js` runs as its own program on port 43118 and is the only part that listens on your network: it can read the Music folder and nothing else, and only answers phones you paired and friends who have the party's code. The connection isn't encrypted (plain `http`), so use it on Wi-Fi you trust. |
+| `phone/` | The phone version and the party. While one of them is on, `phone-server.js` runs as its own program on port 43118 and is the only part that listens on your network: it can read the Music folder and nothing else, writes nothing, and only answers phones you paired and friends who have the party's code. A friend's film passes through it piece by piece, only when the player asks for the next one (`films.js`). The connection isn't encrypted (plain `http`), so use it on Wi-Fi you trust. |
 | `games/` | The 42 games, a file each, with what they share: menus, how-to cards and controls (`parlor.js`), the athletes (`people.js`, `people.bin`, `ice.bin`) and the made-up league (`teams.js`, `teams.webp`). The same files on the PC, the party page and the app. |
 | `android/` | The Android app: the player (`src/`), its pages (`www/`) and `build.js`, which builds it with Google's command line tools. It takes the scenes and the sound sums from `index.html`, and has taller versions of the paintings for upright screens (`tall/`, made with `dev/tall.js`). `dev/links-lib.js` takes Python and yt-dlp for the playlist links out of youtubedl-android's library into `lib/` (not in the repo). |
 | `headphones.txt` | The corrections for 6,000 headphones, made from [AutoEq](https://github.com/jaakkopasanen/AutoEq)'s results. |

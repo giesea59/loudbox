@@ -541,7 +541,7 @@ select.field { padding: 0 10px; }
 #partyLayer { position: fixed; inset: 0; z-index: 82; pointer-events: none; overflow: hidden; }
 #partyCard { position: fixed; z-index: 60; right: calc(var(--ms, 0px) + 22px); bottom: calc(var(--chin, 0px) + var(--stat, 0px) + 22px); display: flex; align-items: center; gap: 14px; padding: 12px 16px 12px 12px; border-radius: 16px; background: color-mix(in srgb, var(--night) 88%, transparent); box-shadow: 0 8px 30px rgba(0, 0, 0, .45); color: var(--text); }
 #partyCard svg { width: 116px; height: 116px; background: #FFFFFF; border-radius: 10px; flex: none; } #partyCard div { display: grid; gap: 2px; font-size: 14px; } #partyCard b { font-size: 18px; } #partyCard .code { font-size: 24px; letter-spacing: .08em; font-variant-numeric: tabular-nums; color: var(--accent); }
-html:not(.npbar) #partyCard { bottom: 22px; right: calc(var(--panel-w, 0px) + 36px); } html.stage #partyCard { right: 22px; bottom: 22px; }
+html:has(#vplayer:not([hidden])) #partyCard { right: auto !important; left: 22px; bottom: auto !important; top: 82px; } html:not(.npbar) #partyCard { bottom: 22px; right: calc(var(--panel-w, 0px) + 36px); } html.stage #partyCard { right: 22px; bottom: 22px; }
 .ptag { position: absolute; transform: translate(-50%, -100%); padding: 3px 11px; border-radius: 99px; background: var(--c); color: #14101E; font-weight: 700; font-size: 15px; white-space: nowrap; animation: ptag 1.7s ease-out forwards; }
 @keyframes ptag { 0% { opacity: 0; translate: 0 8px; scale: .7; } 12% { opacity: 1; translate: 0 -14px; scale: 1.06; } 70% { opacity: 1; } 100% { opacity: 0; translate: 0 -64px; scale: 1; } }
 .paim { position: absolute; left: 0; top: 0; margin: -13px 0 0 18px; padding: 3px 10px; border-radius: 99px; font-weight: 700; font-size: 15px; color: var(--c); background: rgba(12, 9, 20, .78); white-space: nowrap; transition: transform .11s linear; }
@@ -3519,6 +3519,7 @@ applyLook();
   <symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 10.2a2.4 2.4 0 1 0 0 3.6M17 10.2a2.4 2.4 0 1 0 0 3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
   <symbol id="i-chap" viewBox="0 0 24 24"><path d="M4 6.5h10M4 12h10M4 17.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17 5h3.5v14l-1.75-1.6L17 19z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3.2L9 6h6l1.8 2.5H20v10H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-drive" viewBox="0 0 24 24"><path d="M3.5 4h17v8.6h-17zM8 12.8v2.4M16 12.8v2.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><path d="M7.2 20.4v-2.2l1.3-2.4h7l1.3 2.4v2.2h-1.9v-1H9.1v1z" fill="currentColor"/></symbol>
   <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/></symbol>
   <symbol id="i-studio" viewBox="0 0 24 24"><path d="M3.8 5h16.4v6H3.800zM3.800 14.500h6.700V19H3.800zM14 14.500h6.200V19H14zM8.500 5v6M15.500 5v6" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><path d="M12.250 12.500V21" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></symbol>
   <symbol id="i-cut" viewBox="0 0 24 24"><path d="M4.2 10.6h15.6v7.8a1.8 1.8 0 0 1-1.8 1.8H6a1.8 1.8 0 0 1-1.8-1.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4.2 10.4L3.5 7.1l15.2-3.3.7 3.3zM8.3 6.1l1.9 3M13.2 5l1.9 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
@@ -3665,6 +3666,7 @@ applyLook();
     <button id="vSoundBtn" class="vbtn" title="Sound and picture: volume boost, clearer voices, sharpening (S)" aria-label="Sound and picture settings" aria-expanded="false" aria-controls="vSound"><svg class="i"><use href="#i-sliders"/></svg></button>
     <button id="vPrev" class="vbtn" title="Previous video (P)" aria-label="Previous video"><svg class="i"><use href="#i-prev"/></svg></button>
     <button id="vNext" class="vbtn" title="Next video (N)" aria-label="Next video"><svg class="i"><use href="#i-next"/></svg></button>
+    <button id="vDriveBtn" class="vbtn" title="Watch at the drive-in (D)" aria-label="Watch at the drive-in"><svg class="i"><use href="#i-drive"/></svg></button>
     <button id="vFsBtn" class="vbtn" title="Full screen (F)" aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
   </div>
   <div id="vStage" class="vstage"><video id="vid" tabindex="-1" playsinline preload="metadata"></video><div id="vSubs" class="vsubs" aria-live="off"></div></div>
@@ -3746,7 +3748,7 @@ applyLook();
   <h2 id="phTitle">Phones</h2>
   <p class="hint">Over your own network. Everything stays between this PC and the phones; nothing goes online.</p>
   <label class="switch" style="margin-top:0"><input id="phOn" type="checkbox"><span>My phone</span><small>Plays this library on a phone you pair here. It can listen, but not change anything on this PC.</small></label>
-  <label class="switch"><input id="ptOn" type="checkbox"><span>Party</span><small>Friends scan a code, vote for the next song and use the scene’s tool on your screen. They can’t play, copy or delete anything.</small></label>
+  <label class="switch"><input id="ptOn" type="checkbox"><span>Party</span><small>Friends scan a code, vote for the next song, use the scene’s tool on your screen and bring films. They can’t play, copy or delete anything of yours.</small></label>
   <p id="phInfo" class="ainfo" role="status"></p>
   <div id="phNet"></div>
   <div id="ptMore" class="phsec" hidden>
@@ -3754,6 +3756,7 @@ applyLook();
     <div id="ptPair" class="phpair"></div>
     <label class="switch"><input id="ptCode" type="checkbox"><span>Show the code on the screen</span></label>
     <label class="switch"><input id="ptSongs" type="checkbox"><span>Friends pick songs</span><small>The one with the most votes plays next. Half of them can skip a song.</small></label>
+    <label class="switch"><input id="ptFilms" type="checkbox"><span>Friends bring films</span><small>From their phone to this screen. You let each one in, and nothing is kept unless you say so.</small></label>
     <label class="switch"><input id="ptTools" type="checkbox"><span>Friends use the tool</span><small>What they break puts itself back once it’s been quiet for a while. Z does it right away.</small></label>
     <h3 id="ptListLbl">Who’s here</h3>
     <ul id="ptList" class="vfl" aria-labelledby="ptListLbl"></ul>
@@ -3796,6 +3799,7 @@ applyLook();
     <dt><kbd>G</kbd> <kbd>H</kbd></dt><dd>In a video: subtitles earlier or later (0.1 s)</dd>
     <dt><kbd>J</kbd> <kbd>L</kbd></dt><dd>In a video: sound earlier or later (0.05 s), when it's out of step with the picture</dd>
     <dt><kbd>I</kbd></dt><dd>In a video: picture in picture</dd>
+    <dt><kbd>D</kbd></dt><dd>In a video: watch it at the drive-in; there, the film alone and back to your seat (<kbd>Backspace</kbd> goes one step back). Before the film, type a name to find it</dd>
     <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Volume up or down</dd>
     <dt><kbd>M</kbd></dt><dd>Mute</dd>
     <dt><kbd>S</kbd> <kbd>R</kbd></dt><dd>Shuffle, repeat</dd>
@@ -4286,7 +4290,7 @@ const defaults = {
   eq: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], viz: !REDUCED,
   bal: 0, mono: false, pitch: 0, syncVideo: false,   // balance (−100 left … 100 right), pitch in semitones, Bluetooth delay in videos too
   hist: [], statRange: 7, merge: {},
-  partySongs: true, partyTools: true, partyCode: true,   // at a party: friends pick songs, use the tool, see the code on the screen
+  partySongs: true, partyTools: true, partyCode: true, partyFilms: true, partyHorns: true, partyDrive: true,   // at a party: friends pick songs, use the tool, see the code on the screen, bring films, honk, and their films run at the drive-in
   updLook: true, updTests: null, seenVer: '',   // ask GitHub for a newer version once a day; offer test versions too (null: only if this is one); the version this window last ran
   wall: false,   // the scene is the desktop background too
   themes: [],   // the themes used last, newest first
@@ -6827,7 +6831,7 @@ if (!vstore.boost || typeof vstore.boost !== 'object' || Array.isArray(vstore.bo
 const saveV = () => { try { localStorage.setItem(VSTORE_KEY, JSON.stringify(vstore)); if (vid.paused) backupSoon(); } catch (e) {} };   // while one plays, the place in it waits for the 20 seconds
 let videos = null, videosLoading = null, vctx = null, vSaved = 0;
 const vid = $('vid');
-const vOpen = () => !$('vplayer').hidden;
+const vOpen = () => !$('vplayer').hidden, vFilm = () => vOpen() && !!vctx;   // (at the drive-in the player is there before a film is)
 // Formats this PC's Edge plays beyond the usual ones (HEVC, which TV episodes often come in, needs a hardware
 // decoder; Dolby sound needs Windows' own). The helper then plays or only repackages such files instead of
 // re-encoding their picture.
@@ -8762,8 +8766,9 @@ function renderVideos() {
     loadVideos();
     return;
   }
+  const brought = window.FilmNight && !query ? FilmNight.top() : '';   // films friends brought to the party
   if (!videos.some(v => !v.opened)) {
-    listEl.innerHTML = '<div class="empty"><h2>No videos yet</h2><p>Videos in your Videos folder show up here, like screen recordings and game clips. Click <b>Folders</b> to show another folder too, like Downloads, or <b>Add videos</b> to save one from a link.</p></div>';
+    listEl.innerHTML = brought + '<div class="empty"><h2>No videos yet</h2><p>Videos in your Videos folder show up here, like screen recordings and game clips. Click <b>Folders</b> to show another folder too, like Downloads, or <b>Add videos</b> to save one from a link.</p></div>' + driveCard();
     return;
   }
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -8798,9 +8803,9 @@ function renderVideos() {
     }
   } else {
     ks.sort(store.vsort === 'title' ? byTitle : newest);
-    html += vsection(html ? 'All videos' : '', '', ks);
+    html += vsection(html || brought ? 'All videos' : '', '', ks);
   }
-  listEl.innerHTML = html;
+  listEl.innerHTML = brought + driveCard() + html;
 }
 
 // from = { at: seconds, sub: the key of a subtitle track }: start there with those subtitles on, whatever was watched before (Find the line)
@@ -9011,18 +9016,18 @@ function vStep(dir) {
   const idx = vctx.list.indexOf(vctx.k), k = vctx.list[idx + dir];
   if (k != null) openVideo(k, vctx.list);
 }
-function closeVideo() {
-  if (!vOpen()) return;
+function closeVideo(all) {
+  if (!vOpen()) return; const stay = drive.on && all !== true; if (drive.on && !stay) driveOut();   // in the drive-in only the film ends, the screen stays
   saveVideoPos(); vNextHide(); vWhatEnd(); vSkipHide();
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (document.fullscreenElement && !stay) document.exitFullscreen().catch(() => {});
   if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
   if (ab.el === vid) abClear(true);
   liveStop(); vid.pause(); vid.removeAttribute('src'); vid.innerHTML = ''; vid.load();
   vTracksClose();
   toggleVSound(false); vMenuClose(); $('vOsd').classList.remove('on');
+  const back = vctx && vctx.k; vctx = null; if (stay) { drive.inst.lobby(back); return; }
   $('vplayer').hidden = true;
   setTimeout(kickAlive, 0);   // the living background comes back
-  const back = vctx && vctx.k; vctx = null;
   document.title = current ? `${current.title} – ${current.artist}` : 'Loudbox';
   showNow();   // puts the music back on the media keys
   renderView();
@@ -9065,7 +9070,7 @@ function ensureVideoAudio() {
     const clip = makeClipper();
     merge.connect(boost); boost.connect(even); even.connect(hp.input); hp.output.connect(lim); lim.connect(clip.input);
     const out = makeOut(c); clip.output.connect(out.input); out.output.connect(c.destination);
-    vg = { center, lfe, sl, sr, speech, sideG, boost, even, hp, lim, vIn, aIn };
+    vg = { last: clip.output, out: out.input, center, lfe, sl, sr, speech, sideG, boost, even, hp, lim, vIn, aIn };
     vAudGains();
     applyHp(true); applyVideoSound(true);
     return true;
@@ -9211,7 +9216,7 @@ vid.addEventListener('timeupdate', () => { const pk = vctx && vctx.peek; if (pk)
   if (Date.now() - vSaved > 5000) { vSaved = Date.now(); saveVideoPos(); } });
 vid.addEventListener('pause', () => { saveVideoPos(); syncVolKeys(); });
 vid.addEventListener('play', () => { syncVolKeys(); vNextHide(); });
-vid.addEventListener('ended', () => { saveVideoPos(true); if (vPeeking() || vctx && vAheadEnd()) return; const idx = vctx ? vctx.list.indexOf(vctx.k) : -1; if (vctx && idx >= 0 && idx < vctx.list.length - 1) vStep(1); });
+vid.addEventListener('ended', () => { saveVideoPos(true); if (drive.on && !vPeeking() && drive.inst.ended()) return; if (vPeeking() || vctx && vAheadEnd()) return; const idx = vctx ? vctx.list.indexOf(vctx.k) : -1; if (vctx && idx >= 0 && idx < vctx.list.length - 1) vStep(1); });
 vid.addEventListener('volumechange', () => { vstore.vol = vid.volume; vstore.muted = vid.muted; saveV(); });
 vid.addEventListener('play', () => { if (current && !act().paused) { endXfade(); act().pause(); } });
 vid.addEventListener('error', () => { if (vOpen() && vid.getAttribute('src') && !live) toast('This video wouldn’t play. It may have been moved, or its format isn’t supported.'); });
@@ -9220,8 +9225,8 @@ $('vPrev').addEventListener('click', () => vStep(-1));
 $('vNext').addEventListener('click', () => vStep(1));
 function videoKey(e) {
   const tag = e.target.tagName, inMenu = !!e.target.closest('#vMenu');
-  vWake();
-  switch (e.key) {
+  vWake(); if (drive.on && drive.inst.key(e)) { e.preventDefault(); return; }
+  switch (drive.on && driveBack(e) ? 'Escape' : e.key) {
     case 'Escape':
       if (!$('vAhead').hidden) { e.preventDefault(); vNextHide(); vid.focus({ preventScroll: true }); }
       else if (vMenuFor) { e.preventDefault(); const b = vMenuFor; vMenuClose(); b.focus(); }
@@ -9255,6 +9260,7 @@ function videoKey(e) {
     case 'l': case 'L': vSyncStep('a', 1); break;
     case 'i': case 'I': vPip(); break;
     case 'w': case 'W': vWhatSay(); break;
+    case 'd': case 'D': if (drive.on) drive.inst.wide(); else driveGo('film'); break;
     case 'Enter': if (tag === 'BUTTON' || tag === 'INPUT' || !vSkipKind) return; e.preventDefault(); vSkipGo(); break;
   }
 }
@@ -9645,6 +9651,7 @@ function vTrackMenu(btn) {
   const auds = v.auds || [];
   let h = '<h4>Subtitles</h4>' + vmi('data-vsub=""', 'Off', '', !vSubKey) + vSubList().map(t => vmi(`data-vsub="${t.key}"`, t.label, t.note, vSubKey === t.key)).join('')
     + vmi('data-vsubload', 'Load a subtitle file…', '.srt .vtt .ass');
+  if (v.fsubs) h += `<p>This film has ${plural(v.fsubs, 'subtitle track', 'subtitle tracks')} inside. To see ${v.fsubs === 1 ? 'it' : 'them'}, keep a copy and play that.</p>`;   // (they are spread over the whole file, which is still on a friend's phone)
   if (v.isubs) h += `<p>This video also has ${plural(v.isubs, 'subtitle track', 'subtitle tracks')} made of pictures (from a Blu-ray or DVD), which Loudbox can’t show.</p>`;
   if (auds.length > 1) h += '<h4>Sound track</h4>' + auds.map((a, i) => vmi(`data-vaud="${i}"`, a.label, chName(a.ch), vAudN === i)).join('');
   h += '<h4>Timing</h4>' + vSyncRow('s', 'Subtitles', 'G', 'H') + vSyncRow('a', 'Sound', 'J', 'L');
@@ -18543,7 +18550,7 @@ $('napTry').addEventListener('click', () => { $('napDlg').close(); nap.demo = tr
 const napSheet = v => { $('dawnDlg').querySelector('.sheet').style.opacity = v; };
 function napCover() {   // everything else out of the way, and the sheet up
   for (const d of document.querySelectorAll('dialog[open]')) if (d.id !== 'dawnDlg') d.close();
-  closeCtx(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (poolOn() && pool.g) pool.g.stop(); if (vOpen()) closeVideo();   // (a game that is only hidden would go on taking the keys)
+  closeCtx(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (poolOn() && pool.g) pool.g.stop(); if (vOpen()) closeVideo(true);   // (a game that is only hidden would go on taking the keys)
   if (!$('dawnDlg').open) { $('dawnDlg').showModal(); $('dawnDlg').focus(); }
 }
 function napNight() {
@@ -18634,7 +18641,7 @@ const helperAnswers = () => fetch('/api/ping', { headers: { 'x-music-player': '1
 const windowId = Math.random().toString(36).slice(2) + Date.now().toString(36);
 let volArmed = null;
 function syncVolKeys(force) {
-  const playing = vOpen() ? !vid.paused : !!current && !act().paused;
+  const playing = vFilm() ? !vid.paused : !!current && !act().paused;
   const want = !!store.volKeys && playing;
   if (want === volArmed && !force) return;
   volArmed = want;
@@ -18642,7 +18649,7 @@ function syncVolKeys(force) {
 }
 function volKey(what) {
   if (!volArmed) return;
-  if (vOpen()) { vStep(what === 'next' ? 1 : -1); return; }
+  if (vFilm()) { vStep(what === 'next' ? 1 : -1); return; }
   if (what === 'next') { next(false); toast('Next song (volume up twice).'); }
   else { prev(); toast('Previous (volume down twice).'); }
 }
@@ -20059,8 +20066,8 @@ function ckActions() {
   if (clipCan()) { a(`Save the last ${store.clipSecs} seconds as a clip`, 'i-clip', clipSave, 'clip record video capture share discord replay g'); a('Clips…', 'i-clip', () => { $('clipDlg').showModal(); clipShow(); }, 'clip settings length video discord record'); }
   if (HELPER) a('Look for a new version of Loudbox', 'i-refresh', () => verLook('now').then(v => { if (v && v.latest) verOpen(); else toast((v && v.error) || 'Couldn’t look for a new version.'); }), 'update version upgrade new release whats new changelog');
   for (const k in GAMES) if (GAMES[k].hay) a(GAMES[k].play, 'i-boom', () => poolGo(k), GAMES[k].hay + ' game play friends');
-  a('Games', 'i-pad', () => gamesOpen(), 'games play arcade all town vesper'); if (!lane.fail && !WALL) a('Walk down Lantern Lane', 'i-palette', () => laneGo(), LANE_WORDS + ' vesper town'); a('Your music in Vesper', 'i-palette', () => musicTown(), 'town vesper music artists map signs lands'); for (const [, list] of PLAY) for (const [k, n, hook] of list) if (!GAMES[k] && GX[k]) a(`Play ${n}`, 'i-pad', () => gxOpen(k), hook + ' game play ' + (GXWORDS[k] || ''));
-  if (HELPER) { a('Play on your phone', 'i-phone', openPhone, 'phone mobile iphone android wifi pair qr code'); a(party.on ? 'End the party' : 'Start a party: friends vote from their phones', 'i-phone', () => { if (party.on) partySwitch(false); else { openPhone(); partySwitch(true); } }, 'party friends guests vote phones jukebox qr code join'); }
+  a('Games', 'i-pad', () => gamesOpen(), 'games play arcade all town vesper'); if (!lane.fail && !WALL) a('Walk down Lantern Lane', 'i-palette', () => laneGo(), LANE_WORDS + ' vesper town'); a('Your music in Vesper', 'i-palette', () => musicTown(), 'town vesper music artists map signs lands'); if (driveCan()) a('Go to the drive-in', 'i-drive', () => driveGo('search'), DRIVE_WORDS); for (const [, list] of PLAY) for (const [k, n, hook] of list) if (!GAMES[k] && GX[k]) a(`Play ${n}`, 'i-pad', () => gxOpen(k), hook + ' game play ' + (GXWORDS[k] || ''));
+  if (HELPER) { a('Play on your phone', 'i-phone', openPhone, 'phone mobile iphone android wifi pair qr code'); a(party.on ? 'End the party' : 'Start a party: friends vote from their phones', 'i-phone', () => { if (party.on) partySwitch(false); else { openPhone(); partySwitch(true); } }, 'party friends guests vote phones jukebox qr code join film movie bring drive-in'); if (party.on && window.FilmNight && FilmNight.list().length) a('Films your friends brought', 'i-phone', () => setView('videos'), 'party friends films movies phone brought drive-in'); }
   a('Mono on or off', 'i-sliders', () => { ensureAudio(); store.mono = !store.mono; outStages.forEach(o => applyOut(o)); save(); toast(store.mono ? 'Mono: both ears hear everything.' : 'Stereo.'); }, 'mono stereo balance one ear');
   a('Pitch back to normal', 'i-sliders', () => { store.pitch = 0; applyPitch(); save(); toast('Pitch: normal.'); }, 'pitch key transpose semitone');
   for (const n in EQ_PRESETS) a(`Equalizer: ${n}`, 'i-sliders', () => { store.eq = EQ_PRESETS[n].slice(); save(); if (actx) applyEq(); toast(`Equalizer: ${n}`); }, 'eq equalizer sound preset');
@@ -20418,11 +20425,11 @@ if ('mediaSession' in navigator) {
   const ms = navigator.mediaSession;
   const h = (a, fn) => { try { ms.setActionHandler(a, fn); } catch (e) {} };
   // media keys control the video while one is open, the music otherwise
-  const el = () => { if (vOpen()) return vid; endXfade(); return act(); };
-  h('play', () => { if (vOpen()) vid.play(); else toggle(); });
+  const el = () => { if (vFilm()) return vid; endXfade(); return act(); };
+  h('play', () => { if (vFilm()) vid.play(); else toggle(); });
   h('pause', () => el().pause());
-  h('previoustrack', () => { if (vOpen()) vStep(-1); else prev(); });
-  h('nexttrack', () => { if (vOpen()) vStep(1); else next(false); });
+  h('previoustrack', () => { if (vFilm()) vStep(-1); else prev(); });
+  h('nexttrack', () => { if (vFilm()) vStep(1); else next(false); });
   h('seekbackward', d => { const m = el(); m.currentTime = Math.max(0, m.currentTime - (d.seekOffset || 10)); });
   h('seekforward', d => { const m = el(); m.currentTime = Math.min(m.duration || 0, m.currentTime + (d.seekOffset || 10)); });
   h('seekto', d => { el().currentTime = d.seekTime; });
@@ -21238,6 +21245,7 @@ document.addEventListener('keydown', e => {
     if (onStage()) { winFull = true; setStage(false); } else setWinFull(!document.fullscreenElement);
     return;
   }
+  if (e.ctrlKey && !e.altKey && /^[fk]$/i.test(e.key) && drive.on && !document.querySelector('dialog[open]') && drive.inst.find()) { e.preventDefault(); return; }   // the drive-in's own search
   if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     if ($('cmdk').open) $('cmdk').close(); else if (!document.querySelector('dialog[open]:not(#townDlg)') && !vOpen()) { closeCtx(); openCk(); }
@@ -21668,7 +21676,7 @@ function phoneShow(r) {
   if (r.party) {
     keepHTML($('ptPair'), `${qrSvg(r.party.qr, 'QR code to join the party')}<ol><li>Friends point their camera at this${r.net && r.net.hot && r.net.hot.on ? ', after joining the Wi-Fi above' : ''}.</li><li>Or open <b>${esc(r.party.url.replace(/^http:\/\//, ''))}</b> and type <b class="code">${r.party.code.slice(0, 3)} ${r.party.code.slice(3)}</b></li></ol>`);
     keepHTML($('ptList'), r.party.guests.length ? r.party.guests.map(g => `<li><span><b style="color:${esc(g.color)}">${esc(g.name)}</b><small>${g.here ? 'Here' : 'Away'}</small></span><button class="pill" type="button" data-kick="${esc(g.id)}" aria-label="Remove ${esc(g.name)}">Remove</button></li>`).join('') : '<li><span><small>Nobody yet</small></span></li>');
-    $('ptSongs').checked = store.partySongs !== false; $('ptTools').checked = store.partyTools !== false; $('ptCode').checked = store.partyCode !== false;
+    $('ptSongs').checked = store.partySongs !== false; $('ptTools').checked = store.partyTools !== false; $('ptCode').checked = store.partyCode !== false; $('ptFilms').checked = store.partyFilms !== false;
   }
 }
 async function phoneDo(body) {
@@ -21684,10 +21692,10 @@ $('phoneBtn').addEventListener('click', openPhone);
 $('phOn').addEventListener('change', e => phoneDo({ on: e.target.checked, pairing: e.target.checked }));
 $('ptOn').addEventListener('change', e => partySwitch(e.target.checked));
 $('phoneDlg').addEventListener('click', async e => {
-  const b = e.target.closest('[data-phdel], [data-kick], [data-net]'); if (!b) return; if (b.dataset.phdel) return phoneDo({ remove: b.dataset.phdel }); if (b.dataset.kick) { party.songs.forEach(s => s.votes.delete(b.dataset.kick)); return phoneDo({ kick: b.dataset.kick }); }
+  const b = e.target.closest('[data-phdel], [data-kick], [data-net]'); if (!b) return; if (b.dataset.phdel) return phoneDo({ remove: b.dataset.phdel }); if (b.dataset.kick) { party.songs.forEach(s => s.votes.delete(b.dataset.kick)); return phoneDo({ kick: b.dataset.kick }).then(() => toast('Taken off. The party has a new code, the old one is over.')); }
   b.disabled = true; $('phInfo').textContent = { rule: 'Windows is asking for your permission…', hotspot: 'Starting the hotspot…', 'hotspot-off': 'Switching the hotspot off…' }[b.dataset.net]; await phoneDo({ net: b.dataset.net }); $('phNet').dataset.html = '';
 });
-$('phoneDlg').addEventListener('change', e => { const k = { ptSongs: 'partySongs', ptTools: 'partyTools', ptCode: 'partyCode' }[e.target.id]; if (k) { store[k] = e.target.checked; save(); partyCard(); partyPush(); } });
+$('phoneDlg').addEventListener('change', e => { const k = { ptSongs: 'partySongs', ptTools: 'partyTools', ptCode: 'partyCode', ptFilms: 'partyFilms' }[e.target.id]; if (k) { store[k] = e.target.checked; save(); partyCard(); partyPush(); } });
 $('phDone').addEventListener('click', () => $('phoneDlg').close());
 $('phoneDlg').addEventListener('close', () => { clearInterval(phoneTimer); api('phone', { pairing: false }).catch(() => {}); });
 
@@ -21833,18 +21841,18 @@ function partyTake() { const n = partyList()[0]; if (!n) return null; party.song
 const partyNeed = () => { const n = party.guests.filter(g => g.here).length; return n < 2 ? 1 : Math.max(2, Math.ceil(n / 2)); };
 function partySwitch(on) { if (on) { party.songs = []; party.skips.clear(); party.sent = ''; } phoneDo({ party: on }).then(() => { if (on) { partyPush(true); toast('The party is on. Friends scan the code on your screen.'); } }); }
 function partySeen(info) {   // what the helper says about it; also after the window was opened again in the middle of one
-  const was = party.on; party.on = !!info; party.info = info; clearTimeout(party.ask); if (info && !info.url) party.ask = setTimeout(() => phoneDo({}), 900); if (info) party.guests = info.guests; if (was !== party.on) { if (!party.on) { party.songs = []; party.shots = []; party.aims.clear(); partyAims(); } renderUpNext(); if (party.on) partyPush(true); } partyCard();
+  const was = party.on; party.on = !!info; party.info = info; clearTimeout(party.ask); if (info && !info.url) party.ask = setTimeout(() => phoneDo({}), 900); if (info) party.guests = info.guests; if (was !== party.on) { if (!party.on) { party.songs = []; party.shots = []; party.aims.clear(); partyAims(); } renderUpNext(); if (party.on) partyPush(true); } partyCard(); driveCrowd(); if (info ? info.films : window.FilmNight) filmNight({ do: 'films', list: info ? info.films : [] });
 }
 function partyCard() {
   document.documentElement.classList.toggle('party-on', party.on && store.partyCode !== false); $('partyCard').classList.toggle('need', pool.wait);
-  const c = $('partyCard'), p = party.info, show = party.on && (store.partyCode !== false || pool.wait) && !!p && !!p.url; c.hidden = !show; if (!show) return;
+  const c = $('partyCard'), p = party.info, show = party.on && (store.partyCode !== false || pool.wait) && !!p && !!p.url && !(vOpen() && !vid.paused); c.hidden = !show;   /* (not on top of a film that runs) */ if (!show) return;
   keepHTML(c, `${qrSvg(p.qr, 'QR code to join the party')}<div><b>Join the party</b><span>${esc(p.url.replace(/^http:\/\//, ''))}</span><span class="code">${p.code.slice(0, 3)} ${p.code.slice(3)}</span><span>${plural(party.guests.filter(g => g.here).length, 'friend', 'friends')} here</span></div>`);
 }
 function partyPush(force) {   // what the phones show: the song, the votes, the tool, the colors of the set
   if (!party.on) return; const t = current, el = act(), T = toyNow(), st = getComputedStyle(document.documentElement), v = n => st.getPropertyValue(n).trim(), need = partyNeed();
   for (const id of party.skips) if (!party.guests.some(g => g.id === id)) party.skips.delete(id);
   const m = { now: t ? { k: t.key, t: t.title, a: t.now || t.artist, c: t.cover ? 1 : 0, by: party.nowBy || '', dur: Math.round(el.duration || t.dur || 0), paused: !!el.paused } : null, list: partyList().slice(0, 40).map(({ s, i }) => ({ k: s.key, t: tracks[i].title, a: tracks[i].artist, c: tracks[i].cover ? 1 : 0, n: s.votes.size, by: s.by, byId: s.byId, ids: [...s.votes] })),
-    skip: store.partySongs !== false && t ? { n: party.skips.size, need, ids: [...party.skips] } : null, songs: store.partySongs !== false, pool: GAMES[look.pattern] && GAMES[look.pattern].party && pool.up ? { wait: pool.wait, who: pool.seat, game: pool.f, play: GAMES[look.pattern].play } : null, tool: store.partyTools !== false && T ? { name: T.name, say: T.say.replace(/\bclick\b/gi, x => x[0] === 'C' ? 'Tap' : 'tap') } : null, throwing: store.partyTools !== false, look: { night: v('--night'), deep: v('--deep'), raise: v('--raise'), text: v('--text'), muted: v('--muted'), accent: v('--accent'), on: v('--on-accent') }, asp: +(innerWidth / innerHeight).toFixed(3) };
+    skip: store.partySongs !== false && t ? { n: party.skips.size, need, ids: [...party.skips] } : null, songs: store.partySongs !== false, pool: GAMES[look.pattern] && GAMES[look.pattern].party && pool.up ? { wait: pool.wait, who: pool.seat, game: pool.f, play: GAMES[look.pattern].play } : null, tool: store.partyTools !== false && T ? { name: T.name, say: T.say.replace(/\bclick\b/gi, x => x[0] === 'C' ? 'Tap' : 'tap') } : null, throwing: store.partyTools !== false, films: store.partyFilms !== false, film: window.FilmNight ? FilmNight.state() : null, look: { night: v('--night'), deep: v('--deep'), raise: v('--raise'), text: v('--text'), muted: v('--muted'), accent: v('--accent'), on: v('--on-accent') }, asp: +(innerWidth / innerHeight).toFixed(3) };
   const s = JSON.stringify(m), now = Date.now(); if (!force && s === party.sent && now - party.sentAt < 8000) return; party.sent = s; party.sentAt = now; m.now && (m.now.at = +(el.currentTime || 0).toFixed(1)); api('phone', { partyState: m }).catch(() => {});
 }
 function partyView() {   // a small picture of the scene for the phones to aim at, about once a second; there is nothing of your screen in it but the scene
@@ -21854,13 +21862,19 @@ function partyView() {   // a small picture of the scene for the phones to aim a
 }
 function partySays(m) {
   if (m.do === 'crowd' && pool.seat && !m.guests.some(g => g.id === pool.seat && g.here)) poolGone();
-  if (m.do === 'crowd') { const had = new Set(party.guests.map(g => g.id)); for (const g of m.guests) if (!had.has(g.id) && had.size + m.guests.length) partyTag(g, innerWidth / 2, innerHeight * .4, `${g.name} joined`); party.guests = m.guests; partyCard(); partyPush(); return; }
+  if (m.do === 'crowd') { const had = new Set(party.guests.map(g => g.id)); party.guests = m.guests; driveCrowd(); for (const g of m.guests) if (!had.has(g.id) && had.size + m.guests.length && !(drive.on && drive.inst.seen(g.id))) partyTag(g, innerWidth / 2, innerHeight * .4, `${g.name} joined`); if (window.FilmNight) FilmNight.crowd(); partyCard(); partyPush(); return; }
+  if (m.do === 'films' || m.do === 'sig') return filmNight(m); if (m.do === 'code') { api('phone').then(r => { if (r.ok) partySeen(r.party); }, () => {}); return; }   // somebody was taken off, and the party has a new code
   if (!party.on) return; if (m.do === 'pool') return poolHear(m); const who = { id: m.id, name: m.name, color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#fff' };
   if (m.do === 'vote' && store.partySongs !== false) {
     let s = party.songs.find(x => x.key === m.k); if (m.on) { if (!s) { if (!tracks.some(t => t.key === m.k && !t.guest) || party.songs.filter(x => x.byId === m.id && x.votes.size).length >= 5) return; s = { key: m.k, votes: new Set(), by: m.name, byId: m.id, at: Date.now() }; party.songs.push(s); } s.votes.add(m.id); } else if (s) { s.votes.delete(m.id); if (!s.votes.size) party.songs = party.songs.filter(x => x !== s); } renderUpNext(); partyPush();
   } else if (m.do === 'skip' && store.partySongs !== false) { if (m.on) party.skips.add(m.id); else party.skips.delete(m.id); if (current && party.skips.size >= partyNeed()) { party.skips.clear(); toast('Your friends skipped this song.'); next(false); } partyPush(); }
   else if (m.do === 'aim') { if (m.on && store.partyTools !== false) party.aims.set(m.id, { ...who, x: m.x, y: m.y, at: performance.now() }); else party.aims.delete(m.id); partyAims(); }
   else if (m.do === 'fire' && store.partyTools !== false) { party.aims.delete(m.id); partyAims(); if (party.shots.length < 12) party.shots.push({ ...who, pts: m.pts }); partyShoot(); }
+}
+/* films friends bring from their phones, and what their cars say (phone/screen-films.js): loaded with the first one */
+const filmQ = []; function filmNight(m) {
+  if (window.FilmNight) return FilmNight.hear(m); if (m.do === 'films' && !m.list.length) return; filmQ.push(m); if (filmQ.length > 1) return;
+  const s = document.createElement('script'); s.src = 'phone/screen-films.js'; s.onload = () => { for (const x of filmQ.splice(0)) FilmNight.hear(x); }; s.onerror = () => { s.remove(); filmQ.length = 0; }; document.head.append(s);
 }
 // ---------- on the screen ----------
 function partyTag(who, x, y, text) { const d = document.createElement('div'); d.className = 'ptag'; d.textContent = text || who.name; d.style.cssText = `left:${x}px;top:${y}px;--c:${who.color}`; $('partyLayer').append(d); setTimeout(() => d.remove(), 1700); }
@@ -21879,6 +21893,7 @@ function partyShoot() {   // one gesture after the other, with the set's tool; y
 setInterval(() => { if (!party.on) return; partyPush(); partyAims(); if (party.shotAt && !party.shot && !party.shots.length && !toy.armed && performance.now() - party.shotAt > 18000) { party.shotAt = 0; if (smash.on || toy.marks.length) smashReset(); } }, 1000);
 setInterval(() => { party.look = party.on; }, 1300);   // taken right after the scene was drawn (see drawAlive)
 $('upnext').addEventListener('click', e => { const b = e.target.closest('[data-party]'); if (!b) return; e.stopImmediatePropagation(); const i = tracks.findIndex(t => t.key === b.dataset.party); party.songs = party.songs.filter(s => s.key !== b.dataset.party); if (i >= 0) load(tracks[i], true); partyPush(); }, true);
+for (const ev of ['play', 'pause']) vid.addEventListener(ev, () => { if (party.on) partyCard(); });
 partyLive = true;
 
 /* ================= songs like this, and the sky =================
@@ -24261,7 +24276,7 @@ async function fanOpen(g, from, k) {
   fan.busy = true; try { await fanScript(); } catch (e) { fan.busy = false; toast('It couldn’t be loaded. Run the Loudbox installer again.'); return; } fan.busy = false;
   if ($('fanPick').open) $('fanPick').close();
   if (fan.on) { fanSet(g, k); fan.inst.again(); fanWake(); $('fanDlg').querySelector('.skyview').focus(); return; }
-  closeCtx(); if (vOpen()) closeVideo(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
+  closeCtx(); if (vOpen()) closeVideo(true); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
   const dlg = $('fanDlg'); fan.back = was && was.isConnected && was !== document.body ? was : null; dlg.showModal();
   fan.inst = Fanedit.create({ box: dlg.querySelector('.skyview'), clock: fanClock, playing: () => !!current && !act().paused, reduced: calmMQ.matches || look.motion === 'off', piece: fanPiece,
     every: () => !!(store.clips && clip.enc), frame: now => { if (store.clips && clip.enc) clipFrame(now, 'fan'); }, fail: () => { if (fan.on) { $('fanDlg').close(); toast('The graphics stopped. Open it again.'); } } });
@@ -24546,15 +24561,15 @@ function musicTown() { if (townCan()) townOpen('music'); else { ui.view = 'artis
 function townList(mode) { for (const b of document.querySelectorAll('.lk-title .tw-switch, .gx-top .tw-switch')) b.hidden = !townCan(); if (mode === 'games') return gxShow(); lookTab = 'sets'; openLook(); }
 // a place that is a theme and a game: Themes opens the theme, Games the game
 function townName(t, g) { const game = town.mode === 'games' ? !!g : !t, kind = game ? town.mode === 'games' ? '' : 'Game' : town.mode === 'games' ? 'Theme' : ''; return { name: game ? townGame[g].name : SETS[t].name, kind, say: kind.toLowerCase(), font: game ? '' : townFont(SETS[t]), pic: game ? { src: `games/thumbs/${g}.webp`, w: 116, h: 146 } : { src: `scenes/pick-${t}.webp`, w: 226, h: 127 } }; }
-const townPlaces = () => LAND.places.map(([district, t, g, where]) => ({ key: t || g, theme: SETS[t] ? t : '', game: GX[g] ? g : '', district, where })).filter(p => p.theme || p.game).map(p => ({ ...p, ...townName(p.theme, p.game) })).concat(lane.fail ? [] : [{ key: 'lane', lane: true, theme: '', game: '', district: 'old', where: LAND.lane, ...laneName() }]);
+const townPlaces = () => LAND.places.map(([district, t, g, where]) => ({ key: t || g, theme: SETS[t] ? t : '', game: GX[g] ? g : '', district, where })).filter(p => p.theme || p.game).map(p => ({ ...p, ...townName(p.theme, p.game) })).concat(lane.fail ? [] : [{ key: 'lane', lane: true, theme: '', game: '', district: 'old', where: LAND.lane, ...laneName() }]).concat(driveCan() ? [drivePlace()] : []);
 function townSay(text, ms = 3200) { const n = $('twNote'); n.textContent = text; n.classList.toggle('on', !!text); clearTimeout(town.said); if (text) town.said = setTimeout(() => n.classList.remove('on'), ms); }
 async function townOpen(mode) {
   if (town.on || town.busy) return; town.busy = true; town.mode = mode; clearTimeout(town.gone); closeCtx(); const dlg = $('townDlg'), calm = document.documentElement.classList.contains('calm'), t0 = performance.now(), no = why => { console.warn('town: ' + why); town.busy = town.on = false; town.fail = true; last(townFree); dlg.close(); townList(mode); }, last = f => { try { f(); } catch (e) { /* its things are gone already */ } };
   dlg.classList.remove('on', 'bye'); dlg.style.setProperty('--pz', townZoom()); dlg.showModal(); $('townBox').focus({ preventScroll: true }); town.on = true; townSong();
   try { for (const f of ['land', 'draw', 'cars', 'life', 'town']) await roomFile(`town/${f}.js`); if (town.inst && town.calm !== calm) townFree();
-    if (!town.inst) { town.calm = calm; town.inst = await Town.create({ box: $('townBox'), places: townPlaces(), calm, here: () => look.set, open: p => p.lane ? laneOpen() : townGo(p), seen: id => laneSign(id), play: p => townPlay(p.key), menu: (p, x, y, from) => townCtx(p.key.slice(7), x, y, from), fresh: p => town.mode === 'games' ? !!p.game && !(store.townBeen || {})['g:' + p.game] : town.mode === 'music' || !!p.theme && p.theme !== look.set && !(store.townBeen || {})[p.theme], miss: () => twOff(), aside: () => twWho.key ? $('twWhoBox').offsetWidth + 18 : 0, left: p => p && p.lane ? laneIn() : townShut(), covered: () => { town.over = true; }, leaving: () => { twOff(true); dlg.classList.remove('on'); townSay(''); }, stay: () => { dlg.classList.add('on'); }, undo: p => p && p.lane ? laneUndo() : townUndo(),
+    if (!town.inst) { town.calm = calm; town.inst = await Town.create({ box: $('townBox'), places: townPlaces(), calm, here: () => look.set, open: p => p.drive ? driveOpen('town') : p.lane ? laneOpen() : townGo(p), seen: id => laneSign(id), play: p => townPlay(p.key), menu: (p, x, y, from) => townCtx(p.key.slice(7), x, y, from), fresh: p => town.mode === 'games' ? !!p.game && !(store.townBeen || {})['g:' + p.game] : p.drive ? !(store.townBeen || {}).drivein : town.mode === 'music' || !!p.theme && p.theme !== look.set && !(store.townBeen || {})[p.theme], miss: () => twOff(), aside: () => twWho.key ? $('twWhoBox').offsetWidth + 18 : 0, left: p => p && p.lane ? laneIn() : townShut(), covered: () => { town.over = true; }, leaving: () => { twOff(true); dlg.classList.remove('on'); townSay(''); }, stay: () => { dlg.classList.add('on'); }, undo: p => p && p.drive ? driveUndo() : p && p.lane ? laneUndo() : townUndo(),
       top: () => $('twJump').getBoundingClientRect().bottom / townZoom() + 12, low: () => 92, beat: (now, dt) => beatState(now, dt, fxPlaying()), hour: townHour, due: () => refresh.tick || 8, say: text => { $('twNote').textContent = text; }, inside: d => { if (d) townSay(''); } }); if (!town.inst) return no('no drawing surface'); }
-    else town.inst.rename(p => p.artist ? p : p.lane ? laneName() : townName(p.theme, p.game));
+    else town.inst.rename(p => p.artist ? p : p.lane ? laneName() : p.drive ? driveName() : townName(p.theme, p.game));
     townBar(); if (!await town.inst.ready(look.set) && !town.inst.draw.gl.isContextLost()) return no('its first picture did not come');
   } catch (e) { return no(e.message); }
   town.busy = false; if (!dlg.open) { town.on = false; town.inst.sleep(true); town.gone = setTimeout(townFree, 45000); return; } town.inst.come(look.set); dlg.classList.add('on'); town.took = performance.now() - t0; town.inst.mode(town.mode); (window.requestIdleCallback || setTimeout)(() => townHang(), { timeout: 900 });
@@ -24568,7 +24583,7 @@ function townBar() {
 // the buttons in the middle get a row of their own when there is no room for them beside the others (long names, a wide font)
 function townFit() { const b = $('twJump').parentNode, j = $('twJump'); b.classList.remove('long'); if (j.offsetWidth && [...j.children].reduce((s, c) => s + c.offsetWidth + 5, 0) > j.offsetWidth + 6) b.classList.add('long'); }
 addEventListener('resize', () => { if (town.on) townFit(); });
-const townHay = p => ` ${p.lane ? LANE_WORDS : ''} ${p.theme ? themeHay(p.theme, SETS[p.theme]) : ''} ${p.game ? `${townGame[p.game].name} ${townGame[p.game].hook} ${townGame[p.game].kind} ${GXWORDS[p.game] || ''}` : ''} ${LAND.districts[p.district]} `.toLowerCase().replace(/[’']/g, '').replace(/-/g, ' ');
+const townHay = p => ` ${p.lane ? LANE_WORDS : p.drive ? DRIVE_WORDS : ''} ${p.theme ? themeHay(p.theme, SETS[p.theme]) : ''} ${p.game ? `${townGame[p.game].name} ${townGame[p.game].hook} ${townGame[p.game].kind} ${GXWORDS[p.game] || ''}` : ''} ${LAND.districts[p.district]} `.toLowerCase().replace(/[’']/g, '').replace(/-/g, ' ');
 /* ---------- the music of the town: every artist on something that carries names (town/music.js: in which land, town/hang.js: on which thing, town/signs.js: how it looks there) ---------- */
 const townMu = { J: null, A: null, hang: null, H: null, inst: null, pics: new Map() };
 async function townPeople() {   // cheap when nothing is new; what is new is kept (homes and signs: nobody moves because a song was added)
@@ -24656,7 +24671,7 @@ function townFindMusic(q) { const hits = townMu.A ? TownMusic.find(townMu.A, q).
 function townFind(q) {   // the same rules as the list's search; what is called that comes before what only has to do with it
   if (town.mode === 'music') return townFindMusic(q);
   const text = q.trim().toLowerCase().replace(/[’']/g, ''), words = text.split(/[\s-]+/).filter(Boolean), one = w => [w, w.replace(/ies$/, 'y'), w.replace(/es$/, ''), w.replace(/s$/, '')].filter((v, i, L) => v.length > 2 && L.indexOf(v) === i || v === w); town.group = ''; for (const c of $('twJump').children) c.setAttribute('aria-pressed', false); if (!words.length) { town.inst.find(null); townSay(''); return []; }
-  const rank = p => { const n = [p.lane && 'Lantern Lane', p.theme && SETS[p.theme].name, p.game && townGame[p.game].name].filter(Boolean).map(x => x.toLowerCase().replace(/[’']/g, '')); return n.some(x => x === text) ? 0 : n.some(x => x.startsWith(text)) ? 1 : n.some(x => x.includes(text)) ? 2 : 3; }, hits = townPlaces().filter(p => { const hay = townHay(p); return words.every(w => one(w).some(v => hay.includes((v.length < 4 ? ' ' : '') + v))); }).sort((a, b) => rank(a) - rank(b)).map(p => p.key);
+  const rank = p => { const n = [p.lane && 'Lantern Lane', p.drive && 'Drive in', p.theme && SETS[p.theme].name, p.game && townGame[p.game].name].filter(Boolean).map(x => x.toLowerCase().replace(/[’']/g, '')); return n.some(x => x === text) ? 0 : n.some(x => x.startsWith(text)) ? 1 : n.some(x => x.includes(text)) ? 2 : 3; }, hits = townPlaces().filter(p => { const hay = townHay(p); return words.every(w => one(w).some(v => hay.includes((v.length < 4 ? ' ' : '') + v))); }).sort((a, b) => rank(a) - rank(b)).map(p => p.key);
   town.inst.find(hits, 'first'); townSay(!hits.length ? `No place called “${q.trim()}”.` : hits.length === 1 ? '1 place.' : `${hits.length} places.`, 5000); return hits;
 }
 /* You arrive: the theme or the game wakes up behind the picture of the town. True as soon as it can be seen */
@@ -24748,10 +24763,45 @@ $('townDlg').addEventListener('keydown', e => {
   if (townKeys(e)) { e.preventDefault(); return; } if (e.target.closest('.tw-bar, .tw-who')) return; if (e.target.closest('.tw-play') && e.key === 'Enter') return; if (town.inst.key(e)) { e.preventDefault(); if (/^Arrow|^Home/.test(e.key)) mouseBtn = document.activeElement; }   // a place the arrows led to: Enter goes there, Space stays the song's (reached with Tab it is a button like any other)
 });
 $('twFind').addEventListener('input', () => { if (town.inst) townFind($('twFind').value); });
-$('twMode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === town.mode || !town.inst) return; town.mode = b.dataset.m; twOff(true); if (town.mode !== 'music') town.inst.rename(p => p.artist ? p : p.lane ? laneName() : townName(p.theme, p.game)); town.inst.mode(town.mode); townBar(); if (town.mode === 'music') townHang(); });
+$('twMode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === town.mode || !town.inst) return; town.mode = b.dataset.m; twOff(true); if (town.mode !== 'music') town.inst.rename(p => p.artist ? p : p.lane ? laneName() : p.drive ? driveName() : townName(p.theme, p.game)); town.inst.mode(town.mode); townBar(); if (town.mode === 'music') townHang(); });
 $('twMode').addEventListener('keydown', e => { if (/^Arrow/.test(e.key)) { e.preventDefault(); const b = [...$('twMode').children], n = b.length, i = b.findIndex(x => x.dataset.m === town.mode), c = b[(i + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? n - 1 : 1)) % n]; c.click(); c.focus(); } });
 $('twClose').addEventListener('click', townClose); $('twNight').addEventListener('click', () => { townShut(); gxNight(); }); $('twLook').addEventListener('click', () => { townShut(); if (lookTab === 'sets') lookTab = 'layout'; openLook(); });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-tw]'); if (!b || b.getAttribute('aria-checked') === 'true') return; const list = b.dataset.tw === 'list', mode = b.closest('#gxDlg') ? 'games' : b.closest('#lookDlg') ? 'themes' : town.mode; store.menuList = list; save(); b.closest('dialog').close(); if (list) townList(mode); else townOpen(mode); });
+
+/* ================= the drive-in =================
+   A place on Vesper's coast road where the screen is the video player itself: #vplayer stays what it is and gets the class "drive", its stage lies on the screen of the picture, and everything it can do goes on
+   working. All of the place is in town/drivein.js (its picture, the light of the film on the cars, what is on the screen before and between the films). Here are only the doors.
+   driveGo(from)   from 'town', 'videos', 'search', 'phone' or 'film' (what runs goes on running, the car park comes up round it)      driveClose()   back to where one came from
+   driveIn         the party's side: guests([{ id, name, paint, here }]) have a car in the lot; signal(id, 'horn' | 'lights' | 'hazard', on) says true when one sees it there; news(): friends brought a film, or voted
+                   (phone/screen-films.js knows their films and starts them here) */
+const drive = { inst: null, on: false, busy: false, fail: false, from: '', turn: 0, gone: 0, held: { guests: null } }, DRIVE_WORDS = 'drive in drivein cinema movie movies theater theatre film films show shows videos car cars screen watch coast vesper town';
+const driveCan = () => HELPER && !WALL && !drive.fail && innerWidth / townZoom() >= 700 && innerHeight / townZoom() >= 420 && innerWidth >= innerHeight;
+const driveName = () => ({ name: 'The drive-in', kind: 'Your films on the big screen', say: 'your films on the big screen', font: '', pic: { src: 'town/drivein/door.webp', w: 226, h: 127 } });
+const drivePlace = () => ({ key: 'drivein', drive: true, theme: '', game: '', district: 'coast', where: { '7-coast': [1418, 684, 520, 240, [1322, 566, 1510, 572, 1508, 664, 1324, 658], [1134, 716, 1200, 684, 1330, 678, 1604, 698, 1662, 748, 1594, 802, 1464, 810, 1376, 798]] }, ...driveName() });
+const driveCard = () => driveCan() ? '<button type="button" class="lane-card" data-drive><img src="town/drivein/card.webp" alt="" width="960" height="400" loading="lazy" decoding="async" draggable="false"><span><b>The drive-in</b><small>Your films on the big screen by the sea.</small></span></button>' : '';
+async function driveOpen(from) {   // true as soon as it can be seen
+  if (drive.on || drive.busy) return drive.on; drive.busy = true; const turn = ++drive.turn; clearTimeout(drive.gone);
+  try { await roomFile('town/drivein.js'); if (!drive.inst) drive.inst = await DriveIn.create({ box: $('vplayer'), base: 'town/drivein/', calm: document.documentElement.classList.contains('calm'), hour: townHour, left: driveClose, lost: () => { const film = !!vctx, i = drive.inst; driveClose(); clearTimeout(drive.gone); drive.inst = null; if (i) i.destroy(); toast(film ? 'The graphics card went away. Your film goes on in the ordinary player.' : 'The graphics card went away. The drive-in opens again when you come back.'); } }); if (!drive.inst) throw new Error('no drawing surface'); }
+  catch (e) { console.warn('drive-in: ' + (e && e.message)); drive.inst = null; drive.fail = true; drive.busy = false; toast('This computer’s graphics can’t draw the drive-in.'); return false; }
+  drive.busy = false; if (turn !== drive.turn) { driveRest(); return false; }
+  drive.on = true; townBeen('drivein'); drive.from = from; drive.back = from === 'town' ? town.mode : ''; if (!vOpen()) { drive.focus = document.activeElement; $('vplayer').hidden = false; } drive.inst.enter(from, !!vctx); if (drive.held.guests) drive.inst.guests(drive.held.guests); if (window.FilmNight) FilmNight.lamps(); return true;
+}
+async function driveGo(from) { if (drive.on) return true; if (!driveCan()) { toast(drive.fail ? 'This computer’s graphics can’t draw the drive-in.' : 'The drive-in needs a larger window.'); return false; } return driveOpen(from); }
+const driveBack = e => e.key === 'Escape' || e.key === 'Backspace' && !e.target.closest('input:not([type="range"]), textarea');   // one step back, as in the town
+const driveRest = () => { clearTimeout(drive.gone); drive.gone = setTimeout(() => { if (drive.on || !drive.inst) return; drive.inst.destroy(); drive.inst = null; }, 45000); };
+function driveUndo() { drive.turn++; if (drive.on) driveClose(true); $('townDlg').classList.add('on'); if (town.on) $('townBox').focus({ preventScroll: true }); }   // Escape on the way there
+function driveOut() { drive.on = false; drive.inst.leave(); driveRest(); }
+function driveClose(stay) {   // a film that runs goes on in the ordinary player, unless one leaves from the seat with the screen dark
+  if (!drive.on) return; driveOut(); if (vctx) { vid.focus({ preventScroll: true }); return; } if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); $('vplayer').hidden = true; setTimeout(kickAlive, 0); document.title = current ? `${current.title} – ${current.artist}` : 'Loudbox'; showNow(); renderView();
+  if (stay === true) return; if (drive.back && townCan()) townOpen(drive.back).then(() => { if (town.on && town.inst) town.inst.come('drivein'); }); else { const c = document.querySelector('[data-drive]'); if (c) c.focus({ preventScroll: true }); }
+}
+document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('[data-drive]'); if (c) driveGo('videos'); }); $('vDriveBtn').addEventListener('click', () => { if (drive.on) drive.inst.wide(); else driveGo('film'); vid.focus({ preventScroll: true }); });
+window.driveIn = {
+  guests(list) { const s = JSON.stringify(list); if (s === drive.held.last) return; drive.held.last = s; drive.held.guests = list; if (drive.inst) drive.inst.guests(list); },
+  signal: (id, what, on) => drive.on && drive.inst.signal(id, what, on),
+  news() { if (drive.on) drive.inst.news(); }
+};
+function driveCrowd() { driveIn.guests(party.on ? party.guests.map(g => ({ id: g.id, name: g.name, paint: /^#[0-9a-f]{6}$/i.test(g.paint) ? g.paint : g.color, here: g.here })) : []); }
 
 /* ================= the graphics card went away =================
    A new driver, a long sleep or a card that had too much makes everything drawn with it black, and it stays black until it is made again.

@@ -3,11 +3,13 @@
 //
 // It starts and stops phone-server.js (the part that listens on the home network, see there), keeps the list
 // of paired phones in Player\phone.json, and tells the player window what to show. It also runs the party: friends
-// on the same network vote for songs and use the scene's tool from their phones, until the party is switched off.
+// on the same network vote for songs, use the scene's tool and bring films from their phones (films.js), until the party is
+// switched off.
 import { qrPath, QR_SIZE } from "./qr.js";
 import { phoneNet } from "./net.js";
+import { filmShelf } from "./films.js";
 
-export function phoneControl({ playerDir, musicDir, sep, port, log, sendWindows }) {
+export function phoneControl({ playerDir, musicDir, videosDir, origin, sep, port, log, sendWindows, lookAt, poster, free }) {
   const FILE = `${playerDir}${sep}phone.json`, WIN = Deno.build.os === "windows", MAC = Deno.build.os === "darwin";
   let saved = { on: false, devices: [] };
   try { const j = JSON.parse(Deno.readTextFileSync(FILE)); saved = { on: !!j.on, devices: (Array.isArray(j.devices) ? j.devices : []).filter((d) => d && /^[0-9a-f]{64}$/.test(d.hash)) }; } catch { /* never used */ }
@@ -15,7 +17,13 @@ export function phoneControl({ playerDir, musicDir, sep, port, log, sendWindows 
 
   let child = null, stdin = null, state = "off", message = "", addresses = [], code = null, shared = null, crashes = 0;
   const net = phoneNet({ port, log }), came = new Map();   // came: devices that opened the page, by address -> { at, name }
-  let party = null, crowd = [];   // party: { secret, code } while it's on; crowd: who's there
+  const HOST = Deno.env.get("LOUDBOX_PHONE_HOST") === "127.0.0.1" ? "127.0.0.1" : "0.0.0.0";   // (only this computer: for tests)
+  let party = null, crowd = [], kept = null, screen = null;   // party: { secret, code } while it's on; crowd: who's there; kept: the guests and films as phone-server.js needs them after it had to start again; screen: what the phones were shown last
+  const newParty = () => ({ secret: randomHex(10), code: String(100_000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900_000) });
+  // what phones can cause in helper.log: forty lines in ten minutes, then only how many more there were. A phone could fill the disk otherwise
+  let lines = 0, more = 0, linesAt = 0;
+  const few = (text) => { const t = Date.now(); if (t - linesAt > 600_000) { if (more) log(`phone: and ${more} more like that`); lines = more = 0; linesAt = t; } if (lines < 40) { lines++; log(String(text).slice(0, 600)); } else more++; };
+  const films = filmShelf({ sep, videosDir, origin, log: few, lookAt, poster, free, toPhones: (m) => tell(m), changed: (list) => sendWindows(`party ${JSON.stringify({ do: "films", list })}`) });
   const wanted = () => saved.on || !!party;
   const randomHex = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, "0")).join("");
   const seen = new Map();   // phone id -> { at, until }: when it was last here, and until when it counts as playing
@@ -26,21 +34,21 @@ export function phoneControl({ playerDir, musicDir, sep, port, log, sendWindows 
     state = "starting"; message = "";
     const me = child = new Deno.Command(Deno.execPath(), {
       // what this process may do: listen on its one port, read the Music folder, and look up this PC's address
-      args: ["run", "--no-prompt", "--no-config", "--no-lock", "--no-remote", `--allow-net=0.0.0.0:${port}`, `--allow-read=${musicDir}`, "--allow-sys=networkInterfaces",
-        `${playerDir}${sep}phone${sep}phone-server.js`, String(port), playerDir],
+      args: ["run", "--no-prompt", "--no-config", "--no-lock", "--no-remote", `--allow-net=${HOST}:${port}`, `--allow-read=${musicDir}`, "--allow-sys=networkInterfaces",
+        `${playerDir}${sep}phone${sep}phone-server.js`, String(port), playerDir, HOST],
       stdin: "piped", stdout: "piped", stderr: "piped",
     }).spawn();
     stdin = me.stdin.getWriter();
     tell({ type: "devices", devices: saved.devices });
     if (shared) tell(shared);
-    if (party) tell({ type: "party", on: true, ...party });
+    if (party) { tell({ type: "party", on: true, ...party, kept, state: screen }); films.again(); }
     const started = Date.now();
     let err = "";
-    read(me.stdout, (line) => { if (me === child) { try { news(JSON.parse(line)); } catch (e) { log(`phone: ${e?.message || e}`); } } });
+    readNews(me.stdout, (line) => { if (me === child) { try { news(JSON.parse(line)); } catch (e) { log(`phone: ${e?.message || e}`); } } }, (q, bytes) => { if (me === child) films.piece(q, bytes); });
     read(me.stderr, (line) => { if (err.length < 600) err += line + " "; });
     me.status.then((s) => {
       if (me !== child) return;   // turned off on purpose
-      child = stdin = code = null;
+      child = stdin = code = null; films.cut();
       log(`phone: stopped (${s.code}) ${err.trim()}`);
       crashes = Date.now() - started > 60_000 ? 1 : crashes + 1;
       if (state !== "failed" && crashes < 3) { state = "starting"; setTimeout(() => { if (wanted()) start(); }, 1500); return; }
@@ -63,14 +71,35 @@ export function phoneControl({ playerDir, musicDir, sep, port, log, sendWindows 
     } catch { /* closed */ }
     if (buf.trim()) onLine(buf);
   }
+  // the same lines from phone-server.js, and between them the pieces of films: {"type":"piece","q":…,"n":…} and then n bytes as they are
+  async function readNews(stream, onLine, onPiece) {
+    let rest = null, take = null; const text = new TextDecoder();
+    try {
+      for await (const chunk of stream) {
+        let b = chunk; if (rest) { b = new Uint8Array(rest.length + chunk.length); b.set(rest); b.set(chunk, rest.length); rest = null; }
+        while (b.length) {
+          if (take) { const n = Math.min(take.n, b.length); onPiece(take.q, b.subarray(0, n)); take.n -= n; b = b.subarray(n); if (!take.n) take = null; continue; }
+          const i = b.indexOf(10); if (i < 0) { if (b.length < 1_000_000) rest = b.slice(); break; }
+          const line = text.decode(b.subarray(0, i)); b = b.subarray(i + 1);
+          const p = /^\{"type":"piece","q":"([0-9a-f]{24})","n":(\d{1,7})\}$/.exec(line); if (p) take = +p[2] ? { q: p[1], n: +p[2] } : null; else if (line.trim()) onLine(line);
+        }
+      }
+    } catch { /* closed */ }
+  }
+  // (it goes back to the process it came from, and to nobody else; looked at all the same)
+  const hexOf = (v, n) => typeof v === "string" && v.length === n && /^[0-9a-f]+$/.test(v), short = (v, n) => typeof v === "string" ? v.slice(0, n) : "";
+  const keptOf = (m) => ({ guests: (Array.isArray(m.guests) ? m.guests : []).slice(0, 40).filter((g) => hexOf(g?.hash, 64) && hexOf(g.id, 8)).map((g) => ({ hash: g.hash, id: g.id, name: short(g.name, 18), color: short(g.color, 7), paint: short(g.paint, 7) || undefined, from: short(g.from, 45) })),
+    films: (Array.isArray(m.films) ? m.films : []).slice(0, 12).filter((f) => hexOf(f?.id, 12) && hexOf(f.g, 8)).map((f) => ({ id: f.id, g: f.g, name: short(f.name, 260), size: Number(f.size) || 0 })) });
   function news(m) {
     if (m.type === "ready") { state = "on"; if (pairUntil > Date.now()) tell({ type: "pairing", on: true }); }
     else if (m.type === "addresses") { addresses = m.addresses; net.check(true); }
     else if (m.type === "arrived") { came.set(m.ip, { at: Date.now(), name: m.name }); if (came.size > 30) came.delete(came.keys().next().value); }
-    else if (m.type === "crowd") { crowd = m.guests; sendWindows(`party ${JSON.stringify({ do: "crowd", guests: crowd })}`); }
+    else if (m.type === "film") films.news(m).catch((e) => log(`film: ${e?.message || e}`));
+    else if (m.type === "kept") { if (party) kept = keptOf(m); }
+    else if (m.type === "crowd") { crowd = m.guests; films.people(new Set(crowd.map((g) => g.id))); sendWindows(`party ${JSON.stringify({ do: "crowd", guests: crowd })}`); }
     else if (m.type === "guest") { const { type: _, ...x } = m; sendWindows(`party ${JSON.stringify(x)}`); }
     else if (m.type === "code") code = m;
-    else if (m.type === "log") log(`phone: ${m.text}`);
+    else if (m.type === "log") few(`phone: ${m.text}`);
     else if (m.type === "failed") {
       state = "failed"; log(`phone: ${m.text}`);
       message = m.inUse ? `Another program is using port ${port}, which the phone version needs. Close it, then turn this off and on again.` : "It couldn’t start listening on your network.";
@@ -125,7 +154,7 @@ export function phoneControl({ playerDir, musicDir, sep, port, log, sendWindows 
     const url = addresses[0] ? `http://${addresses[0]}:${port}/` : "";
     return {
       net: wanted() ? netView() : null,
-      party: party && { url: url && `${url}party`, code: party.code, qr: url ? { size: QR_SIZE, path: qrPath(`${url}party#${party.secret}`) } : null, guests: crowd },
+      party: party && { url: url && `${url}party`, code: party.code, qr: url ? { size: QR_SIZE, path: qrPath(`${url}party#${party.secret}`) } : null, guests: crowd, films: films.list() },
       ok: true, on: saved.on, state, message, url, others: addresses.slice(1).map((a) => `http://${a}:${port}/`),
       code: code && pairUntil ? code.code : "", qr: code && pairUntil && url ? { size: QR_SIZE, path: qrPath(`${url}#${code.secret}`) } : null,
       devices: saved.devices.map((d) => ({ id: d.id, name: d.name, added: d.added, seen: seen.get(d.id)?.at || 0, playing: (seen.get(d.id)?.until || 0) > Date.now() })),
@@ -134,19 +163,22 @@ export function phoneControl({ playerDir, musicDir, sep, port, log, sendWindows 
   if (saved.on) start();
   return {
     view,
-    isOn: () => saved.on,
+    films,
+    isOn: wanted,   // (a window opened in the middle of a party has to hear of it too)
     // phones that were here in the last half hour keep the helper open after the player window closes
     inUse: () => playing() || [...seen.values()].some((s) => Date.now() - s.at < 1_800_000),
     async act(body) {
       if (body.net === "rule") message = await net.letThrough(); else if (body.net === "hotspot" || body.net === "hotspot-off") message = await net.hotspot(body.net === "hotspot");
       if (typeof body.party === "boolean" && body.party !== !!party) {
-        party = body.party ? { secret: randomHex(10), code: String(100_000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900_000) } : null; crowd = []; log(`phone: party ${party ? "started" : "ended"}`);
-        if (party) { if (child) tell({ type: "party", on: true, ...party }); else start(); sendWindows("phone"); } else { tell({ type: "party", on: false }); if (!saved.on) setTimeout(() => { if (!wanted()) stop(); }, 700); }
+        party = body.party ? newParty() : null; crowd = []; kept = screen = null; log(`phone: party ${party ? "started" : "ended"}`);
+        if (party) { if (child) tell({ type: "party", on: true, ...party }); else start(); sendWindows("phone"); } else { films.clear(); tell({ type: "party", on: false }); if (!saved.on) setTimeout(() => { if (!wanted()) stop(); }, 700); }
       }
-      if (party && body.partyState) tell({ type: "partyState", state: body.partyState });
+      if (party && body.partyState) tell({ type: "partyState", state: screen = body.partyState });
       if (party && typeof body.partyView === "string" && body.partyView.length < 60_000) tell({ type: "partyView", jpg: body.partyView });
       if (party && body.partyPool && JSON.stringify(body.partyPool).length < 6000) tell({ type: "partyPool", to: String(body.partyPool.to), m: body.partyPool.m });
-      if (party && body.kick) tell({ type: "kick", id: String(body.kick) });
+      // taken off, and the code is a new one: the old one would let the same phone in again at once
+      if (party && body.kick) { crowd = crowd.filter((g) => g.id !== String(body.kick)); if (kept) kept.guests = kept.guests.filter((g) => g.id !== String(body.kick)); tell({ type: "kick", id: String(body.kick) }); party = newParty(); tell({ type: "party", on: true, ...party }); sendWindows(`party ${JSON.stringify({ do: "code" })}`); }
+      if (party && body.film && typeof body.film === "object") await films.act(body.film);
       if (typeof body.on === "boolean" && body.on !== saved.on) {
         saved.on = body.on; save(); log(`phone: turned ${body.on ? "on" : "off"}`);
         if (body.on) { start(); sendWindows("phone"); } else if (party) { saved.on = false; showCode(false); } else stop();
