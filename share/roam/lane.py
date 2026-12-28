@@ -394,7 +394,7 @@ def upstairs(K, a, b, c, d, kind, z0, z1, side=0, lo=None, hi=None):
         [K.tube([(a + .06 + (w - .12) * x, -.225, d - .05), (a + .06 + (w - .12) * x, -.225, d - .07 - .042 * n - .02 - .13 * x)], .0018, 'plain', (.5, .48, .42), .7, n=4) for x in (.15, .85)]; K.box(m - .9, m + .9, -3.2, -2.9, f + .9, f + .93, 'wood', OAK); [K.box(m - .8 + i * .055, m - .76 + i * .055, -3.15, -2.95, f + .93, f + .93 + R.uniform(.2, .3), 'cloth', tuple(R.uniform(.05, .4, 3))) for i in range(26)]
     elif kind == 'dark': curtain(K, a - .1, b + .1, -.24, c - .1, d + .03, (.22, .22, .24), folds=9)
 def house(K, a, b, wins, mat, col, kinds, winc=WHITE, corn=1., string=True, rev=None, floors=(1, 2), roof=None):
-    off0 = K.off; K.off = V(*(K.Q.random(2) * (3, 0) if mat == 'plaster' else np.round(K.Q.random(2) * (10, 0)) * .225)); holes = [(u - w / 2, u + w / 2, FL[f] + .88, FL[f] + .88 + h) for f in floors for u, w, h in wins]; top = 10.75; wall(K, a, b, FL[1] - .32, top, holes, mat, col, rev=rev); n = 0
+    off0 = K.off; K.off = off0 if mat == 'plaster' and off0[0] else V(*(K.Q.random(2) * (3, 0) if mat == 'plaster' else np.round(K.Q.random(2) * (10, 0)) * .225)); holes = [(u - w / 2, u + w / 2, FL[f] + .88, FL[f] + .88 + h) for f in floors for u, w, h in wins]; top = 10.75; wall(K, a, b, FL[1] - .32, top, holes, mat, col, rev=rev); n = 0
     ro = sorted(range(len(wins)), key=lambda i: wins[i][0])
     for f in floors:
         for i, (u, w, h) in enumerate(wins):

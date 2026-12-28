@@ -30,9 +30,9 @@ function add(v) { const g = v.eye[1] > DOOR.y ? gate(v.eye) : null; S.add(v, M, 
 const SIGHTS = [
   { k: 'oven', name: 'Night Oven', kind: 'Bread from 3 AM, and she is ahead of it', on: 's', x0: 3.2, x1: 9.9, z0: .5, z1: 3.1, eye: [6.7, -19.55, 1.60], at: [6.65, -24.2, 1.25], fov: 50 },
   { k: 'books', name: 'Second Chapter', kind: 'One more page, he said at nine', on: 's', x0: -3.0, x1: 2.8, z0: .5, z1: 3.1, eye: [.35, -19.5, 1.55], at: [.75, -23.9, 1.10], fov: 46 },
-  { k: 'noodles', name: 'Two Bowls', kind: 'Noodles until the pot is empty', on: 's', x0: -9.6, x1: -3.5, z0: .5, z1: 3.1, eye: [-6.75, -19.75, 1.60], at: [-6.50, -23.2, 1.16], fov: 41 },
+  { k: 'noodles', name: 'Two Bowls', kind: 'Noodles until the pot is empty', on: 's', x0: -9.6, x1: -3.5, z0: .5, z1: 3.1, eye: [-6.47, -19.75, 1.60], at: [-5.80, -23.2, 1.18], fov: 44 },
   { k: 'fern', name: 'Fern & Daughters', kind: 'A flower for every excuse', on: 's', x0: -16.5, x1: -10.1, z0: .5, z1: 3.1, eye: [-13.2, -19.5, 1.62], at: [-13.3, -23.8, 1.18], fov: 48 },
-  { k: 'tailor', name: 'Needle & Co.', kind: 'Your suit is ready when it is ready', on: 's', x0: 10.4, x1: 16.4, z0: .5, z1: 3.1, eye: [13.4, -19.5, 1.60], at: [13.4, -23.4, 1.30], fov: 50 },
+  { k: 'tailor', name: 'Needle & Co.', kind: 'Your suit is ready when it is ready', on: 's', x0: 10.4, x1: 16.4, z0: .5, z1: 3.1, eye: [13.98, -19.55, 1.60], at: [13.75, -23.4, 1.28], fov: 50 },
   { k: 'orpheum', name: 'The Orpheum', kind: 'Tonight: The Last Tram Home', on: 'w', y0: -19.8, y1: -9.2, z0: 0, z1: 12, eye: [-17.7, -17.2, 1.70], at: [-27, -14.15, 5.35], fov: 66 },
   { k: 'tram', name: 'Line 9 to Harbour', kind: 'Take a seat, it goes there and back', on: 't', z0: .3, z1: 3.2, ride: true, eye: [0, .60, 1.70], at: [2.2, -6, 1.45], fov: 60 },
   { k: 'stop', name: 'The stop', kind: 'It comes every so often', on: 'x', eye: [9.0, -12.9, 1.45], at: [10.7, -9.9, 1.05], fov: 46 }
