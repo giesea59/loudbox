@@ -13,7 +13,7 @@ const HOLD = {
   after: 'gl.disable(gl.DEPTH_TEST); gl.depthMask(false);\n    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, out.m);',
   strips: 'if (V) for (const L of V.lots)',
   kinds: ': t.sd, t.prop ? (t.whole ? 3 : 0)', late: 'if (kind == 3.) t = age - .2;', carried: 'if (kind == 3. || g > .40) {', falls: '3. + 9.*g2); float tl =',
-  give: 'return { st, step, draw, reset, strike, lift, gone, R_, near, things: () => things, vesper: V, twister };',
+  give: 'return { st, step, draw, reset, strike, lift, gone, R_, near, things: () => things, vesper: V,',
 };
 /* one step of a land that nobody rides through on rails: the road goes on, the storm goes its own way (w.x, w.y: where its cloud goes), and takes apart what stands in it */
 const ROAM = `
@@ -29,7 +29,7 @@ const ROAM = `
   `;
 /* where the truck drove through a field it lies flat behind it (the ground's map knows only the storm's own way: the same sheet, a narrower strip) */
 const TRAIL = `if (st.trails) for (const L of st.trails) { if (L.length < 2 || Math.hypot(L[L.length - 1][0] - st.x, L[L.length - 1][1] - st.y) > 900) continue; L.forEach((p, i) => { const e = L[Math.min(L.length - 1, i + 1)], g = L[Math.max(0, i - 1)], l = Math.hypot(e[0] - g[0], e[1] - g[1]) || 1, nx = (e[1] - g[1]) / l * 1.9, ny = -(e[0] - g[0]) / l * 1.9; a.push(p[0] - nx, p[1] - ny, -1, i, p[0] + nx, p[1] + ny, 1, i); }); parts.push([2, first, a.length / 4 - first]); first = a.length / 4; } `;
-const text = u => fetch(u).then(r => { if (!r.ok) throw Error('no ' + u); return r.text(); });
+const text = u => fetch(u).then(r => { if (!r.ok) throw Error('no ' + u); return r.text(); }).then(s => s.replace(/\r\n/g, '\n'));   // (on Windows the files may have come with other line ends than the pieces looked for)
 /** the land's part of the theme's file, with the hooks in it */
 function carve(src) {
   const lost = Object.entries(HOLD).filter(([, s]) => src.split(s).length !== 2).map(([k]) => k); if (lost.length) throw Error('rooms/storm.js has changed: the game no longer finds ' + lost.join(', '));
