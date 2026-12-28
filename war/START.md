@@ -1,3 +1,5 @@
+**28 Dec: the cloud's jobs below are handed over to the laptop's session: read HANDOVER.md first.**
+
 # Start here (saved 26 Dec 2026, 16:20, when the laptop was shut; the older page is in git)
 
 This branch (`warlord/cloud`, folder `war/`) is for working only. **Never merge `war/` into `warlord/main` or `main`.**
