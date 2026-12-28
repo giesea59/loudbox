@@ -50,7 +50,8 @@ What is shown never changes what plays next. `rooms/pirate.js` uses all of it: t
 
 ## X: the set's toy plays with the room itself
 X (the button with the spark, and the key) arms the set's toy: the six-shooter in the Wild West, the wand, the cannon. With a room in front it must
-work on the ROOM, not on the list under it. A room gets all of that by having these (a room without `arm` falls back to the list, as before):
+work on the ROOM, not on the list under it. A room gets all of that by having these (with a room without `arm` in front, the toy is only for show: it
+must never touch the list or the player behind the picture; `listRoomed()` in index.html sees to that):
 - `arm(on, S)`: X was pressed (true) or the tool is put away (false: X again, Escape, the List button, another view, another set).
 - `down(x, y, S)`, `move(x, y, S)`, `up(x, y, S)`: the hand while armed, in window pixels (`R.ray(x, y)` makes a ray of it). A room that only
   needs the press can have `shoot(x, y, S)` instead of `down`. While armed the base sends you no clicks, no hover (`f.hover` is -1, `f.armed` is
@@ -64,6 +65,26 @@ work on the ROOM, not on the list under it. A room gets all of that by having th
 - What you break must stay until Reset, also when the list changes (keep it by `t.key`), and every song must still be playable when the tool is
   away: a thing that was shot off comes back by itself. Never stop the music for it: no long work in a press.
 `rooms/west.js` is the example: search for "X: the six-shooter".
+
+### What breaks
+What X does belongs to the set and to nothing else: a thing of THIS place breaks the way that thing breaks, by the hand of somebody who is there
+(at the desk of the Gaming Room you throw controllers). Never the songs, the list or the player: they are what holds while the rest goes to pieces.
+- `rooms/break.js` (loaded at the first X, with `await Rooms.file('rooms/break.js')`) is the shared part: `Rooms.Breaks(R, { fo, vh, floor, wall, glsl, … })`
+  gives you a world of loose things (`B.world.add({ p, half, m, held, s })`: `held` is how hard a blow must be before it comes off), `shatter` and
+  `shard` for what splinters, `cleave` for hollow plastic that bursts into a few big shells (work it out ahead, it takes a moment), sparks, dust and glints (`B.bit`), wires, glass, sounds that are made and not loaded (`B.ear.play('glass', …)`), and the way
+  back: say `B.note(() => …)` for whatever you change, and `B.rewind()` runs all of it backwards.
+- Its light is yours: `glsl.light` must have `lightAt(P, N)`, and `flashAt(P, N)` for what lights up only for a moment. What falls must look as if it
+  had always lain there: same light, same grain, its shadow on the table.
+- Behind a thing that can leave its place there must be a picture without it. For a painted room: paint it again without its loose things, and each of
+  them alone, by the same lights (`streamroom-break-*.webp`: the bare desk above, the things below).
+- What holds the songs may answer a blow too, as long as it stays whole and can be read: the Gaming Room's monitor hops, the controller goes to pieces on it,
+  and in the end the desk gives way under it. When it stands elsewhere than in the painting, clicks must follow it (`onTv`).
+- After everything has been broken the place must still be seen: when a lamp goes out, let more of the night in (`dark`), and give what lies in the dark a
+  light of its own while it breaks (`ember`).
+- One blow, several answers: a hard one does more than a soft one, what flies hits the next thing, what is spilled runs, what has a wire sparks, and the
+  music goes through all of it. Then leave them a mess worth looking at, and a rewind worth watching.
+- With Animations: Calm there is no shake, no flash and no slow motion; things still break and come back.
+`rooms/streamroom-break.js` is the example. The lab reads `parts()` of it. How to do the next one, step by step: `rooms/BREAKING.md`.
 
 ## The whole window
 A room with `full: true` gets the whole window: the header, the plain list and the player bar step aside (`html.roomfull`, `roomFull` in index.html) and `R.zone` is the window.
