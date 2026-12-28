@@ -19,7 +19,7 @@
 {"n": "cole", "f": "cole.jpeg", "h": 1.82, "long": 0, "like": {"wide": 1.1, "bright": 2.5}},
 {"n": "paul", "f": "paul.jpeg", "h": 1.83, "long": 0, "like": {"pace": 1.34, "keep": 1}},
 {"n": "kim", "f": "kim.jpeg", "h": 1.7, "long": 0, "like": {"hips": 1.3, "pace": 1.28, "keep": 1}},
-{"n": "luis", "f": "luis.jpeg", "h": 1.74, "long": 0, "like": {"bright": 1.0}},
+{"n": "luis", "f": "luis.jpeg", "h": 1.74, "long": 0, "like": {"bright": 1.0, "pale": 1}},
 {"n": "dan", "f": "dan.jpeg", "h": 1.5, "long": 0, "like": {"child": 1, "pace": 1.3, "bright": 2}},
 {"n": "abe", "f": "abe.jpeg", "h": 1.84, "long": 0, "like": {"wide": 1.05, "bright": 2.2}},
 {"n": "jane", "f": "jane.jpeg", "h": 1.71, "long": 0, "like": {"hips": 1.3, "pace": 1.3, "keep": 1}}

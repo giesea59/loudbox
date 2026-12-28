@@ -15,7 +15,7 @@ def blur(a, s):
     for ax in (0, 1): p = np.pad(a, [(r, r) if i == ax else (0, 0) for i in range(a.ndim)], mode='edge'); o = np.zeros_like(a); n = a.shape[ax]; o = sum(k[i] * np.take(p, range(i, i + n), ax) for i in range(2 * r + 1)); a = o.astype(np.float32)
     return a
 def runs(m): e = np.nonzero(np.diff(np.concatenate([[0], m.astype(int), [0]])))[0]; return [(int(a), int(b)) for a, b in zip(e[::2], e[1::2])]
-def cut(f):
+def cut(f, pale=0):
     """the sheet: the gray behind them is taken off; gives back the four pictures with how much of the person is at every point"""
     P = np.asarray(Image.open(f).convert('RGB')).astype(np.float32) / 255; h, w = P.shape[:2]; yy, xx = np.mgrid[0:h, 0:w]; X = np.stack([np.ones(h * w), *(q.ravel() for q in (xx / w - .5, yy / h - .5, (xx / w - .5) ** 2, (yy / h - .5) ** 2, (xx / w - .5) * (yy / h - .5), (yy / h - .5) ** 3, (xx / w - .5) ** 3))], 1).astype(np.float32)
     L = P.mean(2); ok = ((P.max(2) - P.min(2)) < .045) & (L > .62)
@@ -29,6 +29,7 @@ def cut(f):
             n0 = at.sum()
     k = blur(at.astype(np.float32), 5); kk = blur(at.astype(np.float32), 24); g_ = np.where((k > .04)[..., None], blur(q * at[..., None], 5) / np.maximum(k, 1e-4)[..., None], blur(q * at[..., None], 24) / np.maximum(kk, 1e-4)[..., None]); g_ = np.where((kk > .002)[..., None], g_, G[:h // 2 * 2:2, :w // 2 * 2:2]); G = np.dstack([np.asarray(Image.fromarray(g_[..., i].astype(np.float32)).resize((w, h), Image.BILINEAR)) for i in range(3)])
     at = np.asarray(Image.fromarray(at).resize((w, h), Image.NEAREST)); d = np.abs(P - G).max(2); ch = np.abs((P - G) - (P - G).mean(2, keepdims=True)).max(2); a = np.clip((np.maximum(d, ch * 2.2) - .035) / .06, 0, 1); a[at] = 0; a[blur(a, 1.5) < .3] = 0
+    if pale: a = np.maximum(a, np.clip((blur(a, 2.5) - .42) / .16, 0, 1) * (blur((a > .1).astype(np.float32), 1.5) > .8))   # pale clothes differ little from the gray: inside the outline they are solid
     col = (a[int(h * .05):int(h * .86)] > .6).mean(0) > .008; R = [r for r in runs(col) if r[1] - r[0] > w * .05]
     if len(R) != 4: R = sorted(sorted(R, key=lambda r: r[0] - r[1])[:4])
     assert len(R) == 4, (f, R); out = []
@@ -47,7 +48,7 @@ def spread(q):   # the colors go on a little beyond the outline, so that no gray
 def samp(p, x, y): h, w = p.shape[:2]; x = np.clip(x, 0, w - 1.001); y = np.clip(y, 0, h - 1.001); i, j = x.astype(int), y.astype(int); u, v = (x - i)[..., None], (y - j)[..., None]; return (p[j, i] * (1 - u) + p[j, i + 1] * u) * (1 - v) + (p[j + 1, i] * (1 - u) + p[j + 1, i + 1] * u) * v
 
 def body(q, look=None):
-    F, SR, K, SL = cut(q['f']); H = q['h']
+    F, SR, K, SL = cut(q['f'], (q.get('like') or {}).get('pale', 0)); H = q['h']
     def faces(v):   # which way a side view looks: the shoes reach further before the ankle than behind it
         h = v['bot'] - v['top']; r = lambda z0, z1: [runs(v['a'][y] > .5) for y in range(int(v['bot'] - z1 * h), int(v['bot'] - z0 * h))]; mid = np.median([(a[0][0] + a[-1][1]) / 2 for a in r(.09, .14) if a]); lo, hi = np.median([a[0][0] for a in r(.004, .03) if a]), np.median([a[-1][1] for a in r(.004, .03) if a]); return 1 if hi - mid > mid - lo else -1
     turn = lambda v: dict(v, p=v['p'][:, ::-1], a=v['a'][:, ::-1]); fr_, fl_ = faces(SR), faces(SL); R0, L0 = (SR if fr_ > 0 else SL if fl_ > 0 else turn(SR)), (SL if fl_ < 0 else SR if fr_ < 0 else turn(SL)); SR, SL = dict(R0), dict(L0)   # (sometimes both sides look the same way: then one is turned round)
@@ -154,7 +155,8 @@ def body(q, look=None):
         def ring(j, th, zs=zs, c=c, w=w, d=d, yy=yy, sd=sd): z = zs[-1] + (zs[0] - zs[-1]) * j; return np.stack([sd * np.interp(z, zs, c) + np.interp(z, zs, w) * np.sin(th), np.interp(z, zs, yy) + np.interp(z, zs, d) * np.cos(th), np.full_like(th, z)], -1)
         def bl(Q, N, j, t, zs=zs, c=c, w=w, d=d, yy=yy, sd=sd):
             z = Q[..., 2]; m, ww = sd * np.interp(z, zs, c), np.interp(z, zs, w); u = np.clip(np.sin(t), -.90, .90) * ww + m; o = np.sin(t) * sd; wF, wK = np.maximum(0, np.cos(t)) ** 2 + .02, np.maximum(0, -np.cos(t)) ** 2 + .02; v, cx, sg = (SR, cxR, 1) if sd > 0 else (SL, cxL, -1); wS = np.maximum(0, o) ** 3 * ss(.40 * H, .34 * H, z) * q.get('sides', .9); y = np.interp(z, zs, yy) + np.clip(np.cos(t), -.85, .85) * np.interp(z, zs, d)
-            return (shot(F, toF(u), z) * wF[..., None] + shot(K, toK(u), z) * wK[..., None] + samp(v['c'], cx + sg * y / v['s'], v['row'](z)) * wS[..., None]) / (wF + wK + wS)[..., None]
+            C = (shot(F, toF(u), z) * wF[..., None] + shot(K, toK(u), z) * wK[..., None] + samp(v['c'], cx + sg * y / v['s'], v['row'](z)) * wS[..., None]) / (wF + wK + wS)[..., None]
+            l = C.mean(-1); md = np.median(l[z > .10 * H]); lowz_ = ss(.085 * H, .065 * H, z); return C * (1 - lowz_ * (1 - np.minimum(1, (md * 1.25 + .02) / np.maximum(l, 1e-3))))[..., None]   # down at the shoe no floor gets in
         tube('leg' + nm, ring, bl)
     # shoes: along the foot from the heel to the toes
     fl = q.get('foot', .150) * H
