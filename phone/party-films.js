@@ -83,7 +83,8 @@ function filmStateText(f) {
 }
 const filmCover = () => { const f = films.list.find(x => x.on); return (f && films.pics.get(f.id)) || '/icon.png'; };
 function filmPic(f) { const p = make('span', 'fpic'), src = films.pics.get(f.id); if (src) { const i = new Image(); i.alt = ''; i.src = src; p.append(i); } else p.innerHTML = '<svg><use href="#i-film"/></svg>'; return p; }
-let shown = ''; function filmShow() {
+let shown = '';
+function filmShow() {
   const now = JSON.stringify([films.sure, films.list.map(f => f.slow ? f : { ...f, rate: 0 }), [...films.mine.keys()], [...films.pics.keys()], st && st.film && [st.film.t, st.film.paused, st.film.asks, st.film.mine]]); if (now === shown) return; shown = now;
   const L = films.list, own = L.filter(f => f.own), rest0 = L.filter(f => f.state === 'ready' && !f.on), on = L.find(f => f.on), st0 = st && st.film; $('myFilms').textContent = ''; $('nextFilms').textContent = '';
   for (const f of own) { const li = make('li', 'mine'), w = make('span', 'what'), [t, cls] = filmStateText(f), b = make('button', 'off'); w.append(make('b', '', f.title), make('small', cls, t)); if (f.on && films.mine.has(f.id) && !(f.keep && f.keep.state === 'done')) li.classList.add('live');

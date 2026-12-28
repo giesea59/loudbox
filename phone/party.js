@@ -2,7 +2,8 @@
 /* A friend's phone at a Loudbox party: vote for songs, skip with the others, and use the scene's tool on the big screen.
    Everything goes through one connection to the PC (see "the party" in phone-server.js); the player there decides. */
 const $ = id => document.getElementById(id), make = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`; let ws = null, me = null, st = null, secret = '', tries = 0, over = false;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+let ws = null, me = null, st = null, secret = '', tries = 0, over = false;
 let toastTimer = 0; const toast = t => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 2600); };
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { /* not on this phone */ } }, send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
 
