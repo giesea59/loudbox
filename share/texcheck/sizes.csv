@@ -113,11 +113,14 @@ street,town/roam/people-driver-body-n.webp,1024x1024,1,5.59,593,344,as it is,1K,
 game-race,games/race-x-round.webp,768x192 x163,1,128.19,25263,25263,as it is,512,0.0,even larger would show,title,yes,,,as it is,128.19,as it is,128.19
 game-race,games/race-x-crowd.webp,4096x3840,1,83.89,5381,5381,as it is,4K,0.0,just right,"playing, second 1",yes,,,as it is,83.89,2048x1920,20.97
 game-race,games/race-signs.webp,2048x4096,1,44.74,6694,6694,as it is,4K,0.0,even larger would show,"playing, second 4",yes,,,as it is,44.74,as it is,44.74
-game-race,games/race-sky.webp,4096x2048,1,44.74,14372,14372,as it is,4K,0.0,even larger would show,start,yes,,,as it is,44.74,as it is,44.74
+game-race,games/race-sky.webp,4096x2048,1,44.74,18884,18884,as it is,4K,0.0,even larger would show,garage 0,yes,,,as it is,44.74,as it is,44.74
 game-race,games/race-x-bits.webp,512x512 x32,1,44.74,390,390,as it is,512,0.0,just right,"playing, second 1",yes,,,as it is,44.74,128x128,2.8
 game-race,games/race-round.webp,256x128 x163,1,28.49,165,165,as it is,512,0.0,just right,title,yes,,,as it is,28.49,64x32,1.78
 game-race,games/race-light.webp,2048x2048,1,22.37,330323,330323,as it is,2K,0.0,even larger would show,"playing, second 4",yes,,,as it is,22.37,as it is,22.37
 game-race,games/race-x-homes.webp,2048x2048,1,22.37,6804,6804,as it is,2K,0.0,even larger would show,"playing, second 1",yes,,,as it is,22.37,as it is,22.37
+game-race,games/race-shop-floor.webp,2048x2048,1,22.37,29681,29681,as it is,2K,0.0,even larger would show,garage 4,yes,,,as it is,22.37,as it is,22.37
+game-race,games/race-shop-tiles.webp,1024x1024 x4,1,22.37,3221,3221,as it is,1K,0.0,even larger would show,garage 3,yes,,,as it is,22.37,as it is,22.37
+game-race,games/race-shop-bumps.webp,1024x1024 x4,1,22.37,3221,3221,as it is,1K,0.0,even larger would show,garage 3,yes,,,as it is,22.37,as it is,22.37
 game-race,games/race-crowd.webp,2048x1920,1,20.97,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,20.97,as it is,20.97
 game-race,games/race-tiles.webp,512x512 x12,1,16.78,3459,3459,as it is,512,0.0,even larger would show,"playing, second 1",yes,,,as it is,16.78,as it is,16.78
 game-race,games/race-bumps.webp,512x512 x12,1,16.78,3652,3652,as it is,512,0.0,even larger would show,"playing, second 1",yes,,,as it is,16.78,as it is,16.78
@@ -125,6 +128,10 @@ game-race,games/race-ph-walkup.webp,1024x2048,1,11.18,7588,7588,as it is,2K,0.0,
 game-race,games/race-ph-loft.webp,1024x2048,1,11.18,13838,13838,as it is,2K,0.0,even larger would show,menu,yes,"games/race-ph-walkup.webp and 1 more, one stack",,as it is,11.18,as it is,11.18
 game-race,games/race-fronts.webp,2048x1024,1,11.18,189630,189630,as it is,2K,0.0,even larger would show,"playing, second 1",yes,,,as it is,11.18,as it is,11.18
 game-race,games/race-rooms.webp,384x160 x32,1,10.49,2085,2085,as it is,512,0.0,even larger would show,start,yes,,,as it is,10.49,as it is,10.49
+game-race,made in gl3d.js:248 (painted by code),1536x1088,1,8.91,1169,1169,as it is,1K,0.0,just right,garage 4,yes,,,as it is,8.91,384x272,0.56
+game-race,games/race-shop-l0.webp,1536x832,1,6.82,47850,47850,as it is,1K,0.0,even larger would show,garage 39,yes,,,as it is,6.82,as it is,6.82
+game-race,games/race-shop-l1.webp,1536x832,1,6.82,47850,47850,as it is,1K,0.0,even larger would show,garage 39,yes,,,as it is,6.82,as it is,6.82
+game-race,games/race-shop-l2.webp,1536x832,1,6.82,47850,47850,as it is,1K,0.0,even larger would show,garage 39,yes,,,as it is,6.82,as it is,6.82
 game-race,games/race-pf-walkup.webp,2048x512,1,5.59,10530,10530,as it is,2K,0.0,even larger would show,title,yes,"games/race-pf-walkup.webp and 7 more, one stack",,as it is,5.59,as it is,5.59
 game-race,games/race-pf-loft.webp,2048x512,1,5.59,12405,12405,as it is,2K,0.0,even larger would show,menu,yes,"games/race-pf-walkup.webp and 7 more, one stack",,as it is,5.59,as it is,5.59
 game-race,games/race-pf-deco.webp,2048x512,1,5.59,7186,7186,as it is,2K,0.0,even larger would show,title,yes,"games/race-pf-walkup.webp and 7 more, one stack",,as it is,5.59,as it is,5.59
@@ -176,18 +183,20 @@ game-race,games/race-x-room-28.webp,1536x640,1,5.24,1048,1048,as it is,1K,0.0,ju
 game-race,games/race-x-room-29.webp,1536x640,1,5.24,2251,2251,as it is,1K,0.0,even larger would show,start,yes,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
 game-race,games/race-x-room-30.webp,1536x640,1,5.24,,,as it is,1K,0.0,"on, but never seen",,no,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
 game-race,made in gl3d.js:248 (painted by code),256x336,11,5.05,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,5.05,as it is,5.05
+game-race,games/race-shop-round.webp,512x256 x6,1,4.19,172,172,256x128,512,3.15,never seen larger,garage 0,yes,,,256x128,1.05,64x32,0.07
 game-race,games/race-homes.webp,1024x768,1,4.19,,,as it is,1K,0.0,"loaded, never drawn",,no,,,as it is,4.19,as it is,4.19
-game-race,games/race-under.webp,1536x256,1,2.1,19974,19974,as it is,1K,0.0,even larger would show,title,yes,,,as it is,2.1,as it is,2.1
+game-race,games/race-under.webp,1536x256,1,2.1,50526,50526,as it is,1K,0.0,even larger would show,garage 5,yes,,,as it is,2.1,as it is,2.1
+game-race,games/race-shop-under.webp,1400x160,1,1.19,46053,46053,as it is,1K,0.0,even larger would show,garage 11,yes,,,as it is,1.19,as it is,1.19
 game-race,made in gl3d.js:248 (painted by code),256x336,2,0.92,81,81,64x84,512,0.86,never seen larger,"playing, second 4",yes,,,64x84,0.06,32x42,0.01
 game-race,made in gl3d.js:248 (painted by code),1024x128,1,0.7,452,452,512x64,512,0.52,never seen larger,start,yes,,,512x64,0.17,256x32,0.04
 game-race,made in gl3d.js:248 (painted by code),256x336,1,0.46,47,47,as it is,512,0.0,seen only for a moment: look again,"playing, second 4",yes,,,64x84,0.03,64x84,0.03
 game-race,made in gl3d.js:248 (painted by code),256x336,1,0.46,126,126,128x168,512,0.34,never seen larger,title,yes,,,128x168,0.11,32x42,0.01
 game-race,made in gl3d.js:248 (painted by code),256x336,1,0.46,242,242,as it is,512,0.0,just right,"playing, second 4",yes,,,as it is,0.46,64x84,0.03
 game-race,made in gl3d.js:248 (painted by code),96x192,4,0.39,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,0.39,as it is,0.39
-game-race,made in gl3d.js:248 (painted by code),1024x64,1,0.35,235,235,256x16,512,0.33,never seen larger,start,yes,,,256x16,0.02,128x8,0.01
-game-race,made in gl3d.js:248 (painted by code),256x256,1,0.35,7975,7975,as it is,512,0.0,even larger would show,"playing, second 1",yes,,,as it is,0.35,as it is,0.35
-game-race,made in gl3d.js:248 (painted by code),96x192,3,0.29,,,as it is,512,0.0,"on, but never seen",,no,,,as it is,0.29,as it is,0.29
-game-race,made in gl3d.js:248 (painted by code),96x192,1,0.1,9,9,as it is,512,0.0,seen only for a moment: look again,menu,yes,,,6x12,0.0,24x48,0.01
+game-race,made in gl3d.js:248 (painted by code),1024x64,1,0.35,4470,4470,as it is,1K,0.0,even larger would show,garage 2,yes,,,as it is,0.35,as it is,0.35
+game-race,made in gl3d.js:248 (painted by code),256x256,1,0.35,7975,7975,as it is,512,0.0,even larger would show,garage 12,yes,,,as it is,0.35,as it is,0.35
+game-race,made in gl3d.js:248 (painted by code),96x192,2,0.2,2238,2006,as it is,512,0.0,even larger would show,garage 1,yes,,,as it is,0.2,as it is,0.2
+game-race,made in gl3d.js:248 (painted by code),96x192,2,0.2,,,as it is,512,0.0,"on, but never seen",,no,,,as it is,0.2,as it is,0.2
 town,town/folk.webp,4096x1536,1,33.55,,,as it is,4K,0.0,"loaded, never drawn",,no,,,as it is,33.55,as it is,33.55
 town,town/folk.webp,4096x1536,1,33.55,,,as it is,4K,0.0,"loaded, never drawn",,no,,,as it is,33.55,as it is,33.55
 town,town/1-town.webp,2688x1512,1,21.68,63697,63697,as it is,2K,0.0,read number by number: stays,stop 3,yes,,,as it is,21.68,as it is,21.68

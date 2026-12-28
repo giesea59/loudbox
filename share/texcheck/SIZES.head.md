@@ -3,8 +3,8 @@
 Measured on 28 December on `warlord/tryout-1228` (54806e1) with the tools in this folder. No app file was changed. Every texture is in [sizes.csv](sizes.csv).
 
 ## What came out
-- **Hardly anything is too large.** All scenes together hold 10.3 GB of textures (never at the same time). Without any difference to be seen in a window 2560 wide, only 184 MB could go. Most pictures are shown at their size or larger already.
-- **So smaller sets are a choice, not free.** The column Smooth is a proposal for that: 10.3 GB become 8.0 GB, a third less in the street race. Automatic can use the set of Best: only the two streets have places where "usual" and "nose on the wall" differ, and there nothing falls below its size.
+- **Hardly anything is too large.** All scenes together hold 10.4 GB of textures (never at the same time). Without any difference to be seen in a window 2560 wide, only 187 MB could go. Most pictures are shown at their size or larger already.
+- **So smaller sets are a choice, not free.** The column Smooth is a proposal for that: 10.4 GB become 8.0 GB, a third less in the street race. Automatic can use the set of Best: only the two streets have places where "usual" and "nose on the wall" differ, and there nothing falls below its size.
 - **Packing would save far more than shrinking.** Every texture lies on the card as plain RGBA, 4 bytes a dot. In a packed format (BC7, through `WEBGL_compressed_texture` / `EXT_texture_compression_bptc`, or KTX2 files) the same size takes a quarter: Lantern Lane and Crown Street 1.8 GB → about 460 MB. Normal maps and dark, smooth pictures have to be looked at first. Not tried here.
 - **Lantern Lane is the one to work on:** 1819 MB at once. 727 MB of it are the people, 484 MB the baked light, 414 MB two stacks of nine wall and floor pictures.
 
@@ -29,7 +29,7 @@ In a stack all pictures have one size, the one its sharpest needs. Some could be
 
 ## How sure is it
 - **Really measured:** everything marked "yes", with the app's own files and shaders, drawn by the processor (Mesa) without a browser. The meter was checked against pictures of known size (`node check.js`).
-- **Not reached:** what a visit of 1 to 3 minutes doesn't show. Themes: walking through the songs only, not the toys on X, breaking things or special moments. Storm: the drive, not the tornado throwing the van, not the walk on Vesper's land; its grass, leaves and trees may come closer than seen here, so look before shrinking those. Games: the first scene and a little play, not every table, bow, course or car. Race: the street, not the garage, where one stands close to the cars.
+- **Not reached:** what a visit of 1 to 3 minutes doesn't show. Themes: walking through the songs only, not the toys on X, breaking things or special moments. Storm: the drive, not the tornado throwing the van, not the walk on Vesper's land; its grass, leaves and trees may come closer than seen here, so look before shrinking those. Games: the first scene and a little play, not every table, bow, course or car. Race: one drive and the garage, not every car.
 - **May be out of date:** `rooms/storm*` (the laptop has a newer tornado and truck).
 - "Loaded but never drawn" is not a saving by itself: it is often the next scene, kept ready.
 - The Sky has no picture files at all, everything in it is made by code: nothing to shrink.

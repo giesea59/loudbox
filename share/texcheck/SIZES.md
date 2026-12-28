@@ -3,8 +3,8 @@
 Measured on 28 December on `warlord/tryout-1228` (54806e1) with the tools in this folder. No app file was changed. Every texture is in [sizes.csv](sizes.csv).
 
 ## What came out
-- **Hardly anything is too large.** All scenes together hold 10.3 GB of textures (never at the same time). Without any difference to be seen in a window 2560 wide, only 184 MB could go. Most pictures are shown at their size or larger already.
-- **So smaller sets are a choice, not free.** The column Smooth is a proposal for that: 10.3 GB become 8.0 GB, a third less in the street race. Automatic can use the set of Best: only the two streets have places where "usual" and "nose on the wall" differ, and there nothing falls below its size.
+- **Hardly anything is too large.** All scenes together hold 10.4 GB of textures (never at the same time). Without any difference to be seen in a window 2560 wide, only 187 MB could go. Most pictures are shown at their size or larger already.
+- **So smaller sets are a choice, not free.** The column Smooth is a proposal for that: 10.4 GB become 8.0 GB, a third less in the street race. Automatic can use the set of Best: only the two streets have places where "usual" and "nose on the wall" differ, and there nothing falls below its size.
 - **Packing would save far more than shrinking.** Every texture lies on the card as plain RGBA, 4 bytes a dot. In a packed format (BC7, through `WEBGL_compressed_texture` / `EXT_texture_compression_bptc`, or KTX2 files) the same size takes a quarter: Lantern Lane and Crown Street 1.8 GB → about 460 MB. Normal maps and dark, smooth pictures have to be looked at first. Not tried here.
 - **Lantern Lane is the one to work on:** 1819 MB at once. 727 MB of it are the people, 484 MB the baked light, 414 MB two stacks of nine wall and floor pictures.
 
@@ -29,7 +29,7 @@ In a stack all pictures have one size, the one its sharpest needs. Some could be
 
 ## How sure is it
 - **Really measured:** everything marked "yes", with the app's own files and shaders, drawn by the processor (Mesa) without a browser. The meter was checked against pictures of known size (`node check.js`).
-- **Not reached:** what a visit of 1 to 3 minutes doesn't show. Themes: walking through the songs only, not the toys on X, breaking things or special moments. Storm: the drive, not the tornado throwing the van, not the walk on Vesper's land; its grass, leaves and trees may come closer than seen here, so look before shrinking those. Games: the first scene and a little play, not every table, bow, course or car. Race: the street, not the garage, where one stands close to the cars.
+- **Not reached:** what a visit of 1 to 3 minutes doesn't show. Themes: walking through the songs only, not the toys on X, breaking things or special moments. Storm: the drive, not the tornado throwing the van, not the walk on Vesper's land; its grass, leaves and trees may come closer than seen here, so look before shrinking those. Games: the first scene and a little play, not every table, bow, course or car. Race: one drive and the garage, not every car.
 - **May be out of date:** `rooms/storm*` (the laptop has a newer tornado and truck).
 - "Loaded but never drawn" is not a saving by itself: it is often the next scene, kept ready.
 - The Sky has no picture files at all, everything in it is made by code: nothing to shrink.
@@ -51,7 +51,7 @@ Looks static but isn't: the Wild West (the sun sinks), Pirate (the lamp swings),
 | Scene | Measured | Pictures looked at | Texture memory, MB | Could go without a difference, MB | Best, MB | Automatic, MB | Smooth, MB | Loaded but never drawn, MB |
 |---|---|---|---|---|---|---|---|---|
 | Lantern Lane and Crown Street | yes | 102 | 1819 | 29.4 | 1789 | 1789 | 1782 | 0.0 |
-| Game: race | yes | 15 | 803 | 35.6 | 767 | 767 | 502 | 30.6 |
+| Game: race | yes | 90 | 905 | 38.4 | 866 | 866 | 592 | 30.6 |
 | The painted town | yes | 61 | 625 | 0.5 | 625 | 625 | 609 | 144 |
 | Theme: west | yes | 33 | 384 | 17.1 | 367 | 367 | 327 | 19.5 |
 | Game: archery | yes | 55 | 355 | 0.0 | 355 | 355 | 253 | 112 |
@@ -219,7 +219,7 @@ Looks static but isn't: the Wild West (the sun sinks), Pirate (the lamp swings),
 
 ## Game: race
 
-803 MB, 35.6 MB could go.
+905 MB, 38.4 MB could go.
 
 | Texture | Now | MB | Needed, closest | Needed, usual places | Suggested (Best) | Class | Saves, MB | Smooth | Why |
 |---|---|---|---|---|---|---|---|---|---|
@@ -229,25 +229,33 @@ Looks static but isn't: the Wild West (the sun sinks), Pirate (the lamp swings),
 | race-pf-walkup.webp and 7 more, one stack | 2048x512 x8 | 44.7 | over 8192 | over 8192 | as it is | 2K |  | as it is | even larger would show; 1 layers never seen |
 | race-x-shelf-0.webp and 7 more, one stack | 2048x512 x8 | 44.7 | 726 | 726 | 1024x256 | 1K | 33.6 | 256x64 | never seen larger; 1 layers never seen; in a stack of their own could be: race-x-shelf-0 256x64, race-x-shelf-1 512x128, race-x-shelf-4 256x64, race-x-shelf-7 512x128 |
 | race-signs.webp | 2048x4096 | 44.7 | 6694 | 6694 | as it is | 4K |  | as it is | even larger would show |
-| race-sky.webp | 4096x2048 | 44.7 | 14372 | 14372 | as it is | 4K |  | as it is | even larger would show |
+| race-sky.webp | 4096x2048 | 44.7 | over 16384 | over 16384 | as it is | 4K |  | as it is | even larger would show |
 | race-x-bits.webp | 512x512 x32 | 44.7 | 390 | 390 | as it is | 512 |  | 128x128 | just right |
 | race-round.webp | 256x128 x163 | 28.5 | 165 | 165 | as it is | 512 |  | 64x32 | just right |
 | race-ph-walkup.webp and 1 more, one stack | 1024x2048 x2 | 22.4 | over 8192 | over 8192 | as it is | 2K |  | as it is | even larger would show |
 | race-light.webp | 2048x2048 | 22.4 | over 8192 | over 8192 | as it is | 2K |  | as it is | even larger would show |
 | race-x-homes.webp | 2048x2048 | 22.4 | 6804 | 6804 | as it is | 2K |  | as it is | even larger would show |
+| race-shop-floor.webp | 2048x2048 | 22.4 | over 8192 | over 8192 | as it is | 2K |  | as it is | even larger would show |
+| race-shop-tiles.webp | 1024x1024 x4 | 22.4 | 3221 | 3221 | as it is | 1K |  | as it is | even larger would show |
+| race-shop-bumps.webp | 1024x1024 x4 | 22.4 | 3221 | 3221 | as it is | 1K |  | as it is | even larger would show |
 | race-crowd.webp | 2048x1920 | 21.0 | not reached |  | as it is | 2K |  | as it is | loaded, never drawn |
 | race-tiles.webp | 512x512 x12 | 16.8 | over 2048 | over 2048 | as it is | 512 |  | as it is | even larger would show |
 | race-bumps.webp | 512x512 x12 | 16.8 | over 2048 | over 2048 | as it is | 512 |  | as it is | even larger would show |
 | race-fronts.webp | 2048x1024 | 11.2 | over 8192 | over 8192 | as it is | 2K |  | as it is | even larger would show |
 | race-rooms.webp | 384x160 x32 | 10.5 | over 1536 | over 1536 | as it is | 512 |  | as it is | even larger would show |
+| made in gl3d.js:248 (painted by code) | 1536x1088 | 8.9 | 1169 | 1169 | as it is | 1K |  | 384x272 | just right |
+| race-shop-l0.webp | 1536x832 | 6.8 | over 6144 | over 6144 | as it is | 1K |  | as it is | even larger would show |
+| race-shop-l1.webp | 1536x832 | 6.8 | over 6144 | over 6144 | as it is | 1K |  | as it is | even larger would show |
+| race-shop-l2.webp | 1536x832 | 6.8 | over 6144 | over 6144 | as it is | 1K |  | as it is | even larger would show |
 | race-asphalt.webp | 1024x1024 | 5.6 | over 4096 | over 4096 | as it is | 1K |  | as it is | even larger would show |
 | race-fx.webp | 1024x1024 | 5.6 | over 4096 | over 4096 | as it is | 1K |  | as it is | even larger would show |
 | race-asphaltn.webp | 1024x1024 | 5.6 | 2735 | 2735 | as it is | 1K |  | as it is | even larger would show |
 | made in gl3d.js:248 (painted by code) ×11 | 256x336 | 5.0 | not reached |  | as it is | 512 |  | as it is | loaded, never drawn |
+| race-shop-round.webp | 512x256 x6 | 4.2 | 172 | 172 | 256x128 | 512 | 3.1 | 64x32 | never seen larger |
 | race-homes.webp | 1024x768 | 4.2 | not reached |  | as it is | 1K |  | as it is | loaded, never drawn |
 | race-under.webp | 1536x256 | 2.1 | over 6144 | over 6144 | as it is | 1K |  | as it is | even larger would show |
 | made in gl3d.js:248 (painted by code) ×2 | 256x336 | 0.9 | 81 | 81 | 64x84 | 512 | 0.9 | 32x42 | never seen larger |
-| 9 small ones (see sizes.csv) | | 3.6 | | | | | 1.2 | | |
+| 10 small ones (see sizes.csv) | | 4.8 | | | | | 0.9 | | |
 
 ## The painted town
 
