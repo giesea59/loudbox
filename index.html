@@ -3508,6 +3508,7 @@ applyLook();
   <symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 10.2a2.4 2.4 0 1 0 0 3.6M17 10.2a2.4 2.4 0 1 0 0 3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
   <symbol id="i-chap" viewBox="0 0 24 24"><path d="M4 6.5h10M4 12h10M4 17.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17 5h3.5v14l-1.75-1.6L17 19z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3.2L9 6h6l1.8 2.5H20v10H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-drive" viewBox="0 0 24 24"><path d="M3.5 4h17v8.6h-17zM8 12.8v2.4M16 12.8v2.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><path d="M7.2 20.4v-2.2l1.3-2.4h7l1.3 2.4v2.2h-1.9v-1H9.1v1z" fill="currentColor"/></symbol>
   <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/></symbol>
   <symbol id="i-studio" viewBox="0 0 24 24"><path d="M3.8 5h16.4v6H3.800zM3.800 14.500h6.700V19H3.800zM14 14.500h6.200V19H14zM8.500 5v6M15.500 5v6" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><path d="M12.250 12.500V21" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></symbol>
   <symbol id="i-cut" viewBox="0 0 24 24"><path d="M4.2 10.6h15.6v7.8a1.8 1.8 0 0 1-1.8 1.8H6a1.8 1.8 0 0 1-1.8-1.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4.2 10.4L3.5 7.1l15.2-3.3.7 3.3zM8.3 6.1l1.9 3M13.2 5l1.9 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
@@ -3654,6 +3655,7 @@ applyLook();
     <button id="vSoundBtn" class="vbtn" title="Sound and picture: volume boost, clearer voices, sharpening (S)" aria-label="Sound and picture settings" aria-expanded="false" aria-controls="vSound"><svg class="i"><use href="#i-sliders"/></svg></button>
     <button id="vPrev" class="vbtn" title="Previous video (P)" aria-label="Previous video"><svg class="i"><use href="#i-prev"/></svg></button>
     <button id="vNext" class="vbtn" title="Next video (N)" aria-label="Next video"><svg class="i"><use href="#i-next"/></svg></button>
+    <button id="vDriveBtn" class="vbtn" title="Watch at the drive-in (D)" aria-label="Watch at the drive-in"><svg class="i"><use href="#i-drive"/></svg></button>
     <button id="vFsBtn" class="vbtn" title="Full screen (F)" aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
   </div>
   <div id="vStage" class="vstage"><video id="vid" tabindex="-1" playsinline preload="metadata"></video><div id="vSubs" class="vsubs" aria-live="off"></div></div>
@@ -3785,6 +3787,7 @@ applyLook();
     <dt><kbd>G</kbd> <kbd>H</kbd></dt><dd>In a video: subtitles earlier or later (0.1 s)</dd>
     <dt><kbd>J</kbd> <kbd>L</kbd></dt><dd>In a video: sound earlier or later (0.05 s), when it's out of step with the picture</dd>
     <dt><kbd>I</kbd></dt><dd>In a video: picture in picture</dd>
+    <dt><kbd>D</kbd></dt><dd>In a video: watch it at the drive-in; there, the film alone and back to your seat</dd>
     <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Volume up or down</dd>
     <dt><kbd>M</kbd></dt><dd>Mute</dd>
     <dt><kbd>S</kbd> <kbd>R</kbd></dt><dd>Shuffle, repeat</dd>
@@ -8752,7 +8755,7 @@ function renderVideos() {
     return;
   }
   if (!videos.some(v => !v.opened)) {
-    listEl.innerHTML = '<div class="empty"><h2>No videos yet</h2><p>Videos in your Videos folder show up here, like screen recordings and game clips. Click <b>Folders</b> to show another folder too, like Downloads, or <b>Add videos</b> to save one from a link.</p></div>';
+    listEl.innerHTML = '<div class="empty"><h2>No videos yet</h2><p>Videos in your Videos folder show up here, like screen recordings and game clips. Click <b>Folders</b> to show another folder too, like Downloads, or <b>Add videos</b> to save one from a link.</p></div>' + driveCard();
     return;
   }
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -8789,7 +8792,7 @@ function renderVideos() {
     ks.sort(store.vsort === 'title' ? byTitle : newest);
     html += vsection(html ? 'All videos' : '', '', ks);
   }
-  listEl.innerHTML = html;
+  listEl.innerHTML = driveCard() + html;
 }
 
 // from = { at: seconds, sub: the key of a subtitle track }: start there with those subtitles on, whatever was watched before (Find the line)
@@ -9000,18 +9003,18 @@ function vStep(dir) {
   const idx = vctx.list.indexOf(vctx.k), k = vctx.list[idx + dir];
   if (k != null) openVideo(k, vctx.list);
 }
-function closeVideo() {
-  if (!vOpen()) return;
+function closeVideo(all) {
+  if (!vOpen()) return; const stay = drive.on && all !== true; if (drive.on && !stay) driveOut();   // in the drive-in only the film ends, the screen stays
   saveVideoPos(); vNextHide(); vWhatEnd(); vSkipHide();
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (document.fullscreenElement && !stay) document.exitFullscreen().catch(() => {});
   if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
   if (ab.el === vid) abClear(true);
   liveStop(); vid.pause(); vid.removeAttribute('src'); vid.innerHTML = ''; vid.load();
   vTracksClose();
   toggleVSound(false); vMenuClose(); $('vOsd').classList.remove('on');
+  const back = vctx && vctx.k; vctx = null; if (stay) { drive.inst.lobby(back); return; }
   $('vplayer').hidden = true;
   setTimeout(kickAlive, 0);   // the living background comes back
-  const back = vctx && vctx.k; vctx = null;
   document.title = current ? `${current.title} – ${current.artist}` : 'Loudbox';
   showNow();   // puts the music back on the media keys
   renderView();
@@ -9054,7 +9057,7 @@ function ensureVideoAudio() {
     const clip = makeClipper();
     merge.connect(boost); boost.connect(even); even.connect(hp.input); hp.output.connect(lim); lim.connect(clip.input);
     const out = makeOut(c); clip.output.connect(out.input); out.output.connect(c.destination);
-    vg = { center, lfe, sl, sr, speech, sideG, boost, even, hp, lim, vIn, aIn };
+    vg = { last: clip.output, out: out.input, center, lfe, sl, sr, speech, sideG, boost, even, hp, lim, vIn, aIn };
     vAudGains();
     applyHp(true); applyVideoSound(true);
     return true;
@@ -9200,7 +9203,7 @@ vid.addEventListener('timeupdate', () => { const pk = vctx && vctx.peek; if (pk)
   if (Date.now() - vSaved > 5000) { vSaved = Date.now(); saveVideoPos(); } });
 vid.addEventListener('pause', () => { saveVideoPos(); syncVolKeys(); });
 vid.addEventListener('play', () => { syncVolKeys(); vNextHide(); });
-vid.addEventListener('ended', () => { saveVideoPos(true); if (vPeeking() || vctx && vAheadEnd()) return; const idx = vctx ? vctx.list.indexOf(vctx.k) : -1; if (vctx && idx >= 0 && idx < vctx.list.length - 1) vStep(1); });
+vid.addEventListener('ended', () => { saveVideoPos(true); if (drive.on && !vPeeking() && drive.inst.ended()) return; if (vPeeking() || vctx && vAheadEnd()) return; const idx = vctx ? vctx.list.indexOf(vctx.k) : -1; if (vctx && idx >= 0 && idx < vctx.list.length - 1) vStep(1); });
 vid.addEventListener('volumechange', () => { vstore.vol = vid.volume; vstore.muted = vid.muted; saveV(); });
 vid.addEventListener('play', () => { if (current && !act().paused) { endXfade(); act().pause(); } });
 vid.addEventListener('error', () => { if (vOpen() && vid.getAttribute('src') && !live) toast('This video wouldn’t play. It may have been moved, or its format isn’t supported.'); });
@@ -9209,7 +9212,7 @@ $('vPrev').addEventListener('click', () => vStep(-1));
 $('vNext').addEventListener('click', () => vStep(1));
 function videoKey(e) {
   const tag = e.target.tagName, inMenu = !!e.target.closest('#vMenu');
-  vWake();
+  vWake(); if (drive.on && drive.inst.key(e)) { e.preventDefault(); return; }
   switch (e.key) {
     case 'Escape':
       if (!$('vAhead').hidden) { e.preventDefault(); vNextHide(); vid.focus({ preventScroll: true }); }
@@ -9244,6 +9247,7 @@ function videoKey(e) {
     case 'l': case 'L': vSyncStep('a', 1); break;
     case 'i': case 'I': vPip(); break;
     case 'w': case 'W': vWhatSay(); break;
+    case 'd': case 'D': if (drive.on) drive.inst.wide(); else driveGo('film'); break;
     case 'Enter': if (tag === 'BUTTON' || tag === 'INPUT' || !vSkipKind) return; e.preventDefault(); vSkipGo(); break;
   }
 }
@@ -18532,7 +18536,7 @@ $('napTry').addEventListener('click', () => { $('napDlg').close(); nap.demo = tr
 const napSheet = v => { $('dawnDlg').querySelector('.sheet').style.opacity = v; };
 function napCover() {   // everything else out of the way, and the sheet up
   for (const d of document.querySelectorAll('dialog[open]')) if (d.id !== 'dawnDlg') d.close();
-  closeCtx(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (poolOn() && pool.g) pool.g.stop(); if (vOpen()) closeVideo();   // (a game that is only hidden would go on taking the keys)
+  closeCtx(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (poolOn() && pool.g) pool.g.stop(); if (vOpen()) closeVideo(true);   // (a game that is only hidden would go on taking the keys)
   if (!$('dawnDlg').open) { $('dawnDlg').showModal(); $('dawnDlg').focus(); }
 }
 function napNight() {
@@ -20045,7 +20049,7 @@ function ckActions() {
   if (clipCan()) { a(`Save the last ${store.clipSecs} seconds as a clip`, 'i-clip', clipSave, 'clip record video capture share discord replay g'); a('Clips…', 'i-clip', () => { $('clipDlg').showModal(); clipShow(); }, 'clip settings length video discord record'); }
   if (HELPER) a('Look for a new version of Loudbox', 'i-refresh', () => verLook('now').then(v => { if (v && v.latest) verOpen(); else toast((v && v.error) || 'Couldn’t look for a new version.'); }), 'update version upgrade new release whats new changelog');
   for (const k in GAMES) if (GAMES[k].hay) a(GAMES[k].play, 'i-boom', () => poolGo(k), GAMES[k].hay + ' game play friends');
-  a('Games', 'i-pad', () => gamesOpen(), 'games play arcade all town vesper'); if (!lane.fail && !WALL) a('Walk down Lantern Lane', 'i-palette', () => laneGo(), LANE_WORDS + ' vesper town'); a('Your music in Vesper', 'i-palette', () => musicTown(), 'town vesper music artists map signs lands'); for (const [, list] of PLAY) for (const [k, n, hook] of list) if (!GAMES[k] && GX[k]) a(`Play ${n}`, 'i-pad', () => gxOpen(k), hook + ' game play ' + (GXWORDS[k] || ''));
+  a('Games', 'i-pad', () => gamesOpen(), 'games play arcade all town vesper'); if (!lane.fail && !WALL) a('Walk down Lantern Lane', 'i-palette', () => laneGo(), LANE_WORDS + ' vesper town'); a('Your music in Vesper', 'i-palette', () => musicTown(), 'town vesper music artists map signs lands'); if (driveCan()) a('Go to the drive-in', 'i-drive', () => driveGo('search'), DRIVE_WORDS); for (const [, list] of PLAY) for (const [k, n, hook] of list) if (!GAMES[k] && GX[k]) a(`Play ${n}`, 'i-pad', () => gxOpen(k), hook + ' game play ' + (GXWORDS[k] || ''));
   if (HELPER) { a('Play on your phone', 'i-phone', openPhone, 'phone mobile iphone android wifi pair qr code'); a(party.on ? 'End the party' : 'Start a party: friends vote from their phones', 'i-phone', () => { if (party.on) partySwitch(false); else { openPhone(); partySwitch(true); } }, 'party friends guests vote phones jukebox qr code join'); }
   a('Mono on or off', 'i-sliders', () => { ensureAudio(); store.mono = !store.mono; outStages.forEach(o => applyOut(o)); save(); toast(store.mono ? 'Mono: both ears hear everything.' : 'Stereo.'); }, 'mono stereo balance one ear');
   a('Pitch back to normal', 'i-sliders', () => { store.pitch = 0; applyPitch(); save(); toast('Pitch: normal.'); }, 'pitch key transpose semitone');
@@ -24231,7 +24235,7 @@ async function fanOpen(g, from, k) {
   fan.busy = true; try { await fanScript(); } catch (e) { fan.busy = false; toast('It couldn’t be loaded. Run the Loudbox installer again.'); return; } fan.busy = false;
   if ($('fanPick').open) $('fanPick').close();
   if (fan.on) { fanSet(g, k); fan.inst.again(); fanWake(); $('fanDlg').querySelector('.skyview').focus(); return; }
-  closeCtx(); if (vOpen()) closeVideo(); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
+  closeCtx(); if (vOpen()) closeVideo(true); if (gx.on) { if (gx.g) gx.g.stop(); gxClose(); } if (onStage()) setStage(false);
   const dlg = $('fanDlg'); fan.back = was && was.isConnected && was !== document.body ? was : null; dlg.showModal();
   fan.inst = Fanedit.create({ box: dlg.querySelector('.skyview'), clock: fanClock, playing: () => !!current && !act().paused, reduced: calmMQ.matches || look.motion === 'off', piece: fanPiece,
     every: () => !!(store.clips && clip.enc), frame: now => { if (store.clips && clip.enc) clipFrame(now, 'fan'); }, fail: () => { if (fan.on) { $('fanDlg').close(); toast('The graphics stopped. Open it again.'); } } });
@@ -24515,15 +24519,15 @@ function musicTown() { if (townCan()) townOpen('music'); else { ui.view = 'artis
 function townList(mode) { for (const b of document.querySelectorAll('.lk-title .tw-switch, .gx-top .tw-switch')) b.hidden = !townCan(); if (mode === 'games') return gxShow(); lookTab = 'sets'; openLook(); }
 // a place that is a theme and a game: Themes opens the theme, Games the game
 function townName(t, g) { const game = town.mode === 'games' ? !!g : !t, kind = game ? town.mode === 'games' ? '' : 'Game' : town.mode === 'games' ? 'Theme' : ''; return { name: game ? townGame[g].name : SETS[t].name, kind, say: kind.toLowerCase(), font: game ? '' : townFont(SETS[t]), pic: game ? { src: `games/thumbs/${g}.webp`, w: 116, h: 146 } : { src: `scenes/pick-${t}.webp`, w: 226, h: 127 } }; }
-const townPlaces = () => LAND.places.map(([district, t, g, where]) => ({ key: t || g, theme: SETS[t] ? t : '', game: GX[g] ? g : '', district, where })).filter(p => p.theme || p.game).map(p => ({ ...p, ...townName(p.theme, p.game) })).concat(lane.fail ? [] : [{ key: 'lane', lane: true, theme: '', game: '', district: 'old', where: LAND.lane, ...laneName() }]);
+const townPlaces = () => LAND.places.map(([district, t, g, where]) => ({ key: t || g, theme: SETS[t] ? t : '', game: GX[g] ? g : '', district, where })).filter(p => p.theme || p.game).map(p => ({ ...p, ...townName(p.theme, p.game) })).concat(lane.fail ? [] : [{ key: 'lane', lane: true, theme: '', game: '', district: 'old', where: LAND.lane, ...laneName() }]).concat(driveCan() ? [drivePlace()] : []);
 function townSay(text, ms = 3200) { const n = $('twNote'); n.textContent = text; n.classList.toggle('on', !!text); clearTimeout(town.said); if (text) town.said = setTimeout(() => n.classList.remove('on'), ms); }
 async function townOpen(mode) {
   if (town.on || town.busy) return; town.busy = true; town.mode = mode; clearTimeout(town.gone); closeCtx(); const dlg = $('townDlg'), calm = document.documentElement.classList.contains('calm'), t0 = performance.now(), no = why => { console.warn('town: ' + why); town.busy = town.on = false; town.fail = true; last(townFree); dlg.close(); townList(mode); }, last = f => { try { f(); } catch (e) { /* its things are gone already */ } };
   dlg.classList.remove('on', 'bye'); dlg.style.setProperty('--pz', townZoom()); dlg.showModal(); $('townBox').focus({ preventScroll: true }); town.on = true; townSong();
   try { for (const f of ['land', 'draw', 'cars', 'life', 'town']) await roomFile(`town/${f}.js`); if (town.inst && town.calm !== calm) townFree();
-    if (!town.inst) { town.calm = calm; town.inst = await Town.create({ box: $('townBox'), places: townPlaces(), calm, here: () => look.set, open: p => p.lane ? laneOpen() : townGo(p), seen: id => laneSign(id), play: p => townPlay(p.key), miss: () => twOff(), aside: () => twWho.key ? $('twWhoBox').offsetWidth + 18 : 0, left: p => p && p.lane ? laneIn() : townShut(), covered: () => { town.over = true; }, leaving: () => { twOff(true); dlg.classList.remove('on'); townSay(''); }, stay: () => { dlg.classList.add('on'); }, undo: p => p && p.lane ? laneUndo() : townUndo(),
+    if (!town.inst) { town.calm = calm; town.inst = await Town.create({ box: $('townBox'), places: townPlaces(), calm, here: () => look.set, open: p => p.drive ? driveOpen('town') : p.lane ? laneOpen() : townGo(p), seen: id => laneSign(id), play: p => townPlay(p.key), miss: () => twOff(), aside: () => twWho.key ? $('twWhoBox').offsetWidth + 18 : 0, left: p => p && p.lane ? laneIn() : townShut(), covered: () => { town.over = true; }, leaving: () => { twOff(true); dlg.classList.remove('on'); townSay(''); }, stay: () => { dlg.classList.add('on'); }, undo: p => p && p.drive ? driveUndo() : p && p.lane ? laneUndo() : townUndo(),
       top: () => $('twJump').getBoundingClientRect().bottom / townZoom() + 12, low: () => 92, beat: (now, dt) => beatState(now, dt, fxPlaying()), hour: townHour, due: () => refresh.tick || 8, say: text => { $('twNote').textContent = text; }, inside: d => { if (d) townSay(''); } }); if (!town.inst) return no('no drawing surface'); }
-    else town.inst.rename(p => p.artist ? p : p.lane ? laneName() : townName(p.theme, p.game));
+    else town.inst.rename(p => p.artist ? p : p.lane ? laneName() : p.drive ? driveName() : townName(p.theme, p.game));
     townBar(); if (!await town.inst.ready(look.set) && !town.inst.draw.gl.isContextLost()) return no('its first picture did not come');
   } catch (e) { return no(e.message); }
   town.busy = false; if (!dlg.open) { town.on = false; town.inst.sleep(true); town.gone = setTimeout(townFree, 45000); return; } town.inst.come(look.set); dlg.classList.add('on'); town.took = performance.now() - t0; town.inst.mode(town.mode); (window.requestIdleCallback || setTimeout)(() => townHang(), { timeout: 900 });
@@ -24534,7 +24538,7 @@ function townBar() {
   for (const b of $('twMode').children) { const on = b.dataset.m === town.mode; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
   $('twJump').replaceChildren(...G.map(([g, list]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = g; b.setAttribute('aria-pressed', false); b.addEventListener('click', () => { const on = town.group !== g; town.group = on ? g : ''; $('twFind').value = ''; for (const c of $('twJump').children) c.setAttribute('aria-pressed', on && c === b); const n = town.inst.find(on ? music ? list : townPlaces().filter(p => list.includes(games ? p.game : p.theme)).map(p => p.key) : null, 'most'); townSay(on ? music ? `${plural(list.length, 'artist', 'artists')}. Enter plays them all.` : `${n} places shine.` : ''); town.land = on && music ? g : ''; }); return b; }));
 }
-const townHay = p => ` ${p.lane ? LANE_WORDS : ''} ${p.theme ? themeHay(p.theme, SETS[p.theme]) : ''} ${p.game ? `${townGame[p.game].name} ${townGame[p.game].hook} ${townGame[p.game].kind} ${GXWORDS[p.game] || ''}` : ''} ${LAND.districts[p.district]} `.toLowerCase().replace(/[’']/g, '').replace(/-/g, ' ');
+const townHay = p => ` ${p.lane ? LANE_WORDS : p.drive ? DRIVE_WORDS : ''} ${p.theme ? themeHay(p.theme, SETS[p.theme]) : ''} ${p.game ? `${townGame[p.game].name} ${townGame[p.game].hook} ${townGame[p.game].kind} ${GXWORDS[p.game] || ''}` : ''} ${LAND.districts[p.district]} `.toLowerCase().replace(/[’']/g, '').replace(/-/g, ' ');
 /* ---------- the music of the town: every artist on something that carries names (town/music.js: in which land, town/hang.js: on which thing, town/signs.js: how it looks there) ---------- */
 const townMu = { J: null, A: null, hang: null, H: null, inst: null, pics: new Map() };
 async function townPeople() {   // cheap when nothing is new; what is new is kept (homes and signs: nobody moves because a song was added)
@@ -24585,7 +24589,7 @@ function townFindMusic(q) { const hits = townMu.A ? TownMusic.find(townMu.A, q).
 function townFind(q) {   // the same rules as the list's search; what is called that comes before what only has to do with it
   if (town.mode === 'music') return townFindMusic(q);
   const text = q.trim().toLowerCase().replace(/[’']/g, ''), words = text.split(/[\s-]+/).filter(Boolean), one = w => [w, w.replace(/ies$/, 'y'), w.replace(/es$/, ''), w.replace(/s$/, '')].filter((v, i, L) => v.length > 2 && L.indexOf(v) === i || v === w); town.group = ''; for (const c of $('twJump').children) c.setAttribute('aria-pressed', false); if (!words.length) { town.inst.find(null); townSay(''); return []; }
-  const rank = p => { const n = [p.lane && 'Lantern Lane', p.theme && SETS[p.theme].name, p.game && townGame[p.game].name].filter(Boolean).map(x => x.toLowerCase().replace(/[’']/g, '')); return n.some(x => x === text) ? 0 : n.some(x => x.startsWith(text)) ? 1 : n.some(x => x.includes(text)) ? 2 : 3; }, hits = townPlaces().filter(p => { const hay = townHay(p); return words.every(w => one(w).some(v => hay.includes((v.length < 4 ? ' ' : '') + v))); }).sort((a, b) => rank(a) - rank(b)).map(p => p.key);
+  const rank = p => { const n = [p.lane && 'Lantern Lane', p.drive && 'The drive-in', p.theme && SETS[p.theme].name, p.game && townGame[p.game].name].filter(Boolean).map(x => x.toLowerCase().replace(/[’']/g, '')); return n.some(x => x === text) ? 0 : n.some(x => x.startsWith(text)) ? 1 : n.some(x => x.includes(text)) ? 2 : 3; }, hits = townPlaces().filter(p => { const hay = townHay(p); return words.every(w => one(w).some(v => hay.includes((v.length < 4 ? ' ' : '') + v))); }).sort((a, b) => rank(a) - rank(b)).map(p => p.key);
   town.inst.find(hits, 'first'); townSay(!hits.length ? `No place called “${q.trim()}”.` : hits.length === 1 ? '1 place.' : `${hits.length} places.`, 5000); return hits;
 }
 /* You arrive: the theme or the game wakes up behind the picture of the town. True as soon as it can be seen */
@@ -24667,10 +24671,45 @@ $('townDlg').addEventListener('keydown', e => {
   if (townKeys(e)) { e.preventDefault(); return; } if (e.target.closest('.tw-bar, .tw-who')) return; if (e.target.closest('.tw-play') && e.key === 'Enter') return; if (town.inst.key(e)) e.preventDefault();
 });
 $('twFind').addEventListener('input', () => { if (town.inst) townFind($('twFind').value); });
-$('twMode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === town.mode || !town.inst) return; town.mode = b.dataset.m; twOff(true); if (town.mode !== 'music') town.inst.rename(p => p.artist ? p : p.lane ? laneName() : townName(p.theme, p.game)); town.inst.mode(town.mode); townBar(); if (town.mode === 'music') townHang(); });
+$('twMode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === town.mode || !town.inst) return; town.mode = b.dataset.m; twOff(true); if (town.mode !== 'music') town.inst.rename(p => p.artist ? p : p.lane ? laneName() : p.drive ? driveName() : townName(p.theme, p.game)); town.inst.mode(town.mode); townBar(); if (town.mode === 'music') townHang(); });
 $('twMode').addEventListener('keydown', e => { if (/^Arrow/.test(e.key)) { e.preventDefault(); const b = [...$('twMode').children], n = b.length, i = b.findIndex(x => x.dataset.m === town.mode), c = b[(i + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? n - 1 : 1)) % n]; c.click(); c.focus(); } });
 $('twClose').addEventListener('click', townClose); $('twNight').addEventListener('click', () => { townShut(); gxNight(); }); $('twLook').addEventListener('click', () => { townShut(); if (lookTab === 'sets') lookTab = 'layout'; openLook(); });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-tw]'); if (!b || b.getAttribute('aria-checked') === 'true') return; const list = b.dataset.tw === 'list', mode = b.closest('#gxDlg') ? 'games' : b.closest('#lookDlg') ? 'themes' : town.mode; store.menuList = list; save(); b.closest('dialog').close(); if (list) townList(mode); else townOpen(mode); });
+
+/* ================= the drive-in =================
+   A place on Vesper's coast road where the screen is the video player itself: #vplayer stays what it is and gets the class "drive", its stage lies on the screen of the picture, and everything it can do goes on
+   working. All of the place is in town/drivein.js (its picture, the light of the film on the cars, what is on the screen before and between the films). Here are only the doors.
+   driveGo(from)   from 'town', 'videos', 'search', 'phone' or 'film' (what runs goes on running, the car park comes up round it)      driveClose()   back to where one came from
+   driveIn         for guests and films from elsewhere: guests([{ id, name, paint }]), signal(id, 'horn' | 'lights' | 'hazard'), play({ url, title, from }) */
+const drive = { inst: null, on: false, busy: false, fail: false, from: '', turn: 0, gone: 0, held: { guests: null } }, DRIVE_WORDS = 'drive in drivein cinema movie movies theater theatre film films show shows videos car cars screen watch coast vesper town';
+const driveCan = () => HELPER && !WALL && !drive.fail && innerWidth / townZoom() >= 700 && innerHeight / townZoom() >= 420 && innerWidth >= innerHeight;
+const driveName = () => ({ name: 'The drive-in', kind: 'Your films on the big screen', say: 'your films on the big screen', font: '', pic: { src: 'town/drivein/door.webp', w: 226, h: 127 } });
+const drivePlace = () => ({ key: 'drivein', drive: true, theme: '', game: '', district: 'coast', where: { '7-coast': [1418, 684, 520, 240, [1322, 566, 1510, 572, 1508, 664, 1324, 658], [1134, 716, 1200, 684, 1330, 678, 1604, 698, 1662, 748, 1594, 802, 1464, 810, 1376, 798]] }, ...driveName() });
+const driveCard = () => driveCan() ? '<button type="button" class="lane-card" data-drive><img src="town/drivein/card.webp" alt="" width="960" height="400" loading="lazy" decoding="async" draggable="false"><span><b>The drive-in</b><small>Park the car. Your films run on the big screen by the sea.</small></span></button>' : '';
+async function driveOpen(from) {   // true as soon as it can be seen
+  if (drive.on || drive.busy) return drive.on; drive.busy = true; const turn = ++drive.turn; clearTimeout(drive.gone);
+  try { await roomFile('town/drivein.js'); if (!drive.inst) drive.inst = await DriveIn.create({ box: $('vplayer'), base: 'town/drivein/', calm: document.documentElement.classList.contains('calm'), hour: townHour, left: driveClose, lost: () => { drive.fail = true; driveClose(); toast('The graphics card went away. Your film goes on in the ordinary player.'); } }); if (!drive.inst) throw new Error('no drawing surface'); }
+  catch (e) { console.warn('drive-in: ' + (e && e.message)); drive.inst = null; drive.fail = true; drive.busy = false; toast('This computer’s graphics can’t draw the drive-in.'); return false; }
+  drive.busy = false; if (turn !== drive.turn) { driveRest(); return false; }
+  drive.on = true; drive.from = from; drive.back = from === 'town' ? town.mode : ''; if (current && !act().paused) { endXfade(); act().pause(); } if (!vOpen()) { drive.focus = document.activeElement; $('vplayer').hidden = false; } drive.inst.enter(from, !!vctx); if (drive.held.guests) drive.inst.guests(drive.held.guests); return true;
+}
+async function driveGo(from) { if (drive.on) return true; if (!driveCan()) { toast(drive.fail ? 'This computer’s graphics can’t draw the drive-in.' : 'The drive-in needs a larger window.'); return false; } return driveOpen(from); }
+const driveRest = () => { clearTimeout(drive.gone); drive.gone = setTimeout(() => { if (drive.on || !drive.inst) return; drive.inst.destroy(); drive.inst = null; }, 45000); };
+function driveUndo() { drive.turn++; if (drive.on) driveClose(true); $('townDlg').classList.add('on'); if (town.on) $('townBox').focus({ preventScroll: true }); }   // Escape on the way there
+function driveOut() { drive.on = false; drive.inst.leave(); driveRest(); }
+function driveClose(stay) {   // a film that runs goes on in the ordinary player, unless one leaves from the seat with the screen dark
+  if (!drive.on) return; driveOut(); if (vctx) { vid.focus({ preventScroll: true }); return; } if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); $('vplayer').hidden = true; setTimeout(kickAlive, 0); document.title = current ? `${current.title} – ${current.artist}` : 'Loudbox'; showNow(); renderView();
+  if (stay === true) return; if (drive.back && townCan()) townOpen(drive.back).then(() => { if (town.on && town.inst) town.inst.come('drivein'); }); else { const c = document.querySelector('[data-drive]'); if (c) c.focus({ preventScroll: true }); }
+}
+document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('[data-drive]'); if (c) driveGo('videos'); }); $('vDriveBtn').addEventListener('click', () => { if (drive.on) drive.inst.wide(); else driveGo('film'); vid.focus({ preventScroll: true }); });
+window.driveIn = {
+  guests(list) { drive.held.guests = list; if (drive.inst) drive.inst.guests(list); },
+  signal(id, what) { return drive.on ? drive.inst.signal(id, what) : false; },
+  async play(o) {   // a film from somewhere else, such as a guest's phone: { url, title, from (whose it is), needs, dur, subs }
+    await loadVideos(); let k = videos.findIndex(v => v.id === 'guest:' + o.url); if (k < 0) { const v = { id: 'guest:' + o.url, url: o.url, title: o.title || 'A film', file: o.title || '', folder: o.from ? `Brought by ${o.from}` : 'Brought along', subs: o.subs || [], size: o.size || 0, added: 0, dur: o.dur || 0, h: 0, thumb: '', opened: true, needs: o.needs || null }; openedVideos.push(v); videos.push(v); k = videos.length - 1; }
+    await driveGo('phone'); openVideo(k, [k]); return k;
+  }
+};
 
 /* ================= the graphics card went away =================
    A new driver, a long sleep or a card that had too much makes everything drawn with it black, and it stays black until it is made again.
