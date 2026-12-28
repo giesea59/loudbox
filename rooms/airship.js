@@ -25,7 +25,7 @@ vec3 air(vec3 d){ float h = max(d.z, 0.), m = max(0., dot(normalize(vec3(d.xy, .
 `;
 /* a cube of noise the clouds are cut from: r soft heaps, g curls. It repeats, so one can fly for hours */
 const CUBEF = `#version 300 es
-precision highp float; uniform float z; out vec4 o; vec3 h3(vec3 p){ uvec3 q = uvec3(ivec3(p) + 64)*uvec3(1597334673u, 3812015801u, 2798796415u); uint n = (q.x ^ q.y ^ q.z); uvec3 r = n*uvec3(1597334673u, 3812015801u, 2798796415u); r ^= r >> 15; return vec3(r & 0xffffu)/65535.; }
+precision highp float; precision highp int; uniform float z; out vec4 o; vec3 h3(vec3 p){ uvec3 q = uvec3(ivec3(p) + 64)*uvec3(1597334673u, 3812015801u, 2798796415u); uint n = (q.x ^ q.y ^ q.z); uvec3 r = n*uvec3(1597334673u, 3812015801u, 2798796415u); r ^= r >> 15; return vec3(r & 0xffffu)/65535.; }
 float cell(vec3 p, float n){ p *= n; vec3 i = floor(p), f = fract(p); float d = 9.; for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) for (int w = -1; w < 2; w++){ vec3 g = vec3(x, y, w), k = g + h3(mod(i + g, n)) - f; d = min(d, dot(k, k)); } return 1. - min(1., sqrt(d)); }
 float val(vec3 p, float n){ p *= n; vec3 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); float a = 0.; for (int k = 0; k < 8; k++){ vec3 g = vec3(k & 1, (k >> 1) & 1, k >> 2), w = mix(1. - f, f, g); a += h3(mod(i + g, n)).x*w.x*w.y*w.z; } return a; }
 void main(){ vec3 p = vec3(gl_FragCoord.xy/64., z); float a = val(p, 4.)*.55 + val(p, 8.)*.29 + val(p, 16.)*.16, b = cell(p, 4.)*.6 + cell(p, 8.)*.28 + cell(p, 16.)*.12, c = cell(p, 8.)*.6 + cell(p, 16.)*.4; o = vec4(clamp(a*.45 + b*.62, 0., 1.), c, val(p, 4.), 1.); }`;
