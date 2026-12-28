@@ -21,6 +21,7 @@ Z = np.diag([-1., -1, 1])   # they look toward -y in their files, here toward +y
 def imp(f): bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.preferences.addon_enable(module='io_scene_fbx'); bpy.ops.import_scene.fbx(filepath=f, use_custom_normals=True); return next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 def heads(A): return {b.name: Z @ np.array((A.matrix_world @ b.head_local)[:]) for b in A.data.bones}
 def rest(A): return {b.name: Z @ np.array((A.matrix_world @ b.matrix_local).to_3x3().normalized()) for b in A.data.bones}
+def normals(v, t): n = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); o = np.zeros_like(v); [np.add.at(o, t[:, i], n) for i in range(3)]; return o / (np.linalg.norm(o, axis=1)[:, None] + 1e-12)
 def turn(d): c, s = np.cos(np.radians(d)), np.sin(np.radians(d)); return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
 FACE = (.06, .02, .012)   # how far a point of the face goes at most, in metres: mouth open, eyes shut, mouth wide
 def face(P, G, H, low):   # what the bones of the face do to every point: the jaw drops, the lids close over the eye, the corners of the mouth go out
@@ -28,6 +29,23 @@ def face(P, G, H, low):   # what the bones of the face do to every point: the ja
     jaw = by(np.clip(g('MJaw', 'MTongue', 'MBottomLip', 'LMouthBottom', 'RMouthBottom') + .45 * g('LMouthCorner', 'RMouthCorner'), 0, 1), h('MJaw'), -17); lid = sum(by(g(s + 'EyeBlinkTop'), h(s + 'Eye'), -LID[0]) + by(g(s + 'EyeBlinkBottom'), h(s + 'Eye'), LID[1]) for s in 'LR')
     wide = np.zeros_like(P); [wide.__iadd__(g(s + 'MouthCorner')[:, None] * np.array([np.sign(h(s + 'MouthCorner')[0]) * .0065, -.002, .0025])) for s in 'LR']; return [jaw, lid, wide]
 LID = (38, 7)
+def about(ax, a): ax = ax / np.linalg.norm(ax); K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); return np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K
+def swing(a, b): a, b = a / np.linalg.norm(a), b / np.linalg.norm(b); c = np.cross(a, b); return about(c, np.arctan2(np.linalg.norm(c), a @ b)) if np.linalg.norm(c) > 1e-6 else np.eye(3)
+HOLD = (.030, .0235, .0129)   # the microphone in the right hand: so far back from the first joints of the fingers, so far out of the palm, so thick (rooms/arena-people.js: GRIP)
+def grip(P, G, H, low):   # the right hand closed round it: every finger bends joint by joint until it lies on it, the thumb comes round from the other side
+    h = lambda b: H['Bip01 R ' + b] - np.array([0, 0, low]); g = lambda b: G.get('Bip01 R ' + b, np.zeros(len(P))); wr = h('Hand'); ha = h('Finger2') - wr; hx = ha / np.linalg.norm(ha); th = h('Finger0') - wr; hz = th - hx * (th @ hx); hz /= np.linalg.norm(hz); hy = np.cross(hz, hx); C = wr + ha - hx * HOLD[0] + hy * HOLD[1]; flat = lambda v: v - hz * (v @ hz); Q = np.zeros_like(P); W = np.zeros(len(P)); say = []
+    def add(b, R, p0, p1): w = g(b)[:, None]; Q.__iadd__(w * ((P - p0) @ R.T + p1)); W.__iadd__(w[:, 0])
+    for f in '1234':
+        R = np.eye(3); at = h('Finger' + f); names = ['Finger' + f + e for e in ('', '1', '2')]; tip = P[g(names[2]) > .6]; end = h(names[2]) + (lambda v: v / np.linalg.norm(v) * (((tip - h(names[2])) @ (v / np.linalg.norm(v))).max() - .006 if len(tip) else .02))(h(names[2]) - h(names[1])); pts = [h(n) for n in names] + [end]; thick = [.0100, .0090, .0080]
+        for k, n in enumerate(names):
+            v = R @ (pts[k + 1] - pts[k]); best = None
+            for a in np.radians(np.arange(0, 118, 1.)):   # (from straight on to bent: the first angle at which its end lies on the microphone)
+                q = about(np.cross(hx, hy), a) @ v; d = np.linalg.norm(flat(at + q - C)) - HOLD[2] - thick[k]; e = abs(d) + (1 if np.linalg.norm(flat(at + q * .5 - C)) < HOLD[2] + thick[k] * .55 else 0) + a * .0012
+                if best is None or e < best[0]: best = (e, a)
+            R = about(np.cross(hx, hy), best[1]) @ R; add(n, R, pts[k], at); at = at + R @ (pts[k + 1] - pts[k]); say.append(round(float(np.degrees(best[1]))))
+    t0, t1, t2 = h('Finger0'), h('Finger01'), h('Finger02'); tp = P[g('Finger02') > .6]; dv = (t2 - t1) / np.linalg.norm(t2 - t1); t3 = t2 + dv * (((tp - t2) @ dv).max() - .008 if len(tp) else .022); r = HOLD[2] + .0105; R = np.eye(3); at = t0
+    for n, a, b, goal in (('Finger0', t0, t1, C - hx * r * .95 + hy * r * .25 + hz * .030), ('Finger01', t1, t2, C + hy * r * 1.02 + hx * .002 + hz * .034), ('Finger02', t2, t3, C + hx * r * .92 + hy * r * .75 + hz * .034)): R = swing(R @ (b - a), goal - at) @ R; add(n, R, a, at); at = at + R @ (b - a)
+    return P * (1 - W)[:, None] + Q, W, say
 def one(i):
     n = WHO[i]; A = imp(RB + f'Assets/Avatars/{n}/Export/{n.split("/")[-1]}.fbx'); M = max((o for o in bpy.data.objects if o.type == 'MESH'), key=lambda o: len(o.data.vertices)); H = heads(A); Rr = rest(A); R0 = np.array([Rr['Bip01 ' + SRC[b]] for b in B]); J = np.array([H['Bip01 ' + SRC[b]] for b in B]); low = min((M.matrix_world @ v.co).z for v in M.data.vertices); A.data.pose_position = 'REST'; res = []
     mats = [0 if 'body' in m.name.lower() else 1 if 'head' in m.name.lower() else 2 for m in M.data.materials]; tot = len(M.data.loop_triangles) or sum(len(p.vertices) - 2 for p in M.data.polygons)
@@ -52,7 +70,7 @@ def one(i):
         G = {}
         for v in me.vertices:
             for g in v.groups:
-                if re.search('Jaw|Tongue|Lip|Mouth|Blink', gi[g.group]): G.setdefault(gi[g.group], np.zeros(len(me.vertices)))[v.index] = g.weight
+                if re.search('Jaw|Tongue|Lip|Mouth|Blink|R Finger', gi[g.group]): G.setdefault(gi[g.group], np.zeros(len(me.vertices)))[v.index] = g.weight
         W[W.sum(1) < 1e-5, 0] = 1; W /= W.sum(1)[:, None]; P = np.array([v.co[:] for v in me.vertices]) @ Mw[:3, :3].T + Mw[:3, 3]; P = P @ Z.T; P[:, 2] -= low; N_ = np.array([v.normal[:] for v in me.vertices]) @ np.linalg.inv(Mw[:3, :3]); N_ = N_ @ Z.T; N_ /= np.linalg.norm(N_, axis=1)[:, None] + 1e-9
         key, vs, ts = {}, [], []
         for t in me.loop_triangles:
@@ -61,7 +79,10 @@ def one(i):
                 q = me.loops[l].vertex_index; k = (q, mt, round(uv[l][0], 4), round(uv[l][1], 4))
                 if k not in key: key[k] = len(vs); vs.append(k)
                 ts.append(key[k])
-        ix = np.array([k[0] for k in vs]); U = np.array([[k[2], k[3]] for k in vs]); fc = face(P, G, H, low) if len(res) < 2 else None; res.append(dict(face=[q[ix] for q in fc] if fc else None, p=P[ix], n=N_[ix], w=W[ix], m=np.array([k[1] for k in vs]), uv=np.stack([U[:, 0] % 1.0001, 1 - U[:, 1] % 1.0001], 1), t=np.array(ts).reshape(-1, 3))); o.to_mesh_clear(); M.modifiers.remove(md)
+        ix = np.array([k[0] for k in vs]); U = np.array([[k[2], k[3]] for k in vs]); fc = face(P, G, H, low) if len(res) < 2 else None; gp = None
+        if not res:
+            Pg, wf, say = grip(P, G, H, low); print(n, 'grip', say, flush=True); Wg = W.copy(); fing = [BI[b + 'R'] for b in ('fing', 'tip', 'thumb')]; Wg[:, BI['handR']] += Wg[:, fing].sum(1); Wg[:, fing] = 0; tv = np.array([t.vertices[:] for t in me.loop_triangles]); Ng = normals(Pg, tv); Nk = normals(P, tv); near = (wf > .02) | (Wg[:, BI['handR']] > .5); Ng = np.where(near[:, None], np.where(((Nk * N_).sum(1) < 0)[:, None], -Ng, Ng), N_); gp = (Pg[ix], Ng[ix], Wg[ix])
+        res.append(dict(grip=gp, face=[q[ix] for q in fc] if fc else None, p=P[ix], n=N_[ix], w=W[ix], m=np.array([k[1] for k in vs]), uv=np.stack([U[:, 0] % 1.0001, 1 - U[:, 1] % 1.0001], 1), t=np.array(ts).reshape(-1, 3))); o.to_mesh_clear(); M.modifiers.remove(md)
     J[:, 2] -= low; return n, J, res, float(res[0]['p'][:, 2].max()), R0
 def skin_of(im, ref, lo=.10, hi=.22):   # how little a colour is that person's skin
     s = im.sum(-1, keepdims=True) + 1e-3; c = im / s; r = ref / ref.sum(); d = np.sqrt((((c - r) * np.array([1.6, 1, 1.6])) ** 2).sum(-1)); l = im.mean(-1) / ref.mean(); return np.clip((d - lo * .35) / (hi * .35), 0, 1) * 1. + (np.clip((.42 - l) / .12, 0, 1)) * (1 - np.clip((d - lo * .35) / (hi * .35), 0, 1))
@@ -133,7 +154,6 @@ def drums():   # CMU motion capture, subject 79 or 80 at the drums: where the ha
     ix = {a: names.index(a) for a in ('Hips', 'LeftHand', 'RightHand', 'LeftArm', 'RightArm', 'Head', 'Neck')}; P = np.array([o[0] for o in out]); up = np.array([0, 1., 0]); lr = (P[:, ix['LeftArm']] - P[:, ix['RightArm']]).mean(0); lr -= up * (lr @ up); lr /= np.linalg.norm(lr); fw = np.cross(lr, up); arm = np.linalg.norm(P[0, ix['LeftArm']] - P[0, ix['RightArm']]); k = .36 / arm; M = np.stack([-lr, fw, up]) * k; g = lambda a, b: (P[:, ix[a]] - P[:, ix[b]]) @ M.T
     mid = (P[:, ix['LeftArm']] + P[:, ix['RightArm']]) / 2; q = np.hstack([(P[:, ix['LeftHand']] - mid) @ M.T, (P[:, ix['RightHand']] - mid) @ M.T, (mid - P[:, ix['Hips']]) @ M.T, (P[:, ix['Head']] - mid) @ M.T]); mv = np.abs(np.diff(q[:, :6], axis=0)).sum(1); w = 250; k0 = int(np.argmax(np.convolve(mv, np.ones(w), 'valid'))) if len(q) > w + 1 else 0; q = q[k0:k0 + w]; print('drums', len(q), 'hands', q[:, :6].mean(0).round(2), q[:, :6].std(0).round(2), 'back', q[:, 6:9].mean(0).round(2)); return q
 rs = np.random.RandomState(4); SKIN, HAIR, SHIRT, PANTS, SHOE, EYE, TRIM = range(7)
-def normals(v, t): n = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); o = np.zeros_like(v); [np.add.at(o, t[:, i], n) for i in range(3)]; return o / (np.linalg.norm(o, axis=1)[:, None] + 1e-12)
 blob = bytearray(); META = dict(bones=B, par=[BI[PAR[b]] if b in PAR else -1 for b in B], folk=[], things=[], clips=[], rate=RATE)
 def pad():
     while len(blob) % 4: blob.append(0)
@@ -171,6 +191,8 @@ if __name__ == '__main__':
     from PIL import Image
     for (n, J, L, tall, _r), (_, sk) in zip(M, X): META['folk'].append(dict(name=n.split('/')[1], sex='f' if 'Female' in n else 'm', tall=round(tall, 3), skin=sk[:3], fair=sk[3], photo=[int((L[0]['m'] == j).any() and os.path.exists(OUT + f'arena-photo-{len(META["folk"])}{"bho"[j]}.webp')) for j in range(3)], joints=np.round(J, 4).tolist(), lod=[put(q['p'], q['n'], q['w'], q['m'] + 10, q['uv'], q['t'], q['face']) for q in L]))
     print([(f['name'], f['tall'], [l['ni'] // 3 for l in f['lod']], [l['nv'] for l in f['lod']]) for f in META['folk']])
+    for f, (n, J, L, tall, _r) in zip(META['folk'], M):   # the singer's body: the same, with a hand that holds the microphone
+        q = L[0]; a, b, c = q['grip']; e = put(a, b, c, q['m'] + 10, q['uv'], q['t'][:0]); f['lod'].append(dict(f['lod'][0], v=e['v']))
     for k, ps in THINGS().items(): v = [np.concatenate([p[j] for p in ps]) for j in (0, 4, 2, 3)]; o = np.cumsum([0] + [len(p[0]) for p in ps]); t = np.vstack([p[1] + a for p, a in zip(ps, o)]); META['things'].append(dict(name=k, lod=[put(*v, np.zeros((len(v[0]), 2)), t)]))
     for c, say in C:
         print(say); q = c['q'] / np.linalg.norm(c['q'], axis=-1)[..., None]; q = np.where(q[..., 3:] < 0, -q, q)[..., :3]; pad(); META['clips'].append(dict(name=c['name'], kind=c['kind'], sex=c['sex'], beat=c['beat'], n=len(q), q=len(blob))); blob.extend(np.round(q * 32767).astype('<i2').tobytes()); pad(); META['clips'][-1]['x'] = len(blob); blob.extend(np.round(c['x'] * 16000).astype('<i2').tobytes())
