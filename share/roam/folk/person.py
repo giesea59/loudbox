@@ -1,6 +1,6 @@
 """Somebody, whole: body, clothes, hair, what they hold. Person(spec) -> parts: v (in the pose), n, F, o (where it was before the pose: patterns hang on that), kind, col, w (bones)"""
 from wear import *
-KIND = dict(skin=0, wool=1, denim=2, knit=3, cotton=4, leather=5, hair=6, eye=7, plain=8, steel=9, puff=10, glow=11, paper=12, glass=13)
+KIND = dict(skin=0, wool=1, denim=2, knit=3, cotton=4, leather=5, hair=6, eye=7, plain=8, steel=9, puff=10, glow=11, paper=12, glass=13, fur=14)
 ARM = ('upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal'); LEG = ('upperleg', 'lowerleg', 'foot', 'toe'); R = np.random.default_rng(3)
 def noise(p, k, seed=0):
     r = np.random.default_rng(seed); q = r.normal(0, 1, (18, 3)) * k * np.linspace(.6, 2.2, 18)[:, None]; return (np.sin(np.asarray(p) @ q.T + r.random(18) * 6.28) / np.linspace(1, 2.6, 18)).sum(-1) / 4.2
@@ -165,6 +165,51 @@ class Person:
             f = q['F'][h[2]]; n = N[list(f)].mean(0); d = (x - np.array(h[0])) @ n
             if d > -k: v[i] = x - n * (d + k)
         p['r'] = v; p['on'] = On(p['v'], p['F'], v); return s
+    def cinch(s, name='coat', k=.8, r=.040, long_=.10):
+        """the end of a sleeve drawn in round the wrist, as an elastic or a tailor would, so that nobody looks up into it"""
+        p = s.G[name]; v = p['r'].copy()
+        for q in 'LR':
+            a, b = s.P.at('lowerarm01.' + q), s.P.at('wrist.' + q); L = np.linalg.norm(b - a); d = (b - a) / L; mine = (dom(p['w'], *ARM) > .5) & (np.sign(p['v'][:, 0]) == np.sign(s.J['wrist.' + q][0])); e = v - a; t = e @ d; x = e - t[:, None] * d; l = np.linalg.norm(x, axis=1); m = mine & (t > L - long_ - .03) & (l < .16)
+            if not m.any(): continue
+            to = np.minimum(l, r * (1 + .22 * (l / max(np.median(l[m]), 1e-3) - 1))); g = k * smoothstep(L - long_, L - .012, t) * m; v = v + x * ((to / np.maximum(l, 1e-6) - 1) * g)[:, None]
+        p['r'] = v; p['on'] = On(p['v'], p['F'], v); return s
+    def skirt(s, name='coat', follow=.62):
+        """below the hip a coat goes with both legs at once, softly from one to the other: it has no legs of its own"""
+        p = s.G[name]; w, o = p['w'].copy(), p['v']; I = [i for i, b in enumerate(BONES) if b.startswith(LEG)]; T = w[:, I].sum(1); low = smoothstep(s.hipz + .06, s.hipz - .10, o[:, 2]) * (dom(w, *ARM) < .3); sd = np.sign(s.J['upperleg01.L'][0]); f = smoothstep(-.17, .17, o[:, 0] * sd); n = np.zeros_like(w); g = follow * smoothstep(s.hipz + .06, s.hipz - .22, o[:, 2]); n[:, BI['upperleg01.L']] = g * f; n[:, BI['upperleg01.R']] = g * (1 - f); n[:, BI['root']] = 1 - g; p['w'] = (w * (1 - low[:, None]) + n * low[:, None]).astype(np.float32); return s
+    def shirt(s, name='coat', col=(.6, .57, .5), kind='cotton', up=.034, down=.046, out=.013, gap=13, inn=.004, n=84, sink=.022, z=0.):
+        """a shirt's collar, grown out of the edge of the neck itself: it cannot stand off it anywhere"""
+        p = s.G[name]; F = p['F']; c_ = {}; [c_.__setitem__((min(a, b), max(a, b)), c_.get((min(a, b), max(a, b)), 0) + 1) for f in F for a, b in zip(f, f[1:] + f[:1])] if isinstance(F[0], tuple) else [c_.__setitem__((min(a, b), max(a, b)), c_.get((min(a, b), max(a, b)), 0) + 1) for f in map(tuple, F) for a, b in zip(f, f[1:] + f[:1])]; nb = {}
+        for (a, b), k in c_.items():
+            if k == 1: nb.setdefault(a, []).append(b); nb.setdefault(b, []).append(a)
+        J = s.J['neck01']; I = np.array([i for i in nb if np.linalg.norm(p['v'][i] - J) < .22 and abs(p['v'][i][0]) < .16]); a0 = np.arctan2(p['v'][I][:, 0], p['v'][I][:, 1] - J[1]); A = np.radians(np.linspace(gap, 360 - gap, n)); A = np.where(A > pi, A - 2 * pi, A)
+        def ring(X):   # the edge, smoothed, asked at every angle
+            k = np.exp(-((A[:, None] - a0[None] + pi) % (2 * pi) - pi) ** 2 / (2 * .10 ** 2)); return k @ X / k.sum(1, keepdims=True)
+        R0, R1, wt = ring(p['v'][I]), ring(p['r'][I]), ring(p['w'][I]); V0, V1, W0 = [], [], []; fr = np.cos(A); pt = 1 + .55 * np.clip((fr - .55) / .45, 0, 1); u0 = s.J['neck02'] - J; u0 /= np.linalg.norm(u0); u1 = s.P.at('neck02') - s.P.at('neck01'); u1 /= np.linalg.norm(u1); uz = V(0, 0, 1)
+        prof = [(-inn - .006, -sink, 0), (-inn, .0, 0), (-inn - .006, up * .55, 0), (-inn - .009, up, 0), (-inn - .006, up + .004, 0), (-inn + .001, up + .002, 0), (out * .55, up - down * .45, 1), (out, up - down, 1), (out - .002, up - down - .002, 1), (out * .35, up - down * .5, 1)]
+        for R, u, V_ in ((R0, u0, V0), (R1, u1, V1)):
+            c = R.mean(0); d = R - c; d -= (d @ u)[:, None] * u; d /= np.linalg.norm(d, axis=1, keepdims=True)
+            for o_, h, tip in prof: hh = np.where(tip, up - (up - h) * pt, h); V_.append(R + d * (o_ + (tip * .010 * np.clip((fr - .5) * 2, 0, 1))[:, None] if isinstance(o_, np.ndarray) else o_) + u * (hh + z)[:, None])
+        m = len(prof); F = [(i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j) for i in range(m - 1) for j in range(n - 1)]; o, v = np.concatenate(V0), np.concatenate(V1); pass
+        T_ = BVHTree.FromPolygons([Vector(x) for x in p['r']], p['F'])   # the leaf comes to lie on the shirt, all the way round
+        for r_, up_ in ((6, .0075), (7, .0045), (8, .0022), (9, .0050)):
+            G_ = np.arange(r_ * n, r_ * n + n); D = np.zeros((n, 3))
+            for i, j in enumerate(G_):
+                h = T_.find_nearest(Vector(v[j]), .08)
+                if h[0] is not None and r_ != 6 or h[0] is not None and (v[j] - np.array(h[0])) @ np.array(h[1]) < up_: nn_ = np.array(h[1]) * (1 if np.array(h[1]) @ (v[j] - s.P.at('spine01')) > 0 else -1); D[i] = np.array(h[0]) + nn_ * up_ - v[j]
+            for _ in range(5): D[1:-1] = (D[:-2] + D[1:-1] * 2 + D[2:]) / 4
+            v[G_] += D
+        k = slice(n * 2, n * 4); nn = normals(v, F); c = v[k].mean(0); F = F if ((v[k] - c) * nn[k]).sum() < 0 else [f[::-1] for f in F]; s.add(v, F, kind, np.array(col), np.tile(wt, (m, 1)), o=o, posed=True, name='shirt'); return s
+    def zip_(s, name, z0, z1, x=0., col=(.018, .018, .02), steel=(.46, .43, .36)):
+        """a tape and two rows of teeth that bite into each other, a slider at the top"""
+        p = s.G[name]; s.patch(name, lambda a, b: (x + .013 * (a - .5) * 2, z0 + (z1 - z0) * b), 4, 60, col, 'cotton', up=.0125); t = s.parts[-1]; P = t['v'].reshape(5, 61, 3)[2]; N = t['n'].reshape(5, 61, 3)[2]; Wt = t['w'].reshape(5, 61, -1)[2]; O = t['o'].reshape(5, 61, 3)[2]; l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; q = np.arange(.004, l[-1] - .004, .0042); at = lambda X: np.stack([np.interp(q, l, X[:, i]) for i in range(X.shape[1])], 1); P_, N_, W_, O_ = at(P), at(N), at(Wt), at(O); N_ = N_ * (1 if N_.mean(0) @ (P_.mean(0) - s.P.at('spine02')) > 0 else -1); T_ = np.gradient(P_, axis=0); T_ /= np.linalg.norm(T_, axis=1, keepdims=True); LV, LF, LW, LO = [], [], [], []
+        def block(c, X, Y_, Z_, w, o): b = len(LV); bv, bf = box((-1, -1, 0), (1, 1, 1)); LV.extend(c + X * a[0] + Y_ * a[1] + Z_ * a[2] for a in bv); LF.extend(tuple(i + b for i in f) for f in bf[1:]); LW.extend([w] * 8); LO.extend([o] * 8)
+        for i in range(len(q)): X_ = np.cross(T_[i], N_[i]); X_ /= np.linalg.norm(X_); sd = 1 if i % 2 else -1; block(P_[i] + X_ * sd * .0016 + N_[i] * .0004, X_ * .0026, T_[i] * .0014, N_[i] * .0020, W_[i], O_[i])
+        i = len(q) - 3; X_ = np.cross(T_[i], N_[i]); X_ /= np.linalg.norm(X_); block(P_[i], X_ * .0055, T_[i] * .0075, N_[i] * .0052, W_[i], O_[i]); block(P_[i] - T_[i] * .016, X_ * .0036, T_[i] * .013, N_[i] * .0072, W_[i], O_[i]); v = np.array(LV); nn = normals(v, LF); s.add(v, LF, 'steel', np.array(steel), np.array(LW), o=np.array(LO), posed=True, name='zip'); return s
+    def fuzz(s, h=.0065, n=9):
+        """hair cropped close: the scalp again and again, a little further out each time; what is drawn of each is only where a hair or a curl goes through it"""
+        F = s.body_faces('head'); v, F, w, I = used(s.B.v, F, W); v, F, w = subdiv(v, F, w, n=1); g = s.scalp(v); q = v - s.HC; a = np.degrees(np.arctan2(np.abs(q[:, 0]), v[:, 1] - s.hc[1])); g = np.clip(g, 0, 1); k = g > .02; F = [f for f in F if all(k[i] for i in f)]; v, F, w, g, I = used(v, F, w, g); nn = normals(v, F); d = v - s.hc; d /= np.linalg.norm(d, axis=1, keepdims=True); top = smoothstep(-.03, .07, v[:, 2] - s.HC[2]); hh = h * (.35 + .65 * top) * smoothstep(0, .8, g); LV, LF, m = [], [], len(v)
+        for i in range(n): LV.append(v + nn * (hh * (i + .6) / n + .0004)[:, None]); LF += [tuple(j + i * m for j in f) for f in F]
+        s.add(np.concatenate(LV), LF, 'fur', np.tile(d * .5 + .5, (n, 1)), np.tile(w, (n, 1)), name='fur', n=np.tile(s.P.skin(v + nn, w) - s.P.skin(v, w), (n, 1))); s.parts[-1]['fur'] = (np.repeat((np.arange(n) + .6) / n, m), np.tile(g, n)); return s
     def sew(s, name, shade=None, seam=(), ribs=None, thick=.004, deep=.022, quilt=0.):
         """the hung sheet with its edges turned in; seam: functions of the rest place giving how far in (m) a line of stitches pulls"""
         p = s.G[name]; v, F, w = p['r'], p['F'], p['w']; o = p['v']; n = normals(v, F); c = np.repeat(p['col'][None], len(v), 0); c = c * (1 + .10 * noise(o, 9, 31)[:, None])
