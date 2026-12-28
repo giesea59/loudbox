@@ -35,9 +35,16 @@ def one(i):
     kp = M.vertex_groups.new(name='keep_'); pm = {}
     for p in M.data.polygons:
         for v in p.vertices: pm[v] = max(pm.get(v, 0), mats[p.material_index])
-    for v, m in pm.items(): kp.add([v], [1., .72, .45][m], 'REPLACE')
-    for want in (99999, 2700, 1300, 750):   # near: as they were modelled; farther off: lighter
-        md = M.modifiers.new('d', 'DECIMATE'); md.ratio = min(1, want / tot); md.use_collapse_triangulate = True; md.vertex_group = 'keep_'; md.vertex_group_factor = .5; o = M.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = o.to_mesh(); me.calc_loop_triangles(); Mw = np.array(M.matrix_world); gi = {g.index: g.name for g in M.vertex_groups}
+    for v, m in pm.items(): kp.add([v], [1., .72, .60][m], 'REPLACE')
+    hand = {g.index for g in M.vertex_groups if re.search(r'(Hand|Finger)', g.name)}; leg = {g.index for g in M.vertex_groups if re.search(r'(Thigh|Calf|Foot|Toe)', g.name)}; mz = np.array(M.matrix_world)
+    for v in M.data.vertices:   # hands are small, but everybody looks at them: they are the last to lose anything; then the heads
+        if sum(g.weight for g in v.groups if g.group in hand) > .5: kp.add([v.index], .16, 'REPLACE')
+    for want in (99999, -1, 2900, 1400, 800):
+        if want == -1:   # the crowd's legs are never seen: from here on bodies end at the thigh
+            import bmesh
+            bm = bmesh.new(); bm.from_mesh(M.data); dl = bm.verts.layers.deform.verify(); gone = [f for f in bm.faces if all(sum(w for g, w in v[dl].items() if g in leg) > .5 and (mz[2, :3] @ np.array(v.co[:]) + mz[2, 3] - low) < .74 for v in f.verts)]; bmesh.ops.delete(bm, geom=gone, context='FACES'); bm.to_mesh(M.data); bm.free(); M.data.update(); tot = sum(len(p.vertices) - 2 for p in M.data.polygons)
+
+        md = M.modifiers.new('d', 'DECIMATE'); md.ratio = 1 if want < 0 else min(1, want / tot); md.use_collapse_triangulate = True; md.vertex_group = 'keep_'; md.vertex_group_factor = 4; o = M.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = o.to_mesh(); me.calc_loop_triangles(); Mw = np.array(M.matrix_world); gi = {g.index: g.name for g in M.vertex_groups}
         uv = np.empty(len(me.loops) * 2); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); W = np.zeros((len(me.vertices), len(B)))
         for v in me.vertices:
             for g in v.groups:
@@ -54,7 +61,7 @@ def one(i):
                 q = me.loops[l].vertex_index; k = (q, mt, round(uv[l][0], 4), round(uv[l][1], 4))
                 if k not in key: key[k] = len(vs); vs.append(k)
                 ts.append(key[k])
-        ix = np.array([k[0] for k in vs]); U = np.array([[k[2], k[3]] for k in vs]); fc = face(P, G, H, low) if not res else None; res.append(dict(face=[q[ix] for q in fc] if fc else None, p=P[ix], n=N_[ix], w=W[ix], m=np.array([k[1] for k in vs]), uv=np.stack([U[:, 0] % 1.0001, 1 - U[:, 1] % 1.0001], 1), t=np.array(ts).reshape(-1, 3))); o.to_mesh_clear(); M.modifiers.remove(md)
+        ix = np.array([k[0] for k in vs]); U = np.array([[k[2], k[3]] for k in vs]); fc = face(P, G, H, low) if len(res) < 2 else None; res.append(dict(face=[q[ix] for q in fc] if fc else None, p=P[ix], n=N_[ix], w=W[ix], m=np.array([k[1] for k in vs]), uv=np.stack([U[:, 0] % 1.0001, 1 - U[:, 1] % 1.0001], 1), t=np.array(ts).reshape(-1, 3))); o.to_mesh_clear(); M.modifiers.remove(md)
     J[:, 2] -= low; return n, J, res, float(res[0]['p'][:, 2].max()), R0
 def skin_of(im, ref, lo=.10, hi=.22):   # how little a colour is that person's skin
     s = im.sum(-1, keepdims=True) + 1e-3; c = im / s; r = ref / ref.sum(); d = np.sqrt((((c - r) * np.array([1.6, 1, 1.6])) ** 2).sum(-1)); l = im.mean(-1) / ref.mean(); return np.clip((d - lo * .35) / (hi * .35), 0, 1) * 1. + (np.clip((.42 - l) / .12, 0, 1)) * (1 - np.clip((d - lo * .35) / (hi * .35), 0, 1))
