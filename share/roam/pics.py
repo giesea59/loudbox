@@ -2,8 +2,7 @@
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 import numpy as np, json, math, glob, subprocess, os, sys
 H = os.path.dirname(os.path.abspath(__file__)); S = 4096; sheet = Image.new('RGB', (S, S), (90, 88, 84)); cells = {}; rng = np.random.default_rng(11); cur = [0, 0, 0]
-def font(name, px):
-    f = subprocess.run(['fc-match', '-f', '%{file}|%{index}', name], capture_output=True, text=True).stdout.split('|'); return ImageFont.truetype(f[0], px, index=int(f[1]) if f[1].isdigit() and int(f[1]) < 50 else 0)
+from fonts import font
 def put(name, im):
     w, h = im.size; 
     if cur[0] + w > S: cur[0] = 0; cur[1] += cur[2]; cur[2] = 0
