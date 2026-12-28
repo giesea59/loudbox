@@ -26,6 +26,6 @@ A picture that is drawn into another one first is followed through to the screen
 - `node room.js west out`: a theme. `VIEWS`, `SECONDS`, `W`, `H`, `JPG=still.jpg`, `SHOW=1`. With `TRY='{"rooms/west-land.webp":1}'` it compares the view with and without smaller textures.
 - `node street.js out`: Lantern Lane and Crown Street, every sight, then as close as the camera may go. `PART=0/2` and `1/2` share the work.
 - `node game.js race out`: a game, its menu and a little play. `node town.js town out`, also `drivein` and `sky`.
-- `python table.py out ../.. .` writes `sizes.csv` and `SIZES.body.md`.
+- `python table.py out ../.. .` writes `sizes.csv` and `SIZES.md` (its first part is `SIZES.head.md`, written by hand).
 
 `bench/` is the stand-in for a browser (the page in jsdom, Mesa as the card), taken from the tools the themes and the race were made with.

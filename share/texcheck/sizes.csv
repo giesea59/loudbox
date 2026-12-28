@@ -1,0 +1,879 @@
+scene,texture,size now,times,MB now,"needed, longest side (closest look, window 2560 wide)",needed at the usual places,suggested,class,MB saved,why,closest look at,measured,in a stack of one size,"could be, in a stack of its own",size for Automatic,MB for Automatic,size for Smooth,MB for Smooth
+street,town/roam/street-light1.webp,4096x6293,1,103.1,469627,207007,as it is,4K+,0.0,even larger would show,"noodles, as close as one can come",yes,,,as it is,103.1,as it is,103.1
+street,town/roam/street-light0.webp,4096x6293,1,103.1,469627,207007,as it is,4K+,0.0,even larger would show,"noodles, as close as one can come",yes,,,as it is,103.1,as it is,103.1
+street,town/roam/street-light2.webp,4096x6293,1,103.1,469627,207007,as it is,4K+,0.0,even larger would show,"noodles, as close as one can come",yes,,,as it is,103.1,as it is,103.1
+street,town/roam/pics.webp,4096x4096,1,89.48,66278,16933,as it is,4K,0.0,even larger would show,"sea, as close as one can come",yes,,,as it is,89.48,as it is,89.48
+street,town/roam/light0.webp,4096x3546,1,58.1,1024000,553514,as it is,4K,0.0,even larger would show,"poster, as close as one can come",yes,,,as it is,58.1,as it is,58.1
+street,town/roam/light1.webp,4096x3546,1,58.1,1024000,553514,as it is,4K,0.0,even larger would show,"poster, as close as one can come",yes,,,as it is,58.1,as it is,58.1
+street,town/roam/light2.webp,4096x3546,1,58.1,1024000,553514,as it is,4K,0.0,even larger would show,"poster, as close as one can come",yes,,,as it is,58.1,as it is,58.1
+street,town/roam/street-pics.webp,4096x2048,1,44.74,9808,9808,as it is,4K,0.0,even larger would show,orpheum,yes,,,as it is,44.74,as it is,44.74
+street,town/roam/street-round.webp,1024x512 x14,1,39.15,504,504,512x256,512,29.36,never seen larger,oven,yes,,,512x256,9.79,256x128,2.45
+street,town/roam/brick.webp,2048x2048,1,22.37,15433,5180,as it is,2K,0.0,even larger would show,"guitars, as close as one can come",yes,"town/roam/brick.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/setts.webp,2048x2048,1,22.37,9442,8939,as it is,2K,0.0,even larger would show,"walk 6, closer",yes,"town/roam/brick.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/slab.webp,2048x2048,1,22.37,21400,13838,as it is,2K,0.0,even larger would show,"toys, as close as one can come",yes,"town/roam/brick.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/plaster.webp,2048x2048,1,22.37,22605,18172,as it is,2K,0.0,even larger would show,"toys, as close as one can come",yes,"town/roam/brick.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/paint.webp,2048x2048,1,22.37,8016,4163,as it is,2K,0.0,even larger would show,"toys, as close as one can come",yes,"town/roam/brick.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/wood.webp,2048x2048,1,22.37,21400,3733,as it is,2K,0.0,even larger would show,"cat, as close as one can come",yes,"town/roam/brick.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/metal.webp,2048x2048,1,22.37,45919,5470,as it is,2K,0.0,even larger would show,"poster, as close as one can come",yes,"town/roam/brick.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/tile.webp,2048x2048,1,22.37,1187,1187,as it is,2K,0.0,just right,noodles,yes,"town/roam/brick.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/cloth.webp,2048x2048,1,22.37,2548,2163,as it is,2K,0.0,just right,"read, as close as one can come",yes,"town/roam/brick.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/brick-n.webp,2048x2048,1,22.37,15433,5180,as it is,2K,0.0,even larger would show,"guitars, as close as one can come",yes,"town/roam/brick-n.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/setts-n.webp,2048x2048,1,22.37,9442,8939,as it is,2K,0.0,even larger would show,"walk 6, closer",yes,"town/roam/brick-n.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/slab-n.webp,2048x2048,1,22.37,21400,13838,as it is,2K,0.0,even larger would show,"toys, as close as one can come",yes,"town/roam/brick-n.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/plaster-n.webp,2048x2048,1,22.37,22605,18172,as it is,2K,0.0,even larger would show,"toys, as close as one can come",yes,"town/roam/brick-n.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/paint-n.webp,2048x2048,1,22.37,8016,4163,as it is,2K,0.0,even larger would show,"toys, as close as one can come",yes,"town/roam/brick-n.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/wood-n.webp,2048x2048,1,22.37,21400,3733,as it is,2K,0.0,even larger would show,"cat, as close as one can come",yes,"town/roam/brick-n.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/metal-n.webp,2048x2048,1,22.37,45919,5470,as it is,2K,0.0,even larger would show,"poster, as close as one can come",yes,"town/roam/brick-n.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/tile-n.webp,2048x2048,1,22.37,1187,1187,as it is,2K,0.0,just right,noodles,yes,"town/roam/brick-n.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/cloth-n.webp,2048x2048,1,22.37,2548,2163,as it is,2K,0.0,just right,"read, as close as one can come",yes,"town/roam/brick-n.webp and 8 more, one stack",,as it is,22.37,as it is,22.37
+street,town/roam/people-keeper-head.webp,2048x2048,1,22.37,338,338,as it is,2K,0.0,photographed people: stays,walk 14,yes,,,as it is,22.37,as it is,22.37
+street,town/roam/people-tom-head.webp,2048x2048,1,22.37,726,176,as it is,2K,0.0,photographed people: stays,"walk 20, closer",yes,,,as it is,22.37,as it is,22.37
+street,town/roam/people-iris-head.webp,2048x2048,1,22.37,495,176,as it is,2K,0.0,photographed people: stays,"walk 20, closer",yes,,,as it is,22.37,as it is,22.37
+street,town/roam/people-otto-head.webp,2048x2048,1,22.37,954,616,as it is,2K,0.0,photographed people: stays,"clocks, as close as one can come",yes,,,as it is,22.37,as it is,22.37
+street,town/roam/people-sol-head.webp,2048x2048,1,22.37,320,320,as it is,2K,0.0,photographed people: stays,bar,yes,,,as it is,22.37,as it is,22.37
+street,town/roam/people-nell-head.webp,2048x2048,1,22.37,1187,1187,as it is,2K,0.0,photographed people: stays,laundry,yes,,,as it is,22.37,as it is,22.37
+street,town/roam/people-gus-head.webp,2048x2048,1,22.37,1476,1476,as it is,2K,0.0,photographed people: stays,"walk 6, turned",yes,,,as it is,22.37,as it is,22.37
+street,town/roam/people-abel-head.webp,2048x2048,1,22.37,91,73,as it is,2K,0.0,photographed people: stays,"walk -4, closer",yes,,,as it is,22.37,as it is,22.37
+street,town/roam/people-june-head.webp,2048x2048,1,22.37,,,as it is,2K,0.0,photographed people: stays,,no,,,as it is,22.37,as it is,22.37
+street,town/roam/people-baker-head.webp,2048x2048,1,22.37,120,120,as it is,2K,0.0,photographed people: stays,tram,yes,,,as it is,22.37,as it is,22.37
+street,town/roam/people-cook-head.webp,2048x2048,1,22.37,244,244,as it is,2K,0.0,photographed people: stays,noodles,yes,,,as it is,22.37,as it is,22.37
+street,town/roam/people-eater-head.webp,2048x2048,1,22.37,523,523,as it is,2K,0.0,photographed people: stays,noodles,yes,,,as it is,22.37,as it is,22.37
+street,town/roam/people-friend-head.webp,2048x2048,1,22.37,553,553,as it is,2K,0.0,photographed people: stays,noodles,yes,,,as it is,22.37,as it is,22.37
+street,town/roam/people-reader-head.webp,2048x2048,1,22.37,73,47,as it is,2K,0.0,photographed people: stays,"books, as close as one can come",yes,,,as it is,22.37,as it is,22.37
+street,town/roam/people-florist-head.webp,2048x2048,1,22.37,495,495,as it is,2K,0.0,photographed people: stays,fern,yes,,,as it is,22.37,as it is,22.37
+street,town/roam/people-waits-head.webp,2048x2048,1,22.37,855,855,as it is,2K,0.0,photographed people: stays,stop,yes,,,as it is,22.37,as it is,22.37
+street,town/roam/people-driver-head.webp,2048x2048,1,22.37,357,166,as it is,2K,0.0,photographed people: stays,"books, as close as one can come",yes,,,as it is,22.37,as it is,22.37
+street,town/roam/round.webp,512x256 x14,1,9.79,16842,16842,as it is,512,0.0,even larger would show,oven,yes,,,as it is,9.79,as it is,9.79
+street,town/roam/setts-h.webp,1024x1024,1,5.59,9597,8605,as it is,1K,0.0,even larger would show,"walk 6, closer",yes,"town/roam/setts-h.webp and 1 more, one stack",,as it is,5.59,as it is,5.59
+street,town/roam/slab-h.webp,1024x1024,1,5.59,21741,13316,as it is,1K,0.0,even larger would show,"toys, as close as one can come",yes,"town/roam/setts-h.webp and 1 more, one stack",,as it is,5.59,as it is,5.59
+street,town/roam/grime.webp,1024x1024,1,5.59,193208,33684,as it is,1K,0.0,even larger would show,"toys, as close as one can come",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-keeper-head-n.webp,1024x1024,1,5.59,325,325,as it is,1K,0.0,photographed people: stays,walk 14,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-keeper-body.webp,1024x1024,1,5.59,1500,1500,as it is,1K,0.0,photographed people: stays,walk 14,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-keeper-body-n.webp,1024x1024,1,5.59,1500,1500,as it is,1K,0.0,photographed people: stays,walk 14,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-keeper-hair.webp,1024x1024,1,5.59,179,179,as it is,1K,0.0,photographed people: stays,walk 14,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-tom-head-n.webp,1024x1024,1,5.59,699,179,as it is,1K,0.0,photographed people: stays,"walk 20, closer",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-tom-body.webp,1024x1024,1,5.59,2590,970,as it is,1K,0.0,photographed people: stays,"walk 20, closer",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-tom-body-n.webp,1024x1024,1,5.59,2590,970,as it is,1K,0.0,photographed people: stays,"walk 20, closer",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-iris-head-n.webp,1024x1024,1,5.59,477,179,as it is,1K,0.0,photographed people: stays,"walk 20, closer",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-iris-body.webp,1024x1024,1,5.59,1500,662,as it is,1K,0.0,photographed people: stays,"walk 20, closer",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-iris-body-n.webp,1024x1024,1,5.59,1500,662,as it is,1K,0.0,photographed people: stays,"walk 20, closer",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-iris-hair.webp,1024x1024,1,5.59,210,152,as it is,1K,0.0,photographed people: stays,"walk 20, closer",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-otto-body.webp,1024x1024,1,5.59,1767,1421,as it is,1K,0.0,photographed people: stays,"clocks, as close as one can come",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-otto-head-n.webp,1024x1024,1,5.59,970,627,as it is,1K,0.0,photographed people: stays,"clocks, as close as one can come",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-otto-body-n.webp,1024x1024,1,5.59,1767,1421,as it is,1K,0.0,photographed people: stays,"clocks, as close as one can come",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-sol-head-n.webp,1024x1024,1,5.59,325,325,as it is,1K,0.0,photographed people: stays,bar,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-otto-hair.webp,1024x1024,1,5.59,292,179,as it is,1K,0.0,photographed people: stays,"clocks, as close as one can come",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-sol-body.webp,1024x1024,1,5.59,1274,869,as it is,1K,0.0,photographed people: stays,"sea, as close as one can come",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-sol-body-n.webp,1024x1024,1,5.59,1274,869,as it is,1K,0.0,photographed people: stays,"sea, as close as one can come",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-nell-head-n.webp,1024x1024,1,5.59,1142,1142,as it is,1K,0.0,photographed people: stays,laundry,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-nell-body.webp,1024x1024,1,5.59,3794,3794,as it is,1K,0.0,photographed people: stays,laundry,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-nell-body-n.webp,1024x1024,1,5.59,3794,3794,as it is,1K,0.0,photographed people: stays,laundry,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-nell-hair.webp,1024x1024,1,5.59,532,532,as it is,1K,0.0,photographed people: stays,laundry,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-gus-head-n.webp,1024x1024,1,5.59,1421,1421,as it is,1K,0.0,photographed people: stays,"walk 6, turned",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-gus-body.webp,1024x1024,1,5.59,6919,6919,as it is,1K,0.0,photographed people: stays,"walk 6, turned",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-gus-body-n.webp,1024x1024,1,5.59,6919,6919,as it is,1K,0.0,photographed people: stays,"walk 6, turned",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-abel-head-n.webp,1024x1024,1,5.59,93,75,as it is,1K,0.0,photographed people: stays,"walk -4, closer",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-abel-body.webp,1024x1024,1,5.59,428,325,as it is,1K,0.0,photographed people: stays,"walk -4, closer",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-abel-body-n.webp,1024x1024,1,5.59,428,325,as it is,1K,0.0,photographed people: stays,"walk -4, closer",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-june-head-n.webp,1024x1024,1,5.59,,,as it is,1K,0.0,photographed people: stays,,no,,,as it is,5.59,as it is,5.59
+street,town/roam/people-abel-hair.webp,1024x1024,1,5.59,51,,as it is,1K,0.0,photographed people: stays,"walk -4, closer",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-june-body.webp,1024x1024,1,5.59,,,as it is,1K,0.0,photographed people: stays,,no,,,as it is,5.59,as it is,5.59
+street,town/roam/people-june-body-n.webp,1024x1024,1,5.59,,,as it is,1K,0.0,photographed people: stays,,no,,,as it is,5.59,as it is,5.59
+street,town/roam/people-june-hair.webp,1024x1024,1,5.59,,,as it is,1K,0.0,photographed people: stays,,no,,,as it is,5.59,as it is,5.59
+street,games/race-fx.webp,1024x1024,1,5.59,4985,4985,as it is,1K,0.0,even larger would show,books,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-baker-head-n.webp,1024x1024,1,5.59,122,122,as it is,1K,0.0,photographed people: stays,tram,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-baker-body.webp,1024x1024,1,5.59,428,428,as it is,1K,0.0,photographed people: stays,tram,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-baker-body-n.webp,1024x1024,1,5.59,428,428,as it is,1K,0.0,photographed people: stays,tram,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-cook-head-n.webp,1024x1024,1,5.59,248,248,as it is,1K,0.0,photographed people: stays,noodles,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-cook-body-n.webp,1024x1024,1,5.59,562,562,as it is,1K,0.0,photographed people: stays,noodles,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-cook-body.webp,1024x1024,1,5.59,562,562,as it is,1K,0.0,photographed people: stays,noodles,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-cook-hair.webp,1024x1024,1,5.59,103,103,as it is,1K,0.0,photographed people: stays,noodles,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-eater-head-n.webp,1024x1024,1,5.59,532,532,as it is,1K,0.0,photographed people: stays,noodles,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-eater-body.webp,1024x1024,1,5.59,3402,3402,as it is,1K,0.0,photographed people: stays,noodles,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-eater-body-n.webp,1024x1024,1,5.59,3402,3402,as it is,1K,0.0,photographed people: stays,noodles,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-eater-hair.webp,1024x1024,1,5.59,109,109,as it is,1K,0.0,photographed people: stays,noodles,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-friend-head-n.webp,1024x1024,1,5.59,532,532,as it is,1K,0.0,photographed people: stays,noodles,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-friend-body.webp,1024x1024,1,5.59,3402,3402,as it is,1K,0.0,photographed people: stays,noodles,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-friend-hair.webp,1024x1024,1,5.59,235,235,as it is,1K,0.0,photographed people: stays,noodles,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-friend-body-n.webp,1024x1024,1,5.59,3402,3402,as it is,1K,0.0,photographed people: stays,noodles,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-reader-head-n.webp,1024x1024,1,5.59,71,48,as it is,1K,0.0,photographed people: stays,"books, as close as one can come",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-reader-body.webp,1024x1024,1,5.59,199,152,as it is,1K,0.0,photographed people: stays,"books, as close as one can come",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-reader-body-n.webp,1024x1024,1,5.59,199,152,as it is,1K,0.0,photographed people: stays,"books, as close as one can come",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-florist-body.webp,1024x1024,1,5.59,1345,1345,as it is,1K,0.0,photographed people: stays,fern,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-florist-head-n.webp,1024x1024,1,5.59,504,504,as it is,1K,0.0,photographed people: stays,fern,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-florist-body-n.webp,1024x1024,1,5.59,1345,1345,as it is,1K,0.0,photographed people: stays,fern,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-florist-hair.webp,1024x1024,1,5.59,115,115,as it is,1K,0.0,photographed people: stays,fern,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-waits-head-n.webp,1024x1024,1,5.59,869,869,as it is,1K,0.0,photographed people: stays,stop,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-waits-body.webp,1024x1024,1,5.59,2735,2735,as it is,1K,0.0,photographed people: stays,stop,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-waits-body-n.webp,1024x1024,1,5.59,2735,2735,as it is,1K,0.0,photographed people: stays,stop,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-waits-hair.webp,1024x1024,1,5.59,262,262,as it is,1K,0.0,photographed people: stays,stop,yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-driver-head-n.webp,1024x1024,1,5.59,363,169,as it is,1K,0.0,photographed people: stays,"books, as close as one can come",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-driver-body.webp,1024x1024,1,5.59,593,344,as it is,1K,0.0,photographed people: stays,"books, as close as one can come",yes,,,as it is,5.59,as it is,5.59
+street,town/roam/people-driver-body-n.webp,1024x1024,1,5.59,593,344,as it is,1K,0.0,photographed people: stays,"books, as close as one can come",yes,,,as it is,5.59,as it is,5.59
+game-race,games/race-x-round.webp,768x192 x163,1,128.19,25263,25263,as it is,512,0.0,even larger would show,title,yes,,,as it is,128.19,as it is,128.19
+game-race,games/race-x-crowd.webp,4096x3840,1,83.89,5381,5381,as it is,4K,0.0,just right,"playing, second 1",yes,,,as it is,83.89,2048x1920,20.97
+game-race,games/race-signs.webp,2048x4096,1,44.74,6694,6694,as it is,4K,0.0,even larger would show,"playing, second 4",yes,,,as it is,44.74,as it is,44.74
+game-race,games/race-sky.webp,4096x2048,1,44.74,14372,14372,as it is,4K,0.0,even larger would show,start,yes,,,as it is,44.74,as it is,44.74
+game-race,games/race-x-bits.webp,512x512 x32,1,44.74,390,390,as it is,512,0.0,just right,"playing, second 1",yes,,,as it is,44.74,128x128,2.8
+game-race,games/race-round.webp,256x128 x163,1,28.49,165,165,as it is,512,0.0,just right,title,yes,,,as it is,28.49,64x32,1.78
+game-race,games/race-light.webp,2048x2048,1,22.37,330323,330323,as it is,2K,0.0,even larger would show,"playing, second 4",yes,,,as it is,22.37,as it is,22.37
+game-race,games/race-x-homes.webp,2048x2048,1,22.37,6804,6804,as it is,2K,0.0,even larger would show,"playing, second 1",yes,,,as it is,22.37,as it is,22.37
+game-race,games/race-crowd.webp,2048x1920,1,20.97,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,20.97,as it is,20.97
+game-race,games/race-tiles.webp,512x512 x12,1,16.78,3459,3459,as it is,512,0.0,even larger would show,"playing, second 1",yes,,,as it is,16.78,as it is,16.78
+game-race,games/race-bumps.webp,512x512 x12,1,16.78,3652,3652,as it is,512,0.0,even larger would show,"playing, second 1",yes,,,as it is,16.78,as it is,16.78
+game-race,games/race-ph-walkup.webp,1024x2048,1,11.18,7588,7588,as it is,2K,0.0,even larger would show,title,yes,"games/race-ph-walkup.webp and 1 more, one stack",,as it is,11.18,as it is,11.18
+game-race,games/race-ph-loft.webp,1024x2048,1,11.18,13838,13838,as it is,2K,0.0,even larger would show,menu,yes,"games/race-ph-walkup.webp and 1 more, one stack",,as it is,11.18,as it is,11.18
+game-race,games/race-fronts.webp,2048x1024,1,11.18,189630,189630,as it is,2K,0.0,even larger would show,"playing, second 1",yes,,,as it is,11.18,as it is,11.18
+game-race,games/race-rooms.webp,384x160 x32,1,10.49,2085,2085,as it is,512,0.0,even larger would show,start,yes,,,as it is,10.49,as it is,10.49
+game-race,games/race-pf-walkup.webp,2048x512,1,5.59,10530,10530,as it is,2K,0.0,even larger would show,title,yes,"games/race-pf-walkup.webp and 7 more, one stack",,as it is,5.59,as it is,5.59
+game-race,games/race-pf-loft.webp,2048x512,1,5.59,12405,12405,as it is,2K,0.0,even larger would show,menu,yes,"games/race-pf-walkup.webp and 7 more, one stack",,as it is,5.59,as it is,5.59
+game-race,games/race-pf-deco.webp,2048x512,1,5.59,7186,7186,as it is,2K,0.0,even larger would show,title,yes,"games/race-pf-walkup.webp and 7 more, one stack",,as it is,5.59,as it is,5.59
+game-race,games/race-pf-cinema.webp,2048x512,1,5.59,1646,1646,as it is,2K,0.0,just right,title,yes,"games/race-pf-walkup.webp and 7 more, one stack",,as it is,5.59,as it is,5.59
+game-race,games/race-pf-hotel.webp,2048x512,1,5.59,19194,19194,as it is,2K,0.0,even larger would show,"playing, second 4",yes,"games/race-pf-walkup.webp and 7 more, one stack",,as it is,5.59,as it is,5.59
+game-race,games/race-pf-diner.webp,2048x512,1,5.59,,,as it is,2K,0.0,"on, but never seen",,no,"games/race-pf-walkup.webp and 7 more, one stack",,as it is,5.59,as it is,5.59
+game-race,games/race-pf-garage.webp,2048x512,1,5.59,1939,1939,as it is,2K,0.0,just right,title,yes,"games/race-pf-walkup.webp and 7 more, one stack",,as it is,5.59,as it is,5.59
+game-race,games/race-pf-flats.webp,2048x512,1,5.59,6101,6101,as it is,2K,0.0,even larger would show,menu,yes,"games/race-pf-walkup.webp and 7 more, one stack",,as it is,5.59,as it is,5.59
+game-race,games/race-x-shelf-0.webp,2048x512,1,5.59,231,231,1024x256,1K,4.19,never seen larger,menu,yes,"games/race-x-shelf-0.webp and 7 more, one stack",256x64,1024x256,1.4,256x64,0.09
+game-race,games/race-x-shelf-1.webp,2048x512,1,5.59,377,377,1024x256,1K,4.19,never seen larger,title,yes,"games/race-x-shelf-0.webp and 7 more, one stack",512x128,1024x256,1.4,256x64,0.09
+game-race,games/race-x-shelf-2.webp,2048x512,1,5.59,726,726,1024x256,1K,4.19,never seen larger,"playing, second 1",yes,"games/race-x-shelf-0.webp and 7 more, one stack",,1024x256,1.4,256x64,0.09
+game-race,games/race-x-shelf-3.webp,2048x512,1,5.59,651,651,1024x256,1K,4.19,never seen larger,"playing, second 4",yes,"games/race-x-shelf-0.webp and 7 more, one stack",,1024x256,1.4,256x64,0.09
+game-race,games/race-x-shelf-4.webp,2048x512,1,5.59,272,272,1024x256,1K,4.19,never seen larger,title,yes,"games/race-x-shelf-0.webp and 7 more, one stack",256x64,1024x256,1.4,256x64,0.09
+game-race,games/race-x-shelf-5.webp,2048x512,1,5.59,,,1024x256,1K,4.19,"on, but never seen",,no,"games/race-x-shelf-0.webp and 7 more, one stack",,1024x256,1.4,256x64,0.09
+game-race,games/race-x-shelf-6.webp,2048x512,1,5.59,651,651,1024x256,1K,4.19,never seen larger,menu,yes,"games/race-x-shelf-0.webp and 7 more, one stack",,1024x256,1.4,256x64,0.09
+game-race,games/race-x-shelf-7.webp,2048x512,1,5.59,469,469,1024x256,1K,4.19,never seen larger,menu,yes,"games/race-x-shelf-0.webp and 7 more, one stack",512x128,1024x256,1.4,256x64,0.09
+game-race,games/race-asphalt.webp,1024x1024,1,5.59,6919,6919,as it is,1K,0.0,even larger would show,"playing, second 4",yes,,,as it is,5.59,as it is,5.59
+game-race,games/race-fx.webp,1024x1024,1,5.59,4470,4470,as it is,1K,0.0,even larger would show,"playing, second 5",yes,,,as it is,5.59,as it is,5.59
+game-race,games/race-asphaltn.webp,1024x1024,1,5.59,2735,2735,as it is,1K,0.0,even larger would show,"playing, second 4",yes,,,as it is,5.59,as it is,5.59
+game-race,games/race-x-room-0.webp,1536x640,1,5.24,392,392,as it is,1K,0.0,never seen larger,"playing, second 4",yes,"games/race-x-room-0.webp and 30 more, one stack",384x160,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-1.webp,1536x640,1,5.24,254,254,as it is,1K,0.0,never seen larger,title,yes,"games/race-x-room-0.webp and 30 more, one stack",384x160,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-2.webp,1536x640,1,5.24,414,414,as it is,1K,0.0,never seen larger,start,yes,"games/race-x-room-0.webp and 30 more, one stack",384x160,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-3.webp,1536x640,1,5.24,488,488,as it is,1K,0.0,never seen larger,title,yes,"games/race-x-room-0.webp and 30 more, one stack",768x320,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-4.webp,1536x640,1,5.24,392,392,as it is,1K,0.0,never seen larger,title,yes,"games/race-x-room-0.webp and 30 more, one stack",384x160,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-5.webp,1536x640,1,5.24,254,254,as it is,1K,0.0,never seen larger,start,yes,"games/race-x-room-0.webp and 30 more, one stack",384x160,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-6.webp,1536x640,1,5.24,47,47,as it is,1K,0.0,never seen larger,"playing, second 1",yes,"games/race-x-room-0.webp and 30 more, one stack",48x20,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-7.webp,1536x640,1,5.24,1454,1454,as it is,1K,0.0,just right,"playing, second 4",yes,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-8.webp,1536x640,1,5.24,1454,1454,as it is,1K,0.0,just right,"playing, second 4",yes,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-9.webp,1536x640,1,5.24,65,65,as it is,1K,0.0,never seen larger,start,yes,"games/race-x-room-0.webp and 30 more, one stack",96x40,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-10.webp,1536x640,1,5.24,58,58,as it is,1K,0.0,never seen larger,menu,yes,"games/race-x-room-0.webp and 30 more, one stack",96x40,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-11.webp,1536x640,1,5.24,1622,1622,as it is,1K,0.0,just right,"playing, second 1",yes,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-12.webp,1536x640,1,5.24,315,315,as it is,1K,0.0,never seen larger,start,yes,"games/race-x-room-0.webp and 30 more, one stack",384x160,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-13.webp,1536x640,1,5.24,1235,1235,as it is,1K,0.0,just right,menu,yes,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-14.webp,1536x640,1,5.24,283,283,as it is,1K,0.0,never seen larger,start,yes,"games/race-x-room-0.webp and 30 more, one stack",384x160,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-15.webp,1536x640,1,5.24,1713,1713,as it is,1K,0.0,just right,title,yes,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-16.webp,1536x640,1,5.24,2251,2251,as it is,1K,0.0,even larger would show,"playing, second 4",yes,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-17.webp,1536x640,1,5.24,843,843,as it is,1K,0.0,just right,menu,yes,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-18.webp,1536x640,1,5.24,1809,1809,as it is,1K,0.0,just right,title,yes,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-19.webp,1536x640,1,5.24,940,940,as it is,1K,0.0,just right,"playing, second 4",yes,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-20.webp,1536x640,1,5.24,372,372,as it is,1K,0.0,never seen larger,title,yes,"games/race-x-room-0.webp and 30 more, one stack",384x160,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-21.webp,1536x640,1,5.24,516,516,as it is,1K,0.0,never seen larger,"playing, second 4",yes,"games/race-x-room-0.webp and 30 more, one stack",768x320,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-22.webp,1536x640,1,5.24,1713,1713,as it is,1K,0.0,just right,menu,yes,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-23.webp,1536x640,1,5.24,843,843,as it is,1K,0.0,just right,menu,yes,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-24.webp,1536x640,1,5.24,414,414,as it is,1K,0.0,never seen larger,"playing, second 4",yes,"games/race-x-room-0.webp and 30 more, one stack",384x160,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-25.webp,1536x640,1,5.24,414,414,as it is,1K,0.0,never seen larger,"playing, second 4",yes,"games/race-x-room-0.webp and 30 more, one stack",384x160,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-26.webp,1536x640,1,5.24,843,843,as it is,1K,0.0,just right,start,yes,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-27.webp,1536x640,1,5.24,545,545,as it is,1K,0.0,never seen larger,title,yes,"games/race-x-room-0.webp and 30 more, one stack",768x320,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-28.webp,1536x640,1,5.24,1048,1048,as it is,1K,0.0,just right,menu,yes,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-29.webp,1536x640,1,5.24,2251,2251,as it is,1K,0.0,even larger would show,start,yes,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
+game-race,games/race-x-room-30.webp,1536x640,1,5.24,,,as it is,1K,0.0,"on, but never seen",,no,"games/race-x-room-0.webp and 30 more, one stack",,as it is,5.24,768x320,1.31
+game-race,made in gl3d.js:248 (painted by code),256x336,11,5.05,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,5.05,as it is,5.05
+game-race,games/race-homes.webp,1024x768,1,4.19,,,as it is,1K,0.0,"loaded, never drawn",,no,,,as it is,4.19,as it is,4.19
+game-race,games/race-under.webp,1536x256,1,2.1,19974,19974,as it is,1K,0.0,even larger would show,title,yes,,,as it is,2.1,as it is,2.1
+game-race,made in gl3d.js:248 (painted by code),256x336,2,0.92,81,81,64x84,512,0.86,never seen larger,"playing, second 4",yes,,,64x84,0.06,32x42,0.01
+game-race,made in gl3d.js:248 (painted by code),1024x128,1,0.7,452,452,512x64,512,0.52,never seen larger,start,yes,,,512x64,0.17,256x32,0.04
+game-race,made in gl3d.js:248 (painted by code),256x336,1,0.46,47,47,as it is,512,0.0,seen only for a moment: look again,"playing, second 4",yes,,,64x84,0.03,64x84,0.03
+game-race,made in gl3d.js:248 (painted by code),256x336,1,0.46,126,126,128x168,512,0.34,never seen larger,title,yes,,,128x168,0.11,32x42,0.01
+game-race,made in gl3d.js:248 (painted by code),256x336,1,0.46,242,242,as it is,512,0.0,just right,"playing, second 4",yes,,,as it is,0.46,64x84,0.03
+game-race,made in gl3d.js:248 (painted by code),96x192,4,0.39,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,0.39,as it is,0.39
+game-race,made in gl3d.js:248 (painted by code),1024x64,1,0.35,235,235,256x16,512,0.33,never seen larger,start,yes,,,256x16,0.02,128x8,0.01
+game-race,made in gl3d.js:248 (painted by code),256x256,1,0.35,7975,7975,as it is,512,0.0,even larger would show,"playing, second 1",yes,,,as it is,0.35,as it is,0.35
+game-race,made in gl3d.js:248 (painted by code),96x192,3,0.29,,,as it is,512,0.0,"on, but never seen",,no,,,as it is,0.29,as it is,0.29
+game-race,made in gl3d.js:248 (painted by code),96x192,1,0.1,9,9,as it is,512,0.0,seen only for a moment: look again,menu,yes,,,6x12,0.0,24x48,0.01
+town,town/folk.webp,4096x1536,1,33.55,,,as it is,4K,0.0,"loaded, never drawn",,no,,,as it is,33.55,as it is,33.55
+town,town/folk.webp,4096x1536,1,33.55,,,as it is,4K,0.0,"loaded, never drawn",,no,,,as it is,33.55,as it is,33.55
+town,town/1-town.webp,2688x1512,1,21.68,63697,63697,as it is,2K,0.0,read number by number: stays,stop 3,yes,,,as it is,21.68,as it is,21.68
+town,town/1-town-c.webp,2688x1512,1,21.68,25192,25192,as it is,2K,0.0,even larger would show,stop 2,yes,,,as it is,21.68,as it is,21.68
+town,town/near-downtown.webp,2688x1512,1,21.68,15413,15413,as it is,2K,0.0,even larger would show,stop 0,yes,,,as it is,21.68,as it is,21.68
+town,town/near-downtown-c.webp,2688x1512,1,21.68,11112,11112,as it is,2K,0.0,even larger would show,stop 2,yes,,,as it is,21.68,as it is,21.68
+town,town/near-downtown-b.webp,2688x1512,1,21.68,11112,11112,as it is,2K,0.0,even larger would show,stop 8,yes,,,as it is,21.68,as it is,21.68
+town,town/near-oldtown.webp,2688x1512,1,21.68,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,21.68,as it is,21.68
+town,town/near-oldtown-c.webp,2688x1512,1,21.68,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,21.68,as it is,21.68
+town,town/near-oldtown-b.webp,2688x1512,1,21.68,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,21.68,as it is,21.68
+town,town/6-sea.webp,2430x1512,1,19.59,60902,60902,as it is,2K,0.0,even larger would show,stop 55,yes,,,as it is,19.59,as it is,19.59
+town,town/6-sea-c.webp,2430x1512,1,19.59,19332,19332,as it is,2K,0.0,even larger would show,stop 55,yes,,,as it is,19.59,as it is,19.59
+town,town/3-woods.webp,2406x1512,1,19.4,23822,23822,as it is,2K,0.0,even larger would show,stop 48,yes,,,as it is,19.4,as it is,19.4
+town,town/3-woods-c.webp,2406x1512,1,19.4,16257,16257,as it is,2K,0.0,even larger would show,stop 51,yes,,,as it is,19.4,as it is,19.4
+town,town/2a-sports.webp,2298x1512,1,18.53,37184,37184,as it is,2K,0.0,even larger would show,stop 3,yes,,,as it is,18.53,as it is,18.53
+town,town/2a-sports-c.webp,2298x1512,1,18.53,18282,18282,as it is,2K,0.0,even larger would show,stop 37,yes,,,as it is,18.53,as it is,18.53
+town,town/2-river.webp,2137x1512,1,17.23,24907,24907,as it is,2K,0.0,even larger would show,stop 50,yes,,,as it is,17.23,as it is,17.23
+town,town/2-river-c.webp,2137x1512,1,17.23,17001,17001,as it is,2K,0.0,even larger would show,stop 49,yes,,,as it is,17.23,as it is,17.23
+town,town/4-mountain.webp,2036x1512,1,16.42,38781,38781,as it is,2K,0.0,even larger would show,stop 26,yes,,,as it is,16.42,as it is,16.42
+town,town/4-mountain-c.webp,2036x1512,1,16.42,16197,16197,as it is,2K,0.0,even larger would show,stop 25,yes,,,as it is,16.42,as it is,16.42
+town,town/7-coast.webp,1966x1512,1,15.85,41741,41741,as it is,2K,0.0,even larger would show,stop 13,yes,,,as it is,15.85,as it is,15.85
+town,town/7-coast-c.webp,1966x1512,1,15.85,15640,15640,as it is,2K,0.0,even larger would show,stop 13,yes,,,as it is,15.85,as it is,15.85
+town,made from town/1-town.webp + town/2a-sports.webp + town/7-coast.webp (made on the card),2048x1024,1,8.39,17210,17210,as it is,2K,0.0,even larger would show,stop 31,yes,,,as it is,8.39,as it is,8.39
+town,made in signs.js:100 (painted by code),1773x688,1,6.5,1872,1872,as it is,2K,0.0,seen only for a moment: look again,stop 25,yes,,,as it is,6.5,886x344,1.63
+town,made in signs.js:100 (painted by code),2232x528,1,6.28,2629,2629,as it is,2K,0.0,just right,stop 3,yes,,,as it is,6.28,1116x264,1.57
+town,town/1-town-m.webp,1344x756,1,5.42,25600,25600,as it is,1K,0.0,even larger would show,stop 2,yes,,,as it is,5.42,as it is,5.42
+town,town/1-town-b.webp,1344x756,1,5.42,25600,25600,as it is,1K,0.0,even larger would show,stop 8,yes,,,as it is,5.42,as it is,5.42
+town,town/near-downtown-m.webp,1344x756,1,5.42,10692,10692,as it is,1K,0.0,even larger would show,stop 2,yes,,,as it is,5.42,as it is,5.42
+town,town/near-oldtown-m.webp,1344x756,1,5.42,,,as it is,1K,0.0,"loaded, never drawn",,no,,,as it is,5.42,as it is,5.42
+town,town/6-sea-m.webp,1215x756,1,4.9,19660,19660,as it is,1K,0.0,even larger would show,stop 56,yes,,,as it is,4.9,as it is,4.9
+town,town/6-sea-b.webp,1215x756,1,4.9,18606,18606,as it is,1K,0.0,even larger would show,stop 55,yes,,,as it is,4.9,as it is,4.9
+town,town/3-woods-m.webp,1203x756,1,4.85,16525,16525,as it is,1K,0.0,even larger would show,stop 51,yes,,,as it is,4.85,as it is,4.85
+town,town/3-woods-b.webp,1203x756,1,4.85,16525,16525,as it is,1K,0.0,even larger would show,stop 51,yes,,,as it is,4.85,as it is,4.85
+town,town/2a-sports-m.webp,1149x756,1,4.63,18592,18592,as it is,1K,0.0,even larger would show,stop 37,yes,,,as it is,4.63,as it is,4.63
+town,town/2a-sports-b.webp,1149x756,1,4.63,15783,15783,as it is,1K,0.0,even larger would show,stop 9,yes,,,as it is,4.63,as it is,4.63
+town,town/2-river-m.webp,1068x756,1,4.31,17282,17282,as it is,1K,0.0,even larger would show,stop 49,yes,,,as it is,4.31,as it is,4.31
+town,town/2-river-b.webp,1068x756,1,4.31,17282,17282,as it is,1K,0.0,even larger would show,stop 49,yes,,,as it is,4.31,as it is,4.31
+town,made in signs.js:100 (painted by code),1664x484,1,4.29,1960,1960,as it is,2K,0.0,seen only for a moment: look again,stop 49,yes,,,as it is,4.29,832x242,1.07
+town,town/4-mountain-m.webp,1018x756,1,4.1,16472,16472,as it is,1K,0.0,even larger would show,stop 25,yes,,,as it is,4.1,as it is,4.1
+town,town/4-mountain-b.webp,1018x756,1,4.1,16472,16472,as it is,1K,0.0,even larger would show,stop 25,yes,,,as it is,4.1,as it is,4.1
+town,made in signs.js:100 (painted by code),1344x756,1,4.06,28535,28535,as it is,1K,0.0,seen only for a moment: look again,stop 13,yes,,,as it is,4.06,as it is,4.06
+town,town/7-coast-m.webp,983x756,1,3.96,15906,15906,as it is,1K,0.0,even larger would show,stop 13,yes,,,as it is,3.96,as it is,3.96
+town,town/7-coast-b.webp,983x756,1,3.96,15906,15906,as it is,1K,0.0,even larger would show,stop 13,yes,,,as it is,3.96,as it is,3.96
+town,made in signs.js:100 (painted by code),1215x756,1,3.67,61675,61675,as it is,1K,0.0,seen only for a moment: look again,stop 55,yes,,,as it is,3.67,as it is,3.67
+town,made in signs.js:100 (painted by code),1203x756,1,3.64,24205,24205,as it is,1K,0.0,seen only for a moment: look again,stop 48,yes,,,as it is,3.64,as it is,3.64
+town,made in signs.js:100 (painted by code),1149x756,1,3.47,35794,35794,as it is,1K,0.0,even larger would show,stop 3,yes,,,as it is,3.47,as it is,3.47
+town,made in signs.js:100 (painted by code),618x994,1,3.27,4339,4339,as it is,1K,0.0,seen only for a moment: look again,stop 55,yes,,,as it is,3.27,as it is,3.27
+town,made in signs.js:100 (painted by code),1068x756,1,3.23,22675,22675,as it is,1K,0.0,seen only for a moment: look again,stop 49,yes,,,as it is,3.23,as it is,3.23
+town,made in signs.js:100 (painted by code),1018x756,1,3.08,19390,19390,as it is,1K,0.0,seen only for a moment: look again,stop 25,yes,,,as it is,3.08,as it is,3.08
+town,made in signs.js:100 (painted by code),983x756,1,2.97,10272,10272,as it is,1K,0.0,even larger would show,stop 18,yes,,,as it is,2.97,as it is,2.97
+town,made in signs.js:100 (painted by code),1473x344,1,2.7,1321,1321,as it is,1K,0.0,seen only for a moment: look again,stop 48,yes,,,as it is,2.7,736x172,0.68
+town,town/2a-sports-front.webp,908x540,1,2.61,1748,1748,as it is,1K,0.0,even larger would show,stop 10,yes,,,as it is,2.61,as it is,2.61
+town,made in draw.js:212 (painted by code),660x340,2,2.39,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,2.39,as it is,2.39
+town,made in signs.js:100 (painted by code),1000x540,1,2.16,2529,2529,as it is,1K,0.0,even larger would show,stop 18,yes,,,as it is,2.16,as it is,2.16
+town,made in signs.js:100 (painted by code),892x524,1,1.87,2516,2516,as it is,1K,0.0,seen only for a moment: look again,stop 0,yes,,,as it is,1.87,as it is,1.87
+town,made in signs.js:100 (painted by code),1169x276,1,1.72,2250,2250,as it is,1K,0.0,seen only for a moment: look again,stop 13,yes,,,as it is,1.72,as it is,1.72
+town,made in draw.js:212 (painted by code),540x244,2,1.4,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,1.4,as it is,1.4
+town,made in draw.js:156 (painted by code),672x378,1,1.35,22105,22105,as it is,512,0.0,even larger would show,stop 1,yes,,,as it is,1.35,as it is,1.35
+town,made in draw.js:156 (painted by code),608x378,1,1.23,18941,18941,as it is,512,0.0,even larger would show,stop 55,yes,,,as it is,1.23,as it is,1.23
+town,made in draw.js:156 (painted by code),602x378,1,1.21,4537,4537,as it is,512,0.0,even larger would show,stop 52,yes,,,as it is,1.21,as it is,1.21
+town,made in draw.js:156 (painted by code),575x378,1,1.16,17913,17913,as it is,512,0.0,even larger would show,stop 37,yes,,,as it is,1.16,as it is,1.16
+town,made in draw.js:156 (painted by code),534x378,1,1.08,4024,4024,as it is,512,0.0,even larger would show,stop 10,yes,,,as it is,1.08,as it is,1.08
+town,town/1-town-f.webp,672x378,1,1.02,26047,26047,as it is,512,0.0,read number by number: stays,stop 8,yes,,,as it is,1.02,as it is,1.02
+town,town/near-downtown-f.webp,672x378,1,1.02,10874,10874,as it is,512,0.0,read number by number: stays,stop 2,yes,,,as it is,1.02,as it is,1.02
+town,town/near-oldtown-f.webp,672x378,1,1.02,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,1.02,as it is,1.02
+town,made in draw.js:156 (painted by code),492x378,1,0.99,15327,15327,as it is,512,0.0,even larger would show,stop 13,yes,,,as it is,0.99,as it is,0.99
+town,town/2a-sports-starship.webp,800x224,1,0.96,490,490,as it is,1K,0.0,just right,stop 10,yes,,,as it is,0.96,200x56,0.06
+town,town/6-sea-f.webp,607x378,1,0.92,18910,18910,as it is,512,0.0,even larger would show,stop 55,yes,,,as it is,0.92,as it is,0.92
+town,town/3-woods-f.webp,601x378,1,0.91,16788,16788,as it is,512,0.0,even larger would show,stop 51,yes,,,as it is,0.91,as it is,0.91
+town,town/2-river-f.webp,534x378,1,0.81,17566,17566,as it is,512,0.0,read number by number: stays,stop 50,yes,,,as it is,0.81,as it is,0.81
+town,town/4-mountain-f.webp,509x378,1,0.77,15857,15857,as it is,512,0.0,read number by number: stays,stop 25,yes,,,as it is,0.77,as it is,0.77
+town,town/7-coast-f.webp,491x378,1,0.74,15296,15296,as it is,512,0.0,even larger would show,stop 13,yes,,,as it is,0.74,as it is,0.74
+town,made in signs.js:100 (painted by code),548x308,1,0.68,2527,2527,as it is,512,0.0,seen only for a moment: look again,stop 25,yes,,,as it is,0.68,as it is,0.68
+town,town/7-coast-front.webp,400x254,1,0.54,3182,3182,as it is,512,0.0,even larger would show,stop 13,yes,,,as it is,0.54,as it is,0.54
+town,made in draw.js:156 (painted by code),336x189,2,0.51,25075,25075,as it is,512,0.0,even larger would show,stop 2,yes,,,as it is,0.51,as it is,0.51
+town,made in signs.js:100 (painted by code),512x244,1,0.5,2493,2493,as it is,512,0.0,seen only for a moment: look again,stop 48,yes,,,as it is,0.5,as it is,0.5
+town,town/5-dry-s.webp,394x189,1,0.4,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,0.4,as it is,0.4
+town,made in signs.js:100 (painted by code),478x206,1,0.39,2595,2595,as it is,512,0.0,seen only for a moment: look again,stop 13,yes,,,as it is,0.39,as it is,0.39
+town,made in signs.js:100 (painted by code),490x200,1,0.39,2519,2519,as it is,512,0.0,seen only for a moment: look again,stop 49,yes,,,as it is,0.39,as it is,0.39
+town,town/signs/bridge-a.webp,490x200,1,0.39,2519,2519,as it is,512,0.0,seen only for a moment: look again,stop 49,yes,,,as it is,0.39,as it is,0.39
+town,town/signs/bridge-l.webp,490x200,1,0.39,2519,2519,as it is,512,0.0,seen only for a moment: look again,stop 49,yes,,,as it is,0.39,as it is,0.39
+town,town/signs/bridge-u.webp,490x200,1,0.39,2519,2519,as it is,512,0.0,seen only for a moment: look again,stop 49,yes,,,as it is,0.39,as it is,0.39
+town,town/signs/bridge-d.webp,490x200,1,0.39,2519,2519,as it is,512,0.0,seen only for a moment: look again,stop 49,yes,,,as it is,0.39,as it is,0.39
+town,town/1-town-s.webp,336x189,1,0.34,19091,19091,as it is,512,0.0,even larger would show,stop 27,yes,,,as it is,0.34,as it is,0.34
+town,town/near-fair-s.webp,336x189,1,0.34,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,0.34,as it is,0.34
+town,town/near-downtown-s.webp,336x189,1,0.34,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,0.34,as it is,0.34
+town,town/near-oldtown-s.webp,336x189,1,0.34,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,0.34,as it is,0.34
+town,town/near-fair-wheel.webp,256x224,1,0.31,185,185,as it is,512,0.0,just right,stop 15,yes,,,as it is,0.31,64x56,0.02
+town,town/6-sea-s.webp,303x189,1,0.3,16290,16290,as it is,512,0.0,seen only for a moment: look again,stop 54,yes,,,as it is,0.3,as it is,0.3
+town,town/3-woods-s.webp,300x189,1,0.3,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,0.3,as it is,0.3
+town,town/2a-sports-s.webp,287x189,1,0.29,16307,16307,as it is,512,0.0,even larger would show,stop 21,yes,,,as it is,0.29,as it is,0.29
+town,town/2-river-s.webp,267x189,1,0.27,14355,14355,as it is,512,0.0,even larger would show,stop 21,yes,,,as it is,0.27,as it is,0.27
+town,town/4-mountain-s.webp,254x189,1,0.26,14432,14432,as it is,512,0.0,even larger would show,stop 51,yes,,,as it is,0.26,as it is,0.26
+town,town/1-town-g.webp,336x189,1,0.25,25075,25075,as it is,512,0.0,even larger would show,stop 2,yes,,,as it is,0.25,as it is,0.25
+town,town/near-downtown-g.webp,336x189,1,0.25,11053,11053,as it is,512,0.0,even larger would show,stop 2,yes,,,as it is,0.25,as it is,0.25
+town,town/near-oldtown-g.webp,336x189,1,0.25,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,0.25,as it is,0.25
+town,made in signs.js:100 (painted by code),206x308,1,0.25,3793,3793,as it is,512,0.0,seen only for a moment: look again,stop 55,yes,,,as it is,0.25,as it is,0.25
+town,town/7-coast-s.webp,245x189,1,0.25,13172,13172,as it is,512,0.0,even larger would show,stop 12,yes,,,as it is,0.25,as it is,0.25
+town,made in draw.js:156 (painted by code),304x189,1,0.23,19241,19241,as it is,512,0.0,even larger would show,stop 55,yes,,,as it is,0.23,as it is,0.23
+town,town/6-sea-g.webp,303x189,1,0.23,19177,19177,as it is,512,0.0,even larger would show,stop 55,yes,,,as it is,0.23,as it is,0.23
+town,made in draw.js:156 (painted by code),301x189,1,0.23,16183,16183,as it is,512,0.0,even larger would show,stop 51,yes,,,as it is,0.23,as it is,0.23
+town,town/3-woods-g.webp,300x189,1,0.23,17045,17045,150x94,512,0.17,too little detail in the picture,stop 51,yes,,,150x94,0.06,150x94,0.06
+town,town/2a-sports-g.webp,287x189,1,0.22,18165,18165,143x94,512,0.16,too little detail in the picture,stop 37,yes,,,143x94,0.05,143x94,0.05
+town,made in draw.js:156 (painted by code),287x189,1,0.22,18165,18165,as it is,512,0.0,even larger would show,stop 37,yes,,,as it is,0.22,as it is,0.22
+town,town/2-river-g.webp,267x189,1,0.2,16899,16899,133x94,512,0.15,too little detail in the picture,stop 49,yes,,,133x94,0.05,133x94,0.05
+town,made in draw.js:156 (painted by code),267x189,1,0.2,16899,16899,as it is,512,0.0,even larger would show,stop 49,yes,,,as it is,0.2,as it is,0.2
+town,made in draw.js:156 (painted by code),255x189,1,0.19,16139,16139,as it is,512,0.0,even larger would show,stop 25,yes,,,as it is,0.19,as it is,0.19
+town,town/4-mountain-g.webp,254x189,1,0.19,16076,16076,as it is,512,0.0,even larger would show,stop 25,yes,,,as it is,0.19,as it is,0.19
+town,made in draw.js:156 (painted by code),246x189,1,0.19,15570,15570,as it is,512,0.0,even larger would show,stop 13,yes,,,as it is,0.19,as it is,0.19
+town,town/7-coast-g.webp,245x189,1,0.19,15506,15506,as it is,512,0.0,even larger would show,stop 13,yes,,,as it is,0.19,as it is,0.19
+town,town/1-town-train.webp,768x40,1,0.16,2551,2551,as it is,512,0.0,even larger would show,stop 3,yes,,,as it is,0.16,as it is,0.16
+town,town/near-downtown-train.webp,394x66,1,0.14,1542,1542,as it is,512,0.0,seen only for a moment: look again,stop 20,yes,,,as it is,0.14,as it is,0.14
+town,made in signs.js:100 (painted by code),324x102,1,0.13,2578,2578,as it is,512,0.0,even larger would show,stop 3,yes,,,as it is,0.13,as it is,0.13
+town,town/1-town-arch.webp,238x80,1,0.1,1698,1698,as it is,512,0.0,even larger would show,stop 15,yes,,,as it is,0.1,as it is,0.1
+town,town/1-town-legs.webp,85x109,1,0.05,210,210,as it is,512,0.0,even larger would show,stop 4,yes,,,as it is,0.05,as it is,0.05
+town,town/1-town-airship.webp,175x53,1,0.05,319,319,as it is,512,0.0,even larger would show,stop 4,yes,,,as it is,0.05,as it is,0.05
+town,town/1-town-masts.webp,116x64,1,0.04,223,223,as it is,512,0.0,even larger would show,stop 4,yes,,,as it is,0.04,as it is,0.04
+town,town/2-river-lantern.webp,33x44,1,0.01,192,192,as it is,512,0.0,even larger would show,stop 50,yes,,,as it is,0.01,as it is,0.01
+town,town/4-mountain-chair.webp,16x26,1,0.0,196,196,as it is,solid color,0.0,even larger would show,stop 26,yes,,,as it is,0.0,as it is,0.0
+town,made in draw.js:156 (painted by code),256x1,1,0.0,34595,34595,as it is,512,0.0,even larger would show,stop 52,yes,,,as it is,0.0,as it is,0.0
+west,made in rooms.js:15 (painted by code),2048x2048,5,104.86,4904,4904,as it is,2K,0.0,even larger would show,song 26,yes,,,as it is,104.86,as it is,104.86
+west,rooms/west-boards-n.webp,2048x3072,1,33.55,768000,768000,as it is,2K,0.0,even larger would show,"song 185, on the way",yes,,,as it is,33.55,as it is,33.55
+west,rooms/west-boards.webp,2048x3072,1,33.55,768000,768000,as it is,2K,0.0,even larger would show,"song 185, on the way",yes,,,as it is,33.55,as it is,33.55
+west,rooms/west-sky.webp,6144x887,1,29.05,12490,12490,as it is,4K+,0.0,even larger would show,at rest,yes,,,as it is,29.05,as it is,29.05
+west,rooms/west-land.webp,8192x523,1,22.83,3613,3613,4096x261,4K,17.12,never seen larger,at rest,yes,,,4096x261,5.71,2048x130,1.43
+west,rooms/west-win-c.webp,2048x2048,1,22.37,3942,3942,as it is,2K,0.0,even larger would show,song 80,yes,,,as it is,22.37,as it is,22.37
+west,made in rooms.js:15 (painted by code),2048x2048,1,20.97,3347,3347,as it is,2K,0.0,seen only for a moment: look again,song 283,yes,,,as it is,20.97,as it is,20.97
+west,scenes/west.jpg,2560x1428,1,19.5,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.5,as it is,19.5
+west,rooms/west-ruts.webp,3072x1024,1,16.78,9663,9663,as it is,2K,0.0,even larger would show,"song 256, on the way",yes,,,as it is,16.78,as it is,16.78
+west,rooms/west-lamp-n.webp,1536x1536,1,12.58,1048,1048,as it is,1K,0.0,just right,"song 26, on the way",yes,,,as it is,12.58,384x384,0.79
+west,rooms/west-lamp-c.webp,1536x1536,1,12.58,1048,1048,as it is,1K,0.0,just right,"song 26, on the way",yes,,,as it is,12.58,384x384,0.79
+west,rooms/west-lamp-o.webp,1536x1536,1,12.58,1048,1048,as it is,1K,0.0,just right,"song 26, on the way",yes,,,as it is,12.58,384x384,0.79
+west,rooms/west-win-n.webp,1536x1536,1,12.58,4103,4103,as it is,1K,0.0,even larger would show,song 80,yes,,,as it is,12.58,as it is,12.58
+west,rooms/west-far.webp,2048x1024,1,11.18,12405,12405,as it is,2K,0.0,even larger would show,"song 0, on the way",yes,,,as it is,11.18,as it is,11.18
+west,rooms/west-win-o.webp,1024x1024,1,5.59,4008,4008,as it is,1K,0.0,even larger would show,song 80,yes,,,as it is,5.59,as it is,5.59
+west,rooms/west-dirt.webp,1024x1024,1,5.59,4470,4470,as it is,1K,0.0,even larger would show,"song 256, on the way",yes,,,as it is,5.59,as it is,5.59
+west,made in gl3d.js:248 (painted by code),768x960,1,3.93,2564,2564,as it is,1K,0.0,even larger would show,song 0,yes,,,as it is,3.93,as it is,3.93
+west,rooms/west-lamp-g.webp,1024x512,1,2.8,182857,182857,as it is,1K,0.0,even larger would show,song 53,yes,,,as it is,2.8,as it is,2.8
+west,rooms/west-lamp-s.webp,256x512,1,0.7,2936,2936,as it is,512,0.0,even larger would show,song 141,yes,,,as it is,0.7,as it is,0.7
+west,made in gl3d.js:248 (painted by code),256x256,1,0.35,318,318,as it is,512,0.0,just right,"song 195, on the way",yes,,,as it is,0.35,128x128,0.09
+west,made in gl3d.js:248 (painted by code),256x128,1,0.17,16203,16203,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.17,as it is,0.17
+game-archery,games/archery-base.jpg,3200x2133,1,36.4,6870,6870,as it is,4K,0.0,even larger would show,"playing, second 1",yes,,,as it is,36.4,as it is,36.4
+game-archery,games/archery-glow.jpg,3200x2133,1,36.4,6870,6870,as it is,4K,0.0,even larger would show,"playing, second 1",yes,,,as it is,36.4,as it is,36.4
+game-archery,games/archery-walnut-e.webp,3600x880,1,16.9,4729,4729,as it is,4K,0.0,just right,"playing, second 24",yes,,,as it is,16.9,1800x440,4.22
+game-archery,games/archery-walnut-0.webp,3600x880,1,16.9,4729,4729,as it is,4K,0.0,just right,"playing, second 24",yes,,,as it is,16.9,1800x440,4.22
+game-archery,games/archery-walnut-1.webp,3600x880,1,16.9,3600,3600,as it is,4K,0.0,seen only for a moment: look again,"playing, second 15",yes,,,as it is,16.9,1800x440,4.22
+game-archery,games/archery-walnut-2.webp,3600x880,1,16.9,3600,3600,as it is,4K,0.0,seen only for a moment: look again,"playing, second 21",yes,,,as it is,16.9,1800x440,4.22
+game-archery,games/archery-walnut-3.webp,3600x880,1,16.9,,,as it is,4K,0.0,"loaded, never drawn",,no,,,as it is,16.9,as it is,16.9
+game-archery,games/archery-walnut-4.webp,3600x880,1,16.9,3600,3600,as it is,4K,0.0,seen only for a moment: look again,"playing, second 4",yes,,,as it is,16.9,1800x440,4.22
+game-archery,games/archery-walnut-5.webp,3600x880,1,16.9,,,as it is,4K,0.0,"loaded, never drawn",,no,,,as it is,16.9,as it is,16.9
+game-archery,games/archery-walnut-6.webp,3600x880,1,16.9,3600,3600,as it is,4K,0.0,seen only for a moment: look again,"playing, second 16",yes,,,as it is,16.9,1800x440,4.22
+game-archery,games/archery-walnut-7.webp,3600x880,1,16.9,,,as it is,4K,0.0,"loaded, never drawn",,no,,,as it is,16.9,as it is,16.9
+game-archery,games/archery-walnut-8.webp,3600x880,1,16.9,,,as it is,4K,0.0,"loaded, never drawn",,no,,,as it is,16.9,as it is,16.9
+game-archery,games/archery-walnut-9.webp,3600x880,1,16.9,3600,3600,as it is,4K,0.0,seen only for a moment: look again,"playing, second 21",yes,,,as it is,16.9,1800x440,4.22
+game-archery,games/archery-walnut-10.webp,3600x880,1,16.9,,,as it is,4K,0.0,"loaded, never drawn",,no,,,as it is,16.9,as it is,16.9
+game-archery,games/archery-walnut-11.webp,3600x880,1,16.9,3600,3600,as it is,4K,0.0,just right,"playing, second 16",yes,,,as it is,16.9,1800x440,4.22
+game-archery,games/archery-near40.webp,1800x1200,1,11.52,,,as it is,2K,0.0,"on, but never seen",,no,,,as it is,11.52,as it is,11.52
+game-archery,games/archery-mask.jpg,1600x1067,1,9.1,6984,6984,as it is,2K,0.0,even larger would show,"playing, second 2",yes,,,as it is,9.1,as it is,9.1
+game-archery,games/archery-near0.jpg,1291x1290,1,8.88,2110,2110,as it is,1K,0.0,even larger would show,"playing, second 2",yes,,,as it is,8.88,as it is,8.88
+game-archery,games/archery-near1.jpg,1290x1291,1,8.88,,,as it is,1K,0.0,"loaded, never drawn",,no,,,as it is,8.88,as it is,8.88
+game-archery,games/archery-fire.webp,1024x1536,1,8.39,,,as it is,1K,0.0,"loaded, never drawn",,no,,,as it is,8.39,as it is,8.39
+game-archery,games/archery-near3.jpg,1348x915,1,6.58,,,as it is,1K,0.0,"loaded, never drawn",,no,,,as it is,6.58,as it is,6.58
+game-archery,games/archery-board.webp,760x1189,1,4.82,,,as it is,1K,0.0,"on, but never seen",,no,,,as it is,4.82,as it is,4.82
+game-archery,games/archery-near2.jpg,865x864,1,3.98,,,as it is,1K,0.0,"loaded, never drawn",,no,,,as it is,3.98,as it is,3.98
+game-ski,games/ski-trees.webp,2048x2048,1,22.37,6804,6804,as it is,2K,0.0,even larger would show,menu,yes,,,as it is,22.37,as it is,22.37
+game-ski,games/ski-trees-n.webp,2048x2048,1,22.37,6804,6804,as it is,2K,0.0,even larger would show,menu,yes,,,as it is,22.37,as it is,22.37
+game-ski,games/ski-man-n.webp,2048x2048,1,22.37,5777,5777,as it is,2K,0.0,photographed people: stays,"playing, second 1",yes,,,as it is,22.37,as it is,22.37
+game-ski,games/ski-man-1.webp,2048x2048,1,22.37,3733,3733,as it is,2K,0.0,photographed people: stays,"playing, second 1",yes,,,as it is,22.37,as it is,22.37
+game-ski,games/ski-man-2.webp,2048x2048,1,22.37,5777,5777,as it is,2K,0.0,photographed people: stays,"playing, second 1",yes,,,as it is,22.37,as it is,22.37
+game-ski,games/ski-man-3.webp,2048x2048,1,22.37,,,as it is,2K,0.0,photographed people: stays,,no,,,as it is,22.37,as it is,22.37
+game-ski,games/ski-man-4.webp,2048x2048,1,22.37,,,as it is,2K,0.0,photographed people: stays,,no,,,as it is,22.37,as it is,22.37
+game-ski,games/ski-man-5.webp,2048x2048,1,22.37,,,as it is,2K,0.0,photographed people: stays,,no,,,as it is,22.37,as it is,22.37
+game-ski,games/ski-man-6.webp,2048x2048,1,22.37,,,as it is,2K,0.0,photographed people: stays,,no,,,as it is,22.37,as it is,22.37
+game-ski,games/ski-cloth.webp,2048x2048,1,22.37,1187,1187,as it is,2K,0.0,just right,"playing, second 6",yes,,,as it is,22.37,512x512,1.4
+game-ski,games/ski-far1.webp,4096x784,1,17.13,,,as it is,4K,0.0,"loaded, never drawn",,no,,,as it is,17.13,as it is,17.13
+game-ski,games/ski-m1.webp,640x4096,1,13.98,1024000,1024000,as it is,4K,0.0,even larger would show,start,yes,,,as it is,13.98,as it is,13.98
+game-ski,games/ski-sky1.webp,2048x1024,1,11.18,67368,67368,as it is,2K,0.0,even larger would show,title,yes,,,as it is,11.18,as it is,11.18
+game-ski,games/ski-gear.webp,1024x2048,1,11.18,903,903,512x1024,1K,8.39,never seen larger,"playing, second 5",yes,,,512x1024,2.8,256x512,0.7
+game-ski,games/ski-view.webp,2048x512,1,5.59,8939,8939,as it is,2K,0.0,even larger would show,"playing, second 6",yes,,,as it is,5.59,as it is,5.59
+game-ski,games/ski-snow.webp,1024x1024,1,5.59,33684,33684,as it is,1K,0.0,even larger would show,start,yes,,,as it is,5.59,as it is,5.59
+game-ski,games/ski-spray.webp,1024x1024,1,5.59,11302,11302,as it is,1K,0.0,even larger would show,"playing, second 7",yes,,,as it is,5.59,as it is,5.59
+game-ski,games/ski-view-b.webp,1024x256,1,1.4,9086,9086,as it is,1K,0.0,even larger would show,"playing, second 8",yes,,,as it is,1.4,as it is,1.4
+game-ski,games/ski-twig.webp,512x512,1,1.4,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,1.4,as it is,1.4
+game-ski,made in gl3d.js:248 (painted by code),256x128,1,0.17,2272,2272,as it is,512,0.0,read number by number: stays,"playing, second 5",yes,,,as it is,0.17,as it is,0.17
+lantern,made in rooms.js:15 (painted by code),2048x2048,4,83.89,4904,4904,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,83.89,as it is,83.89
+lantern,rooms/lantern-town.webp,4096x2480,1,54.18,13608,13608,as it is,4K,0.0,even larger would show,"song 141, on the way",yes,,,as it is,54.18,as it is,54.18
+lantern,rooms/lantern-kit-c.webp,2048x2048,1,22.37,4904,4904,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,22.37,as it is,22.37
+lantern,rooms/lantern-c.webp,2048x2048,1,22.37,22605,22605,as it is,2K,0.0,even larger would show,"song 185, on the way",yes,,,as it is,22.37,as it is,22.37
+lantern,rooms/lantern-bridge.webp,2048x2048,1,22.37,57207,57207,as it is,2K,0.0,even larger would show,song 185,yes,,,as it is,22.37,as it is,22.37
+lantern,made in rooms.js:15 (painted by code),2048x2048,1,20.97,,,as it is,2K,0.0,"on, but never seen",,no,,,as it is,20.97,as it is,20.97
+lantern,scenes/lantern.jpg,2560x1428,1,19.5,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.5,as it is,19.5
+lantern,rooms/lantern-moon.webp,2048x1240,1,13.54,6101,6101,as it is,2K,0.0,even larger would show,"song 185, on the way",yes,,,as it is,13.54,as it is,13.54
+lantern,rooms/lantern-kit-l.webp,1024x1024,1,5.59,4985,4985,as it is,1K,0.0,even larger would show,at rest,yes,,,as it is,5.59,as it is,5.59
+lantern,rooms/lantern-koi.webp,1024x1024,1,5.59,428,428,512x512,512,4.19,never seen larger,song 70,yes,,,512x512,1.4,256x256,0.35
+lantern,rooms/lantern-l.webp,1024x1024,1,5.59,21741,21741,as it is,1K,0.0,even larger would show,"song 185, on the way",yes,,,as it is,5.59,as it is,5.59
+lantern,rooms/lantern-life.webp,1024x1024,1,5.59,2198,2198,as it is,1K,0.0,even larger would show,song 141,yes,,,as it is,5.59,as it is,5.59
+lantern,made in gl3d.js:248 (painted by code),128x64,1,0.04,151,151,as it is,512,0.0,just right,"song 70, on the way",yes,,,as it is,0.04,64x32,0.01
+lantern,made in gl3d.js:248 (painted by code),64x32,1,0.01,16000,16000,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+wizard,rooms/wizard-room-far.webp,3200x1712,1,29.22,6870,6870,as it is,4K,0.0,even larger would show,at rest,yes,,,as it is,29.22,as it is,29.22
+wizard,rooms/wizard-room-moon.webp,3200x1712,1,29.22,6870,6870,as it is,4K,0.0,even larger would show,at rest,yes,,,as it is,29.22,as it is,29.22
+wizard,rooms/wizard-room-desk.webp,3200x1712,1,29.22,6870,6870,as it is,4K,0.0,even larger would show,at rest,yes,,,as it is,29.22,as it is,29.22
+wizard,rooms/wizard-room-key.webp,3200x1712,1,29.22,6870,6870,as it is,4K,0.0,even larger would show,at rest,yes,,,as it is,29.22,as it is,29.22
+wizard,made in rooms.js:15 (painted by code),2048x2048,1,20.97,3942,3942,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,20.97,as it is,20.97
+wizard,scenes/wizard.jpg,2560x1428,1,19.5,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.5,as it is,19.5
+wizard,made in wizard.js:331 (painted by code),2304x1070,1,13.13,2433,2433,as it is,2K,0.0,just right,"song 185, on the way",yes,,,as it is,13.13,1152x535,3.28
+wizard,rooms/wizard-oak.webp,2048x1024,1,11.18,3001,3001,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,11.18,1024x512,2.8
+wizard,rooms/wizard-oakn.webp,2048x1024,1,11.18,3001,3001,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,11.18,1024x512,2.8
+wizard,rooms/wizard-desk-key.webp,1600x1027,1,8.76,5316,5316,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,8.76,as it is,8.76
+wizard,rooms/wizard-desk-desk.webp,1600x1027,1,8.76,5316,5316,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,8.76,as it is,8.76
+wizard,rooms/wizard-desk-far.webp,1600x1027,1,8.76,5316,5316,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,8.76,as it is,8.76
+wizard,rooms/wizard-desk-moon.webp,1600x1027,1,8.76,5316,5316,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,8.76,as it is,8.76
+wizard,rooms/wizard-room-fire.webp,1600x856,1,7.3,6984,6984,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,7.3,as it is,7.3
+wizard,rooms/wizard-room-ring.webp,1600x856,1,7.3,6984,6984,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,7.3,as it is,7.3
+wizard,made in wizard.js:596 (painted by code),1280x512,1,3.48,,,as it is,1K,0.0,"on, but never seen",,no,,,as it is,3.48,as it is,3.48
+wizard,rooms/wizard-desk-fire.webp,800x513,1,2.19,5405,5405,as it is,1K,0.0,even larger would show,at rest,yes,,,as it is,2.19,as it is,2.19
+wizard,rooms/wizard-desk-ring.webp,800x513,1,2.19,5405,5405,as it is,1K,0.0,even larger would show,at rest,yes,,,as it is,2.19,as it is,2.19
+wizard,rooms/wizard-all.webp,512x256,1,0.7,33,33,solid color,solid color,0.7,never seen larger,at rest,yes,,,32x16,0.0,16x8,0.0
+wizard,made in gl3d.js:248 (painted by code),256x256,1,0.35,580,580,as it is,512,0.0,even larger would show,song 70,yes,,,as it is,0.35,as it is,0.35
+game-horseshoes,games/horseshoes-booth-base.jpg,3600x4050,1,77.76,,,as it is,4K,0.0,"loaded, never drawn",,no,,,as it is,77.76,as it is,77.76
+game-horseshoes,games/horseshoes-booth-glow.jpg,3600x4050,1,77.76,,,as it is,4K,0.0,"loaded, never drawn",,no,,,as it is,77.76,as it is,77.76
+game-horseshoes,games/horseshoes-base.jpg,3000x2077,1,33.23,2547,2547,as it is,2K,0.0,just right,title,yes,,,as it is,33.23,1500x1038,8.31
+game-horseshoes,games/horseshoes-glow.jpg,3000x2077,1,33.23,2547,2547,as it is,2K,0.0,just right,title,yes,,,as it is,33.23,1500x1038,8.31
+game-horseshoes,games/horseshoes-near.jpg,1873x1088,1,10.87,1085,1085,as it is,2K,0.0,just right,title,yes,,,as it is,10.87,468x272,0.68
+storm,rooms/storm-far.webp,6144x1536,1,50.33,3371,3371,as it is,4K+,0.0,just right,"song 103, on the way",yes,,,as it is,50.33,1536x384,3.15
+storm,rooms/storm-tiles.webp,2560x2560,1,34.95,752941,752941,as it is,2K,0.0,even larger would show,song 59,yes,,,as it is,34.95,as it is,34.95
+storm,made from rooms/storm-cab.webp (made on the card),3200x1786,1,30.48,4204,4204,as it is,4K,0.0,just right,at rest,yes,,,as it is,30.48,1600x893,7.62
+storm,rooms/storm-near.webp,4096x1024,1,22.37,3477,3477,as it is,4K,0.0,just right,"song 217, on the way",yes,,,as it is,22.37,2048x512,5.59
+storm,rooms/storm-far-land.webp,2048x2048,1,22.37,2048,2048,as it is,2K,0.0,just right,song 278,yes,,,as it is,22.37,1024x1024,5.59
+storm,scenes/storm.jpg,2560x1429,1,19.51,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.51,as it is,19.51
+storm,made from rooms/storm-bits.webp (made on the card),1024x1024,1,5.59,1971,1971,as it is,1K,0.0,even larger would show,at rest,yes,,,as it is,5.59,as it is,5.59
+storm,rooms/storm-tufts.webp,1024x1024,1,5.59,115,115,128x128,512,5.51,never seen larger,"song 217, on the way",yes,,,128x128,0.09,64x64,0.02
+storm,made in storm.js:394 (painted by code),1024x1024,1,5.59,222,222,256x256,512,5.24,never seen larger,"song 93, on the way",yes,,,256x256,0.35,128x128,0.09
+storm,made in storm-vesper.js:112 (painted by code),1024x1024,1,5.59,88,88,128x128,512,5.5,never seen larger,"song 244, on the way",yes,,,128x128,0.09,32x32,0.01
+storm,made from rooms/storm-cabflash.webp (made on the card),1200x670,1,4.29,3385,3385,as it is,1K,0.0,even larger would show,at rest,yes,,,as it is,4.29,as it is,4.29
+storm,made in storm.js:285,900x502,1,2.41,,,as it is,1K,0.0,"on, but never seen",,no,,,as it is,2.41,as it is,2.41
+storm,made in storm.js:285 (painted by code),300x300,5,2.4,894,894,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,2.4,as it is,2.4
+storm,rooms/storm-far-trees.webp,1024x288,1,1.57,60,60,64x18,512,1.57,never seen larger,"song 217, on the way",yes,,,64x18,0.01,32x9,0.0
+storm,rooms/storm-flash.webp,1024x256,1,1.4,2590,2590,as it is,1K,0.0,even larger would show,song 93,yes,,,as it is,1.4,as it is,1.4
+storm,rooms/storm-noise.webp,512x512,1,1.4,50196,50196,as it is,512,0.0,read number by number: stays,at rest,yes,,,as it is,1.4,as it is,1.4
+storm,rooms/storm-leaves.webp,512x512,1,1.4,17,17,solid color,solid color,1.4,never seen larger,"song 59, on the way",yes,,,32x32,0.0,8x8,0.0
+storm,made from rooms/storm-hood.webp (made on the card),1600x160,1,1.37,1515,1515,as it is,2K,0.0,just right,at rest,yes,,,as it is,1.37,800x80,0.34
+storm,made in storm.js:285 (painted by code),69x47,1,0.02,466,466,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.02,as it is,0.02
+storm,made in storm.js:285 (painted by code),100x18,1,0.01,713,713,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+storm,made in storm.js:285 (painted by code),29x29,2,0.01,166,166,as it is,solid color,0.01,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+storm,made in storm.js:285 (painted by code),26x26,2,0.01,166,166,as it is,solid color,0.01,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+storm,made in storm.js:285 (painted by code),31x13,3,0.01,209,209,as it is,solid color,0.01,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+storm,made in storm.js:285 (painted by code),10x8,5,0.0,68,68,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+storm,made in storm.js:285 (painted by code),14x11,2,0.0,95,95,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+storm,made in storm.js:285 (painted by code),19x11,1,0.0,128,128,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+storm,made in gl3d.js:248 (painted by code),8x4,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+forge,made from rooms/forge-hammer.webp (made on the card),3040x1800,1,29.18,5852,5852,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,29.18,as it is,29.18
+forge,rooms/forge-flames.webp,3096x1696,1,28.0,18752,18752,as it is,4K,0.0,even larger would show,"song 185, on the way",yes,,,as it is,28.0,as it is,28.0
+forge,made in rooms.js:15 (painted by code),2048x2048,1,20.97,4904,4904,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,20.97,as it is,20.97
+forge,scenes/forge.jpg,2560x1428,1,19.5,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.5,as it is,19.5
+forge,rooms/forge-fire.webp,2400x1340,1,17.15,3153,3153,as it is,2K,0.0,just right,at rest,yes,,,as it is,17.15,1200x670,4.29
+forge,rooms/forge-cold.webp,2400x1340,1,17.15,3153,3153,as it is,2K,0.0,just right,at rest,yes,,,as it is,17.15,1200x670,4.29
+forge,rooms/forge-bar.webp,2400x1340,1,17.15,3153,3153,as it is,2K,0.0,just right,at rest,yes,,,as it is,17.15,1200x670,4.29
+forge,rooms/forge-mask.webp,2400x1340,1,17.15,3330,3330,as it is,2K,0.0,just right,at rest,yes,,,as it is,17.15,1200x670,4.29
+forge,rooms/forge-bed.webp,2400x1340,1,17.15,3330,3330,as it is,2K,0.0,just right,"song 0, on the way",yes,,,as it is,17.15,1200x670,4.29
+forge,made from rooms/forge-bellows.webp (made on the card),2760x772,1,11.36,4044,4044,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,11.36,1380x386,2.84
+forge,rooms/forge-hall.webp,2400x570,1,7.29,3330,3330,as it is,2K,0.0,just right,at rest,yes,,,as it is,7.29,1200x285,1.82
+forge,made from rooms/forge-wheel.webp (made on the card),640x640,1,2.18,461,461,as it is,512,0.0,just right,at rest,yes,,,as it is,2.18,160x160,0.14
+forge,made from rooms/forge-gear.webp (made on the card),640x640,1,2.18,414,414,as it is,512,0.0,just right,at rest,yes,,,as it is,2.18,160x160,0.14
+forge,made from rooms/forge-tongs.webp (made on the card),600x240,1,0.77,1517,1517,as it is,512,0.0,seen only for a moment: look again,song 0,yes,,,as it is,0.77,as it is,0.77
+forge,made in forge.js:88 (painted by code),391x14,1,0.03,2123,2123,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.03,as it is,0.03
+forge,made in forge.js:88 (painted by code),411x11,1,0.02,2113,2113,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.02,as it is,0.02
+forge,made in forge.js:88 (painted by code),147x30,1,0.02,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,0.02,as it is,0.02
+forge,made in forge.js:88 (painted by code),147x30,1,0.02,843,843,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.02,as it is,0.02
+forge,made in forge.js:88 (painted by code),55x19,4,0.02,299,283,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.02,as it is,0.02
+forge,made in forge.js:88 (painted by code),235x12,1,0.01,1208,1208,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+forge,made in forge.js:88 (painted by code),56x19,1,0.01,288,288,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+forge,made in forge.js:88 (painted by code),73x10,1,0.0,396,396,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+forge,made in gl3d.js:248 (painted by code),8x4,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+arena,made from rooms/arena-people-0.webp + rooms/arena-people-a.webp + rooms/arena-people-1.webp (made on the card),512x512 x60,1,83.89,2004,2004,as it is,512,0.0,even larger would show,song 256,yes,,,as it is,83.89,as it is,83.89
+arena,made from rooms/arena-bg.webp (made on the card),3840x1600,1,32.77,3840,3840,as it is,4K,0.0,just right,at rest,yes,,,as it is,32.77,1920x800,8.19
+arena,made from rooms/arena-crowd.webp (made on the card),2604x1720,1,23.89,4030,4030,as it is,2K,0.0,even larger would show,"song 0, on the way",yes,,,as it is,23.89,as it is,23.89
+arena,made in rooms.js:15 (painted by code),2048x2048,1,20.97,4397,4397,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,20.97,as it is,20.97
+arena,scenes/arena.jpg,2560x1428,1,19.5,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.5,as it is,19.5
+arena,made from rooms/arena-hues.webp (made on the card),1302x860,1,5.97,3878,3878,as it is,1K,0.0,even larger would show,at rest,yes,,,as it is,5.97,as it is,5.97
+arena,made from rooms/arena-bghue.webp (made on the card),1280x534,1,3.64,3813,3813,as it is,1K,0.0,even larger would show,at rest,yes,,,as it is,3.64,as it is,3.64
+arena,made in arena.js:73 (painted by code),665x24,1,0.09,1776,1776,as it is,512,0.0,read number by number: stays,at rest,yes,,,as it is,0.09,as it is,0.09
+arena,made in arena.js:73 (painted by code),166x24,1,0.02,1062,1062,as it is,512,0.0,read number by number: stays,"song 256, on the way",yes,,,as it is,0.02,as it is,0.02
+arena,made in arena.js:73 (painted by code),161x24,1,0.02,1030,1030,as it is,512,0.0,read number by number: stays,"song 185, on the way",yes,,,as it is,0.02,as it is,0.02
+arena,made in arena.js:73 (painted by code),154x24,1,0.02,985,985,as it is,512,0.0,read number by number: stays,"song 70, on the way",yes,,,as it is,0.02,as it is,0.02
+arena,made in arena.js:73 (painted by code),149x24,1,0.02,953,953,as it is,512,0.0,read number by number: stays,at rest,yes,,,as it is,0.02,as it is,0.02
+arena,made in arena.js:73 (painted by code),80x24,1,0.01,512,512,as it is,512,0.0,read number by number: stays,at rest,yes,,,as it is,0.01,as it is,0.01
+arena,made in arena.js:73 (painted by code),67x24,1,0.01,93,93,as it is,512,0.0,read number by number: stays,at rest,yes,,,as it is,0.01,as it is,0.01
+arena,made in arena.js:73 (painted by code),17x17,3,0.0,87,87,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+arena,made in gl3d.js:248 (painted by code),8x4,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+pirate,rooms/pirate-lamp.webp,2048x2048,1,22.37,9971,9971,as it is,2K,0.0,even larger would show,"song 256, on the way",yes,,,as it is,22.37,as it is,22.37
+pirate,rooms/pirate-things.webp,2048x2048,1,22.37,4397,4397,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,22.37,as it is,22.37
+pirate,rooms/pirate-sea.webp,2048x2048,1,22.37,9971,9971,as it is,2K,0.0,even larger would show,"song 256, on the way",yes,,,as it is,22.37,as it is,22.37
+pirate,rooms/pirate-things-n.webp,2048x2048,1,22.37,4397,4397,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,22.37,as it is,22.37
+pirate,rooms/pirate-things-m.webp,2048x2048,1,22.37,4397,4397,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,22.37,as it is,22.37
+pirate,rooms/pirate-table.webp,1536x2560,1,20.97,5204,5204,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,20.97,as it is,20.97
+pirate,rooms/pirate-table-n.webp,1536x2560,1,20.97,5204,5204,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,20.97,as it is,20.97
+pirate,scenes/pirate.jpg,2560x1428,1,19.5,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.5,as it is,19.5
+pirate,rooms/pirate-skin.webp,1024x1024,1,5.59,,,as it is,1K,0.0,"loaded, never drawn",,no,,,as it is,5.59,as it is,5.59
+pirate,rooms/pirate-skin-n.webp,1024x1024,1,5.59,,,as it is,1K,0.0,"loaded, never drawn",,no,,,as it is,5.59,as it is,5.59
+pirate,rooms/pirate-shade.webp,900x550,1,2.64,5161,5161,as it is,1K,0.0,even larger would show,at rest,yes,,,as it is,2.64,as it is,2.64
+pirate,made in gl3d.js:248 (painted by code),512x512,1,1.4,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,1.4,as it is,1.4
+pirate,made in pirate.js:995,1024x614,1,1.26,,,as it is,1K,0.0,"on, but never seen",,no,,,as it is,1.26,as it is,1.26
+pirate,made in gl3d.js:248 (painted by code),256x128,1,0.17,165,165,as it is,512,0.0,just right,at rest,yes,,,as it is,0.17,64x32,0.01
+nightradio,rooms/nightradio-c.webp,4096x4096,1,89.48,23486,23486,as it is,4K,0.0,even larger would show,at rest,yes,,,as it is,89.48,as it is,89.48
+nightradio,rooms/nightradio-l.webp,2048x2048,1,22.37,22605,22605,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,22.37,as it is,22.37
+nightradio,rooms/nightradio-r.webp,2048x2048,1,22.37,22605,22605,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,22.37,as it is,22.37
+nightradio,scenes/nightradio.jpg,2688x1512,1,21.68,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,21.68,as it is,21.68
+nightradio,made in rooms.js:15 (painted by code),2048x2048,1,16.78,13103,13103,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,16.78,as it is,16.78
+nightradio,made in nightradio.js:39 (painted by code),1152x128,1,0.59,14187,14187,as it is,1K,0.0,even larger would show,song 239,yes,,,as it is,0.59,as it is,0.59
+nightradio,made in nightradio.js:39 (painted by code),480x22,1,0.04,2606,2606,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.04,as it is,0.04
+nightradio,made in nightradio.js:39 (painted by code),112x25,1,0.01,545,545,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+nightradio,made in gl3d.js:248 (painted by code),8x4,1,0.0,5,5,as it is,solid color,0.0,just right,at rest,yes,,,as it is,0.0,2x1,0.0
+alley,made in rooms.js:15 (painted by code),2048x2048,2,41.94,4904,4904,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,41.94,as it is,41.94
+alley,made from rooms/alley-static.webp (made on the card),3840x1600,1,32.77,3840,3840,as it is,4K,0.0,just right,at rest,yes,,,as it is,32.77,1920x800,8.19
+alley,scenes/alley.jpg,2560x1428,1,19.5,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.5,as it is,19.5
+alley,made from rooms/alley-hue.webp (made on the card),2560x1066,1,14.55,3751,3751,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,14.55,1280x533,3.64
+alley,made from rooms/alley-s0.webp (made on the card),2240x934,1,11.16,3866,3866,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,11.16,as it is,11.16
+alley,made from rooms/alley-s1.webp (made on the card),2240x934,1,11.16,3866,3866,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,11.16,as it is,11.16
+alley,made from rooms/alley-s2.webp (made on the card),2240x934,1,11.16,3866,3866,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,11.16,as it is,11.16
+alley,made from rooms/alley-s3.webp (made on the card),2240x934,1,11.16,3866,3866,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,11.16,as it is,11.16
+alley,made from rooms/alley-wet.webp (made on the card),1920x800,1,8.19,3903,3903,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,8.19,as it is,8.19
+alley,made in alley.js:47 (painted by code),82x41,1,0.02,445,445,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.02,as it is,0.02
+alley,made in alley.js:47 (painted by code),69x41,1,0.01,375,375,as it is,512,0.0,even larger would show,"song 256, on the way",yes,,,as it is,0.01,as it is,0.01
+alley,made in alley.js:47 (painted by code),64x41,1,0.01,347,347,as it is,512,0.0,even larger would show,"song 185, on the way",yes,,,as it is,0.01,as it is,0.01
+alley,made in alley.js:47 (painted by code),61x41,1,0.01,331,331,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+alley,made in alley.js:47 (painted by code),60x41,1,0.01,326,326,as it is,512,0.0,seen only for a moment: look again,"song 124, on the way",yes,,,as it is,0.01,as it is,0.01
+alley,made in alley.js:47 (painted by code),58x41,1,0.01,315,315,as it is,512,0.0,even larger would show,"song 70, on the way",yes,,,as it is,0.01,as it is,0.01
+alley,made in alley.js:47 (painted by code),54x41,1,0.01,293,293,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+alley,made in alley.js:47 (painted by code),25x41,2,0.01,223,223,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+alley,made in alley.js:47 (painted by code),30x22,3,0.01,138,131,as it is,solid color,0.01,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+alley,made in alley.js:47 (painted by code),101x15,1,0.01,492,492,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+alley,made in alley.js:47 (painted by code),42x14,1,0.0,204,204,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+alley,made in alley.js:47 (painted by code),13x13,3,0.0,60,57,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+alley,made in gl3d.js:248 (painted by code),8x4,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+deepsea,made in rooms.js:15 (painted by code),2048x2048,2,41.94,5180,5180,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,41.94,as it is,41.94
+deepsea,made from rooms/deepsea-lever.webp (made on the card),3088x1760,1,28.99,4057,4057,as it is,4K,0.0,just right,at rest,yes,,,as it is,28.99,1544x880,7.25
+deepsea,scenes/abyss.jpg,2560x1429,1,19.51,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.51,as it is,19.51
+deepsea,made from rooms/deepsea-geo.webp (made on the card),2880x1200,1,18.43,3783,3783,as it is,2K,0.0,just right,at rest,yes,,,as it is,18.43,1440x600,4.61
+deepsea,made from rooms/deepsea-bell.webp (made on the card),2880x1200,1,18.43,3783,3783,as it is,2K,0.0,just right,at rest,yes,,,as it is,18.43,1440x600,4.61
+deepsea,made from rooms/deepsea-hue.webp (made on the card),1920x800,1,8.19,3903,3903,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,8.19,as it is,8.19
+deepsea,made from rooms/deepsea-valve.webp (made on the card),1452x1014,1,7.85,1908,1908,as it is,1K,0.0,just right,at rest,yes,,,as it is,7.85,726x507,1.96
+deepsea,rooms/deepsea-leverhue.webp,1544x880,1,7.25,4124,4124,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,7.25,as it is,7.25
+deepsea,rooms/deepsea-bellhue.webp,1440x600,1,4.61,3846,3846,as it is,1K,0.0,even larger would show,at rest,yes,,,as it is,4.61,as it is,4.61
+deepsea,rooms/deepsea-valvehue.webp,726x507,1,1.96,1939,1939,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,1.96,as it is,1.96
+deepsea,made in deepsea.js:78 (painted by code),182x42,1,0.04,936,936,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.04,as it is,0.04
+deepsea,made in deepsea.js:78 (painted by code),162x9,1,0.01,833,833,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+deepsea,made in gl3d.js:248 (painted by code),8x4,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+drivein,town/drivein/tail.webp,2496x1664,1,22.15,2636,2636,as it is,2K,0.0,just right,stop 0,yes,,,as it is,22.15,1248x832,5.54
+drivein,town/drivein/lit.webp,2496x1664,1,22.15,2636,2636,as it is,2K,0.0,just right,stop 0,yes,,,as it is,22.15,1248x832,5.54
+drivein,town/drivein/dusk.webp,2496x1664,1,22.15,2636,2636,as it is,2K,0.0,just right,stop 0,yes,,,as it is,22.15,1248x832,5.54
+drivein,town/drivein/night.webp,2496x1664,1,22.15,2636,2636,as it is,2K,0.0,just right,stop 0,yes,,,as it is,22.15,1248x832,5.54
+drivein,town/drivein/near.webp,2496x1664,1,22.15,2636,2636,as it is,2K,0.0,just right,stop 0,yes,,,as it is,22.15,1248x832,5.54
+drivein,town/drivein/lot.webp,2496x1664,1,22.15,513,513,as it is,2K,0.0,seen only for a moment: look again,at rest,yes,,,624x416,1.38,624x416,1.38
+drivein,town/drivein/cars.webp,2496x1664,1,16.61,,,as it is,2K,0.0,read number by number: stays,,no,,,as it is,16.61,as it is,16.61
+drivein,made in drivein.js:164 (painted by code),64x36,1,0.01,21,21,solid color,solid color,0.01,never seen larger,stop 8,yes,,,32x18,0.0,8x4,0.0
+game-range,games/range-field-base.jpg,3000x2325,1,37.19,5775,5775,as it is,2K,0.0,even larger would show,"playing, second 8",yes,,,as it is,37.19,as it is,37.19
+game-range,games/range-field-glow.jpg,3000x2325,1,37.19,5775,5775,as it is,2K,0.0,even larger would show,"playing, second 8",yes,,,as it is,37.19,as it is,37.19
+game-range,games/range-tee-base.jpg,2400x2168,1,27.75,3153,3153,as it is,2K,0.0,just right,title,yes,,,as it is,27.75,1200x1084,6.94
+game-range,games/range-tee-glow.jpg,2400x2168,1,27.75,3153,3153,as it is,2K,0.0,just right,title,yes,,,as it is,27.75,1200x1084,6.94
+game-range,games/range-field-mask.jpg,1500x1162,1,9.29,5871,5871,as it is,1K,0.0,even larger would show,"playing, second 8",yes,,,as it is,9.29,as it is,9.29
+game-range,games/range-tee-mask.jpg,1200x1084,1,6.94,2576,2576,as it is,1K,0.0,even larger would show,"playing, second 1",yes,,,as it is,6.94,as it is,6.94
+pond,made from rooms/pond-bank.webp (made on the card),3840x1600,1,32.77,3840,3840,as it is,4K,0.0,just right,at rest,yes,,,as it is,32.77,1920x800,8.19
+pond,made in rooms.js:15 (painted by code),2048x2048,1,20.97,3733,3733,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,20.97,as it is,20.97
+pond,scenes/pond.jpg,2560x1429,1,19.51,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.51,as it is,19.51
+pond,rooms/pond-koi.webp,2048x1536,1,16.78,1124,1124,as it is,2K,0.0,just right,"song 97, on the way",yes,,,as it is,16.78,512x384,1.05
+pond,made from rooms/pond-pads.webp (made on the card),2560x887,1,12.1,2560,2560,as it is,2K,0.0,just right,at rest,yes,,,as it is,12.1,1280x443,3.03
+pond,rooms/pond-bed.webp,1920x800,1,8.19,3903,3903,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,8.19,as it is,8.19
+pond,rooms/pond-water.webp,1920x800,1,8.19,3903,3903,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,8.19,as it is,8.19
+pond,rooms/pond-refl.webp,1920x800,1,8.19,7937,7937,as it is,2K,0.0,even larger would show,"song 97, on the way",yes,,,as it is,8.19,as it is,8.19
+pond,rooms/pond-lamp.webp,1920x800,1,8.19,9348,9348,as it is,2K,0.0,even larger would show,"song 97, on the way",yes,,,as it is,8.19,as it is,8.19
+pond,made from rooms/pond-bits.webp (made on the card),2048x609,1,6.65,2842,2842,as it is,2K,0.0,just right,at rest,yes,,,as it is,6.65,1024x304,1.66
+pond,made in pond.js:74 (painted by code),480x28,1,0.07,2606,2606,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.07,as it is,0.07
+pond,made in pond.js:74 (painted by code),86x40,2,0.04,467,467,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.04,as it is,0.04
+pond,made in pond.js:74 (painted by code),237x21,1,0.03,1359,1359,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.03,as it is,0.03
+pond,made in pond.js:74 (painted by code),76x40,1,0.02,413,413,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.02,as it is,0.02
+pond,made in pond.js:74 (painted by code),26x43,2,0.01,233,233,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+pond,made in pond.js:74 (painted by code),50x19,1,0.0,207,207,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+pond,made in pond.js:74 (painted by code),16x16,3,0.0,56,56,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+pond,made in gl3d.js:248 (painted by code),8x4,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+game-shootout,games/shootout-near.jpg,5761x2244,1,68.94,3723,3723,as it is,4K+,0.0,just right,"playing, second 4",yes,,,as it is,68.94,1440x561,4.31
+game-shootout,games/shootout-base.jpg,2600x2432,1,33.72,4739,4739,as it is,2K,0.0,even larger would show,"playing, second 4",yes,,,as it is,33.72,as it is,33.72
+game-shootout,games/shootout-glow.jpg,1300x1216,1,8.43,4561,4561,as it is,1K,0.0,even larger would show,"playing, second 4",yes,,,as it is,8.43,as it is,8.43
+game-shootout,games/shootout-goal.jpg,1300x1216,1,8.43,4561,4561,as it is,1K,0.0,even larger would show,"playing, second 11",yes,,,as it is,8.43,as it is,8.43
+game-shootout,games/shootout-mask.jpg,1300x1216,1,8.43,4561,4561,as it is,1K,0.0,even larger would show,"playing, second 4",yes,,,as it is,8.43,as it is,8.43
+airship,made from rooms/airship-wheel.webp (made on the card),2100x1896,1,21.23,2612,2612,as it is,2K,0.0,just right,at rest,yes,,,as it is,21.23,1050x948,5.31
+airship,made in rooms.js:15 (painted by code),2048x2048,1,20.97,3942,3942,as it is,2K,0.0,even larger would show,song 185,yes,,,as it is,20.97,as it is,20.97
+airship,made in airship-things.js:147 (painted by code),1024x768 x10,1,20.97,869,869,as it is,1K,0.0,just right,at rest,yes,,,as it is,20.97,512x384,5.24
+airship,scenes/airship.jpg,2560x1429,1,19.51,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.51,as it is,19.51
+airship,rooms/airship-deck.avif,3200x827,1,14.11,3379,3379,as it is,4K,0.0,just right,at rest,yes,,,as it is,14.11,1600x413,3.53
+airship,rooms/airship-deck-face.avif,3200x827,1,14.11,3379,3379,as it is,4K,0.0,just right,at rest,yes,,,as it is,14.11,1600x413,3.53
+airship,rooms/airship-deck-light.avif,3200x827,1,14.11,3379,3379,as it is,4K,0.0,just right,at rest,yes,,,as it is,14.11,1600x413,3.53
+airship,made in airship-things.js:146 (made on the card),256x1024,1,1.4,248,248,64x256,512,1.31,never seen larger,song 151,yes,,,64x256,0.09,32x128,0.02
+airship,made in airship.js:113 (made on the card),64x64 x64,1,1.05,,,as it is,512,0.0,"loaded, never drawn",,no,,,as it is,1.05,as it is,1.05
+airship,made in airship.js:101 (painted by code),219x22,1,0.03,1189,1189,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.03,as it is,0.03
+airship,made in airship.js:101 (painted by code),56x17,5,0.03,1842,1842,as it is,512,0.0,even larger would show,"song 0, on the way",yes,,,as it is,0.03,as it is,0.03
+airship,made in airship.js:101 (painted by code),228x15,1,0.02,1172,1172,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.02,as it is,0.02
+airship,made in airship.js:101 (painted by code),283x9,1,0.01,1536,1536,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+airship,made in airship.js:101 (painted by code),69x10,1,0.0,355,355,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+airship,made in gl3d.js:248 (painted by code),8x4,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+game-cornhole,games/cornhole-base.jpg,2600x2600,1,36.05,4249,4249,as it is,2K,0.0,even larger would show,start,yes,,,as it is,36.05,as it is,36.05
+game-cornhole,games/cornhole-glow.jpg,2600x2600,1,36.05,4249,4249,as it is,2K,0.0,even larger would show,start,yes,,,as it is,36.05,as it is,36.05
+game-cornhole,games/cornhole-mask.jpg,2600x2600,1,36.05,4249,4249,as it is,2K,0.0,even larger would show,"playing, second 1",yes,,,as it is,36.05,as it is,36.05
+game-cornhole,games/cornhole-near.jpg,1537x2014,1,16.5,2127,2127,as it is,2K,0.0,just right,"playing, second 1",yes,,,as it is,16.5,768x1007,4.13
+game-golf,games/golf-near.jpg,3687x2918,1,57.37,2964,2964,as it is,4K,0.0,just right,"playing, second 1",yes,,,as it is,57.37,1843x1459,14.34
+game-golf,games/golf-base.jpg,2600x2181,1,30.24,4487,4487,as it is,2K,0.0,even larger would show,title,yes,,,as it is,30.24,as it is,30.24
+game-golf,games/golf-glow.jpg,2600x2181,1,30.24,4487,4487,as it is,2K,0.0,even larger would show,title,yes,,,as it is,30.24,as it is,30.24
+game-bowling,games/bowling-base.jpg,3400x2400,1,43.52,18458,18458,as it is,4K,0.0,even larger would show,"playing, second 3",yes,,,as it is,43.52,as it is,43.52
+game-bowling,games/bowling-glow.jpg,3400x2400,1,43.52,18458,18458,as it is,4K,0.0,even larger would show,"playing, second 3",yes,,,as it is,43.52,as it is,43.52
+game-bowling,games/bowling-near.jpg,2471x1483,1,19.53,6600,6600,as it is,2K,0.0,even larger would show,"playing, second 3",yes,,,as it is,19.53,as it is,19.53
+game-bowling,games/bowling-mask.jpg,1700x1200,1,10.88,18764,18764,as it is,2K,0.0,even larger would show,"playing, second 4",yes,,,as it is,10.88,as it is,10.88
+game-derby,games/derby-bat-base.jpg,2400x2168,1,27.75,2985,2985,as it is,2K,0.0,just right,title,yes,,,as it is,27.75,1200x1084,6.94
+game-derby,games/derby-bat-glow.jpg,2400x2168,1,27.75,2985,2985,as it is,2K,0.0,just right,title,yes,,,as it is,27.75,1200x1084,6.94
+game-derby,games/derby-field-base.jpg,2600x1716,1,23.79,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,23.79,as it is,23.79
+game-derby,games/derby-field-glow.jpg,2600x1716,1,23.79,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,23.79,as it is,23.79
+game-derby,games/derby-bat-mask.jpg,1200x1084,1,6.94,2576,2576,as it is,1K,0.0,even larger would show,"playing, second 1",yes,,,as it is,6.94,as it is,6.94
+game-derby,games/derby-field-mask.jpg,1300x858,1,5.95,,,as it is,1K,0.0,"loaded, never drawn",,no,,,as it is,5.95,as it is,5.95
+game-pusher,games/pusher-base.jpg,2400x2400,1,30.72,3714,3714,as it is,2K,0.0,even larger would show,title,yes,,,as it is,30.72,as it is,30.72
+game-pusher,games/pusher-glow.jpg,2400x2400,1,30.72,3714,3714,as it is,2K,0.0,even larger would show,title,yes,,,as it is,30.72,as it is,30.72
+game-pusher,games/pusher-near.jpg,2279x1760,1,21.39,1061,1061,1139x880,1K,16.04,never seen larger,"playing, second 1",yes,,,1139x880,5.35,569x440,1.34
+game-pusher,games/pusher-refl.jpg,1800x1800,1,17.28,2786,2786,as it is,2K,0.0,even larger would show,"playing, second 1",yes,,,as it is,17.28,as it is,17.28
+game-pusher,games/pusher-mask.jpg,1200x1200,1,7.68,2874,2874,as it is,1K,0.0,even larger would show,"playing, second 1",yes,,,as it is,7.68,as it is,7.68
+game-pusher,made in metal.js:67 (painted by code),1024x660,1,3.6,593,593,as it is,1K,0.0,just right,title,yes,,,as it is,3.6,256x165,0.23
+game-pusher,made in metal.js:67 (painted by code),1024x560,1,3.06,823,823,as it is,1K,0.0,just right,title,yes,,,as it is,3.06,512x280,0.76
+game-pusher,made in metal.js:58 (made on the card),512x512,1,1.05,933,933,as it is,512,0.0,even larger would show,title,yes,,,as it is,1.05,as it is,1.05
+game-claw,games/claw-base.jpg,2400x2400,1,30.72,4142,4142,as it is,2K,0.0,even larger would show,title,yes,,,as it is,30.72,as it is,30.72
+game-claw,games/claw-glow.jpg,2400x2400,1,30.72,4142,4142,as it is,2K,0.0,even larger would show,title,yes,,,as it is,30.72,as it is,30.72
+game-claw,games/claw-near.jpg,2339x2304,1,28.74,1215,1215,1169x1152,1K,21.55,never seen larger,"playing, second 1",yes,,,1169x1152,7.18,584x576,1.8
+game-claw,games/claw-refl.jpg,1800x1800,1,17.28,3107,3107,as it is,2K,0.0,even larger would show,"playing, second 1",yes,,,as it is,17.28,as it is,17.28
+game-claw,games/claw-mask.jpg,1200x1200,1,7.68,3205,3205,as it is,1K,0.0,even larger would show,"playing, second 1",yes,,,as it is,7.68,as it is,7.68
+game-bricks,games/bricks-back2.jpg,1024x1536,1,8.39,1911,1911,as it is,1K,0.0,seen only for a moment: look again,title,yes,,,as it is,8.39,512x768,2.1
+game-bricks,games/bricks-back2-n.jpg,1024x1536,1,8.39,1911,1911,as it is,1K,0.0,seen only for a moment: look again,title,yes,,,as it is,8.39,512x768,2.1
+game-bricks,games/bricks-back4.jpg,1024x1536,1,8.39,3298,3298,512x768,512,6.29,too little detail in the picture,"playing, second 1",yes,,,512x768,2.1,512x768,2.1
+game-bricks,games/bricks-back4-n.jpg,1024x1536,1,8.39,3298,3298,as it is,1K,0.0,even larger would show,"playing, second 1",yes,,,as it is,8.39,as it is,8.39
+game-bricks,games/bricks-back1.jpg,1024x1536,1,8.39,,,as it is,1K,0.0,"loaded, never drawn",,no,,,as it is,8.39,as it is,8.39
+game-bricks,games/bricks-back1-n.jpg,1024x1536,1,8.39,,,as it is,1K,0.0,"loaded, never drawn",,no,,,as it is,8.39,as it is,8.39
+game-bricks,games/bricks-back3.jpg,1024x1536,1,8.39,,,as it is,1K,0.0,"loaded, never drawn",,no,,,as it is,8.39,as it is,8.39
+game-bricks,games/bricks-back3-n.jpg,1024x1536,1,8.39,,,as it is,1K,0.0,"loaded, never drawn",,no,,,as it is,8.39,as it is,8.39
+game-bricks,games/bricks-room.jpg,1024x1024,1,5.59,3402,3402,64x64,512,5.57,too little detail in the picture,start,yes,,,64x64,0.02,64x64,0.02
+game-bricks,games/bricks-room-n.jpg,1024x1024,1,5.59,3402,3402,as it is,1K,0.0,even larger would show,start,yes,,,as it is,5.59,as it is,5.59
+game-bricks,games/bricks-wood4.jpg,2048x256,1,2.8,2163,2163,1024x128,1K,2.1,too little detail in the picture,title,yes,,,1024x128,0.7,1024x128,0.7
+game-bricks,games/bricks-wood4-n.jpg,2048x256,1,2.8,2163,2163,as it is,2K,0.0,just right,title,yes,,,as it is,2.8,1024x128,0.7
+game-bricks,games/bricks-wood2.jpg,2048x256,1,2.8,3733,3733,as it is,2K,0.0,even larger would show,"playing, second 1",yes,,,as it is,2.8,as it is,2.8
+game-bricks,games/bricks-wood2-n.jpg,2048x256,1,2.8,3733,3733,as it is,2K,0.0,even larger would show,"playing, second 1",yes,,,as it is,2.8,as it is,2.8
+game-bricks,games/bricks-wood1.jpg,2048x256,1,2.8,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,2.8,as it is,2.8
+game-bricks,games/bricks-wood1-n.jpg,2048x256,1,2.8,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,2.8,as it is,2.8
+game-bricks,games/bricks-wood3.jpg,2048x256,1,2.8,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,2.8,as it is,2.8
+game-bricks,games/bricks-wood3-n.jpg,2048x256,1,2.8,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,2.8,as it is,2.8
+game-bricks,games/bricks-env.jpg,1024x512,1,2.8,918,918,as it is,1K,0.0,just right,start,yes,,,as it is,2.8,512x256,0.7
+game-bricks,made in bricks.js:172,480x300,1,0.58,5016,5016,as it is,512,0.0,even larger would show,"playing, second 3",yes,,,as it is,0.58,as it is,0.58
+game-plinko,games/plinko-base.jpg,2600x2600,1,36.05,3608,3608,as it is,2K,0.0,just right,start,yes,,,as it is,36.05,1300x1300,9.01
+game-plinko,games/plinko-glow.jpg,2600x2600,1,36.05,3608,3608,as it is,2K,0.0,just right,start,yes,,,as it is,36.05,1300x1300,9.01
+game-plinko,games/plinko-near.jpg,1397x2734,1,20.36,1584,1584,as it is,2K,0.0,just right,"playing, second 1",yes,,,as it is,20.36,349x683,1.27
+game-plinko,games/plinko-mask.jpg,1300x1300,1,9.01,3667,3667,as it is,1K,0.0,even larger would show,"playing, second 1",yes,,,as it is,9.01,as it is,9.01
+meadow,made in rooms.js:15 (painted by code),2048x2048,1,20.97,6804,6804,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,20.97,as it is,20.97
+meadow,scenes/meadow.jpg,2560x1429,1,19.51,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.51,as it is,19.51
+meadow,made from rooms/meadow-things.webp (made on the card),2048x1360,1,14.85,2412,2412,as it is,2K,0.0,just right,at rest,yes,,,as it is,14.85,1024x680,3.71
+meadow,made from rooms/meadow-near.webp (made on the card),2880x880,1,13.52,3783,3783,as it is,2K,0.0,just right,at rest,yes,,,as it is,13.52,1440x440,3.38
+meadow,made in meadow.js:71 (made on the card),1280x1708,1,11.66,1617,1617,as it is,2K,0.0,just right,at rest,yes,,,as it is,11.66,640x854,2.91
+meadow,made from rooms/meadow-leaves.webp (made on the card),1584x840,1,7.1,1142,1142,as it is,2K,0.0,just right,at rest,yes,,,as it is,7.1,396x210,0.44
+meadow,made from rooms/meadow-mid.webp (made on the card),1800x586,1,5.62,3864,3864,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,5.62,as it is,5.62
+meadow,rooms/meadow-far.webp,1440x600,1,4.61,3846,3846,180x75,512,4.54,too little detail in the picture,at rest,yes,,,180x75,0.07,180x75,0.07
+meadow,made from rooms/meadow-fore.webp (made on the card),1080x180,1,1.04,3789,3789,as it is,1K,0.0,even larger would show,at rest,yes,,,as it is,1.04,as it is,1.04
+meadow,made in meadow.js:62 (painted by code),96x96,1,0.05,82,82,as it is,512,0.0,just right,at rest,yes,,,as it is,0.05,48x48,0.01
+meadow,made in meadow.js:62 (painted by code),64x64,1,0.02,64,64,as it is,512,0.0,just right,at rest,yes,,,as it is,0.02,32x32,0.01
+meadow,made in meadow.js:62 (painted by code),105x30,1,0.02,570,570,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.02,as it is,0.02
+meadow,made in meadow.js:62 (painted by code),40x19,2,0.01,184,184,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+meadow,made in meadow.js:62 (painted by code),42x19,1,0.0,194,194,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+meadow,made in meadow.js:62 (painted by code),35x19,1,0.0,161,161,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+meadow,made in meadow.js:62 (painted by code),42x14,1,0.0,194,194,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+meadow,made in meadow.js:62 (painted by code),39x15,1,0.0,180,180,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+meadow,made in meadow.js:62 (painted by code),36x15,1,0.0,166,166,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+meadow,made in meadow.js:62 (painted by code),31x15,1,0.0,143,143,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+meadow,made in meadow.js:62 (painted by code),11x20,2,0.0,87,87,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+meadow,made in meadow.js:62 (painted by code),8x8,1,0.0,129,129,as it is,solid color,0.0,seen only for a moment: look again,"song 124, on the way",yes,,,as it is,0.0,as it is,0.0
+meadow,made in gl3d.js:248 (painted by code),8x4,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+northern,made from rooms/northern-dome.webp (made on the card),3840x1600,1,32.77,3840,3840,as it is,4K,0.0,just right,at rest,yes,,,as it is,32.77,1920x800,8.19
+northern,made in rooms.js:15 (painted by code),2048x2048,1,20.97,8939,8939,as it is,2K,0.0,even larger would show,"song 26, on the way",yes,,,as it is,20.97,as it is,20.97
+northern,scenes/northern.jpg,2560x1428,1,19.5,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.5,as it is,19.5
+northern,made from rooms/northern-moon.webp + rooms/northern-cab.webp + rooms/northern-fire.webp (made on the card),2560x1066,1,14.55,3751,3751,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,14.55,1280x533,3.64
+northern,made from rooms/northern-bits.webp (made on the card),2048x635,1,6.93,2163,2163,as it is,2K,0.0,just right,song 70,yes,,,as it is,6.93,1024x317,1.73
+northern,made in northern.js:81 (painted by code),480x28,1,0.07,2606,2606,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.07,as it is,0.07
+northern,made in northern.js:81 (painted by code),94x39,2,0.04,539,539,as it is,512,0.0,even larger would show,song 195,yes,,,as it is,0.04,as it is,0.04
+northern,made in northern.js:81 (painted by code),192x28,1,0.03,2497,2497,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.03,as it is,0.03
+northern,made in northern.js:81 (painted by code),89x39,1,0.02,510,510,as it is,512,0.0,even larger would show,song 10,yes,,,as it is,0.02,as it is,0.02
+northern,made in northern.js:81 (painted by code),30x39,2,0.01,224,224,as it is,512,0.0,even larger would show,song 239,yes,,,as it is,0.01,as it is,0.01
+northern,made in northern.js:81 (painted by code),51x43,1,0.01,235,235,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+northern,made in northern.js:81 (painted by code),60x17,2,0.01,326,326,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+northern,made in northern.js:81 (painted by code),9x9,3,0.0,52,52,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+northern,made in northern.js:81 (painted by code),6x34,1,0.0,185,185,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+northern,made in northern.js:81 (painted by code),2x24,1,0.0,64,64,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+northern,made in gl3d.js:248 (painted by code),8x4,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+game-discgolf,games/discgolf-1-base.jpg,2000x2000,1,21.33,6291,6291,as it is,2K,0.0,even larger would show,"playing, second 13",yes,,,as it is,21.33,as it is,21.33
+game-discgolf,games/discgolf-1-glow.jpg,2000x2000,1,21.33,6291,6291,as it is,2K,0.0,even larger would show,"playing, second 13",yes,,,as it is,21.33,as it is,21.33
+game-discgolf,games/discgolf-2-base.jpg,2000x2000,1,21.33,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,21.33,as it is,21.33
+game-discgolf,games/discgolf-2-glow.jpg,2000x2000,1,21.33,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,21.33,as it is,21.33
+game-discgolf,games/discgolf-1-near.jpg,1141x520,1,3.16,1766,1766,as it is,1K,0.0,even larger would show,"playing, second 13",yes,,,as it is,3.16,as it is,3.16
+game-discgolf,games/discgolf-2-near.jpg,1071x524,1,2.99,,,as it is,1K,0.0,"loaded, never drawn",,no,,,as it is,2.99,as it is,2.99
+game-skee,games/skee-base.jpg,2600x2600,1,36.05,8179,8179,as it is,2K,0.0,even larger would show,"playing, second 1",yes,,,as it is,36.05,as it is,36.05
+game-skee,games/skee-glow.jpg,2600x2600,1,36.05,8179,8179,as it is,2K,0.0,even larger would show,"playing, second 1",yes,,,as it is,36.05,as it is,36.05
+game-skee,games/skee-near.jpg,1295x1475,1,10.18,1252,1252,as it is,1K,0.0,just right,"playing, second 1",yes,,,as it is,10.18,647x737,2.55
+game-skee,games/skee-mask.jpg,1300x1300,1,9.01,8317,8317,as it is,1K,0.0,even larger would show,"playing, second 7",yes,,,as it is,9.01,as it is,9.01
+game-foosball,games/foosball-bar-base.jpg,2400x1774,1,22.7,3153,3153,as it is,2K,0.0,just right,title,yes,,,as it is,22.7,1200x887,5.68
+game-foosball,games/foosball-bar-glow.jpg,2400x1774,1,22.7,3153,3153,as it is,2K,0.0,just right,title,yes,,,as it is,22.7,1200x887,5.68
+game-foosball,games/foosball-bar-lit0.jpg,2400x1774,1,22.7,2535,2535,as it is,2K,0.0,just right,"playing, second 14",yes,,,as it is,22.7,1200x887,5.68
+game-foosball,games/foosball-bar-lit1.jpg,2400x1774,1,22.7,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,22.7,as it is,22.7
+game-darts,games/darts-base.jpg,2700x2700,1,38.88,4922,4922,as it is,2K,0.0,even larger would show,"playing, second 7",yes,,,as it is,38.88,as it is,38.88
+game-darts,games/darts-glow.jpg,2700x2700,1,38.88,4922,4922,as it is,2K,0.0,even larger would show,"playing, second 7",yes,,,as it is,38.88,as it is,38.88
+game-darts,games/darts-mask.jpg,1350x1350,1,9.72,4737,4737,as it is,1K,0.0,even larger would show,"playing, second 1",yes,,,as it is,9.72,as it is,9.72
+game-hoops,games/hoops-base.jpg,3000x2400,1,38.4,3941,3941,as it is,2K,0.0,just right,title,yes,,,as it is,38.4,1500x1200,9.6
+game-hoops,games/hoops-glow.jpg,3000x2400,1,38.4,3941,3941,as it is,2K,0.0,just right,title,yes,,,as it is,38.4,1500x1200,9.6
+game-hoops,games/hoops-mask.jpg,1500x1200,1,9.6,2589,2589,as it is,1K,0.0,even larger would show,"playing, second 1",yes,,,as it is,9.6,as it is,9.6
+game-hockey,games/hockey-base.jpg,3200x2168,1,37.0,4440,4440,as it is,4K,0.0,just right,title,yes,,,as it is,37.0,1600x1084,9.25
+game-hockey,games/hockey-glow.jpg,3200x2168,1,37.0,4440,4440,as it is,4K,0.0,just right,title,yes,,,as it is,37.0,1600x1084,9.25
+game-hockey,games/hockey-mask.jpg,1600x1084,1,9.25,2761,2761,as it is,2K,0.0,even larger would show,"playing, second 1",yes,,,as it is,9.25,as it is,9.25
+rain,rooms/rain-sill-l.webp,2048x2048,1,22.37,7588,7588,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,22.37,as it is,22.37
+rain,rooms/rain-sill-c.webp,2048x2048,1,22.37,7588,7588,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,22.37,as it is,22.37
+rain,scenes/rain.jpg,2560x1429,1,19.51,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.51,as it is,19.51
+rain,made in rooms.js:15 (painted by code),2048x2048,1,16.78,11118,11118,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,16.78,as it is,16.78
+rain,made in rain.js:196 (painted by code),512x512,1,1.05,435,435,as it is,512,0.0,just right,at rest,yes,,,as it is,1.05,256x256,0.26
+rain,made in rain.js:196 (painted by code),480x62,1,0.12,2606,2606,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.12,as it is,0.12
+rain,made in rain.js:196 (painted by code),144x34,1,0.02,782,782,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.02,as it is,0.02
+rain,made in gl3d.js:248 (painted by code),64x32,1,0.01,28,28,solid color,solid color,0.01,never seen larger,at rest,yes,,,32x16,0.0,16x8,0.0
+stardeck,made in rooms.js:15 (painted by code),2048x2048,1,20.97,4644,4644,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,20.97,as it is,20.97
+stardeck,scenes/starship.jpg,2560x1428,1,19.5,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.5,as it is,19.5
+stardeck,made from rooms/stardeck-lit.webp (made on the card),2880x1200,1,18.43,3783,3783,as it is,2K,0.0,just right,at rest,yes,,,as it is,18.43,1440x600,4.61
+stardeck,rooms/stardeck-hue.webp,1920x800,1,8.19,3903,3903,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,8.19,as it is,8.19
+stardeck,scenes/space-2.jpg,1800x764,1,7.33,7441,7441,as it is,2K,0.0,even larger would show,song 0,yes,,,as it is,7.33,as it is,7.33
+stardeck,scenes/space-5.jpg,1800x764,1,7.33,7441,7441,as it is,2K,0.0,even larger would show,song 0,yes,,,as it is,7.33,as it is,7.33
+stardeck,made in stardeck.js:71 (painted by code),35x25,15,0.07,79,71,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.07,as it is,0.07
+stardeck,made in stardeck.js:71 (painted by code),250x21,1,0.03,1357,1357,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.03,as it is,0.03
+stardeck,made in stardeck.js:71 (painted by code),42x42,1,0.01,101,101,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+stardeck,made in stardeck.js:71 (painted by code),83x19,1,0.01,476,476,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+stardeck,made in stardeck.js:71 (painted by code),51x20,1,0.01,277,277,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+stardeck,made in stardeck.js:71 (painted by code),49x20,1,0.01,266,266,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+stardeck,made in stardeck.js:71 (painted by code),45x20,1,0.0,244,244,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+stardeck,made in stardeck.js:71 (painted by code),36x24,1,0.0,175,175,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+stardeck,made in stardeck.js:71 (painted by code),23x19,2,0.0,132,132,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+stardeck,made in stardeck.js:71 (painted by code),54x14,1,0.0,278,278,as it is,512,0.0,even larger would show,"song 185, on the way",yes,,,as it is,0.0,as it is,0.0
+stardeck,made in stardeck.js:71 (painted by code),36x21,1,0.0,185,185,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+stardeck,made in stardeck.js:71 (painted by code),34x21,1,0.0,185,185,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+stardeck,made in stardeck.js:71 (painted by code),8x8,1,0.0,84,84,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+stardeck,made in gl3d.js:248 (painted by code),8x4,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+game-kick,games/kick-base.jpg,2600x1667,1,23.11,5896,5896,as it is,2K,0.0,even larger would show,"playing, second 1",yes,,,as it is,23.11,as it is,23.11
+game-kick,games/kick-glow.jpg,2600x1667,1,23.11,5896,5896,as it is,2K,0.0,even larger would show,"playing, second 1",yes,,,as it is,23.11,as it is,23.11
+game-kick,games/kick-mask.jpg,2600x1667,1,23.11,5896,5896,as it is,2K,0.0,even larger would show,"playing, second 1",yes,,,as it is,23.11,as it is,23.11
+game-kick,games/kick-near.jpg,1664x1334,1,11.84,1856,1856,as it is,2K,0.0,just right,"playing, second 1",yes,,,as it is,11.84,832x667,2.96
+game-gallery,games/gallery-base.jpg,2600x2600,1,36.05,3416,3416,as it is,2K,0.0,just right,title,yes,,,as it is,36.05,1300x1300,9.01
+game-gallery,games/gallery-glow.jpg,2600x2600,1,36.05,3416,3416,as it is,2K,0.0,just right,title,yes,,,as it is,36.05,1300x1300,9.01
+game-gallery,games/gallery-mask.jpg,1300x1300,1,9.01,3472,3472,as it is,1K,0.0,even larger would show,title,yes,,,as it is,9.01,as it is,9.01
+game-whack,games/whack-base.jpg,2600x2600,1,36.05,2900,2900,as it is,2K,0.0,just right,title,yes,,,as it is,36.05,1300x1300,9.01
+game-whack,games/whack-glow.jpg,2600x2600,1,36.05,2900,2900,as it is,2K,0.0,just right,title,yes,,,as it is,36.05,1300x1300,9.01
+game-whack,games/whack-mask.jpg,1300x1300,1,9.01,2502,2502,as it is,1K,0.0,even larger would show,"playing, second 1",yes,,,as it is,9.01,as it is,9.01
+game-chess,made in board-kit.js:221 (made on the card),3072x3072,1,50.33,3072,3072,as it is,2K,0.0,just right,title,yes,,,as it is,50.33,1536x1536,12.58
+game-chess,games/board-study-wide.webp,2700x1317,1,18.96,4660,4660,as it is,2K,0.0,even larger would show,title,yes,,,as it is,18.96,as it is,18.96
+game-chess,made in board-kit.js:221 (made on the card),1024x1024,2,8.39,3794,3794,as it is,1K,0.0,even larger would show,title,yes,,,as it is,8.39,as it is,8.39
+game-chess,games/board-study-wide-glow.webp,900x439,1,2.1,4627,4627,as it is,1K,0.0,even larger would show,title,yes,,,as it is,2.1,as it is,2.1
+game-chess,made in board-kit.js:221 (made on the card),960x160,1,0.61,4426,4426,as it is,1K,0.0,even larger would show,title,yes,,,as it is,0.61,as it is,0.61
+game-dunk,games/dunk-base.jpg,2600x2105,1,29.18,4249,4249,as it is,2K,0.0,even larger would show,title,yes,,,as it is,29.18,as it is,29.18
+game-dunk,games/dunk-glow.jpg,2600x2105,1,29.18,4249,4249,as it is,2K,0.0,even larger would show,title,yes,,,as it is,29.18,as it is,29.18
+game-dunk,games/dunk-barnaby.webp,2000x1080,1,11.52,2356,2356,as it is,2K,0.0,just right,"playing, second 10",yes,,,as it is,11.52,1000x540,2.88
+game-dunk,games/dunk-mask.jpg,1300x1052,1,7.29,4319,4319,as it is,1K,0.0,even larger would show,title,yes,,,as it is,7.29,as it is,7.29
+haunt,made in rooms.js:15 (painted by code),2048x2048,1,20.97,9971,9971,as it is,2K,0.0,even larger would show,"song 185, on the way",yes,,,as it is,20.97,as it is,20.97
+haunt,scenes/haunt.jpg,2560x1429,1,19.51,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.51,as it is,19.51
+haunt,made from rooms/haunt-lit.webp (made on the card),2880x1200,1,18.43,3783,3783,as it is,2K,0.0,just right,at rest,yes,,,as it is,18.43,1440x600,4.61
+haunt,rooms/haunt-hue.webp,1920x800,1,8.19,3903,3903,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,8.19,as it is,8.19
+haunt,made from rooms/haunt-irr.webp (made on the card),1440x600,1,4.61,5053,5053,as it is,1K,0.0,even larger would show,at rest,yes,,,as it is,4.61,as it is,4.61
+haunt,made from rooms/haunt-plan.webp (made on the card),640x640,1,2.18,392,392,as it is,512,0.0,just right,at rest,yes,,,as it is,2.18,160x160,0.14
+haunt,rooms/haunt-planhue.webp,640x640,1,2.18,392,392,as it is,512,0.0,just right,at rest,yes,,,as it is,2.18,160x160,0.14
+haunt,made in haunt.js:58 (painted by code),252x267,1,0.36,1300,1300,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.36,as it is,0.36
+haunt,made in haunt.js:58 (painted by code),136x51,1,0.04,384,384,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.04,as it is,0.04
+haunt,made in haunt.js:58 (painted by code),42x28,2,0.01,216,216,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+haunt,made in haunt.js:58 (painted by code),24x96,1,0.01,66,66,as it is,512,0.0,just right,at rest,yes,,,as it is,0.01,6x24,0.0
+haunt,made in haunt.js:58 (painted by code),34x34,1,0.01,185,185,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+haunt,made in haunt.js:58 (painted by code),8x8,1,0.0,263,263,as it is,solid color,0.0,even larger would show,song 70,yes,,,as it is,0.0,as it is,0.0
+haunt,made in gl3d.js:248 (painted by code),8x4,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+game-checkers,made in board-kit.js:221 (made on the card),3072x3072,1,50.33,3072,3072,as it is,2K,0.0,just right,title,yes,,,as it is,50.33,1536x1536,12.58
+game-checkers,games/board-study-wide.webp,2700x1317,1,18.96,4660,4660,as it is,2K,0.0,even larger would show,title,yes,,,as it is,18.96,as it is,18.96
+game-checkers,made in board-kit.js:221 (made on the card),1024x1024,1,4.19,3794,3794,as it is,1K,0.0,even larger would show,title,yes,,,as it is,4.19,as it is,4.19
+game-checkers,games/board-study-wide-glow.webp,900x439,1,2.1,4627,4627,as it is,1K,0.0,even larger would show,title,yes,,,as it is,2.1,as it is,2.1
+game-checkers,made in board-kit.js:221 (made on the card),320x160,1,0.2,1475,1475,as it is,512,0.0,even larger would show,title,yes,,,as it is,0.2,as it is,0.2
+streamroom,scenes/stream.jpg,2560x1429,1,19.51,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.51,as it is,19.51
+streamroom,rooms/streamroom-room.webp,2400x1360,1,17.41,3516,3516,as it is,2K,0.0,even larger would show,song 70,yes,,,as it is,17.41,1200x680,4.35
+streamroom,rooms/streamroom-screen.webp,2400x1360,1,17.41,3516,3516,as it is,2K,0.0,even larger would show,song 70,yes,,,as it is,17.41,1200x680,4.35
+streamroom,rooms/streamroom-lamp.webp,2400x1360,1,17.41,3516,3516,as it is,2K,0.0,even larger would show,song 70,yes,,,as it is,17.41,1200x680,4.35
+streamroom,made in streamroom.js:175 (painted by code),800x600,1,2.56,1307,1307,as it is,1K,0.0,even larger would show,at rest,yes,,,as it is,2.56,as it is,2.56
+streamroom,made in gl3d.js:248 (painted by code),8x4,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+game-pingpong,games/pingpong-base.jpg,2600x2600,1,36.05,2600,2600,as it is,2K,0.0,just right,title,yes,,,as it is,36.05,1300x1300,9.01
+game-pingpong,games/pingpong-glow.jpg,2600x2600,1,36.05,2600,2600,as it is,2K,0.0,just right,title,yes,,,as it is,36.05,1300x1300,9.01
+dojo,made in rooms.js:15 (painted by code),2048x2048,1,20.97,6101,6101,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,20.97,as it is,20.97
+dojo,scenes/dojo.jpg,2560x1428,1,19.5,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.5,as it is,19.5
+dojo,rooms/dojo-day.webp,2400x1000,1,12.8,3922,3922,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,12.8,as it is,12.8
+dojo,rooms/dojo-night.webp,2400x1000,1,12.8,3922,3922,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,12.8,as it is,12.8
+dojo,rooms/dojo-paper.webp,1200x500,1,3.2,3987,3987,as it is,1K,0.0,even larger would show,"song 0, on the way",yes,,,as it is,3.2,as it is,3.2
+dojo,made in dojo.js:146 (painted by code),512x512,1,1.4,172,172,256x256,512,1.05,never seen larger,at rest,yes,,,256x256,0.35,64x64,0.02
+dojo,made in dojo.js:63 (painted by code),256x256,1,0.35,175,175,as it is,512,0.0,just right,at rest,yes,,,as it is,0.35,64x64,0.02
+dojo,made from rooms/dojo-blade.webp (made on the card),550x78,1,0.23,442,442,as it is,512,0.0,just right,at rest,yes,,,as it is,0.23,275x39,0.06
+dojo,made from rooms/dojo-bladenight.webp (made on the card),550x78,1,0.23,442,442,as it is,512,0.0,just right,at rest,yes,,,as it is,0.23,275x39,0.06
+dojo,made in dojo.js:63 (painted by code),126x22,1,0.01,648,648,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+dojo,made in dojo.js:63 (painted by code),42x21,3,0.01,164,164,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+dojo,made in dojo.js:63 (painted by code),39x21,2,0.01,144,144,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+dojo,made in dojo.js:63 (painted by code),42x19,1,0.0,156,156,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+dojo,made in dojo.js:63 (painted by code),35x21,1,0.0,123,123,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+dojo,made in dojo.js:63 (painted by code),30x21,1,0.0,117,117,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+dojo,made in dojo.js:63 (painted by code),11x19,2,0.0,70,67,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+dojo,made in dojo.js:63 (painted by code),8x8,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+dojo,made in gl3d.js:248 (painted by code),8x4,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+casino,made in rooms.js:15 (painted by code),2048x2048,1,20.97,7588,7588,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,20.97,as it is,20.97
+casino,scenes/casino.jpg,2560x1428,1,19.5,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.5,as it is,19.5
+casino,made from rooms/casino-lit.webp (made on the card),2880x1200,1,18.43,3783,3783,as it is,2K,0.0,just right,at rest,yes,,,as it is,18.43,1440x600,4.61
+casino,rooms/casino-hue.webp,1920x800,1,8.19,3903,3903,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,8.19,as it is,8.19
+casino,made from rooms/casino-chips.webp (made on the card),1584x234,1,1.98,2081,2081,as it is,2K,0.0,just right,at rest,yes,,,as it is,1.98,792x117,0.49
+casino,rooms/casino-chiphue.webp,1584x234,1,1.98,2081,2081,as it is,2K,0.0,just right,at rest,yes,,,as it is,1.98,792x117,0.49
+casino,made in casino.js:84 (painted by code),116x87,1,0.05,630,630,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.05,as it is,0.05
+casino,made in casino.js:84 (painted by code),64x64,1,0.02,213,213,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.02,as it is,0.02
+casino,made in casino.js:84 (painted by code),27x43,2,0.01,221,221,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.01,as it is,0.01
+casino,made in casino.js:84 (painted by code),9x9,28,0.01,46,46,as it is,solid color,0.01,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+casino,made in casino.js:84 (painted by code),9x9,25,0.01,46,46,as it is,solid color,0.01,seen only for a moment: look again,"song 212, on the way",yes,,,as it is,0.0,as it is,0.0
+casino,made in casino.js:84 (painted by code),22x22,2,0.01,113,113,as it is,solid color,0.01,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+casino,made in casino.js:84 (painted by code),36x22,1,0.0,195,195,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+casino,made in casino.js:84 (painted by code),29x22,1,0.0,157,157,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+casino,made in casino.js:84 (painted by code),26x22,1,0.0,141,141,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+casino,made in casino.js:84 (painted by code),24x22,1,0.0,130,130,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+casino,made in casino.js:84 (painted by code),18x17,1,0.0,98,98,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+casino,made in casino.js:84 (painted by code),23x12,1,0.0,118,118,as it is,solid color,0.0,even larger would show,at rest,yes,,,as it is,0.0,as it is,0.0
+casino,made in casino.js:84 (painted by code),9x9,1,0.0,,,as it is,solid color,0.0,"loaded, never drawn",,no,,,as it is,0.0,as it is,0.0
+casino,made in gl3d.js:248 (painted by code),8x4,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+game-penalty,games/penalty-base.jpg,2600x2275,1,31.54,3416,3416,as it is,2K,0.0,just right,title,yes,,,as it is,31.54,1300x1137,7.89
+game-penalty,games/penalty-glow.jpg,2600x2275,1,31.54,3416,3416,as it is,2K,0.0,just right,title,yes,,,as it is,31.54,1300x1137,7.89
+game-penalty,games/penalty-mask.jpg,1300x1137,1,7.88,2643,2643,as it is,1K,0.0,even larger would show,"playing, second 1",yes,,,as it is,7.88,as it is,7.88
+game-striker,games/striker-base.jpg,2600x1924,1,26.68,2600,2600,as it is,2K,0.0,just right,title,yes,,,as it is,26.68,1300x962,6.67
+game-striker,games/striker-glow.jpg,2600x1924,1,26.68,2600,2600,as it is,2K,0.0,just right,title,yes,,,as it is,26.68,1300x962,6.67
+game-striker,games/striker-mask.jpg,1300x962,1,6.67,2643,2643,as it is,1K,0.0,even larger would show,"playing, second 11",yes,,,as it is,6.67,as it is,6.67
+game-striker,games/striker-lit.jpg,525x1777,1,4.97,1777,1777,as it is,2K,0.0,just right,"playing, second 5",yes,,,as it is,4.97,262x888,1.24
+game-axe,games/axe-base.jpg,2400x1920,1,24.58,3330,3330,as it is,2K,0.0,just right,"playing, second 1",yes,,,as it is,24.58,1200x960,6.14
+game-axe,games/axe-near.jpg,1600x1587,1,13.54,1218,1218,as it is,2K,0.0,just right,"playing, second 1",yes,,,as it is,13.54,400x396,0.85
+game-axe,games/axe-nearbig.jpg,1600x1587,1,13.54,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,13.54,as it is,13.54
+game-axe,games/axe-glow.jpg,1200x960,1,6.14,3205,3205,as it is,1K,0.0,even larger would show,"playing, second 1",yes,,,as it is,6.14,as it is,6.14
+game-axe,games/axe-mask.jpg,1200x960,1,6.14,3205,3205,as it is,1K,0.0,even larger would show,"playing, second 1",yes,,,as it is,6.14,as it is,6.14
+hoard,made in rooms.js:15 (painted by code),2048x2048,1,20.97,5777,5777,as it is,2K,0.0,even larger would show,at rest,yes,,,as it is,20.97,as it is,20.97
+hoard,scenes/hoard.jpg,2560x1428,1,19.5,,,as it is,2K,0.0,"loaded, never drawn",,no,,,as it is,19.5,as it is,19.5
+hoard,made from rooms/hoard-lit.webp (made on the card),2880x504,1,7.74,3783,3783,as it is,2K,0.0,just right,at rest,yes,,,as it is,7.74,1440x252,1.94
+hoard,made from rooms/hoard-lid.webp (made on the card),2016x576,1,6.19,2648,2648,as it is,2K,0.0,just right,at rest,yes,,,as it is,6.19,1008x288,1.55
+hoard,rooms/hoard-relief.webp,1024x512,1,2.8,383,383,512x256,512,2.1,never seen larger,at rest,yes,,,512x256,0.7,128x64,0.04
+hoard,rooms/hoard-hue.webp,1440x252,1,1.93,3846,3846,as it is,1K,0.0,even larger would show,at rest,yes,,,as it is,1.93,as it is,1.93
+hoard,made in hoard.js:89 (painted by code),512x512,1,1.4,412,412,as it is,512,0.0,just right,at rest,yes,,,as it is,1.4,256x256,0.35
+hoard,made in hoard.js:89 (painted by code),512x512,1,1.4,202,202,256x256,512,1.05,never seen larger,at rest,yes,,,256x256,0.35,128x128,0.09
+hoard,made in hoard.js:89 (painted by code),160x160,5,0.68,160,160,as it is,512,0.0,just right,at rest,yes,,,as it is,0.68,80x80,0.09
+hoard,made in hoard.js:89 (painted by code),160x160,4,0.55,79,79,80x80,512,0.41,never seen larger,"song 141, on the way",yes,,,80x80,0.14,40x40,0.03
+hoard,made in hoard.js:89 (painted by code),256x256,1,0.35,206,206,as it is,512,0.0,just right,at rest,yes,,,as it is,0.35,128x128,0.09
+hoard,made in hoard.js:89 (painted by code),185x27,1,0.03,1004,1004,as it is,512,0.0,even larger would show,at rest,yes,,,as it is,0.03,as it is,0.03
+hoard,made in hoard.js:89 (painted by code),8x8,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+hoard,made in gl3d.js:248 (painted by code),8x4,1,0.0,,,as it is,solid color,0.0,"on, but never seen",,no,,,as it is,0.0,as it is,0.0
+game-pinball,games/pinball-base.jpg,2400x1080,1,13.82,6410,6410,as it is,2K,0.0,even larger would show,start,yes,,,as it is,13.82,as it is,13.82
+game-pinball,games/pinball-glow.jpg,2400x1080,1,13.82,6410,6410,as it is,2K,0.0,even larger would show,start,yes,,,as it is,13.82,as it is,13.82
+game-pinball,games/pinball-near.jpg,1169x1912,1,11.92,2512,2512,as it is,2K,0.0,just right,start,yes,,,as it is,11.92,584x956,2.98
+game-pinball,games/pinball-lit.jpg,1169x1912,1,11.92,2512,2512,as it is,2K,0.0,just right,"playing, second 1",yes,,,as it is,11.92,584x956,2.98
+game-pinball,games/pinball-mask.jpg,1200x540,1,3.46,6515,6515,as it is,1K,0.0,even larger would show,start,yes,,,as it is,3.46,as it is,3.46
+game-finger,games/finger-paint.webp,2048x1664,1,18.18,6804,6804,as it is,2K,0.0,even larger would show,title,yes,,,as it is,18.18,as it is,18.18
+game-finger,games/finger-low-base.webp,2400x1093,1,13.99,4620,4620,as it is,2K,0.0,even larger would show,title,yes,,,as it is,13.99,as it is,13.99
+game-finger,games/finger-low-shade.jpg,2400x1093,1,13.99,4620,4620,as it is,2K,0.0,even larger would show,title,yes,,,as it is,13.99,as it is,13.99
+game-finger,games/finger-low-glow.jpg,1200x547,1,3.5,4446,4446,as it is,1K,0.0,even larger would show,title,yes,,,as it is,3.5,as it is,3.5
+game-finger,games/finger-grain.jpg,512x512,1,1.4,12133,12133,as it is,512,0.0,even larger would show,title,yes,,,as it is,1.4,as it is,1.4
+game-finger,made in finger.js:69 (made on the card),256x256,1,0.35,86,86,128x128,512,0.26,never seen larger,title,yes,,,128x128,0.09,32x32,0.01
+game-pool,games/pool-table.jpg,3360x2100,1,37.63,4414,4414,as it is,4K,0.0,just right,title,yes,,,as it is,37.63,1680x1050,9.41
+game-pool,made in pool.js:220 (painted by code),1024x1024,1,5.59,98,98,128x128,512,5.51,never seen larger,"playing, second 3",yes,,,128x128,0.09,32x32,0.01
+game-pool,games/pool-glow.jpg,1120x700,1,4.18,4384,4384,as it is,1K,0.0,even larger would show,title,yes,,,as it is,4.18,as it is,4.18
+game-shuffle,games/shuffle-base.jpg,1700x2924,1,26.51,12088,12088,as it is,2K,0.0,even larger would show,"playing, second 3",yes,,,as it is,26.51,as it is,26.51
+game-shuffle,games/shuffle-glow.jpg,850x1462,1,6.63,12286,12286,as it is,1K,0.0,even larger would show,"playing, second 3",yes,,,as it is,6.63,as it is,6.63
+game-shuffle,games/shuffle-mask.jpg,850x1462,1,6.63,12286,12286,as it is,1K,0.0,even larger would show,"playing, second 3",yes,,,as it is,6.63,as it is,6.63
+game-shuffle,games/shuffle-near.jpg,1417x877,1,6.62,1763,1763,as it is,1K,0.0,just right,"playing, second 3",yes,,,as it is,6.62,708x438,1.66
+game-curling,games/curling-base.jpg,1700x2924,1,26.51,9714,9714,as it is,2K,0.0,even larger would show,"playing, second 11",yes,,,as it is,26.51,as it is,26.51
+game-curling,games/curling-glow.jpg,850x1462,1,6.63,9878,9878,as it is,1K,0.0,even larger would show,"playing, second 12",yes,,,as it is,6.63,as it is,6.63
+game-curling,games/curling-mask.jpg,850x1462,1,6.63,9878,9878,as it is,1K,0.0,even larger would show,"playing, second 12",yes,,,as it is,6.63,as it is,6.63
+game-curling,games/curling-near.jpg,1273x898,1,6.09,1420,1420,as it is,1K,0.0,just right,"playing, second 11",yes,,,as it is,6.09,636x449,1.52
+game-namesong,games/namesong-wide-base.webp,2880x1551,1,23.82,4220,4220,as it is,2K,0.0,even larger would show,title,yes,,,as it is,23.82,1440x775,5.95
+game-namesong,games/namesong-wide-glow.jpg,1440x776,1,5.96,4290,4290,as it is,1K,0.0,even larger would show,"playing, second 2",yes,,,as it is,5.96,as it is,5.96
+game-namesong,games/namesong-wide-lit.jpg,1440x776,1,5.96,4290,4290,as it is,1K,0.0,even larger would show,"playing, second 2",yes,,,as it is,5.96,as it is,5.96
+game-namesong,games/namesong-panel.jpg,1024x1024,1,5.59,562,562,as it is,1K,0.0,just right,"playing, second 1",yes,,,as it is,5.59,256x256,0.35
+game-namesong,made in namesong.js:102 (painted by code),512x512,1,1.4,541,541,as it is,512,0.0,just right,"playing, second 6",yes,,,as it is,1.4,256x256,0.35
+game-namesong,games/namesong-digits.webp,1536x143,1,1.17,756,756,768x71,512,0.88,never seen larger,"playing, second 10",yes,,,768x71,0.29,384x35,0.07
+game-namesong,made in namesong.js:102 (painted by code),256x256,1,0.35,65,65,64x64,512,0.33,never seen larger,"playing, second 1",yes,,,64x64,0.02,32x32,0.01
+game-tug,games/tug-wide-base.webp,2400x2001,1,25.61,5747,5747,as it is,2K,0.0,even larger would show,start,yes,,,as it is,25.61,as it is,25.61
+game-tug,games/tug-wide-glow.jpg,1200x1001,1,6.4,5842,5842,as it is,1K,0.0,even larger would show,start,yes,,,as it is,6.4,as it is,6.4
+game-tug,games/tug-wide-mask.jpg,1200x1001,1,6.4,5842,5842,as it is,1K,0.0,even larger would show,start,yes,,,as it is,6.4,as it is,6.4
+game-tug,made in tug.js:192 (made on the card),768x192,1,0.59,5189,5189,as it is,512,0.0,even larger would show,"playing, second 1",yes,,,as it is,0.59,as it is,0.59
+game-tennis,games/tennis-hard-base.jpg,1300x2239,1,15.52,4807,4807,as it is,2K,0.0,even larger would show,title,yes,,,as it is,15.52,as it is,15.52
+game-tennis,games/tennis-hard-glow.jpg,1300x2239,1,15.52,4807,4807,as it is,2K,0.0,even larger would show,title,yes,,,as it is,15.52,as it is,15.52
+game-boxing,games/boxing-heavy-base.jpg,2200x1980,1,23.23,2591,2591,as it is,2K,0.0,just right,title,yes,,,as it is,23.23,1100x990,5.81
+game-boxing,games/boxing-heavy-glow.jpg,1100x990,1,5.81,2634,2634,as it is,1K,0.0,even larger would show,"playing, second 2",yes,,,as it is,5.81,as it is,5.81

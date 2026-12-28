@@ -1,4 +1,4 @@
-# python table.py <folder with the json files> <repo> <out folder> : sorts what was measured into sizes and writes SIZES.md and sizes.csv
+# python table.py <folder with the json files> <repo> <out folder> : sorts what was measured into sizes and writes SIZES.md (after SIZES.head.md, which is written by hand) and sizes.csv
 import sys, os, json, glob, math, csv, re, hashlib
 from PIL import Image
 import numpy as np
@@ -18,11 +18,12 @@ def detail(name):
     except Exception: return None
     a = np.asarray(im); w, h = im.size
     if a[..., 3].min() == 255: a = a[..., :3]; im = im.convert('RGB')
-    flat = float(max(a[..., c].std() for c in range(a.shape[2])))
     n = 0; step = max(1, (w * h) // 1500000); ref = a.reshape(-1, a.shape[2])[::step].astype(np.int16)
+    flat = float((a.reshape(-1, a.shape[2]).max(axis=0).astype(int) - a.reshape(-1, a.shape[2]).min(axis=0)).max()); relief = bool(re.search(r'(-n|n|-relief|-bumps)\.\w+$', name))   # a single small lamp in a dark picture is no flat color
     while min(w >> (n + 1), h >> (n + 1)) >= 4 and n < 8:
-        s = im.resize((w >> (n + 1), h >> (n + 1)), Image.BOX).resize((w, h), Image.BILINEAR); d = np.abs(np.asarray(s).reshape(-1, a.shape[2])[::step].astype(np.int16) - ref)
-        if d.std() > 1.6 or d.mean() > 1.2 or np.percentile(d, 99.5) > 7: break
+        s = im.resize((w >> (n + 1), h >> (n + 1)), Image.BOX).resize((w, h), Image.BILINEAR); s = np.asarray(s); s = s.reshape(h, w, -1); full = np.abs(s.astype(np.int16) - a).max(axis=2); d = np.abs(s.reshape(-1, a.shape[2])[::step].astype(np.int16) - ref)
+        H4, W4 = h // 4 * 4, w // 4 * 4; spot = full[:H4, :W4].reshape(H4 // 4, 4, W4 // 4, 4).mean(axis=(1, 3)).max()   # the worst little spot: one lamp in a dark picture, one sharp edge in a mask
+        if d.std() > 1.6 or d.mean() > 1.2 or np.percentile(d, 99.5) > 7 or spot > (6 if relief else 14) or relief and d.std() > .8: break
         n += 1
     cache[name] = [n, round(flat, 2)]; return cache[name]
 
@@ -46,7 +47,8 @@ def merge(l):
     for r in l:
         k_ = {}
         for i, t in enumerate(r['textures']):
-            k = (t['name'], t['kind'], t['w'], t['h'], t['layers']); j = k_.get(k, 0); k_[k] = j + 1; k = k + (j,)
+            if t.get('names') and t['layers'] > 1 and t['names'].get('0'): t['name'] = t['names']['0']   # a stack goes by its first layer, not by the one that happened to come in first
+            k = (t['name'], t['kind'], t['w'], t['h'], t['layers']); j = 0 if t['dead'] else k_.get(k, 0); k_[k] = j + (not t['dead']); k = k + (j,)   # one that was given back and fetched again is the same one
             if k not in m: m[k] = dict(t); continue
             o = m[k]
             for q in ('r', 'usual'):
@@ -65,9 +67,10 @@ def merge(l):
 def drop(r): return 0 if r is None or r <= 0 else max(0, int(math.floor(math.log2(r * 1.08))))
 def judge(t, name, r, layers=1):
     """-> (halvings, why)"""
-    d = detail(name) if name else None; dd = d[0] if d else 0; flat = d and d[1] < 2.2
+    d = detail(name) if name else None; dd = d[0] if d else 0; flat = d and d[1] < 6
     if PEOPLE.search(name or ''): return 0, 'photographed people: stays'
     if t.get('exact'): return 0, 'read number by number: stays'
+    if r is not None and t['seen'] < 4: return 0, 'seen only for a moment: look again'
     if r is None: return (0, 'on, but never seen' if t['used'] else 'loaded, never drawn')
     n = drop(r); L = max(t['w'], t['h'])
     if flat: return int(math.log2(L)), 'one flat color'
@@ -92,12 +95,13 @@ for g, l in by.items():
             for name, r, *_ in parts:
                 if r is None: continue   # a layer nobody saw does not hold the others back, but it is said
                 hs.append(judge({**t}, name, r)[0])
+        if g != 'street': parts = [(q[0], q[1], q[1]) + tuple(q[3:]) for q in parts]
         for name, r, u, where, b, n_, px in parts:
             fn = name if t['kind'] == 'file' else nm; h, why = judge({**t}, fn, r); L = max(t['w'], t['h']); own = h
             if stack: h = min(hs) if hs else 0
             few = [(n2, u2) for n2, _, u2, *_ in parts if u2 is not None]; sm = smooth(t, fn, u, h) if not stack else (min(smooth(t, n2, u2, h) for n2, u2 in few) if few else h); au = auto(t, fn, u, h) if not stack else (min(auto(t, n2, u2, h) for n2, u2 in few) if few else h); need = None if r is None else L / r; stay = b / 4 ** h
             if h >= math.log2(L) - 5: stay = min(stay, 1e-4 * b)
-            rs.append(dict(scene=g, name=name + KIND.get(t['kind'], ''), size=f"{t['w']}x{t['h']}" + (f' x{n_}' if n_ > 1 else ''), bytes=b, need=need, usual=None if u is None else L / u, sug=(f"{max(1, t['w'] >> h)}x{max(1, t['h'] >> h)}" if h and L >> h > 32 else 'solid color' if h else 'as it is'), label=label(L >> h), save=b - stay, why=why, where=where, measured=r is not None, h=h, px=px, stack=base + ' and %d more, one stack' % (len(parts) - 1) if stack else '', own=(f"{max(1, t['w'] >> own)}x{max(1, t['h'] >> own)}" if stack and own > h else ''), auto=b / 4 ** au, smooth=b / 4 ** sm, ausize=f"{max(1, t['w'] >> au)}x{max(1, t['h'] >> au)}" if au else 'as it is', smsize=f"{max(1, t['w'] >> sm)}x{max(1, t['h'] >> sm)}" if sm else 'as it is'))
+            rs.append(dict(scene=g, name=name + KIND.get(t['kind'], ''), size=f"{t['w']}x{t['h']}" + (f' x{n_}' if n_ > 1 else ''), bytes=b, need=need, usual=None if u is None else L / u, sug=(f"{max(1, t['w'] >> h)}x{max(1, t['h'] >> h)}" if h and L >> h > 32 else 'solid color' if h else 'as it is'), label=label(L >> h), save=b - stay, why=why, where=where, measured=r is not None, h=h, px=px, stack=base + ' and %d more, one stack' % (len(parts) - 1) if stack else '', own=(f"{max(1, t['w'] >> own)}x{max(1, t['h'] >> own)}" if stack and own > h else ''), auto=min(b / 4 ** au, stay), smooth=min(b / 4 ** sm, stay), ausize=f"{max(1, t['w'] >> au)}x{max(1, t['h'] >> au)}" if au else 'as it is', smsize=f"{max(1, t['w'] >> sm)}x{max(1, t['h'] >> sm)}" if sm else 'as it is'))
     m = {}   # the same line many times over (labels, sheets of covers): once, with how often
     for x in rs:
         k = (x['name'], x['size'], x['sug'], x['why']) if '(painted' in x['name'] or '(made' in x['name'] or x['name'].startswith('made in') else (id(x),)
@@ -108,6 +112,7 @@ for g, l in by.items():
 json.dump(cache, open(cache_f, 'w'))
 MB = lambda b: f'{b / 1e6:.1f}' if b < 1e8 else f'{b / 1e6:.0f}'
 tot = {g: (sum(x['bytes'] for x in l), sum(x['save'] for x in l), sum(x['smooth'] for x in l), sum(x['auto'] for x in l)) for g, l in res.items()}; order = sorted(res, key=lambda g: -tot[g][0])
+json.dump({g: {re.sub(r'^made from | \(.*$', '', x['name']): x['h'] for x in l if x['h'] and not x['stack'] and '/' in x['name']} for g, l in res.items()}, open(os.path.join(src, 'try.txt'), 'w'), indent=1)   # for room.js, TRY=
 json.dump({'tot': tot, 'order': order}, open(os.path.join(src, 'totals.txt'), 'w'))
 os.makedirs(out, exist_ok=True)
 with open(os.path.join(out, 'sizes.csv'), 'w', newline='') as f:
@@ -119,6 +124,9 @@ NICE = {'street': 'Lantern Lane and Crown Street', 'town': 'The painted town', '
 for g_ in by:
     if g_.startswith('game-'): NICE[g_] = 'Game: ' + g_[5:]
     elif g_ not in NICE: NICE[g_] = 'Theme: ' + g_
+def N(v, size):
+    if v is None: return 'not reached'
+    side = max(int(q) for q in re.findall(r'\d+', size.split(' ')[0])); return f'over {side * 4}' if v > side * 4 else str(round(v))
 L = ['## All scenes', '', '| Scene | Measured | Pictures looked at | Texture memory, MB | Could go without a difference, MB | Best, MB | Automatic, MB | Smooth, MB | Loaded but never drawn, MB |', '|---|---|---|---|---|---|---|---|---|']
 for g in order:
     never = sum(x['bytes'] for x in res[g] if x['why'] == 'loaded, never drawn'); v = sum(r.get('views') or 0 for r in by[g]); ok = any(x['measured'] for x in res[g]); L.append(f"| {NICE.get(g, g)} | {'yes' if ok else 'no'} | {v} | {MB(tot[g][0])} | {MB(tot[g][1])} | {MB(tot[g][0] - tot[g][1])} | {MB(tot[g][3])} | {MB(tot[g][2])} | {MB(never)} |")
@@ -134,7 +142,7 @@ for g in order:
     lines = sorted([x for x in res[g] if not x['stack']] + one, key=lambda x: -x['bytes'])
     big = [x for x in lines if x['bytes'] > 1.2e6 or x['save'] > .8e6]; small = [x for x in lines if x not in big]
     L += [f'## {NICE.get(g, g)}', '', f"{MB(tot[g][0])} MB, {MB(tot[g][1])} MB could go." + (' The laptop has a newer version of this one (tornado, truck): may be out of date.' if STALE.search('rooms/' + g) else ''), '', '| Texture | Now | MB | Needed, closest | Needed, usual places | Suggested (Best) | Class | Saves, MB | Smooth | Why |', '|---|---|---|---|---|---|---|---|---|---|']
-    for x in big: L.append(f"| {x['name'].replace('town/roam/', '').replace('rooms/', '').replace('games/', '')}{' ×%d' % x['times'] if x['times'] > 1 else ''} | {x['size']} | {MB(x['bytes'])} | {'not reached' if x['need'] is None else round(x['need'])} | {'' if x['usual'] is None else round(x['usual'])} | {x['sug']} | {x['label']} | {MB(x['save']) if x['save'] > 5e4 else ''} | {x['smsize']} | {x['why']} |")
+    for x in big: L.append(f"| {x['name'].replace('town/roam/', '').replace('rooms/', '').replace('games/', '')}{' ×%d' % x['times'] if x['times'] > 1 else ''} | {x['size']} | {MB(x['bytes'])} | {N(x['need'], x['size'])} | {'' if x['usual'] is None else N(x['usual'], x['size'])} | {x['sug']} | {x['label']} | {MB(x['save']) if x['save'] > 5e4 else ''} | {x['smsize']} | {x['why']} |")
     if small: L.append(f"| {len(small)} small ones (see sizes.csv) | | {MB(sum(x['bytes'] for x in small))} | | | | | {MB(sum(x['save'] for x in small))} | | |")
     L.append('')
-open(os.path.join(out, 'SIZES.body.md'), 'w').write('\n'.join(L)); print('\n'.join(L[:60])); print('all', MB(sum(t[0] for t in tot.values())), 'could go', MB(sum(t[1] for t in tot.values())))
+open(os.path.join(src, 'body.txt'), 'w').write('\n'.join(L)); head = os.path.join(out, 'SIZES.head.md'); open(os.path.join(out, 'SIZES.md'), 'w').write((open(head).read().rstrip() + '\n\n' if os.path.exists(head) else '') + '\n'.join(L) + '\n'); print('\n'.join(L[:60])); print('all', MB(sum(t[0] for t in tot.values())), 'could go', MB(sum(t[1] for t in tot.values())))
