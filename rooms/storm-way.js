@@ -56,6 +56,7 @@ function make(X, V, m) {
   /** the ride begins anew somewhere: nothing of the way is left */
   W.clear = () => { W.on = W.out = W.ask = W.moved = false; W.whip = null; W.exits.length = 0; W.old = W.taken = null; W.rain = W.dark = null; W.bow = W.p = W.blink = W.rush = W.hum = 0; W.lamps.length = W.plans.length = 0; lampS = []; W.fast = 1; V.hold = false; V.litTo = null; next = 290 + U(0, 90); };
   /** is it time to cut to the town? (late: the town isn't ready, the road goes on for a while) */
+  { const p = [{ ...WAY, k: 0 }], go = pen(p); for (const q of WAY.segs) go(...q); const a = p[118], b = p[p.length - 1]; /** the gardens' line, as the ground's shader wants it (lawn) */ W.lawn = () => W.moved || W.out ? [a.x + V.k[0], a.y + V.k[1], b.x + V.k[0], b.y + V.k[1]] : [0, 0, 0, 0]; }
   W.again = () => { W.exits.length = W.plans.length = 0; next = 0; };
   W.arrived = () => !W.out && !W.whip && (W.on || W.ask) && (W.rush > 1 || W.moved && st.s - W.d0 >= CUT); W.last = () => st.s - W.d0 > 1150;
   /** out of the city: from one of three places, with the storm ahead */
