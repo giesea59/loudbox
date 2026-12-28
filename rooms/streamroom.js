@@ -161,7 +161,7 @@ function things(x, y) { const q = dots(x, y); if (q && q[0] >= 0 && q[1] >= 0 &&
   const [lx, ly] = pr(LAMP[0], LAMP[1], DZ + .2); if (Math.abs(u - lx) < .11 && Math.abs(v - ly) < .30) return act_('lamp', x, y); { const [a, b] = pr(.166, .582, .05 - .135 - .0325); if (Math.hypot(u - a, v - b) < .040) return act_('play', x, y); } return null; }
 
 return {
-  full: true, voice: [TXT, '#fff0cc', 1],
+  full: true, none: true, voice: [TXT, '#fff0cc', 1],
   async open() { quadM = W.mesh({ a: [0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1], n: [0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0], u: [0, 0, 1, 0, 1, 1, 0, 1], c: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], i: [0, 1, 2, 0, 2, 3] }); const c = document.createElement('canvas'); c.width = 8; c.height = 4; const g = c.getContext('2d'); g.fillStyle = '#0a0a12'; g.fillRect(0, 0, 8, 4); W.env = W.tex(c, { env: true }); W.envGain = 1; W.sun.color = [0, 0, 0]; W.sun.disc = 0; W.shadow.on = false; W.fog.density = 0; Object.assign(W.post, { bloom: .34, from: .8, exposure: 1.7, sat: 1.05, con: 1.02, vig: .30, blur: 0, grain: .018 });
     Object.assign(W.post, { bloom: .34, from: .92, exposure: 1.18, sat: 1.06, con: 1.03, vig: .16, blur: 0, grain: .018 }); const F3 = FULL.replace('out vec2 U, V;', 'vec2 U, V;'); const built = await R.programs({ lay: mk(F3, LAY), desk: mk(FULL, DESKF), lava: mk(LIEV, LAVAF), steam: mk(LIEV, STEAMF) }); if (!built) return; P = built; none = gl.createVertexArray();
     if (window.FontFace && document.fonts) for (const [f, n] of [['dots', 'Loudbox Dots'], ['jersey', 'Loudbox Jersey']]) { try { const x = new FontFace(n, `url("${R.HERE}rooms/streamroom-${f}.woff2")`); await x.load(); document.fonts.add(x); } catch (e) { /* then the window's own letters do it */ } } if (!P) return;
