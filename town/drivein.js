@@ -160,7 +160,7 @@ async function create(o) {
   function dim() { const a = st.mode === 'film' && !st.wide ? ambient() * .42 * mix(1, .12, smooth(8, 120, st.film)) : 0, k = Math.round(a * 1500); if (k === st.dim) return; st.dim = k; const c = Math.round(255 * Math.pow(a, 1 / 2.2)); box.style.setProperty('--dr-black', a > .003 ? `rgb(${c * .92 | 0} ${c * .95 | 0} ${c})` : '#000'); box.classList.toggle('dr-dim', a > .003); }
 
   /* ---------- the clock of the place: a few pictures a second while a film runs, none when it fills the window ---------- */
-  const rate = () => st.wide || document.hidden ? 0 : st.trip ? 60 : st.mode === 'film' ? Math.max(0, 12 - st.slow * 4) : 60;
+  const rate = () => st.wide || document.hidden ? 0 : st.trip ? 60 : st.mode === 'film' ? Math.max(0, 12 - st.slow * 4) : calm ? 6 : 60;
   function next() { cancelAnimationFrame(st.raf); clearTimeout(st.timer); st.raf = st.timer = 0; if (!st.on || st.gone) return; const f = rate(); if (!f) { st.timer = setTimeout(next, 400); return; } if (f < 30) st.timer = setTimeout(() => { st.raf = requestAnimationFrame(tick); }, 1000 / f - 4); else st.raf = requestAnimationFrame(tick); }
   function tick(now) { if (!st.on || st.gone) return; if (rate() >= 30 && now - st.last < 15) { st.raf = requestAnimationFrame(tick); return; } const dt = Math.min(.25, (now - st.last) / 1000 || .016); st.last = now; try { step(now, dt); if (!st.gone) draw(now); if (st.drops) drops(now, dt); } catch (e) { console.warn('drive-in: ' + e.message); } next(); }
   function step(now, dt) {
@@ -252,6 +252,7 @@ async function create(o) {
     if (q.lot) { const w = smooth(0, .73, s), [x, y, sw, sh] = q.scr, z = mix(1.01, SCR[2] / sw, w), cx = x + sw / 2, cy = y + sh / 2, px = mix(PW / 2, SCR[0] + SCR[2] / 2, w), py = mix(PH / 2 + (cy - PH / 2) * 1.01, SCR[1] + SCR[3] / 2, w); q.cam = [(px - cx * z) / (1 - z), (py - cy * z) / (1 - z), z, .05 * Math.sin(Math.PI * w)];
       q.go[0] = 6 * Math.pow(w, 1.25); q.go[1] = mix(5, 3.4, w); q.shut = q.town ? 1 : smooth(0, .09, s); q.a = smooth(.57, .73, s); q.sink = -mix(330, 0, smooth(.54, 1, s)); }
     else { q.a = 1; q.sink = -mix(q.film ? 0 : 46, 0, e); }
+    if (s >= .8) q.done();   // the projector starts while we settle
     if (s >= 1) { st.trip = null; box.classList.remove('dr-in'); if (T.lot) { gl.deleteTexture(T.lot); T.lot = null; } q.done(); }
   }
 
