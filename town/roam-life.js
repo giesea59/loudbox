@@ -36,4 +36,4 @@ for (let i = 0; i < 160; i++) steam(.03); if (T) { way = T.l * .2; stop = 0; spe
 return { M, q, step, puffs, extra, cover, ready: sheet.done, get time() { return t; } };
 };
 /** how the camera sees: a little too bright for the lamps, a little grain */
-window.RoamLook = W => { W.sun = { dir: [0, 0, 1], color: [0, 0, 0], disc: 0 }; W.fog = { color: [.050, .033, .025], density: .0052, near: 5, z: 0, fall: .03 }; W.shadow.on = false; W.post = { ...W.post, bloom: .085, from: 1.1, exposure: 2.3, sat: 1.10, con: 1, vig: .26, grain: .020, blur: 0, ab: .010, lift: [0, 0, 0] }; };
+window.RoamLook = W => { W.sun = { dir: [0, 0, 1], color: [0, 0, 0], disc: 0 }; W.fog = { color: [.050, .033, .025], density: .0052, near: 5, z: 0, fall: .03 }; W.shadow.on = false; W.post = { ...W.post, bloom: .085, from: 1.1, exposure: 2.3, sat: 1.10, con: 1, vig: .26, grain: .020, blur: 0, ab: .0035, lift: [0, 0, 0] }; };
