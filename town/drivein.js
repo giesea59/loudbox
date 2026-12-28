@@ -10,6 +10,7 @@
 
    The pictures (2496 x 1664, all taken from the same seat, so they lie on each other to the pixel; made by lab/town/drivein/plates.py):
      dusk, night   the place without the film, early and late        lit   only what a white screen adds to the night        tail   only what the cars' rear lamps add
+     lot           the car park from a crane, with the very same cars: the way in (lab/town/drivein/lot.py). A place for more friends' cars than the eight one sees from the seat
      near          how near things are, where the sky is, where our own hood mirrors        cars   whose car a spot belongs to, where its paint is */
 (() => {
 const PW = 2496, PH = 1664, SCR = [516, 157, 1463, 822], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -20,8 +21,8 @@ const CARS = [
   { id: 2, plate: [819, 1203, 68, 23], roof: [826, 1060], pan: -.35, far: .3 }, { id: 3, plate: [1675, 1201, 68, 22], roof: [1676, 1060], pan: .35, far: .3 },
   { id: 6, plate: [1128, 1130, 36, 12], roof: [1128, 1054], pan: -.1, far: .6 }, { id: 7, plate: [1391, 1130, 36, 12], roof: [1390, 1054], pan: .1, far: .6 },
   { id: 5, plate: [576, 1131, 38, 12], roof: [576, 1058], pan: -.5, far: .6 }, { id: 8, plate: [1909, 1131, 36, 12], roof: [1909, 1058], pan: .5, far: .6 } ];
-/* where the picture lies in the window: it fills it, and what has to be cut off goes mostly from the bottom, never from the screen */
-function place(W, H) { const s = Math.max(W / PW, H / PH), over = PH * s - H; let y = Math.max(-over * .3, -(SCR[1] - 34) * s); return { s, x: (W - PW * s) / 2, y }; }
+/* where the picture lies in the window: it fills it, and what has to be cut off goes mostly from the bottom, never from the screen (in a narrow window its edges run on instead) */
+function place(W, H) { const s = Math.min(Math.max(W / PW, H / PH), W * .97 / SCR[2]), over = PH * s - H; return { s, x: (W - PW * s) / 2, y: over < 0 ? -over * .4 : Math.max(-over * .3, -(SCR[1] - 34) * s) }; }
 
 const VS = `#version 300 es
 in vec2 at; void main(){ gl_Position = vec4(at, 0., 1.); }`;
@@ -67,15 +68,17 @@ void main(){
   int zone = C.b; if (zone > 0 && zone < 9){ vec4 l = lamp[zone]; c += T*l.x + vec3(T.r, T.r*.36, T.r*.02)*l.y; }
   // the bare screen, where no film lies on it
   vec2 in2 = step(S.xy - 1., p)*step(p, S.xy + S.zw + 1.); if (in2.x*in2.y > 0.) c = vec3(.80, .86, 1.)*ambient*(1. + .03*(soft(p*.05, 70) - .5)) + all*.012 + shine*vec3(1., .95, .86);
-  c = mix(c, .82 + .18*(1. - exp(-(c - .82)/.18)), step(.82, c)); vec3 s = eye(c*look.w);
+  c *= exp(-max(p.y - P.y, 0.)/40.); c = mix(c, .82 + .18*(1. - exp(-(c - .82)/.18)), step(.82, c)); vec3 s = eye(c*look.w);
   s += (dice(ivec3(gl_FragCoord.xy, int(seed))) + dice(ivec3(gl_FragCoord.xy, int(seed) + 77)) - 1.)*(2.2/255.);
   o = vec4(s, alpha);
 }`;
-/* the way in: the car park from a crane. Its rows part from each other while the camera sinks */
+/* the way in: the car park from a crane five meters up. It sinks and goes forward: everything on the ground moves as the ground does (go: meters forward, height, line of the horizon, how strong a meter is), what stands
+   above the horizon only grows a little. The screen ends where it stands in the seat's picture */
 const LOT = HEAD + `
-uniform sampler2D pic; uniform vec4 map; uniform vec4 cam; uniform vec4 lot; uniform float shut, seed, alpha, shine;
-void main(){ vec2 p = vec2(gl_FragCoord.x, map.w - gl_FragCoord.y)*map.x + map.yz; vec2 q = (p - cam.xy)/cam.z + cam.xy; float d = smoothstep(lot.y + lot.w, P.y, q.y); q.y -= cam.w*d*d*(3. - 2.*d)*.5; q.y = min(q.y, P.y - 1.);
-  vec3 c = lin(texture(pic, q/P).rgb); vec2 i = step(lot.xy - 1., q)*step(q, lot.xy + lot.zw + 1.); if (i.x*i.y > 0.) c = vec3(.80, .86, 1.)*.055 + shine*vec3(1., .95, .86); c *= shut; vec3 s = eye(c); s += (dice(ivec3(gl_FragCoord.xy, int(seed))) + dice(ivec3(gl_FragCoord.xy, int(seed) + 77)) - 1.)*(2.2/255.); o = vec4(s, alpha); }`;
+uniform sampler2D pic; uniform vec4 map, cam, lot, go; uniform float shut, seed, alpha, shine;
+vec3 at(vec2 p, float back){ vec2 q = (p - cam.xy)/cam.z + cam.xy; float Y = q.y - go.z, X = q.x - P.x*.5, w = smoothstep(lot.y + lot.w + 20., lot.y + lot.w + 130., q.y); if (Y > 0.){ float z1 = go.w*go.y/Y, z = z1 + go.x*back; q = mix(q, vec2(P.x*.5 + X*z1/z, go.z + go.w*5./z), w); } q.y = min(q.y, P.y - 1.); vec2 i = step(lot.xy - 3., q)*step(q, lot.xy + lot.zw + 3.); return i.x*i.y > 0. ? vec3(.80, .86, 1.)*.055 + shine*vec3(1., .95, .86) : lin(texture(pic, q/P).rgb); }
+void main(){ vec2 p = vec2(gl_FragCoord.x, map.w - gl_FragCoord.y)*map.x + map.yz; vec3 c = vec3(0.); for (int i = 0; i < 6; i++) c += at(p, 1. - cam.w*(float(i) + dice(ivec3(gl_FragCoord.xy, i)))/6.)/6.;   // what goes by fast is drawn out, as on film
+  c *= shut; vec3 s = eye(c); s += (dice(ivec3(gl_FragCoord.xy, int(seed))) + dice(ivec3(gl_FragCoord.xy, int(seed) + 77)) - 1.)*(2.2/255.); o = vec4(s, alpha); }`;
 /* the film, very small: sixteen looks into the picture for every dot */
 const SMALL = `#version 300 es
 precision highp float; uniform sampler2D src; uniform vec4 fit; uniform float alpha; out vec4 o; void main(){ vec2 g = gl_FragCoord.xy, z = vec2(64., 36.); vec3 c = vec3(0.); float n = 0.; for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++){ vec2 u = (g - .5 + (vec2(i, j) + .5)/4.)/z, v = (u - fit.xy)/fit.zw; if (v.x > 0. && v.x < 1. && v.y > 0. && v.y < 1.) c += texture(src, v).rgb; n += 1.; } o = vec4(c/n, alpha); }`;
@@ -99,7 +102,7 @@ const CSS = `
 .vplayer.drive:is(.awake, .dr-lobby) .vbar, .vplayer.drive .vbar:focus-within, .vplayer.drive.awake .vctl, .vplayer.drive .vctl:focus-within { opacity: 1; pointer-events: auto; }
 .vplayer.drive:not(.awake):not(.dr-lobby) { cursor: none; } .vplayer.drive :is(.vmenu, .vsound, .vskip, .vahead) { z-index: 5; } .vplayer.drive .vosd { z-index: 5; }
 .vplayer.drive.dr-lobby .vbar > :not(.dr-back, .dr-side, #vFsBtn, .vmeta), .vplayer.drive.dr-lobby .vmeta > * { display: none; } .vplayer.drive:not(.dr-lobby) .dr-back { display: none; }
-.vplayer.drive.dr-lobby .vbar { background: none; } .vplayer.drive.dr-in :is(.vbar, .vctl) { opacity: 0 !important; pointer-events: none !important; }
+.vplayer.drive.dr-lobby .vbar { background: none; } .vplayer.drive.dr-in :is(.vbar, .vctl) { opacity: 0 !important; pointer-events: none !important; transition: none !important; }
 .vplayer.drive :is(.dr-back, .dr-side .pill, .dr-side .seg) { background: rgb(14 15 20 / .62); color: #F3EEE6; box-shadow: inset 0 0 0 1px rgb(255 240 220 / .15); backdrop-filter: blur(12px); }
 .vplayer.drive .dr-side { display: flex; align-items: center; gap: 8px; } .vplayer.drive .dr-side .seg { border: 0; } .vplayer.drive .dr-side .seg button { color: rgb(243 238 230 / .74); } .vplayer.drive .dr-side .seg button[aria-checked="true"] { background: rgb(255 244 228 / .92); color: #16130f; }
 .vplayer.drive.dr-lobby .dr-side { position: fixed; right: 18px; bottom: 16px; }
@@ -114,7 +117,7 @@ const CSS = `
 .dr-slide::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 120% at 50% 46%, rgb(255 250 235 / .55), rgb(255 250 235 / 0) 42%, rgb(94 58 30 / .22) 100%); } .dr-slide::after { content: ''; position: absolute; inset: -20%; pointer-events: none; opacity: .20; mix-blend-mode: multiply; background-image: var(--grain); }
 .dr-slide > div { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 4.6cqh 4.4cqw 3.4cqh; box-sizing: border-box; z-index: 1; }
 .dr-slide h2 { margin: 0; font: italic 700 7.6cqh/1 Georgia, 'Times New Roman', serif; color: #7C1F16; letter-spacing: -.01em; } .dr-slide .dr-top { display: flex; align-items: baseline; gap: 2.4cqw; margin-bottom: 3.2cqh; } .dr-slide .dr-top p { margin: 0; font-size: 3cqh; color: #5a4335; } .dr-slide .dr-top span { flex: 1; }
-.dr-slide .dr-turn { font: inherit; font-size: 2.9cqh; font-weight: 600; color: #7C1F16; background: none; border: 0; padding: .6cqh .6cqw; cursor: pointer; border-radius: 1cqh; } .dr-slide .dr-turn:disabled { opacity: .3; cursor: default; }
+.dr-slide .dr-turn { font: 700 7cqh/.5 Georgia, serif; color: #7C1F16; background: none; border: 0; padding: .6cqh .6cqw; cursor: pointer; border-radius: 1cqh; } .dr-slide .dr-turn:disabled { opacity: .3; cursor: default; }
 .dr-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 2.6cqh 1.9cqw; } .dr-grid.few { grid-template-columns: repeat(var(--n), minmax(0, 40cqw)); grid-template-rows: minmax(0, 1fr); justify-content: center; align-items: center; }
 .dr-film { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; outline: 0; } .dr-film i { position: relative; flex: 1; min-height: 0; display: block; overflow: hidden; background: #3a2a22; box-shadow: 0 0 0 .5cqh #FBF3DF, 0 .9cqh 1.6cqh rgb(60 34 18 / .45); transition: transform .18s; } .dr-grid.few .dr-film i { flex: none; aspect-ratio: 16/9; }
 .dr-film img { width: 100%; height: 100%; object-fit: cover; display: block; } .dr-film i u { position: absolute; left: 0; bottom: 0; height: .9cqh; background: #C2331F; } .dr-film b { display: block; margin-top: 1.3cqh; font-size: 2.75cqh; line-height: 1.15; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dr-film small { font-size: 2.25cqh; line-height: 1.2; color: #6b5243; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -126,7 +129,7 @@ const CSS = `
 async function create(o) {
   const box = o.box, calm = !!o.calm; if (!$('drCss')) { const s = document.createElement('style'); s.id = 'drCss'; s.textContent = CSS; document.head.append(s); }
   const cv = document.createElement('canvas'); cv.className = 'dr-cv'; cv.setAttribute('aria-hidden', 'true'); const gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); if (!gl) return null;
-  const st = { on: false, mode: 'lobby', wide: false, k: .12, kTo: .12, W: 1, H: 1, dpr: 1, L: null, r: [0, 0, 1, 1], t0: performance.now(), last: 0, raf: 0, timer: 0, fps: 60, slow: 0, frames: 0, head: [0, 0], headTo: [0, 0], glow: 0, glowTo: 0, air: 0, shine: 0, alpha: 1, trip: null, rain: false, wet: 0, page: 0, lampT: 0, folk: [0, 0, 0, 0], drops: null, seen: 0, back: null, guests: [], sig: new Map(), gone: false, filmAt: 0, dim: -1, sound: 'off' };
+  const st = { on: false, mode: 'lobby', wide: false, k: .12, kTo: .12, W: 1, H: 1, dpr: 1, L: null, r: [0, 0, 1, 1], t0: performance.now(), last: 0, raf: 0, timer: 0, fps: 60, slow: 0, frames: 0, head: [0, 0], headTo: [0, 0], glow: 0, glowTo: 0, air: 0, shine: 0, alpha: 1, trip: null, rain: false, wet: 0, page: 0, lampT: 0, folk: [0, 0, 0, 0], drops: null, seen: 0, back: null, guests: [], sig: new Map(), gone: false, filmAt: 0, dim: -1, eve: 0, film: 0, sound: 'off' };
   const ac = new AbortController(), on = (el, ev, f, q) => el.addEventListener(ev, f, { signal: ac.signal, ...q });
   /* ---------- the drawing ---------- */
   const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
@@ -147,13 +150,13 @@ async function create(o) {
   function draw(now) {
     const t = calm ? 0 : (now - st.t0) / 1000, L = st.L, W = cv.width, H = cv.height, z = 1 / (L.s * st.dpr), trip = st.trip; gl.viewport(0, 0, W, H); st.frames++;
     const map = [z, -L.x / L.s, -L.y / L.s, H], seed = st.mode === 'film' ? 7 : (now / 90 | 0) % 997;
-    if (trip && trip.lot && trip.a < 1) { gl.useProgram(lot.p); bind(lot, [['pic', T.lot]]); gl.uniform4f(lot.u.map, ...map); gl.uniform4f(lot.u.cam, ...trip.cam); gl.uniform4f(lot.u.lot, ...trip.scr); gl.uniform1f(lot.u.shut, trip.shut); gl.uniform1f(lot.u.seed, seed); gl.uniform1f(lot.u.alpha, 1); gl.uniform1f(lot.u.shine, st.shine); gl.drawArrays(gl.TRIANGLES, 0, 3); if (trip.a <= 0) return; }
+    if (trip && trip.lot && trip.a < 1) { gl.useProgram(lot.p); bind(lot, [['pic', T.lot]]); gl.uniform4f(lot.u.map, ...map); gl.uniform4f(lot.u.cam, ...trip.cam); gl.uniform4f(lot.u.go, ...trip.go); gl.uniform4f(lot.u.lot, ...trip.scr); gl.uniform1f(lot.u.shut, trip.shut); gl.uniform1f(lot.u.seed, seed); gl.uniform1f(lot.u.alpha, 1); gl.uniform1f(lot.u.shine, st.shine); gl.drawArrays(gl.TRIANGLES, 0, 3); if (trip.a <= 0) return; }
     const u = seat.u; gl.useProgram(seat.p); bind(seat, [['dusk', T.dusk], ['night', T.night], ['lit', T.lit], ['tail', T.tail], ['near', T.near], ['cars', T.cars], ['film', dots]]); gl.uniform4f(u.map, ...map); gl.uniform4f(u.look, mix(.95, .56, smooth(.45, 1, st.k)), st.mode === 'film' ? 0 : 1.6, 1, 1); gl.uniform1f(u.t, t); gl.uniform1f(u.k, st.k); gl.uniform1f(u.glow, st.glow * (calm ? 1 : 1 + .035 * Math.sin(t * 23) * Math.sin(t * 7.1) + .02 * Math.sin(t * 41)) * mix(.36, 1.3, smooth(.1, .85, st.k))); gl.uniform1f(u.air, st.glow * mix(.8, 1.25, st.k) * (1 + st.wet)); gl.uniform1f(u.ambient, ambient()); gl.uniform1f(u.seed, seed); gl.uniform1f(u.rain, st.wet); gl.uniform1f(u.shine, st.shine);
     gl.uniform2f(u.head, st.head[0], st.head[1] + (trip ? trip.sink : 0)); gl.uniform3fv(u.paint, paint); gl.uniform4fv(u.lamp, lamp); gl.uniform4fv(u.folk, [224, 1108, 34, st.folk[0], 768, 1106, 22, st.folk[1], 1737, 1102, 22, st.folk[2], 2264, 1114, 34, st.folk[3]]); const a = trip ? trip.a : 1; gl.uniform1f(u.alpha, a); if (a < 1) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); } gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND);
   }
   const ambient = () => mix(.055, .0045, smooth(0, .75, st.k));   // how bright the bare screen is: gray at dusk, nearly black at night
-  /* the screen's own gray lies under the film's black, as it does outdoors, until the night is dark enough */
-  function dim() { const a = st.mode === 'film' && !st.wide ? ambient() * .42 : 0, k = Math.round(a * 1500); if (k === st.dim) return; st.dim = k; const c = Math.round(255 * Math.pow(a, 1 / 2.2)); box.style.setProperty('--dr-black', a > .003 ? `rgb(${c * .92 | 0} ${c * .95 | 0} ${c})` : '#000'); box.classList.toggle('dr-dim', a > .003); }
+  /* the screen's own gray lies under the film's black, as it does outdoors, for the first two minutes; then the film has its own black again */
+  function dim() { const a = st.mode === 'film' && !st.wide ? ambient() * .42 * mix(1, .12, smooth(8, 120, st.film)) : 0, k = Math.round(a * 1500); if (k === st.dim) return; st.dim = k; const c = Math.round(255 * Math.pow(a, 1 / 2.2)); box.style.setProperty('--dr-black', a > .003 ? `rgb(${c * .92 | 0} ${c * .95 | 0} ${c})` : '#000'); box.classList.toggle('dr-dim', a > .003); }
 
   /* ---------- the clock of the place: a few pictures a second while a film runs, none when it fills the window ---------- */
   const rate = () => st.wide || document.hidden ? 0 : st.trip ? 60 : st.mode === 'film' ? Math.max(0, 12 - st.slow * 4) : 60;
@@ -162,7 +165,7 @@ async function create(o) {
   function step(now, dt) {
     const ease = (a, b, r) => a + (b - a) * (1 - Math.exp(-dt * r)), t = (now - st.t0) / 1000; if (st.trip) trip(now);
     // evening falls while the film runs: at the start there is still light in the west, after three quarters of an hour it is night
-    if (st.mode === 'film') { const s = vid.currentTime || 0; st.kTo = clamp(.30 + .70 * smooth(0, 2700, s), st.kTo > .9 ? .9 : 0, 1); } st.k = ease(st.k, st.kTo, st.trip ? 6 : .5); st.glow = ease(st.glow, st.glowTo, 5); st.wet = ease(st.wet, st.rain ? 1 : 0, .8); dim();
+    if (st.mode === 'film') { if (!vid.paused) st.film += dt; st.eve = Math.max(st.eve + (vid.paused ? 0 : dt), Math.min(2700, vid.currentTime || 0)); st.kTo = Math.max(st.kTo, .30 + .70 * smooth(0, 2700, st.eve)); } st.k = ease(st.k, st.kTo, st.trip ? 6 : .5); st.glow = ease(st.glow, st.glowTo, 5); st.wet = ease(st.wet, st.rain ? 1 : 0, .8); dim();
     if (!calm && st.mode !== 'film') { const b = [Math.sin(t * .37) * 1.6 + Math.sin(t * .23 + 1) * 1.2, Math.sin(t * .9) * 1.1]; st.head[0] = ease(st.head[0], st.headTo[0] + b[0], 3); st.head[1] = ease(st.head[1], st.headTo[1] + b[1], 3); }
     if (!calm) for (let i = 0; i < 4; i++) { const s = t * .11 + i * 7.3, turn = Math.sin(s * 2.1 + i) * Math.sin(s * 1.3 + 2 * i), a = Math.abs(turn) > .55 ? Math.sign(turn) : 0; st.folk[i] = ease(st.folk[i], a * (i === 0 || i === 3 ? 5 : 3), 1.6); }
     // rear lamps: somebody's foot is on the brake now and then; friends' signals
@@ -204,7 +207,7 @@ async function create(o) {
     if (!videos) { slide.innerHTML = '<div class="dr-say"><h2>One moment…</h2><p>Looking for your films.</p></div>'; await loadVideos(); if (!st.on || st.mode !== 'lobby') return; } list = films(); slide.setAttribute('aria-label', 'Tonight at the drive-in'); const n = list.length, pages = Math.ceil(n / 8);
     if (!n) { slide.innerHTML = `<div class="dr-say"><h2>No films yet</h2><p>Drop a film on this window and it starts right here. Everything in your Videos folder comes to the drive-in by itself.</p><div class="dr-do"><button type="button" data-do="open">Choose a film</button><button type="button" data-do="folders">Video folders</button></div></div>`; if (focus) slide.querySelector('button').focus({ preventScroll: true }); return; }
     if (k != null) { const i = list.findIndex(f => f.list.includes(k)); if (i >= 0) st.page = i / 8 | 0; } st.page = clamp(st.page, 0, pages - 1); const part = list.slice(st.page * 8, st.page * 8 + 8), few = n <= 3;
-    slide.innerHTML = `<div><div class="dr-top"><h2>Tonight</h2><p>${n === 1 ? 'One film is here' : plural(n, 'film', 'films').replace('films', list.some(f => f.list.length > 1) ? 'films and shows' : 'films')}</p><span></span>${pages > 1 ? `<button type="button" class="dr-turn" data-turn="-1"${st.page ? '' : ' disabled'} aria-label="The films before">◂</button><p>${st.page + 1} of ${pages}</p><button type="button" class="dr-turn" data-turn="1"${st.page < pages - 1 ? '' : ' disabled'} aria-label="More films">▸</button>` : ''}</div><div class="dr-grid${few ? ' few' : ''}" style="--n:${part.length}">${part.map(poster).join('')}</div></div>`;
+    slide.innerHTML = `<div><div class="dr-top"><h2>Tonight</h2><p>${n === 1 ? 'One film is here' : plural(n, 'film', 'films').replace('films', list.some(f => f.list.length > 1) ? 'films and shows' : 'films')}</p><span></span>${pages > 1 ? `<button type="button" class="dr-turn" data-turn="-1"${st.page ? '' : ' disabled'} aria-label="The films before">‹</button><p>${st.page + 1} of ${pages}</p><button type="button" class="dr-turn" data-turn="1"${st.page < pages - 1 ? '' : ' disabled'} aria-label="More films">›</button>` : ''}</div><div class="dr-grid${few ? ' few' : ''}" style="--n:${part.length}">${part.map(poster).join('')}</div></div>`;
     if (focus) { const b = slide.querySelector(k != null ? `[data-k="${k}"]` : '.dr-film') || slide.querySelector('.dr-film'); if (b) b.focus({ preventScroll: true }); }
   }
   on(slide, 'click', e => { const f = e.target.closest('[data-k]'), t = e.target.closest('[data-turn]'), d = e.target.closest('[data-do]'); if (st.trip) return; if (f) start(list.find(x => x.k === +f.dataset.k)); else if (t && !t.disabled) turn(+t.dataset.turn); else if (d) { const w = d.dataset.do; if (w === 'open') openOpen(); else if (w === 'folders') $('vfBtn').click(); else if (w === 'go') go(); else if (w === 'no') lobby(st.back); } });
@@ -213,7 +216,7 @@ async function create(o) {
   function start(f) { if (f) openVideo(f.k, f.list); }
   const mode = m => { st.mode = m; box.classList.toggle('dr-lobby', m !== 'film'); slide.classList.toggle('on', m !== 'film' && !st.trip); if (m !== 'film') { st.headTo = [0, 0]; st.wide && wide(false, true); } };
   const lampOn = async () => { slide.classList.add('on'); st.glowTo = 1; if (!calm && slide.animate) slide.animate([{ opacity: 0 }, { opacity: .7, offset: .12 }, { opacity: .25, offset: .2 }, { opacity: .85, offset: .34 }, { opacity: .6, offset: .42 }, { opacity: 1 }], { duration: 900 }); st.filmAt = 0; };
-  function lobby(k) { clearInterval(st.count); st.kTo = Math.min(st.kTo, .9); if (st.wide) wide(false, true); mode('lobby'); st.glowTo = 1; box.style.setProperty('--lamp', st.k > .5 ? .86 : 1); posters(k); st.back = null; next(); }
+  function lobby(k) { clearInterval(st.count); if (st.wide) wide(false, true); mode('lobby'); st.glowTo = 1; box.style.setProperty('--lamp', st.k > .5 ? .86 : 1); posters(k); st.back = null; next(); }
   /* the interval: ten seconds of leader, then the next one */
   function go() { clearInterval(st.count); const a = st.then; st.then = null; if (a) vGo(a); }
   function ended() {
@@ -223,7 +226,7 @@ async function create(o) {
     st.count = setInterval(() => { if (!st.on || st.mode !== 'rest') return clearInterval(st.count); const s = (performance.now() - t0) / 1000, f = s % 1 * Math.PI * 2; if (s >= 10) { go(); return; } num.textContent = Math.ceil(10 - s); if (!calm) pie.setAttribute('d', `M0 0V-46A46 46 0 ${f > Math.PI ? 1 : 0} 1 ${(Math.sin(f) * 46).toFixed(2)} ${(-Math.cos(f) * 46).toFixed(2)}Z`); }, 50); st.glowTo = 1; st.filmAt = 0; next(); return true;
   }
   on(vid, 'playing', () => { if (st.on && st.mode !== 'film' && vctx) film(); }); on(vid, 'loadstart', () => { if (st.on && vctx && vid.getAttribute('src')) film(); });
-  function film() { clearInterval(st.count); st.then = null; mode('film'); Q.at = 0; st.slow = 0; st.glowTo = 1; st.dim = -1; vWake(); next(); requestAnimationFrame(() => { applyVideoView(); applyVideoPicture(); }); }
+  function film() { clearInterval(st.count); st.then = null; mode('film'); Q.at = 0; st.slow = 0; st.glowTo = 1; st.dim = -1; st.film = 0; vWake(); next(); requestAnimationFrame(() => { applyVideoView(); applyVideoPicture(); }); }
 
   /* ---------- the film alone, and back to the seat: the camera goes up to the screen until it fills the window ---------- */
   function zoom() { const [x, y, w, h] = st.r, a = (vid.videoWidth || 16) / (vid.videoHeight || 9), pw = Math.min(w, h * a), ph = pw / a, S = Math.min(st.W / pw, st.H / ph), cx = x + w / 2, cy = y + h / 2; return { cx, cy, S, to: `translate(${st.W / 2 - cx}px, ${st.H / 2 - cy}px) scale(${S})` }; }
@@ -238,13 +241,13 @@ async function create(o) {
   /* ---------- the way in: over the rows, down between the cars, into the seat ---------- */
   async function arrive(film) {
     const first = !st.been && !calm && !film; st.been = true; if (first && !T.lot) try { const b = await picture('lot'); T.lot = texture(b); b.close(); } catch (e) { /* without the crane, then */ }
-    if (!st.on) return; st.trip = { t0: performance.now(), lot: first && !!T.lot, len: first && T.lot ? 5200 : calm ? 1 : 900, a: first && T.lot ? 0 : 1, sink: 0, shut: 1, cam: [PW / 2, PH / 2, 1, 0], scr: LOTSCR, film }; box.classList.add('dr-in'); next(); await new Promise(r => { st.trip.done = r; });
+    if (!st.on) return; st.trip = { t0: performance.now(), lot: first && !!T.lot, len: first && T.lot ? 5200 : calm ? 1 : 900, a: first && T.lot ? 0 : 1, sink: 0, shut: 1, cam: [PW / 2, PH / 2, 1, 0], go: [0, 5, LOTHZ, LOTF], scr: LOTSCR, film }; box.classList.add('dr-in'); next(); await new Promise(r => { st.trip.done = r; });
   }
-  const LOTSCR = window.DRIVE_LOT || [516, 157, 1463, 822];
+  const LOTHZ = 607, LOTF = 1920, LOTSCR = [805, 256, 887, 498];   // where the screen stands in the crane's picture
   function trip(now) {
     const q = st.trip; if (q.fast && !q.cut) { q.cut = true; q.t0 = now - Math.max(now - q.t0, q.len * .80); } const s = clamp((now - q.t0) / q.len, 0, 1), e = smooth(0, 1, s);
-    if (q.lot) { const w = smooth(.0, .92, s), [x, y, sw, sh] = q.scr, z1 = SCR[2] / sw, z = mix(1.02, z1, w), cx = x + sw / 2, cy = y + sh / 2, tx = SCR[0] + SCR[2] / 2, ty = SCR[1] + SCR[3] / 2, f = z / z1;   // the screen ends exactly where it stands in the seat's picture
-      const px = mix(PW / 2, tx, w), py = mix(PH * .5 + (cy - PH * .5) * 1.02, ty, w); q.cam = [0, 0, z, 0]; const ox = (px - cx * z) / (1 - z || 1e-6), oy = (py - cy * z) / (1 - z || 1e-6); q.cam[0] = ox; q.cam[1] = oy; q.cam[3] = -mix(0, 260, w * w); q.shut = smooth(0, .10, s); q.a = smooth(.66, .90, s); q.sink = -mix(300, 0, smooth(.62, 1, s)); void f; }
+    if (q.lot) { const w = smooth(0, .73, s), [x, y, sw, sh] = q.scr, z = mix(1.01, SCR[2] / sw, w), cx = x + sw / 2, cy = y + sh / 2, px = mix(PW / 2, SCR[0] + SCR[2] / 2, w), py = mix(PH / 2 + (cy - PH / 2) * 1.01, SCR[1] + SCR[3] / 2, w); q.cam = [(px - cx * z) / (1 - z), (py - cy * z) / (1 - z), z, .05 * Math.sin(Math.PI * w)];
+      q.go[0] = 6 * Math.pow(w, 1.25); q.go[1] = mix(5, 3.4, w); q.shut = smooth(0, .09, s); q.a = smooth(.57, .73, s); q.sink = -mix(330, 0, smooth(.54, 1, s)); }
     else { q.a = 1; q.sink = -mix(q.film ? 0 : 46, 0, e); }
     if (s >= 1) { st.trip = null; box.classList.remove('dr-in'); if (T.lot) { gl.deleteTexture(T.lot); T.lot = null; } q.done(); }
   }
@@ -300,7 +303,7 @@ async function create(o) {
 
   /* ---------- in and out ---------- */
   async function enter(from, running) {
-    st.on = true; st.gone = false; st.dim = -1; backB.textContent = from === 'town' ? 'Back to the town' : from === 'videos' ? 'Back to your videos' : 'Leave the drive-in'; backB.title = backB.textContent + ' (Esc)'; $('vClose').title = 'Back to the films (Esc)'; $('vDriveBtn').title = 'The film alone (D)'; $('vDriveBtn').setAttribute('aria-label', 'The film alone'); box.classList.add('drive'); box.classList.remove('dr-wide'); st.wide = false; st.k = st.kTo = running ? .3 : .12; st.glow = 0; st.glowTo = running ? 1 : 0; st.page = 0; size(); const keep = vstore.drive || {}; sound(keep.sound || 'off'); rain(!!keep.rain); st.last = 0;
+    st.on = true; st.gone = false; st.dim = -1; backB.textContent = from === 'town' ? 'Back to the town' : from === 'videos' ? 'Back to your videos' : 'Leave the drive-in'; backB.title = backB.textContent + ' (Esc)'; $('vClose').title = 'Back to the films (Esc)'; $('vDriveBtn').title = 'The film alone (D)'; $('vDriveBtn').setAttribute('aria-label', 'The film alone'); box.classList.add('drive'); box.classList.remove('dr-wide'); st.wide = false; st.eve = 0; st.k = st.kTo = running ? .3 : .12; st.glow = 0; st.glowTo = running ? 1 : 0; st.page = 0; size(); const keep = vstore.drive || {}; sound(keep.sound || 'off'); rain(!!keep.rain); st.last = 0;
     if (running) { mode('film'); applyVideoView(); draw(performance.now()); if (!calm && cv.animate) { const z = zoom(), [x, y] = st.r; for (const el of [cv, $('vStage')]) { el.style.transformOrigin = el === cv ? `${z.cx}px ${z.cy}px` : `${z.cx - x}px ${z.cy - y}px`; el.animate([{ transform: z.to }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.4, 0, .15, 1)' }); } } arrive(true); return; }
     mode('lobby'); slide.classList.remove('on'); posters(null, false); $('vplayer').tabIndex = -1; $('vplayer').focus({ preventScroll: true }); await arrive(false); if (!st.on || st.mode !== 'lobby') return; lampOn(); const b = slide.querySelector('.dr-film, button'); if (b) b.focus({ preventScroll: true });
   }
