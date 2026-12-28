@@ -18,8 +18,12 @@ export function phoneControl({ playerDir, musicDir, videosDir, origin, sep, port
   let child = null, stdin = null, state = "off", message = "", addresses = [], code = null, shared = null, crashes = 0;
   const net = phoneNet({ port, log }), came = new Map();   // came: devices that opened the page, by address -> { at, name }
   const HOST = Deno.env.get("LOUDBOX_PHONE_HOST") === "127.0.0.1" ? "127.0.0.1" : "0.0.0.0";   // (only this computer: for tests)
-  let party = null, crowd = [];   // party: { secret, code } while it's on; crowd: who's there
-  const films = filmShelf({ sep, videosDir, origin, log, lookAt, poster, free, toPhones: (m) => tell(m), changed: (list) => sendWindows(`party ${JSON.stringify({ do: "films", list })}`) });
+  let party = null, crowd = [], kept = null, screen = null;   // party: { secret, code } while it's on; crowd: who's there; kept: the guests and films as phone-server.js needs them after it had to start again; screen: what the phones were shown last
+  const newParty = () => ({ secret: randomHex(10), code: String(100_000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900_000) });
+  // what phones can cause in helper.log: forty lines in ten minutes, then only how many more there were. A phone could fill the disk otherwise
+  let lines = 0, more = 0, linesAt = 0;
+  const few = (text) => { const t = Date.now(); if (t - linesAt > 600_000) { if (more) log(`phone: and ${more} more like that`); lines = more = 0; linesAt = t; } if (lines < 40) { lines++; log(String(text).slice(0, 600)); } else more++; };
+  const films = filmShelf({ sep, videosDir, origin, log: few, lookAt, poster, free, toPhones: (m) => tell(m), changed: (list) => sendWindows(`party ${JSON.stringify({ do: "films", list })}`) });
   const wanted = () => saved.on || !!party;
   const randomHex = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, "0")).join("");
   const seen = new Map();   // phone id -> { at, until }: when it was last here, and until when it counts as playing
@@ -37,7 +41,7 @@ export function phoneControl({ playerDir, musicDir, videosDir, origin, sep, port
     stdin = me.stdin.getWriter();
     tell({ type: "devices", devices: saved.devices });
     if (shared) tell(shared);
-    if (party) { tell({ type: "party", on: true, ...party }); films.again(); }
+    if (party) { tell({ type: "party", on: true, ...party, kept, state: screen }); films.again(); }
     const started = Date.now();
     let err = "";
     readNews(me.stdout, (line) => { if (me === child) { try { news(JSON.parse(line)); } catch (e) { log(`phone: ${e?.message || e}`); } } }, (q, bytes) => { if (me === child) films.piece(q, bytes); });
@@ -82,15 +86,20 @@ export function phoneControl({ playerDir, musicDir, videosDir, origin, sep, port
       }
     } catch { /* closed */ }
   }
+  // (it goes back to the process it came from, and to nobody else; looked at all the same)
+  const hexOf = (v, n) => typeof v === "string" && v.length === n && /^[0-9a-f]+$/.test(v), short = (v, n) => typeof v === "string" ? v.slice(0, n) : "";
+  const keptOf = (m) => ({ guests: (Array.isArray(m.guests) ? m.guests : []).slice(0, 40).filter((g) => hexOf(g?.hash, 64) && hexOf(g.id, 8)).map((g) => ({ hash: g.hash, id: g.id, name: short(g.name, 18), color: short(g.color, 7), paint: short(g.paint, 7) || undefined, from: short(g.from, 45) })),
+    films: (Array.isArray(m.films) ? m.films : []).slice(0, 12).filter((f) => hexOf(f?.id, 12) && hexOf(f.g, 8)).map((f) => ({ id: f.id, g: f.g, name: short(f.name, 260), size: Number(f.size) || 0 })) });
   function news(m) {
     if (m.type === "ready") { state = "on"; if (pairUntil > Date.now()) tell({ type: "pairing", on: true }); }
     else if (m.type === "addresses") { addresses = m.addresses; net.check(true); }
     else if (m.type === "arrived") { came.set(m.ip, { at: Date.now(), name: m.name }); if (came.size > 30) came.delete(came.keys().next().value); }
     else if (m.type === "film") films.news(m).catch((e) => log(`film: ${e?.message || e}`));
+    else if (m.type === "kept") { if (party) kept = keptOf(m); }
     else if (m.type === "crowd") { crowd = m.guests; films.people(new Set(crowd.map((g) => g.id))); sendWindows(`party ${JSON.stringify({ do: "crowd", guests: crowd })}`); }
     else if (m.type === "guest") { const { type: _, ...x } = m; sendWindows(`party ${JSON.stringify(x)}`); }
     else if (m.type === "code") code = m;
-    else if (m.type === "log") log(`phone: ${m.text}`);
+    else if (m.type === "log") few(`phone: ${m.text}`);
     else if (m.type === "failed") {
       state = "failed"; log(`phone: ${m.text}`);
       message = m.inUse ? `Another program is using port ${port}, which the phone version needs. Close it, then turn this off and on again.` : "It couldn’t start listening on your network.";
@@ -161,13 +170,14 @@ export function phoneControl({ playerDir, musicDir, videosDir, origin, sep, port
     async act(body) {
       if (body.net === "rule") message = await net.letThrough(); else if (body.net === "hotspot" || body.net === "hotspot-off") message = await net.hotspot(body.net === "hotspot");
       if (typeof body.party === "boolean" && body.party !== !!party) {
-        party = body.party ? { secret: randomHex(10), code: String(100_000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900_000) } : null; crowd = []; log(`phone: party ${party ? "started" : "ended"}`);
+        party = body.party ? newParty() : null; crowd = []; kept = screen = null; log(`phone: party ${party ? "started" : "ended"}`);
         if (party) { if (child) tell({ type: "party", on: true, ...party }); else start(); sendWindows("phone"); } else { films.clear(); tell({ type: "party", on: false }); if (!saved.on) setTimeout(() => { if (!wanted()) stop(); }, 700); }
       }
-      if (party && body.partyState) tell({ type: "partyState", state: body.partyState });
+      if (party && body.partyState) tell({ type: "partyState", state: screen = body.partyState });
       if (party && typeof body.partyView === "string" && body.partyView.length < 60_000) tell({ type: "partyView", jpg: body.partyView });
       if (party && body.partyPool && JSON.stringify(body.partyPool).length < 6000) tell({ type: "partyPool", to: String(body.partyPool.to), m: body.partyPool.m });
-      if (party && body.kick) tell({ type: "kick", id: String(body.kick) });
+      // taken off, and the code is a new one: the old one would let the same phone in again at once
+      if (party && body.kick) { crowd = crowd.filter((g) => g.id !== String(body.kick)); if (kept) kept.guests = kept.guests.filter((g) => g.id !== String(body.kick)); tell({ type: "kick", id: String(body.kick) }); party = newParty(); tell({ type: "party", on: true, ...party }); sendWindows(`party ${JSON.stringify({ do: "code" })}`); }
       if (party && body.film && typeof body.film === "object") await films.act(body.film);
       if (typeof body.on === "boolean" && body.on !== saved.on) {
         saved.on = body.on; save(); log(`phone: turned ${body.on ? "on" : "off"}`);

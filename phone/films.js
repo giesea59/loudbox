@@ -10,7 +10,7 @@
 const MB = 1 << 20, CH = MB;                        // a film is asked for in pieces of 1 MB
 const AHEAD = [24, 96], BEHIND = 6, SPARE = 26;     // MB kept ahead (25 seconds' worth, between these two), behind, and for the film's index
 const FLY = 4, QUIET = 6000;                        // pieces on their way at the same time; after that long without a byte a piece is asked for again
-export const LIMITS = { each: 3, all: 12, least: 10_000, most: 100e9 };
+export const LIMITS = { each: 3, all: 12, least: 10_000, most: 100e9, dots: 36e6 };   // dots: 8K and a little more
 const EXT = /\.(mp4|m4v|mov|3gp|webm|mkv|avi|divx|wmv|asf|flv|mpg|mpeg|vob|ts|m2ts|mts|ogv)$/i;
 const TYPE = { webm: "video/webm", mkv: "video/x-matroska", mov: "video/quicktime", ogv: "video/ogg" };
 const PLAIN = new Set(["mp4", "m4v", "mov", "webm"]), PICTURE = new Set(["h264", "vp8", "vp9", "av1"]), SOUND = new Set(["aac", "mp3", "opus", "vorbis", "flac"]);
@@ -38,22 +38,23 @@ export function filmKind(b) {
 
 export function filmShelf({ sep, videosDir, origin, log, toPhones, changed, lookAt, poster, free }) {
   const films = new Map(), dir = `${videosDir}${sep}From friends`;   // key -> film
-  let plays = new Set(), asks = new Map(), told = "";   // asks: the piece's key -> { f, i, at }
+  let copies = null, plays = new Set(), asks = new Map(), told = "";   // asks: the piece's key -> { f, i, at }
   const now = () => performance.now(), hex = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, "0")).join("");
   const byId = (id) => [...films.values()].find((f) => f.id === id), len = (f, i) => Math.min(CH, f.size - i * CH), at = (pos) => Math.floor(pos / CH);
   try { for (const e of Deno.readDirSync(dir)) if (/^\.loudbox-[0-9a-f]{16}\.part$/.test(e.name)) Deno.removeSync(`${dir}${sep}${e.name}`); } catch { /* never kept one */ }   // copies a crash cut off
 
   // ---------- what the phones say ----------
-  const word = (v, n = 12) => String(v ?? "").replace(/[^\w. -]/g, "").slice(0, n), num = (v, hi) => Math.max(0, Math.min(hi, Number(v) || 0));
+  // (only words and numbers become words and numbers: String() and Number() throw on some objects, and the film would hang between here and the phone)
+  const text = (v) => typeof v === "string" ? v : typeof v === "number" ? String(v) : "", word = (v, n = 12) => text(v).replace(/[^\w. -]/g, "").slice(0, n), num = (v, hi) => Math.max(0, Math.min(hi, (typeof v === "string" || typeof v === "number") && Number(v) || 0));
   async function news(m) {
     if (m.do === "bring") {
-      const name = cleanFilmName(m.name), size = Math.floor(Number(m.size)), id = String(m.id), by = { id: String(m.by?.id || ""), name: String(m.by?.name || "").slice(0, 18), color: /^#[0-9a-f]{6}$/i.test(m.by?.color) ? m.by.color : "#FFFFFF" };
+      const name = cleanFilmName(text(m.name)), size = Math.floor(num(m.size, 1e15)), id = text(m.id), by = { id: text(m.by?.id), name: text(m.by?.name).slice(0, 18), color: /^#[0-9a-f]{6}$/i.test(text(m.by?.color)) ? m.by.color : "#FFFFFF" };
       if (!name || !(size >= LIMITS.least && size <= LIMITS.most) || !/^[0-9a-f]{12}$/.test(id) || byId(id) || films.size >= LIMITS.all || [...films.values()].filter((f) => f.by.id === by.id).length >= LIMITS.each) return toPhones({ type: "filmDrop", id });
       const k = m.kind || {}, sum = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${name}|${size}`)));
       let key = Array.from(sum.slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join(""); if (films.has(key)) key = hex(8);   // the same film from the same phone another evening has the same key: the player remembers where you were
       const f = { key, id, by, name, title: titleOf(name), ext: name.split(".").pop(), size, last: at(size - 1), state: "asked", here: true, at: Date.now(), votes: new Set(), why: "",
         kind: { c: word(k.c), v: word(k.v), a: word(k.a), d: num(k.d, 172800), w: num(k.w, 16384) | 0, h: num(k.h, 16384) | 0, pix: word(k.pix), subs: num(k.subs, 200) | 0, locked: !!k.locked },
-        ch: new Map(), held: 0, readers: new Set(), pins: new Set(), rate: 0, got: 0, line: 0, busyB: 0, busyT: 0, info: null, pic: "", keep: null, path: "" };
+        ch: new Map(), held: 0, copy: 0, readers: new Set(), pins: new Set(), rate: 0, got: 0, line: 0, busyB: 0, busyT: 0, info: null, pic: "", keep: null, path: "" };
       films.set(key, f); log(`film: one was brought (${f.ext}, ${(size / 1e9).toFixed(2)} GB)`); say();
     } else if (m.do === "back") {   // the phone is here again, with the file in its hand
       const f = byId(String(m.id)); if (!f || (f.by.id !== String(m.by?.id))) return; f.lost = false; land(f); if (m.again && f.ch.get(0)?.n) return prove(f); f.here = true; if (f.retry) letIn(f); plan(f); say();
@@ -156,12 +157,15 @@ export function filmShelf({ sep, videosDir, origin, log, toPhones, changed, look
     f.real = filmKind(head); if (!f.real) return bad("That file isn’t a film, whatever its name says.");
     const info = await lookAt(f.key, url(f), f.ext).catch(() => null); if (f.dead) return;
     if (!info || !info.vcodec) { f.retry = !f.here; return bad(f.here ? "This PC can’t read that file. It may be damaged or copy-protected." : "The phone went away before the PC could look at it. It goes on when the phone is back."); }
+    if (!(info.w * info.h > 0) || info.w * info.h > LIMITS.dots) return bad("This PC can’t read its pictures. They’re larger than 8K, or the file is damaged.");   // (ffprobe gives no size for pictures it isn't allowed to open)
     f.info = info; f.kind = { ...f.kind, v: info.vcodec, a: info.acodec, d: info.dur, w: info.w, h: info.h, subs: info.subs.length + info.isubs }; f.state = "ready"; say();
     poster(url(f), info.dur).then((p) => { if (p && !f.dead && p.length < 40_000) { f.pic = p; toPhones({ type: "filmPic", id: f.id, jpg: p }); say(); } }, () => {}).finally(() => trim(f));
   }
   async function keep(f) {
     if (f.keep && f.keep.state !== "bad" || f.state !== "ready") return; const k = f.keep = { state: "on", n: 0, why: "" }; say();
-    const room = await free(videosDir).catch(() => 0); if (room < f.size + 2e9) { k.state = "bad"; k.why = room ? `There isn’t enough room: ${(room / 1e9).toFixed(0)} GB are free on the disk.` : "Loudbox couldn’t see how much room is on the disk."; return say(); }
+    // one after the other: what the copies that are under way still have to write is as good as gone
+    let next; const before = copies; copies = new Promise((ok) => { next = ok; }); await before; const got = await free(videosDir).catch(() => 0), room = Math.max(0, got - [...films.values()].reduce((n, x) => x.keep?.sure && x.keep.state === "on" ? n + x.size - x.keep.n : n, 0)); k.sure = room >= f.size + 2e9; next();
+    if (k.state !== "on") { f.keep = null; return say(); } if (!k.sure) { k.state = "bad"; k.why = got ? `There isn’t enough room: ${(room / 1e9).toFixed(0)} GB are free on the disk${room < got ? " beside the other copies" : ""}.` : "Loudbox couldn’t see how much room is on the disk."; return say(); }
     const tmp = `${dir}${sep}.loudbox-${f.key}.part`; let file; const r = reader(f, 0, f.size, true);
     try {
       Deno.mkdirSync(dir, { recursive: true }); file = await Deno.open(tmp, { write: true, create: true, truncate: true });
@@ -172,7 +176,7 @@ export function filmShelf({ sep, videosDir, origin, log, toPhones, changed, look
     f.readers.delete(r); say();
   }
   const there = (p) => { try { Deno.statSync(p); return true; } catch { return false; } };
-  function drop(f, why) { f.dead = true; land(f); films.delete(f.key); for (const r of f.readers) { const w = r.wake; r.wake = null; w?.(); } f.ch.clear(); f.held = 0; if (f.keep?.state === "on") f.keep.state = "off"; toPhones({ type: "filmDrop", id: f.id }); log(`film: one is off the list (${why})`); say(); }
+  function drop(f, why, no) { f.dead = true; land(f); films.delete(f.key); for (const r of f.readers) { const w = r.wake; r.wake = null; w?.(); } f.ch.clear(); f.held = 0; if (f.keep?.state === "on") f.keep.state = "off"; toPhones({ type: "filmDrop", id: f.id, ...(no ? { no } : {}) }); log(`film: one is off the list (${why})`); say(); }
 
   // ---------- telling ----------
   let last = 0, sayT = 0;
@@ -193,7 +197,7 @@ export function filmShelf({ sep, videosDir, origin, log, toPhones, changed, look
     async act(b) {
       if (typeof b.plays === "string") plays = new Set(b.plays.split(",").filter((x) => ["hevc", "hevc10", "ac3", "eac3"].includes(x)));
       const f = films.get(String(b.key || "")); if (b.do === "plays") { say(); return; } if (!f) return;
-      if (b.do === "in") letIn(f).catch((e) => log(`film: ${e?.stack || e}`)); else if (b.do === "no") drop(f, "not let in"); else if (b.do === "keep") keep(f); else if (b.do === "unkeep") { if (f.keep?.state === "on") { f.keep.state = "off"; for (const r of f.readers) if (r.low) { r.over = true; const w = r.wake; r.wake = null; w?.(); } } }
+      if (b.do === "in") letIn(f).catch((e) => log(`film: ${e?.stack || e}`)); else if (b.do === "no") drop(f, "not let in", f.state === "asked"); else if (b.do === "keep") keep(f); else if (b.do === "unkeep") { if (f.keep?.state === "on") { f.keep.state = "off"; for (const r of f.readers) if (r.low) { r.over = true; const w = r.wake; r.wake = null; w?.(); } } }
       else if (b.do === "on") { for (const x of films.values()) x.on = x === f; f.votes.clear(); say(); } else if (b.do === "off") { f.on = false; say(); }
     },
   };

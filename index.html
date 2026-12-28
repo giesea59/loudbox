@@ -21685,7 +21685,7 @@ $('phoneBtn').addEventListener('click', openPhone);
 $('phOn').addEventListener('change', e => phoneDo({ on: e.target.checked, pairing: e.target.checked }));
 $('ptOn').addEventListener('change', e => partySwitch(e.target.checked));
 $('phoneDlg').addEventListener('click', async e => {
-  const b = e.target.closest('[data-phdel], [data-kick], [data-net]'); if (!b) return; if (b.dataset.phdel) return phoneDo({ remove: b.dataset.phdel }); if (b.dataset.kick) { party.songs.forEach(s => s.votes.delete(b.dataset.kick)); return phoneDo({ kick: b.dataset.kick }); }
+  const b = e.target.closest('[data-phdel], [data-kick], [data-net]'); if (!b) return; if (b.dataset.phdel) return phoneDo({ remove: b.dataset.phdel }); if (b.dataset.kick) { party.songs.forEach(s => s.votes.delete(b.dataset.kick)); return phoneDo({ kick: b.dataset.kick }).then(() => toast('Taken off. The party has a new code, the old one is over.')); }
   b.disabled = true; $('phInfo').textContent = { rule: 'Windows is asking for your permission…', hotspot: 'Starting the hotspot…', 'hotspot-off': 'Switching the hotspot off…' }[b.dataset.net]; await phoneDo({ net: b.dataset.net }); $('phNet').dataset.html = '';
 });
 $('phoneDlg').addEventListener('change', e => { const k = { ptSongs: 'partySongs', ptTools: 'partyTools', ptCode: 'partyCode', ptFilms: 'partyFilms' }[e.target.id]; if (k) { store[k] = e.target.checked; save(); partyCard(); partyPush(); } });
@@ -21856,7 +21856,7 @@ function partyView() {   // a small picture of the scene for the phones to aim a
 function partySays(m) {
   if (m.do === 'crowd' && pool.seat && !m.guests.some(g => g.id === pool.seat && g.here)) poolGone();
   if (m.do === 'crowd') { const had = new Set(party.guests.map(g => g.id)); party.guests = m.guests; driveCrowd(); for (const g of m.guests) if (!had.has(g.id) && had.size + m.guests.length && !(drive.on && drive.inst.seen(g.id))) partyTag(g, innerWidth / 2, innerHeight * .4, `${g.name} joined`); if (window.FilmNight) FilmNight.crowd(); partyCard(); partyPush(); return; }
-  if (m.do === 'films' || m.do === 'sig') return filmNight(m);
+  if (m.do === 'films' || m.do === 'sig') return filmNight(m); if (m.do === 'code') { api('phone').then(r => { if (r.ok) partySeen(r.party); }, () => {}); return; }   // somebody was taken off, and the party has a new code
   if (!party.on) return; if (m.do === 'pool') return poolHear(m); const who = { id: m.id, name: m.name, color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#fff' };
   if (m.do === 'vote' && store.partySongs !== false) {
     let s = party.songs.find(x => x.key === m.k); if (m.on) { if (!s) { if (!tracks.some(t => t.key === m.k && !t.guest) || party.songs.filter(x => x.byId === m.id && x.votes.size).length >= 5) return; s = { key: m.k, votes: new Set(), by: m.name, byId: m.id, at: Date.now() }; party.songs.push(s); } s.votes.add(m.id); } else if (s) { s.votes.delete(m.id); if (!s.votes.size) party.songs = party.songs.filter(x => x !== s); } renderUpNext(); partyPush();
