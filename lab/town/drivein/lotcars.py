@@ -2,7 +2,7 @@
 #   lotcars.webp   red: whose car (1 to 8, the same cars and numbers as in masks.py), green: its paint
 import sys, os, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-W, H = 2496, 1664; src, out = sys.argv[1:3]; a = np.asarray(Image.open(src).convert('RGB'), float) / 255; K = 2
+W, H = 2496, 1664; K = 2
 def poly(shapes, soft=.8):
     m = Image.new('L', (W * K, H * K)); d = ImageDraw.Draw(m)
     for p in shapes: d.polygon([(x * K, y * K) for x, y in p], fill=255)
@@ -20,14 +20,16 @@ CAR = {   # where the piece was cut, how much it was enlarged, the body, what is
  6: (1116, 830, 7, [[(65,420),(100,330),(130,230),(180,90),(220,60),(420,50),(640,60),(670,90),(740,260),(770,400),(780,495),(760,505),(100,507),(70,470)], [(80,528),(775,525),(770,560),(640,575),(110,575)]], [[(145,265),(190,125),(230,112),(640,112),(660,125),(712,265)], [(90,400),(205,400),(205,468),(90,468)], [(655,392),(765,392),(765,455),(655,455)], [(344,403),(514,403),(514,474),(344,474)]]),
  7: (1272, 830, 7, [[(65,420),(75,330),(110,220),(170,90),(200,62),(400,52),(620,55),(650,80),(700,190),(755,300),(775,400),(778,480),(750,500),(110,500),(75,470)], [(80,523),(775,518),(770,560),(640,575),(110,575)]], [[(138,268),(180,130),(210,118),(640,120),(660,135),(705,268)], [(90,395),(205,395),(205,465),(90,465)], [(650,388),(765,388),(765,460),(655,460)], [(328,401),(527,401),(527,472),(328,472)]]),
  8: (1580, 830, 7, [[(70,420),(100,320),(130,240),(185,85),(230,60),(420,52),(640,60),(670,95),(745,270),(780,390),(800,480),(780,495),(100,500),(65,450)], [(75,518),(800,513),(795,555),(640,575),(110,575)]], [[(145,262),(195,125),(230,110),(640,112),(665,130),(725,262)], [(100,390),(210,390),(210,455),(100,455)], [(680,395),(790,395),(790,458),(680,458)], [(333,398),(532,398),(532,474),(333,474)]]) }
-ids = np.zeros((H, W)); paint = np.zeros((H, W))
-for n in (5, 6, 7, 8, 2, 3, 1, 4):
-    x0, y0, s, body, minus = CAR[n]; at = lambda L: [[(x0 + x / s, y0 + y / s) for x, y in p] for p in L]
-    b, m = poly(at(body), .7), poly(at(minus), .6); g = b * (1 - m); k = b > .02; ids[k] = n; paint[k] = g[k]
-lum = np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4) @ np.array([.2126, .7152, .0722])
-print('how bright each paint is:', [round(float(np.median(lum[(ids == n) & (paint > .8)])), 4) for n in range(1, 9)])
-Image.fromarray(np.uint8(np.dstack([ids, paint * 255, ids * 0]) + .5)).save(os.path.join(out, 'lotcars.webp'), lossless=True, quality=100, method=6, exact=True); print(os.path.getsize(os.path.join(out, 'lotcars.webp')))
-if len(sys.argv) > 3:
-    hue = [(1, 0, 0), (0, 1, 0), (0, .4, 1), (1, 1, 0), (1, 0, 1), (0, 1, 1), (1, .5, 0), (.6, .6, 1)]; v = a.copy()
-    for n in range(1, 9): q = ((ids == n) * paint)[..., None]; v = v * (1 - q * .6) + np.array(hue[n - 1]) * q * .5
-    Image.fromarray(np.uint8(np.clip(v, 0, 1) * 255)).crop((520, 800, 2060, 1300)).save(sys.argv[3])
+if __name__ == '__main__':
+    src, out = sys.argv[1:3]; a = np.asarray(Image.open(src).convert('RGB'), float) / 255
+    ids = np.zeros((H, W)); paint = np.zeros((H, W))
+    for n in (5, 6, 7, 8, 2, 3, 1, 4):
+        x0, y0, s, body, minus = CAR[n]; at = lambda L: [[(x0 + x / s, y0 + y / s) for x, y in p] for p in L]
+        b, m = poly(at(body), .7), poly(at(minus), .6); g = b * (1 - m); k = b > .02; ids[k] = n; paint[k] = g[k]
+    lum = np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4) @ np.array([.2126, .7152, .0722])
+    print('how bright each paint is:', [round(float(np.median(lum[(ids == n) & (paint > .8)])), 4) for n in range(1, 9)])
+    Image.fromarray(np.uint8(np.dstack([ids, paint * 255, ids * 0]) + .5)).save(os.path.join(out, 'lotcars.webp'), lossless=True, quality=100, method=6, exact=True); print(os.path.getsize(os.path.join(out, 'lotcars.webp')))
+    if len(sys.argv) > 3:
+        hue = [(1, 0, 0), (0, 1, 0), (0, .4, 1), (1, 1, 0), (1, 0, 1), (0, 1, 1), (1, .5, 0), (.6, .6, 1)]; v = a.copy()
+        for n in range(1, 9): q = ((ids == n) * paint)[..., None]; v = v * (1 - q * .6) + np.array(hue[n - 1]) * q * .5
+        Image.fromarray(np.uint8(np.clip(v, 0, 1) * 255)).crop((520, 800, 2060, 1300)).save(sys.argv[3])
