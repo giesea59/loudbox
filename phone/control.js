@@ -155,7 +155,7 @@ export function phoneControl({ playerDir, musicDir, videosDir, origin, sep, port
   return {
     view,
     films,
-    isOn: () => saved.on,
+    isOn: wanted,   // (a window opened in the middle of a party has to hear of it too)
     // phones that were here in the last half hour keep the helper open after the player window closes
     inUse: () => playing() || [...seen.values()].some((s) => Date.now() - s.at < 1_800_000),
     async act(body) {
