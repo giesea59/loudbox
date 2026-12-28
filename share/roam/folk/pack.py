@@ -26,7 +26,8 @@ def pre(names):
         Q = np.array(Q)
         for k in range(1, N): s_ = np.sign((Q[k] * Q[k - 1]).sum(1)); Q[k] *= np.where(s_ == 0, 1, s_)[:, None]
         at = getattr(c, 'at', (0, 0, 0, 0)); ca, sa = math.cos(at[3]), math.sin(at[3]); M = np.array([[ca, sa, 0], [-sa, ca, 0], [0, 0, 1]]); lamp = d.get('lamp'); lamp = lamp and dict(lamp, p=(np.array(lamp['p']) @ M + V(*at[:3])).tolist())
-        r_ = (dict(n=n, v=v, nn=nn, o=o, kind=kd, col=col, bi=ix, bw=ww, F=tri_, L=c.L, Q=Q, X=np.array(X_), at=at, walk=n in WALKS and dict(speed=c.speed), lamp=lamp, wv=v @ M + V(*at[:3]), wn=nn @ M)); pickle.dump(r_, open(f'out/p-{n}.tmp', 'wb')); os.replace(f'out/p-{n}.tmp', f'out/p-{n}.pkl'); print(n, len(v), 'points', len(tri_), 'triangles', N, 'steps', round(time.time() - t0, 1), flush=True)
+        fur_ = np.concatenate([np.stack(p['fur']) if 'fur' in p else np.zeros((2, len(p['v']))) for p in d['parts']], 1)
+        r_ = (dict(n=n, fur=fur_, v=v, nn=nn, o=o, kind=kd, col=col, bi=ix, bw=ww, F=tri_, L=c.L, Q=Q, X=np.array(X_), at=at, walk=n in WALKS and dict(speed=c.speed), lamp=lamp, wv=v @ M + V(*at[:3]), wn=nn @ M)); pickle.dump(r_, open(f'out/p-{n}.tmp', 'wb')); os.replace(f'out/p-{n}.tmp', f'out/p-{n}.pkl'); print(n, len(v), 'points', len(tri_), 'triangles', N, 'steps', round(time.time() - t0, 1), flush=True)
 LTOP, LPOW, PAVE = 24., 2.6, .092
 def smooth(v, F, E, n=2):   # the bake's grain, let out over the neighbours
     e = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0); c = np.bincount(e.ravel(), minlength=len(v)) + 1.2
@@ -50,6 +51,12 @@ def mood(q):
     def nor(v): k = np.cross(v[F[:, 1]] - v[F[:, 0]], v[F[:, 2]] - v[F[:, 0]]); o = np.zeros_like(v); [np.add.at(o, F[:, j], k) for j in range(3)]; return o / (np.linalg.norm(o, axis=1, keepdims=True) + 1e-12)
     n2 = n + (nor(w) - nor(v)) * (np.abs(D).sum(1) > 1e-6)[:, None]; q['v'], q['nn'] = w, n2 / np.linalg.norm(n2, axis=1, keepdims=True); L_ = q['col'] @ np.array([.3, .6, .1]); ref = np.median(L_[(front > .5)]); dk = np.clip(1.25 - L_ / ref, 0, 1) * front   # where hair grows: brows, and what the razor left
     return smoothstep(.12, .5, dk) * (p[:, 2] > .009) * (p[:, 2] < .045), smoothstep(.05, .45, dk) * (p[:, 2] < -.045) * (np.abs(p[:, 0]) < .075) * (q['col'][:, 0] / (q['col'][:, 1] + 1e-6) < 2.0)
+def carried(q, name, get, old):
+    """light that was worked out for somebody goes on to their new clothes: every point asks those that lay round it, on the same kind of thing and looking the same way"""
+    A = get[name]; p0 = pickle.load(open(old, 'rb')) if os.path.exists(old) else None
+    if p0 is None or len(A) == len(q['v']) and np.abs(p0['v'] - q['v']).max() < 1e-6: return A
+    from scipy.spatial import cKDTree
+    k1, k0 = q['kind'], p0['kind']; T_ = cKDTree(np.c_[p0['v'], p0['nn'] * .035]); d, i = T_.query(np.c_[q['v'], q['nn'] * .035], 6); w = 1 / (d + .004) ** 2 * np.where((k0[i] == KIND['skin']) == (k1 == KIND['skin'])[:, None], 1, .15); w /= w.sum(1, keepdims=True); return (A[i] * w[..., None]).sum(1)
 def pieces(q):
     """which vertex belongs to which piece of clothing or body -> number of each, names, and the body it was made on"""
     d = pickle.load(open(f"out/{q['n']}.pkl", 'rb')); nr = np.concatenate([np.full(len(p['v']), i) for i, p in enumerate(d['parts'])]); B = d['B'] if isinstance(d['B'], dict) else dict(zip(('head', 'tail', 'J', 'JT'), d['B'])); return nr, [p['name'] for p in d['parts']], B
@@ -85,7 +92,7 @@ def tailor(q):
         for _ in range(3): M = np.zeros_like(D); np.add.at(M, u[:, 0], D[u[:, 1]]); np.add.at(M, u[:, 1], D[u[:, 0]]); D = np.where(on[:, None], d, M / dn)
         v[J] += D[inv]
     # one thing on another
-    keep = [i for i, k in enumerate(nm) if k not in ('locks', 'fall', 'eye', 'button') and i not in drop and (nr == i).sum() > 20]; TT = {i: tree(v[nr == i][::2]) for i in keep}; bx = {i: (v[nr == i].min(0) - .016, v[nr == i].max(0) + .016) for i in keep}; dark = np.ones(len(v))
+    keep = [i for i, k in enumerate(nm) if k not in ('locks', 'fall', 'eye', 'button', 'fur', 'zip') and i not in drop and (nr == i).sum() > 20]; TT = {i: tree(v[nr == i][::2]) for i in keep}; bx = {i: (v[nr == i].min(0) - .016, v[nr == i].max(0) + .016) for i in keep}; dark = np.ones(len(v))
     for i in keep:
         if nm[i] == 'hair': continue
         J = np.where(nr == i)[0]
@@ -99,7 +106,7 @@ def tailor(q):
     hem = np.ones(len(v)); seam = np.zeros(len(v)); W_ = np.zeros((len(v), len(RB)), np.float32); np.put_along_axis(W_, q['bi'], q['bw'].astype(np.float32), 1); arm = W_[:, [i for i, b in enumerate(RB) if b.startswith(('upperarm', 'lowerarm', 'wrist', 'finger'))]].sum(1)
     for i, k in enumerate(nm):
         J = np.where(nr == i)[0]; f_ = F[fn == i]
-        if not len(f_) or k in ('locks', 'fall', 'eye', 'head', 'handL', 'handR', 'hair', 'button', 'glass', 'phone', 'screen'): continue
+        if not len(f_) or k in ('locks', 'fall', 'eye', 'head', 'handL', 'handR', 'hair', 'button', 'glass', 'phone', 'screen', 'fur', 'zip'): continue
         E = np.sort(np.concatenate([f_[:, [0, 1]], f_[:, [1, 2]], f_[:, [2, 0]]]), 1); w_ = {}; key = np.round(v * 2e4).astype(np.int64); id_ = np.unique(key[E.ravel()], axis=0, return_inverse=True)[1].reshape(E.shape); id_.sort(1); u, ct = np.unique(id_, axis=0, return_counts=True); bd = {tuple(x) for x in u[ct == 1]}; P = [(v[a] + v[b]) / 2 * 1. for (a, b), z in zip(E, id_) if tuple(z) in bd]; P += [v[a] for (a, b), z in zip(E, id_) if tuple(z) in bd]
         if 8 < len(P): T = tree(P); hem[J] = [min(1., T.find(p)[2] / .06) for p in v[J]]
         if k == 'coat':
@@ -144,7 +151,6 @@ def detail(q):
             if d < .0042: up = n[i][2] < .12; g = max(0., 1 - max(0., d - .0008) / (.0026 if up else .0016)); c[i] *= 1 - g * (.80 if up else .42)
     # hair doesn't begin at a line: short ones on the skin before it
     m, x, f_, u = face(q); up_ = (v - m) @ u
-    if q['n'] == 'sol': kd[(kd == KIND['wool']) & (up_ > -.03)] = KIND['hair']
     h = np.where((kd == KIND['hair']) & (up_ > -.02))[0][::3]; R = np.random.default_rng(3)
     if len(h):
         T = KDTree(len(h)); [T.insert(v[i], k) for k, i in enumerate(h)]; T.balance(); hc = np.median(c[h], 0)
@@ -157,19 +163,20 @@ def file(where):
     for name in ORDER:
         q = pickle.load(open(f'out/p-{name}.pkl', 'rb')); v = q['v']; m = len(v); l0, h0 = v.min(0) - 1e-4, v.max(0) + 1e-4
         if name in WALKS:   # where an arm or a case rested on the cloth nothing came through at all: filled in from round about, but shaded
-            E, g = np.array(AO[name], float), np.zeros((m, 3)); lm = E.mean(1); top = np.percentile(lm, 60); e_ = np.unique(np.sort(np.concatenate([q['F'][:, [0, 1]], q['F'][:, [1, 2]], q['F'][:, [2, 0]]]), 1), axis=0); cn = np.bincount(e_.ravel(), minlength=m)[:, None] + 1e-9; hole = lm < .30 * top
+            E, g = np.array(carried(q, name, AO, f'out/old/p-{name}.pkl'), float), np.zeros((m, 3)); lm = E.mean(1); top = np.percentile(lm, 88); e_ = np.unique(np.sort(np.concatenate([q['F'][:, [0, 1]], q['F'][:, [1, 2]], q['F'][:, [2, 0]]]), 1), axis=0); cn = np.bincount(e_.ravel(), minlength=m)[:, None] + 1e-9; hole = lm < .22 * top
             print('  filled', hole.mean().round(3)); E[hole] = top * .45
             for it in range(160):
                 M = np.zeros_like(E); np.add.at(M, e_[:, 0], E[e_[:, 1]]); np.add.at(M, e_[:, 1], E[e_[:, 0]]); M /= cn; E[hole] = M[hole]
                 if it > 154: E = E * .5 + M * .5
-            E[hole] *= .85
+            E[hole] *= .85; E = top * (.42 + .58 * np.clip(E / top, 0, 1.3))
         else:
-            n = q['wn']; e = np.where(np.abs(n[:, 2:]) > .9, [[1., 0, 0]], [[0, 0, 1.]]); t = np.cross(n, e); t /= np.linalg.norm(t, axis=1, keepdims=True); b_ = np.cross(n, t); R_ = [smooth(v, q['F'], np.maximum(l[name], 0)) for l in L]; E = sum(R_) / 3; g = sum((t * a[0] + b_ * a[1]) * (r @ Y_)[:, None] for r, a in zip(R_, AX)) / np.maximum(E @ Y_, .004)[:, None]; g /= np.maximum(1, np.linalg.norm(g, axis=1) / .98)[:, None]
+            n = q['wn']; e = np.where(np.abs(n[:, 2:]) > .9, [[1., 0, 0]], [[0, 0, 1.]]); t = np.cross(n, e); t /= np.linalg.norm(t, axis=1, keepdims=True); b_ = np.cross(n, t); R_ = [smooth(v, q['F'], np.maximum(l[name], 0)) for l in [{name: carried(q, name, l, f'out/old/p-{name}.pkl')} for l in L]]; E = sum(R_) / 3; g = sum((t * a[0] + b_ * a[1]) * (r @ Y_)[:, None] for r, a in zip(R_, AX)) / np.maximum(E @ Y_, .004)[:, None]; g /= np.maximum(1, np.linalg.norm(g, axis=1) / .98)[:, None]
         if name == 'keeper':   # her bag is gone, so its shade goes too: filled in from the cloth round it
             nr, nm, _ = pieces(q); bag = np.isin(nr, [i for i, k in enumerate(nm) if k in ('bag', 'strap')]); T = tree(v[bag]); hole = np.array([T.find(p)[2] < .13 for p in v]) & ~bag; F_ = q['F'][~bag[q['F'][:, 0]]]; e_ = np.unique(np.sort(np.concatenate([F_[:, [0, 1]], F_[:, [1, 2]], F_[:, [2, 0]]]), 1), axis=0); cn = np.bincount(e_.ravel(), minlength=m)[:, None] + 1e-9; A = np.concatenate([E, g], 1); lm = np.linalg.norm(E, axis=1); nb = np.array([T.find(p)[2] for p in v]); rg = ~bag & (nb >= .13) & (nb < .2); A[hole] = np.median(A[rg], 0)
             for _ in range(400): M = np.zeros_like(A); np.add.at(M, e_[:, 0], A[e_[:, 1]]); np.add.at(M, e_[:, 1], A[e_[:, 0]]); A[hole] = (M / cn)[hole]
             E, g = A[:, :3], A[:, 3:]
-        tailor(q); brow_, beard_ = mood(q); q['col'] = detail(q); hair_ = np.where(q['kind'] == KIND['skin'], 1 - .5 * np.clip(brow_, 0, 1), q['hem'])
+        furry = q['kind'] == KIND['fur']; as_ = q['col'].copy(); tailor(q); brow_, beard_ = mood(q); q['col'] = detail(q); q['col'][furry] = as_[furry] ** 2.2; hair_ = np.where(q['kind'] == KIND['skin'], 1 - .5 * np.clip(brow_, 0, 1), q['hem'])
+        if furry.any(): hair_ = np.array(hair_, float); hair_[furry] = q['fur'][0][furry]; q['seam'] = np.array(q['seam'], float); q['seam'][furry] = q['fur'][1][furry]
         F = q['F']; gl = q['kind'][F[:, 0]] == KIND['glass']; F = np.concatenate([F[~gl], F[gl]]); used_, ix = np.unique(F.ravel(), return_index=True); o = used_[np.argsort(ix)]; to = np.zeros(m, int); to[o] = np.arange(len(o)); F = to[F]; m = len(o)   # in the order they're needed: packs smaller, draws faster
         rec = np.zeros(m, dtype=[('p', '<u2', 3), ('_', '<u2'), ('n', 'i1', 4), ('c', 'u1', 4), ('b', 'u1', 4), ('w', 'u1', 4), ('e', 'u1', 4), ('g', 'i1', 4)]); rec['p'] = np.round((v[o] - l0) / (h0 - l0) * 65535); rec['n'][:, :3] = np.round(q['nn'][o] * 127); rec['c'][:, :3] = np.round(np.clip(q['col'][o], 0, 1) ** (1 / 2.2) * 255); rec['c'][:, 3] = np.round(hair_[o] * 255); rec['b'] = q['bi'][o]; bw = np.round(q['bw'][o] * 255).astype(int); bw[:, 0] += 255 - bw.sum(1); rec['w'] = bw
         rec['e'][:, :3] = np.round(np.clip(E[o] / LTOP, 0, 1) ** (1 / LPOW) * 255); rec['e'][:, 3] = q['kind'][o]; rec['g'][:, :3] = np.round(np.clip(g[o], -1, 1) * 127); rec['g'][:, 3] = np.round(q['seam'][o] * 127)
