@@ -221,6 +221,7 @@ def bridge(K):
     for y in (-17.2, -12.0): K.turn(xb, y, 5.12, [(0, 0), (.06, .012), (.105, .05), (.12, .10)], 'glow', (1, .72, .44), .9, n=24); K.turn(xb, y, 5.21, [(.128, 0), (.165, -.03), (.170, -.022), (.128, .012), (.05, .04), (.03, .09)], 'metal', G_, n=30); lamp(K, xb, y, 4.98, (1, .68, .40), 60, .10)
     homes.beyond(K, X1, YS, YNF)
 def tram(K): import tram as T_; T_.tram(K)
+def lived(K): import lived as L_; L_.all_(K)
 # ================================================================ what stands in the street
 def lamppost(K, x, y, W=230.):
     K.turn(x, y, .09, [(.17, 0), (.17, .05), (.145, .07), (.145, .15), (.105, .20), (.098, .86), (.115, .88), (.115, .93), (.078, .99), (.058, 1.10), (.047, 2.6), (.043, 4.02), (.060, 4.05), (.060, 4.10), (.040, 4.14), (.034, 4.34), (.060, 4.38), (.022, 4.42)], 'metal', IRON, n=22); [K.box(x + .101 * math.cos(t) - .010, x + .101 * math.cos(t) + .010, y + .101 * math.sin(t) - .010, y + .101 * math.sin(t) + .010, .34, .90, 'metal', IRON, e=.005) for t in np.arange(0, 6.28, 6.2832 / 8)]; [K.tube([(x + s * .04, y, 3.86), (x + s * .22, y, 3.90), (x + s * .27, y, 3.86)], .012, 'metal', IRON, n=8, round_=4) or K.turn(x + s * .275, y, 3.86, [(0, -.02), (.018, -.008), (.018, .008), (0, .02)], 'metal', IRON, n=10, fine=False) for s in (-1, 1)]
@@ -263,7 +264,7 @@ def shops(K):
     for i, (a, b, B, k, rf, G) in enumerate(((u, 16.6 - X0 + .0, (.42, .38, .36), ['dark:1', 'far:8', 'dark:7', 'drawn:4', 'dark:18', 'dark:21', 'far:9', 'dark:22'], 'flat', ('piano', 'drawn:4')), (16.6 - X1 + .0, -.0, (.36, .34, .34), ['drawn:2', 'dark:23', 'blind', 'dark:24', 'dark:26', 'far:10', 'dark:27', 'drawn:1'], 'gable', ('birds', 'desk')))):
         L_ = b - a; wall(K, a, b, -.15, FL[1] - .32, [(a + 1.0, a + 2.05, .215, 2.66), (a + 3.5, a + 4.8, 1.0, 2.75), (a + 6.5, a + 7.8, 1.0, 2.75)], 'brick', B); homes.door(K, a + 1.0, a + 2.05, 2.66, (.12, .05, .16) if a > 0 else (.05, .10, .20), num='h7' if a > 0 else 'h6', lights=0 if a > 0 else 1); [(sash(K, q, q + 1.3, 1.0, 2.75, (.52, .50, .44), bars=1), upstairs(K, q, q + 1.3, 1.0, 2.75, kk, .1, 3.4)) for q, kk in zip((a + 3.5, a + 6.5), G)]; lantern(K, a + 2.75, 3.0, v=.5, W=52); house(K, a, b, [(a + L_ * q, 1.15, 1.75) for q in (.12, .37, .63, .88)], 'brick', B, k, winc=(.52, .50, .44), roof=rf); pipe(K, a + .1 if a > 0 else b - .1, .1, 10.6)
 def build(K=None):
-    lane.LAMPS.clear(); K = K or Kit(14); [f(K) for f in (ground, shops, cinema, north, bridge, furniture, tram)]; return K, lane.LAMPS
-PARTS = dict(ground=ground, shops=shops, cinema=cinema, north=north, bridge=bridge, furniture=furniture, tram=tram)
+    lane.LAMPS.clear(); K = K or Kit(14); [f(K) for f in (ground, shops, cinema, north, bridge, furniture, tram, lived)]; return K, lane.LAMPS
+PARTS = dict(lived=lived, ground=ground, shops=shops, cinema=cinema, north=north, bridge=bridge, furniture=furniture, tram=tram)
 if __name__ == '__main__':
     import sys, time; t = time.time(); K, L = build(); print('faces', len(K.F), 'lamps', len(L), round(time.time() - t, 1))
