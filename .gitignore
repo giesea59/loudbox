@@ -33,6 +33,7 @@
 !/scenes/
 !/phone/
 !/games/
+!/studio/
 !/android/
 /android/build/
 /phone/*.apk

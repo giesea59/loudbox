@@ -52,6 +52,9 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
 - **Karaoke and parts of a song (new in 1.8):** press `V` and the vocals are gone, or hear just the drums. Loudbox splits songs into
   vocals, drums, bass and the rest on your own graphics card (a one-time 144 MB download, then about half a minute a song), and the scenes follow
   each part: in Anime Sword Fight, she fights to the singing and he swings to the beat.
+- **Video editor (new):** press `J` and cut your own videos: pull films, songs, pictures and words onto a timeline with as many
+  tracks as you like. Every song brings its beats as fine lines, and cuts jump to them. Or press Cut to the beat, and your videos are cut the way the song goes. Everything is saved by itself, your films
+  are never changed, and the finished video (up to 4K) lands in your Videos folder.
 - **Clips (new in 1.8):** press `G` and the last 30 seconds of the scene and the music are a video, small enough for a Discord
   message and ready to paste.
 - **Scene on the desktop (new in 1.8, Windows):** press `D` and the scene plays behind your desktop icons, in time with the music.
@@ -137,6 +140,7 @@ Please only download music and videos you have the right to download.
 | `sky.js` | The Sky, a theme: your library as stars to fly through; songs that sound alike stand close together. |
 | `sky-things.js`, `sky-shapes.js`, `sky-shapes.bin` | What else is out there: odd places, a station, ships, and rare things. How they live, their shapes, and the light on them (worked out by `share/bake-sky.js`). |
 | `rooms/skins/` | Skins: what one may be and the check every one goes through (`check.js`), how it's drawn (`show.js`), the helper's side (`door.js`), the `loudbox` command for AI agents (`loudbox.js`), their guide and three examples. |
+| `studio/` | The video editor. Loaded when it is opened; `studio/HOW.md` says how it is built. |
 | `fanedit.js` | Cut it to the music: cuts a film or a show to the playing song, on the beat, as it plays. Loaded when it is opened. |
 | `skip-intro.js` | Finds the recap, the title sequence and the credits of an episode by comparing its sound with other episodes of the show. |
 | `volume-keys.ps1` | Watches the Windows volume for a quick double press of a volume button. |

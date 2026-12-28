@@ -1975,8 +1975,10 @@ async function clipMake(req) {
   finally { clipBusy = false; for (const x of [".ivf", ".pcm", ".mp4", "-0.log", "-0.log.mbtree", "-0.log.temp", "-0.log.mbtree.temp"]) rm(tmp + x); }
 }
 function clipReveal(name) {   // opens the folder with the clip picked out
-  const p = `${CLIPS_DIR}${SEP}${baseName(String(name || ""))}`; if (!exists(p)) return;
-  const [cmd, args] = WIN ? ["explorer.exe", ["/select,", p]] : MAC ? ["open", ["-R", p]] : ["xdg-open", [CLIPS_DIR]];
+  const p = `${CLIPS_DIR}${SEP}${baseName(String(name || ""))}`; if (exists(p)) showFile(p);
+}
+function showFile(p) {
+  const [cmd, args] = WIN ? ["explorer.exe", ["/select,", p]] : MAC ? ["open", ["-R", p]] : ["xdg-open", [p.replace(/[\/][^\/]+$/, "")]];
   try { new Deno.Command(cmd, { args, stdin: "null", stdout: "null", stderr: "null" }).spawn().status.catch(() => {}); } catch { /* no file manager */ }
 }
 // the names Windows gives the speakers and headphones it knows, so the page can suggest the tuning that fits (state 1: connected now, 8: not connected)
@@ -2082,6 +2084,10 @@ async function skinsApi(path, body, url) {
   const r = path.startsWith("/api/agent/") ? await (await skinDoor()).agent(path, body) : await (await skinDoor()).page(path, body, url);
   return r ? json(r) : json({ error: "not found" }, 404);
 }
+// ---------- the video editor (studio/) ----------
+// loaded when the editor asks for something the first time
+let studio = null;
+const studioApi = () => studio ||= import("./studio/helper.js").then((m) => m.studioHelper({ WIN, SEP, PLAYER_DIR, VIDEOS_DIR, tool, json, log, videoPath, songPath: splitSong, reveal: showFile }));
 
 // ---------- API ----------
 // anims: Lottie animation files for the art layer; gif: animated stickers
@@ -2413,6 +2419,7 @@ async function api(req, path) {
   if (path === "/api/aconvup") return await songUpload(req);   // its body is the file, not JSON
   if (path === "/api/parts/push") return await partsPush(req);
   if (path === "/api/clip") return await clipMake(req);   // its body is the recording, not JSON
+  if (path.startsWith("/api/studio/")) return await (await studioApi())(req, path);   // its bodies are pictures and sound, too
   const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
 
   if (path === "/api/ping") return json({ ok: true, windows: aliveConns, job: jobView(), ...lineView() });

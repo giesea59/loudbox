@@ -51,6 +51,8 @@ done
 [ -d "$src/scenes" ] && cp -Rf "$src/scenes" "$player/"
 [ -d "$src/rooms" ] && cp -Rf "$src/rooms" "$player/"
 [ -d "$src/town" ] && cp -Rf "$src/town" "$player/"
+[ -d "$src/studio" ] && cp -Rf "$src/studio" "$player/"
+[ -d "$src/cora" ] && cp -Rf "$src/cora" "$player/"
 [ -d "$src/games" ] && cp -Rf "$src/games" "$player/"
 [ -d "$src/phone" ] && cp -Rf "$src/phone" "$player/"
 [ -f "$player/playlists.txt" ] || : > "$player/playlists.txt"

@@ -53,6 +53,9 @@ Copy-Item -LiteralPath (Join-Path $player 'rooms') -Destination (Join-Path $root
 Copy-Item -LiteralPath (Join-Path $player 'town') -Destination (Join-Path $root 'files') -Recurse -Force
 # Cora's recorded stories
 if (Test-Path -LiteralPath (Join-Path $player 'cora')) { Copy-Item -LiteralPath (Join-Path $player 'cora') -Destination (Join-Path $root 'files') -Recurse -Force }
+# the video editor (its tests stay at home)
+Copy-Item -LiteralPath (Join-Path $player 'studio') -Destination (Join-Path $root 'files') -Recurse -Force
+Remove-Item -LiteralPath (Join-Path $root 'files\studio\tests') -Recurse -Force -ErrorAction SilentlyContinue
 # the painted scenes behind some sets
 Copy-Item -LiteralPath (Join-Path $player 'scenes') -Destination (Join-Path $root 'files') -Recurse -Force
 foreach ($f in 'install.ps1', 'build-exe.ps1', 'Loudbox.cs', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll') {
