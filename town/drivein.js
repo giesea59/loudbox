@@ -35,7 +35,7 @@ vec3 lin(vec3 c){ return c*c*(c*.305306 + .682171) + c*.012523; } vec3 eye(vec3 
 `;
 /* the seat */
 const SEAT = HEAD + `
-uniform sampler2D dusk, night, lit, tail, near, cars, film; uniform vec4 map, look; uniform vec3 paint[9]; uniform vec4 lamp[9]; uniform vec4 folk[4]; uniform vec2 head; uniform float t, k, glow, air, ambient, seed, rain, alpha, shine;
+uniform sampler2D dusk, night, lit, tail, near, cars, film; uniform vec4 map, look; uniform vec3 paint[9]; uniform vec4 lamp[9]; uniform vec4 folk[4]; uniform vec2 head; uniform float t, k, glow, air, ambient, seed, rain, alpha, shine, lamps;
 vec3 F(vec2 q, float l){ return lin(textureLod(film, clamp(q, .04, .96), l).rgb); }
 void main(){
   vec2 p = vec2(gl_FragCoord.x, map.w - gl_FragCoord.y)*map.x + map.yz, uv = p/P; vec3 n0 = texture(near, uv).rgb;
@@ -65,7 +65,8 @@ void main(){
   // rain falls through the light
   if (rain > 0.){ vec2 w = vec2(p.x + p.y*.06, p.y*.045 - t*21.); float r = 0.; for (int i = 0; i < 3; i++){ float z = 3.2 + 2.6*float(i); vec2 g = vec2(w.x/z, w.y*(1. - .22*float(i)) + float(i)*3.7); ivec2 ce = ivec2(floor(g)); float on = step(.982, dice(ivec3(ce.x, ce.y, 60 + i))); r += on*exp(-pow((fract(g.x) - .5)*3.4, 2.))*smoothstep(0., .3, fract(g.y))*smoothstep(1., .6, fract(g.y))*(1. - .25*float(i)); } float open = 1. - smoothstep(.28, .5, A.r); c = mix(c, vec3(dot(c, vec3(.3, .45, .25)))*vec3(.90, .96, 1.08), .28*rain*sky); c += r*rain*open*(all*glow*.05 + .010*(1. - kk) + .0015); }
   // lamps of the cars: x rear lamps, y hazard lights, z headlights
-  int zone = C.b; if (zone > 0 && zone < 9){ vec4 l = lamp[zone]; c += T*l.x + vec3(T.r, T.r*.36, T.r*.02)*l.y; }
+  if (lamps > 0.){ vec2 l = vec2(0.); if (C.r > 0 && C.r < 9) l = lamp[C.r].xy; else { float a = dice(ivec3(gl_FragCoord.xy, 90))*6.283; for (int i = 0; i < 12; i++){ float r = 74.*sqrt((float(i) + .5)/12.), w = a + float(i)*2.4; int z = int(texelFetch(cars, ivec2(clamp((q + r*vec2(cos(w), sin(w)*.6))/P, 0., .9999)*vec2(textureSize(cars, 0))), 0).b*255. + .5); if (z > 0 && z < 9) l += lamp[z].xy/12.; } }   // where one car's light goes over into its neighbor's
+    c += T*l.x + vec3(T.r, T.r*.36, T.r*.02)*l.y; }
   // the bare screen, where no film lies on it
   vec2 in2 = step(S.xy - 1., p)*step(p, S.xy + S.zw + 1.); if (in2.x*in2.y > 0.) c = vec3(.80, .86, 1.)*ambient*(1. + .03*(soft(p*.05, 70) - .5)) + all*.012 + shine*vec3(1., .95, .86);
   c *= exp(-max(p.y - P.y, 0.)/40.); c = mix(c, .82 + .18*(1. - exp(-(c - .82)/.18)), step(.82, c)); vec3 s = eye(c*look.w);
@@ -152,7 +153,7 @@ async function create(o) {
     const map = [z, -L.x / L.s, -L.y / L.s, H], seed = st.mode === 'film' ? 7 : (now / 90 | 0) % 997;
     if (trip && trip.lot && trip.a < 1) { gl.useProgram(lot.p); bind(lot, [['pic', T.lot]]); gl.uniform4f(lot.u.map, ...map); gl.uniform4f(lot.u.cam, ...trip.cam); gl.uniform4f(lot.u.go, ...trip.go); gl.uniform4f(lot.u.lot, ...trip.scr); gl.uniform1f(lot.u.shut, trip.shut); gl.uniform1f(lot.u.seed, seed); gl.uniform1f(lot.u.alpha, 1); gl.uniform1f(lot.u.shine, st.shine); gl.drawArrays(gl.TRIANGLES, 0, 3); if (trip.a <= 0) return; }
     const u = seat.u; gl.useProgram(seat.p); bind(seat, [['dusk', T.dusk], ['night', T.night], ['lit', T.lit], ['tail', T.tail], ['near', T.near], ['cars', T.cars], ['film', dots]]); gl.uniform4f(u.map, ...map); gl.uniform4f(u.look, mix(.95, .56, smooth(.45, 1, st.k)), st.mode === 'film' ? 0 : 1.6, 1, 1); gl.uniform1f(u.t, t); gl.uniform1f(u.k, st.k); gl.uniform1f(u.glow, st.glow * (calm ? 1 : 1 + .035 * Math.sin(t * 23) * Math.sin(t * 7.1) + .02 * Math.sin(t * 41)) * mix(.36, 1.3, smooth(.1, .85, st.k))); gl.uniform1f(u.air, st.glow * mix(.8, 1.25, st.k) * (1 + st.wet)); gl.uniform1f(u.ambient, ambient()); gl.uniform1f(u.seed, seed); gl.uniform1f(u.rain, st.wet); gl.uniform1f(u.shine, st.shine);
-    gl.uniform2f(u.head, st.head[0], st.head[1] + (trip ? trip.sink : 0)); gl.uniform3fv(u.paint, paint); gl.uniform4fv(u.lamp, lamp); gl.uniform4fv(u.folk, [224, 1108, 34, st.folk[0], 768, 1106, 22, st.folk[1], 1737, 1102, 22, st.folk[2], 2264, 1114, 34, st.folk[3]]); const a = trip ? trip.a : 1; gl.uniform1f(u.alpha, a); if (a < 1) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); } gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND);
+    gl.uniform2f(u.head, st.head[0], st.head[1] + (trip ? trip.sink : 0)); gl.uniform3fv(u.paint, paint); gl.uniform4fv(u.lamp, lamp); gl.uniform1f(u.lamps, lamp.some(v => v > 0) ? 1 : 0); gl.uniform4fv(u.folk, [224, 1108, 34, st.folk[0], 768, 1106, 22, st.folk[1], 1737, 1102, 22, st.folk[2], 2264, 1114, 34, st.folk[3]]); const a = trip ? trip.a : 1; gl.uniform1f(u.alpha, a); if (a < 1) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); } gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND);
   }
   const ambient = () => mix(.055, .0045, smooth(0, .75, st.k));   // how bright the bare screen is: gray at dusk, nearly black at night
   /* the screen's own gray lies under the film's black, as it does outdoors, for the first two minutes; then the film has its own black again */
@@ -170,7 +171,8 @@ async function create(o) {
     if (!calm) for (let i = 0; i < 4; i++) { const s = t * .11 + i * 7.3, turn = Math.sin(s * 2.1 + i) * Math.sin(s * 1.3 + 2 * i), a = Math.abs(turn) > .55 ? Math.sign(turn) : 0; st.folk[i] = ease(st.folk[i], a * (i === 0 || i === 3 ? 5 : 3), 1.6); }
     // rear lamps: somebody's foot is on the brake now and then; friends' signals
     if (now > st.lampT) { st.lampT = now + 5000 + Math.random() * 9000; if (st.mode !== 'film' && !calm) { const free = CARS.filter(c => !st.guests.some((g, i) => CARS[i] === c)), c = free[Math.random() * free.length | 0]; if (c) st.sig.set('b' + c.id, { car: c.id, what: 'brake', at: now, len: 1200 + Math.random() * 1600 }); } }
-    lamp.fill(0); for (const [key, s] of st.sig) { const e = now - s.at; if (e > s.len) { st.sig.delete(key); continue; } const i = s.car * 4, up = smooth(0, 90, e) * smooth(s.len, s.len - 160, e); if (s.what === 'brake') lamp[i] = Math.max(lamp[i], up * .75); else if (s.what === 'lights') lamp[i] = Math.max(lamp[i], up); else if (s.what === 'hazard') lamp[i + 1] = Math.max(lamp[i + 1], up * smooth(.42, .50, Math.sin(e / 1000 * Math.PI * 2 * 1.35) * .5 + .5) * 1.25); else if (s.what === 'horn') lamp[i] = Math.max(lamp[i], up * .9); }
+    lamp.fill(0); st.guests.forEach((g, i) => { lamp[CARS[i].id * 4] = .20 * smooth(.35, .8, st.k); });   // at night friends have their small lights on: so one can read the plates
+    for (const [key, s] of st.sig) { const e = now - s.at; if (e > s.len) { st.sig.delete(key); continue; } const i = s.car * 4, up = smooth(0, 90, e) * smooth(s.len, s.len - 160, e); if (s.what === 'brake') lamp[i] = Math.max(lamp[i], up * .75); else if (s.what === 'lights') lamp[i] = Math.max(lamp[i], up); else if (s.what === 'hazard') lamp[i + 1] = Math.max(lamp[i + 1], up * smooth(.42, .50, Math.sin(e / 1000 * Math.PI * 2 * 1.35) * .5 + .5) * 1.25); else if (s.what === 'horn') lamp[i] = Math.max(lamp[i], up * .9); }
     // the light of what is on the screen
     if (st.mode === 'film') { if (vid.readyState > 1 && now - st.filmAt > 70) { st.filmAt = now; const vw = vid.videoWidth || 16, vh = vid.videoHeight || 9, a = vw / vh / (SCR[2] / SCR[3]), w = Math.min(1, a), h = Math.min(1, 1 / a); look(vid, .62, [(1 - w) / 2, (1 - h) / 2, w, h]); watch(now); } }
     else if (now - st.filmAt > 400) { st.filmAt = now; look(glass(), 1, [0, 0, 1, 1]); }
@@ -239,15 +241,16 @@ async function create(o) {
   }
 
   /* ---------- the way in: over the rows, down between the cars, into the seat ---------- */
-  async function arrive(film) {
+  async function arrive(film, from) {
     const first = !st.been && !calm && !film; st.been = true; if (first && !T.lot) try { const b = await picture('lot'); T.lot = texture(b); b.close(); } catch (e) { /* without the crane, then */ }
-    if (!st.on) return; st.trip = { t0: performance.now(), lot: first && !!T.lot, len: first && T.lot ? 5200 : calm ? 1 : 900, a: first && T.lot ? 0 : 1, sink: 0, shut: 1, cam: [PW / 2, PH / 2, 1, 0], go: [0, 5, LOTHZ, LOTF], scr: LOTSCR, film }; box.classList.add('dr-in'); next(); await new Promise(r => { st.trip.done = r; });
+    if (!st.on) return; st.trip = { t0: performance.now(), lot: first && !!T.lot, len: first && T.lot ? 5200 : calm ? 1 : 900, a: first && T.lot ? 0 : 1, sink: 0, shut: 1, hold: from === 'town', town: from === 'town', cam: [PW / 2, PH / 2, 1, 0], go: [0, 5, LOTHZ, LOTF], scr: LOTSCR, film }; box.classList.add('dr-in'); next(); await new Promise(r => { st.trip.done = r; });
   }
   const LOTHZ = 607, LOTF = 1920, LOTSCR = [805, 256, 887, 498];   // where the screen stands in the crane's picture
   function trip(now) {
-    const q = st.trip; if (q.fast && !q.cut) { q.cut = true; q.t0 = now - Math.max(now - q.t0, q.len * .80); } const s = clamp((now - q.t0) / q.len, 0, 1), e = smooth(0, 1, s);
+    const q = st.trip; if (q.hold) { if ($('townDlg').open && now - q.t0 < 9000) { if (!q.s0) q.s0 = q.t0; } else { q.hold = false; q.t0 = now; } }   // from the town: the car park already shows through while its picture fades, and only then the camera sets off
+    if (q.fast && !q.cut) { q.cut = true; q.t0 = now - Math.max(now - q.t0, q.len * .80); } const s = q.hold ? 0 : clamp((now - q.t0) / q.len, 0, 1), e = smooth(0, 1, s);
     if (q.lot) { const w = smooth(0, .73, s), [x, y, sw, sh] = q.scr, z = mix(1.01, SCR[2] / sw, w), cx = x + sw / 2, cy = y + sh / 2, px = mix(PW / 2, SCR[0] + SCR[2] / 2, w), py = mix(PH / 2 + (cy - PH / 2) * 1.01, SCR[1] + SCR[3] / 2, w); q.cam = [(px - cx * z) / (1 - z), (py - cy * z) / (1 - z), z, .05 * Math.sin(Math.PI * w)];
-      q.go[0] = 6 * Math.pow(w, 1.25); q.go[1] = mix(5, 3.4, w); q.shut = smooth(0, .09, s); q.a = smooth(.57, .73, s); q.sink = -mix(330, 0, smooth(.54, 1, s)); }
+      q.go[0] = 6 * Math.pow(w, 1.25); q.go[1] = mix(5, 3.4, w); q.shut = q.town ? 1 : smooth(0, .09, s); q.a = smooth(.57, .73, s); q.sink = -mix(330, 0, smooth(.54, 1, s)); }
     else { q.a = 1; q.sink = -mix(q.film ? 0 : 46, 0, e); }
     if (s >= 1) { st.trip = null; box.classList.remove('dr-in'); if (T.lot) { gl.deleteTexture(T.lot); T.lot = null; } q.done(); }
   }
@@ -305,7 +308,7 @@ async function create(o) {
   async function enter(from, running) {
     st.on = true; st.gone = false; st.dim = -1; backB.textContent = from === 'town' ? 'Back to the town' : from === 'videos' ? 'Back to your videos' : 'Leave the drive-in'; backB.title = backB.textContent + ' (Esc)'; $('vClose').title = 'Back to the films (Esc)'; $('vDriveBtn').title = 'The film alone (D)'; $('vDriveBtn').setAttribute('aria-label', 'The film alone'); box.classList.add('drive'); box.classList.remove('dr-wide'); st.wide = false; st.eve = 0; st.k = st.kTo = running ? .3 : .12; st.glow = 0; st.glowTo = running ? 1 : 0; st.page = 0; size(); const keep = vstore.drive || {}; sound(keep.sound || 'off'); rain(!!keep.rain); st.last = 0;
     if (running) { mode('film'); applyVideoView(); draw(performance.now()); if (!calm && cv.animate) { const z = zoom(), [x, y] = st.r; for (const el of [cv, $('vStage')]) { el.style.transformOrigin = el === cv ? `${z.cx}px ${z.cy}px` : `${z.cx - x}px ${z.cy - y}px`; el.animate([{ transform: z.to }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.4, 0, .15, 1)' }); } } arrive(true); return; }
-    mode('lobby'); slide.classList.remove('on'); posters(null, false); $('vplayer').tabIndex = -1; $('vplayer').focus({ preventScroll: true }); await arrive(false); if (!st.on || st.mode !== 'lobby') return; lampOn(); const b = slide.querySelector('.dr-film, button'); if (b) b.focus({ preventScroll: true });
+    mode('lobby'); slide.classList.remove('on'); posters(null, false); $('vplayer').tabIndex = -1; $('vplayer').focus({ preventScroll: true }); await arrive(false, from); if (!st.on || st.mode !== 'lobby') return; lampOn(); const b = slide.querySelector('.dr-film, button'); if (b) b.focus({ preventScroll: true });
   }
   function leave() { if (moving) moving.forEach(a => a.cancel()); moving = null; clearInterval(st.count); st.then = null; unchain(); rainSound(false); dry(); if (st.trip) { const q = st.trip; st.trip = null; q.done && q.done(); } st.on = false; cancelAnimationFrame(st.raf); clearTimeout(st.timer); st.sig.clear(); st.wide = false; box.classList.remove('drive', 'dr-lobby', 'dr-wide', 'dr-dim', 'dr-in'); slide.classList.remove('on'); slide.replaceChildren(); for (const n of ['--sx', '--sy', '--sw', '--sh', '--dr-black', '--lamp']) box.style.removeProperty(n); $('vClose').title = 'Back to your videos (Esc)'; $('vDriveBtn').title = 'Watch at the drive-in (D)'; $('vDriveBtn').setAttribute('aria-label', 'Watch at the drive-in'); if (vctx) requestAnimationFrame(() => { applyVideoView(); applyVideoPicture(); }); }
   function destroy() { leave(); st.gone = true; ac.abort(); ro.disconnect(); for (const e of [cv, slide, names, pane, backB, side]) e.remove(); gl.getExtension('WEBGL_lose_context')?.loseContext(); if (G2) G2.G.getExtension('WEBGL_lose_context')?.loseContext(); G2 = null; }

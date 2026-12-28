@@ -19,5 +19,5 @@ pad = 260; e = np.pad(a, ((pad, pad), (pad, pad), (0, 0)), mode='reflect'); U = 
 from letters import fill
 for q in sys.argv[3:]: fill(r, *map(int, q.split(',')))
 i = [int(round(t)) for t in S]; f = r[i[1] - 12:i[1] - 6, i[0]:i[0] + i[2]].mean((0, 1)); r[i[1] - 3:i[1] + i[3] + 3, i[0] - 3:i[0] + i[2] + 3] = f
-Image.fromarray(np.uint8(np.clip(r + .5, 0, 255))).save(os.path.join(out, 'lot.webp'), quality=88, method=6); Image.fromarray(np.uint8(np.clip(r + .5, 0, 255))).save(sys.argv[1] + '.flat.png')
+Image.fromarray(np.uint8(np.clip(r + .5, 0, 255))).save(os.path.join(out, 'lot.webp'), quality=92, method=6, use_sharp_yuv=True); Image.fromarray(np.uint8(np.clip(r + .5, 0, 255))).save(sys.argv[1] + '.flat.png')
 hz = 581 * w / 2337; ph = np.linalg.inv(M) @ np.array([w * .15, hz, 1]); print('LOTSCR', i, 'horizon', round(ph[1] / ph[2]), os.path.getsize(os.path.join(out, 'lot.webp')))

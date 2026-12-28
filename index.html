@@ -6819,7 +6819,7 @@ if (!vstore.boost || typeof vstore.boost !== 'object' || Array.isArray(vstore.bo
 const saveV = () => { try { localStorage.setItem(VSTORE_KEY, JSON.stringify(vstore)); if (vid.paused) backupSoon(); } catch (e) {} };   // while one plays, the place in it waits for the 20 seconds
 let videos = null, videosLoading = null, vctx = null, vSaved = 0;
 const vid = $('vid');
-const vOpen = () => !$('vplayer').hidden;
+const vOpen = () => !$('vplayer').hidden, vFilm = () => vOpen() && !!vctx;   // (at the drive-in the player is there before a film is)
 // Formats this PC's Edge plays beyond the usual ones (HEVC, which TV episodes often come in, needs a hardware
 // decoder; Dolby sound needs Windows' own). The helper then plays or only repackages such files instead of
 // re-encoding their picture.
@@ -18627,7 +18627,7 @@ const helperAnswers = () => fetch('/api/ping', { headers: { 'x-music-player': '1
 const windowId = Math.random().toString(36).slice(2) + Date.now().toString(36);
 let volArmed = null;
 function syncVolKeys(force) {
-  const playing = vOpen() ? !vid.paused : !!current && !act().paused;
+  const playing = vFilm() ? !vid.paused : !!current && !act().paused;
   const want = !!store.volKeys && playing;
   if (want === volArmed && !force) return;
   volArmed = want;
@@ -18635,7 +18635,7 @@ function syncVolKeys(force) {
 }
 function volKey(what) {
   if (!volArmed) return;
-  if (vOpen()) { vStep(what === 'next' ? 1 : -1); return; }
+  if (vFilm()) { vStep(what === 'next' ? 1 : -1); return; }
   if (what === 'next') { next(false); toast('Next song (volume up twice).'); }
   else { prev(); toast('Previous (volume down twice).'); }
 }
@@ -20407,11 +20407,11 @@ if ('mediaSession' in navigator) {
   const ms = navigator.mediaSession;
   const h = (a, fn) => { try { ms.setActionHandler(a, fn); } catch (e) {} };
   // media keys control the video while one is open, the music otherwise
-  const el = () => { if (vOpen()) return vid; endXfade(); return act(); };
-  h('play', () => { if (vOpen()) vid.play(); else toggle(); });
+  const el = () => { if (vFilm()) return vid; endXfade(); return act(); };
+  h('play', () => { if (vFilm()) vid.play(); else toggle(); });
   h('pause', () => el().pause());
-  h('previoustrack', () => { if (vOpen()) vStep(-1); else prev(); });
-  h('nexttrack', () => { if (vOpen()) vStep(1); else next(false); });
+  h('previoustrack', () => { if (vFilm()) vStep(-1); else prev(); });
+  h('nexttrack', () => { if (vFilm()) vStep(1); else next(false); });
   h('seekbackward', d => { const m = el(); m.currentTime = Math.max(0, m.currentTime - (d.seekOffset || 10)); });
   h('seekforward', d => { const m = el(); m.currentTime = Math.min(m.duration || 0, m.currentTime + (d.seekOffset || 10)); });
   h('seekto', d => { el().currentTime = d.seekTime; });
@@ -24691,7 +24691,7 @@ async function driveOpen(from) {   // true as soon as it can be seen
   try { await roomFile('town/drivein.js'); if (!drive.inst) drive.inst = await DriveIn.create({ box: $('vplayer'), base: 'town/drivein/', calm: document.documentElement.classList.contains('calm'), hour: townHour, left: driveClose, lost: () => { const film = !!vctx, i = drive.inst; driveClose(); clearTimeout(drive.gone); drive.inst = null; if (i) i.destroy(); toast(film ? 'The graphics card went away. Your film goes on in the ordinary player.' : 'The graphics card went away. The drive-in opens again when you come back.'); } }); if (!drive.inst) throw new Error('no drawing surface'); }
   catch (e) { console.warn('drive-in: ' + (e && e.message)); drive.inst = null; drive.fail = true; drive.busy = false; toast('This computer’s graphics can’t draw the drive-in.'); return false; }
   drive.busy = false; if (turn !== drive.turn) { driveRest(); return false; }
-  drive.on = true; drive.from = from; drive.back = from === 'town' ? town.mode : ''; if (current && !act().paused) { endXfade(); act().pause(); } if (!vOpen()) { drive.focus = document.activeElement; $('vplayer').hidden = false; } drive.inst.enter(from, !!vctx); if (drive.held.guests) drive.inst.guests(drive.held.guests); return true;
+  drive.on = true; drive.from = from; drive.back = from === 'town' ? town.mode : ''; if (!vOpen()) { drive.focus = document.activeElement; $('vplayer').hidden = false; } drive.inst.enter(from, !!vctx); if (drive.held.guests) drive.inst.guests(drive.held.guests); return true;
 }
 async function driveGo(from) { if (drive.on) return true; if (!driveCan()) { toast(drive.fail ? 'This computer’s graphics can’t draw the drive-in.' : 'The drive-in needs a larger window.'); return false; } return driveOpen(from); }
 const driveRest = () => { clearTimeout(drive.gone); drive.gone = setTimeout(() => { if (drive.on || !drive.inst) return; drive.inst.destroy(); drive.inst = null; }, 45000); };

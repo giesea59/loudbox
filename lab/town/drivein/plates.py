@@ -56,10 +56,14 @@ def bilinear(x, X, Y):
     X = np.clip(X, 0, x.shape[1] - 1.001); Y = np.clip(Y, 0, x.shape[0] - 1.001); x0 = X.astype(int); y0 = Y.astype(int); fx = (X - x0)[..., None]; fy = (Y - y0)[..., None]; return (x[y0, x0] * (1 - fx) + x[y0, x0 + 1] * fx) * (1 - fy) + (x[y0 + 1, x0] * (1 - fx) + x[y0 + 1, x0 + 1] * fx) * fy
 def screen(x, v):   # nothing of the white screen stays, not even a fringe: the frame's inner edge runs on for two dots
     x = x.copy(); r = 3; x[SY - r:SY + SH + r, SX - r:SX + SW + r] = v; return x
-def save(x, n, q=90, lossless=False): p = os.path.join(OUT, n + '.webp'); Image.fromarray(np.uint8(np.clip(x, 0, 1) * 255 + .5)).save(p, quality=q, method=6, lossless=lossless); print(n, os.path.getsize(p))
-frame = dusk[SY - 14:SY - 6, SX:SX + SW].mean((0, 1)); save(screen(dusk, frame), 'dusk', 91)
+def save(x, n, q=90, lossless=False): p = os.path.join(OUT, n + '.webp'); Image.fromarray(np.uint8(np.clip(x, 0, 1) * 255 + .5)).save(p, quality=q, method=6, lossless=lossless, use_sharp_yuv=True); print(n, os.path.getsize(p))
+frame = dusk[SY - 14:SY - 6, SX:SX + SW].mean((0, 1)); save(screen(dusk, frame), 'dusk', 95)
+def rim(x, n=11):   # the night pictures are a few dots narrower: their edges are made out of the dusk picture in the light of the dots beside them
+    x = x.copy(); g = blur(x, 3) / np.maximum(blur(D, 3), 1e-4)
+    for a, b in ((slice(0, n), slice(n + 6, n + 14)), (slice(W - n, W), slice(W - n - 14, W - n - 6))): x[:, a] = D[:, a] * np.minimum(np.median(g[:, b], 1), 3)[:, None]
+    return x
 D = lin(dusk); nr, lr, tr = load('night'), load('lit'), load('tail'); rng = np.random.default_rng(5)
-if nr is not None: N = lin(rub(lay(arr(nr), 'night')))
+if nr is not None: N = rim(lin(rub(lay(arr(nr), 'night'))))
 else:
     y = D.mean(2, keepdims=True); N = (D * .35 + y * .65) * np.array([.030, .040, .062]); N = np.where(sky[..., None] > .02, N * (1 - sky[..., None]) + sky[..., None] * np.array([.0022, .0036, .0085]) * (1 + 1.6 * np.linspace(0, 1, H)[:, None, None]), N)
     s = np.zeros((H, W)); k = rng.integers(0, H * W, 5200); s.flat[k] = rng.pareto(1.6, 5200).clip(0, 14) * .035; s = blur(s, .75) * 4; N += (s * sky)[..., None] * np.array([.85, .92, 1])
@@ -67,9 +71,9 @@ if nr is not None:   # the night sky: the compression left little squares in its
     m = (sky > .98).astype(np.float32); small = lambda x, k=8: x[:H // k * k, :W // k * k].reshape(H // k, k, W // k, k, -1).mean((1, 3)); M = small(m); y = N.mean(2); sm = small(np.minimum(N, np.percentile(N[m > .5], 97, axis=0)) * m[..., None]); base = blur(sm, 7) / np.maximum(blur(M, 7), 1e-3)
     base = np.dstack([arr32(base[..., i]) for i in range(3)]); soft_ = blur(y, 6); star = np.maximum(y - soft_ * 1.55 - .004, 0); star = star * (star > .0025); S = N / np.maximum(y, 1e-5)[..., None] * star[..., None] * 1.25; k = ss(.75, 1, sky)[..., None]; N = N * (1 - k) + (base + S) * k
 if lr is not None:
-    B = lin(rub(lay(arr(lr), 'lit'))); L = np.maximum(B - N * .5, 0); L *= (1 - sky)[..., None]
+    B = rim(lin(rub(lay(arr(lr), 'lit')))); L = np.maximum(B - N * .5, 0); L *= (1 - sky)[..., None]
 else:
     y = D.mean(2); L = np.dstack([D[..., 0] * .8, D[..., 1] * .95, D[..., 2] * 1.1]) * (.25 + 1.0 * ss(.12, .5, y))[..., None] * (1 - sky)[..., None]
-if tr is not None: T = np.maximum(lin(rub(lay(arr(tr), 'tail'))) - N, 0); T *= (1 - sky)[..., None]
+if tr is not None: T = np.maximum(rim(lin(rub(lay(arr(tr), 'tail')))) - N, 0); T *= (1 - sky)[..., None]
 else: T = np.zeros_like(N)
-save(screen(enc(N), .05), 'night', 92); save(screen(enc(L), 0), 'lit', 90); save(screen(enc(T), 0), 'tail', 88)
+save(screen(enc(N), .05), 'night', 97); save(screen(enc(L), 0), 'lit', 95); save(screen(enc(T), 0), 'tail', 92)
