@@ -23,6 +23,7 @@ $files = @(
     'find-line.js'
     'sky.js'
     'sky-things.js'
+    'sky-songs.js'
     'sky-shapes.js'
     'sky-shapes.bin'
     'rooms.js'
