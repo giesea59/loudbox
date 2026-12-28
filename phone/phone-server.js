@@ -324,7 +324,10 @@ function guestSays(g, w, m) {
   const now = Date.now(), soon = (k, ms) => { if (now - (g.at[k] || 0) < ms) return true; g.at[k] = now; return false; }, act = (x) => tell({ type: "guest", id: g.id, name: g.name, color: g.color, ...x });
   if (m.t === "hi") { if (!soon("hi", 400)) say(w, { t: "hi" }); }   // is the line alive? A phone that slept may think so for minutes
   else if (m.t === "film") { if (m.do === "back" || m.do === "lost" || !soon("film", 120)) filmSays(g, w, m); }
-  else if (m.t === "car") { if (/^#[0-9a-f]{6}$/i.test(m.paint) && !soon("car", 200)) { g.paint = m.paint; crowd(); shelfOut(g); } }
+  else if (m.t === "car") {   // any: they haven't chosen, so it's one of these that nobody has yet, and it stays theirs
+    const hex = (p) => /^#[0-9a-f]{6}$/i.test(p); if (!hex(m.paint) || soon("car", 200)) return; const any = Array.isArray(m.any) && m.any.slice(0, 16).filter(hex), used = new Set([...party.guests.values()].filter((x) => x !== g && x.paint).map((x) => x.paint.toLowerCase()));
+    g.paint = !any ? m.paint : g.paint || [m.paint, ...any].find((p) => !used.has(p.toLowerCase())) || m.paint; if (any) say(w, { t: "paint", paint: g.paint }); crowd(); shelfOut(g);
+  }
   else if (m.t === "sig") { const k = String(m.k); if (/^(horn|lights|hazard|pause)$/.test(k) && !soon("sig-" + k, k === "horn" ? 650 : k === "pause" ? 1500 : 250)) tell({ type: "guest", ...whoOf(g), do: "sig", k, on: !!m.on }); }
   else if (m.t === "aim") { if (!soon("aim", 70)) act({ do: "aim", x: unit(m.x), y: unit(m.y), on: !!m.on }); }
   else if (m.t === "fire") {
