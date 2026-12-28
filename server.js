@@ -2073,6 +2073,16 @@ function phoneControl() {
   }));
 }
 
+// ---------- skins ----------
+// Looks for one song that somebody's AI agent wrote (rooms/skins/SKINS.md). The agent talks to this through `loudbox`, and only once that is turned on in Customize.
+let skins = null;
+const skinDoor = () => skins ||= import("./rooms/skins/door.js").then((m) => m.skinDoor({ playerDir: PLAYER_DIR, sep: SEP, origin: ORIGIN, port: PORT, win: WIN, log, resolve: resolvePath, browser: appBrowser, windows: () => aliveSinks.size,
+  send: (line) => { for (const push of aliveSinks.values()) push(line); } })).catch((e) => { skins = null; throw e; });
+async function skinsApi(path, body, url) {
+  const r = path.startsWith("/api/agent/") ? await (await skinDoor()).agent(path, body) : await (await skinDoor()).page(path, body, url);
+  return r ? json(r) : json({ error: "not found" }, 404);
+}
+
 // ---------- API ----------
 // anims: Lottie animation files for the art layer; gif: animated stickers
 const ASSET_EXTS = { pictures: ["jpg", "png", "webp", "gif"], fonts: ["woff2", "woff", "ttf", "otf"], anims: ["json"] };
@@ -2513,6 +2523,7 @@ async function api(req, path) {
     try { kept = JSON.parse(Deno.readTextFileSync(await lyrFile(q.get("key")))); } catch { /* not looked up yet */ }
     return json({ ok: true, lrc, kept });
   }
+  if (path === "/api/skins" || path.startsWith("/api/skins/") || path.startsWith("/api/agent/") && req.method === "POST") return await skinsApi(path, body, new URL(req.url));
   if (path === "/api/findline" || path.startsWith("/api/findline/")) return await findApi(path, body);
   if (path === "/api/fanedit" || path.startsWith("/api/fanedit/")) return await fanApi(req, path, body);
   if (req.method !== "POST") return json({ error: "not found" }, 404);

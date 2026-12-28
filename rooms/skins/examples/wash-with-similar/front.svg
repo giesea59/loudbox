@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" preserveAspectRatio="xMinYMin meet">
+  <defs>
+    <mask id="gap1" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect width="200" height="200" fill="#fff"/><path d="M22 24 L180 178 M180 24 L22 178" stroke="#000" stroke-width="20" fill="none"/></mask>
+    <mask id="gap2" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect width="200" height="200" fill="#fff"/><path d="M8 8 L192 192 M192 8 L8 192" stroke="#000" stroke-width="20" fill="none"/></mask>
+  </defs>
+  <g class="p nine"><path d="M8 36 L34 172 H166 L192 36 M12 56 q22 -16 44 0 t44 0 t44 0 t44 0"/><text class="big" x="100" y="150" text-anchor="middle">9</text></g>
+  <g class="p shirts"><rect x="22" y="22" width="156" height="156"/><circle cx="100" cy="100" r="74"/><g class="shirt"><path d="M80 62 L52 76 L62 100 L74 95 V138 H126 V95 L138 100 L148 76 L120 62 Q100 78 80 62 Z"/></g></g>
+  <g class="p quarter"><circle cx="100" cy="100" r="82"/><circle class="mill" cx="100" cy="100" r="68"/><text class="mid" x="101" y="122" text-anchor="middle">25¢</text></g>
+  <g class="p tuesday"><circle cx="100" cy="100" r="82"/><text class="mid" x="100" y="122" text-anchor="middle">Tue</text></g>
+  <g class="p spin"><rect x="22" y="22" width="156" height="156"/><circle cx="100" cy="100" r="74"/><g class="shirt round"><path d="M80 62 L52 76 L62 100 L74 95 V138 H126 V95 L138 100 L148 76 L120 62 Q100 78 80 62 Z"/></g></g>
+  <g class="p warm"><rect x="22" y="22" width="156" height="156"/><circle cx="100" cy="100" r="74"/><circle class="dot" cx="64" cy="100" r="11"/><circle class="dot" cx="100" cy="100" r="11"/><circle class="dot" cx="136" cy="100" r="11"/></g>
+  <g class="p fold"><path d="M48 34 H152 V178 H48 Z M74 34 L62 66 L84 82 L100 58 L116 82 L138 66 L126 34 M100 58 V178"/><circle class="dot" cx="113" cy="104" r="5"/><circle class="dot" cx="113" cy="130" r="5"/><circle class="dot" cx="113" cy="156" r="5"/></g>
+  <g class="p sock"><path class="red" d="M30 22 H84 V104 Q86 112 98 122 Q116 138 102 156 Q88 172 68 158 L38 132 Q28 122 30 108 Z"/><path class="gone" d="M116 22 H170 V104 Q172 112 184 122 Q198 138 186 156 Q174 172 154 158 L124 132 Q114 122 116 108 Z"/></g>
+  <g class="p shoes"><g mask="url(#gap1)"><path class="solid" d="M38 40 H90 Q92 62 100 74 Q126 92 158 100 Q184 108 182 138 H38 Z"/><path class="solid" d="M38 146 H182 V160 H88 V170 H38 Z"/></g><path class="no" d="M22 24 L180 178 M180 24 L22 178"/></g>
+  <g class="p heart"><circle cx="100" cy="100" r="82"/><path class="red" d="M100 146 L60 104 Q46 84 62 68 Q82 54 100 78 Q118 54 138 68 Q154 84 140 104 Z"/></g>
+  <g class="p stop"><g mask="url(#gap2)"><rect x="22" y="22" width="156" height="156"/><path class="bar" d="M70 52 V148 M130 52 V148"/></g><path class="no" d="M8 8 L192 192 M192 8 L8 192"/></g>
+  <g class="p door"><rect x="82" y="22" width="114" height="156"/><circle cx="139" cy="104" r="40"/><path d="M98 36 H124"/><ellipse cx="46" cy="104" rx="22" ry="50"/><ellipse cx="46" cy="104" rx="6" ry="32"/><path d="M68 92 H82 M68 116 H82"/></g>
+</svg>

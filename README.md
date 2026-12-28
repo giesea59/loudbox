@@ -95,6 +95,9 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
 - **Themes:** 65 looks, each with a picture of itself, in groups (simple ones, rooms made of your songs, games, town, adventure, nature, space, colors), with a search box and the ones you used last on top. One click changes the scene, the colors, the fonts and the buttons.
 - **Your own backgrounds and fonts:** add several pictures, have them change with each song or on a timer, and use any font file for the big titles.
 - **Share a theme:** save your look, then share it as one `.loudboxset` file with its picture and font inside. Friends add it from Customize → Themes.
+- **Skins for one song, by your own AI:** turn it on in Customize → Skins, and an AI agent on your PC (Claude Code, Codex, …) can read the song that's playing
+  and make a look just for it: its own type, drawing and movement over the whole window. The song wears it whenever it plays. Skins are only looks,
+  nothing in them can run, and J or Esc always brings the menus back. How to make one: [rooms/skins/SKINS.md](rooms/skins/SKINS.md).
 - **Living backgrounds (new in 1.2):** backgrounds that move to the music. Loudbox maps each song's
   kicks, snares, hi-hats and drops, so the scene hits on the beat. Among the themes: Ringed Planet (fly through
   space past meteors, comets and asteroids, or through your own picture), Acid Trip (an old-school
@@ -133,6 +136,7 @@ Please only download music and videos you have the right to download.
 | `find-line.js` | Find the line: searches every subtitle line of your videos and every line of your songs' lyrics for what you typed, typos and all. |
 | `sky.js` | The Sky, a theme: your library as stars to fly through; songs that sound alike stand close together. |
 | `sky-things.js`, `sky-shapes.js`, `sky-shapes.bin` | What else is out there: odd places, a station, ships, and rare things. How they live, their shapes, and the light on them (worked out by `share/bake-sky.js`). |
+| `rooms/skins/` | Skins: what one may be and the check every one goes through (`check.js`), how it's drawn (`show.js`), the helper's side (`door.js`), the `loudbox` command for AI agents (`loudbox.js`), their guide and three examples. |
 | `fanedit.js` | Cut it to the music: cuts a film or a show to the playing song, on the beat, as it plays. Loaded when it is opened. |
 | `skip-intro.js` | Finds the recap, the title sequence and the credits of an episode by comparing its sound with other episodes of the show. |
 | `volume-keys.ps1` | Watches the Windows volume for a quick double press of a volume button. |

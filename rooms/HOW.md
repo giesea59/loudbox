@@ -94,6 +94,12 @@ Only what is near exists: 15,000 songs must walk as lightly as 24. Never stop th
 
 `Rooms.add(set, make, needs)`: a room that draws its own sheet and shows it as one picture says `{ flat: true }`; then the 3D base keeps no smoothing, shadow or mirror buffers for it (65 MB less at 1600 x 900). One with real things in it but no shadows says `{ noShadow: true }`. A flat room makes its big sheets `* R.fine` wide: where pictures come late, the base sets that to .8 and then .62 and calls `sheets()` (or `size()`) again. Skip what lies hidden behind something else, and draw what is far and slow every second picture.
 
+## Classic is no room
+
+`rooms/classic.js` and `rooms/classic.css` live here because this folder is in the installers' lists. They dress the page's own header, list and player: the buttons are
+moved to their places while Classic is on and put back when it is off. `classicWant` in index.html decides when that is (the set is Classic, with no pattern, frame,
+picture or art behind it, and the player isn't a bar).
+
 ## Programs, and rooms that can't open
 
 Build programs with `P = await R.programs({ name: [vertex, fragment, plainer fragment] })` (rooms/deepsea.js). They are built side by side while the page goes on, and one that fails says its name; `null` comes back when somebody left meanwhile. Inside a loop read pictures with `textureLod(pic, uv, 0.)`, never `texture`: on Windows a loop whose length isn't fixed can't be built with it, or takes minutes.
@@ -104,3 +110,7 @@ A room that throws while it opens or draws its first picture is given up: the pl
 `rooms/classic.js` and `rooms/classic.css` live here because this folder is in the installers' lists. They dress the page's own header, list and player: the buttons are
 moved to their places while Classic is on and put back when it is off. `classicWant` in index.html decides when that is (the set is Classic, with no pattern, frame,
 picture or art behind it, and the player isn't a bar).
+
+## Skins are no rooms either
+
+`rooms/skins/` holds the looks that people's own AI agents write for one song, and the commands they use (`SKINS.md` is their guide). A skin lies over the whole window in a sealed box; while it is up, the room under it is closed.

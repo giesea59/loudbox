@@ -1,0 +1,64 @@
+/* three inks on board: red, black, and the paper itself. Yellow is only for the fire */
+.skin { --red: #c92a1c; --deep: #a81d13; --ink: #16151a; --paper: #eeddba; --fire: #ffc21f;
+  --x0: 4cqw; --len: 88cqw; --burnt: calc(var(--x0) + var(--pos) * var(--len));
+  background: var(--paper) url(board.webp) 0 0 / 700px; color: var(--ink); font-family: var(--font-small), Impact, sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+/* the printed field, with rays that start where the match burns */
+.skin::before { content: ""; position: absolute; left: 1.6cqw; right: 6.6cqw; top: 2.8cqh; height: 72cqh;
+  background: repeating-conic-gradient(from calc(var(--flow) * 30deg) at calc(var(--burnt) - 1.6cqw) 100%, var(--red) 0 7.500deg, var(--deep) 7.500deg 15deg); }
+/* ink that didn't take everywhere */
+.skin::after { content: ""; position: absolute; left: 1.6cqw; right: 6.6cqw; top: 2.8cqh; height: 72cqh; background: url(wear.webp) 0 0 / 700px; mix-blend-mode: screen; opacity: .55; pointer-events: none; }
+.m-chorus.skin::before { background: repeating-conic-gradient(from calc(var(--flow) * 30deg) at calc(var(--burnt) - 1.6cqw) 100%, var(--ink) 0 7.500deg, #29262c 7.500deg 15deg); }
+
+/* ---------- the name ---------- */
+.title { position: absolute; left: 4cqw; top: 12.500cqh; width: 60cqw; height: 42cqh; --fit: stack; --fit-max: 420; line-height: .84; display: flex; flex-direction: column; justify-content: center;
+  font-family: var(--font-big), "Arial Black", sans-serif; font-weight: 900; font-stretch: 100%; font-variation-settings: "wdth" 100, "wght" 900; letter-spacing: -.02em; color: var(--paper);
+  text-shadow: calc(.012em + var(--kick) * .03em) calc(.014em + var(--kick) * .022em) 0 var(--ink); }
+.m-chorus .title { color: var(--fire); text-shadow: calc(.012em + var(--kick) * .03em) calc(.014em + var(--kick) * .022em) 0 var(--red); }
+.artist { position: absolute; left: 4cqw; top: 5.600cqh; font-size: clamp(17px, 4.200cqh, 3cqw); color: var(--paper); text-transform: uppercase; }
+.album { position: absolute; left: 34cqw; width: 30cqw; top: 5.600cqh; font-size: clamp(17px, 4.200cqh, 3cqw); text-align: right; color: var(--paper); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- the words, on the black band; the keys beside them ---------- */
+.lyric { position: absolute; left: 4cqw; width: 60cqw; top: 55.500cqh; height: 5cqh; display: flex; align-items: center; color: var(--paper); }
+.line.now { font-size: clamp(16px, 4cqh, 2.700cqw); white-space: nowrap; } .line.last, .line.next { display: none; }
+.controls { position: absolute; left: 67cqw; width: 24.800cqw; top: 5.600cqh; display: grid; grid-template-columns: 1fr 1fr; gap: .7cqh; font-size: clamp(18px, 4cqh, 2.300cqw); line-height: 1; }
+.controls button { background: var(--ink); color: var(--paper); height: 7.600cqh; text-align: center; text-transform: uppercase; }
+.controls .play { grid-column: 1 / 3; height: 13cqh; font-size: clamp(28px, 9.400cqh, 5cqw); background: var(--paper); color: var(--ink); order: -1; }
+.controls button:hover { background: var(--fire); color: var(--ink); } .m-chorus .controls .back, .m-chorus .controls .next { background: var(--red); }
+.like, .shuffle, .repeat { display: none; }
+
+/* ---------- what else is in the box ---------- */
+.songs { position: absolute; left: 67cqw; width: 24.800cqw; top: 28.400cqh; height: 37.200cqh; padding: 1.200cqh 1.100cqw; background: var(--paper) url(board.webp) 0 0 / 700px; overflow: hidden; }
+.find { width: 100%; height: 5.400cqh; font-size: clamp(16px, 3.200cqh, 26px); text-transform: uppercase; border-bottom: .5cqh solid var(--ink); }
+.row { height: 5.900cqh; align-items: center; font-size: clamp(15px, 3cqh, 1.800cqw); text-transform: uppercase; } .rows li + li { border-top: 2px solid var(--ink); } .row-artist { display: none; }
+.row:hover { background: var(--ink); color: var(--paper); }
+
+/* ---------- the match ---------- */
+.art { left: var(--x0); right: auto; width: var(--len); top: auto; bottom: 8.800cqh; height: 7cqh; }
+.wood { fill: #dfb877; } .shade { fill: #bf8f50; } .grain { fill: none; stroke: #a87a3f; stroke-width: 1.2; opacity: .55; }
+/* what has burnt: black, thinner, a little bent, and the head it was struck with */
+.progress { position: absolute; left: var(--x0); width: var(--len); bottom: 8.200cqh; height: 8.200cqh; }
+.track { position: absolute; inset: 0; height: auto; background: none; }
+.progress .done { background: none; }
+.progress .done::before { content: ""; position: absolute; left: -.4cqh; right: -.9cqh; top: 2.500cqh; height: 3.700cqh; background: linear-gradient(90deg, #2a2628, #141215 60%, #1b1210 88%, #7a2413 97%, #ff8a1e); border-radius: 2cqh 40% 1cqh 45% / 60% 50% 60% 40%; box-shadow: 0 0 0 .32cqh var(--paper); }
+.progress .done::after { content: ""; position: absolute; left: -2.100cqh; top: 1.500cqh; width: 7cqh; height: 5.500cqh; background: radial-gradient(circle at 34% 30%, #4b4347, #1c191c 60%); border-radius: 52% 46% 50% 48% / 55% 52% 50% 46%; box-shadow: 0 0 0 .32cqh var(--paper); }
+.time, .length { position: absolute; top: 8.900cqh; font-size: clamp(15px, 3.300cqh, 28px); line-height: 1; } .time { left: 0; } .length { right: 0; } .length::before { content: "Average contents "; }
+.bars { display: none; }
+/* the fire rides on the end of it */
+.front { inset: auto; left: calc(var(--burnt) - 12cqh); bottom: 12.600cqh; width: 24cqh; height: 30cqh; transform-origin: 50% 100%; }
+.flame { transform-origin: 100px 314px; transform: scale(calc(.82 + var(--bass) * .16 + var(--kick) * .14), calc(.6 + var(--level) * .42 + var(--kick) * .22)) skewX(calc(var(--snare) * 9deg - 3deg)); }
+.outer { fill: var(--ink); } .mid { fill: var(--fire); } .core { fill: var(--paper); }
+.m-chorus .outer { fill: var(--red); }
+.paused .flame { transform: scale(.34, .3); }
+
+/* ---------- the side you strike it on is how loud it is ---------- */
+.volume { position: absolute; right: 0; top: 0; bottom: 0; width: 5cqw; --way: up; background: url(striker.webp) 0 0 / 500px; box-shadow: inset .5cqw 0 .6cqw -.3cqw #000a; }
+.volume .track { position: absolute; inset: 0; height: auto; background: none; } .volume .done { inset: auto 0 0 0; width: auto; height: calc(var(--vol) * 100%); background: none; border-top: .7cqh solid var(--fire); }
+.volume .say { position: absolute; left: 50%; bottom: 2cqh; font-size: clamp(14px, 2.400cqh, 22px); translate: -50% 0; background: var(--ink); color: var(--paper); padding: .5cqh .5cqw; }
+.menus { position: absolute; right: 7cqw; bottom: 2.200cqh; display: none; }
+.cover, .year { display: none; }
+
+@container (max-aspect-ratio: 5/4) {
+  .skin { --len: 82cqw; } .skin::before, .skin::after { height: 74cqh; right: 8cqw; }
+  .title { width: 83cqw; top: 11cqh; height: 33cqh; } .album { left: 50cqw; width: 37cqw; } .lyric { width: 83cqw; top: 45cqh; } .line.now { font-size: 3.600cqw; }
+  .controls { left: 4cqw; width: 34cqw; top: 53cqh; } .controls .play { height: 11cqh; } .songs { left: 41cqw; width: 46cqw; top: 53cqh; height: 20cqh; padding: 1cqh 1.500cqw; } .row { height: 2.850cqh; font-size: 2.050cqh; } .front { width: 14cqh; height: 18cqh; left: calc(var(--burnt) - 7cqh); } .find { height: 4cqh; font-size: 2.300cqh; } .volume { width: 6.500cqw; }
+}
