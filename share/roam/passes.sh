@@ -1,4 +1,2 @@
-# the light in passes: each one goes over all three directions with other dice and is averaged into out/l0-2.npy, so it can be stopped after any of them
-#   PY=python SPP=12 sh passes.sh 6 [first]
-cd "$(dirname "$0")"; n=${1:-6}; s=${2:-0}
-while [ $s -lt $n ]; do for k in 0 1 2; do ${PY:-python} bake.py light $k ${SPP:-12} 60 $s || exit 1; done; for k in 0 1 2; do cp out/l$k.npy out/q$k.npy; done; echo "pass $s"; s=$((s+1)); done
+cd "$(dirname "$0")"
+for s in 0 1; do for k in 0 1 2; do python bake.py light $k 16 60 $s >> out/b.log 2>&1 || exit; done; cp out/l0.npy out/q0.npy; cp out/l1.npy out/q1.npy; cp out/l2.npy out/q2.npy; echo "pass $s" >> out/b.log; done

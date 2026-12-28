@@ -72,7 +72,9 @@ J or Escape brings the menus back and gives them away again (as in The Sky), and
 - a way to find a song: `R.ctx.find()` puts the keyboard into the (unseen) search box, `R.ctx.finding()` says `{ on, text }` for you to show, `R.ctx.unfind()` ends it. What was found comes as a new list, as always.
 - the player: `R.ctx.deck` has `toggle()`, `next()`, `prev()`, `playing()`, `level()` and `vol(0 … 100)`, `mute()`, `at()` → `[seconds, length]`, `seek(0 … 1)`.
 - the way out, in plain sight: `R.ctx.menus(true)`.
+- the game that belongs to the set, if it has one: `R.ctx.game()` gives `{ play: 'Shoot asteroids', word: 'asteroids', start() }` or null. The page's own button for it is hidden while the room is in front (index.html, `#gamePlay`).
 A room with `voice: [font, colour, number]` explains nothing in white boxes: its things must say themselves what they do (a word or a sign on them). `say` then only shows the time under the pointer on `part: 'pos'` and, if `number` is 1, how loud it is while `part: 'vol'` moves, bare, in that font. The wheel over `part: 'vol'` (with a `roll`) or close to it is the volume, five for a notch. An arrow that turns pages may have `turn: 1` or `-1` (or say "Page down", "Page up"): held down it goes on, faster and faster.
+When a search finds nothing, the page says so in the room's lettering, 42 % down; `says: '74%'` puts the words where the picture is dark, and `none: true` leaves them out, because a board of the room says it itself. A room that takes every typed letter as a question (the Haunted House) says `typed: true`: then the page doesn't promise that J brings the menus.
 A thing in the room that isn't a song comes from `hit` as `{ k: -1, part, say, x, y, go() }`. With `grip(e, 'down' | 'move' | 'up', dx, dy)` it can be dragged (a knob, a needle), and `roll(x, y, notches)` of the room
 is asked first when the wheel turns: true means a thing took it. The controls can also be real buttons of the page, laid on the things of the room by their corners (`rooms/wizard-desk.js`: the drawers, the strip, the tabs of the book; they stand there only while `html.roomfull` is on).
 `full` may be a getter: a room that needs space for its controls gives false in a small window and keeps the menus (call `roomFull()` when that changes). A room with `carry` says in `drop(x, y)` where a thing let go plays next, since the player's bar is away.
@@ -84,7 +86,7 @@ A press of the mouse doesn't move the keyboard's place (a click plays; only keys
 The page's own list stays in the page, unseen, so screen readers and the keyboard have a normal list: arrows, Enter, Home, End, Page,
 Shift+letter (jump), Escape. Click plays, right-click opens the song's menu, the search box and the sort order just give you a new list.
 The scene of the set waits while you draw. One minute out of sight, or leaving the set, and everything is given back.
-The first picture of a room is drawn unseen; it is shown when the graphics card has built every program in it, after 0.9 seconds at the latest. What only comes later (splinters, holes) should be drawn once, tiny, in the first pictures: a thing whose program is still being built is left out. And keep long formulas out of the shaders: a street made of formulas took the small chip five seconds to build, as two pictures it takes none.
+The first picture of a room is drawn unseen; it is shown when the graphics card has built every program in it, after 0.9 seconds at the latest. What only comes later (splinters, holes) should be drawn once, tiny, in the first pictures: a thing whose program is still being built is left out. Dice in a shader throw whole numbers (`h1` in any room): made with `fract` of large products they give one corner two values on Intel chips, and every noise ends in straight cuts. Printed letters come from `Rooms.strokes(TYPE, gap)`, which knows accents and joined writing. And keep long formulas out of the shaders: a street made of formulas took the small chip five seconds to build, as two pictures it takes none.
 
 ## The bar
 `lab/next/BAR.md`: a still that could be a photo, four things alive at different speeds, one moment worth sending, under 50 ms to the hand.
@@ -94,8 +96,23 @@ Only what is near exists: 15,000 songs must walk as lightly as 24. Never stop th
 
 `Rooms.add(set, make, needs)`: a room that draws its own sheet and shows it as one picture says `{ flat: true }`; then the 3D base keeps no smoothing, shadow or mirror buffers for it (65 MB less at 1600 x 900). One with real things in it but no shadows says `{ noShadow: true }`. A flat room makes its big sheets `* R.fine` wide: where pictures come late, the base sets that to .8 and then .62 and calls `sheets()` (or `size()`) again. Skip what lies hidden behind something else, and draw what is far and slow every second picture.
 
+## Classic is no room
+
+`rooms/classic.js` and `rooms/classic.css` live here because this folder is in the installers' lists. They dress the page's own header, list and player: the buttons are
+moved to their places while Classic is on and put back when it is off. `classicWant` in index.html decides when that is (the set is Classic, with no pattern, frame,
+picture or art behind it, and the player isn't a bar).
+
 ## Programs, and rooms that can't open
 
 Build programs with `P = await R.programs({ name: [vertex, fragment, plainer fragment] })` (rooms/deepsea.js). They are built side by side while the page goes on, and one that fails says its name; `null` comes back when somebody left meanwhile. Inside a loop read pictures with `textureLod(pic, uv, 0.)`, never `texture`: on Windows a loop whose length isn't fixed can't be built with it, or takes minutes.
 
 A room that throws while it opens or draws its first picture is given up: the plain list and the player's own controls come back, and a message says why. A room that needs longer than 2.5 seconds gives the controls back until it stands.
+## Classic is no room
+
+`rooms/classic.js` and `rooms/classic.css` live here because this folder is in the installers' lists. They dress the page's own header, list and player: the buttons are
+moved to their places while Classic is on and put back when it is off. `classicWant` in index.html decides when that is (the set is Classic, with no pattern, frame,
+picture or art behind it, and the player isn't a bar).
+
+## Skins are no rooms either
+
+`rooms/skins/` holds the looks that people's own AI agents write for one song, and the commands they use (`SKINS.md` is their guide). A skin lies over the whole window in a sealed box; while it is up, the room under it is closed.

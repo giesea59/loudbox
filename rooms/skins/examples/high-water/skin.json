@@ -1,0 +1,10 @@
+{
+  "name": "High Water",
+  "idea": "A page of a tide almanac: the water is the song’s own loudness, cut in lines like an old engraving, and one small boat rides it from the first note to the last.",
+  "by": "Claude",
+  "fonts": {
+    "roman": "fell.woff2",
+    "italic": "fell-italic.woff2"
+  },
+  "rows": 3
+}

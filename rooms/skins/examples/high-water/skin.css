@@ -1,0 +1,45 @@
+/* one ink on paper. The only color is the lantern in the boat */
+.skin { --paper: #e9e7d8; --ink: #15303d; --lamp: #d9601a; background: radial-gradient(90cqw 90cqh at 60cqw 30cqh, #f0eee1, var(--paper) 55%, #dcdac8); color: var(--ink); font-family: var(--font-roman), Georgia, serif; }
+.ink { fill: var(--ink); } .paper { fill: #ebe9da; } .rim, .edge, .line { fill: none; stroke: var(--ink); } .rim { stroke-width: 1.4; } .edge { stroke-width: 2.4; } .line { stroke-width: 2.2; stroke-linecap: round; }
+
+/* the moon grows with the song: new at the first note, full at the last */
+.turned { transform: translateX(calc((var(--pos) - 1) * 418px)); }
+.cloud { transform: translateX(calc(var(--mx) * 14px)); }
+/* the sea breathes with the music; the boat sits where the song is now, and tips with the bass */
+.sea { transform: translateY(calc(var(--level) * -7px)); }
+.ride { transform: translate(calc(var(--pos) * 1600px), calc(838px - var(--here) * 300px)); }
+.boat { transform: rotate(calc(atan(var(--rise) * -.16) * .8 + (var(--bass) - .4) * 5deg)) translateY(-3px); animation: rock 5s ease-in-out infinite alternate; }
+@keyframes rock { from { translate: 0 -3px; } to { translate: 0 3px; } }
+.lamp { fill: var(--lamp); } .glow { opacity: calc(.35 + var(--level) * .6); }
+
+/* ---------- the head of the page ---------- */
+.title { position: absolute; left: 4.500cqw; top: 6cqh; width: 47cqw; height: 25cqh; --fit: 1; --fit-max: 230; display: flex; flex-wrap: wrap; align-content: flex-end; column-gap: .24em; line-height: .86; letter-spacing: -.012em; }
+.artist, .album { position: absolute; left: 4.800cqw; font-size: clamp(18px, 3.300cqh, 34px); font-family: var(--font-italic), Georgia, serif; }
+.artist, .album { max-width: 24cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: .4cqh .2cqw; }
+.artist { top: 33.200cqh; } .artist::before { content: "as observed by "; } .album { top: 37.800cqh; font-size: clamp(15px, 2.500cqh, 26px); } .album::before { content: "from "; }
+.artist:hover, .album:hover { color: var(--lamp); }
+
+/* ---------- what you can do, in words ---------- */
+.controls { position: absolute; left: 4.800cqw; top: 44cqh; display: flex; gap: 1.700cqw; align-items: baseline; font-size: clamp(20px, min(3.900cqh, 2.150cqw), 42px); font-family: var(--font-italic), Georgia, serif; }
+.controls button { border-bottom: .22cqh solid currentColor; line-height: 1.100; min-height: 28px; } .controls button:hover { color: var(--lamp); } .shuffle, .repeat { display: none; } .liked .like { color: var(--lamp); }
+
+/* ---------- the table: the next high waters ---------- */
+.songs { position: absolute; left: 31.500cqw; width: 22cqw; top: 33.800cqh; font-size: clamp(14px, 2.250cqh, 23px); }
+.find { width: 100%; height: 4.400cqh; border-bottom: .22cqh solid var(--ink); font-family: var(--font-italic), Georgia, serif; }
+.row { height: 3.900cqh; align-items: center; border-bottom: 1px solid #15303d55; } .row-artist { display: none; } .row:hover { color: var(--lamp); }
+
+/* ---------- the foot: hours, and the place you can drag ---------- */
+.progress { position: absolute; left: max(0cqw, calc(50cqw - 88.900cqh)); right: max(0cqw, calc(50cqw - 88.900cqh)); bottom: 0; height: min(42cqh, 24cqw); }
+.track, .bars { display: none; }
+.time, .length { position: absolute; bottom: 1.800cqh; padding: .2cqh .8cqw .4cqh; font-size: clamp(16px, 2.700cqh, 28px); line-height: 1.100; background: var(--paper); }
+.time { left: 1.600cqw; } .length { right: 1.600cqw; } .length::before { content: "of "; font-family: var(--font-italic), Georgia, serif; }
+.volume { position: absolute; right: 4.500cqw; top: 6.200cqh; width: 11cqw; font-size: clamp(14px, 2.200cqh, 22px); font-family: var(--font-italic), Georgia, serif; }
+.volume .track { display: block; height: 1.500cqh; background: repeating-linear-gradient(90deg, #15303d 0 1.500px, transparent 1.500px 9px); opacity: 1; mask-image: none; } .volume .done { background: var(--ink); }
+.menus { position: absolute; right: 4.500cqw; top: 13cqh; font-size: clamp(14px, 2.200cqh, 22px); font-family: var(--font-italic), Georgia, serif; border-bottom: 1px solid; }
+.lyric { position: absolute; left: 4.800cqw; top: 51.500cqh; width: 48cqw; font-family: var(--font-italic), Georgia, serif; font-size: clamp(17px, 2.900cqh, 30px); } .line.last, .line.next { display: none; }
+.cover, .year { display: none; }
+
+@container (max-aspect-ratio: 5/4) {
+  .title { width: 91cqw; top: 5cqh; height: 17cqh; } .artist, .album { max-width: 48cqw; } .artist { top: 24cqh; } .album { top: 28cqh; } .controls { top: 34cqh; gap: 4cqw; font-size: 3.300cqh; } .songs { left: 56cqw; width: 39.500cqw; top: 24cqh; font-size: 1.950cqh; } .row { height: 3.200cqh; } .find { height: 3.600cqh; } .lyric { top: 41cqh; width: 60cqw; font-size: 2.300cqh; }
+  .volume { top: 46cqh; left: 4.800cqw; right: auto; width: 26cqw; } .menus { top: 46cqh; } .progress { height: 24cqw; }
+}

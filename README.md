@@ -40,6 +40,8 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
   don't split one artist into many.
 - **Add music:** paste a playlist or song link and it downloads it, with cover art, into your
   library. Synced playlists pick up new songs with "Update library".
+  Paste as many links as you like, one per line: three download at once, the rest wait their turn,
+  each has its own Stop, and one that was cut off goes on where it was.
 - **Sound:** a 10-band equalizer, crossfade, "even out volume" across songs, skip silence at the
   start and end of songs, night mode, and a volume boost up to 300% (400% for videos) with a
   limiter so it never crackles. Clearer voices and an "even out" option for movies.
@@ -50,6 +52,9 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
 - **Karaoke and parts of a song (new in 1.8):** press `V` and the vocals are gone, or hear just the drums. Loudbox splits songs into
   vocals, drums, bass and the rest on your own graphics card (a one-time 144 MB download, then about half a minute a song), and the scenes follow
   each part: in Anime Sword Fight, she fights to the singing and he swings to the beat.
+- **Video editor (new):** press `J` and cut your own videos: pull films, songs, pictures and words onto a timeline with as many
+  tracks as you like. Every song brings its beats as fine lines, and cuts jump to them. Or press Cut to the beat, and your videos are cut the way the song goes. Everything is saved by itself, your films
+  are never changed, and the finished video (up to 4K) lands in your Videos folder.
 - **Clips (new in 1.8):** press `G` and the last 30 seconds of the scene and the music are a video, small enough for a Discord
   message and ready to paste.
 - **Scene on the desktop (new in 1.8, Windows):** press `D` and the scene plays behind your desktop icons, in time with the music.
@@ -67,8 +72,8 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
 - **Eight more games (new in 2.2), all in one town:** street race, downhill, chess, checkers, brick breaker, tug of war, name that song (with
   snippets of your own songs) and fastest finger. That makes 42.
 - **Songs like this, and the sky (new in 2.2):** Loudbox listens to your songs in the background, on your PC, and finds the ones that sound
-  alike. Right-click a song for a queue in the same mood. Or pick the theme The Sky (or press `O`): your library is the night sky, what you
-  search shines in it, and a click on a star plays it.
+  alike. Right-click a song for a queue in the same mood. Or pick the theme The Sky (or press `O`): every artist is a sun or a planet and
+  their songs go round them as stations, ships and meteors. What you search is called out, and a click on a song plays it.
 - **Wake up with music (new in 2.1):** at the time you set, a song and its scene fade in slowly. On the PC, Loudbox has to stay open (press
   Good night for a dark clock that keeps the PC awake); the Android app rings with the phone locked. Under Sleep.
 - **Android app (new in 2.0, early):** copies the playlists you pick from your PC to your phone, so they play anywhere, with the
@@ -93,6 +98,9 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
 - **Themes:** 65 looks, each with a picture of itself, in groups (simple ones, rooms made of your songs, games, town, adventure, nature, space, colors), with a search box and the ones you used last on top. One click changes the scene, the colors, the fonts and the buttons.
 - **Your own backgrounds and fonts:** add several pictures, have them change with each song or on a timer, and use any font file for the big titles.
 - **Share a theme:** save your look, then share it as one `.loudboxset` file with its picture and font inside. Friends add it from Customize → Themes.
+- **Skins for one song, by your own AI:** turn it on in Customize → Skins, and an AI agent on your PC (Claude Code, Codex, …) can read the song that's playing
+  and make a look just for it: its own type, drawing and movement over the whole window. The song wears it whenever it plays. Skins are only looks,
+  nothing in them can run, and J or Esc always brings the menus back. How to make one: [rooms/skins/SKINS.md](rooms/skins/SKINS.md).
 - **Living backgrounds (new in 1.2):** backgrounds that move to the music. Loudbox maps each song's
   kicks, snares, hi-hats and drops, so the scene hits on the beat. Among the themes: Ringed Planet (fly through
   space past meteors, comets and asteroids, or through your own picture), Acid Trip (an old-school
@@ -129,12 +137,16 @@ Please only download music and videos you have the right to download.
 | `build-library.ps1` | Reads your songs' tags, fetches cover art, measures loudness and writes `library.js`. |
 | `scan-library.js` | The same library scan in JavaScript, used on macOS and Linux. |
 | `find-line.js` | Find the line: searches every subtitle line of your videos and every line of your songs' lyrics for what you typed, typos and all. |
-| `sky.js` | The Sky, a theme: your library as stars to fly through; songs that sound alike stand close together. |
+| `sky.js` | The Sky, a theme: your artists as suns and planets to fly through, their songs in orbit; artists who sound alike stand close together. |
+| `sky-songs.js` | What a song is out there: seventeen kinds of stations, ships, rocks and meteors, each one built from the song's own number, and the light on them. |
 | `sky-things.js`, `sky-shapes.js`, `sky-shapes.bin` | What else is out there: odd places, a station, ships, and rare things. How they live, their shapes, and the light on them (worked out by `share/bake-sky.js`). |
+| `rooms/skins/` | Skins: what one may be and the check every one goes through (`check.js`), how it's drawn (`show.js`), the helper's side (`door.js`), the `loudbox` command for AI agents (`loudbox.js`), their guide and three examples. |
+| `studio/` | The video editor. Loaded when it is opened; `studio/HOW.md` says how it is built. |
 | `fanedit.js` | Cut it to the music: cuts a film or a show to the playing song, on the beat, as it plays. Loaded when it is opened. |
 | `skip-intro.js` | Finds the recap, the title sequence and the credits of an episode by comparing its sound with other episodes of the show. |
 | `volume-keys.ps1` | Watches the Windows volume for a quick double press of a volume button. |
 | `radio-voice.ps1` | Lets the computer's own offline voices speak for the night radio. |
+| `cora/`, `lab/cora-lines.mjs` | The night radio's Cora, recorded beforehand: one small Opus file a line, and `lines.js`, which says what each is for. When they are there she speaks only from them; without them she has the voice the others have. `cora-lines.mjs` makes the folder from the list of her stories and the recordings. |
 | `radio-words.js`, `radio-speaker.ps1` | How the night radio's better voices (a download of their own) read words, and what lets them speak a whole passage at a time. |
 | `app-identity.ps1` | Gives the player its own taskbar button when it runs in an Edge window (the fallback). |
 | `share/Loudbox.cs` | `Loudbox.exe`: the player's own window, using WebView2 (built into Windows), and the scene behind the desktop icons. The installer compiles it with the C# compiler that comes with Windows. |

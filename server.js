@@ -534,14 +534,161 @@ function awakeOn() {
   }
 }
 
-// ---------- jobs (one at a time) ----------
-let job = null;
+// ---------- the line: downloads, updates and conversions ----------
+// Everything that takes a while is an entry in `line`. Up to three links download side by side; the rest wait their turn. Two never
+// go into the same folder at once (they'd write the same list of what's already there), Update library waits until the music downloads
+// are through, and one video is converted at a time. When YouTube asks whether you're a bot or says it's too much, everything stops
+// for a while and then goes on one link at a time. Downloads that aren't finished are kept in downloads.json: after a restart they're
+// offered, they don't start by themselves. yt-dlp skips what's in the folder's .archive.txt and goes on with a half-loaded song.
+const LINE_MAX = 3, LINE_FILE = `${PLAYER_DIR}${SEP}downloads.json`;
+const WAIT_X = +(Deno.env.get("LOUDBOX_WAIT") || 60_000);   // one minute of waiting, shorter in tests
+const BREAKS = [5, 10, 20, 40, 60], OFFLINE_WAITS = [.25, .5, 1, 2, 5], OFFLINE_MAX = 120, SLOW_FOR = 60;   // minutes
+const line = [];
+const hold = { until: 0, why: "", strikes: 0, good: 0, slowUntil: 0, offTries: 0, offSince: 0 };
+let libN = 0, vidN = 0;   // go up when the library or the videos changed, so every window knows to read them again
 let lastPing = Date.now();
+const isLoad = (x) => x.kind === "download" || x.kind === "video";
+const isActive = (x) => x.state === "running" || x.state === "waiting";
+const working = () => line.some((x) => x.state === "running");
+const folderKey = (x) => `${x.kind}|${WIN || MAC ? x.folder.toLowerCase() : x.folder}`;
 
-function jobView() {
-  if (!job) return null;
-  const { proc, ...rest } = job;
-  return { ...rest, lines: job.lines.slice(-40) };
+function newEntry(kind, label, more = {}) {
+  return {
+    id: crypto.randomUUID(), kind, label, title: "", url: "", folder: "", playlist: false, sync: false, count: 0,
+    state: "waiting", step: "", current: "", percent: 0, index: 0, total: 0, added: [], addedN: 0, skipped: 0, alreadyHad: 0,
+    lastError: "", lines: [], message: "", started: 0, finished: 0, cancelled: false, ending: false, proc: null, run: null, ...more,
+  };
+}
+// the one job a page from before the line asks about: what's running, else what waits, else what finished last
+function jobView(x) {
+  x ||= line.find((e) => e.state === "running" && !isLoad(e)) || line.find((e) => e.state === "running") || line.find((e) => e.state === "waiting")
+    || line.filter((e) => e.finished).sort((a, b) => b.finished - a.finished)[0];
+  if (!x) return null;
+  const { proc: _p, run: _r, work: _w, ...rest } = x;
+  return { ...rest, state: x.state === "waiting" ? "running" : x.state === "paused" ? "cancelled" : x.state, lines: x.lines.slice(-40) };
+}
+function whyWaiting(x) {
+  if (x.state !== "waiting") return "";
+  if (x.kind === "convert") return "turn";
+  if (hold.until > Date.now()) return hold.why;
+  if (x.kind === "update") return "downloads";
+  if (line.some((e) => e.state === "running" && e.kind === "update") && x.kind === "download") return "update";
+  if (line.some((e) => e.state === "running" && !e.ending && isLoad(e) && folderKey(e) === folderKey(x))) return "folder";
+  return "turn";
+}
+const lineView = () => ({
+  queue: line.map((x) => ({
+    id: x.id, kind: x.kind, state: x.state, label: x.label, title: x.title, folder: x.folder, playlist: x.playlist, step: x.step, current: x.current,
+    percent: x.percent, index: x.index, total: x.total || x.count, added: x.addedN, skipped: x.skipped, ending: x.ending, message: x.message, why: whyWaiting(x),
+  })),
+  hold: hold.until > Date.now() ? { until: hold.until, why: hold.why } : null, slow: slowNow(), libN, vidN,
+});
+const slowNow = () => Date.now() < hold.slowUntil;
+
+let lineSaveT = 0;
+function saveLine(soon) {
+  if (soon) { lineSaveT ||= setTimeout(() => saveLine(), 3000); return; }
+  clearTimeout(lineSaveT); lineSaveT = 0;
+  const keep = line.filter((x) => isLoad(x) && x.state !== "done").map((x) => ({
+    id: x.id, kind: x.kind, label: x.label, title: x.title, url: x.url, folder: x.folder, playlist: x.playlist, sync: x.sync, count: x.count, height: x.height, codec: x.codec,
+    state: x.state, index: x.index, total: x.total, addedN: x.addedN, message: isActive(x) ? "" : x.message,
+  }));
+  try {
+    if (!keep.length && !slowNow()) { if (exists(LINE_FILE)) Deno.removeSync(LINE_FILE); return; }
+    Deno.writeTextFileSync(`${LINE_FILE}.tmp`, JSON.stringify({ line: keep, hold })); Deno.renameSync(`${LINE_FILE}.tmp`, LINE_FILE);
+  } catch (e) { log(`downloads.json: ${e?.message || e}`); }
+}
+function loadLine() {
+  let j; try { j = JSON.parse(Deno.readTextFileSync(LINE_FILE)); } catch { return; }
+  for (const k of Object.keys(hold)) if (typeof j?.hold?.[k] === typeof hold[k]) hold[k] = j.hold[k];
+  hold.offTries = hold.offSince = 0; if (hold.why === "offline") hold.until = 0;
+  for (const x of Array.isArray(j?.line) ? j.line : []) {
+    const video = x?.kind === "video", folder = video && x?.folder === "" ? "" : cleanFolderName(x?.folder);
+    if (!x || !/^https?:\/\/\S+$/i.test(x.url) || folder == null || (x.kind !== "download" && !video)) continue;
+    const e = newEntry(x.kind, String(x.label || ""), { title: String(x.title || ""), url: x.url, folder, playlist: !!x.playlist, sync: !!x.sync, count: +x.count || 0, height: x.height, codec: x.codec, index: +x.index || 0, total: +x.total || 0, addedN: +x.addedN || 0, work: loadLink });
+    const cut = x.state === "waiting" || x.state === "running" || x.state === "paused";
+    e.state = cut ? "paused" : x.state === "failed" ? "failed" : "cancelled"; e.message = cut && x.state !== "paused" ? "Loudbox was closed before this was finished." : String(x.message || "");
+    line.push(e);
+  }
+}
+
+function enter(x) {   // joins the line, unless the same thing is already in it
+  const same = line.find((e) => e.state !== "done" && e.kind === x.kind && (x.kind === "update" ? isActive(e) : x.kind === "convert" ? isActive(e) && e.rel === x.rel : e.url === x.url && folderKey(e) === folderKey(x)));
+  if (same) { if (!isActive(same)) { if (x.sync) same.sync = true; same.height = x.height; same.codec = x.codec; goOn(same); } else same.sync ||= x.sync; return same; }
+  line.push(x); saveLine(); lineNext(); return x;
+}
+function goOn(x) {
+  if (isActive(x) || !isLoad(x) || x.state === "done") return;
+  Object.assign(x, { state: "waiting", cancelled: false, message: "", finished: 0, step: "", current: "", percent: 0 });
+  hold.offTries = hold.offSince = 0; if (hold.why === "offline") hold.until = 0;   // somebody is here and wants it now; a break YouTube asked for stays
+  saveLine(); lineNext();
+}
+let lineTimer = 0;
+function lineNext() {
+  clearTimeout(lineTimer);
+  const now = Date.now(), held = hold.until > now;
+  if (held) lineTimer = setTimeout(lineNext, Math.min(hold.until - now + 20, 2_000_000_000));
+  for (const x of line) {
+    if (x.state !== "waiting") continue;
+    const on = line.filter((e) => e.state === "running" && !e.ending);
+    if (x.kind === "convert") { if (!on.some((e) => e.kind === "convert")) begin(x); continue; }
+    if (held || on.filter((e) => e.kind !== "convert").length >= (slowNow() ? 1 : LINE_MAX)) continue;
+    if (x.kind === "update") { if (!line.some((e) => e.kind === "download" && isActive(e) && !e.ending)) begin(x); continue; }
+    if (x.kind === "download" && on.some((e) => e.kind === "update")) continue;
+    if (!on.some((e) => isLoad(e) && folderKey(e) === folderKey(x))) begin(x);
+  }
+}
+const BACK = Symbol("back in the line");
+function begin(x) {
+  Object.assign(x, { state: "running", started: Date.now(), finished: 0, cancelled: false, ending: false, step: "", current: "", percent: 0, message: "" });
+  const stopped = () => `Stopped.${isLoad(x) && x.addedN ? ` ${x.addedN === 1 ? "The one that finished was" : `The ${x.addedN} that finished were`} kept.` : ""}`;
+  (async () => await x.work(x))().then((msg) => {
+    if (x.cancelled) { x.state = "cancelled"; x.message = stopped(); }
+    else if (msg === BACK) { x.state = x.run?.paused ? "paused" : "waiting"; x.message = x.run?.paused || ""; }
+    else { x.state = "done"; x.message = msg; }
+  }).catch((err) => {
+    x.state = x.cancelled ? "cancelled" : "failed";
+    x.message = x.cancelled ? stopped() : err instanceof Said ? err.message : `Something went wrong: ${err.message}`;
+  }).finally(() => {
+    x.proc = null; x.ending = false; x.current = ""; x.percent = 0; x.step = "";
+    if (!isActive(x)) x.finished = Date.now();
+    const done = line.filter((e) => e.state === "done" || (!isActive(e) && !isLoad(e))); for (const e of done.slice(0, -20)) line.splice(line.indexOf(e), 1);
+    saveLine(); lineNext();
+  });
+}
+class Said extends Error {}   // a message meant for the person, shown as it is
+async function stopProc(x) {
+  const proc = x.proc; if (!proc) return;
+  // Stop the whole process tree first (yt-dlp's ffmpeg child can outlive it), then the process itself.
+  if (WIN) { try { await new Deno.Command("taskkill.exe", { args: ["/PID", String(proc.pid), "/T", "/F"], stdout: "null", stderr: "null" }).output(); } catch { /* ignore */ } }
+  try { proc.kill("SIGTERM"); } catch { /* already gone */ }
+}
+async function stopEntry(x) {
+  if (x.state === "waiting") { x.state = "cancelled"; x.finished = Date.now(); x.message = x.addedN ? `Stopped. The ${x.addedN === 1 ? "one that finished was" : `${x.addedN} that finished were`} kept.` : "Stopped before it started."; saveLine(); lineNext(); return; }
+  if (x.state !== "running" || x.ending) return;   // the songs are in already, only the library is still being read
+  x.cancelled = true; await stopProc(x);
+}
+function pauseAll(message) {   // what's running and being sent back to the line ends up paused as well
+  for (const x of line) if (!isLoad(x)) continue; else if (x.state === "waiting") { x.state = "paused"; x.message = message; x.finished = Date.now(); } else if (x.state === "running" && x.run) x.run.paused = message;
+}
+const siteName = (u) => { try { const h = new URL(u).hostname.replace(/^(www|m|music)\./, ""); return /^(youtube\.com|youtu\.be)$/.test(h) ? "YouTube" : h; } catch { return "The site"; } };
+// The site asked whether this is a bot, or said it's too many requests: nothing more is asked of it for a while.
+function takeBreak(err, url) {
+  if (hold.why === "break" && hold.until > Date.now()) return;   // several heard it at the same time
+  const site = siteName(url), mins = /up to an hour/i.test(err) ? 60 : BREAKS[Math.min(hold.strikes, BREAKS.length - 1)];
+  hold.strikes++; hold.good = 0;
+  if (hold.strikes > BREAKS.length) {
+    hold.strikes = 0; hold.until = Date.now() + 60 * WAIT_X; hold.why = "break"; hold.slowUntil = hold.until + SLOW_FOR * WAIT_X;
+    pauseAll(`${site} keeps saying it's too much. Try again tomorrow: what's in already stays.`);
+  } else { hold.until = Date.now() + mins * WAIT_X; hold.why = "break"; hold.slowUntil = hold.until + SLOW_FOR * WAIT_X; }
+  log(`${site} asked for a break (${hold.strikes}): ${String(err).slice(0, 160)}`);
+  for (const x of line) if (x.state === "running" && !x.ending && isLoad(x) && x.run) { x.run.back = true; stopProc(x); }
+}
+function wentOffline() {
+  const now = Date.now(); if (hold.until > now) return;
+  hold.offSince ||= now;
+  if (now - hold.offSince > OFFLINE_MAX * WAIT_X) { hold.offSince = hold.offTries = 0; pauseAll("The internet was gone for a long time."); return; }
+  hold.until = now + OFFLINE_WAITS[Math.min(hold.offTries++, OFFLINE_WAITS.length - 1)] * WAIT_X; hold.why = "offline";
 }
 
 async function pump(stream, onLine) {
@@ -563,68 +710,77 @@ function childEnv() {
   return { PATH: `${TOOLKIT}${WIN ? ";" : ":"}${Deno.env.get("PATH") || ""}`, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" };
 }
 
-async function run(cmd, cmdArgs, onLine) {
+async function run(me, cmd, cmdArgs, onLine) {
+  if (me.cancelled) return -1;
   const child = new Deno.Command(cmd, {
     args: cmdArgs, stdout: "piped", stderr: "piped", stdin: "null", env: childEnv(),
   }).spawn();
-  job.proc = child;
+  me.proc = child;
   await Promise.all([pump(child.stdout, onLine), pump(child.stderr, onLine)]);
   const status = await child.status;
-  job.proc = null;
+  me.proc = null;
   return status.code;
 }
 
-function logLine(line) {
-  job.lines.push(line);
-  if (job.lines.length > 400) job.lines.splice(0, job.lines.length - 400);
+function logLine(me, text) {
+  me.lines.push(text);
+  if (me.lines.length > 400) me.lines.splice(0, me.lines.length - 400);
+}
+function gotOne(me, title) {
+  me.addedN++; me.added.push(title); if (me.added.length > 200) me.added.shift();
+  saveLine(true);
 }
 
-function ytdlpLine(line) {
-  if (line.startsWith("NOW\t")) {
-    const [, idx, total, title] = line.split("\t");
-    job.current = title; job.percent = 0;
-    if (idx && total && idx !== "NA" && total !== "NA") { job.index = +idx; job.total = +total; }
+const REFUSED = /not a bot|HTTP Error 429|too many requests|rate.?limited/i, DISK_FULL = /no space left|not enough space|disk full/i;
+const NO_NET = /getaddrinfo|failed to resolve|name resolution|timed out|failed to establish|connection (was |has been )?(refused|reset|aborted|broken)|connection lost|unreachable|incomplete ?read|remote end closed|WinError 100(5[1-4]|6[0-5])/i;
+function ytdlpLine(me, text) {
+  const r = me.run;
+  if (text.startsWith("ADDED\t")) { r.net = 0; gotOne(me, text.slice(6)); hold.offTries = hold.offSince = 0; if (++hold.good >= 25) hold.strikes = 0; return; }
+  if (text.startsWith("LIST\t")) { r.list = true; const n = +text.split("\t")[1]; if (n) me.total = n; return; }   // the whole list has been gone through
+  if (r.back || r.full) return;   // it's being stopped; what it still says doesn't count
+  if (text.startsWith("NOW\t")) {
+    const [, idx, total, title] = text.split("\t");
+    me.current = title; me.percent = 0; r.net = 0; r.began = true;
+    if (idx && total && idx !== "NA" && total !== "NA") { me.index = +idx; me.total = +total; }
     return;
   }
-  if (line.startsWith("PCT")) { const m = /([\d.]+)%/.exec(line); if (m) job.percent = +m[1]; return; }
-  if (line.startsWith("ADDED\t")) { job.added.push(line.slice(6)); return; }
-  if (/^ERROR:/.test(line)) { job.skipped++; job.lastError = line; logLine(line); return; }
-  if (/has already been recorded in the archive/.test(line)) { job.alreadyHad++; return; }
-  logLine(line);
+  if (text.startsWith("PCT")) { const m = /([\d.]+)%/.exec(text); if (m) me.percent = +m[1]; return; }
+  if (/^ERROR:/.test(text)) {
+    logLine(me, text);
+    if (REFUSED.test(text)) { r.back = true; takeBreak(text, me.url); stopProc(me); return; }
+    if (DISK_FULL.test(text)) { r.full = true; stopProc(me); return; }
+    if (NO_NET.test(text) && !/HTTP Error \d/.test(text)) {
+      // one song that didn't come through is tried again at the end; three in a row, or nothing at all, means the internet is gone
+      r.missed++; if (!r.began || ++r.net >= 3) { r.back = true; wentOffline(); stopProc(me); return; }
+    } else r.net = 0;
+    me.skipped++; me.lastError = text; return;
+  }
+  logLine(me, text);
 }
 
-async function rebuildLibrary(withDownloads) {
-  job.step = withDownloads ? "Checking playlists and updating the library" : "Updating the library";
-  const onLine = (line) => {
-    const m = /^\s+\+ (.+)$/.exec(line);
-    if (m) { job.added.push(m[1]); return; }
-    logLine(line);
+// The library is only ever read by one at a time. Downloads that finish while it's being read share the next round.
+let libLock = Promise.resolve(), libSoon = null;
+function withLibrary(fn) { const p = libLock.then(fn); libLock = p.catch(() => {}); return p; }
+const freshLibrary = () => libSoon ||= withLibrary(async () => {
+  await new Promise((r) => setTimeout(r, 700)); libSoon = null;
+  const me = newEntry("library", ""), code = await rebuildLibrary(me, false); libN++;
+  if (code !== 0) log(`the library couldn't be read again (${code}): ${me.lines.slice(-3).join(" / ").slice(0, 400)}`);
+  return code === 0;
+});
+async function rebuildLibrary(me, withDownloads) {
+  const onLine = (text) => {
+    const m = /^\s+\+ (.+)$/.exec(text);
+    if (m) { gotOne(me, m[1]); return; }
+    logLine(me, text);
   };
   if (WIN && Deno.env.get("LOUDBOX_SCAN") !== "js") {   // LOUDBOX_SCAN=js tries the macOS/Linux scanner on Windows
     const psArgs = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", `${PLAYER_DIR}${SEP}build-library.ps1`];
     if (!withDownloads) psArgs.push("-SkipDownloads");
-    return await run("powershell.exe", psArgs, onLine);
+    return await run(me, "powershell.exe", psArgs, onLine);
   }
   const a = ["run", "--no-prompt", "--allow-read", `--allow-write=${MUSIC_DIR}`, "--allow-run", "--allow-env", "--allow-net=i.ytimg.com", `${PLAYER_DIR}${SEP}scan-library.js`];
   if (!withDownloads) a.push("--skip-downloads");
-  return await run(Deno.execPath(), a, onLine);
-}
-
-function startJob(kind, label, work) {
-  job = {
-    id: crypto.randomUUID(), kind, label, state: "running", step: "", current: "", percent: 0,
-    index: 0, total: 0, added: [], skipped: 0, alreadyHad: 0, lastError: "", lines: [], message: "",
-    started: Date.now(), proc: null, cancelled: false,
-  };
-  const me = job;
-  work(me).then((msg) => {
-    if (me.cancelled) { me.state = "cancelled"; me.message = "Stopped. Songs that finished downloading were kept."; }
-    else { me.state = "done"; me.message = msg; }
-  }).catch((err) => {
-    me.state = me.cancelled ? "cancelled" : "failed";
-    me.message = me.cancelled ? "Stopped. Songs that finished downloading were kept." : `Something went wrong: ${err.message}`;
-  }).finally(() => { me.proc = null; me.finished = Date.now(); });
-  return me;
+  return await run(me, Deno.execPath(), a, onLine);
 }
 
 function cleanFolderName(name) {
@@ -644,19 +800,25 @@ function decode(bytes) {
   catch { return new TextDecoder("windows-1252").decode(bytes); }
 }
 
-// Turns a yt-dlp error line into something a person can act on.
-function friendly(errLine) {
+// Turns a yt-dlp error line into something a person can act on. The words name the site the link leads to.
+function friendly(errLine, url) {
   const e = String(errLine || "").replace(/^ERROR:\s*(\[[^\]]+\]\s*)?/, "").replace(/^[\w-]{11}:\s*/, "");
+  const site = url ? siteName(url) : "YouTube", yt = site === "YouTube", http = +(/HTTP Error (\d{3})/.exec(e) || [])[1] || 0;
   if (!e) return "Couldn't read that link. Check it, and check that you're online.";
-  if (/not a bot/i.test(e)) return "YouTube asked to confirm you're not a bot. Wait a minute, then try again.";
-  if (/confirm your age|age.restricted|inappropriate for some users/i.test(e)) return "YouTube only plays this one for signed-in adults, so it can't be downloaded.";
+  if (/not a bot/i.test(e)) return `${site} asked to confirm you're not a bot. Wait a minute, then try again.`;
+  if (/confirm your age|age.restricted|inappropriate for some users/i.test(e)) return `${site} only plays this one for signed-in adults, so it can't be downloaded.`;
   if (/drm/i.test(e)) return "This one is copy-protected (DRM), so it can't be downloaded. Streaming services like Netflix work this way.";
   if (/requires? (an? )?(account|login|sign)|log ?in to|members.only|premium members/i.test(e)) return "This one needs a signed-in account to watch, so it can't be downloaded.";
-  if (/private video|video unavailable|not available|has been removed|does not exist/i.test(e)) return "That video isn't available on YouTube anymore.";
-  if (/unsupported url|is not a valid url/i.test(e)) return "That link isn't a YouTube song or playlist.";
-  if (/getaddrinfo|unable to download webpage|timed out|failed to resolve|connection|network/i.test(e)) return "Couldn't reach YouTube. Check that you're online.";
+  if (/playlist (does not exist|is private|type is unviewable)/i.test(e)) return yt ? "That playlist is private or gone. If it's yours, set it to Unlisted on YouTube." : "That playlist is private or gone.";
+  if (/private video|video unavailable|not available|has been removed|does not exist/i.test(e)) return `That one isn't available on ${site} anymore.`;
+  if (/unsupported url|is not a valid url/i.test(e)) return yt ? "That link isn't a YouTube song or playlist." : `Found no song or video on that page of ${site}.`;
+  if (http === 404 || http === 410) return `There's nothing at that address on ${site}. Check the link.`;
+  if (http === 401 || http === 403) return `${site} doesn't hand this one out, so it can't be downloaded.`;
+  if (http >= 500) return `${site} has trouble right now. Try again later.`;
+  if (/getaddrinfo|failed to resolve/i.test(e)) return yt ? "Couldn't reach YouTube. Check that you're online." : `Couldn't find ${site}. Check the link, and check that you're online.`;
+  if (/unable to download webpage|timed out|connection|network/i.test(e)) return yt ? "Couldn't reach YouTube. Check that you're online." : `${site} doesn't answer. Check the link, or try again later.`;
   const short = e.replace(/\s*(Use --cookies|See https?:|Also see https?:).*$/i, "").trim();
-  return `YouTube said: ${short.length > 160 ? short.slice(0, 157) + "..." : short}`;
+  return `${site} said: ${short.length > 160 ? short.slice(0, 157) + "..." : short}`;
 }
 
 // A YouTube link to one video inside a playlist (watch?v=...&list=...) means that one video.
@@ -685,7 +847,8 @@ async function lookup(url) {
     err = decode(out.stderr).split(/\r?\n/).find((l) => l.startsWith("ERROR:")) || "";
     if (!/not a bot/i.test(err)) break; // YouTube's bot check often passes on a second try
   }
-  if (!out.success || !text) return { ok: false, message: friendly(err) };
+  if (REFUSED.test(err) && !text) takeBreak(err, url);
+  if (!out.success || !text) return { ok: false, message: friendly(err, url) };
   const [listTitle, count, title, who] = text.split("\t");
   return listTitle
     ? { ok: true, kind: "playlist", title: listTitle, count: +count || null }
@@ -705,75 +868,87 @@ function videoFormatArgs(height, codec) {
   // lang: the original audio track first; hdr:sdr: plain pictures, as HDR ones look washed out on most screens
   return ["--merge-output-format", "mp4", "--remux-video", "mp4", "-S", `lang,res:${h},fps,hdr:sdr,vcodec:${c},acodec:aac`];
 }
-function download(url, folder, sync, playlist, kind, quality = {}) {
-  const video = kind === "video";
-  const dest = folder ? `${video ? VIDEOS_DIR : MUSIC_DIR}${SEP}${folder}` : (video ? VIDEOS_DIR : null);
-  if (!dest) return null;
+function download(url, folder, sync, playlist, kind, quality = {}, title = "", count = 0) {
+  if (!folder && kind !== "video") return null;
   const where = folder || "Videos";
+  return enter(newEntry(kind === "video" ? "video" : "download", `${playlist ? "Downloading the playlist" : "Downloading"} into ${where}`,
+    { url, folder, sync, playlist, title, count, height: quality.height, codec: quality.codec, work: loadLink }));
+}
+async function loadLink(me) {
+  const { url, folder, playlist } = me, video = me.kind === "video", where = folder || "Videos";
+  const root = video ? VIDEOS_DIR : MUSIC_DIR, dest = folder ? `${root}${SEP}${folder}` : root;
   const archive = video
     ? `${PLAYER_DIR}${SEP}video-archives${SEP}${folder ? folder.replace(/[^\w -]/g, "_") : "_main"}.txt`
     : `${dest}${SEP}.archive.txt`;
-  const label = `${playlist ? "Downloading the playlist" : "Downloading"} into ${where}`;
-  return startJob(video ? "video" : "download", label, async () => {
-    job.step = "Downloading";
-    Deno.mkdirSync(dest, { recursive: true });
-    if (video) Deno.mkdirSync(`${PLAYER_DIR}${SEP}video-archives`, { recursive: true });
-    const a = video
-      ? [...videoFormatArgs(quality.height, quality.codec), "--embed-metadata", "--embed-thumbnail", "--write-subs", "--sub-langs", "en.*,-live_chat", "--convert-subs", "vtt"]
-      : ["-f", "ba/b", "-x", "--embed-metadata", "--parse-metadata", `%(album|${folder})s:%(meta_album)s`];
-    a.push(
-      "--no-simulate", "--no-warnings", "--newline", "--progress",
-      "--progress-template", "download:PCT %(progress._percent_str)s",
-      "--print", "before_dl:NOW\t%(playlist_index|NA)s\t%(n_entries|NA)s\t%(title)s",
-      "--print", "after_move:ADDED\t%(title)s",
-      "--download-archive", archive,
-      "-o", `${dest}${SEP}%(playlist_index&{:03d} - |)s%(title)s.%(ext)s`,
-    );
-    if (!playlist) a.push("--no-playlist");
-    a.push("--", url);
-    await run(tool("yt-dlp.exe"), a, ytdlpLine);
-    if (job.cancelled) {
+  me.step = "Downloading";
+  Deno.mkdirSync(dest, { recursive: true });
+  if (video) Deno.mkdirSync(`${PLAYER_DIR}${SEP}video-archives`, { recursive: true });
+  const a = video
+    ? [...videoFormatArgs(me.height, me.codec), "--embed-metadata", "--embed-thumbnail", "--write-subs", "--sub-langs", "en.*,-live_chat", "--convert-subs", "vtt"]
+    : ["-f", "ba/b", "-x", "--embed-metadata", "--parse-metadata", `%(album|${folder})s:%(meta_album)s`];
+  a.push(
+    "--no-simulate", "--no-warnings", "--newline", "--progress",
+    "--progress-template", "download:PCT %(progress._percent_str)s",
+    "--print", "before_dl:NOW\t%(playlist_index|NA)s\t%(n_entries|NA)s\t%(title)s",
+    "--print", "after_move:ADDED\t%(title)s",
+    "--print", "playlist:LIST\t%(playlist_count|NA)s",   // also comes when there was nothing new on the list
+    "--download-archive", archive,
+    "-o", `${dest}${SEP}%(playlist_index&{:03d} - |)s%(title)s.%(ext)s`,
+  );
+  if (!playlist) a.push("--no-playlist");
+  if (slowNow()) a.push("--sleep-requests", "1", "--sleep-interval", "3", "--max-sleep-interval", "8");
+  a.push("--", url);
+  for (let round = 0; ; round++) {
+    me.skipped = 0; me.lastError = "";
+    const r = me.run = { began: false, list: false, back: false, full: false, net: 0, missed: 0 };
+    const code = await run(me, tool("yt-dlp.exe"), a, (text) => ytdlpLine(me, text));
+    if (me.cancelled) {
       // the half-downloaded files yt-dlp leaves behind when it's stopped (only ones from this download)
       try {
         for (const e of Deno.readDirSync(dest)) {
           if (!e.isFile || !/\.(part|ytdl)$|\.part-Frag\d+$|\.f\d+\.\w+$|\.temp\.\w+$/i.test(e.name)) continue;
           const p = `${dest}${SEP}${e.name}`;
-          try { if ((Deno.statSync(p).mtime?.getTime() || 0) >= job.started - 5000) Deno.removeSync(p); } catch { /* in use */ }
+          try { if ((Deno.statSync(p).mtime?.getTime() || 0) >= me.started - 5000) Deno.removeSync(p); } catch { /* in use */ }
         }
       } catch { /* folder gone */ }
+      if (me.addedN) { if (video) videosChanged(); else freshLibrary().catch(() => {}); }   // the ones that came through show up
       return "";
     }
-    if (video) {
-      job.current = ""; job.percent = 0; job.step = "Making thumbnails";
-      await scanVideos();
-      const n = job.added.length;
-      if (!playlist && !n && job.skipped) return `Couldn't download it. ${friendly(job.lastError)}`;
-      const parts = [n ? `Added ${n} ${n === 1 ? "video" : "videos"} to ${where}.` : (job.alreadyHad ? `You already have ${job.alreadyHad === 1 ? "this video" : "these videos"} in ${where}.` : "No videos were added.")];
-      if (job.skipped) parts.push(`${job.skipped} couldn't be downloaded (removed or blocked).`);
-      return parts.join(" ");
-    }
-    if (sync && playlist) {
-      const listFile = `${PLAYER_DIR}${SEP}playlists.txt`;
-      const current = exists(listFile) ? Deno.readTextFileSync(listFile) : "";
-      if (!current.includes(url)) Deno.writeTextFileSync(listFile, (current.endsWith("\n") || !current ? current : current + "\n") + `${folder} | ${url}\n`);
-    }
-    job.current = ""; job.percent = 0;
-    await rebuildLibrary(false);
-    const n = job.added.length;
-    if (!playlist && !n && job.skipped) return `Couldn't download it. ${friendly(job.lastError)}`;
-    const parts = [n ? `Added ${n} ${n === 1 ? "song" : "songs"} to ${folder}.` : (job.alreadyHad ? `You already have ${job.alreadyHad === 1 ? "this song" : "these songs"} in ${folder}.` : "No songs were added.")];
-    if (job.skipped) parts.push(`${job.skipped} couldn't be downloaded (removed or blocked on YouTube).`);
-    if (sync && playlist) parts.push("The Update library button will keep checking this playlist for new songs.");
-    return parts.join(" ");
-  });
+    if (r.back) return BACK;
+    if (r.full) throw new Said("The disk is full. Make some room, then press Go on.");
+    if (r.missed && round < 2) continue;   // a shaky connection: the songs it lost get another try
+    if (code !== 0 && !me.skipped) throw new Said("The download broke off. Go on picks it up where it was.");
+    if (!r.began && !r.list && me.skipped && !me.addedN) throw new Said(`Couldn't download it. ${friendly(me.lastError, me.url)}`);
+    break;
+  }
+  me.current = ""; me.percent = 0; me.ending = true;
+  const n = me.addedN, one = video ? "video" : "song", many = video ? "videos" : "songs", total = me.total || me.count;
+  if (!video && me.sync && playlist) {
+    const listFile = `${PLAYER_DIR}${SEP}playlists.txt`;
+    const current = exists(listFile) ? Deno.readTextFileSync(listFile) : "";
+    if (!current.includes(url)) Deno.writeTextFileSync(listFile, (current.endsWith("\n") || !current ? current : current + "\n") + `${folder} | ${url}\n`);
+  }
+  // the slot is free from here: the next one starts while this one's songs are being read in
+  me.step = video ? "Making thumbnails" : "Updating the library"; saveLine(); lineNext();
+  const read = video ? (await videosChanged(), true) : await freshLibrary();
+  // yt-dlp says nothing about what it already has
+  me.alreadyHad = playlist ? Math.max(0, total - n - me.skipped) : n || me.skipped ? 0 : 1;
+  const parts = [n ? `Added ${n} ${n === 1 ? one : many} to ${where}.` : me.alreadyHad || !me.skipped ? `You already have ${playlist ? `all of ${me.title || "this playlist"}` : `this ${one}`} in ${where}.` : `No ${many} were added.`];
+  if (n === 0 && playlist && me.skipped && me.alreadyHad) parts[0] = `Nothing new for ${where}.`;
+  if (me.skipped) parts.push(`${me.skipped} couldn't be downloaded (removed or blocked${video ? "" : ` on ${siteName(url)}`}).`);
+  if (!video && me.sync && playlist) parts.push("The Update library button will keep checking this playlist for new songs.");
+  if (!read) parts.push("The song list couldn't be refreshed. Press Update library.");
+  return parts.join(" ");
 }
+async function videosChanged() { if (scanning) await scanning.catch(() => {}); await scanVideos(); vidN++; }
 
 function update() {
-  return startJob("update", "Updating your library", async () => {
-    await rebuildLibrary(true);
-    const n = job.added.length;
+  return enter(newEntry("update", "Updating your library", { work: async (me) => await withLibrary(async () => {
+    me.step = "Checking playlists and updating the library";
+    await rebuildLibrary(me, true); libN++;
+    const n = me.addedN;
     return n ? `Added ${n} new ${n === 1 ? "song" : "songs"}.` : "Your library is up to date. No new songs in your playlists.";
-  });
+  }) }));
 }
 
 // ---------- videos ----------
@@ -1142,11 +1317,11 @@ function convert(rel) {
   const audioOk = !c.acodec || OK_AUDIO.has(c.acodec) || extraPlays.has(c.acodec);
   const outside = rel[0] === "@";   // from another folder: the copy goes to Videos\Converted (see extraFolders)
   const stemPath = outside ? `${VIDEOS_DIR}${SEP}${CONVERTED}${SEP}${baseName(full).replace(/\.[^.]+$/, "")}` : full.replace(/\.[^.\\/]+$/, "");
-  const out = exists(`${stemPath}.mp4`) ? `${stemPath} (converted).mp4` : `${stemPath}.mp4`;
   const tmp = `${stemPath}.converting.mp4`;
   const name = rel.split("/").pop();
-  return startJob("convert", `Converting ${name}`, async () => {
-    job.step = "Converting"; job.current = c.title || name; job.percent = 0;
+  return enter(newEntry("convert", `Converting ${name}`, { rel, title: c.title || name, work: async (me) => {
+    const out = exists(`${stemPath}.mp4`) ? `${stemPath} (converted).mp4` : `${stemPath}.mp4`;   // looked at now: another one may have been converted while this one waited
+    me.step = "Converting"; me.current = c.title || name; me.percent = 0;
     if (outside) Deno.mkdirSync(`${VIDEOS_DIR}${SEP}${CONVERTED}`, { recursive: true });
     const a = ["-hide_banner", "-nostdin", "-y", "-i", full, "-map", "0:V:0", ...convAudioMaps(c, needs)];
     if (needs === "remux") a.push("-c", "copy");
@@ -1165,15 +1340,15 @@ function convert(rel) {
     }
     if (c.vcodec === "hevc" && needs !== "transcode") a.push("-tag:v", "hvc1");   // the HEVC label Edge and Apple expect in MP4
     a.push("-movflags", "+faststart", "-progress", "pipe:1", "-nostats", tmp);
-    const code = await run(tool("ffmpeg.exe"), a, (line) => {
+    const code = await run(me, tool("ffmpeg.exe"), a, (line) => {
       const m = /^out_time_(?:us|ms)=(\d+)/.exec(line);
-      if (m) { if (c.dur) job.percent = Math.min(100, +m[1] / 1e6 / c.dur * 100); return; }
+      if (m) { if (c.dur) me.percent = Math.min(100, +m[1] / 1e6 / c.dur * 100); return; }
       if (/^[a-z_]+=/.test(line)) return; // the rest of ffmpeg's progress report
-      logLine(line);
+      logLine(me, line);
     });
-    if (job.cancelled || code !== 0) {
+    if (me.cancelled || code !== 0) {
       try { Deno.removeSync(tmp); } catch { /* not created */ }
-      if (job.cancelled) return "";
+      if (me.cancelled) return "";
       throw new Error("ffmpeg couldn't convert this file");
     }
     Deno.renameSync(tmp, out);
@@ -1184,11 +1359,11 @@ function convert(rel) {
       if (exists(vtt)) continue;
       await new Deno.Command(tool("ffmpeg.exe"), { args: ["-v", "error", "-y", "-i", full, "-map", `0:${s.index}`, vtt], stdout: "null", stderr: "null", stdin: "null" }).output();
     }
-    job.step = "Making thumbnails";
-    await scanVideos();
+    me.step = "Making thumbnails";
+    me.ending = true; await videosChanged();
     return outside ? `“${c.title || name}” can play now. The copy is in your Videos folder, under ${CONVERTED}; the original wasn't changed.`
       : `“${c.title || name}” can play now. The original file is still in the folder; you can delete it to save space.`;
-  });
+  } }));
 }
 
 // ---------- cut to the music ----------
@@ -1515,7 +1690,7 @@ function watched(res) {
   if (!res.body || res.status >= 300) return res;
   return new Response(res.body.pipeThrough(new TransformStream({ transform(chunk, ctl) { videoBytesAt = Date.now(); ctl.enqueue(chunk); } })), { status: res.status, headers: res.headers });
 }
-const findBusy = () => (job && job.state === "running") || !!skipBusy || trackJobs.size > 0 || Date.now() - videoBytesAt < 20_000;
+const findBusy = () => working() || !!skipBusy || trackJobs.size > 0 || Date.now() - videoBytesAt < 20_000;
 function findRead() {
   if (!findDb) { try { findDb = JSON.parse(Deno.readTextFileSync(FIND_FILE)); } catch { findDb = null; } if (!findDb || findDb.ver !== 1 || !findDb.v || typeof findDb.v !== "object") findDb = { ver: 1, v: {} }; }
   return findDb;
@@ -1727,7 +1902,7 @@ async function splitFetch() {
 // VERSION is this copy's; a release on GitHub with a higher number is offered, downloaded when you say so, checked against the
 // fingerprint GitHub lists for it, and put in place by the installer that came with it (install.ps1 -Update).
 // Test versions ("2.2.0-beta.1") come before the version they lead to and are only offered to people who asked for them.
-const VERSION = "2.2.0-beta.3";
+const VERSION = "2.2.0-beta.4";
 const RELEASES = Deno.env.get("LOUDBOX_RELEASES") || "https://api.github.com/repos/giesea59/loudbox/releases/latest";   // (another address only for testing)
 const UPDATE_DIR = `${PLAYER_DIR}${SEP}update`;
 const upd = { at: 0, tests: false, latest: null, error: "", on: false, ready: "", message: "" };
@@ -1805,8 +1980,10 @@ async function clipMake(req) {
   finally { clipBusy = false; for (const x of [".ivf", ".pcm", ".mp4", "-0.log", "-0.log.mbtree", "-0.log.temp", "-0.log.mbtree.temp"]) rm(tmp + x); }
 }
 function clipReveal(name) {   // opens the folder with the clip picked out
-  const p = `${CLIPS_DIR}${SEP}${baseName(String(name || ""))}`; if (!exists(p)) return;
-  const [cmd, args] = WIN ? ["explorer.exe", ["/select,", p]] : MAC ? ["open", ["-R", p]] : ["xdg-open", [CLIPS_DIR]];
+  const p = `${CLIPS_DIR}${SEP}${baseName(String(name || ""))}`; if (exists(p)) showFile(p);
+}
+function showFile(p) {
+  const [cmd, args] = WIN ? ["explorer.exe", ["/select,", p]] : MAC ? ["open", ["-R", p]] : ["xdg-open", [p.replace(/[\/][^\/]+$/, "")]];
   try { new Deno.Command(cmd, { args, stdin: "null", stdout: "null", stderr: "null" }).spawn().status.catch(() => {}); } catch { /* no file manager */ }
 }
 // the names Windows gives the speakers and headphones it knows, so the page can suggest the tuning that fits (state 1: connected now, 8: not connected)
@@ -1902,6 +2079,20 @@ function phoneControl() {
     sendWindows: (line) => { for (const send of aliveSinks.values()) send(line); },
   }));
 }
+
+// ---------- skins ----------
+// Looks for one song that somebody's AI agent wrote (rooms/skins/SKINS.md). The agent talks to this through `loudbox`, and only once that is turned on in Customize.
+let skins = null;
+const skinDoor = () => skins ||= import("./rooms/skins/door.js").then((m) => m.skinDoor({ playerDir: PLAYER_DIR, sep: SEP, origin: ORIGIN, port: PORT, win: WIN, log, resolve: resolvePath, browser: appBrowser, windows: () => aliveSinks.size,
+  send: (line) => { for (const push of aliveSinks.values()) push(line); } })).catch((e) => { skins = null; throw e; });
+async function skinsApi(path, body, url) {
+  const r = path.startsWith("/api/agent/") ? await (await skinDoor()).agent(path, body) : await (await skinDoor()).page(path, body, url);
+  return r ? json(r) : json({ error: "not found" }, 404);
+}
+// ---------- the video editor (studio/) ----------
+// loaded when the editor asks for something the first time
+let studio = null;
+const studioApi = () => studio ||= import("./studio/helper.js").then((m) => m.studioHelper({ WIN, SEP, PLAYER_DIR, VIDEOS_DIR, tool, json, log, videoPath, songPath: splitSong, reveal: showFile }));
 
 // ---------- API ----------
 // anims: Lottie animation files for the art layer; gif: animated stickers
@@ -2233,9 +2424,10 @@ async function api(req, path) {
   if (path === "/api/aconvup") return await songUpload(req);   // its body is the file, not JSON
   if (path === "/api/parts/push") return await partsPush(req);
   if (path === "/api/clip") return await clipMake(req);   // its body is the recording, not JSON
+  if (path.startsWith("/api/studio/")) return await (await studioApi())(req, path);   // its bodies are pictures and sound, too
   const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
 
-  if (path === "/api/ping") return json({ ok: true, windows: aliveConns, job: jobView() });
+  if (path === "/api/ping") return json({ ok: true, windows: aliveConns, job: jobView(), ...lineView() });
   if (path === "/api/split") return json({ ok: true, ready: splitReady(), getting: splitGet.on, have: splitHave(), total: SPLIT_TOTAL, message: splitGet.message, ...partsUsed() });
   if (path === "/api/parts") return await partsOf(new URL(req.url).searchParams.get("f"));
   if (path === "/api/pcm") { const q = new URL(req.url).searchParams; return songSamples(q.get("f"), q.get("lite") === "1", +q.get("secs") || 0); }
@@ -2243,18 +2435,21 @@ async function api(req, path) {
   if (req.method === "POST" && (path.startsWith("/api/split/") || path.startsWith("/api/parts/"))) return await partsApi(path, body);
   // a copy of the window's settings, likes and stats (see the top of index.html)
   if (path === "/api/state") {
-    const file = `${PLAYER_DIR}${SEP}state.json`;
-    if (req.method !== "POST") {
-      try { return json({ state: JSON.parse(Deno.readTextFileSync(file)) }); } catch { return json({ state: null }); }
-    }
+    const file = `${PLAYER_DIR}${SEP}state.json`, before = `${PLAYER_DIR}${SEP}state.previous.json`;
+    // when the computer stops dead, a file can come back full of zeros: then the copy before it counts
+    const read = (f) => { try { const s = JSON.parse(Deno.readTextFileSync(f)); return s && typeof s === "object" ? s : null; } catch { return null; } };
+    const good = read(file), kept = good || read(before);
+    if (req.method !== "POST") return json({ state: kept });
     const state = body && typeof body.state === "object" && body.state ? body.state : null;
     if (!state) return json({ ok: false }, 400);
     const text = JSON.stringify(state);
     if (text.length > 20_000_000) return json({ ok: false }, 413);
     // an older copy (from a window that hasn't seen the newest changes) never replaces a newer one
-    try { if ((+JSON.parse(Deno.readTextFileSync(file)).savedAt || 0) > (+state.savedAt || 0)) return json({ ok: false, older: true }, 409); } catch { /* no copy yet */ }
-    try { Deno.copyFileSync(file, `${PLAYER_DIR}${SEP}state.previous.json`); } catch { /* first copy */ }
+    if ((+kept?.savedAt || 0) > (+state.savedAt || 0)) return json({ ok: false, older: true }, 409);
+    // first the new copy, whole and really on the disk; then the last good one steps back, then the new one takes its place. So a good one is there at every moment, and a broken one never replaces it
     Deno.writeTextFileSync(`${file}.tmp`, text);
+    const f = Deno.openSync(`${file}.tmp`, { write: true }); try { f.syncSync(); } finally { f.close(); }
+    if (good) try { Deno.renameSync(file, before); } catch { /* another program is reading it: it stays as it is */ }
     Deno.renameSync(`${file}.tmp`, file);
     return json({ ok: true });
   }
@@ -2304,7 +2499,7 @@ async function api(req, path) {
   if (path === "/api/radio") return json(await radioVoice(body));
   if (path === "/api/radio/voices") return json(await voiceDo(String(body.do || "")));
   if (path === "/api/outputs") return json({ ok: true, list: await soundOutputs() });
-  if (path === "/api/job") return json({ job: jobView() });
+  if (path === "/api/job") return json({ job: jobView(), ...lineView() });
   if (path === "/api/phone") {
     try { const p = await phoneControl(); return json(req.method === "POST" ? await p.act(body) : p.view()); }
     catch (e) { phoneLoading = null; log(`phone: ${e?.stack || e}`); return json({ ok: false, message: "The phone version couldn’t start. Run the Loudbox installer again." }); }
@@ -2343,6 +2538,7 @@ async function api(req, path) {
     try { kept = JSON.parse(Deno.readTextFileSync(await lyrFile(q.get("key")))); } catch { /* not looked up yet */ }
     return json({ ok: true, lrc, kept });
   }
+  if (path === "/api/skins" || path.startsWith("/api/skins/") || path.startsWith("/api/agent/") && req.method === "POST") return await skinsApi(path, body, new URL(req.url));
   if (path === "/api/findline" || path.startsWith("/api/findline/")) return await findApi(path, body);
   if (path === "/api/fanedit" || path.startsWith("/api/fanedit/")) return await fanApi(req, path, body);
   if (req.method !== "POST") return json({ error: "not found" }, 404);
@@ -2439,38 +2635,40 @@ async function api(req, path) {
   if (path === "/api/lookup") {
     const url = String(body.url || "").trim();
     if (!/^https?:\/\/\S+$/i.test(url)) return json({ ok: false, message: "Paste a link that starts with https://" });
+    if (hold.why === "break" && hold.until > Date.now()) return json({ ok: false, hold: hold.until, message: "YouTube asked for a break, so links can't be checked right now." });
     return json(await lookup(url));
   }
-  if (path === "/api/download" || path === "/api/update" || path === "/api/convert") {
-    if (job && job.state === "running") return json({ ok: false, message: "Something else is running. Wait for it to finish, or stop it." }, 409);
-    if (path === "/api/update") { update(); return json({ ok: true, job: jobView() }); }
-    if (path === "/api/convert") {
-      setExtraPlays(body.plays);
-      if (!vcache) await scanVideos();
-      if (!convert(String(body.id || ""))) return json({ ok: false, message: "That video plays already, or it isn't in your Videos folder anymore." });
-      return json({ ok: true, job: jobView() });
-    }
-    const url = String(body.url || "").trim();
-    if (!/^https?:\/\/\S+$/i.test(url)) return json({ ok: false, message: "Paste a link that starts with https://" }, 400);
-    const kind = body.kind === "video" ? "video" : "music";
-    const folder = kind === "video" && body.folder === "" ? "" : cleanFolderName(body.folder);
-    if (folder == null) return json({ ok: false, message: "Pick a folder name, without characters like / or :" }, 400);
-    const playlist = typeof body.playlist === "boolean" ? body.playlist : isPlaylistUrl(url);
-    if (!download(url, folder, !!body.sync, playlist, kind, { height: body.height, codec: body.codec })) return json({ ok: false, message: "Pick a folder to save to." }, 400);
-    return json({ ok: true, job: jobView() });
+  if (path === "/api/update") return json({ ok: true, job: jobView(update()), ...lineView() });
+  if (path === "/api/convert") {
+    setExtraPlays(body.plays);
+    if (!vcache) await scanVideos();
+    const x = convert(String(body.id || ""));
+    if (!x) return json({ ok: false, message: "That video plays already, or it isn't in your Videos folder anymore." });
+    return json({ ok: true, job: jobView(x), ...lineView() });
   }
-  if (path === "/api/job/cancel") {
-    if (job && job.state === "running") {
-      job.cancelled = true;
-      const proc = job.proc;
-      if (proc) {
-        // Stop the whole process tree first (yt-dlp's ffmpeg child can outlive it), then the process itself.
-        if (WIN) { try { await new Deno.Command("taskkill.exe", { args: ["/PID", String(proc.pid), "/T", "/F"], stdout: "null", stderr: "null" }).output(); } catch { /* ignore */ } }
-        else { try { proc.kill("SIGTERM"); } catch { /* gone */ } }
-        try { proc.kill(); } catch { /* already gone */ }
-      }
+  if (path === "/api/download") {   // one link, or many as items: [{ url, folder, playlist, title, count }]
+    const items = (Array.isArray(body.items) ? body.items : [body]).slice(0, 200), kind = body.kind === "video" ? "video" : "music", ready = [];
+    for (const it of items) {
+      const url = String(it?.url || "").trim();
+      if (!/^https?:\/\/\S+$/i.test(url)) return json({ ok: false, message: "Paste a link that starts with https://" }, 400);
+      const folder = kind === "video" && it.folder === "" ? "" : cleanFolderName(it.folder);
+      if (folder == null) return json({ ok: false, message: "Pick a folder name, without characters like / or :" }, 400);
+      ready.push([url, folder, !!(it.sync ?? body.sync), typeof it.playlist === "boolean" ? it.playlist : isPlaylistUrl(url), kind, { height: body.height, codec: body.codec }, String(it.title || "").slice(0, 200), Math.max(0, it.count | 0)]);
     }
-    return json({ ok: true, job: jobView() });
+    if (!ready.length) return json({ ok: false, message: "Paste a link that starts with https://" }, 400);
+    const made = ready.map((r) => download(...r));
+    return json({ ok: true, job: jobView(made[0]), ids: made.map((x) => x.id), ...lineView() });
+  }
+  if (path.startsWith("/api/job/") && req.method === "POST") {
+    const does = path.slice(9), pick = (ok) => line.filter((x) => (body.id ? x.id === body.id : body.all) && ok(x));
+    if (does === "cancel") {   // without an id: the one job a page from before the line shows
+      const list = body.id || body.all ? pick(isActive) : line.filter((x) => isActive(x) && x.id === jobView()?.id);
+      for (const x of list.filter((x) => x.state === "waiting")) await stopEntry(x);   // the waiting ones first, or they'd start in the free places
+      await Promise.all(list.map(stopEntry));
+    } else if (does === "go") { for (const x of pick((x) => !isActive(x) && (body.id || x.state === "paused"))) goOn(x); }
+    else if (does === "clear") { for (const x of pick((x) => !isActive(x))) line.splice(line.indexOf(x), 1); saveLine(); }
+    else return json({ error: "not found" }, 404);
+    return json({ ok: true, job: jobView(), ...lineView() });
   }
   return json({ error: "not found" }, 404);
 }
@@ -2529,6 +2727,7 @@ globalThis.addEventListener("unhandledrejection", (e) => { e.preventDefault(); l
 globalThis.addEventListener("error", (e) => { e.preventDefault(); log(`error: ${e.error?.stack || e.message}`); });
 try { if (Deno.statSync(LOG_FILE).size > 256_000) Deno.removeSync(LOG_FILE); } catch { /* no log yet */ }
 log(`started${args.has("--stay") ? " (--stay)" : ""}`);
+loadLine();
 
 Deno.serve({
   port: PORT, hostname: HOST, onListen() {},
@@ -2546,7 +2745,7 @@ if (!args.has("--stay")) {
     // That time doesn't count: after waking up they get a full minute to connect again.
     const now = Date.now(), slept = now - ticked > 30_000;
     ticked = now;
-    if (slept || aliveConns > 0 || (job && job.state === "running") || phone?.inUse()) { lastPing = now; return; }
+    if (slept || aliveConns > 0 || line.some(isActive) || phone?.inUse()) { lastPing = now; return; }
     if (now - lastPing > IDLE_EXIT_MS) { log("no player window for a while, closing"); Deno.exit(0); }
   }, 10_000);
 }

@@ -23,7 +23,7 @@ function create(o) {
       const views = [...new Set(queue)].filter(id => D.has(id) && signs.some(s => s.view === id && name(wants(s.id)) !== (done.get(key(s)) || ''))); queue = views; if (!views.length) break; const id = first.find(v => views.includes(v)) || views[0]; let im = null;
       try {
         for (const s of signs) { if (dead || !D.has(id)) break; if (s.view !== id) continue; const w = wants(s.id), n = name(w); if (n === (done.get(key(s)) || '')) continue; if (!w) { D.sign(id, s.id, null); done.delete(key(s)); continue; }
-          clearTimeout(closing); if (!S) S = TownSigns.create(); if (!S) return; if (!im) { im = await createImageBitmap(await (await fetch(`${o.base}${id}.webp`)).blob(), { colorSpaceConversion: 'none' }); await idle(); S.view(id, im); }
+          clearTimeout(closing); if (!S) S = TownSigns.create(); if (!S) return; await S.ready; if (dead || !D.has(id)) break; if (!im) { im = await createImageBitmap(await (await fetch(`${o.base}${id}.webp`)).blob(), { colorSpaceConversion: 'none' }); await idle(); S.view(id, im); }
           await idle(); const p = await one(s, w); if (dead || !D.has(id) || name(wants(s.id)) !== n) continue; D.sign(id, s.id, p, level.get(s.id) || 0); done.set(key(s), n); if (o.changed) o.changed(s.id); }
       } catch (e) { if (dead) return; console.warn('town: signs: ' + e.message); queue = queue.filter(v => v !== id); } finally { if (im) { if (S) S.free(id); im.close(); } }
     }

@@ -14,7 +14,7 @@ const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 uniform vec4 view; uniform float time, pxv; const vec2 SUN = vec2(${SUN[0]}, ${SUN[1]});
 vec4 flat_(vec2 p){ vec2 s = (p - view.xy)/view.zw; return vec4(s.x*2. - 1., 1. - s.y*2., 0., 1.); }
-float h1(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); } float fbm(vec2 p){ return ns(p)*.5 + ns(p*2.1 + 7.)*.27 + ns(p*4.3 + 3.)*.15 + ns(p*8.7)*.08; }
+float h1(vec2 p){ highp uvec2 q = uvec2(ivec2(floor(p*1024. + .5))); highp uint n = q.x*1597334677u ^ q.y*3812015801u; n = (n ^ (n >> 15))*2246822519u; n ^= n >> 13; n *= 3266489917u; return float((n ^ (n >> 16)) >> 8)/16777216.; } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); } float fbm(vec2 p){ return ns(p)*.5 + ns(p*2.1 + 7.)*.27 + ns(p*4.3 + 3.)*.15 + ns(p*8.7)*.08; }
 float hash_(float s){ return fract(sin(s*12.9898)*43758.5453); } float near_(vec2 v, float r){ vec2 d = v - SUN; return exp(-dot(d, d)/(r*r)); }   /* how near the sun a place is */
 `;
 const FULL = HEAD + `out vec2 U, V; void main(){ vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); U = p*.5 + .5; V = view.xy + vec2(U.x, 1. - U.y)*view.zw; gl_Position = vec4(p, 0., 1.); }`;

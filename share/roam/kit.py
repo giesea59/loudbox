@@ -46,6 +46,11 @@ class Kit:
                 if not (('l', 'r')[i] in skip and ('b', 'f')[j] in skip): s.face([(x[i][0], y[j][1], z[0][1]), (x[i][1], y[j][0], z[0][1]), (x[i][1], y[j][0], z[1][1]), (x[i][0], y[j][1], z[1][1])], mat, col, a, n=(si * r, sj * r, 0), big=False)
                 if not (('l', 'r')[i] in skip and ('u', 't')[j] in skip): s.face([(x[i][0], y[0][1], z[j][1]), (x[i][1], y[0][1], z[j][0]), (x[i][1], y[1][1], z[j][0]), (x[i][0], y[1][1], z[j][1])], mat, col, a, n=(si * r, 0, sj * r), big=False)
                 if not (('b', 'f')[i] in skip and ('u', 't')[j] in skip): s.face([(x[0][1], y[i][0], z[j][1]), (x[0][1], y[i][1], z[j][0]), (x[1][1], y[i][1], z[j][0]), (x[1][1], y[i][0], z[j][1])], mat, col, a, n=(0, si * r, sj * r), big=False)
+        if e >= .009:   # and the eight corners, where that shows
+            for i in (0, 1):
+                for j in (0, 1):
+                    for k in (0, 1):
+                        if sum((('l', 'r')[i] in skip, ('b', 'f')[j] in skip, ('u', 't')[k] in skip)) < 2: s.face([(x[i][0], y[j][1], z[k][1]), (x[i][1], y[j][0], z[k][1]), (x[i][1], y[j][1], z[k][0])], mat, col, a, n=((-1, 1)[i], (-1, 1)[j], (-1, 1)[k]), big=False)
     def tube(s, pts, r, mat, col=(.5,) * 3, a=1., n=8, ends=True):
         P = np.asarray(pts, float); m = len(P); rr = np.broadcast_to(r, m); T = np.gradient(P, axis=0) if m > 2 else np.repeat((P[1] - P[0])[None], 2, 0); T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-12; ref = V(0, 0, 1) if abs(T[0][2]) < .9 else V(1, 0, 0); X = np.cross(T[0], ref); X /= np.linalg.norm(X); rings = []
         for i in range(m): X = X - T[i] * np.dot(X, T[i]); X /= np.linalg.norm(X) + 1e-12; Yv = np.cross(T[i], X); an = np.arange(n) / n * 2 * np.pi; d = np.cos(an)[:, None] * X + np.sin(an)[:, None] * Yv; rings.append((P[i] + d * rr[i], d))

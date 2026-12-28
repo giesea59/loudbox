@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 60" preserveAspectRatio="none">
+  <!-- the match: a square stick, split from poplar. The head is at the left, where it was struck -->
+  <defs><clipPath id="stick"><path d="M8 19L996 17l1 27L8 45z"/></clipPath></defs>
+  <g clip-path="url(#stick)">
+    <path class="wood" d="M0 0h1000v60H0z"/>
+    <path class="shade" d="M0 36h1000v30H0z"/>
+    <path class="grain" d="M0 23.500q250 3 500 .5t500 1M0 29q180-2 420 0t580-1M120 33q300 2 420 0t460 1M0 40q300 2 620 0t380 1"/>
+  </g>
+</svg>

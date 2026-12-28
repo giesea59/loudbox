@@ -1,0 +1,10 @@
+# python3 front.py : cuts what stands before the sports park's road (two trees, a spruce, the island between the road and the car park, the floodlight's mast, the lamp post at the corner) out of the painting, so that cars pass behind it: town/2a-sports-front.webp
+import json, os, re
+from PIL import Image, ImageDraw, ImageFilter
+root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'town'); X, Y, W, H = 916, 932, 908, 540; K = 4
+im = Image.open(f'{root}/2a-sports.webp').convert('RGB').crop((X, Y, X + W, Y + H)); m = Image.new('L', (W * K, H * K)); d = ImageDraw.Draw(m); p = lambda *q: [((x - X) * K, (y - Y) * K) for x, y in q]
+for q in ([(1783, 1383), (1792, 1384), (1797, 1393), (1799, 1405), (1796, 1412), (1799, 1420), (1796, 1433), (1780, 1440), (1768, 1424), (1771, 1412), (1776, 1398), (1779, 1388)], [(930, 945), (940, 942), (952, 945), (958, 952), (960, 962), (960, 970), (954, 976), (945, 978), (930, 975), (925, 966), (925, 954)], [(1283, 1107), (1289, 1118), (1294, 1130), (1294, 1138), (1284, 1146), (1273, 1139), (1277, 1122)], [(1516, 1291), (1545, 1289), (1603, 1311), (1692, 1361), (1753, 1395), (1790, 1422), (1803, 1429), (1815, 1438), (1819.5, 1447), (1815, 1458), (1800, 1465), (1780, 1467), (1760, 1465), (1746, 1458), (1741, 1448), (1745, 1436), (1700, 1402), (1650, 1370), (1600, 1342), (1562, 1315), (1530, 1319), (1513, 1310)]): d.polygon(p(*q), fill=255)
+for a, b, w in (((1805, 1376), (1800, 1447), 2.6), ((1794, 1378.5), (1805, 1375.5), 1.8), ((1200.6, 1036), (1199.4, 1118), 3)): d.line(p(a, b), fill=255, width=round(w * K))
+for x, y, r, s in ((1787, 1382, 3, 2.6), (1799, 1381, 4.4, 2.8), (1805, 1401, 4.6, 4)): d.ellipse(p((x - r, y - s), (x + r, y + s)), fill=255)
+m = m.resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(.7)); im.putalpha(m); im.save(f'{root}/2a-sports-front.webp', quality=92, method=6)
+f = f'{root}/2a-sports.json'; s = open(f, newline='').read(); s = re.sub(r'"pieces":\s*\{[^}]*\}', '"pieces": {"front": [%d, %d, %d, %d]}' % (X, Y, W, H), s, count=1); json.loads(s); open(f, 'w', newline='').write(s)

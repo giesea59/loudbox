@@ -633,7 +633,7 @@ let inList = null; const DN0_ = { dn: [0, 0, 0, 0] };
 let eyeW = 1, eyeT = 0; const eyeO = [0, 0], eyeP = [0, 0];
 return {
   L, K, cand, PIC, carry: true,
-  get full() { return fits(); },
+  get full() { return fits(); }, /** its own strip of paper says when nothing is found, as long as it lies there */ get none() { return whole(); },
   /** a book let go here plays next: on the open book when the player's bar is away */
   drop(x, y) { return whole() && ctl ? ctl.over(x, y) : null; },
   async open() { setl = 0; warm = 0;

@@ -88,7 +88,7 @@ say(); say("Reading song tags...");
 const toRead = [];
 for (const folder of folders) {
   const dir = `${MUSIC}${SEP}${folder}`;
-  const files = [...Deno.readDirSync(dir)].filter((e) => e.isFile && AUDIO.has((/\.[^.]+$/.exec(e.name)?.[0] || "").toLowerCase()))
+  const files = [...Deno.readDirSync(dir)].filter((e) => e.isFile && !/\.temp\.[^.]+$/i.test(e.name) && AUDIO.has((/\.[^.]+$/.exec(e.name)?.[0] || "").toLowerCase()))
     .map((e) => e.name).sort((a, b) => a.localeCompare(b));
   for (const name of files) {
     const full = `${dir}${SEP}${name}`, st = Deno.statSync(full);
