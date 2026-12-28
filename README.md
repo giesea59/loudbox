@@ -64,6 +64,9 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
 - **Friends bring films (new):** at a party, a friend picks a film on their phone and it runs from there to your screen over the
   Wi-Fi. You let each one in; it isn't copied unless you say so. Up to 40 friends vote for what comes next, honk, flash their
   headlights and ask for a pause. If the phone falls asleep, the film waits and says so.
+- **The drive-in (new):** your films on a big screen by the sea, seen from a car, with the evening falling while the film runs. From the
+  town, from Videos, or with `D` while a film plays. At a party every friend's car stands in the lot with their name and paint, and
+  their lamps and horns are really there; their films run on the big screen, and in the interval their phones vote for the next one.
 - **Games behind your music (new in 2.0):** pool, air hockey, bowling and darts are themes of their own, with a real table, lane or board
   behind your songs, and so are four fair games (hoop shot, alley roll, whack a gopher and the tin-duck gallery) and three sports (ping pong, a nine-hole putting green and field goal kicking). Neon Arcade turns into a rhythm game you play to your song's own beat, with a runner on the side. Let them play
   themselves, play the computer, or play a friend who joined your party from their phone (pool, bowling, darts, hoops and
