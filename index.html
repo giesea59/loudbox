@@ -9636,6 +9636,7 @@ function vTrackMenu(btn) {
   const auds = v.auds || [];
   let h = '<h4>Subtitles</h4>' + vmi('data-vsub=""', 'Off', '', !vSubKey) + vSubList().map(t => vmi(`data-vsub="${t.key}"`, t.label, t.note, vSubKey === t.key)).join('')
     + vmi('data-vsubload', 'Load a subtitle file…', '.srt .vtt .ass');
+  if (v.fsubs) h += `<p>This film has ${plural(v.fsubs, 'subtitle track', 'subtitle tracks')} inside. To see ${v.fsubs === 1 ? 'it' : 'them'}, keep a copy and play that.</p>`;   // (they are spread over the whole file, which is still on a friend's phone)
   if (v.isubs) h += `<p>This video also has ${plural(v.isubs, 'subtitle track', 'subtitle tracks')} made of pictures (from a Blu-ray or DVD), which Loudbox can’t show.</p>`;
   if (auds.length > 1) h += '<h4>Sound track</h4>' + auds.map((a, i) => vmi(`data-vaud="${i}"`, a.label, chName(a.ch), vAudN === i)).join('');
   h += '<h4>Timing</h4>' + vSyncRow('s', 'Subtitles', 'G', 'H') + vSyncRow('a', 'Sound', 'J', 'L');

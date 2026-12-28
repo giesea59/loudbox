@@ -76,7 +76,7 @@ html.calm #fLine > span, html.calm .fcar { animation: none !important; }`; docum
   // ---------- playing one ----------
   async function play(f) {
     wantKey = ''; seen.delete(f.key); await loadVideos(); let k = videos.findIndex(v => v.id === idOf(f)); const v = k >= 0 ? videos[k] : { id: idOf(f), opened: true, subs: [], auds: [], fps: 0 };
-    Object.assign(v, { url: f.url, title: f.title, file: f.name, folder: `${f.by.name}’s phone`, size: f.size, added: Math.floor(Date.now() / 1000), dur: f.dur, h: f.h, thumb: f.pic ? `/_film/${f.key}/poster.jpg` : '', needs: f.needs || null, isubs: 0, liveTried: false }); if (k < 0) { openedVideos.push(v); videos.push(v); k = videos.length - 1; }
+    Object.assign(v, { url: f.url, title: f.title, file: f.name, folder: `${f.by.name}’s phone`, size: f.size, added: Math.floor(Date.now() / 1000), dur: f.dur, h: f.h, thumb: f.pic ? `/_film/${f.key}/poster.jpg` : '', needs: f.needs || null, isubs: 0, fsubs: f.subs, liveTried: false }); if (k < 0) { openedVideos.push(v); videos.push(v); k = videos.length - 1; }
     await netReady(); if (scene() && window.driveGo && !inDrive() && innerWidth >= 900 && innerHeight >= 520 && innerWidth > innerHeight) { try { await window.driveGo('phone'); } catch (e) { console.warn(e); } } openVideo(k, [k]);
     cur = f.key; act({ do: 'on', key: f.key }); asks.clear(); unsay('pause'); draw(); partyPush(true);
   }
