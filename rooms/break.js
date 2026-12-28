@@ -98,7 +98,7 @@ function Ear(R) {
 
 /* ---------- the world of loose things ---------- */
 const H_ = 1 / 200, G = 9.0;
-/** still: what never moves: [{ c: middle, h: half size, q: turn or null, s: what it sounds like, e: how springy, id }] */
+/** still: what never moves: [{ c: middle, h: half size, q: turn or null, s: what it sounds like, e: how springy, id, slim: thinner than what falls on it: whatever is slower than this many metres a second drops past it }] */
 function World(still, floorAt) {
   const L = [], C = [], hits = []; let live = [];
   for (const s of still) { s.r = Math.hypot(...s.h); s.im = 0; s.still = true; if (s.q === undefined) s.q = null; }
@@ -141,7 +141,7 @@ function World(still, floorAt) {
   function sub(h) {
     nc = 0;
     for (const b of live) { if (!b.on) continue; b.v[2] -= G * h; const k = Math.exp(-b.air * h); b.v[0] *= k; b.v[1] *= k; if (b.air > .5) b.v[2] *= k; const a = Math.exp(-(.35 + b.air) * h); b.w[0] *= a; b.w[1] *= a; b.w[2] *= a; if (b.tied) b.tied(b, h); if (b.slip > 0) b.slip -= h; }   /* (slip: just picked up, it comes free of whatever it was wedged between) */
-    for (const a of live) { if (!a.on) continue; if (a.aim && a.p[1] > a.aim) a.aim = 0; for (const s of still) if (!s.off && !(a.aim && (s.c[1] + s.h[1] < a.aim - .015 || a.pass && a.pass === s.id)) && (a.p[0] - s.c[0]) ** 2 + (a.p[1] - s.c[1]) ** 2 + (a.p[2] - s.c[2]) ** 2 < (a.r + s.r) ** 2) points(a, s, s.c, s.h, s.q);
+    for (const a of live) { if (!a.on) continue; if (a.aim && a.p[1] > a.aim) a.aim = 0; for (const s of still) if (!s.off && !(s.slim && a.v[0] * a.v[0] + a.v[1] * a.v[1] + a.v[2] * a.v[2] < s.slim * s.slim) && !(a.aim && (s.c[1] + s.h[1] < a.aim - .015 || a.pass && a.pass === s.id)) && (a.p[0] - s.c[0]) ** 2 + (a.p[1] - s.c[1]) ** 2 + (a.p[2] - s.c[2]) ** 2 < (a.r + s.r) ** 2) points(a, s, s.c, s.h, s.q);
       const F = a.near; for (let i = 0; i < F.length; i++) { const b = F[i]; if (!b.on || a.slip > 0 && b.held || b.slip > 0 && a.held || a.aim && b.p[1] + b.half[1] * .7 < a.aim - .02 || b.aim && a.p[1] + a.half[1] * .7 < b.aim - .02) continue; const x = a.p[0] - b.p[0], y = a.p[1] - b.p[1], z = a.p[2] - b.p[2], r = a.r + b.r; if (x * x + y * y + z * z > r * r) continue; const m = nc; points(a, b, b.p, b.half, b.q); points(b, a, a.p, a.half, a.q); if (nc - m > 6) { C.length = Math.max(C.length, nc); const cut = C.slice(m, nc).sort((p, q) => q.d - p.d); for (let i = 0; i < cut.length; i++) C[m + i] = cut[i]; nc = m + 6; } } }
     for (let i = 0; i < nc; i++) { const c = C[i], { a, b } = c, vn = along(a, c) - along(b, c);
       if (vn < -.25) { const n = [c.nx, c.ny, c.nz]; a.aim = b.aim = 0; const A = b.still || !a.still && !a.held ? a : b, O = A === a ? b : a; if (O.held && -vn * A.m > O.held) { hits.push({ x: O, by: A, v: -vn, p: [c.x, c.y, c.z], n: A === a ? n : [-n[0], -n[1], -n[2]], off: true, was: A.v.slice() }); O.held = 0; O.awake = true; O.calm = 0; if (!O.moved) O.moved = 1e-4; if (O.stop) { c.d = 0; } } else hits.push({ x: O, by: A, v: -vn, p: [c.x, c.y, c.z], n: A === a ? n : [-n[0], -n[1], -n[2]], was: A.v.slice() }); if (!O.still && !O.held && !O.awake) { O.awake = true; O.calm = 0; } if (!A.awake && !A.held) { A.awake = true; A.calm = 0; } }
