@@ -541,7 +541,7 @@ select.field { padding: 0 10px; }
 #partyLayer { position: fixed; inset: 0; z-index: 82; pointer-events: none; overflow: hidden; }
 #partyCard { position: fixed; z-index: 60; right: calc(var(--ms, 0px) + 22px); bottom: calc(var(--chin, 0px) + var(--stat, 0px) + 22px); display: flex; align-items: center; gap: 14px; padding: 12px 16px 12px 12px; border-radius: 16px; background: color-mix(in srgb, var(--night) 88%, transparent); box-shadow: 0 8px 30px rgba(0, 0, 0, .45); color: var(--text); }
 #partyCard svg { width: 116px; height: 116px; background: #FFFFFF; border-radius: 10px; flex: none; } #partyCard div { display: grid; gap: 2px; font-size: 14px; } #partyCard b { font-size: 18px; } #partyCard .code { font-size: 24px; letter-spacing: .08em; font-variant-numeric: tabular-nums; color: var(--accent); }
-html:not(.npbar) #partyCard { bottom: 22px; right: calc(var(--panel-w, 0px) + 36px); } html.stage #partyCard { right: 22px; bottom: 22px; }
+html:has(#vplayer:not([hidden])) #partyCard { right: 22px !important; bottom: 124px !important; } html:not(.npbar) #partyCard { bottom: 22px; right: calc(var(--panel-w, 0px) + 36px); } html.stage #partyCard { right: 22px; bottom: 22px; }
 .ptag { position: absolute; transform: translate(-50%, -100%); padding: 3px 11px; border-radius: 99px; background: var(--c); color: #14101E; font-weight: 700; font-size: 15px; white-space: nowrap; animation: ptag 1.7s ease-out forwards; }
 @keyframes ptag { 0% { opacity: 0; translate: 0 8px; scale: .7; } 12% { opacity: 1; translate: 0 -14px; scale: 1.06; } 70% { opacity: 1; } 100% { opacity: 0; translate: 0 -64px; scale: 1; } }
 .paim { position: absolute; left: 0; top: 0; margin: -13px 0 0 18px; padding: 3px 10px; border-radius: 99px; font-weight: 700; font-size: 15px; color: var(--c); background: rgba(12, 9, 20, .78); white-space: nowrap; transition: transform .11s linear; }
@@ -3735,7 +3735,7 @@ applyLook();
   <h2 id="phTitle">Phones</h2>
   <p class="hint">Over your own network. Everything stays between this PC and the phones; nothing goes online.</p>
   <label class="switch" style="margin-top:0"><input id="phOn" type="checkbox"><span>My phone</span><small>Plays this library on a phone you pair here. It can listen, but not change anything on this PC.</small></label>
-  <label class="switch"><input id="ptOn" type="checkbox"><span>Party</span><small>Friends scan a code, vote for the next song and use the scene’s tool on your screen. They can’t play, copy or delete anything.</small></label>
+  <label class="switch"><input id="ptOn" type="checkbox"><span>Party</span><small>Friends scan a code, vote for the next song, use the scene’s tool on your screen and bring films. They can’t play, copy or delete anything of yours.</small></label>
   <p id="phInfo" class="ainfo" role="status"></p>
   <div id="phNet"></div>
   <div id="ptMore" class="phsec" hidden>
@@ -3743,6 +3743,7 @@ applyLook();
     <div id="ptPair" class="phpair"></div>
     <label class="switch"><input id="ptCode" type="checkbox"><span>Show the code on the screen</span></label>
     <label class="switch"><input id="ptSongs" type="checkbox"><span>Friends pick songs</span><small>The one with the most votes plays next. Half of them can skip a song.</small></label>
+    <label class="switch"><input id="ptFilms" type="checkbox"><span>Friends bring films</span><small>From their phone to this screen. You let each one in, and nothing is kept unless you say so.</small></label>
     <label class="switch"><input id="ptTools" type="checkbox"><span>Friends use the tool</span><small>What they break puts itself back once it’s been quiet for a while. Z does it right away.</small></label>
     <h3 id="ptListLbl">Who’s here</h3>
     <ul id="ptList" class="vfl" aria-labelledby="ptListLbl"></ul>
@@ -4275,7 +4276,7 @@ const defaults = {
   eq: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], viz: !REDUCED,
   bal: 0, mono: false, pitch: 0, syncVideo: false,   // balance (−100 left … 100 right), pitch in semitones, Bluetooth delay in videos too
   hist: [], statRange: 7, merge: {},
-  partySongs: true, partyTools: true, partyCode: true,   // at a party: friends pick songs, use the tool, see the code on the screen
+  partySongs: true, partyTools: true, partyCode: true, partyFilms: true, partyHorns: true,   // at a party: friends pick songs, use the tool, see the code on the screen, bring films, honk
   updLook: true, updTests: null, seenVer: '',   // ask GitHub for a newer version once a day; offer test versions too (null: only if this is one); the version this window last ran
   wall: false,   // the scene is the desktop background too
   themes: [],   // the themes used last, newest first
@@ -8751,8 +8752,9 @@ function renderVideos() {
     loadVideos();
     return;
   }
+  const brought = window.FilmNight && !query ? FilmNight.top() : '';   // films friends brought to the party
   if (!videos.some(v => !v.opened)) {
-    listEl.innerHTML = '<div class="empty"><h2>No videos yet</h2><p>Videos in your Videos folder show up here, like screen recordings and game clips. Click <b>Folders</b> to show another folder too, like Downloads, or <b>Add videos</b> to save one from a link.</p></div>';
+    listEl.innerHTML = brought + '<div class="empty"><h2>No videos yet</h2><p>Videos in your Videos folder show up here, like screen recordings and game clips. Click <b>Folders</b> to show another folder too, like Downloads, or <b>Add videos</b> to save one from a link.</p></div>';
     return;
   }
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -8787,9 +8789,9 @@ function renderVideos() {
     }
   } else {
     ks.sort(store.vsort === 'title' ? byTitle : newest);
-    html += vsection(html ? 'All videos' : '', '', ks);
+    html += vsection(html || brought ? 'All videos' : '', '', ks);
   }
-  listEl.innerHTML = html;
+  listEl.innerHTML = brought + html;
 }
 
 // from = { at: seconds, sub: the key of a subtitle track }: start there with those subtitles on, whatever was watched before (Find the line)
@@ -20046,7 +20048,7 @@ function ckActions() {
   if (HELPER) a('Look for a new version of Loudbox', 'i-refresh', () => verLook('now').then(v => { if (v && v.latest) verOpen(); else toast((v && v.error) || 'Couldn’t look for a new version.'); }), 'update version upgrade new release whats new changelog');
   for (const k in GAMES) if (GAMES[k].hay) a(GAMES[k].play, 'i-boom', () => poolGo(k), GAMES[k].hay + ' game play friends');
   a('Games', 'i-pad', () => gamesOpen(), 'games play arcade all town vesper'); if (!lane.fail && !WALL) a('Walk down Lantern Lane', 'i-palette', () => laneGo(), LANE_WORDS + ' vesper town'); a('Your music in Vesper', 'i-palette', () => musicTown(), 'town vesper music artists map signs lands'); for (const [, list] of PLAY) for (const [k, n, hook] of list) if (!GAMES[k] && GX[k]) a(`Play ${n}`, 'i-pad', () => gxOpen(k), hook + ' game play ' + (GXWORDS[k] || ''));
-  if (HELPER) { a('Play on your phone', 'i-phone', openPhone, 'phone mobile iphone android wifi pair qr code'); a(party.on ? 'End the party' : 'Start a party: friends vote from their phones', 'i-phone', () => { if (party.on) partySwitch(false); else { openPhone(); partySwitch(true); } }, 'party friends guests vote phones jukebox qr code join'); }
+  if (HELPER) { a('Play on your phone', 'i-phone', openPhone, 'phone mobile iphone android wifi pair qr code'); a(party.on ? 'End the party' : 'Start a party: friends vote from their phones', 'i-phone', () => { if (party.on) partySwitch(false); else { openPhone(); partySwitch(true); } }, 'party friends guests vote phones jukebox qr code join film movie bring drive-in'); if (party.on && window.FilmNight && FilmNight.list().length) a('Films your friends brought', 'i-phone', () => setView('videos'), 'party friends films movies phone brought drive-in'); }
   a('Mono on or off', 'i-sliders', () => { ensureAudio(); store.mono = !store.mono; outStages.forEach(o => applyOut(o)); save(); toast(store.mono ? 'Mono: both ears hear everything.' : 'Stereo.'); }, 'mono stereo balance one ear');
   a('Pitch back to normal', 'i-sliders', () => { store.pitch = 0; applyPitch(); save(); toast('Pitch: normal.'); }, 'pitch key transpose semitone');
   for (const n in EQ_PRESETS) a(`Equalizer: ${n}`, 'i-sliders', () => { store.eq = EQ_PRESETS[n].slice(); save(); if (actx) applyEq(); toast(`Equalizer: ${n}`); }, 'eq equalizer sound preset');
@@ -21647,7 +21649,7 @@ function phoneShow(r) {
   if (r.party) {
     keepHTML($('ptPair'), `${qrSvg(r.party.qr, 'QR code to join the party')}<ol><li>Friends point their camera at this${r.net && r.net.hot && r.net.hot.on ? ', after joining the Wi-Fi above' : ''}.</li><li>Or open <b>${esc(r.party.url.replace(/^http:\/\//, ''))}</b> and type <b class="code">${r.party.code.slice(0, 3)} ${r.party.code.slice(3)}</b></li></ol>`);
     keepHTML($('ptList'), r.party.guests.length ? r.party.guests.map(g => `<li><span><b style="color:${esc(g.color)}">${esc(g.name)}</b><small>${g.here ? 'Here' : 'Away'}</small></span><button class="pill" type="button" data-kick="${esc(g.id)}" aria-label="Remove ${esc(g.name)}">Remove</button></li>`).join('') : '<li><span><small>Nobody yet</small></span></li>');
-    $('ptSongs').checked = store.partySongs !== false; $('ptTools').checked = store.partyTools !== false; $('ptCode').checked = store.partyCode !== false;
+    $('ptSongs').checked = store.partySongs !== false; $('ptTools').checked = store.partyTools !== false; $('ptCode').checked = store.partyCode !== false; $('ptFilms').checked = store.partyFilms !== false;
   }
 }
 async function phoneDo(body) {
@@ -21666,7 +21668,7 @@ $('phoneDlg').addEventListener('click', async e => {
   const b = e.target.closest('[data-phdel], [data-kick], [data-net]'); if (!b) return; if (b.dataset.phdel) return phoneDo({ remove: b.dataset.phdel }); if (b.dataset.kick) { party.songs.forEach(s => s.votes.delete(b.dataset.kick)); return phoneDo({ kick: b.dataset.kick }); }
   b.disabled = true; $('phInfo').textContent = { rule: 'Windows is asking for your permission…', hotspot: 'Starting the hotspot…', 'hotspot-off': 'Switching the hotspot off…' }[b.dataset.net]; await phoneDo({ net: b.dataset.net }); $('phNet').dataset.html = '';
 });
-$('phoneDlg').addEventListener('change', e => { const k = { ptSongs: 'partySongs', ptTools: 'partyTools', ptCode: 'partyCode' }[e.target.id]; if (k) { store[k] = e.target.checked; save(); partyCard(); partyPush(); } });
+$('phoneDlg').addEventListener('change', e => { const k = { ptSongs: 'partySongs', ptTools: 'partyTools', ptCode: 'partyCode', ptFilms: 'partyFilms' }[e.target.id]; if (k) { store[k] = e.target.checked; save(); partyCard(); partyPush(); } });
 $('phDone').addEventListener('click', () => $('phoneDlg').close());
 $('phoneDlg').addEventListener('close', () => { clearInterval(phoneTimer); api('phone', { pairing: false }).catch(() => {}); });
 
@@ -21812,18 +21814,18 @@ function partyTake() { const n = partyList()[0]; if (!n) return null; party.song
 const partyNeed = () => { const n = party.guests.filter(g => g.here).length; return n < 2 ? 1 : Math.max(2, Math.ceil(n / 2)); };
 function partySwitch(on) { if (on) { party.songs = []; party.skips.clear(); party.sent = ''; } phoneDo({ party: on }).then(() => { if (on) { partyPush(true); toast('The party is on. Friends scan the code on your screen.'); } }); }
 function partySeen(info) {   // what the helper says about it; also after the window was opened again in the middle of one
-  const was = party.on; party.on = !!info; party.info = info; clearTimeout(party.ask); if (info && !info.url) party.ask = setTimeout(() => phoneDo({}), 900); if (info) party.guests = info.guests; if (was !== party.on) { if (!party.on) { party.songs = []; party.shots = []; party.aims.clear(); partyAims(); } renderUpNext(); if (party.on) partyPush(true); } partyCard();
+  const was = party.on; party.on = !!info; party.info = info; clearTimeout(party.ask); if (info && !info.url) party.ask = setTimeout(() => phoneDo({}), 900); if (info) party.guests = info.guests; if (was !== party.on) { if (!party.on) { party.songs = []; party.shots = []; party.aims.clear(); partyAims(); } renderUpNext(); if (party.on) partyPush(true); } partyCard(); if (info ? info.films : window.FilmNight) filmNight({ do: 'films', list: info ? info.films : [] });
 }
 function partyCard() {
   document.documentElement.classList.toggle('party-on', party.on && store.partyCode !== false); $('partyCard').classList.toggle('need', pool.wait);
-  const c = $('partyCard'), p = party.info, show = party.on && (store.partyCode !== false || pool.wait) && !!p && !!p.url; c.hidden = !show; if (!show) return;
+  const c = $('partyCard'), p = party.info, show = party.on && (store.partyCode !== false || pool.wait) && !!p && !!p.url && !(vOpen() && !vid.paused); c.hidden = !show;   /* (not on top of a film that runs) */ if (!show) return;
   keepHTML(c, `${qrSvg(p.qr, 'QR code to join the party')}<div><b>Join the party</b><span>${esc(p.url.replace(/^http:\/\//, ''))}</span><span class="code">${p.code.slice(0, 3)} ${p.code.slice(3)}</span><span>${plural(party.guests.filter(g => g.here).length, 'friend', 'friends')} here</span></div>`);
 }
 function partyPush(force) {   // what the phones show: the song, the votes, the tool, the colors of the set
   if (!party.on) return; const t = current, el = act(), T = toyNow(), st = getComputedStyle(document.documentElement), v = n => st.getPropertyValue(n).trim(), need = partyNeed();
   for (const id of party.skips) if (!party.guests.some(g => g.id === id)) party.skips.delete(id);
   const m = { now: t ? { k: t.key, t: t.title, a: t.now || t.artist, c: t.cover ? 1 : 0, by: party.nowBy || '', dur: Math.round(el.duration || t.dur || 0), paused: !!el.paused } : null, list: partyList().slice(0, 40).map(({ s, i }) => ({ k: s.key, t: tracks[i].title, a: tracks[i].artist, c: tracks[i].cover ? 1 : 0, n: s.votes.size, by: s.by, byId: s.byId, ids: [...s.votes] })),
-    skip: store.partySongs !== false && t ? { n: party.skips.size, need, ids: [...party.skips] } : null, songs: store.partySongs !== false, pool: GAMES[look.pattern] && GAMES[look.pattern].party && pool.up ? { wait: pool.wait, who: pool.seat, game: pool.f, play: GAMES[look.pattern].play } : null, tool: store.partyTools !== false && T ? { name: T.name, say: T.say.replace(/\bclick\b/gi, x => x[0] === 'C' ? 'Tap' : 'tap') } : null, throwing: store.partyTools !== false, look: { night: v('--night'), deep: v('--deep'), raise: v('--raise'), text: v('--text'), muted: v('--muted'), accent: v('--accent'), on: v('--on-accent') }, asp: +(innerWidth / innerHeight).toFixed(3) };
+    skip: store.partySongs !== false && t ? { n: party.skips.size, need, ids: [...party.skips] } : null, songs: store.partySongs !== false, pool: GAMES[look.pattern] && GAMES[look.pattern].party && pool.up ? { wait: pool.wait, who: pool.seat, game: pool.f, play: GAMES[look.pattern].play } : null, tool: store.partyTools !== false && T ? { name: T.name, say: T.say.replace(/\bclick\b/gi, x => x[0] === 'C' ? 'Tap' : 'tap') } : null, throwing: store.partyTools !== false, films: store.partyFilms !== false, film: window.FilmNight ? FilmNight.state() : null, look: { night: v('--night'), deep: v('--deep'), raise: v('--raise'), text: v('--text'), muted: v('--muted'), accent: v('--accent'), on: v('--on-accent') }, asp: +(innerWidth / innerHeight).toFixed(3) };
   const s = JSON.stringify(m), now = Date.now(); if (!force && s === party.sent && now - party.sentAt < 8000) return; party.sent = s; party.sentAt = now; m.now && (m.now.at = +(el.currentTime || 0).toFixed(1)); api('phone', { partyState: m }).catch(() => {});
 }
 function partyView() {   // a small picture of the scene for the phones to aim at, about once a second; there is nothing of your screen in it but the scene
@@ -21833,13 +21835,19 @@ function partyView() {   // a small picture of the scene for the phones to aim a
 }
 function partySays(m) {
   if (m.do === 'crowd' && pool.seat && !m.guests.some(g => g.id === pool.seat && g.here)) poolGone();
-  if (m.do === 'crowd') { const had = new Set(party.guests.map(g => g.id)); for (const g of m.guests) if (!had.has(g.id) && had.size + m.guests.length) partyTag(g, innerWidth / 2, innerHeight * .4, `${g.name} joined`); party.guests = m.guests; partyCard(); partyPush(); return; }
+  if (m.do === 'crowd') { const had = new Set(party.guests.map(g => g.id)); for (const g of m.guests) if (!had.has(g.id) && had.size + m.guests.length) partyTag(g, innerWidth / 2, innerHeight * .4, `${g.name} joined`); party.guests = m.guests; if (window.FilmNight) FilmNight.crowd(); partyCard(); partyPush(); return; }
+  if (m.do === 'films' || m.do === 'sig') return filmNight(m);
   if (!party.on) return; if (m.do === 'pool') return poolHear(m); const who = { id: m.id, name: m.name, color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#fff' };
   if (m.do === 'vote' && store.partySongs !== false) {
     let s = party.songs.find(x => x.key === m.k); if (m.on) { if (!s) { if (!tracks.some(t => t.key === m.k && !t.guest) || party.songs.filter(x => x.byId === m.id && x.votes.size).length >= 5) return; s = { key: m.k, votes: new Set(), by: m.name, byId: m.id, at: Date.now() }; party.songs.push(s); } s.votes.add(m.id); } else if (s) { s.votes.delete(m.id); if (!s.votes.size) party.songs = party.songs.filter(x => x !== s); } renderUpNext(); partyPush();
   } else if (m.do === 'skip' && store.partySongs !== false) { if (m.on) party.skips.add(m.id); else party.skips.delete(m.id); if (current && party.skips.size >= partyNeed()) { party.skips.clear(); toast('Your friends skipped this song.'); next(false); } partyPush(); }
   else if (m.do === 'aim') { if (m.on && store.partyTools !== false) party.aims.set(m.id, { ...who, x: m.x, y: m.y, at: performance.now() }); else party.aims.delete(m.id); partyAims(); }
   else if (m.do === 'fire' && store.partyTools !== false) { party.aims.delete(m.id); partyAims(); if (party.shots.length < 12) party.shots.push({ ...who, pts: m.pts }); partyShoot(); }
+}
+/* films friends bring from their phones, and what their cars say (phone/screen-films.js): loaded with the first one */
+const filmQ = []; function filmNight(m) {
+  if (window.FilmNight) return FilmNight.hear(m); if (m.do === 'films' && !m.list.length) return; filmQ.push(m); if (filmQ.length > 1) return;
+  const s = document.createElement('script'); s.src = 'phone/screen-films.js'; s.onload = () => { for (const x of filmQ.splice(0)) FilmNight.hear(x); }; s.onerror = () => { s.remove(); filmQ.length = 0; }; document.head.append(s);
 }
 // ---------- on the screen ----------
 function partyTag(who, x, y, text) { const d = document.createElement('div'); d.className = 'ptag'; d.textContent = text || who.name; d.style.cssText = `left:${x}px;top:${y}px;--c:${who.color}`; $('partyLayer').append(d); setTimeout(() => d.remove(), 1700); }
@@ -21858,6 +21866,7 @@ function partyShoot() {   // one gesture after the other, with the set's tool; y
 setInterval(() => { if (!party.on) return; partyPush(); partyAims(); if (party.shotAt && !party.shot && !party.shots.length && !toy.armed && performance.now() - party.shotAt > 18000) { party.shotAt = 0; if (smash.on || toy.marks.length) smashReset(); } }, 1000);
 setInterval(() => { party.look = party.on; }, 1300);   // taken right after the scene was drawn (see drawAlive)
 $('upnext').addEventListener('click', e => { const b = e.target.closest('[data-party]'); if (!b) return; e.stopImmediatePropagation(); const i = tracks.findIndex(t => t.key === b.dataset.party); party.songs = party.songs.filter(s => s.key !== b.dataset.party); if (i >= 0) load(tracks[i], true); partyPush(); }, true);
+for (const ev of ['play', 'pause']) vid.addEventListener(ev, () => { if (party.on) partyCard(); });
 partyLive = true;
 
 /* ================= songs like this, and the sky =================

@@ -39,6 +39,10 @@ const PARTY_PAGES = {
   "/party-films.js": ["phone/party-films.js", "text/javascript; charset=utf-8"],
   "/party-films.css": ["phone/party-films.css", "text/css; charset=utf-8"],
   "/awake.mp4": ["phone/awake.mp4", "video/mp4"],
+  "/lot.jpg": ["phone/lot.jpg", "image/jpeg"],
+  "/lot-paint.webp": ["phone/lot-paint.webp", "image/webp"],
+  "/lot-hazard.jpg": ["phone/lot-hazard.jpg", "image/jpeg"],
+  "/lot-lights.jpg": ["phone/lot-lights.jpg", "image/jpeg"],
   "/pool.js": ["games/pool.js", "text/javascript; charset=utf-8"],
   "/pool-table.jpg": ["games/pool-table.jpg", "image/jpeg"],
   "/pool-glow.jpg": ["games/pool-glow.jpg", "image/jpeg"],
@@ -258,7 +262,7 @@ function partySet(m) {
 const say = (w, m) => { try { if (w.readyState === 1) w.send(JSON.stringify(m)); } catch { /* gone */ } };
 function stateFor(g) {   // the same for everyone, except what they voted for themselves
   const s = party.state; if (!s) return { t: "state", wait: true };
-  return { t: "state", ...s, list: (s.list || []).map(({ ids, byId, ...x }) => ({ ...x, mine: (ids || []).includes(g.id), own: byId === g.id })), pool: s.pool ? { wait: !!s.pool.wait, mine: s.pool.who === g.id, busy: !!s.pool.who, game: s.pool.game, play: s.pool.play } : null, skip: s.skip ? { n: s.skip.n, need: s.skip.need, mine: (s.skip.ids || []).includes(g.id) } : null, here: people().filter((p) => p.here).length };
+  return { t: "state", ...s, list: (s.list || []).map(({ ids, byId, ...x }) => ({ ...x, mine: (ids || []).includes(g.id), own: byId === g.id })), pool: s.pool ? { wait: !!s.pool.wait, mine: s.pool.who === g.id, busy: !!s.pool.who, game: s.pool.game, play: s.pool.play } : null, film: s.film ? { ...s.film, asks: (s.film.asks || []).length, mine: (s.film.asks || []).includes(g.id) } : null, skip: s.skip ? { n: s.skip.n, need: s.skip.need, mine: (s.skip.ids || []).includes(g.id) } : null, here: people().filter((p) => p.here).length };
 }
 function shout(m) { if (party) for (const g of party.guests.values()) for (const w of g.socks) say(w, m || stateFor(g)); }
 async function join(req) {
