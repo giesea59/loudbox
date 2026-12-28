@@ -1,3 +1,5 @@
-# bash trace.sh: works out all the light of the lane; STREET=1 bash trace.sh: of the street behind the arch. About an hour each
-cd "$(dirname "$0")"; o=$([ -n "$STREET" ] && echo outs || echo out); [ -n "$STREET" ] || export PEOPLE=1; mkdir -p $o; rm -f $o/l?.npy; python ao.py
-for k in 0 1 2; do python bake.py light $k 16 60 0 || exit; done; python bake.py round 32; for k in 0 1 2; do python clean.py $k; done   # one at a time: it takes all the memory there is
+# STREET=1 bash trace.sh [samples] [passes]: works out all the light of the street (without STREET=1: of the lane) and writes it for the app. It can be cut off at any time and started again: every finished pass is kept.
+# BLENDER names Blender's program; without it python must know bpy. T: how many threads it may take
+cd "$(dirname "$0")"; b() { if [ -n "$BLENDER" ]; then nice -n 10 "$BLENDER" -b -noaudio --factory-startup -t "${T:-12}" -P "$1" -- "${@:2}"; else python "$@"; fi; }
+b bake.py light "${1:-8}" "${2:-4}" && b bake.py where && b bake.py round 32 && b clean.py && python export.py geo light round
+[ -z "$STREET" ] || python people/relight.py   # the people of the street stand in it too
