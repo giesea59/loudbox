@@ -67,7 +67,7 @@ const StormSound = (o = {}) => { const cl = (v, a, b) => v < a ? a : v > b ? b :
     hit(what, force = 1, side = 0, wait = 0) { const vol = (LV[mode()] || 0) * (o.volume ? o.volume() : 1); if (vol && node) post({ hit: [what, force * (HOW[what] ?? .5), side, wait] }); if (E.heard) E.heard('hit', [what, force * (HOW[what] ?? .5), side, wait]); }, quiet() { post({ set: { vol: 0 } }); }, off() { if (dead) return; dead = true; if (node) node.disconnect(); if (c) c.close().catch(() => {}); c = node = V = null; } };
   const mode = () => { try { return localStorage.getItem('loudbox-game-sounds') || 'soft'; } catch (e) { return 'soft'; } }, HOW = StormSound.how; return E; };
 /* how loud: songs are brought to about -9.4 LUFS. Soft (as it comes) stands 11 dB below that in the middle of a drive, full 8 (measured: scratch/drive/ear.js) */
-StormSound.level = { soft: .42, full: .60, off: 0 };
+StormSound.level = { soft: .38, full: .54, off: 0 };
 StormSound.how = { wire: .9, wood: .85, bale: .8, crash: .72, land: .75, clunk: .72, ping: .5, tin: .5, thump: .7, glass: .5, gear: .34, up: .9, thunder: 1.5 };
 if (typeof registerProcessor === 'function') registerProcessor('storm-sound', class extends AudioWorkletProcessor { constructor() { super(); const v = this.v = StormVoice(sampleRate); this.port.onmessage = e => { const m = e.data; if (m.set) v.set(m.set); if (m.hit) v.hit(...m.hit); }; } process(i, o) { const q = o[0]; this.v.play(q[0], q[1] || q[0], q[0].length); return true; } });
 if (typeof module !== 'undefined') module.exports = { StormVoice, StormSound }; else globalThis.StormSound = StormSound;
