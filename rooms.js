@@ -5,7 +5,7 @@
    click, right-click, drag, wheel, touch), the keyboard on top of the page's own list, and giving everything back.
    A room is one file, rooms/<set>.js, that calls Rooms.add('<set>', R => ({ … })). rooms/HOW.md says what it gets and what it must do. */
 const Rooms = (() => {
-const kinds = {}, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), HERE = (document.currentScript && document.currentScript.src || 'rooms.js').replace(/[^/]*$/, '');
+const kinds = {}, files = {}, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), HERE = (document.currentScript && document.currentScript.src || 'rooms.js').replace(/[^/]*$/, '');
 let R = null, idleT = 0;
 
 /* ---------- the pictures of the songs: sheets of cards, painted when a song comes near ---------- */
@@ -200,6 +200,8 @@ return {
   mend() { if (!R || !R.ready || !R.room || !R.room.mend) return false; R.hot = performance.now() + 4000; return R.room.mend() !== false; },
   tell(what, t, more) { if (!R || !R.ready || !R.shown || !R.room || !R.room.on) return; if (what === 'like' || what === 'fresh') R.fresh(t); const k = t && t.key != null ? R.at.get(t.key) : undefined; R.room.on(what, t, k == null ? -1 : k, more); },
   get now() { return R; }, clamp,
+  /** fetches a script of a room's own that it only needs now and then (once) */
+  file(name) { return files[name] || (files[name] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = HERE + name; s.onload = ok; s.onerror = () => { s.remove(); delete files[name]; no(Error('no ' + name)); }; document.head.append(s); })); },
   /** can the room in front have the whole window (rooms/HOW.md, "The whole window")? */
   get full() { return !!(R && R.shown && !R.fail && R.room && R.room.full && (R.first || performance.now() - R.born < 2500)); },
   /** the page's menus are up (true): a room with controls of its own stands between them, so that nothing lies over anything */

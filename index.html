@@ -20593,8 +20593,10 @@ function smashSet(on) {   // the set was chosen, or left
    player works as usual, wrecked or not; Z (or the button in Customize) puts everything back. */
 const toy = { armed: false, pat: '', fx: [], p: [], marks: [], m: { x: innerWidth / 2, y: innerHeight / 2, vx: 0, vy: 0, down: false, at: 0 }, raf: 0, at: 0, a: null, st: {}, shake: 0, song: '' };
 const TR = Math.random, TAU = Math.PI * 2;
+const listRoomed = () => !!window.roomUp && room.on && !!window.Rooms;   // a room is in front: the list and the player's bar belong to nobody's toy
 const toyNow = () => TOYS[look.pattern], toyOn = () => toy.armed || toy.guest;   // guest: a friend's gesture is being played back (see the party)
-function toyWake() {   // the player comes off its hinges: from here on its parts are boxes
+function toyWake() {   // the player comes off its hinges: from here on its parts are boxes. (With a room in front nothing of it does: what can break there is the room's own, see roomArm)
+  if (listRoomed()) return false;
   if (smash.on) { if (smash.toy && !smash.loose && !smash.gone && (smash.scroll !== listEl.scrollTop || smash.size !== innerWidth + 'x' + innerHeight)) smashCollect(); return true; } if (smashAway() || document.documentElement.classList.contains('stage')) return false;
   smash.on = true; smash.toy = true; toy.pat = look.pattern; document.documentElement.classList.add('smash'); $('smashReset').hidden = false; smashCollect(); smash.at = performance.now(); if (!smash.raf) smash.raf = requestAnimationFrame(smashTick); return true;
 }
@@ -21113,7 +21115,7 @@ function toyArm(on) {
   if (toy.room || (on && roomToy())) return roomArm(!!on);   // a room is in front: X plays with the room itself, not with the list under it (see rooms)
   if (GAMES[look.pattern] && !GAMES[look.pattern].over) { if (on !== !!toy.armed || on) poolPlay(); return; }
   const T = toyNow(); on = !!on && !!T && !document.documentElement.classList.contains('stage'); if (on === toy.armed) return; toy.armed = on; document.documentElement.classList.toggle('toy-armed', on); $('toyBtn').setAttribute('aria-pressed', on);
-  if (on) { if (toy.kind !== look.pattern) { toy.kind = look.pattern; toy.st = T.init(); } toast(`${T.name}: ${T.say} X to stop.`); toyPuff(); requestAnimationFrame(() => { if (toy.armed) toyWake(); }); } else if (toy.m.down) { toy.m.down = false; if (T && T.up) T.up(toy.st); }
+  if (on) { if (toy.kind !== look.pattern) { toy.kind = look.pattern; toy.st = T.init(); } toast(listRoomed() ? `${T.name}: for show only in this theme so far. Your songs and the player stay whole. X to stop.` : `${T.name}: ${T.say} X to stop.`); toyPuff(); requestAnimationFrame(() => { if (toy.armed) toyWake(); }); } else if (toy.m.down) { toy.m.down = false; if (T && T.up) T.up(toy.st); }
   if (!on && smash.toy && smash.on && !smash.loose && !smash.gone) smashSet(false);
   toyRun();
 }
@@ -21121,7 +21123,8 @@ function toySync() { const T = toyNow(), b = $('toyBtn'), M = GAMES[look.pattern
 const toyWipe = () => { const c = $('toyCv'); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.style.display = 'none'; };
 function toyRun() { if (!toy.raf) { toy.at = performance.now(); toy.raf = requestAnimationFrame(toyTick); } }
 function toyTick(now) {
-  toy.raf = 0; const T = TOYS[toy.kind]; if (!T) return toyWipe(); if (!due(now, handRate())) { toy.raf = requestAnimationFrame(toyTick); return; } const dt = Math.max(0, Math.min(.034, (now - toy.at) / 1000)); toy.at = now; const cv = $('toyCv'), dpr = Math.min(1.5, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, g = cv.getContext('2d'), S = toy.st, away = smashAway();
+  toy.raf = 0; if (toy.room && !Rooms.armed) roomArm(false);   // (another theme came in front: the tool of the last one is put away)
+  const T = TOYS[toy.kind]; if (!T) return toyWipe(); if (!due(now, handRate())) { toy.raf = requestAnimationFrame(toyTick); return; } const dt = Math.max(0, Math.min(.034, (now - toy.at) / 1000)); toy.at = now; const cv = $('toyCv'), dpr = Math.min(1.5, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, g = cv.getContext('2d'), S = toy.st, away = smashAway();
   cv.style.display = 'block'; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   if (toyOn() && T.step) T.step(S, dt, now); if (T.always) T.always(S, dt, now); if (smash.on && smash.toy) for (const b of toyBodies()) { if (b.far) { b.sc = (b.sc == null ? 1 : b.sc) * Math.exp(-b.far * dt); if (b.sc < .07) b.off = true; } if (b.off) toyGone(b); } { const r = $('smashReset'), hid = !(smash.on || toy.armed || S.busy || toy.marks.length || roomMarked() && now > (toy.tidy || 0)); if (r.hidden !== hid) r.hidden = hid; }
   if (!away) for (const m of toy.marks) m(g); if (T.draw) T.draw(g, S, now); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; toyParts(g, dt);
@@ -24495,12 +24498,12 @@ new MutationObserver(() => { if (sk.on && sk.up !== (!sk.menus && skinRoom())) s
 window.skinReady = true; if (HELPER && !WALL) skinState().then(() => { if (sk.st && Object.keys(sk.st.list).length) skinSync(); });
 
 /* X in a room: a room that has arm(on), down/move/up (or shoot) and mend() is played with itself: the six-shooter shoots the wall, not the list.
-   The set's own toy lends its cursor and its state (toy.st: the six rounds); Reset (Z, or the button in Customize) calls the room's mend(). A room without them falls back to the list. */
+   The set's own toy lends its cursor and its state (toy.st: the six rounds), unless the room draws its own (toyCursor); Reset (Z, or the button in Customize) calls the room's mend(). In a room without them the toy only plays over the picture: it never touches the list. */
 function roomToy() { return !!window.roomUp && room.on && !!window.Rooms && !!Rooms.can && Rooms.can(); } function roomMarked() { return !!window.Rooms && !!Rooms.marked && Rooms.marked(); } window.roomUp = true;   // (functions, and a flag: the toy asks before this section has run)
-TOYS.room = { name: 'Play with this room', say: 'Click on things.', init: () => ({}), cursor(g, x, y) { g.lineCap = 'round'; for (const [w, c] of [[4, 'rgba(0,0,0,.55)'], [1.8, '#fff']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, 15, 0, TAU); g.moveTo(x - 22, y); g.lineTo(x - 8, y); g.moveTo(x + 8, y); g.lineTo(x + 22, y); g.moveTo(x, y - 22); g.lineTo(x, y - 8); g.moveTo(x, y + 8); g.lineTo(x, y + 22); g.stroke(); } } };
+TOYS.room = { name: 'Play with this room', say: 'Click on things.', init: () => ({}), cursor(g, x, y) { const own = window.Rooms && Rooms.now && Rooms.now.room; if (own && own.toyCursor) return own.toyCursor(g, x, y); g.lineCap = 'round'; for (const [w, c] of [[4, 'rgba(0,0,0,.55)'], [1.8, '#fff']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, 15, 0, TAU); g.moveTo(x - 22, y); g.lineTo(x - 8, y); g.moveTo(x + 8, y); g.lineTo(x + 22, y); g.moveTo(x, y - 22); g.lineTo(x, y - 8); g.moveTo(x, y + 8); g.lineTo(x, y + 22); g.stroke(); } } };
 function roomArm(on) {
   on = !!on && roomToy() && !document.documentElement.classList.contains('stage'); if (on === !!toy.room) return; const c = document.documentElement.classList;
-  if (on) { if (toy.armed) toyArm(false); const kind = TOYS[look.pattern] ? look.pattern : 'room'; if (toy.kind !== kind) { toy.kind = kind; toy.st = TOYS[kind].init(); } toy.room = true; toy.armed = true; toy.over = true; if (!Rooms.arm(true, toy.st)) { toy.room = toy.armed = false; return; } const R = Rooms.now.room, T = TOYS[kind]; toast(`${R.toyName || T.name}: ${R.toySay || T.say} X to stop.`); }
+  if (on) { if (toy.armed) toyArm(false); const kind = TOYS[look.pattern] && !Rooms.now.room.toyCursor ? look.pattern : 'room'; if (toy.kind !== kind) { toy.kind = kind; toy.st = TOYS[kind].init(); } toy.room = true; toy.armed = true; toy.over = true; if (!Rooms.arm(true, toy.st)) { toy.room = toy.armed = false; return; } const R = Rooms.now.room, T = TOYS[kind]; toast(`${R.toyName || T.name}: ${R.toySay || T.say} X to stop.`); }
   else { if (toy.m.down) { toy.m.down = false; if (window.Rooms) Rooms.up(toy.m.x, toy.m.y, toy.st); } toy.room = toy.armed = false; if (window.Rooms && Rooms.armed) Rooms.arm(false, toy.st); if (toy.kind === 'room') toy.kind = ''; }
   c.toggle('room-armed', on); if (on) toy.tidy = 0; $('toyBtn').setAttribute('aria-pressed', on); $('smashReset').hidden = !(on || smash.on || toy.marks.length || roomMarked()); toyRun();
 }
