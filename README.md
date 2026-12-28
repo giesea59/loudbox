@@ -61,6 +61,9 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
 - **Phones and parties (new in 1.8):** play your library in your phone's browser, or start a party: friends scan a code, vote for
   the next song, and use the scene's tool on your screen from their phones. Over your own network only, off until you switch it on.
   If the Wi-Fi keeps devices apart (guest, hotel, school), the PC can make its own.
+- **Friends bring films (new):** at a party, a friend picks a film on their phone and it runs from there to your screen over the
+  Wi-Fi. You let each one in; it isn't copied unless you say so. Up to 40 friends vote for what comes next, honk, flash their
+  headlights and ask for a pause. If the phone falls asleep, the film waits and says so.
 - **Games behind your music (new in 2.0):** pool, air hockey, bowling and darts are themes of their own, with a real table, lane or board
   behind your songs, and so are four fair games (hoop shot, alley roll, whack a gopher and the tin-duck gallery) and three sports (ping pong, a nine-hole putting green and field goal kicking). Neon Arcade turns into a rhythm game you play to your song's own beat, with a runner on the side. Let them play
   themselves, play the computer, or play a friend who joined your party from their phone (pool, bowling, darts, hoops and

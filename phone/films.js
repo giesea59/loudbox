@@ -177,7 +177,7 @@ export function filmShelf({ sep, videosDir, origin, log, toPhones, changed, look
   // ---------- telling ----------
   let last = 0, sayT = 0;
   const list = () => [...films.values()].map((f) => ({ key: f.key, id: f.id, by: f.by, name: f.name, title: f.title, size: f.size, ext: f.ext, state: f.state, why: f.why, here: f.here || !!f.path, lost: !!f.lost && !f.here, stuck: f.stuck && !f.path || false, quiet: f.quiet && !f.path || false, on: !!f.on, dur: Math.round(dur(f)), w: f.kind.w, h: f.kind.h, v: f.kind.v, a: f.kind.a, subs: f.kind.subs,
-    needs: f.state === "ready" ? f.info.needs || "" : needs(f), rate: Math.round(f.rate), need: Math.round(need(f)), slow: slow(f), left: left(f), votes: [...f.votes], pic: !!f.pic, url: `/_film/${f.key}/${encodeURIComponent(f.name)}`, keep: f.keep && { state: f.keep.state, part: f.keep.n / f.size, why: f.keep.why } }));
+    needs: f.state === "ready" ? f.info.needs || "" : needs(f), rate: Math.round(f.rate / 1e5) * 1e5, need: Math.round(need(f)), slow: slow(f), left: left(f), votes: [...f.votes], pic: !!f.pic, url: `/_film/${f.key}/${encodeURIComponent(f.name)}`, keep: f.keep && { state: f.keep.state, part: f.keep.n / f.size, why: f.keep.why } }));
   const slow = (f) => !f.path && f.got > 12 * MB && f.rate > 0 && need(f) > 0 && f.rate < need(f) * 1.1;
   function say() {   // to the player's windows and to the phones, at most a few times a second
     if (sayT) return; sayT = setTimeout(() => { sayT = 0; last = Date.now(); const l = list(), s = JSON.stringify(l); if (s === told) return; told = s; changed(l); toPhones({ type: "films", list: l.map(({ url: _u, key: _k, name: _n, need: _d, left: _l, ...x }) => x) }); }, Math.max(20, 250 - (Date.now() - last)));

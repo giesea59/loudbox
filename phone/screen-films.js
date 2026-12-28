@@ -2,7 +2,8 @@
 /* Films friends bring, on the PC's side: a ticket for each (you let it in or send it home), the line in the video player that says who honks
    and why the film is waiting, the friends' films in Videos, and what comes next by votes. Loaded by index.html ("the party") with the first
    film or the first signal. The film itself is an ordinary video: it plays from /_film/ (films.js), which asks the friend's phone for it.
-   When the drive-in is open (window.driveIn), signals and guests go there too: guests(list), signal(id, kind, on), play({ url, title, from }). */
+   Where there is a drive-in (window.driveIn, driveGo in index.html), a friend's film runs there, their cars stand in the lot (guests) and what they do shows
+   on the cars (signal); without it, or in the ordinary player, it shows in the line. */
 window.FilmNight = (() => {
   const css = document.createElement('style'); css.textContent = `
 #fTickets { position: fixed; inset: auto; right: 22px; top: 84px; margin: 0; padding: 0; border: 0; background: none; color: var(--text); overflow: visible; width: min(430px, calc(100vw - 28px)); display: grid; gap: 12px; }
@@ -20,7 +21,7 @@ window.FilmNight = (() => {
 html.calm #fLine > span, html.calm .fcar { animation: none !important; }`; document.head.append(css);
 
   let list = [], told = '', wantKey = '', cur = null; const asks = new Map(), seen = new Set(), size = n => n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(n / 1e6))} MB`, long = s => { const m = Math.round(s / 60); return m < 60 ? `${Math.max(1, m)} min` : `${m / 60 | 0} h ${m % 60} min`; };
-  const act = b => api('phone', { film: b }).catch(() => {}), of = key => list.find(f => f.key === key), idOf = f => 'film:' + f.key, dim = s => /^#[0-9a-f]{6}$/i.test(s) ? s : '#8A8F9A', scene = () => window.driveIn && driveIn.guests ? window.driveIn : null;
+  const act = b => api('phone', { film: b }).catch(() => {}), of = key => list.find(f => f.key === key), idOf = f => 'film:' + f.key, dim = s => /^#[0-9a-f]{6}$/i.test(s) ? s : '#8A8F9A', scene = () => window.driveIn && window.driveIn.guests ? window.driveIn : null, inDrive = () => $('vplayer').classList.contains('drive');
   // a small car from behind, in the friend's paint
   const car = (paint, cls = '') => `<svg class="fcar ${cls}" viewBox="0 0 68 50" aria-hidden="true" style="--p:${dim(paint)}"><g class="hb"><path d="M9 34 0 12h15l5 20zM59 34 68 12H53l-5 20z" fill="url(#fBeam)"/></g><path d="M17 23 22 9.500Q23 7 26 7H42q3 0 4 2.500L51 23z" fill="var(--p)"/><path d="M21.500 21 25 11.500q.5-1.500 2-1.500H41q1.500 0 2 1.500L46.500 21z" fill="#10141E"/><path d="M8 27q0-6 7-6H53q7 0 7 6V39q0 3-3 3H11q-3 0-3-3z" fill="var(--p)"/><path d="M8.400 25.500Q9.500 22 15 22H53q5.500 0 6.600 3.500z" fill="#fff" opacity=".22"/><path d="M7 36h54v3.500q0 2-2 2H9q-2 0-2-2z" fill="#C9CDD4"/><path d="M12 42h9v4q0 1.500-1.500 1.500h-6Q12 47.500 12 46zM47 42h9v4q0 1.500-1.500 1.500h-6Q47 47.500 47 46z" fill="#0B0D12"/><rect x="27" y="29" width="14" height="5.500" rx="1" fill="#F2F0EA"/><circle cx="14.500" cy="30" r="3.200" fill="#C3202C"/><circle cx="53.500" cy="30" r="3.200" fill="#C3202C"/><g class="hz"><circle cx="21.500" cy="30" r="2.300" fill="#FFB02E"/><circle cx="46.500" cy="30" r="2.300" fill="#FFB02E"/></g></svg>`;
   const how = f => f.state === 'look' ? 'Having a look at it…' : f.state === 'bad' ? f.why : f.needs === 'locked' ? 'Copy-protected: it won’t play here.' : { '': 'Plays as it is.', remux: 'Plays: this PC repacks it on the way, the picture stays as it is.', audio: 'Plays: this PC converts its sound on the way.', transcode: 'This PC can’t play it as it is, so it converts it on the way, up to 1080p.', '?': 'What’s inside shows once it’s let in.' }[f.needs] || '';
@@ -50,9 +51,9 @@ html.calm #fLine > span, html.calm .fcar { animation: none !important; }`; docum
   lineEl.addEventListener('click', e => { const b = e.target.closest('[data-fl]'); if (!b) return; e.stopPropagation(); if (b.dataset.fl === 'pause') { vid.pause(); vid.focus({ preventScroll: true }); } else if (b.dataset.fl === 'nopause') { asks.clear(); unsay('pause'); partyPush(true); } else does(b.dataset.key, b.dataset.fl); });
   const on = { lights: new Set(), hazard: new Set() }; let hornAt = 0;
   function signal(m) {
-    if (!party.on || store.partyFilms === false) return; const s = scene(); if (m.k !== 'pause' && s && s.signal) { try { s.signal(m.id, m.k, m.on); } catch (e) { console.warn(e); } }
+    if (!party.on || store.partyFilms === false) return; const s = scene(); if (m.k !== 'pause' && m.on && s && s.signal) { try { s.signal(m.id, m.k); } catch (e) { console.warn(e); } }
     if (m.k === 'pause') { if (!vOpen() || vid.paused) return; if (m.on) asks.set(m.id, m.name); else asks.delete(m.id); pauseLine(); return partyPush(true); }
-    if (on[m.k]) m.on ? on[m.k].add(m.id) : on[m.k].delete(m.id); if (m.k === 'horn') horn(); if (!vOpen() || s && s.on) return;
+    if (on[m.k]) m.on ? on[m.k].add(m.id) : on[m.k].delete(m.id); if (m.k === 'horn') horn(); if (!vOpen() || inDrive()) return;
     const x = say(m.id, `${car(m.color)}${esc(m.name)}`, on.hazard.has(m.id) ? 9000 : 3200), c = x.querySelector('.fcar'); c.classList.toggle('lit', on.lights.has(m.id)); c.classList.toggle('haz', on.hazard.has(m.id)); if (m.k === 'horn') { c.classList.remove('honk'); void c.getBoundingClientRect(); c.classList.add('honk'); }
   }
   function pauseLine() { if (!asks.size) return unsay('pause'); const n = [...asks.values()], who = n.length > 2 ? `${n.length} friends ask` : `${n.join(' and ')} ask${n.length < 2 ? 's' : ''}`; say('pause', `<svg class="i" style="width:20px;height:20px" aria-hidden="true"><use href="#i-pause"/></svg>${esc(who)} for a pause<span class="do"><button type="button" class="on" data-fl="pause">Pause</button><button type="button" data-fl="nopause">Not now</button></span>`, 0); }
@@ -65,14 +66,14 @@ html.calm #fLine > span, html.calm .fcar { animation: none !important; }`; docum
   async function play(f) {
     wantKey = ''; seen.delete(f.key); await loadVideos(); let k = videos.findIndex(v => v.id === idOf(f)); const v = k >= 0 ? videos[k] : { id: idOf(f), opened: true, subs: [], auds: [], fps: 0 };
     Object.assign(v, { url: f.url, title: f.title, file: f.name, folder: `${f.by.name}’s phone`, size: f.size, added: Math.floor(Date.now() / 1000), dur: f.dur, h: f.h, thumb: f.pic ? `/_film/${f.key}/poster.jpg` : '', needs: f.needs || null, isubs: 0, liveTried: false }); if (k < 0) { openedVideos.push(v); videos.push(v); k = videos.length - 1; }
-    await netReady(); const s = scene(); if (s && s.on && s.play) { try { s.play({ url: f.url, title: f.title, from: f.by.name, k }); } catch (e) { console.warn(e); openVideo(k, [k]); } } else openVideo(k, [k]);
+    await netReady(); if (scene() && window.driveGo && !inDrive() && innerWidth >= 900 && innerHeight >= 520 && innerWidth > innerHeight) { try { await window.driveGo('phone'); } catch (e) { console.warn(e); } } openVideo(k, [k]);
     cur = f.key; act({ do: 'on', key: f.key }); asks.clear(); unsay('pause'); draw(); partyPush(true);
   }
   const now = () => { const v = vOpen() && vNow(); return v && String(v.id).startsWith('film:') ? of(v.id.slice(5)) : null; };
   function stopped() { if (cur && !now()) { cur = null; act({ do: 'off', key: (list.find(f => f.on) || {}).key }); asks.clear(); unsay('pause'); draw(); } }
   const nextOne = () => list.filter(f => f.state === 'ready' && f.here && f.key !== cur).sort((a, b) => b.votes.length - a.votes.length || a.dur - b.dur)[0];
   function ahead() {   // the film is over: the one with the most votes comes next, unless somebody says no
-    const f = nextOne(); if (!f || scene() && window.driveIn.on && window.driveIn.interval) return; const el = $('vAhead'); el.innerHTML = `<small>Up next, brought by ${esc(f.by.name)}</small><b>${esc(f.title)}</b><span>${[f.dur ? long(f.dur) : '', f.votes.length ? plural(f.votes.length, 'vote', 'votes') : ''].filter(Boolean).join(' · ')}</span><div class="dlgbtns"><button type="button" class="pill accent" data-fa="go"></button><button type="button" class="pill" data-fa="no">Stay here</button></div>`; el.hidden = false; vWake();
+    const f = nextOne(); if (!f) return; const el = $('vAhead'); el.innerHTML = `<small>Up next, brought by ${esc(f.by.name)}</small><b>${esc(f.title)}</b><span>${[f.dur ? long(f.dur) : '', f.votes.length ? plural(f.votes.length, 'vote', 'votes') : ''].filter(Boolean).join(' · ')}</span><div class="dlgbtns"><button type="button" class="pill accent" data-fa="go"></button><button type="button" class="pill" data-fa="no">Stay here</button></div>`; el.hidden = false; vWake();
     const go = el.querySelector('[data-fa=go]'); let left = 20; const tell = () => { go.textContent = `Play now (${left})`; }; el.onclick = e => { const b = e.target.closest('[data-fa]'); if (!b) return; vNextHide(); if (b.dataset.fa === 'go') play(f); else vid.focus({ preventScroll: true }); }; go.focus({ preventScroll: true }); tell();
     clearInterval(vNextT); vNextT = setInterval(() => { if (!vOpen() || el.hidden) return vNextHide(); if (--left <= 0) { vNextHide(); if (of(f.key)) play(of(f.key)); } else tell(); }, 1000);
   }
