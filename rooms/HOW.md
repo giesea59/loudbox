@@ -71,12 +71,16 @@ What X does belongs to the set and to nothing else: a thing of THIS place breaks
 (at the desk of the Gaming Room you throw controllers). Never the songs, the list or the player: they are what holds while the rest goes to pieces.
 - `rooms/break.js` (loaded at the first X, with `await Rooms.file('rooms/break.js')`) is the shared part: `Rooms.Breaks(R, { fo, vh, floor, wall, glsl, … })`
   gives you a world of loose things (`B.world.add({ p, half, m, held, s })`: `held` is how hard a blow must be before it comes off), `shatter` and
-  `shard` for what splinters, sparks, dust and glints (`B.bit`), wires, glass, sounds that are made and not loaded (`B.ear.play('glass', …)`), and the way
+  `shard` for what splinters, `cleave` for hollow plastic that bursts into a few big shells (work it out ahead, it takes a moment), sparks, dust and glints (`B.bit`), wires, glass, sounds that are made and not loaded (`B.ear.play('glass', …)`), and the way
   back: say `B.note(() => …)` for whatever you change, and `B.rewind()` runs all of it backwards.
 - Its light is yours: `glsl.light` must have `lightAt(P, N)`, and `flashAt(P, N)` for what lights up only for a moment. What falls must look as if it
   had always lain there: same light, same grain, its shadow on the table.
 - Behind a thing that can leave its place there must be a picture without it. For a painted room: paint it again without its loose things, and each of
   them alone, by the same lights (`streamroom-break-*.webp`: the bare desk above, the things below).
+- What holds the songs may answer a blow too, as long as it stays whole and can be read: the Gaming Room's monitor hops, the controller goes to pieces on it,
+  and in the end the desk gives way under it. When it stands elsewhere than in the painting, clicks must follow it (`onTv`).
+- After everything has been broken the place must still be seen: when a lamp goes out, let more of the night in (`dark`), and give what lies in the dark a
+  light of its own while it breaks (`ember`).
 - One blow, several answers: a hard one does more than a soft one, what flies hits the next thing, what is spilled runs, what has a wire sparks, and the
   music goes through all of it. Then leave them a mess worth looking at, and a rewind worth watching.
 - With Animations: Calm there is no shake, no flash and no slow motion; things still break and come back.
