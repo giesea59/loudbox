@@ -205,7 +205,7 @@ return {
   /** letters typed into this room are a question to it, J too: only Escape brings the menus */
   get typed() { return !!(R && R.room && R.room.typed); },
   /** the page's menus are up (true): a room with controls of its own stands between them, so that nothing lies over anything */
-  box(on) { if (R) R.boxed = !!on; },
+  box(on) { if (!R || R.boxed === !!on) return; R.boxed = !!on; if (R.first && R.shown) dressed(R.room); },
   /** Page up, Page down, Home, End when no song has the keyboard: d pages on, or to the beginning or the end */
   turn(d) { if (!R || !R.first || !R.shown) return; const [lo, hi] = R.room.ends(), n = Math.max(1, Math.abs(R.room.see(R.room.page()) - R.room.see(0))); R.fling = 0; R.aim = clamp(R.aim + d * n, lo, hi); },
   /** GLSL for a room's own surf(): "vec4 card(vec2 U)" reads the card whose cell is in TI.x (U: 0,0 top left to 1,1); the sheet is the material's emisMap, its uniforms come from Rooms.cardU(R) */

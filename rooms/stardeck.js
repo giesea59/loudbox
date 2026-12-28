@@ -140,7 +140,7 @@ const VX = .30;
 function portAt(x, y, wide = 0) { if (seen !== page) return -1; let b = -1, bd = 1e9; for (let i = 0; i < spots.length; i++) { const s = spots[i]; if (!s || !slots[i]) continue; const [a, c, d, e] = s.box; if (x > a - wide && x < d + wide && y > c - wide && y < e + wide) { const q = Math.hypot(x - s.px[0], y - s.px[1]); if (q < bd) { bd = q; b = i; } } } return b; }
 
 return {
-  full: true, voice: [FONT, '#9fe8ff', 1],
+  full: true, none: true, voice: [FONT, '#9fe8ff', 1],
   async open() { quadM = W.mesh({ a: [0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1], n: [0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0], u: [0, 0, 1, 0, 1, 1, 0, 1], c: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], i: [0, 1, 2, 0, 2, 3] }); const c = document.createElement('canvas'); c.width = 8; c.height = 4; const g = c.getContext('2d'); g.fillStyle = '#0a0a12'; g.fillRect(0, 0, 8, 4); W.env = W.tex(c, { env: true }); W.envGain = 1; W.sun.color = [0, 0, 0]; W.sun.disc = 0; W.shadow.on = false; W.fog.density = 0; Object.assign(W.post, { bloom: .34, from: .8, exposure: 1.7, sat: 1.05, con: 1.02, vig: .30, blur: 0, grain: .018 });
     const F3 = FULL.replace('out vec2 U, V;', 'vec2 U, V;'); const built = await R.programs({ lay: mk(F3, LAY),
 raw4: mk(F3, `#version 300 es\nprecision highp float; uniform sampler2D raw; uniform float h; out vec4 o; float g(ivec2 p, int k){ return texelFetch(raw, p + ivec2(0, int(h)*k), 0).g; } void main(){ ivec2 p = ivec2(gl_FragCoord.xy); o = vec4(g(p, 0), g(p, 1), g(p, 2), g(p, 3)); }`)
