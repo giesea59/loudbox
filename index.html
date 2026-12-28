@@ -3130,7 +3130,7 @@ function stJoin(a, b) {
     if (on && !(key in al)) { al[key] = bl[key]; ch = true; } else if (!on && key in al) { delete al[key]; ch = true; }
     if (y > x) { la[key] = lb[key]; a.likeAt = la; ch = true; }
   }
-  for (const k of ['edits', 'merge', 'cuts', 'lyrOff', 'podPos', 'townPut', 'townHomes', 'townHung']) { const o = stObj(b[k]); if (!o) continue; const m = stObj(a[k]) || (a[k] = {}); for (const key in o) if (!(key in m)) { m[key] = o[key]; ch = true; } }
+  for (const k of ['edits', 'merge', 'cuts', 'lyrOff', 'podPos', 'townPut', 'townHomes', 'townHung', 'townBeen']) { const o = stObj(b[k]); if (!o) continue; const m = stObj(a[k]) || (a[k] = {}); for (const key in o) if (!(key in m)) { m[key] = o[key]; ch = true; } }
   const p = stObj(b.plays); if (p) { const m = stObj(a.plays) || (a.plays = {}); for (const key in p) if (p[key] > 0 && !(m[key] >= p[key])) { m[key] = p[key]; ch = true; } }
   if (Array.isArray(b.hist) && b.hist.length) {
     const h = Array.isArray(a.hist) ? a.hist : (a.hist = []), at = new Map(h.map(e => [e[0] + '|' + e[1], e])); let add = false;
@@ -19304,7 +19304,8 @@ function shelfOpen() {
   if (sec.hidden && SETS[look.set]) { const c = shelf.el.querySelector(`section:not(.th-last) [data-set="${look.set}"]`), r = c.getBoundingClientRect(), b = body.getBoundingClientRect(); if (r.bottom > b.bottom - 10) body.scrollTop = (r.top - b.top - (b.height - r.height) / 2) / (document.documentElement.currentCSSZoom || 1); }
   shelfSpy();
 }
-function themeUsed(id, was) { store.themes = [...new Set([id, was, ...(Array.isArray(store.themes) ? store.themes : [])])].filter(k => SETS[k]).slice(0, 8); save(); }
+function townBeen(k) { const b = store.townBeen = store.townBeen || {}; if (!b[k]) { b[k] = 1; save(); } }   // where you have been: the other places of the town call softly now and then
+function themeUsed(id, was) { townBeen(id); store.themes = [...new Set([id, was, ...(Array.isArray(store.themes) ? store.themes : [])])].filter(k => SETS[k]).slice(0, 8); save(); }
 const picThumbs = () => {
   const list = pictures.slice();
   if (look.bgImage && !list.includes(look.bgImage)) list.unshift(look.bgImage);
@@ -21800,7 +21801,7 @@ async function gxOpen(k, night) {
   await songFirst(); try { for (const f of ['parlor', ...files]) await gxScript(f); await rest(); } catch (e) { gx.busy = false; gxMissed(); return false; }
   gx.busy = false; if (gx.g && gx.k !== k) { gx.g.destroy(); gx.g = null; } gx.k = k; const was = gx.on; if (!was) { document.documentElement.classList.add('gaming', 'gx'); gxFit(); }   /* the layer has its place before the game is made: a canvas that changes its size afterwards waits an eighth of a second for the graphics card */
   if (!gx.g) gx.g = gameMake($('gxLayer'), () => make({ root: $('gxLayer'), base: 'games/', scenes: 'scenes/', sharp: 2, songs: bitSongs, audio: () => { ensureAudio(); return actx; }, onMode: m => { if (m === 'auto' && !gx.swap) gxClose(); } }));
-  if (!gx.g) { if (was && !night) gxClose(); else if (!was) document.documentElement.classList.remove('gaming', 'gx'); toast('This computer\u2019s graphics can\u2019t draw the game.'); return false; } gxCover(k); gxFront(); if (night) gx.g.night(night); else gx.g.menu(undefined, 'front'); return true;   // always on its room, never on the Options somebody left open
+  if (!gx.g) { if (was && !night) gxClose(); else if (!was) document.documentElement.classList.remove('gaming', 'gx'); toast('This computer\u2019s graphics can\u2019t draw the game.'); return false; } townBeen('g:' + k); gxCover(k); gxFront(); if (night) gx.g.night(night); else gx.g.menu(undefined, 'front'); return true;   // always on its room, never on the Options somebody left open
 }
 function gxCover(k) { gxUncover(true); const pb = $('gxLayer').querySelector('.pb'); if (!pb || gx.g.ready()) return; const c = gx.cover = document.createElement('div'); c.className = 'gxcover'; c.innerHTML = `<i style="background-image:url(games/thumbs/${k}.webp)"></i>`; pb.parentNode.insertBefore(c, pb); gx.coverN = 0; }   // before the players' bar: the menu and everything else of the game stays in front
 function gxUncover(now) { const c = gx.cover; if (!c) return; gx.cover = null; if (now) c.remove(); else { c.classList.add('gone'); setTimeout(() => c.remove(), 700); } }
@@ -24528,7 +24529,7 @@ async function townOpen(mode) {
   if (town.on || town.busy) return; town.busy = true; town.mode = mode; clearTimeout(town.gone); closeCtx(); const dlg = $('townDlg'), calm = document.documentElement.classList.contains('calm'), t0 = performance.now(), no = why => { console.warn('town: ' + why); town.busy = town.on = false; town.fail = true; last(townFree); dlg.close(); townList(mode); }, last = f => { try { f(); } catch (e) { /* its things are gone already */ } };
   dlg.classList.remove('on', 'bye'); dlg.style.setProperty('--pz', townZoom()); dlg.showModal(); $('townBox').focus({ preventScroll: true }); town.on = true; townSong();
   try { for (const f of ['land', 'draw', 'cars', 'life', 'town']) await roomFile(`town/${f}.js`); if (town.inst && town.calm !== calm) townFree();
-    if (!town.inst) { town.calm = calm; town.inst = await Town.create({ box: $('townBox'), places: townPlaces(), calm, here: () => look.set, open: p => p.lane ? laneOpen() : townGo(p), seen: id => laneSign(id), play: p => townPlay(p.key), menu: (p, x, y, from) => townCtx(p.key.slice(7), x, y, from), miss: () => twOff(), aside: () => twWho.key ? $('twWhoBox').offsetWidth + 18 : 0, left: p => p && p.lane ? laneIn() : townShut(), covered: () => { town.over = true; }, leaving: () => { twOff(true); dlg.classList.remove('on'); townSay(''); }, stay: () => { dlg.classList.add('on'); }, undo: p => p && p.lane ? laneUndo() : townUndo(),
+    if (!town.inst) { town.calm = calm; town.inst = await Town.create({ box: $('townBox'), places: townPlaces(), calm, here: () => look.set, open: p => p.lane ? laneOpen() : townGo(p), seen: id => laneSign(id), play: p => townPlay(p.key), menu: (p, x, y, from) => townCtx(p.key.slice(7), x, y, from), fresh: p => town.mode === 'games' ? !!p.game && !(store.townBeen || {})['g:' + p.game] : town.mode === 'music' || !!p.theme && p.theme !== look.set && !(store.townBeen || {})[p.theme], miss: () => twOff(), aside: () => twWho.key ? $('twWhoBox').offsetWidth + 18 : 0, left: p => p && p.lane ? laneIn() : townShut(), covered: () => { town.over = true; }, leaving: () => { twOff(true); dlg.classList.remove('on'); townSay(''); }, stay: () => { dlg.classList.add('on'); }, undo: p => p && p.lane ? laneUndo() : townUndo(),
       top: () => $('twJump').getBoundingClientRect().bottom / townZoom() + 12, low: () => 92, beat: (now, dt) => beatState(now, dt, fxPlaying()), hour: townHour, due: () => refresh.tick || 8, say: text => { $('twNote').textContent = text; }, inside: d => { if (d) townSay(''); } }); if (!town.inst) return no('no drawing surface'); }
     else town.inst.rename(p => p.artist ? p : p.lane ? laneName() : townName(p.theme, p.game));
     townBar(); if (!await town.inst.ready(look.set) && !town.inst.draw.gl.isContextLost()) return no('its first picture did not come');
@@ -24607,7 +24608,7 @@ $('twaList').addEventListener('click', e => { const b = e.target.closest('button
 $('twWhoBox').addEventListener('keydown', e => { if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return; const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { const L = [$('twaAll'), ...$('twaList').querySelectorAll('button')], i = L.indexOf(document.activeElement); e.preventDefault(); e.stopPropagation(); L[Math.max(0, Math.min(L.length - 1, i < 0 ? 0 : i + d))].focus({ focusVisible: true }); } else if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });
 // "Move to …": land is an id of town/land.js, or 'dry:1' for a corner of it; '' gives them back to where their music belongs. The camera goes along
 async function townMove(key, land) {
-  const put = store.townPut = store.townPut || {}; if (land) put[key] = land; else { delete put[key]; if (store.townHomes) { store.townHomes = { ...store.townHomes }; delete store.townHomes[key]; } } save(); while (town.hanging) await new Promise(r => setTimeout(r, 60)); await townHang();
+  const put = store.townPut = store.townPut || {}; put[key] = land; save(); while (town.hanging) await new Promise(r => setTimeout(r, 60)); await townHang();
   const a = townMu.A && townMu.A.at.get(key); if (!a || !town.on || !town.inst || lane.on) return; const to = TownMusic.LANDS[a.land].name.replace(/^The /, 'the '); twOff(true); town.inst.show('artist:' + key); townSay(!land || a.land === land.split(':')[0] ? `${a.name} ${land ? 'moved to' : 'is back in'} ${to}.` : `${TownMusic.LANDS[land.split(':')[0]].name} is full. ${a.name} is in ${to}.`, 4500);
 }
 /* the menu on somebody's name: the player's own right-click menu, lent to the town's window while it is open */

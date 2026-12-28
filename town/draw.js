@@ -15,8 +15,9 @@
    sky: { at: { id: where it begins }, R }: the views whose sky goes on all the way round
    await D.load(id, now)   D.has(id)   D.free(id)   D.near(id, x, y)   D.destroy()
    D.begin(c, w, h)   then for every stage that is seen   D.frame(c, stage, alpha)     stage = { ids: ['1-town', …], X: [where each begins], W: [widths], R: all of it, closed }
-   c = { u, v, z, T, w, h, dpr, t, dt, night, pale, beat, calm, dim, breathe, lit: [a, b, c, up] }     u, v: what the window's middle looks at, in pixels of the pictures; z: window
-   pixels per picture pixel; T: how far the eye has gone in (.13 at rest); lit: how strongly the three groups given with D.mark(id, a, b, c) shine, and the open sky */
+   c = { u, v, z, T, w, h, dpr, t, dt, night, pale, beat, calm, dim, breathe, lit: [a, b, c, up], hand: [x, y, how far, how strongly] }     u, v: what the window's middle looks at, in pixels of the pictures; z: window
+   pixels per picture pixel; T: how far the eye has gone in (.13 at rest); lit: how strongly the three groups given with D.mark(id, a, b, c) shine, and the open sky; hand: where the
+   pointer is (window pixels): the small places round it (D.spots) show themselves in its light */
 (() => {
 const S = (c, n) => c.z * (1 - c.T * .45) / (1 - c.T * n);
 const HEAD = `#version 300 es
@@ -40,7 +41,7 @@ float litAt(vec2 p){ if (Lw.x + Lw.y + Lw.z < .004) return 0.; vec3 m = textureL
 // one lamp: it burns a little up and down in its own time, some go with the bass; late at night many windows are dark
 float lampOf(float id){ float a = sin(T.x * (.35 + .9 * id) + id * 47.) * .07 + sin(T.x * (1.7 + id * 2.3) + id * 91.) * .03; return 1. + M.w * (a + (id > .4 ? M.x * .20 : 0.)); }
 // c the color, la how much of a lamp it is, id its number, gl the light of the lamps round here, sky how much sky it is, lit whether the place is pointed at, br whether it is a place at all
-float farG = 0., aurG = 0., edgG = 0.;   // for finish(): edgG: close to the edge of the sky (what is bright there is the sky shining through); how far away this is (at night the far land is as dark as the sky over it), and how much of it is northern lights
+float farG = 0., aurG = 0., edgG = 0., hdG = 0.;   // for finish(): edgG: close to the edge of the sky (what is bright there is the sky shining through); how far away this is (at night the far land is as dark as the sky over it), and how much of it is northern lights
 vec3 finish(vec3 c, float la, float id, vec3 gl, float sky, float lit, float br){
   float k = T.y, on = step(.004, id);
   c *= 1. + la * (lampOf(id) - 1.) * on;
@@ -60,7 +61,7 @@ const VS = HEAD + `layout(location=0) in vec3 a; uniform vec4 C; uniform vec4 F;
 void main(){ float w = 1. - C.w * a.z, s = C.z * (1. - C.w * .45) / w; vec2 b = a.xy; for (int i = 0; i < RN; i++) { vec2 d = abs(a.xy - RB[i].xy) - RB[i].zw; float k = smoothstep(60., 0., max(d.x, d.y)); vec2 r = a.xy - RP[i].xy; b += k * (vec2(-r.y, r.x) * RP[i].z + vec2(-r.y * RP[i].w, 0.) + RM[i].xy); }
   vec2 q = vec2((b.x + C.x) * s, (b.y - C.y) * s) / F.xy; p = a.xy; gl_Position = vec4(q.x * w, -q.y * w, 0., w); }`;
 const FS = HEAD + SHARED + `
-in vec2 p; out vec4 o; uniform float K; uniform sampler2D pic, beh, cut, msk, glw, plm, rim, flo; uniform float Rn; uniform vec4 FA[13], FB[13]; uniform vec2 FC[13]; uniform float FN; uniform vec4 LT[8], LC[8]; uniform int LN;   // rim: the color of the sky over the pictures all the way round, very soft; Rn: how long the way round is
+in vec2 p; out vec4 o; uniform float K; uniform sampler2D pic, beh, cut, msk, glw, plm, rim, flo; uniform float Rn; uniform vec4 FA[13], FB[13]; uniform vec2 FC[13]; uniform float FN; uniform vec4 LT[8], LC[8]; uniform int LN; uniform vec4 Hd;   // rim: the color of the sky over the pictures all the way round, very soft; Rn: how long the way round is
 // the stars: whole numbers for dice, one star to a cell, as large as a pixel or two of the window whatever the zoom
 vec3 stars(vec2 q, float dens){ vec3 s = vec3(0.); float px = 1. / D.z;
   for (int i = 0; i < 2; i++) { float cs = i == 0 ? 17. : 43.; ivec2 c = ivec2(floor(q / cs)) + i * 771; float a = h01(c), b = h01(c + 4001), e = h01(c + 9111); if (a > dens * (i == 0 ? .34 : .42)) continue;
@@ -95,7 +96,8 @@ void main(){
   vec2 uv = p / A.xy, px = 1. / A.xy, gx = dFdx(uv), gy = dFdy(uv); float k = K, n = A.w; vec3 ct = n > 0. ? textureGrad(cut, uv, gx, gy).rgb : vec3(0.); if (p.y < 0.) ct = vec3(0.);   // (the gradients are taken here, once: inside a branch they would be wrong along its edge)
   float al = k < .5 ? 1. : smoothstep(.2, .8, k < 1.5 ? ct.r : k < 2.5 ? ct.g : ct.b); if (al < .004) discard;
   vec3 cw = k > n - .5 || p.y < 0. ? vec3(0.) : textureLod(cut, uv, 2.2).rgb; float nr = k < .5 ? cw.r : k < 1.5 ? cw.g : cw.b, hid = smoothstep(.015, .16, nr);   // something nearer stands here, or a hair beside: this layer shows what is behind it
-  vec4 m = textureLod(msk, uv, 0.); float hz = p.x >= Lo.x && p.x < Lo.y ? Lo.z : A.z, below = smoothstep(hz, hz + 2., p.y), sky = p.y < 0. ? 1. : m.r * (1. - below), wat = p.y < 0. ? 0. : m.r * below * (1. - hid), la = p.y < 0. ? 0. : m.g * (1. - hid), side = min(p.x, A.x - p.x), l0 = litAt(p), lit = mix(l0, min(l0, .16), hid) * (Rn > 0. ? smoothstep(0., 50., side) : 1.);   // (under what stands free only the little light that lies round it goes on)
+  vec4 m = textureLod(msk, uv, 0.); if (Hd.w > .004 && p.y > 0.) { vec2 hv = (gl_FragCoord.xy - Hd.xy) / Hd.z; float f = 1. - dot(hv, hv); if (f > 0.) hdG = textureLod(plm, uv, 0.).g * f * f * Hd.w * (1. - hid * .84); }   // something small near the pointer shows itself
+  float hz = p.x >= Lo.x && p.x < Lo.y ? Lo.z : A.z, below = smoothstep(hz, hz + 2., p.y), sky = p.y < 0. ? 1. : m.r * (1. - below), wat = p.y < 0. ? 0. : m.r * below * (1. - hid), la = p.y < 0. ? 0. : m.g * (1. - hid), side = min(p.x, A.x - p.x), l0 = litAt(p), lit = max(mix(l0, min(l0, .16), hid) * (Rn > 0. ? smoothstep(0., 50., side) : 1.), hdG);   // (under what stands free only the little light that lies round it goes on)
   vec2 q = vec2(U0 + p.x, p.y);
   vec3 c = vec3(0.), up = vec3(0.); if (k < .5 && p.y < hz) sky = max(sky, hid);   // behind what stands against the sky is sky
   if (sky > .003) {
@@ -122,7 +124,8 @@ void main(){
     for (int i = 0; i < LN; i++) { vec2 v = (p - LT[i].xy) / vec2(LT[i].z, LT[i].z * LC[i].w); float f = dot(v, v); if (f < 1.) { f = (1. - f) * (1. - f); float lit1 = smoothstep(.02, .22, dot(c, LC[i].rgb)); c *= 1. + LT[i].w * f * lit1; } }   // a fire flickers on everything it shines on
     float off = smoothstep(0., .14, la) * step(.004, m.b) * step(m.b, T.y * .5) * (1. - lit); if (off > 0.) { c = mix(c, min(c, textureLod(pic, uv, 4.4).rgb * .72), off); la *= 1. - off; }   // late at night many windows are dark (take.py gives the numbers under .5 only to small windows of houses)
     edgG = p.y < 0. || T.y == 0. ? 0. : smoothstep(.03, .30, textureLod(msk, uv, 1.8).r) * step(p.y, hz); la *= 1. - edgG * T.y * (1. - smoothstep(.55, .9, la)); farG = .9 * smoothstep(170., 0., p.y - A.z); vec3 g = textureLod(glw, uv, 0.).rgb * (1. - hid * mix(.2, .82, T.y)); g *= g * .9 + .25;
-    c = finish(c, la, m.b, g, 0., lit, textureLod(plm, uv, 0.).r);
+    c = finish(c, la, m.b, g, 0., lit, textureLod(plm, uv, 0.).r); float own = max(hdG, l0 * (1. - hid * .84) * (1. - D.x));   // the land isn't dimmed round it (a call, the pointer's light): then its own lamps burn up and fall on its walls
+    if (own > .004) { vec3 r = c * (vec3(1.15, .86, .56) + 1.5 * la) + vec3(.050, .032, .015) * (.35 + 3. * lum(textureLod(pic, uv, 2.6).rgb)); r += c; vec3 ov = max(r - .7, 0.); c = mix(c, min(r, .7) + .3 * (1. - exp(-ov / .3)), own); }
   }
   c = mix(c, up, sky); o = vec4(grain(c), 1.) * al * D.w;
 }`;
@@ -200,7 +203,7 @@ function create(o) {
     groups.forEach((L, i) => { if (!L || !L.length) return; for (const cut of [0, 1]) { const Q = L.filter(q => free3(V, q) === cut); if (!Q.length) continue; nib.globalCompositeOperation = 'source-over'; nib.clearRect(0, 0, w, h); nib.filter = `blur(${((cut ? 5 : 11) / k).toFixed(2)}px)`; nib.fillStyle = nib.strokeStyle = ['#f00', '#0f0', '#00f'][i]; nib.lineJoin = 'round'; nib.lineWidth = (cut ? 14 : 6) / k; nib.beginPath(); for (const q of Q) for (const p of q.out) { for (let j = 0; j < p.length; j += 2) nib[j ? 'lineTo' : 'moveTo'](p[j] / k, p[j + 1] / k); nib.closePath(); } nib.fill('nonzero'); nib.stroke(); nib.filter = 'none';
       if (cut) { pen.globalAlpha = .16; pen.drawImage(one, 0, 0); nib.globalCompositeOperation = 'destination-in'; nib.drawImage(V.alone, 0, 0, w, h); } pen.globalAlpha = 1; pen.drawImage(one, 0, 0); } });
     pen.globalCompositeOperation = 'destination-over'; pen.fillStyle = '#000'; pen.fillRect(0, 0, w, h); return pad; }
-  function spots(id, list) { const V = views.get(id); if (!V || !V.J) return; if (V.plm) gl.deleteTexture(V.plm); V.plm = tex(outlines(V, [list], 8), false, 0); }
+  function spots(id, list, small) { const V = views.get(id); if (!V || !V.J) return; if (V.plm) gl.deleteTexture(V.plm); V.plm = tex(outlines(V, [list, small], 8), false, 0); }   // small: those that the pointer's light finds
   function mark(id, sig, groups) { const V = views.get(id); if (!V || !V.J || V.sig === sig) return; V.sig = sig; if (V.mrk) gl.deleteTexture(V.mrk); V.mrk = sig ? tex(outlines(V, groups, 4), false, 1) : null; }
   /* names on real things (signs.js): painted INTO the view's own picture, so they pass, rock, hide behind what is nearer and get dark at night together with the wall they are on, and cost nothing while nothing changes.
      sign(id, key, { box: [x, y, w, h], rest: canvas, lit: [canvas, …], still }, how)   see-through pictures of that box: at rest and with their lamps up; null takes the sign away. still: what streams there (leaves in the wind) stands still under it. signLit(id, key, how 0..1, which of the lit ones) */
@@ -252,7 +255,7 @@ function create(o) {
     g.ids.forEach((id, i) => { if (!inSight(g, i, c)) return; const V = views.get(id), off = offset(g, i, c), a = V && V.ok ? Math.min(1, (now - V.at) / 380) : 0; if (a < 1) { const s = soft.get(id); if (s) list.push([s, off, alpha, g.X[i]]); if (!V || !V.ok) all = false; } if (a > 0) list.push([V, off, alpha * (a < 1 ? a * a * (3 - 2 * a) : 1), g.X[i]]); });
     for (let k = 0; k < 4; k++) for (const [V, off, al, x0] of list) {
       if (k >= V.J.near.length) continue; const u = land.on(); if (!u) return all; U0 = x0; how = al; shared(u, V, c); gl.uniform4f(u.C, off, c.v, c.z, c.T); gl.uniform4f(u.F, c.w / 2, c.h / 2, 0, 0); gl.uniform1f(u.K, k);
-      ['pic', 'beh', 'cut', 'msk', 'glw'].forEach((q, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, V.t[q] || none); gl.uniform1i(u[q], i); }); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, V.t.flo || none); gl.uniform1i(u.flo, 9); moves(u, V, c, k); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, V.plm || none); gl.uniform1i(u.plm, 5); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, rim || none); gl.uniform1i(u.rim, 8); gl.uniform1f(u.Rn, rim && g.closed && Object.keys(rimS).length === g.ids.length ? g.R : 0);
+      ['pic', 'beh', 'cut', 'msk', 'glw'].forEach((q, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, V.t[q] || none); gl.uniform1i(u[q], i); }); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, V.t.flo || none); gl.uniform1i(u.flo, 9); moves(u, V, c, k); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, V.plm || none); gl.uniform1i(u.plm, 5); const hd = c.hand; if (hd) gl.uniform4f(u.Hd, hd[0] * c.dpr, (c.h - hd[1]) * c.dpr, hd[2] * c.dpr, hd[3]); else gl.uniform4f(u.Hd, 0, 0, 1, 0); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, rim || none); gl.uniform1i(u.rim, 8); gl.uniform1f(u.Rn, rim && g.closed && Object.keys(rimS).length === g.ids.length ? g.R : 0);
       if (k || al < 1) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND); gl.bindVertexArray(V.net[k].va); gl.drawElements(gl.TRIANGLES, V.net[k].n, gl.UNSIGNED_SHORT, 0);
       for (const x of V.life || []) if (x.layer === k && !x.off) try { x.draw(c, off); } catch (e) { x.off = true; console.warn('town: ' + x.id + ': ' + e.message); }   // one broken thing doesn't stop the town
     }
