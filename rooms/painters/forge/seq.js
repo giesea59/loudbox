@@ -1,0 +1,10 @@
+// node room.js set out W H songs frames query : a set's room (songs as things) as the page shows it
+(async()=>{const [,,set,out,W=1280,H=720,N=300,F=30,q='']=process.argv,fs=require('fs'),{open,NC}=require('./page'),t0=Date.now(),sec=()=>((Date.now()-t0)/1000).toFixed(1);const K=await open({songs:+N,W:+W,H:+H,query:q,quiet:!process.env.LOUD,zone:process.env.ZONE?(([x,y,w,h])=>({x,y,w,h}))(process.env.ZONE.split(',').map(Number)):null});const {ev,S,w}=K;
+ev(require('fs').readFileSync(__dirname+'/beat.js','utf8'));ev(`store.roomOff={};${process.env.ZONE?`store.roomBarsV=2;store.roomBars={'${set}':1};`:''}pickSet('${set}');document.documentElement.classList.add('alive');renderView();roomSync()`);
+for(let i=0;i<400&&!(ev('window.Rooms&&Rooms.now')&&ev('room.on'));i++){await K.frames(1,16);await K.wait(20)}console.log(sec(),'room',ev('room.on'),K.errors.slice(0,4).join('\n').slice(0,900));
+const cv=K.d.getElementById('roomCv');if(!cv){console.log('no canvas');process.exit(1)}
+if(process.env.CUR){ev(`load(tracks.find(t=>t.i===shown[${process.env.CUR}])||tracks[0],false);Object.defineProperty(act(),'duration',{get:()=>200,configurable:true});Object.defineProperty(act(),'currentTime',{get:()=>${process.env.AT||90},set(){},configurable:true});Object.defineProperty(act(),'paused',{get:()=>${process.env.PAUSE?'true':'false'},configurable:true})`)}
+if(process.env.EV)ev(process.env.EV);
+for(let i=0;i<+F;i++){await K.frames(1,33);if(i%4==0)await K.wait(25)}
+const shot=n=>{const s=cv._g.shot(),c=NC.createCanvas(s.w,s.h);c.getContext('2d').putImageData(new NC.ImageData(new Uint8ClampedArray(s.d),s.w,s.h),0,0);fs.writeFileSync(out.replace('.jpg','-'+n+'.jpg'),c.toBuffer('image/jpeg',90))};
+ev(process.env.EV2);let at=0;for(const n of process.env.AT_.split(',').map(Number)){while(at<n){await K.frames(1,33);at++;if(at%4==0)await K.wait(10)}shot(n)}console.log('done',cv._g.errors.slice(0,3).map(e=>e.slice(0,2)),K.errors.slice(0,4).join('\n').slice(0,900));process.exit(0)})()

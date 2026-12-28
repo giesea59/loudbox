@@ -1,0 +1,6 @@
+// the truck by itself: node sim.js seconds gap
+const fs=require('fs');const glp=new Proxy({},{get:(t,k)=>typeof k==='string'&&/^[a-z]/.test(k)?(()=>({})):0});
+const J=JSON.parse(fs.readFileSync('a/things.json'));for(const k in J)delete J[k].leaves;const C=new Function('gl','T','J','bin','P',fs.readFileSync('world.js','utf8')+';return Chase(gl,T,J,bin,P)');
+const c=C(glp,{},J,new ArrayBuffer(8),{});c.reset(+process.argv[4]||5);const s=c.st,want={gap:+process.argv[3]||600,speed:29,wreck:true,rain:.6,lift:false};let mx={};
+for(let i=0;i<60*(+process.argv[2]||60);i++){c.step(1/60,want);mx.slip=Math.max(mx.slip||0,Math.abs(s.slip));mx.lat=Math.max(mx.lat||0,Math.abs(s.lat-1.75));mx.roll=Math.max(mx.roll||0,Math.abs(s.roll));mx.pitch=Math.max(mx.pitch||0,Math.abs(s.pitch));if(i%60===0)console.log((i/60).toFixed(0).padStart(3),'s',s.s.toFixed(0),'u',s.u.toFixed(1),'lat',s.lat.toFixed(1),'slip',(s.slip*57.3).toFixed(0),'yawrate',(s.r*57.3).toFixed(0),'steer',(s.steer*57.3).toFixed(0),'roll',(s.roll*57.3).toFixed(1),'pitch',(s.pitch*57.3).toFixed(1),'gap',s.gap.toFixed(0),'k',c.R_(s.s).k.toFixed(4),s.crash?'CRASH '+s.crash.a:'',s.events.splice(0).map(e=>e[0]).join())}
+console.log('most: slip',(mx.slip*57.3).toFixed(0),'off lane',mx.lat.toFixed(1),'roll',(mx.roll*57.3).toFixed(1),'pitch',(mx.pitch*57.3).toFixed(1));

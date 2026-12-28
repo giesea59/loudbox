@@ -1,0 +1,13 @@
+// a picture worked out by one fragment shader, in tiles: node shade.js file.frag W H out.f32 [tile]   (P_<name>=number in the environment sets uniforms)
+const fs=require('fs'),gles=require('/home/user/lab/gles.js');const [,,f,W_,H_,out,T_]=process.argv,W=+W_,H=+H_,T=+(T_||160);const cv={width:16,height:16},gl=gles(cv);
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){console.log(gl.getShaderInfoLog(o));process.exit(1)}return o};
+const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,`#version 300 es
+void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}`));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;precision highp int;precision highp sampler3D;precision highp sampler2D;uniform vec2 res;uniform vec2 at;uniform sampler3D nz;out vec4 o;
+`+fs.readFileSync(f,'utf8')));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){console.log(gl.getProgramInfoLog(p));process.exit(1)}gl.useProgram(p);
+gl.getExtension('EXT_color_buffer_float');const t3=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_3D,t3);gl.texStorage3D(gl.TEXTURE_3D,1,gl.RGBA8,128,128,128);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texSubImage3D(gl.TEXTURE_3D,0,0,0,0,128,128,128,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(fs.readFileSync(__dirname+'/r/noise.bin')));
+for(const [k,v] of [['TEXTURE_MIN_FILTER',gl.LINEAR],['TEXTURE_MAG_FILTER',gl.LINEAR],['TEXTURE_WRAP_S',gl.REPEAT],['TEXTURE_WRAP_T',gl.REPEAT],['TEXTURE_WRAP_R',gl.REPEAT]])gl.texParameteri(gl.TEXTURE_3D,gl[k],v);
+const tx=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tx);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,T,T);const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tx,0);gl.bindVertexArray(gl.createVertexArray());gl.viewport(0,0,T,T);
+const U=n=>gl.getUniformLocation(p,n);gl.uniform1i(U('nz'),0);gl.uniform2f(U('res'),W,H);for(const k in process.env)if(k.startsWith('P_'))gl.uniform1f(U(k.slice(2)),+process.env[k]);
+const R=new Float32Array(W*H*4),b=new Float32Array(T*T*4),t0=Date.now();for(let y=0;y<H;y+=T)for(let x=0;x<W;x+=T){gl.uniform2f(U('at'),x,y);gl.drawArrays(gl.TRIANGLES,0,3);gl.readPixels(0,0,T,T,gl.RGBA,gl.FLOAT,b);for(let j=0;j<T&&y+j<H;j++)R.set(b.subarray(j*T*4,(j*T+Math.min(T,W-x))*4),((y+j)*W+x)*4)}
+fs.writeFileSync(out,Buffer.from(R.buffer));console.log(f,W,H,((Date.now()-t0)/1000).toFixed(1)+' s',gl.getError());

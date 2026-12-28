@@ -1,0 +1,2 @@
+# look.sh out seed secs gap frame [near clicks]: one picture of the room
+cd /home/user/lab; CUR=7 EV="store.sort='title';\$('sort').value='title';renderView();startWith(shown,shown[7]);" EV2="${6:+Rooms.now.room.hit(391,380).go();}const L=Rooms.now.room.ride();L.reset($2);for(let i=0;i<60*$3;i++)L.step(1/60,{gap:$4,speed:$([ $4 -lt 300 ] && echo 32 || echo 29),wreck:true,rain:.6,lift:false});$7;load(tracks.find(t=>t.i===shown[7]),false);" AT_=$5 timeout 100 node seq.js storm out/$1.jpg ${W:-1280} ${H:-720} 300 2 2>&1 | tail -1 | cut -c1-300

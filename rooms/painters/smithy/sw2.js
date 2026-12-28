@@ -1,0 +1,5 @@
+// leave and enter the forge, also while it is still loading
+(async()=>{const fs=require('fs'),{open}=require('/home/user/lab/page');const K=await open({songs:300,W:640,H:360,quiet:true}),{ev}=K;ev(fs.readFileSync('/home/user/lab/beat.js','utf8'));ev(`store.roomOff={};document.documentElement.classList.add('alive')`);
+const go=s=>ev(`pickSet('${s}');renderView();roomSync()`),up=async()=>{for(let i=0;i<200&&!ev('window.Rooms&&Rooms.now&&Rooms.now.first&&Rooms.now.shown&&room.on');i++){await K.frames(1,33);await K.wait(8)}return ev('Rooms.now&&Rooms.now.set')};
+go('arena');console.log('first',await up());let k=0;for(const n of JSON.parse(process.argv[2])){go('meadow');for(let i=0;i<n;i++){await K.frames(1,33);await K.wait(3)}go('arena');for(let i=0;i<n;i++){await K.frames(1,33);await K.wait(3)}if(n%2)continue;const s=await up();console.log(n,s,s==='arena'?++k:'BAD')}
+console.log('to none');go('none');console.log('none');await K.frames(5,33);console.log('frames');await K.wait(80);go('arena');console.log('again',await up());console.log('errors',K.errors.slice(0,5));process.exit(0)})()

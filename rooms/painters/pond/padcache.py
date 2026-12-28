@@ -1,0 +1,1 @@
+import sys; k=int(sys.argv[1]); src=open('/home/user/lab/pd/pond.py').read(); sys.argv=['x','none','8']; exec(src[:src.rindex('\ndict(pads=pads')]); a,h=padpic(k,1024); np.savez(f'/home/user/lab/pd/pool/pp{k}.npz',a=a.astype(np.float32),h=h.astype(np.float32))

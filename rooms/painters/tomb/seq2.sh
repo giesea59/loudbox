@@ -1,0 +1,1 @@
+cd /home/user/lab; EV="store.sort='title';\$('sort').value='title';renderView();setInterval(()=>{const r=window.Rooms&&Rooms.now&&Rooms.now.room;if(r&&!window.LOOSE)r.steady=true},10);$4" EV2="$5" AT_=$6 CUR=${CUR:-7} timeout 110 node seq.js tomb out/$1.jpg $2 $3 300 45 "" | tail -1
