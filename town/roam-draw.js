@@ -8,7 +8,7 @@ window.RoamDraw = async (G, W, base, o = {}) => {
 const LANE = { file: 'lane.bin', light: 'light', round: 'round.webp', box: [[-4.35, -9, -.05], [4.35, 26.2, 11.5]], walk: { c: 'y', a: 2.5, s: 5, n: 5, b: 5, t: 8, m: 3 }, out: 'abs(P.x) < 4.36', shop0: 8, gate: null, lamp: l => Math.abs(l.p[0]) < 4.2 && l.p[1] > -8 && l.p[1] < 26.2 && l.w > 1 }, PL = o.place || LANE, SHR = o.share;
 const gl = G.gl, N_ = ['brick', 'setts', 'slab', 'plaster', 'paint', 'wood', 'metal', 'tile', 'cloth'], idle = () => W.idle();
 /* ---------- files ---------- */
-const buf = await Parlor.raw(await fetch(base + PL.file)), dv = new DataView(buf), hl = dv.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl))), at0 = 8 + hl, an = gl.getExtension('EXT_texture_filter_anisotropic');
+const buf = await Parlor.raw(await fetch(base + PL.file)), dv = new DataView(buf), hl = dv.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl))), at0 = 8 + hl, an = gl.getExtension('EXT_texture_filter_anisotropic'); if (PL.mend) PL.mend(head, dv, at0);
 /* three pictures are unpacked at a time, no more: all at once took every core */
 let busy = 0; const queue_ = [], turn_ = async f => { if (busy > 2) await new Promise(ok => queue_.push(ok)); busy++; try { return await f(); } finally { busy--; const n = queue_.shift(); if (n) n(); } };
 const bmp = (f, flip, w, h) => turn_(async () => { const b = await (await fetch(base + f)).blob(), q = { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...flip ? { imageOrientation: 'flipY' } : {}, ...w ? { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' } : {} }; return createImageBitmap(b, q); });
