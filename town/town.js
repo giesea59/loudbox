@@ -13,6 +13,7 @@
    t.come(key)  the camera comes out of that place          t.go(key)  goes to a place          t.find(keys or null, fly)  only these shine
      menu(place, x, y, from)   the right button, a long press or the menu key on somebody's name
    t.show(key)  flies to somebody's sign and lights it, without playing
+   t.pause(ms)  no drifting for so long
    t.back()  one step back, false when there is none        t.key(event)  true when it was one of ours         t.sleep(on)  t.destroy()  t.state() for tests
 
    There are two kinds of stages: the ring (all views side by side, all the way round) and, for a crowded district, one view from nearer by that comes up over it. st.G is the one the
@@ -49,7 +50,7 @@ async function create(o) {
   function bounds(z, g = st.G) { const T = Tof(z, g), half = st.w / 2 / S({ z, T }, 0), up = st.h / 2 / S({ z, T }, 0), dn = st.h / 2 / S({ z, T }, 1), v1 = Math.max(up, H - 3 - dn); return { u0: half, u1: g.R - half, v0: g === RING ? up - 1180 : up, v1, rest: g === RING ? Math.min(v1, up + 95) : (up + v1) / 2 }; }
   const wrap = d => st.G.closed ? d - Math.round(d / st.G.R) * st.G.R : d;
   function aim(u, v, z, rate) { const g = st.G, zz = clamp(z == null ? st.tz : z, z0(), zTop()), b = bounds(zz); st.tz = zz; st.tu = g.closed ? u : b.u1 > b.u0 ? clamp(u, b.u0, b.u1) : g.R / 2; st.tv = clamp(v, b.v0, b.v1); if (rate) st.rate = rate; }
-  const touched = () => { st.idle = performance.now(); st.drift = 0; st.flung = false; if (st.come) { st.come = null; st.alpha = 1; aim(st.u, st.v, st.z, 6); } };
+  const touched = () => { st.idle = performance.now(); st.drift = 0; st.flung = false; if (st.come && st.come.at) { st.come = null; st.alpha = 1; aim(st.u, st.v, st.z, 6); if (!st.over) setTimeout(() => { box.style.transition = ''; if (!st.dead && !st.off && !st.trip && !st.over) { st.over = true; if (o.covered) o.covered(); } }, 330); } };
   const small = q => Math.max(q.rx, q.ry) * 2 * S({ z: z0(q.g0), T: q.g0.rest }, nearOf(q)) < 96;   // too small to be known from far away: it shows itself when the pointer comes near
   const project = (q, c) => { const s = S(c, nearOf(q)), du = q.view === 'sky' ? q.x : D.offset(q.g, q.vi, c) + q.x; q.s = s; q.sx = c.w / 2 + du * s; q.sy = c.h / 2 + (q.y - c.v) * s; };
   /* what is under the pointer: the place whose outline it is in, or nearly; the small ones win over the large ones round them */
@@ -143,7 +144,7 @@ async function create(o) {
   /* the journey: the camera goes toward the place, and while it does the theme or the game wakes up behind the picture and comes through it */
   function go(q) {
     if (typeof q === 'string') q = spotOf(q); if (!q) return null; if (st.trip) return hurry(); if (q.p.artist) { if (o.play) o.play(q.p); bring(q); return null; }   // an artist: nearer, and their music. Nothing closes
-    if (q.g !== st.G) leave(); st.come = null; st.alpha = 1; st.sel = q; st.hover = q; project(q, C()); touched();
+    if (q.g !== st.G) leave(); st.come = null; st.alpha = 1; box.style.transition = ''; st.sel = q; st.hover = q; project(q, C()); touched();
     st.trip = { q, t: 0, tu: st.tu, tv: st.tv, tz: st.tz, u: st.u, v: st.v, z: st.z, T: st.T, asked: false, ready: false, fade: -1, quick: calm, pu: q.view === 'sky' ? st.u : st.u + wrap(U(q) - st.u), z1: Math.max(st.z * 1.5, 1.9 / st.dpr) }; st.vu = st.vv = st.vz = 0; if (o.say) o.say(`Going to ${q.p.name}.`); if (o.leaving) o.leaving(q.p); wake(); return st.trip;
   }
   // to somebody's sign, wherever it hangs: into a nearer view or out of it, and close, beside what the page has laid over the right side
@@ -163,10 +164,11 @@ async function create(o) {
   }
   // the way in: out of the place where you are, back to where you see the land round it
   function come(k) {
-    st.off = false; st.again = false; st.dT = 0; fit(); st.G = RING; st.other = null; st.nk = 0; const p = spotOf(k, RING), z = z0(), b = bounds(z); st.trip = null; st.near = false; st.sel = st.hover = st.zone = null; st.found = null; st.f = st.g = st.bs = null; st.fa = st.ga = st.ba = st.dim = 0; st.tz = st.z = z; st.T = Tof(z); st.vu = st.vv = st.vz = 0; const pu = p && p.view !== 'sky' ? U(p) : st.keepU == null ? RING.W[0] * .56 : st.keepU; aim(pu, b.rest, z, 6); st.u = st.tu; st.v = st.tv; st.idle = performance.now(); st.over = false; st.alpha = calm ? 1 : 0; box.style.opacity = st.shownA = st.alpha;
+    st.off = false; st.again = false; st.dT = 0; fit(); st.G = RING; st.other = null; st.nk = 0; const p = spotOf(k, RING), z = z0(), b = bounds(z); st.trip = null; st.near = false; st.sel = st.hover = st.zone = null; st.found = null; st.f = st.g = st.bs = null; st.fa = st.ga = st.ba = st.dim = 0; st.tz = st.z = z; st.T = Tof(z); st.vu = st.vv = st.vz = 0; const pu = p && p.view !== 'sky' ? U(p) : st.keepU == null ? RING.W[0] * .56 : st.keepU; aim(pu, b.rest, z, 6); st.u = st.tu; st.v = st.tv; st.idle = performance.now(); st.over = false; st.alpha = 0; box.style.transition = ''; box.style.opacity = st.shownA = 0;
     st.come = calm || !p ? { t: calm ? 9 : 0, p: null } : { t: 0, p, u: p.view === 'sky' ? st.u : pu, v: clamp(p.y, -700, 1290), z: Math.max(z * 1.5, 1.7 / st.dpr), T: .46 }; st.last = 0; wake();
   }
-  function arrive(dt) { const q = st.come; q.t += dt; const k = clamp(q.t / 1.05, 0, 1), e = 1 - (1 - k) ** 3; if (q.p) { st.u = mix(q.u, st.tu, e); st.v = mix(q.v, st.tv, e); st.z = q.z * Math.pow(st.tz / q.z, e); st.T = mix(q.T, Tof(st.tz), e); } st.alpha = smooth(0, .3, q.t); if (k >= 1) { st.come = null; st.alpha = 1; } if (st.alpha >= 1 && !st.over) { st.over = true; if (o.covered) o.covered(); } }
+  function arrive(dt, t) { const q = st.come; if (!q.from) { q.from = q.was = t; q.n = 0; } if (!q.at) { q.n = !D.holes() && t - q.was < 170 ? q.n + 1 : 0; q.was = t; if (t - q.from < 4000 && q.n < 2) return;   // nothing is shown before every piece of the land in sight is there, small at least, and the pictures come one after the other (a theme may still be opening behind it). Then the browser itself brings it up: a slow picture can't leave it half seen
+      q.at = t; box.style.transition = calm ? '' : 'opacity .3s ease-out'; box.style.opacity = st.shownA = st.alpha = 1; dt = 0; } q.t += dt; const k = clamp(q.t / 1.05, 0, 1), e = 1 - (1 - k) ** 3; if (q.p) { st.u = mix(q.u, st.tu, e); st.v = mix(q.v, st.tv, e); st.z = q.z * Math.pow(st.tz / q.z, e); st.T = mix(q.T, Tof(st.tz), e); } const up = calm || t - q.at > 330; if (up) box.style.transition = ''; if (k >= 1 && up) st.come = null; if (up && !st.over) { st.over = true; if (o.covered) o.covered(); } }
   /* the hours: the picture is the evening. Later it gets darker, in the morning and by day it is paler */
   function hours() { const h = o.hour ? o.hour() : 19; st.night = h >= 20.5 ? smooth(20.5, 23.6, h) : h < 6.6 ? 1 - smooth(4.6, 6.6, h) : 0; st.pale = h < 12 ? smooth(5.4, 7.4, h) : 1 - smooth(15, 17.2, h); }
   function fit() { const r = box.getBoundingClientRect(), w = Math.max(320, box.clientWidth), h = Math.max(240, box.clientHeight), dpr = Math.min(3, (window.devicePixelRatio || 1) * (r.width / Math.max(1, box.clientWidth) || 1)); if (w === st.w && h === st.h && dpr === st.dpr) return; const f = st.w > 1 ? st.tz / z0() : 1; st.w = w; st.h = h; st.dpr = dpr; const z = clamp(z0() * f, z0(), zTop()), b = bounds(z); aim(st.tu, f < 1.05 ? b.rest : st.tv, z); if (!st.trip && !st.come) { st.u = st.tu; st.v = st.tv; st.z = st.tz; st.T = Tof(st.z); } cardFor = null; }
@@ -212,9 +214,9 @@ async function create(o) {
     st.raf = 0; if (st.dead || st.off) return; const busy = st.down || st.pinch || st.trip || st.come || st.other || t - st.hand < 500 || Math.abs(wrap(st.tu - st.u)) * st.z > 3 + st.w * .05 * PACE * st.drift || Math.abs(st.tz / st.z - 1) > .004 + .02 * st.drift || Math.abs(st.tv - st.v) * st.z > 3 + 12 * st.drift || st.fa < .99 && st.f || st.ga > .01; if (!calm || busy || t - st.still < 900) wake(); else setTimeout(() => wake(), 400);
     const gap = busy ? o.due ? Math.max(7.4, o.due() * .93) : 7.4 : st.drift > .02 ? 15.4 : 31; if (t - st.last < gap) return; const real = st.last ? t - st.last : 0, dt = clamp(real / 1000, 0, .05); st.last = t; fit(); st.t += calm ? 0 : dt; st.frames++; if (st.frames % 40 === 1) hours();
     if (busy && real < 200) { const own = o.due ? o.due() : 8; if (real > Math.max(24, own * 1.8)) { st.slow++; st.good = 0; } else { st.slow = Math.max(0, st.slow - 1.5); st.good = (st.good || 0) + 1; } if (st.slow > 50 && st.q > .62) { st.q *= .85; st.slow = 0; st.lost = (st.lost || 0) + 1; } else if (st.good > 900 && st.q < 1 && st.lost < 3) { st.q = Math.min(1, st.q / .85); st.good = 0; } }   // the graphics can't keep up (and it isn't the screen that is slow): a little less sharp, and sharp again when it was only for a while
-    if (st.trip) travel(dt); else if (st.come) arrive(dt); else {
+    if (st.trip) travel(dt); else if (st.come) arrive(dt, t); else {
       // nobody touches it: it drifts on, slowly, past everything there is
-      const g = st.G, hold = st.down || st.hover && t - st.hand < 7000 || st.sel || st.near || calm || st.found || st.other || t - st.idle < 3400; st.drift += ((hold ? 0 : 1) - st.drift) * (1 - Math.exp(-dt * (hold ? 5 : .55)));
+      const g = st.G, hold = st.down || t < st.pause || st.hover && t - st.hand < 7000 || st.sel || st.near || calm || st.found || st.other || t - st.idle < 3400; st.drift += ((hold ? 0 : 1) - st.drift) * (1 - Math.exp(-dt * (hold ? 5 : .55)));
       if (st.drift > .002 && !st.down && !st.near && !st.other) drifting(dt);
       const w = st.rate; [st.u, st.vu] = spring(st.u, st.tu, st.vu, w, dt); [st.v, st.vv] = spring(st.v, st.tv, st.vv, w, dt); [st.z, st.vz] = spring(st.z, st.tz, st.vz, Math.max(w, 4), dt); st.dT = Math.abs(st.dT) < .002 ? 0 : st.dT * Math.exp(-dt * 4.5); st.T = Tof(st.z) + st.dT; if (g.closed && Math.abs(st.u) > g.R * 4) { const m = Math.round(st.u / g.R) * g.R; st.u -= m; st.tu -= m; }
       if (st.again) { st.alpha = calm ? 1 : Math.min(1, st.alpha + dt / .22); if (st.alpha >= 1) { st.again = false; st.over = true; if (o.covered) o.covered(); } }   // turned round: the town is all there again
@@ -236,9 +238,10 @@ async function create(o) {
   }
   fit(); hours(); on(window, 'resize', () => wake()); on(document, 'visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(st.raf); st.raf = 0; } else { st.last = 0; wake(); } });
   const api = {
-    show: show2, hung, artists, mode, guest, now, rest, lamps, come, go: k => go(k), find, back, key, choose: k => { const q = spotOf(k); if (q) choose(q); }, step, hurry, enter: d => { if (NEAR[d]) enter(NEAR[d]); }, leave, places, draw: D, canvas: cv, busy: () => !!st.trip, called: () => st.call && st.call.q.key,
+    show: show2, hung, artists, mode, guest, now, rest, lamps, come, go: k => go(k), find, back, key, choose: k => { const q = spotOf(k); if (q) choose(q); }, step, hurry, enter: d => { if (NEAR[d]) enter(NEAR[d]); }, leave, places, draw: D, canvas: cv, busy: () => !!st.trip, called: () => st.call && st.call.q.key, pause: ms => { st.pause = performance.now() + ms; },   // something heavy is being made: the camera stands still for that long, so that nobody sees it stumble
+   
     // the first picture: the view where the camera starts, all of it, before anything is shown; the small ones of the whole land after it
-    async ready(k) { fit(); const q = spotOf(k, RING), u = ((st.keepU || RING.W[0] / 2) % RING.R + RING.R) % RING.R, id = q && q.vi >= 0 ? q.view : RING.ids[Math.max(0, RING.X.findLastIndex(x => x <= u))], ok = await load(id, true); (async () => { for (const v in sizes) { if (st.dead) return; await D.stand(v); } wake(); })(); return ok; },
+    async ready(k) { fit(); const q = spotOf(k, RING), u = ((st.keepU || RING.W[0] / 2) % RING.R + RING.R) % RING.R, id = q && q.vi >= 0 ? q.view : RING.ids[Math.max(0, RING.X.findLastIndex(x => x <= u))], ok = await load(id, true); const mid = q && q.vi >= 0 ? U(q) : u; await Promise.all(RING.ids.filter((_, i) => D.inSight(RING, i, { u: mid, z: z0(RING), T: RING.rest, w: st.w }, 160)).map(D.stand)); await D.ready(); (async () => { for (const v in sizes) { if (st.dead) return; await D.stand(v); } wake(); })(); return ok; },
     sleep(v) { st.off = v; if (v) { cancelAnimationFrame(st.raf); st.raf = 0; } else { st.last = 0; wake(); } },
     rename(f) { for (const p of places) { Object.assign(p, f(p)); label(p); } cardFor = null; },
     where: k => { const q = spotOf(k); if (!q) return null; deep(q); project(q, C()); const r = box.getBoundingClientRect(), z = r.width / st.w; return { x: r.left + (q.sx + (q.in[0] - q.x) * q.s) * z, y: r.top + (q.sy + (q.in[1] - q.y) * q.s) * z, rx: q.rx * q.s * z, ry: q.ry * q.s * z, view: q.view, on: q.g === st.G }; },
