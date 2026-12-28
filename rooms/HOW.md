@@ -99,3 +99,8 @@ Only what is near exists: 15,000 songs must walk as lightly as 24. Never stop th
 Build programs with `P = await R.programs({ name: [vertex, fragment, plainer fragment] })` (rooms/deepsea.js). They are built side by side while the page goes on, and one that fails says its name; `null` comes back when somebody left meanwhile. Inside a loop read pictures with `textureLod(pic, uv, 0.)`, never `texture`: on Windows a loop whose length isn't fixed can't be built with it, or takes minutes.
 
 A room that throws while it opens or draws its first picture is given up: the plain list and the player's own controls come back, and a message says why. A room that needs longer than 2.5 seconds gives the controls back until it stands.
+## Classic is no room
+
+`rooms/classic.js` and `rooms/classic.css` live here because this folder is in the installers' lists. They dress the page's own header, list and player: the buttons are
+moved to their places while Classic is on and put back when it is off. `classicWant` in index.html decides when that is (the set is Classic, with no pattern, frame,
+picture or art behind it, and the player isn't a bar).
