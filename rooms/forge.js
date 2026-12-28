@@ -158,7 +158,7 @@ return {
   size() { const wide = clamp(window.innerWidth / Math.max(1, window.innerHeight) * 1.19, 1.80, 3.4); px = Math.max(Math.min(R.h / 1.19, R.w / wide), R.h / 1.33); ox = R.w / 2; { const more = R.h / px - 1.19; oy = Math.round((.148 + clamp(more * .16, -.05, .022)) * px); } R.px = px; R.py = oy; view = [-ox / px, -oy / px, R.w / px, R.h / px];
     const dp = Math.min(2, R.dpr), [w] = sizeOf(J.slots[4]), cw = Math.round(clamp(w * 1.15, 220, 900)); R.sheets(cw, Math.round(cw * .185), 3, { mips: true }); for (const n in inks) inks[n].gone(); inks = {}; this.sheets(); page = seen = clamp(page, 0, pages() - 1); slots = Array(PER).fill(null); },
   /** the sheet the picture is drawn into; when the computer needs too long for a picture it gets smaller (R.fine) */
-  sheets() { drop(main); const dp = Math.min(2, R.dpr), mw = Math.min(3200, Math.round(R.w * dp * R.fine)); main = sheet(mw, Math.round(R.h * mw / R.w), gl.RGBA16F); mat.pics.all_ = main; },
+  sheets() { drop(main); const dp = Math.min(2, R.dpr), mw = Math.min(R.most(3200), Math.round(R.w * dp * R.fine)); main = sheet(mw, Math.round(R.h * mw / R.w), gl.RGBA16F); mat.pics.all_ = main; },
   steady: false,
   lay(n) { letters = null; if (byLetter() && !R.query) { const at = new Map(); let ok = true, last = ''; for (let i = 0; i < n; i++) { const c = first(R.list[i]); if (!at.has(c)) at.set(c, i); else if (c !== last && c !== '#') ok = false; if (c !== '#') last = c; } letters = ok && at.size > 1 ? { at } : null; } heats(); slots = Array(PER).fill(null); touched = performance.now(); },
   ends: () => [0, pages() - 1], see: k => Math.floor(k / PER), page: () => PER, wheel: () => 1, perPx: () => 1 / (R.w * .4), mid: () => clamp(page * PER + 7, 0, Math.max(0, R.n - 1)),
