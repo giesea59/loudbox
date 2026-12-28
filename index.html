@@ -10539,7 +10539,7 @@ function beatState(now, dt, playing) {
   a.t = t; a.synced = true; a.map = m;
   [a.kick, a.kickStr] = envOf(m.kicks, m.kstr, .12); a.onKick = fresh(m.kicks);
   [a.snare, a.snareStr] = envOf(m.snares, m.sstr, .14); a.onSnare = fresh(m.snares);
-  a.hat = envOf(m.hats, m.hstr, .06)[0]; a.onHat = fresh(m.hats);
+  a.hat = envOf(m.hats, m.hstr, .06)[0]; a.onHat = fresh(m.hats); { const to = L => { const i = lastAt(L, t) + 1; return i < L.length ? L[i] - t : 9; }; a.toKick = to(m.kicks); a.toSnare = to(m.snares); a.toHat = to(m.hats); }   // seconds to the next one: a drummer lifts the stick before it falls
   a.onDrop = fresh(m.drops); const di = lastAt(m.drops, t); a.drop = di < 0 ? 0 : Math.exp(-(t - m.drops[di]) / .7);
   const h = Math.min(m.n - 1, Math.max(0, Math.round(t / m.hopS)));
   a.level = m.loud[h]; a.energy = m.sect[h];

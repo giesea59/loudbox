@@ -31,21 +31,53 @@ def face(P, G, H, low):   # what the bones of the face do to every point: the ja
 LID = (38, 7)
 def about(ax, a): ax = ax / np.linalg.norm(ax); K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); return np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K
 def swing(a, b): a, b = a / np.linalg.norm(a), b / np.linalg.norm(b); c = np.cross(a, b); return about(c, np.arctan2(np.linalg.norm(c), a @ b)) if np.linalg.norm(c) > 1e-6 else np.eye(3)
-HOLD = (.030, .0235, .0129)   # the microphone in the right hand: so far back from the first joints of the fingers, so far out of the palm, so thick (rooms/arena-people.js: GRIP)
-def grip(P, G, H, low):   # the right hand closed round it: every finger bends joint by joint until it lies on it, the thumb comes round from the other side
-    h = lambda b: H['Bip01 R ' + b] - np.array([0, 0, low]); g = lambda b: G.get('Bip01 R ' + b, np.zeros(len(P))); wr = h('Hand'); ha = h('Finger2') - wr; hx = ha / np.linalg.norm(ha); th = h('Finger0') - wr; hz = th - hx * (th @ hx); hz /= np.linalg.norm(hz); hy = np.cross(hz, hx); C = wr + ha - hx * HOLD[0] + hy * HOLD[1]; flat = lambda v: v - hz * (v @ hz); Q = np.zeros_like(P); W = np.zeros(len(P)); say = []
+def handframe(H, low, sd):   # of a hand at rest: the wrist, along the fingers, out of the palm, to the side of the thumb
+    h = lambda b: H[f'Bip01 {sd} ' + b] - np.array([0, 0, low]); wr = h('Hand'); ha = h('Finger2') - wr; hx = ha / np.linalg.norm(ha); th = h('Finger0') - wr; hz = th - hx * (th @ hx); hz /= np.linalg.norm(hz); return h, wr, ha, hx, (np.cross(hz, hx) if sd == 'R' else np.cross(hx, hz)), hz
+# what a hand can hold: where its axis passes the first joint of the middle finger (along the fingers, out of the palm), how it lies across the hand (degrees), how thick it is; the same numbers are in rooms/arena-people.js: HOLDS
+HOLDS = dict(mic=('R', -.012, .0275, 20, .0129), fret=('L', -.008, .0350, 6, .0200), pick=('R', 0, 0, 0, 0))
+def grip(P, G, H, low, kind):   # a hand closed round something: every finger bends joint by joint as far as it goes, until it lies on it; the thumb comes from the other side
+    sd, cx, cy, deg, rc = HOLDS[kind]; h, wr, ha, hx, hy, hz = handframe(H, low, sd); CUP = np.radians(24.2); hz, hy = hz * np.cos(CUP) - hy * np.sin(CUP), hy * np.cos(CUP) + hz * np.sin(CUP);   # (a hand at rest is a cup: its knuckles stand in a slanted row)
+    g = lambda b: G.get(f'Bip01 {sd} ' + b, np.zeros(len(P))); C = wr + ha + hx * cx + hy * cy; q_ = np.radians(deg); ax = hz * np.cos(q_) + hx * np.sin(q_); Q = np.zeros_like(P); W = np.zeros(len(P)); say = []; far = lambda p: np.linalg.norm((p - C) - np.outer((p - C) @ ax, ax), axis=1); tips = {}
     def add(b, R, p0, p1): w = g(b)[:, None]; Q.__iadd__(w * ((P - p0) @ R.T + p1)); W.__iadd__(w[:, 0])
     for f in '1234':
-        R = np.eye(3); at = h('Finger' + f); names = ['Finger' + f + e for e in ('', '1', '2')]; tip = P[g(names[2]) > .6]; end = h(names[2]) + (lambda v: v / np.linalg.norm(v) * (((tip - h(names[2])) @ (v / np.linalg.norm(v))).max() - .006 if len(tip) else .02))(h(names[2]) - h(names[1])); pts = [h(n) for n in names] + [end]; thick = [.0100, .0090, .0080]
+        at = h('Finger' + f); names = ['Finger' + f + e for e in ('', '1', '2')]; tip = P[g(names[2]) > .6]; last = h(names[2]) - h(names[1]); last /= np.linalg.norm(last); pts = [h(n) for n in names] + [h(names[2]) + last * (((tip - h(names[2])) @ last).max() - .005 if len(tip) else .02)]; thick = [.0098, .0086, .0074]; flex = np.cross(hx, hy); flex = flex + (ax * np.sign(ax @ flex) - flex) * .6; most = [80, 98, 62]; R = np.eye(3); bent = {'1': (30, 62, 38), '2': (44, 74, 44), '3': (54, 78, 46), '4': (60, 74, 46)}[f]
         for k, n in enumerate(names):
-            v = R @ (pts[k + 1] - pts[k]); best = None
-            for a in np.radians(np.arange(0, 118, 1.)):   # (from straight on to bent: the first angle at which its end lies on the microphone)
-                q = about(np.cross(hx, hy), a) @ v; d = np.linalg.norm(flat(at + q - C)) - HOLD[2] - thick[k]; e = abs(d) + (1 if np.linalg.norm(flat(at + q * .5 - C)) < HOLD[2] + thick[k] * .55 else 0) + a * .0012
-                if best is None or e < best[0]: best = (e, a)
-            R = about(np.cross(hx, hy), best[1]) @ R; add(n, R, pts[k], at); at = at + R @ (pts[k + 1] - pts[k]); say.append(round(float(np.degrees(best[1]))))
-    t0, t1, t2 = h('Finger0'), h('Finger01'), h('Finger02'); tp = P[g('Finger02') > .6]; dv = (t2 - t1) / np.linalg.norm(t2 - t1); t3 = t2 + dv * (((tp - t2) @ dv).max() - .008 if len(tp) else .022); r = HOLD[2] + .0105; R = np.eye(3); at = t0
-    for n, a, b, goal in (('Finger0', t0, t1, C - hx * r * .95 + hy * r * .25 + hz * .030), ('Finger01', t1, t2, C + hy * r * 1.02 + hx * .002 + hz * .034), ('Finger02', t2, t3, C + hx * r * .92 + hy * r * .75 + hz * .034)): R = swing(R @ (b - a), goal - at) @ R; add(n, R, a, at); at = at + R @ (b - a)
+            v = R @ (pts[k + 1] - pts[k]); a = 0
+            if kind == 'pick': a = bent[k]
+            else:
+                cost = []   # it lies on the thing: neither in it nor away from it, its far end round it rather than past it
+                for a_ in range(6 if k == 0 else 8, most[k] + 1): u = about(flex, np.radians(a_)) @ v; q = far(at + np.outer(np.linspace(.35 if k == 0 else .15, 1, 9), u)); d = q - rc - thick[k]; cost.append(30 * max(0, -d.min()) + abs(d.min()) + .8 * abs(d[-1]) + 1e-5 * abs(a_ - (48, 72, 42)[k]))
+                a = (6 if k == 0 else 8) + int(np.argmin(cost))
+            R = about(flex, np.radians(a)) @ R; add(n, R, pts[k], at); at = at + R @ (pts[k + 1] - pts[k]); say.append(a)
+        tips[f] = at
+    t0, t1, t2 = h('Finger0'), h('Finger01'), h('Finger02'); tp = P[g('Finger02') > .6]; dv = (t2 - t1) / np.linalg.norm(t2 - t1); t3 = t2 + dv * (((tp - t2) @ dv).max() - .007 if len(tp) else .022); r = rc + .0098; R = np.eye(3); at = t0
+    if kind == 'mic': goals = [C + ax * .024 + r * (-hx * .80 + hy * .60), C + ax * .040 + r * (-hx * .12 + hy * 1.0), C + ax * .046 + r * (hx * .62 + hy * .80)]
+    elif kind == 'fret': goals = [C - ax * .004 + r * (-hx * 1.02 - hy * .25), C + ax * .006 + r * (-hx * 1.02 + hy * .40), C + ax * .012 + r * (-hx * .80 + hy * .95)]
+    else: goals = [None, tips['1'] * .55 + t1 * .45 + hz * .010, tips['1'] + hz * .008 - hy * .004]
+    for n, a, b, goal in (('Finger0', t0, t1, goals[0]), ('Finger01', t1, t2, goals[1]), ('Finger02', t2, t3, goals[2])):
+        if goal is not None: R = swing(R @ (b - a), goal - at) @ R
+        add(n, R, a, at); at = at + R @ (b - a)
     return P * (1 - W)[:, None] + Q, W, say
+def handy(P, G, H, low, uv, fine):   # hands for those far off, made of a few straight pieces: fingers that end round, not the thorns that are left when a real hand is made lighter
+    p_, w_, u_, t_ = [], [], [], []; n = 4 if fine else 3
+    for sd in 'LR':
+        h, wr, ha, hx, hy, hz = handframe(H, low, sd); g = lambda b: G.get(f'Bip01 {sd} ' + b, np.zeros(len(P))); allf = sum(g('Finger' + a + e) for a in '01234' for e in ('', '1', '2')); own = np.where((allf > .3) | (G.get(f'Bip01 {sd} Hand', np.zeros(len(P))) > .5))[0]; one_ = uv[own[np.argmin(((P[own] - (wr + ha * .62 - hy * .013)) ** 2).sum(1))]]; near = lambda q: one_   # the skin of the back of the hand, all over: between two islands of the photograph lies something else
+        def tube(C, D, R1, R2, B):   # centres, directions, half widths (across, thick), bones
+            o = len(p_)
+            for c, d, a, b, w in zip(C, D, R1, R2, B):
+                s1 = np.cross(d, hy); s1 /= np.linalg.norm(s1); s2 = np.cross(s1, d)
+                for k in range(n if len(R1) else n): q = 2 * np.pi * (k + .5) / n; e = c + (s1 * np.cos(q) * a + s2 * np.sin(q) * b) * (1.30 if n == 4 else 1.18); p_.append(e); u_.append(near(e)); v = np.zeros(len(globals()['B'])); [v.__setitem__(BI[x + sd], y) for x, y in w.items()]; w_.append(v)
+            m = len(C); [t_.extend([(o + j * n + k, o + j * n + (k + 1) % n, o + (j + 1) * n + k), (o + j * n + (k + 1) % n, o + (j + 1) * n + (k + 1) % n, o + (j + 1) * n + k)]) for j in range(m - 1) for k in range(n)]; e = o + (m - 1) * n; [t_.append((e, e + k, e + k + 1)) for k in range(1, n - 1)]
+        for f in '1234':
+            nm = ['Finger' + f + e for e in ('', '1', '2')]; tip = P[g(nm[2]) > .6]; a, b, c = map(h, nm); d = (c - b) / np.linalg.norm(c - b); e = c + d * ((tip - c) @ d).max(); wd = np.ptp((P[g(nm[1]) > .6] - b) @ hz) / 2 * .92; wd = min(max(wd * 1.12, .0084), .0104); fr = {'hand': 1.}; mid = {'fing': .5, 'tip': .5}; en = {'tip': 1.}
+            if fine: tube([a - hx * .010, b, c, e - d * .005, e], [hx, d, d, d, d], [wd * 1.12, wd, wd * .92, wd * .80, wd * .45], [wd * 1.1, wd, wd * .9, wd * .74, wd * .4], [fr, mid, en, en, en])
+            else: tube([a - hx * .010, b, e], [hx, d, d], [wd * 1.1, wd, wd * .70], [wd * 1.1, wd, wd * .62], [fr, mid, en])
+        a, b, c = h('Finger0'), h('Finger01'), h('Finger02'); tip = P[g('Finger02') > .6]; d = (c - b) / np.linalg.norm(c - b); e = c + d * ((tip - c) @ d).max(); d0 = (b - a) / np.linalg.norm(b - a); T = {'thumb': 1.}; tube([a - d0 * .004, b, c, e] if fine else [a, b, e], [d0, d, d, d] if fine else [d0, d, d], [.015, .0115, .0102, .006] if fine else [.015, .0115, .0075], [.014, .0105, .0092, .005] if fine else [.014, .0105, .0065], [{'hand': 1.}, T, T, T] if fine else [{'hand': 1.}, T, T])
+        k1, k4 = h('Finger1'), h('Finger4'); mid = (k1 + k4) / 2; hw = np.linalg.norm(k1 - k4) / 2 + .009; o = len(p_); fa = G.get(f'Bip01 {sd} Hand', np.zeros(len(P))); arm = wr - hx * .030   # the palm: a flat piece from the wrist to the knuckles
+        for c, a, b, w in ((arm, .023, .018, {'fore': .75, 'hand': .25}), (wr + hx * .012, .025, .017, {'hand': 1.}), (mid - hx * .012, hw, .0145, {'hand': 1.}), (mid + hx * .006, hw * .97, .0105, {'hand': .7, 'fing': .3})):
+            for q in ((-1, -1), (1, -1), (1, 1), (-1, 1)): e = c + hz * q[0] * a + hy * q[1] * b; p_.append(e); u_.append(near(e)); v = np.zeros(len(globals()['B'])); [v.__setitem__(BI[x + sd], y) for x, y in w.items()]; w_.append(v)
+        [t_.extend([(o + j * 4 + k, o + j * 4 + (k + 1) % 4, o + j * 4 + 4 + k), (o + j * 4 + (k + 1) % 4, o + j * 4 + 4 + (k + 1) % 4, o + j * 4 + 4 + k)]) for j in range(3) for k in range(4)]; t_.extend([(o + 12, o + 13, o + 14), (o + 12, o + 14, o + 15)])
+    p, w, u, t = np.array(p_), np.array(w_), np.array(u_), np.array(t_); N = normals(p, t); return p, N, w, u, t
 def one(i):
     n = WHO[i]; A = imp(RB + f'Assets/Avatars/{n}/Export/{n.split("/")[-1]}.fbx'); M = max((o for o in bpy.data.objects if o.type == 'MESH'), key=lambda o: len(o.data.vertices)); H = heads(A); Rr = rest(A); R0 = np.array([Rr['Bip01 ' + SRC[b]] for b in B]); J = np.array([H['Bip01 ' + SRC[b]] for b in B]); low = min((M.matrix_world @ v.co).z for v in M.data.vertices); A.data.pose_position = 'REST'; res = []
     mats = [0 if 'body' in m.name.lower() else 1 if 'head' in m.name.lower() else 2 for m in M.data.materials]; tot = len(M.data.loop_triangles) or sum(len(p.vertices) - 2 for p in M.data.polygons)
@@ -62,6 +94,12 @@ def one(i):
             import bmesh
             bm = bmesh.new(); bm.from_mesh(M.data); dl = bm.verts.layers.deform.verify(); gone = [f for f in bm.faces if all(sum(w for g, w in v[dl].items() if g in leg) > .5 and (mz[2, :3] @ np.array(v.co[:]) + mz[2, 3] - low) < .74 for v in f.verts)]; bmesh.ops.delete(bm, geom=gone, context='FACES'); bm.to_mesh(M.data); bm.free(); M.data.update(); tot = sum(len(p.vertices) - 2 for p in M.data.polygons)
 
+        extra = None
+        if 0 < want < 2000:
+            if len(res) == 3:   # the real hands go
+                import bmesh
+                bm = bmesh.new(); bm.from_mesh(M.data); dl = bm.verts.layers.deform.verify(); gone = [f for f in bm.faces if all(sum(w for g, w in v[dl].items() if g in hand) > .5 for v in f.verts)]; bmesh.ops.delete(bm, geom=gone, context='FACES'); bm.to_mesh(M.data); bm.free(); M.data.update(); tot = sum(len(p.vertices) - 2 for p in M.data.polygons)
+            q0 = res[0]; extra = handy(full[0], full[1], full[2], low, uv0, want > 1000); want -= len(extra[4])
         md = M.modifiers.new('d', 'DECIMATE'); md.ratio = 1 if want < 0 else min(1, want / tot); md.use_collapse_triangulate = True; md.vertex_group = 'keep_'; md.vertex_group_factor = 4; o = M.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = o.to_mesh(); me.calc_loop_triangles(); Mw = np.array(M.matrix_world); gi = {g.index: g.name for g in M.vertex_groups}
         uv = np.empty(len(me.loops) * 2); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); W = np.zeros((len(me.vertices), len(B)))
         for v in me.vertices:
@@ -70,7 +108,7 @@ def one(i):
         G = {}
         for v in me.vertices:
             for g in v.groups:
-                if re.search('Jaw|Tongue|Lip|Mouth|Blink|R Finger', gi[g.group]): G.setdefault(gi[g.group], np.zeros(len(me.vertices)))[v.index] = g.weight
+                if re.search('Jaw|Tongue|Lip|Mouth|Blink|Finger|Hand', gi[g.group]): G.setdefault(gi[g.group], np.zeros(len(me.vertices)))[v.index] = g.weight
         W[W.sum(1) < 1e-5, 0] = 1; W /= W.sum(1)[:, None]; P = np.array([v.co[:] for v in me.vertices]) @ Mw[:3, :3].T + Mw[:3, 3]; P = P @ Z.T; P[:, 2] -= low; N_ = np.array([v.normal[:] for v in me.vertices]) @ np.linalg.inv(Mw[:3, :3]); N_ = N_ @ Z.T; N_ /= np.linalg.norm(N_, axis=1)[:, None] + 1e-9
         key, vs, ts = {}, [], []
         for t in me.loop_triangles:
@@ -79,10 +117,15 @@ def one(i):
                 q = me.loops[l].vertex_index; k = (q, mt, round(uv[l][0], 4), round(uv[l][1], 4))
                 if k not in key: key[k] = len(vs); vs.append(k)
                 ts.append(key[k])
-        ix = np.array([k[0] for k in vs]); U = np.array([[k[2], k[3]] for k in vs]); fc = face(P, G, H, low) if len(res) < 2 else None; gp = None
+        ix = np.array([k[0] for k in vs]); U = np.array([[k[2], k[3]] for k in vs]); uv0 = uv0 if res else (lambda a: (a.__setitem__(ix, U), a)[1])(np.zeros((len(P), 2))); fc = face(P, G, H, low) if len(res) < 2 else None; gp = None
         if not res:
-            Pg, wf, say = grip(P, G, H, low); print(n, 'grip', say, flush=True); Wg = W.copy(); fing = [BI[b + 'R'] for b in ('fing', 'tip', 'thumb')]; Wg[:, BI['handR']] += Wg[:, fing].sum(1); Wg[:, fing] = 0; tv = np.array([t.vertices[:] for t in me.loop_triangles]); Ng = normals(Pg, tv); Nk = normals(P, tv); near = (wf > .02) | (Wg[:, BI['handR']] > .5); Ng = np.where(near[:, None], np.where(((Nk * N_).sum(1) < 0)[:, None], -Ng, Ng), N_); gp = (Pg[ix], Ng[ix], Wg[ix])
-        res.append(dict(grip=gp, face=[q[ix] for q in fc] if fc else None, p=P[ix], n=N_[ix], w=W[ix], m=np.array([k[1] for k in vs]), uv=np.stack([U[:, 0] % 1.0001, 1 - U[:, 1] % 1.0001], 1), t=np.array(ts).reshape(-1, 3))); o.to_mesh_clear(); M.modifiers.remove(md)
+            gp = {}; tv = np.array([t.vertices[:] for t in me.loop_triangles]); Nk = normals(P, tv); full = (P, G, H)
+            for kind, sd in (('mic', 'R'), ('fret', 'L'), ('pick', 'R')):
+                Pg, wf, say = grip(P, G, H, low, kind); i == 0 and print(kind, say, flush=True); say_ = say; Wg = W.copy(); fing = [BI[b + sd] for b in ('fing', 'tip', 'thumb')]; Wg[:, BI['hand' + sd]] += Wg[:, fing].sum(1); Wg[:, fing] = 0; Ng = normals(Pg, tv); near = (wf > .02) | (Wg[:, BI['hand' + sd]] > .5); Ng = np.where(near[:, None], np.where(((Nk * N_).sum(1) < 0)[:, None], -Ng, Ng), N_); ch = np.where(near[ix])[0]; gp[kind] = (ch, Pg[ix][ch], Ng[ix][ch], Wg[ix][ch])
+            i == 10 and print('a man', say_)
+        res.append(dict(grip=gp, face=[q[ix] for q in fc] if fc else None, p=P[ix], n=N_[ix], w=W[ix], m=np.array([k[1] for k in vs]), uv=np.stack([U[:, 0] % 1.0001, 1 - U[:, 1] % 1.0001], 1), t=np.array(ts).reshape(-1, 3)));
+        if extra: q = res[-1]; o_ = len(q['p']); q.update(p=np.vstack([q['p'], extra[0]]), n=np.vstack([q['n'], extra[1]]), w=np.vstack([q['w'], extra[2]]), m=np.concatenate([q['m'], np.zeros(o_ * 0 + len(extra[0]), int)]), uv=np.vstack([q['uv'], np.stack([extra[3][:, 0] % 1.0001, 1 - extra[3][:, 1] % 1.0001], 1)]), t=np.vstack([q['t'], extra[4] + o_]))
+        o.to_mesh_clear(); M.modifiers.remove(md)
     J[:, 2] -= low; return n, J, res, float(res[0]['p'][:, 2].max()), R0
 def skin_of(im, ref, lo=.10, hi=.22):   # how little a colour is that person's skin
     s = im.sum(-1, keepdims=True) + 1e-3; c = im / s; r = ref / ref.sum(); d = np.sqrt((((c - r) * np.array([1.6, 1, 1.6])) ** 2).sum(-1)); l = im.mean(-1) / ref.mean(); return np.clip((d - lo * .35) / (hi * .35), 0, 1) * 1. + (np.clip((.42 - l) / .12, 0, 1)) * (1 - np.clip((d - lo * .35) / (hi * .35), 0, 1))
@@ -95,6 +138,13 @@ def tex(i, N=512):
             top = np.concatenate([a[:int(N * .28), :int(N * .22)].reshape(-1, 3), a[:int(N * .28), int(N * .78):].reshape(-1, 3)]); fair = float(np.median(top.mean(1))) > .36; m = np.full_like(m, .5) if fair else np.asarray(Image.fromarray((m * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(5))).astype(np.float32) / 255
         out.append(np.dstack([a, m]))
     o = rd(F['opacity'], 'RGBA') if F['opacity'] else np.zeros((N, N, 4), np.float32); a = o[..., 3:4]; c = (o[..., :3] * a).reshape(-1, 3).sum(0) / (a.sum() + 1e-6); k = np.clip((a - .15) / .35, 0, 1); o[..., :3] = o[..., :3] * k + c * (1 - k); out.append(o); return [np.round(np.clip(q, 0, 1) * 255).astype('uint8') for q in out], [round(float(v) ** 2.2, 4) for v in ref] + [int(fair)]
+def grown(a, use):   # what no body uses takes on the colours next to it: a lighter body reaches a little past the edge, and must find hair there where hair is
+    from PIL import Image
+    L = [(a.astype(np.float32) * use[..., None], use.astype(np.float32))]
+    while L[-1][1].shape[0] > 1: p, w = L[-1]; q = lambda v: v[0::2, 0::2] + v[1::2, 0::2] + v[0::2, 1::2] + v[1::2, 1::2]; L.append((q(p), q(w)))
+    c = L[-1][0] / max(1e-6, float(L[-1][1].sum()))
+    for p, w in L[-2::-1]: up = np.asarray([np.asarray(Image.fromarray(c[..., k]).resize(w.shape[::-1], Image.BILINEAR)) for k in range(3)]).transpose(1, 2, 0); m = np.clip(w, 0, 1)[..., None]; c = np.where(w[..., None] > 0, p / np.maximum(w, 1e-6)[..., None], 0) * m + up * (1 - m)
+    return np.where(use[..., None], a, np.clip(c, 0, 255).astype('uint8'))
 def sharp(i, me):   # the photographs as they were taken: never made smaller, only what no part of the body uses is left out. hair: its colour, and under it how solid it is
     from PIL import Image, ImageDraw, ImageFilter
     d = RB + f'Assets/Avatars/{WHO[i]}/Textures/'; F = {k: next((d + f for f in sorted(os.listdir(d)) if re.search(k + r'_color\.', f)), None) for k in ('body', 'head', 'opacity')}; n = 0
@@ -105,7 +155,7 @@ def sharp(i, me):   # the photographs as they were taken: never made smaller, on
             if q['m'][t[0]] == j: dr.polygon([(q['uv'][v][0] * W, q['uv'][v][1] * H) for v in t], fill=255)
         use = np.asarray(m.filter(ImageFilter.BoxBlur(20))) > 0; a = np.asarray(im.convert('RGB' if j < 2 else 'RGBA')).copy(); c = a[use][:, :3].mean(0) if use.any() else np.zeros(3)
         if j == 2: al = a[..., 3].astype(np.float32) / 255; w = (al[..., None] * use[..., None]); c = (a[..., :3] * w).sum((0, 1)) / (w.sum() + 1e-6); kk = np.clip((al - .12) / .3, 0, 1)[..., None]; a = np.vstack([a[..., :3] * kk + c * (1 - kk), np.repeat((al * use * 255)[..., None], 3, 2)]).astype('uint8')
-        else: a[~use] = c
+        else: a = grown(a, use)
         Image.fromarray(a).save(OUT + f'arena-photo-{i}{"bho"[j]}.webp', quality=(74, 76, 74)[j], method=4); n += os.path.getsize(OUT + f'arena-photo-{i}{"bho"[j]}.webp')
     return round(n / 1024)
 # ---- movements: how every bone is turned against its rest, 12.5 times a second; a dance knows how fast it goes
@@ -175,13 +225,24 @@ def slab(out, d, mat, bev=.008):
 def rod(a, b, r0, r1, mat, n=10): a, b = np.array(a, float), np.array(b, float); d = (b - a) / np.linalg.norm(b - a); s_ = np.cross(d, [.3, .9, .2]); s_ /= np.linalg.norm(s_); u_ = np.cross(d, s_); P = np.vstack([[p + (s_ * np.cos(q) + u_ * np.sin(q)) * r for q in np.linspace(0, 2 * np.pi, n + 1)[:-1]] for p, r in ((a, r0), (b, r1))] + [[a], [b]]); t = np.array([[i, (i + 1) % n, n + i] for i in range(n)] + [[(i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)] + [[2 * n, (i + 1) % n, i] for i in range(n)] + [[2 * n + 1, n + i, n + (i + 1) % n] for i in range(n)]); return P, t, mat
 def thing(L): ps = []; [ps.append((P, t, np.eye(len(B))[np.zeros(len(P), int)], np.full(len(P), m), normals(P, t))) for P, t, m in L]; return ps
 strat = [(-.215, -.02), (-.20, .085), (-.14, .135), (-.06, .118), (.0, .092), (.07, .112), (.13, .165), (.175, .175), (.168, .125), (.125, .060), (.135, .020), (.125, -.030), (.150, -.085), (.158, -.130), (.12, -.145), (.06, -.112), (.0, -.100), (-.07, -.130), (-.15, -.155), (-.20, -.110)]
-def axe(neck, k, ns=6): return thing([slab([(-.02 * k + (x + .02) * 1.045 * k, z * 1.055 * k) for x, z in strat], .034, DARK, .004)] + [boxm(-.088 * k, neck + .02, .0415, .0428, -.019 + i * .038 / (ns - 1) - .0008 * (6 / ns), -.019 + i * .038 / (ns - 1) + .0008 * (6 / ns), MET) for i in range(ns)] + [boxm(.10 * k + (neck - .10 * k) * (1 - 2 ** (-i / 9)) * 1.6, .10 * k + (neck - .10 * k) * (1 - 2 ** (-i / 9)) * 1.6 + .003, .0398, .0408, -.026, .026, MET) for i in range(1, 12)] + [slab([(x * k, z * k) for x, z in strat], .042, BODY_), slab([(-.10 * k, -.085 * k), (-.02 * k, -.06 * k), (.10 * k, -.045 * k), (.13 * k, .035 * k), (.02 * k, .062 * k), (-.06 * k, .02 * k)], .047, TRIM, .002), boxm(.09 * k, neck, .018, .040, -.026, .026, NECK), slab([(neck, -.028), (neck + .05, -.045), (neck + .20, -.030), (neck + .20, .012), (neck + .04, .048), (neck, .028)], .018, NECK, .002), boxm(-.02, .0, .020, .030, -.04, .04, DARK), boxm(.05, .07, .020, .030, -.04, .04, DARK), boxm(-.10, -.075, .020, .034, -.042, .042, MET)] + [rod((neck + .05 + i * .025, 0, .02 - (i % 2) * .0), (neck + .05 + i * .025, 0, .055 - i * .006), .006, .006, MET, 5) for i in range(4)])
+def axe_(neck, k, ns=6): return thing([slab([(-.02 * k + (x + .02) * 1.045 * k, z * 1.055 * k) for x, z in strat], .034, DARK, .004)] + [boxm(-.088 * k, neck + .02, .0415, .0428, -.019 + i * .038 / (ns - 1) - .0008 * (6 / ns), -.019 + i * .038 / (ns - 1) + .0008 * (6 / ns), MET) for i in range(ns)] + [boxm(.10 * k + (neck - .10 * k) * (1 - 2 ** (-i / 9)) * 1.6, .10 * k + (neck - .10 * k) * (1 - 2 ** (-i / 9)) * 1.6 + .003, .0398, .0408, -.026, .026, MET) for i in range(1, 12)] + [slab([(x * k, z * k) for x, z in strat], .042, BODY_), slab([(-.10 * k, -.085 * k), (-.02 * k, -.06 * k), (.10 * k, -.045 * k), (.13 * k, .035 * k), (.02 * k, .062 * k), (-.06 * k, .02 * k)], .047, TRIM, .002), boxm(.09 * k, neck, .018, .040, -.0225, .0225, NECK), slab([(neck, -.028), (neck + .05, -.045), (neck + .20, -.030), (neck + .20, .012), (neck + .04, .048), (neck, .028)], .018, NECK, .002), boxm(-.02, .0, .020, .030, -.04, .04, DARK), boxm(.05, .07, .020, .030, -.04, .04, DARK), boxm(-.10, -.075, .020, .034, -.042, .042, MET)] + [rod((neck + .05 + i * .025, 0, .02 - (i % 2) * .0), (neck + .05 + i * .025, 0, .055 - i * .006), .006, .006, MET, 5) for i in range(4)])
+def axe(*a): return [(p * [1, 1, -1], t[:, ::-1], w, m, n * [1, 1, -1]) for p, t, w, m, n in axe_(*a)]   # (seen from the hall the neck points to the right: the long horn is the upper one)
 ban = lambda: thing([rod((0, 0, 0), (0, 0, .02), .15, .14, DARK, 16), rod((0, 0, .02), (0, 0, 1.38), .011, .009, MET, 8), rod((0, 0, 1.38), (0, -.05, 1.44), .012, .014, DARK, 8)]); mic = lambda: thing([rod((0, 0, -.125), (0, 0, .018), .0105, .0145, DARK, 14), rod((0, 0, .018), (0, 0, .034), .0145, .0215, DARK, 14), rod((0, 0, .046), (0, 0, .051), .0262, .0262, SHOE, 16)] + [rod((0, 0, .058 + .025 * np.sin(a)), (0, 0, .058 + .025 * np.sin(b)), .025 * np.cos(a), .025 * np.cos(b), MET, 16) for a, b in zip(np.radians([-65, -40, -18, 4, 26, 48, 68]), np.radians([-40, -18, 4, 26, 48, 68, 86]))]); stick = lambda: thing([rod((0, 0, -.12), (0, 0, .29), .0075, .005, NECK, 6)])
 
-def strap():   # from the guitar's tail round the right side and the back over the left shoulder to its neck; seen from the chest
-    c = np.array([(.22, .15, -.30), (.225, .03, -.24), (.19, -.10, -.15), (.09, -.165, -.02), (-.04, -.165, .11), (-.125, -.105, .20), (-.145, -.01, .235), (-.145, .085, .19), (-.14, .15, .08), (-.14, .20, -.04), (-.13, .215, -.10)]); t = np.linspace(0, len(c) - 1, 34); i = np.clip(t.astype(int), 0, len(c) - 2); k = (t - i)[:, None]; g = lambda j: c[np.clip(j, 0, len(c) - 1)]; P = .5 * (2 * g(i) + (g(i + 1) - g(i - 1)) * k + (2 * g(i - 1) - 5 * g(i) + 4 * g(i + 1) - g(i + 2)) * k ** 2 + (3 * g(i) - g(i - 1) - 3 * g(i + 1) + g(i + 2)) * k ** 3)
-    d = np.gradient(P, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]; o = P * [1, 1, .4]; o /= np.linalg.norm(o, axis=1)[:, None]; s = np.cross(d, o); s /= np.linalg.norm(s, axis=1)[:, None]; V = np.vstack([P - s * .024, P + s * .024]); n = len(P); T = np.array([q for j in range(n - 1) for q in ((j, j + 1, n + j), (j + 1, n + j + 1, n + j))]); return thing([(V, T, SHIRT), (V - np.vstack([o, o]) * .003, T[:, ::-1], SHIRT)])
-THINGS = lambda: dict(strap=strap(), guitar=axe(.47, 1.), bass=axe(.62, 1.05, 4), stand=ban(), mic=mic(), stick=stick(), phone=thing([boxm(-.039, .039, -.005, .005, -.08, .08, DARK), boxm(-.036, .036, -.0066, -.0052, -.077, .077, TRIM)]), walk=thing([boxm(-1, 1, 0, 1, -1, 0, DARK), boxm(-1, 1, -.02, .0, -.16, -.02, TRIM)]))
+TILT = .36   # how the guitar hangs (rooms/arena-people.js: hang)
+def strap(q, J):   # lies on this very body: from the guitar's tail round the right side and the back over the left shoulder, down to the long horn
+    cz = J[BI['chest']][2]; P, W = q['p'], q['w']; body = W[:, [BI[b] for b in ('hips', 'spine', 'ribs', 'chest', 'clavL', 'clavR', 'neck')]].sum(1) > .5; T = P[body]; Wt = W[body]; z = P[:, 2]; belly = float(T[(np.abs(T[:, 0]) < .13) & (T[:, 2] > cz - .36) & (T[:, 2] < cz - .06)][:, 1].max()); sh = J[BI['armL']][2]; ax = abs(J[BI['armL']][0])
+    c0 = np.array([.09, belly + .031, cz - .19]); d = np.array([-np.cos(TILT), .10, np.sin(TILT)]); d /= np.linalg.norm(d); u = np.array([np.sin(TILT), 0, np.cos(TILT)]); tail, horn = c0 - d * .205 + u * .01, c0 + d * .165 + u * .150
+    way = [(np.array([0, 0, cz + a]), np.array([np.sin(b), np.cos(b), 0.])) for a, b in zip(np.linspace(-.25, .055, 9), np.radians(np.linspace(72, 222, 9)))] + [(np.array([-ax * .62, -.02, sh - .10]), np.array([.0, np.sin(b), np.cos(b)])) for b in np.radians([-62, -30, 0, 28, 58])] + [(np.array([-ax * .60, 0, sh - e]), np.array([0, 1., 0])) for e in (.10, .15)]
+    pts = []
+    for c, v in way: k = T - c; al = k @ v; off = np.linalg.norm(k - np.outer(al, v), axis=1); m = (off < .035) & (al > 0); pts.append(c + v * ((al[m].max() if m.any() else .12) + .004))
+    pts = np.array([tail] + pts + [horn]); [pts.__setitem__(slice(1, -1), pts[1:-1] * .5 + (pts[:-2] + pts[2:]) * .25) for _ in range(1)]
+    for k in range(1, len(pts) - 1):   # smoothing must not push it into the body
+        c, v = way[k - 1]; e = T - c; al = e @ v; off = np.linalg.norm(e - np.outer(al, v), axis=1); m = (off < .03) & (al > 0); have = (pts[k] - c) @ v; need = (al[m].max() if m.any() else 0) + .004; pts[k] += v * max(0, need - have)
+    t = np.linspace(0, len(pts) - 1, 46); i = np.clip(t.astype(int), 0, len(pts) - 2); k = (t - i)[:, None]; g = lambda j: pts[np.clip(j, 0, len(pts) - 1)]; C = .5 * (2 * g(i) + (g(i + 1) - g(i - 1)) * k + (2 * g(i - 1) - 5 * g(i) + 4 * g(i + 1) - g(i + 2)) * k ** 2 + (3 * g(i) - g(i - 1) - 3 * g(i + 1) + g(i + 2)) * k ** 3)
+    D = np.gradient(C, axis=0); D /= np.linalg.norm(D, axis=1)[:, None]; near = [np.argsort(((T - c) ** 2).sum(1))[:6] for c in C]; ce = np.array([T[n].mean(0) for n in near]); o = C - np.array([0, 0, 0]) * 0 - np.stack([C[:, 0] * 0 - .0, C[:, 1] * 0, C[:, 2]], 1); up = np.clip((C[:, 2] - (sh - .02)) / .06, 0, 1)[:, None]; o = o / (np.linalg.norm(o, axis=1)[:, None] + 1e-6) * (1 - up) + np.array([0, 0, 1.]) * up; o -= D * (o * D).sum(1)[:, None]; o /= np.linalg.norm(o, axis=1)[:, None]; sd = np.cross(D, o); n = len(C); V = np.vstack([C - sd * .023, C + sd * .023]); out = np.vstack([o, o]); wt = np.array([Wt[m].mean(0) for m in near]); e = np.clip(1 - np.minimum(t, len(pts) - 1 - t) / 1.6, 0, 1)[:, None]; ch = np.zeros(len(B)); ch[BI['chest']] = 1; wt = wt * (1 - e) + ch * e; wt = np.vstack([wt, wt]); T1 = np.array([q_ for a in range(n - 1) for q_ in ((a, a + 1, n + a), (a + 1, n + a + 1, n + a))])
+    return dict(p=np.vstack([V + out * .0015, V - out * .0015]), n=np.vstack([out, -out]), w=np.vstack([wt, wt]), t=np.vstack([T1, T1[:, ::-1] + 2 * n])), belly
+THINGS = lambda: dict(guitar=axe(.47, 1.), bass=axe(.62, 1.05, 4), stand=ban(), mic=mic(), stick=stick(), phone=thing([boxm(-.039, .039, -.005, .005, -.08, .08, DARK), boxm(-.036, .036, -.0066, -.0052, -.077, .077, TRIM)]), walk=thing([boxm(-1, 1, 0, 1, -1, 0, DARK), boxm(-1, 1, -.02, .0, -.16, -.02, TRIM)]))
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); keep = lambda n, f: pickle.load(open(OUT + n, 'rb')) if n[2:-4] not in WHAT and os.path.exists(OUT + n) else (lambda r: (pickle.dump(r, open(OUT + n, 'wb')), r)[1])(f())
     M = keep('k-mesh.pkl', lambda: [one(i) for i in range(len(WHO))]); CANON.update(f=(M[0][1], M[0][4]), m=(M[10][1], M[10][4])); print('rest poses differ by at most', [round(max(float(np.degrees(np.arccos(np.clip((np.trace(m[4][j] @ CANON['f' if i < 10 else 'm'][1][j].T) - 1) / 2, -1, 1)))) for j in range(24)), 1) for i, m in enumerate(M)], 'woman to man', round(max(float(np.degrees(np.arccos(np.clip((np.trace(M[0][4][j] @ M[10][4][j].T) - 1) / 2, -1, 1)))) for j in range(24)), 1)); X = keep('k-tex.pkl', lambda: [tex(i) for i in range(len(WHO))]); C = keep('k-clips.pkl', lambda: []); have = {c['name'] for c, _ in C}; new = [clip((k, s, n)) for k, s, L in CLIPS for n in L.split() if n not in have]; C += new; new and pickle.dump(C, open(OUT + 'k-clips.pkl', 'wb'))   # (one after the other: Blender doesn't like to be forked)
@@ -191,8 +252,9 @@ if __name__ == '__main__':
     from PIL import Image
     for (n, J, L, tall, _r), (_, sk) in zip(M, X): META['folk'].append(dict(name=n.split('/')[1], sex='f' if 'Female' in n else 'm', tall=round(tall, 3), skin=sk[:3], fair=sk[3], photo=[int((L[0]['m'] == j).any() and os.path.exists(OUT + f'arena-photo-{len(META["folk"])}{"bho"[j]}.webp')) for j in range(3)], joints=np.round(J, 4).tolist(), lod=[put(q['p'], q['n'], q['w'], q['m'] + 10, q['uv'], q['t'], q['face']) for q in L]))
     print([(f['name'], f['tall'], [l['ni'] // 3 for l in f['lod']], [l['nv'] for l in f['lod']]) for f in META['folk']])
-    for f, (n, J, L, tall, _r) in zip(META['folk'], M):   # the singer's body: the same, with a hand that holds the microphone
-        q = L[0]; a, b, c = q['grip']; e = put(a, b, c, q['m'] + 10, q['uv'], q['t'][:0]); f['lod'].append(dict(f['lod'][0], v=e['v']))
+    for f, (n, J, L, tall, _r) in zip(META['folk'], M):   # hands that hold something: only the points that differ, for the band's bodies
+        f['hold'] = {}; q, f['belly'] = strap(L[0], J); f['belly'] = round(f['belly'], 4); f['strap'] = put(q['p'], q['n'], q['w'], np.full(len(q['p']), SHOE), np.zeros((len(q['p']), 2)), q['t'])
+        for kind, (ch, a, b, c) in L[0]['grip'].items(): e = put(a, b, c, L[0]['m'][ch] + 10, L[0]['uv'][ch], np.zeros((0, 3), int)); pad(); f['hold'][kind] = dict(v=e['v'], n=len(ch), ix=len(blob)); blob.extend(ch.astype('<u2').tobytes())
     for k, ps in THINGS().items(): v = [np.concatenate([p[j] for p in ps]) for j in (0, 4, 2, 3)]; o = np.cumsum([0] + [len(p[0]) for p in ps]); t = np.vstack([p[1] + a for p, a in zip(ps, o)]); META['things'].append(dict(name=k, lod=[put(*v, np.zeros((len(v[0]), 2)), t)]))
     for c, say in C:
         print(say); q = c['q'] / np.linalg.norm(c['q'], axis=-1)[..., None]; q = np.where(q[..., 3:] < 0, -q, q)[..., :3]; pad(); META['clips'].append(dict(name=c['name'], kind=c['kind'], sex=c['sex'], beat=c['beat'], n=len(q), q=len(blob))); blob.extend(np.round(q * 32767).astype('<i2').tobytes()); pad(); META['clips'][-1]['x'] = len(blob); blob.extend(np.round(c['x'] * 16000).astype('<i2').tobytes())
