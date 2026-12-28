@@ -15,7 +15,7 @@ precision highp float; precision highp int; precision highp sampler2D;
 uniform vec4 view; uniform float time;
 const float FO = 1.3, HV = .5;
 vec4 clip(vec3 p){ float d = p.y; vec2 q = vec2(p.x*FO, HV*d - p.z*FO); return vec4((q.x - view.x*d)/view.z*2. - d, d - (q.y - view.y*d)/view.w*2., 0., d); } vec4 flat_(vec2 p){ vec2 s = (p - view.xy)/view.zw; return vec4(s.x*2. - 1., 1. - s.y*2., 0., 1.); } vec2 plate(vec2 v){ float a = abs(v.x); return vec2(((a > 1.2 ? sign(v.x)*(2.4 - a) : v.x) + 1.2)/2.4, (v.y + .17)/1.34); }
-float h1(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); } float fbm(vec2 p){ return ns(p)*.5 + ns(p*2.1 + 7.)*.27 + ns(p*4.3 + 3.)*.15 + ns(p*8.7)*.08; }
+float h1(vec2 p){ highp uvec2 q = uvec2(ivec2(floor(p*1024. + .5))); highp uint n = q.x*1597334677u ^ q.y*3812015801u; n = (n ^ (n >> 15))*2246822519u; n ^= n >> 13; n *= 3266489917u; return float((n ^ (n >> 16)) >> 8)/16777216.; } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); } float fbm(vec2 p){ return ns(p)*.5 + ns(p*2.1 + 7.)*.27 + ns(p*4.3 + 3.)*.15 + ns(p*8.7)*.08; }
 /* the colour of iron at a heat from 0 (cold) to 1 (white) */
 vec3 hot(float h){ h = clamp(h, 0., 1.15); vec3 c = mix(vec3(0.), vec3(.20, .008, .0), smoothstep(.08, .30, h)); c = mix(c, vec3(.95, .10, .008), smoothstep(.26, .52, h)); c = mix(c, vec3(1.7, .48, .05), smoothstep(.48, .74, h)); return mix(c, vec3(2.1, 1.02, .24), smoothstep(.72, 1.04, h)); }
 `;

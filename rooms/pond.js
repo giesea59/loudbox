@@ -25,7 +25,7 @@ vec2 pct(vec2 uv){ return vec2((uv.x - (${XL.toFixed(2)}))/${AS.toFixed(2)}, uv.
 vec3 proj(vec3 p){ float d = p.y*CP + (H - p.z)*SP; return vec3(p.x*FO, .5*d - ((p.z - H)*CP + p.y*SP)*FO, d); }
 vec4 clip(vec3 p){ vec3 q = proj(p); return vec4((q.x - view.x*q.z)/view.z*2. - q.z, q.z - (q.y - view.y*q.z)/view.w*2., (q.z - 2.)*.2*q.z, q.z); }
 `;
-const NZ = `float h1(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); } float fbm(vec2 p){ return ns(p)*.5 + ns(p*2.1 + 7.)*.27 + ns(p*4.3 + 3.)*.15 + ns(p*8.7)*.08; }
+const NZ = `float h1(vec2 p){ highp uvec2 q = uvec2(ivec2(floor(p*1024. + .5))); highp uint n = q.x*1597334677u ^ q.y*3812015801u; n = (n ^ (n >> 15))*2246822519u; n ^= n >> 13; n *= 3266489917u; return float((n ^ (n >> 16)) >> 8)/16777216.; } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); } float fbm(vec2 p){ return ns(p)*.5 + ns(p*2.1 + 7.)*.27 + ns(p*4.3 + 3.)*.15 + ns(p*8.7)*.08; }
 /* small waves that always run: how steep the water is here */
 vec2 wave(vec2 m, float t){ vec2 g = vec2(0.); m += .06*vec2(ns(m*3. + t*.10), ns(m*3. + 9. - t*.08)); for (int i = 0; i < 8; i++){ float f = float(i), a = f*2.399 + .7, q = 5. + f*4.6; vec2 d = vec2(cos(a), sin(a)); g += d*cos(dot(d, m)*q + t*(.9 + sqrt(q)*.40) + f*4.)*(.8/(1. + f*.30)); } return g*(.35 + .9*ns(m*1.3 + vec2(t*.06, 2.))); }
 `;
