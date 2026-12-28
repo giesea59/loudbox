@@ -20214,6 +20214,7 @@ listEl.addEventListener('change', e => {
   toast(`Combined “${fromName}” into “${toName}”.`);
 });
 listEl.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('broken'); }, true);
+listEl.addEventListener('mousedown', e => { if (e.detail > 1 && e.target.closest('.row') && !e.target.closest('input, textarea')) e.preventDefault(); });   // a double click plays the song and marks no word of it (a name can still be marked by dragging)
 listEl.addEventListener('focus', e => {
   if (e.target !== listEl) return;
   const cur = rowFor(current), lr = listEl.getBoundingClientRect(), cr = cur && cur.getBoundingClientRect(), row = (cr && cr.bottom > lr.top && cr.top < lr.bottom ? cur : null) || vlFirst() || listEl.querySelector('.row, .card, .srow, .vcard');
