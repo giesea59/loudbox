@@ -92,6 +92,13 @@ const SLOPE = [[905, 346, 6], [868, 362, 8], [842, 380, 8], [812, 396, 7], [768,
 /* the people in the nearer views (folk.js, folk-life.js) are read when such a view is: whoever only drifts by never needs them */
 const HERE = (document.currentScript && document.currentScript.src || 'town/life.js').replace(/[^/]*$/, ''), script = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = HERE + f; s.onload = ok; s.onerror = () => { s.remove(); no(Error(f + ' is missing')); }; document.head.append(s); });
 let people = null; const folk = (view, layer) => ({ id: `people${layer}`, view, layer, async make(kit) { people = people || script('folk.js').then(() => script('folk-life.js')); people.catch(() => { people = null; }); await people; const L = window.TOWN_FOLK && window.TOWN_FOLK[view]; return L && L[layer] ? L[layer].make(kit) : null; } });
+/* Crown Street: 56 seconds long the same: cars both ways, one waits at the stop line on either side while the people cross (folk-life.js opens the crossings when no car is near) */
+const CROWN = { id: 'crownstreet', view: 'near-downtown', layer: 0, front: null, cx: 1350, hz: 560, hc: 9.5, speed: 8.2, fade: [.03, .03], beam: .55, reach: 17, wet: 1, sharp: 1.5, seed: 5, every: 56, kinds: ['saloon', 'saloon', 'hatch', 'suv', 'suv', 'saloon'], paint: [[.012, .012, .014], [.018, .019, .022], [.050, .053, .060], [.036, .038, .042], [.10, .008, .010], [.010, .026, .075], [.018, .036, .046], [.05, .042, .030]], lean: 2.2, up: 1.5, down: 2.1,
+  ways: [{ line: [[1890, 1700], [1808, 1500], [1726, 1300], [1665, 1150], [1604, 1000], [1562, 900], [1535, 845], [1560, 818], [1650, 808], [1800, 803]] }, { line: [[1545, 1700], [1514, 1500], [1482, 1300], [1457, 1150], [1433, 1000], [1417, 900], [1405, 845], [1370, 820], [1250, 810], [1080, 806], [960, 804]], stop: [1477, 1272, 20] },
+    { line: [[930, 812], [1080, 816], [1165, 826], [1192, 850], [1165, 900], [1120, 985], [1060, 1100], [980, 1250], [900, 1400], [740, 1700]] }, { line: [[1760, 812], [1600, 816], [1420, 822], [1320, 838], [1286, 870], [1270, 920], [1250, 985], [1210, 1110], [1165, 1250], [1070, 1550], [1020, 1700]], stop: [1244, 1004, 20] }, { line: [[1890, 1700], [1808, 1500], [1726, 1300], [1665, 1150], [1604, 1000], [1562, 900], [1535, 845], [1560, 818], [1650, 808], [1800, 803]], stop: [1712, 1274, 18.5] }, { line: [[1577, 940], [1556, 890], [1535, 845], [1560, 818], [1650, 808], [1800, 803]], fade: [.16, .03] }],
+  plan: [[5, 41.6], [3, 7.6], [0, 41.5], [0, 47], [0, 2.5], [2, 41], [2, 47.5], [2, 53.5]], lamps: [[1000, 1028], [1110, 886], [1552, 851], [1578, 886], [470, 1330], [700, 1230]], lampAt: 5
+};
+window.TOWN_CROWN = CROWN;
 window.TOWN_LIFE = [
   { id: 'airship', view: '1-town', layer: 1, async make(kit) {   // moored at its nose: the wind turns it a little round the mast
     const t = await kit.load('airship'), at = kit.J.pieces.airship, n = kit.near(1990, 455, 1);
@@ -160,6 +167,7 @@ window.TOWN_LIFE = [
     const t = await kit.load('train'), at = kit.J.pieces.train, P = new Float32Array(3 * 36);
     return { draw(c, off) { const T = 38, k = c.calm ? .5 : (c.t % T) / T * T / 13; if (k >= 1) return; const back = !c.calm && Math.floor(c.t / T) % 2, x0 = c.calm ? 1042 - 2 * 384 : back ? mix(2300, 700 - 3 * 384, k) : mix(1000 - 3 * 384, 2000, k); let i = 0; const n = kit.near(1240, 700, 0); for (let q = 0; q < 3; q++) { const x = x0 + q * 384, f = back; i = quad(P, i, [x, at[1], n, f ? 1 : 0, 0, 1], [x + at[2], at[1], n, f ? 0 : 1, 0, 1], [x + at[2], at[1] + at[3], n, f ? 0 : 1, 1, 1], [x, at[1] + at[3], n, f ? 1 : 0, 1, 1]); } kit.mesh(c, off, t, P, i / 6, { lamp: 1, id: .66 }); }, free() { kit.drop(t); } };
   } },
+  traffic(CROWN),
   ...['near-fair', 'near-downtown', 'near-oldtown'].flatMap(v => [0, 1, 2, 3].map(k => folk(v, k))),
 ];
 window.TownKit = { track, dice, smooth };

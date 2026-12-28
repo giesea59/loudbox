@@ -6,5 +6,21 @@
 {"n": "walt", "f": "walt.jpeg", "h": 1.78, "long": 0, "like": {"pace": 1.08, "stoop": 0.05, "bright": 2.2}},
 {"n": "sam", "f": "sam.jpeg", "h": 1.81, "long": 0, "like": {"swing": 1.15, "bright": 1.9}},
 {"n": "eva", "f": "eva.jpeg", "h": 1.65, "long": 1, "like": {"hips": 1.25, "pace": 1.08, "bright": 1.2}},
-{"n": "leo", "f": "leo.jpeg", "h": 1.79, "long": 0, "like": {"swing": 1.1, "pace": 1.3, "bright": 1.7}}
+{"n": "leo", "f": "leo.jpeg", "h": 1.79, "long": 0, "like": {"swing": 1.1, "pace": 1.3, "bright": 1.7}},
+{"n": "ada", "f": "ada.jpeg", "h": 1.7, "long": 1, "like": {"hips": 1.3, "keep": 1}},
+{"n": "gus", "f": "gus.jpeg", "h": 1.86, "long": 0, "like": {"wide": 1.3, "pace": 1.1, "hips": 0.8}},
+{"n": "rose", "f": "rose.jpeg", "h": 1.68, "long": 0, "like": {"hips": 1.35, "pace": 1.3, "bright": 1.7}},
+{"n": "tim", "f": "tim.jpeg", "h": 1.22, "long": 0, "like": {"child": 1, "step": 1.05, "bright": 1.3}},
+{"n": "raj", "f": "raj.jpeg", "h": 1.76, "long": 0, "like": {"keep": 1}},
+{"n": "hank", "f": "hank.jpeg", "h": 1.8, "long": 0, "like": {"wide": 1.15, "pace": 1.12, "keep": 1}},
+{"n": "mei", "f": "mei.jpeg", "h": 1.62, "long": 1, "like": {"hips": 1.3, "pace": 1.3, "bright": 2.5}},
+{"n": "otto", "f": "otto.jpeg", "h": 1.73, "long": 0, "like": {"pace": 0.92, "stoop": 0.1, "keep": 1, "swing": 0.7}},
+{"n": "nora", "f": "nora.jpeg", "h": 1.69, "long": 0, "like": {"hips": 1.3, "bright": 2.2}},
+{"n": "cole", "f": "cole.jpeg", "h": 1.82, "long": 0, "like": {"wide": 1.1, "bright": 2.5}},
+{"n": "paul", "f": "paul.jpeg", "h": 1.83, "long": 0, "like": {"pace": 1.34, "keep": 1}},
+{"n": "kim", "f": "kim.jpeg", "h": 1.7, "long": 0, "like": {"hips": 1.3, "pace": 1.28, "keep": 1}},
+{"n": "luis", "f": "luis.jpeg", "h": 1.74, "long": 0, "like": {"bright": 1.0}},
+{"n": "dan", "f": "dan.jpeg", "h": 1.5, "long": 0, "like": {"child": 1, "pace": 1.3, "bright": 2}},
+{"n": "abe", "f": "abe.jpeg", "h": 1.84, "long": 0, "like": {"wide": 1.05, "bright": 2.2}},
+{"n": "jane", "f": "jane.jpeg", "h": 1.71, "long": 0, "like": {"hips": 1.3, "pace": 1.3, "keep": 1}}
 ]

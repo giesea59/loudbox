@@ -3,7 +3,8 @@
    cast.json: [{ "n": name, "f": sheet, "h": height in meters, … }]     writes <out>/folk.bin (gzip: points and bones) and <out>/folk.webp (the skins, 512 x 512 for everyone)"""
 import sys, os, json, gzip, struct, math, numpy as np
 from PIL import Image
-S = 512; PX = {}   # where the parts lie on a skin: x, y, w, h
+S = 512; IN = 3.5   # so far inside its place every part of the skin begins; round it the same goes on, so that small copies of it show no seam
+#   # where the parts lie on a skin: x, y, w, h
 PART = dict(trunk=(24, 22, (0, 0, 256, 240)), legR=(14, 22, (256, 0, 96, 256)), legL=(14, 22, (352, 0, 96, 256)), footR=(12, 9, (448, 0, 64, 64)), footL=(12, 9, (448, 64, 64, 64)), armR=(12, 20, (0, 256, 64, 256)), armL=(12, 20, (64, 256, 64, 256)), head=(20, 18, (128, 256, 256, 192)))   # segments round, rings, place
 BONES = 'pelvis spine chest head uarmR farmR handR uarmL farmL handL thighR shinR footR toeR thighL shinL footL toeL'.split(); B = {b: i for i, b in enumerate(BONES)}
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
@@ -32,7 +33,7 @@ def cut(f):
     if len(R) != 4: R = sorted(sorted(R, key=lambda r: r[0] - r[1])[:4])
     assert len(R) == 4, (f, R); out = []
     for x0, x1 in R:
-        x0, x1 = max(0, x0 - 6), min(w, x1 + 6); q, m = P[:, x0:x1].copy(), a[:, x0:x1].copy(); rows = np.nonzero((m > .5).sum(1) > 4)[0]; top, bot = rows[0], rows[-1]; low = np.arange(h)[:, None] > bot - (bot - top) * .075; m = np.where(low & (np.abs(q - G[:, x0:x1]).max(2) < .11), 0, m)   # beside the shoes the floor lies in their shade: that is no shoe
+        x0, x1 = max(0, x0 - 6), min(w, x1 + 6); q, m = P[:, x0:x1].copy(), a[:, x0:x1].copy(); rows = np.nonzero((m > .5).sum(1) > 14)[0]; top, bot = rows[0], rows[-1]; low = np.arange(h)[:, None] > bot - (bot - top) * .075; m = np.where(low & (np.abs(q - G[:, x0:x1]).max(2) < .11), 0, m)   # beside the shoes the floor lies in their shade: that is no shoe
         for y in range(top, bot + 1):   # small holes (white on gray) are closed
             r = runs(m[y] > .4)
             for (a0, a1), (b0, b1) in zip(r, r[1:]):
@@ -112,12 +113,12 @@ def body(q, look=None):
     hd = (y1 - y0) / 2; cy = (y0 + y1) / 2; ref = np.interp(.62 * H, ZT, hd); refc = np.interp(.62 * H, ZT, cy); hd = np.where(lowz, np.minimum(hd, ref * 1.10), hd); cy = np.where(lowz, refc + (cy - refc) * .4, cy); hd = np.clip(hd, wid * .26, wid * .44); kn = ss(.80 * H, neck, ZT); hd = g1(hd, 2); cy = g1(cy, 2.5)
     out = {}; tex = np.zeros((S, S, 3), np.float32); J = {}
     def tube(name, ring, blend, cap=0, warp=1.):   # ring(j 0..1, th): a point; th 0 is in front, a quarter turn is the person's right
-        seg, rin, (ux, uy, uw, uh) = PART[name]; js, th = np.linspace(0, 1, rin) ** warp, np.linspace(-np.pi, np.pi, seg + 1); P = np.array([ring(j, th) for j in js]); jj, tt = (np.arange(uh) + .5) / uh, ((np.arange(uw) + .5) / uw * 2 - 1) * np.pi; Q = np.array([ring(j, tt) for j in jj])
+        seg, rin, (ux, uy, uw, uh) = PART[name]; js, th = np.linspace(0, 1, rin) ** warp, np.linspace(-np.pi, np.pi, seg + 1); P = np.array([ring(j, th) for j in js]); jj, tt = np.clip((np.arange(uh) + .5 - IN) / (uh - 2 * IN), 0, 1), ((np.arange(uw) + .5 - IN) / (uw - 2 * IN) * 2 - 1) * np.pi; Q = np.array([ring(j, tt) for j in jj])
         def nor(P):
             a = np.gradient(P, axis=0); b = np.empty_like(P); b[:, 1:-1] = P[:, 2:] - P[:, :-2]; b[:, 0] = b[:, -1] = P[:, 1] - P[:, -2]; m = np.cross(a, b); l = np.linalg.norm(m, axis=2, keepdims=True); m = m / np.maximum(l, 1e-9); return m
         N, NQ = nor(P), nor(Q); c = P.mean(1, keepdims=True); flip = np.sign(((P - c) * N).sum()); N *= flip; NQ *= flip
         if cap: N[-1] = N[-1].mean(0) / np.linalg.norm(N[-1].mean(0))
-        tex[uy:uy + uh, ux:ux + uw] = blend(Q, NQ, jj[:, None] * np.ones(uw), tt[None] * np.ones((uh, 1)));  uvx = ux + .75 + (th + np.pi) / (2 * np.pi) * (uw - 1.5); uvy = uy + .75 + js * (uh - 1.5); out[name] = dict(P=P, N=N, uv=np.stack(np.broadcast_arrays(uvx[None], uvy[:, None]), 2), js=js, th=th)
+        tex[uy:uy + uh, ux:ux + uw] = blend(Q, NQ, jj[:, None] * np.ones(uw), tt[None] * np.ones((uh, 1)));  uvx = ux + IN + (th + np.pi) / (2 * np.pi) * (uw - 2 * IN); uvy = uy + IN + js * (uh - 2 * IN); out[name] = dict(P=P, N=N, uv=np.stack(np.broadcast_arrays(uvx[None], uvy[:, None]), 2), js=js, th=th)
     def sup(c, s, e): return np.sign(c) * np.abs(c) ** e, np.sign(s) * np.abs(s) ** e
     # ---- what the four pictures say about a point
     def shot(v, x, z): return samp(v['c'], x, v['row'](z))
@@ -166,7 +167,7 @@ def body(q, look=None):
         fw = np.clip(np.percentile([a for a, b in wmax], 75) if wmax else .028 * H, .024 * H, .033 * H); fx = np.median([b for a, b in wmax]) if wmax else fx; heel = np.interp(.06 * H, l['zs'], l['y']) - .042 * H; prof = lambda u: np.interp(u, [0, .06, .30, .48, .75, .93, 1], [.030, .056, .058, .046, .031, .024, .012]) * H; wpr = lambda u: np.interp(u, [0, .08, .3, .55, .74, .92, 1], [.45, .74, .78, .90, 1., .78, .40]) * fw
         def ring(j, th, fx=fx, heel=heel, sd=sd): h_, w_ = prof(j), wpr(j); co, si = sup(np.cos(th), np.sin(th), .8); return np.stack([fx + sd * .10 * (j - .4) * fl * .5 + w_ * si, np.full_like(th, heel + j * fl), h_ / 2 * (1 + co)], -1)   # th 0: on top
         def bl(Q, N, j, t, sd=sd, fx=fx, fw=fw, heel=heel):
-            v, cx, sg = (SR, cxR, 1) if sd > 0 else (SL, cxL, -1); z = np.clip(Q[..., 2], .011 * H, None); d = v; xs = cx + sg * np.clip(Q[..., 1], heel + .016 * H, heel + fl - .016 * H) / v['s']; side_ = samp(v['c'], xs, v['row'](np.minimum(z, prof(j) * .80))); fr = shot(F, toF(np.clip(Q[..., 0], fx - fw * .75, fx + fw * .75)), np.clip(.010 * H + (1 - j) * .055 * H, 0, 1)); tp = np.maximum(0, np.cos(t)) ** 1.5 * .75; tp = np.maximum(tp, ss(.85, 1, j)); C = side_ * (1 - tp[..., None]) + fr * tp[..., None]; return C * (.55 + .45 * ss(-1.0, -.5, np.cos(t)))[..., None]
+            v, cx, sg = (SR, cxR, 1) if sd > 0 else (SL, cxL, -1); z = np.clip(Q[..., 2], .011 * H, None); d = v; xs = cx + sg * np.clip(Q[..., 1], heel + .016 * H, heel + fl - .016 * H) / v['s']; side_ = samp(v['c'], xs, v['row'](np.minimum(z, prof(j) * .80))); fr = shot(F, toF(np.clip(Q[..., 0], fx - fw * .75, fx + fw * .75)), np.clip(.010 * H + (1 - j) * .055 * H, 0, 1)); tp = np.maximum(0, np.cos(t)) ** 1.5 * .75; tp = np.maximum(tp, ss(.85, 1, j)); C = side_ * (1 - tp[..., None]) + fr * tp[..., None]; l = C.mean(-1); md = np.median(l); return C * np.minimum(1, (md * 1.35 + .03) / np.maximum(l, 1e-3))[..., None] * (.55 + .45 * ss(-1.0, -.5, np.cos(t)))[..., None]
         tube('foot' + nm, ring, bl)
         J['ankle' + nm] = (fx, np.interp(.06 * H, l['zs'], l['y']), anz); J['toe' + nm] = (fx + sd * .10 * .3 * fl * .5, heel + .70 * fl, .012 * H); J['heel' + nm] = (fx, heel + .06 * fl, 0.)
         J['hip' + nm] = (sd * l['x'][0], np.interp(.47 * H, ZT, cy) if ZT[0] < .47 * H else l['y'][-1], hipz); J['knee' + nm] = (sd * np.interp(kneez, l['zs'], l['c']), np.interp(kneez, l['zs'], l['y']) + .008 * H, kneez)
@@ -177,7 +178,7 @@ def body(q, look=None):
         def at(j): t = up0 + (tot - up0) * np.asarray(j); return [np.interp(np.maximum(t, 0), L, line[:, i]) + np.minimum(t, 0) * dirn[2, i] for i in (0, 1)], [np.interp(np.maximum(t, 0), L, dirn[:, i]) for i in (0, 1)], np.interp(np.maximum(t, 0), L, hw), t
         wrist = tot * .800
         def ring(j, th, sd=sd, at=at, tot=tot, wrist=wrist):
-            (x, z), (dx, dz), w, t = at(j); fl_ = float(ss(wrist - .02 * H, wrist + .03 * H, t)); dp = w * (1 - .45 * fl_); r = 1. if t > 0 else math.sqrt(max(0., 1 - (t / up0) ** 2)) * .96 + .012; r *= (1 - .72 * float(ss(tot * .955, tot, t))) * (.80 + .20 * float(ss(0, .12 * H, t))); nx, nz = -dz, dx; s_ = np.sin(th); return np.stack([sd * (x + nx * w * r * s_ * sd * 1.), ay + dp * r * np.cos(th), z + nz * w * r * s_ * sd], -1)
+            (x, z), (dx, dz), w, t = at(j); fl_ = float(ss(wrist - .02 * H, wrist + .03 * H, t)); w = max(w, .0215 * H * fl_); dp = w * (1 - .50 * fl_); r = 1. if t > 0 else math.sqrt(max(0., 1 - (t / up0) ** 2)) * .96 + .012; r *= (1 - .55 * float(ss(tot * .965, tot, t))) * (.80 + .20 * float(ss(0, .12 * H, t))); nx, nz = -dz, dx; s_ = np.sin(th); return np.stack([sd * (x + nx * w * r * s_ * sd * 1.), ay + dp * r * np.cos(th), z + nz * w * r * s_ * sd], -1)
         def bl(Q, N, j, t, sd=sd, at=at):
             (x, z), (dx, dz), w, tt = at(j); u = np.clip(np.sin(t), -.86, .86) * w * sd; X, Z_ = sd * (x - dz * u), z + dx * u; fw_ = ss(-.35, .35, np.cos(t))[..., None]; inner = tt < (pitt[sd])   # over the armpit the inner side looks like the outer one
             u2 = np.where(inner & (u < 0), np.abs(u) * .8, u); X, Z_ = sd * (x - dz * u2), z + dx * u2; return shot(F, toF(X), Z_) * fw_ + shot(K, toK(X), Z_) * (1 - fw_)
