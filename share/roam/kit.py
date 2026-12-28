@@ -78,7 +78,7 @@ class Kit:
                 s.face(pp, mat, col, a, ns=nn, uv=uv, big=False)
     def grid(s, f, nu, nv, mat, col=(.5,) * 3, a=1., uvk=None, both=False):
         """a sheet that bends: f(i / nu, j / nv) gives a place; colours may be a function too"""
-        U = np.arange(nu + 1) / nu; W = np.arange(nv + 1) / nv; P = np.array([[f(x, y) for y in W] for x in U], float); du = np.gradient(P, axis=0); dv = np.gradient(P, axis=1); N = np.cross(du, dv); N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-12; S = SIZE.get(mat, 1.); lu = np.linalg.norm(P[-1, 0] - P[0, 0]); lv = np.linalg.norm(P[0, -1] - P[0, 0])
+        U = np.arange(nu + 1) / nu; W = np.arange(nv + 1) / nv; P = np.array([[f(x, y) for y in W] for x in U], float); du = np.gradient(P, axis=0); dv = np.gradient(P, axis=1); N = np.cross(du, dv); N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-12; S = SIZE.get(mat, 1.); lu = np.linalg.norm(P[-1, 0] - P[0, 0]); lv = np.linalg.norm(P[0, -1] - P[0, 0]); pu = np.linalg.norm(np.diff(P[:, nv // 2], axis=0), axis=1).sum(); lu = lu if lu > .25 * pu else pu   # a ring has a length too
         for i in range(nu):
             for j in range(nv):
                 q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]; uv = np.array([(U[x], W[y]) for x, y in q]) * (uvk or (lu / S, lv / S)); c = col(U[i], W[j]) if callable(col) else col; s.face([P[x] for x in q], mat, c, a, ns=[N[x] for x in q], uv=uv, big=False)
