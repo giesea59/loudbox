@@ -88,7 +88,7 @@ window.TOWN_MOVES = {
   'near-oldtown': { flow: [[1, 1.4, 18, 8, 0, .5, 0], [2, 5, 8, 1, 0, .25, 0], [6, 1.4, 5, 1, .3, .5, .3, [1506, 749]]], fires: [[1893, 1152, 240, .5, .7], [1885, 470, 60, .3, 1]] },
 };
 
-const RAIL = track([[-262, 1347], [-206, 1335], [-160, 1322], [-66, 1303], [0, 1285], [200, 1249], [420, 1205], [600, 1166], [800, 1130], [1000, 1096], [1200, 1054], [1300, 1031.5], [1400, 1011], [1467, 998.6], [1571, 980.5], [1673, 963.3], [1766, 947], [1867, 929], [2000, 911.5], [2100, 901], [2200, 884], [2300, 867.5], [2400, 860], [2500, 851], [2580, 843]], { cx: 1344 });
+const RAIL = track([[-318, 1358], [-262, 1347], [-206, 1335], [-160, 1322], [-66, 1303], [0, 1285], [200, 1249], [420, 1205], [600, 1166], [800, 1130], [1000, 1096], [1200, 1054], [1300, 1031.5], [1400, 1011], [1467, 998.6], [1571, 980.5], [1673, 963.3], [1766, 947], [1867, 929], [2000, 911.5], [2100, 901], [2200, 884], [2300, 867.5], [2400, 860], [2500, 851], [2580, 843]], { cx: 1344 });
 const SLOPE = [[905, 346, 6], [868, 362, 8], [842, 380, 8], [812, 396, 7], [768, 408, 9], [728, 424, 9], [708, 438, 10], [722, 452, 14], [698, 466, 12], [668, 482, 10], [664, 498, 8], [694, 512, 10], [736, 532, 12], [772, 562, 18], [776, 592, 20], [742, 620, 18], [700, 640, 18], [650, 664, 14]];   // the lit run: the middle of it and how wide it is
 window.TOWN_LIFE = [
   { id: 'airship', view: '1-town', layer: 1, async make(kit) {   // moored at its nose: the wind turns it a little round the mast
@@ -105,7 +105,7 @@ window.TOWN_LIFE = [
     const t = await kit.load('train'), arch = await kit.load('arch'), masts = await kit.load('masts'), L = .9028, N = 48, P = new Float32Array(N * 36), pc = kit.J.pieces;
     return { draw(c, off) {
       const way = RAIL.len + L, T = 74, k = c.calm ? .62 : (c.t % T) / T, trip = Math.floor(c.t / T), run = k * T / 46; if (run >= 1 && !c.calm) return; const s0 = (trip % 2 && !c.calm ? 1 - run : c.calm ? .72 : run) * way - L; let i = 0, a = null; const lay = p => p.x < 0 ? 0 : 1;
-      for (let q = 0; q <= N; q++) { const u = q / N, s = s0 + u * L; if (s < 0 || s > RAIL.len) { a = null; continue; } const p = RAIL.at(s), h = .0349 * (p.y - 379) * 1.06, e = smooth(0, .16, s) * smooth(0, .22, RAIL.len - s), n = kit.near(clamp(p.x, 2, 2686), p.y, 3), b = [[p.x, p.y - h * 1.06, n, u, 0, e], [p.x, p.y + h * .06, n, u, 1, e]]; if (a) i = quad(P, i, a[0], b[0], b[1], a[1]); a = b; }
+      for (let q = 0; q <= N; q++) { const u = q / N, s = s0 + u * L; if (s < 0 || s > RAIL.len) { a = null; continue; } const p = RAIL.at(s), h = .0349 * (p.y - 379) * 1.06, e = smooth(0, .045, s) * smooth(0, .22, RAIL.len - s), n = kit.near(clamp(p.x, 2, 2686), p.y, 3), b = [[p.x, p.y - h * 1.06, n, u, 0, e], [p.x, p.y + h * .06, n, u, 1, e]]; if (a) i = quad(P, i, a[0], b[0], b[1], a[1]); a = b; }
       if (!i) return; kit.mesh(c, off, t, P, i / 6, { lamp: 1, id: .66 }); for (const [w, x, y] of [[arch, 2210, 905], [masts, 860, 1150]]) { const at = pc[w === arch ? 'arch' : 'masts']; kit.put(c, off, w, at, { near: kit.near(x, y, 3) }); }
     }, free() { kit.drop(t); kit.drop(arch); kit.drop(masts); } };
   } },
