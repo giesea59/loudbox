@@ -4279,7 +4279,7 @@ const defaults = {
   eq: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], viz: !REDUCED,
   bal: 0, mono: false, pitch: 0, syncVideo: false,   // balance (−100 left … 100 right), pitch in semitones, Bluetooth delay in videos too
   hist: [], statRange: 7, merge: {},
-  partySongs: true, partyTools: true, partyCode: true, partyFilms: true, partyHorns: true,   // at a party: friends pick songs, use the tool, see the code on the screen, bring films, honk
+  partySongs: true, partyTools: true, partyCode: true, partyFilms: true, partyHorns: true, partyDrive: true,   // at a party: friends pick songs, use the tool, see the code on the screen, bring films, honk, and their films run at the drive-in
   updLook: true, updTests: null, seenVer: '',   // ask GitHub for a newer version once a day; offer test versions too (null: only if this is one); the version this window last ran
   wall: false,   // the scene is the desktop background too
   themes: [],   // the themes used last, newest first
@@ -21819,7 +21819,7 @@ function partyTake() { const n = partyList()[0]; if (!n) return null; party.song
 const partyNeed = () => { const n = party.guests.filter(g => g.here).length; return n < 2 ? 1 : Math.max(2, Math.ceil(n / 2)); };
 function partySwitch(on) { if (on) { party.songs = []; party.skips.clear(); party.sent = ''; } phoneDo({ party: on }).then(() => { if (on) { partyPush(true); toast('The party is on. Friends scan the code on your screen.'); } }); }
 function partySeen(info) {   // what the helper says about it; also after the window was opened again in the middle of one
-  const was = party.on; party.on = !!info; party.info = info; clearTimeout(party.ask); if (info && !info.url) party.ask = setTimeout(() => phoneDo({}), 900); if (info) party.guests = info.guests; if (was !== party.on) { if (!party.on) { party.songs = []; party.shots = []; party.aims.clear(); partyAims(); } renderUpNext(); if (party.on) partyPush(true); } partyCard(); if (info ? info.films : window.FilmNight) filmNight({ do: 'films', list: info ? info.films : [] });
+  const was = party.on; party.on = !!info; party.info = info; clearTimeout(party.ask); if (info && !info.url) party.ask = setTimeout(() => phoneDo({}), 900); if (info) party.guests = info.guests; if (was !== party.on) { if (!party.on) { party.songs = []; party.shots = []; party.aims.clear(); partyAims(); } renderUpNext(); if (party.on) partyPush(true); } partyCard(); driveCrowd(); if (info ? info.films : window.FilmNight) filmNight({ do: 'films', list: info ? info.films : [] });
 }
 function partyCard() {
   document.documentElement.classList.toggle('party-on', party.on && store.partyCode !== false); $('partyCard').classList.toggle('need', pool.wait);
@@ -21840,7 +21840,7 @@ function partyView() {   // a small picture of the scene for the phones to aim a
 }
 function partySays(m) {
   if (m.do === 'crowd' && pool.seat && !m.guests.some(g => g.id === pool.seat && g.here)) poolGone();
-  if (m.do === 'crowd') { const had = new Set(party.guests.map(g => g.id)); for (const g of m.guests) if (!had.has(g.id) && had.size + m.guests.length) partyTag(g, innerWidth / 2, innerHeight * .4, `${g.name} joined`); party.guests = m.guests; if (window.FilmNight) FilmNight.crowd(); partyCard(); partyPush(); return; }
+  if (m.do === 'crowd') { const had = new Set(party.guests.map(g => g.id)); party.guests = m.guests; driveCrowd(); for (const g of m.guests) if (!had.has(g.id) && had.size + m.guests.length && !(drive.on && drive.inst.seen(g.id))) partyTag(g, innerWidth / 2, innerHeight * .4, `${g.name} joined`); if (window.FilmNight) FilmNight.crowd(); partyCard(); partyPush(); return; }
   if (m.do === 'films' || m.do === 'sig') return filmNight(m);
   if (!party.on) return; if (m.do === 'pool') return poolHear(m); const who = { id: m.id, name: m.name, color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#fff' };
   if (m.do === 'vote' && store.partySongs !== false) {
@@ -24690,7 +24690,8 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
    A place on Vesper's coast road where the screen is the video player itself: #vplayer stays what it is and gets the class "drive", its stage lies on the screen of the picture, and everything it can do goes on
    working. All of the place is in town/drivein.js (its picture, the light of the film on the cars, what is on the screen before and between the films). Here are only the doors.
    driveGo(from)   from 'town', 'videos', 'search', 'phone' or 'film' (what runs goes on running, the car park comes up round it)      driveClose()   back to where one came from
-   driveIn         for guests and films from elsewhere: guests([{ id, name, paint }]), signal(id, 'horn' | 'lights' | 'hazard'), play({ url, title, from }) */
+   driveIn         the party's side: guests([{ id, name, paint, here }]) have a car in the lot; signal(id, 'horn' | 'lights' | 'hazard', on) says true when one sees it there; news(): friends brought a film, or voted
+                   (phone/screen-films.js knows their films and starts them here) */
 const drive = { inst: null, on: false, busy: false, fail: false, from: '', turn: 0, gone: 0, held: { guests: null } }, DRIVE_WORDS = 'drive in drivein cinema movie movies theater theatre film films show shows videos car cars screen watch coast vesper town';
 const driveCan = () => HELPER && !WALL && !drive.fail && innerWidth / townZoom() >= 700 && innerHeight / townZoom() >= 420 && innerWidth >= innerHeight;
 const driveName = () => ({ name: 'The drive-in', kind: 'Your films on the big screen', say: 'your films on the big screen', font: '', pic: { src: 'town/drivein/door.webp', w: 226, h: 127 } });
@@ -24701,7 +24702,7 @@ async function driveOpen(from) {   // true as soon as it can be seen
   try { await roomFile('town/drivein.js'); if (!drive.inst) drive.inst = await DriveIn.create({ box: $('vplayer'), base: 'town/drivein/', calm: document.documentElement.classList.contains('calm'), hour: townHour, left: driveClose, lost: () => { const film = !!vctx, i = drive.inst; driveClose(); clearTimeout(drive.gone); drive.inst = null; if (i) i.destroy(); toast(film ? 'The graphics card went away. Your film goes on in the ordinary player.' : 'The graphics card went away. The drive-in opens again when you come back.'); } }); if (!drive.inst) throw new Error('no drawing surface'); }
   catch (e) { console.warn('drive-in: ' + (e && e.message)); drive.inst = null; drive.fail = true; drive.busy = false; toast('This computer’s graphics can’t draw the drive-in.'); return false; }
   drive.busy = false; if (turn !== drive.turn) { driveRest(); return false; }
-  drive.on = true; drive.from = from; drive.back = from === 'town' ? town.mode : ''; if (!vOpen()) { drive.focus = document.activeElement; $('vplayer').hidden = false; } drive.inst.enter(from, !!vctx); if (drive.held.guests) drive.inst.guests(drive.held.guests); return true;
+  drive.on = true; drive.from = from; drive.back = from === 'town' ? town.mode : ''; if (!vOpen()) { drive.focus = document.activeElement; $('vplayer').hidden = false; } drive.inst.enter(from, !!vctx); if (drive.held.guests) drive.inst.guests(drive.held.guests); if (window.FilmNight) FilmNight.lamps(); return true;
 }
 async function driveGo(from) { if (drive.on) return true; if (!driveCan()) { toast(drive.fail ? 'This computer’s graphics can’t draw the drive-in.' : 'The drive-in needs a larger window.'); return false; } return driveOpen(from); }
 const driveRest = () => { clearTimeout(drive.gone); drive.gone = setTimeout(() => { if (drive.on || !drive.inst) return; drive.inst.destroy(); drive.inst = null; }, 45000); };
@@ -24713,13 +24714,11 @@ function driveClose(stay) {   // a film that runs goes on in the ordinary player
 }
 document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('[data-drive]'); if (c) driveGo('videos'); }); $('vDriveBtn').addEventListener('click', () => { if (drive.on) drive.inst.wide(); else driveGo('film'); vid.focus({ preventScroll: true }); });
 window.driveIn = {
-  guests(list) { drive.held.guests = list; if (drive.inst) drive.inst.guests(list); },
-  signal(id, what) { return drive.on ? drive.inst.signal(id, what) : false; },
-  async play(o) {   // a film from somewhere else, such as a guest's phone: { url, title, from (whose it is), needs, dur, subs }
-    await loadVideos(); let k = videos.findIndex(v => v.id === 'guest:' + o.url); if (k < 0) { const v = { id: 'guest:' + o.url, url: o.url, title: o.title || 'A film', file: o.title || '', folder: o.from ? `Brought by ${o.from}` : 'Brought along', subs: o.subs || [], size: o.size || 0, added: Math.floor(Date.now() / 1000), dur: o.dur || 0, h: 0, thumb: '', opened: true, needs: o.needs || null }; openedVideos.push(v); videos.push(v); k = videos.length - 1; }
-    await driveGo('phone'); openVideo(k, [k]); return k;
-  }
+  guests(list) { const s = JSON.stringify(list); if (s === drive.held.last) return; drive.held.last = s; drive.held.guests = list; if (drive.inst) drive.inst.guests(list); },
+  signal: (id, what, on) => drive.on && drive.inst.signal(id, what, on),
+  news() { if (drive.on) drive.inst.news(); }
 };
+function driveCrowd() { driveIn.guests(party.on ? party.guests.map(g => ({ id: g.id, name: g.name, paint: /^#[0-9a-f]{6}$/i.test(g.paint) ? g.paint : g.color, here: g.here })) : []); }
 
 /* ================= the graphics card went away =================
    A new driver, a long sleep or a card that had too much makes everything drawn with it black, and it stays black until it is made again.
