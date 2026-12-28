@@ -210,6 +210,7 @@ html.classic.showcase .cl-who { font-size: 26px; }
 html.classic.gaming body { grid-template-columns: minmax(0, 1fr) min(var(--panel-w), 34vw); }
 html.classic.gaming.panel-left body { grid-template-columns: min(var(--panel-w), 34vw) minmax(0, 1fr); }
 html.classic.gaming #clNav { visibility: hidden; }
+html.classic.gaming.gaming .now { background: var(--g); }   /* (index.html darkens every panel beside a game; this one's letters are made for its own color) */
 
 /* ---------- narrow windows: one column ---------- */
 html.classic.narrow body, html.classic.narrow.panel-left body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "now" "head" "list" "nav"; }
