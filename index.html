@@ -2993,14 +2993,14 @@ dialog.sky::backdrop { background: #03040A; }
 .skyview canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .skyview:focus-visible::after { content: ""; position: absolute; inset: 5px; border: 1px solid var(--accent); border-radius: calc(10px * var(--r)); pointer-events: none; opacity: .4; }
 .skynames { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.skynames span { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; font-size: 11.5px; font-weight: 500; letter-spacing: .26em; text-transform: uppercase; color: rgba(255, 255, 255, .8); text-shadow: 0 0 10px rgba(0, 0, 0, .95), 0 0 2px rgba(0, 0, 0, .8); transition: opacity .6s; will-change: transform, opacity; }
+.skynames span { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; font-size: 11.5px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: rgba(255, 255, 255, .97); text-shadow: 0 0 10px rgba(0, 0, 0, .95), 0 0 2px rgba(0, 0, 0, .8); transition: opacity .6s; will-change: transform, opacity; }
 .skyring { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .75); box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); pointer-events: none; }
 .skycard { position: absolute; left: 0; top: 0; --art: 42px; display: flex; gap: 11px; align-items: center; max-width: 330px; padding: 8px 14px 8px 8px; background: var(--raise); color: var(--text); border: 1px solid var(--line); border-radius: calc(12px * var(--r)); box-shadow: 0 14px 44px rgba(0, 0, 0, .55); pointer-events: none; }
 .skycard span { min-width: 0; display: grid; }
 .skycard b, .skycard small, .skynow b, .skynow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .skycard b { font-weight: 600; } .skycard small, .skynow small { color: var(--muted); font-size: 13px; } .skycard small.what { color: var(--accent); }
-.skynames span.list { font-size: 11px; letter-spacing: .34em; font-weight: 400; color: rgba(190, 212, 255, .82); }
-.skynames span.near { font-size: 11px; letter-spacing: .08em; text-transform: none; color: rgba(255, 255, 255, .72); transition: opacity .35s; }
+.skynames span.list { font-size: 11px; letter-spacing: .3em; font-weight: 500; color: rgba(190, 214, 255, .96); }
+.skynames span.near { font-size: 11px; letter-spacing: .08em; text-transform: none; color: rgba(255, 255, 255, .92); transition: opacity .35s; }
 .skyhole { grid-area: list; align-self: start; justify-self: end; position: relative; z-index: 2; margin: 52px 20px 0; width: min(380px, calc(100% - 40px)); max-height: calc(100% - 70px); display: flex; flex-direction: column; color: var(--text); background: color-mix(in srgb, var(--deep) 88%, transparent); border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius: calc(12px * var(--r)); box-shadow: 0 18px 60px rgba(0, 0, 0, .6); }
 .skyhole[hidden] { display: none; }
 .skyhole header { display: flex; align-items: center; gap: 10px; padding: 10px 10px 8px 18px; } .skyhole header b { flex: 1; font-weight: 600; }
@@ -3022,7 +3022,7 @@ dialog.sky .pill[aria-pressed="true"]:hover { filter: brightness(1.07); }
 #skyView canvas { opacity: 0; transition: opacity .8s; touch-action: auto; } #skyBox.on #skyView canvas { opacity: 1; } #skyBox.on.under #skyView canvas { opacity: .55; } html.frame-sky.roomon { --face-gap: var(--face); }
 #skyView::after { content: ""; position: absolute; inset: 0; pointer-events: none; transition: opacity .9s; opacity: 0; background: linear-gradient(rgba(3, 4, 11, .74), rgba(3, 4, 11, .5) calc(var(--zt) * .62), transparent calc(var(--zt) + 46px)), linear-gradient(transparent calc(100% - var(--zb) - 60px), rgba(3, 4, 11, .5) calc(100% - var(--zb) + 8px), rgba(3, 4, 11, .82)); }
 #skyBox.on #skyView::after { opacity: 1; } html.showcase #skyBox.on #skyView::after { opacity: .4; }
-#skyView .skynames span { font-size: calc(11.5px * var(--pz, 1)); text-shadow: 0 0 3px rgba(3, 4, 11, .95), 0 0 6px rgba(3, 4, 11, .8), 0 0 14px rgba(3, 4, 11, .8); } #skyView .skynames span.near { font-size: calc(11px * var(--pz, 1)); } #skyView .skynames span.hit { font-size: calc(12.5px * var(--pz, 1)); color: #FFFFFF; letter-spacing: .03em; font-weight: 600; }
+#skyView .skynames span { font-size: calc(12.5px * var(--pz, 1)); text-shadow: 0 0 3px rgba(3, 4, 11, .95), 0 0 6px rgba(3, 4, 11, .8), 0 0 14px rgba(3, 4, 11, .8); } #skyView .skynames span.near { font-size: calc(12px * var(--pz, 1)); } #skyView .skynames span.list { font-size: calc(11.5px * var(--pz, 1)); } #skyView .skynames span.hit { font-size: calc(12.5px * var(--pz, 1)); color: #FFFFFF; letter-spacing: .03em; font-weight: 600; }
 #skyView .skycard { background: color-mix(in srgb, var(--deep) 88%, transparent); border-color: color-mix(in srgb, var(--line) 80%, transparent); max-width: calc(330px * var(--pz, 1)); } #skyView .skycard > * { zoom: var(--pz, 1); }
 #skyPad { grid-area: list; min-width: 0; touch-action: none; outline: none; cursor: grab; position: relative; } #skyPad:focus-visible::after { content: ""; position: absolute; inset: 6px; border: 1px solid var(--accent); border-radius: calc(10px * var(--r)); pointer-events: none; opacity: .55; }
 #list.skied, #list.skied .detail { pointer-events: none; } #list.skied .detail > :not(.vrows), #list.skied .empty { pointer-events: auto; }
@@ -3582,7 +3582,7 @@ applyLook();
 </header>
 
 <div id="skyPad" tabindex="0" role="application" aria-label="The sky. Arrow keys turn, W and S fly, comma and period step from sun to planet to star, Enter goes there or plays it, Escape goes back a step, Home goes to the playing song, D lets it drift, C draws your playlists as constellations. The songs are in the list after this." hidden></div>
-<div id="skyBar" role="group" aria-label="The sky" hidden><button id="skyLines" type="button" aria-pressed="false" title="Your playlists as constellations">Constellations</button><button id="skyHome" type="button" title="One step back, then all of it (Esc)">All of it</button><button id="skyDrift" type="button" aria-pressed="false" title="Travel by itself (or double-click the empty sky)">Drift</button><button id="skyBack" type="button" hidden></button><button id="skyThemes" type="button" title="Themes, in the town or as a list (C)" hidden>Themes</button><button id="skyGames" type="button" hidden>Games</button><button id="skyFull" type="button"></button></div>
+<div id="skyBar" role="group" aria-label="The sky" hidden><button id="skyLines" type="button" aria-pressed="false" title="Your playlists as constellations">Constellations</button><button id="skyHome" type="button" title="The whole sky (Esc goes one step back)">All of it</button><button id="skyDrift" type="button" aria-pressed="false" title="Travel by itself (or double-click the empty sky)">Drift</button><button id="skyBack" type="button" hidden></button><button id="skyThemes" type="button" title="Themes, in the town or as a list (C)" hidden>Themes</button><button id="skyGames" type="button" hidden>Games</button><button id="skyFull" type="button"></button></div>
 <label id="skyFind" hidden><svg class="i"><use href="#i-search"/></svg><input id="skyQ" type="search" placeholder="Find a song or an artist" aria-label="Find in the sky. Enter goes to the first star, Enter again plays it, the arrow keys go to the next one." autocomplete="off" spellcheck="false"><span id="skyHits" aria-live="polite"></span></label>
 <div id="skySong" role="group" aria-label="What is playing" hidden><button id="skyWorld" type="button"><i></i><i></i><span id="skyArt"></span></button>
   <div class="skyline"><b id="skyT"></b><small id="skyA"></small><div class="skyseek" id="skySeekRow"><input id="skySeek" type="range" min="0" max="1000" value="0" aria-label="Where the song is"><span id="skyTm"></span></div></div>
@@ -22106,7 +22106,7 @@ function skyMake() {
     name: i => { const x = sky.data.T ? sky.data.T[i] : { title: '', artist: '' }; return `${x.title}, ${x.artist}`; }, title: i => sky.data.T ? sky.data.T[i].title : '', playAll: skyAlbum, hole: skyHole, cover: i => sky.data && sky.data.T && sky.data.T[i] ? sky.data.T[i].cover : '', part: () => { const el = act(); return current && el.duration ? el.currentTime / el.duration : 0; },
     card: (i, note) => { const x = sky.data.T[i]; return `${artHTML(x)}<span><b>${esc(x.title)}</b><small>${esc(x.artist)}</small>${note ? `<small class="what">${esc(note)}</small>` : ''}</span>`; },
     info: (title, line, i) => `${i >= 0 && sky.data.T[i] ? artHTML(sky.data.T[i]) : ''}<span><b>${esc(title)}</b><small>${esc(line)}</small></span>`,
-    beat: (now, dt) => { const on = fxPlaying(), a = beatState(now, dt, on); a.playing = on; return a; }, tones: skyTones, drifting: v => { $('skyDrift').setAttribute('aria-pressed', v); if (!v) sky.tour = false; } });
+    beat: (now, dt) => { const on = fxPlaying(), a = beatState(now, dt, on); a.playing = on; return a; }, tones: skyTones, drifting: v => { $('skyDrift').setAttribute('aria-pressed', v); if (!v) sky.tour = false; }, fail: () => setTimeout(() => { if (!sky.inst) return; skyFree(); room.fail.sky = true; toast('This computer’s graphics can’t draw the sky. Here is the list.'); roomSync(); }) });
 }
 // made anew where it stood: the graphics card was away, or motion was switched off or on
 function skyAgain() { const at = sky.inst.keep(); try { sky.inst.destroy(); } catch (e) { /* its things are gone already */ } if (!skyMake()) { sky.inst = null; return false; } skyFill(); sky.film = false; sky.inst.resume(at); skyPose();
@@ -22190,7 +22190,7 @@ $('skyPad').addEventListener('blur', () => { if (sky.inst) sky.inst.point(-1); }
 listEl.addEventListener('focusin', e => { const r = sky.front && sky.inst && !vl.moving && e.target.closest('.row'); if (r && r.matches(':focus-visible')) skyGo(tracks[+r.dataset.i]); });
 listEl.addEventListener('focusout', e => { if (sky.front && sky.inst && !vl.moving && !listEl.contains(e.relatedTarget)) sky.inst.point(-1); });
 $('skyLines').addEventListener('click', () => { store.skyLines = !store.skyLines; save(); $('skyLines').setAttribute('aria-pressed', !!store.skyLines); if (sky.inst) sky.inst.lines(store.skyLines); });
-$('skyHome').addEventListener('click', () => { if (sky.inst) sky.inst.home(); });
+$('skyHome').addEventListener('click', () => { if (sky.inst) sky.inst.all(); });
 $('skyDrift').addEventListener('click', () => { if (sky.inst) sky.inst.drift($('skyDrift').getAttribute('aria-pressed') !== 'true'); });
 $('skyBack').addEventListener('click', skyReturn);
 new ResizeObserver(() => { if (sky.want) skyPose(); }).observe(listEl); addEventListener('resize', () => { if (sky.want) skyPose(); });
