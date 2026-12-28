@@ -16,7 +16,7 @@ const TYPE = { webm: "video/webm", mkv: "video/x-matroska", mov: "video/quicktim
 const PLAIN = new Set(["mp4", "m4v", "mov", "webm"]), PICTURE = new Set(["h264", "vp8", "vp9", "av1"]), SOUND = new Set(["aac", "mp3", "opus", "vorbis", "flac"]);
 
 export function cleanFilmName(v) {
-  let n = String(v || "").normalize("NFC").replace(/[\p{C}<>:"/\\|?*]/gu, " ").replace(/\s+/g, " ").trim().replace(/^\.+/, "");
+  let n = String(v || "").normalize("NFC").replace(/[\p{C}<>:"/\\|?*]/gu, " ").replace(/\s+/g, " ").replace(/^[. ]+/, "").trim();
   const ext = EXT.exec(n)?.[0]; if (!ext) return "";
   n = n.slice(0, -ext.length).trim().slice(0, 120).replace(/[. ]+$/, "") || "Film";
   return (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(n) ? `Film ${n}` : n) + ext.toLowerCase();
@@ -62,7 +62,7 @@ export function filmShelf({ sep, videosDir, origin, log, toPhones, changed, look
     else if (m.do === "off") { const f = byId(String(m.id)); if (f && f.by.id === String(m.by?.id)) drop(f, "taken back"); }
     else if (m.do === "vote") { const f = byId(String(m.id)), g = String(m.by?.id); if (f && f.state === "ready") { if (m.on) f.votes.add(g); else f.votes.delete(g); say(); } }
   }
-  const titleOf = (name) => { const t = name.replace(EXT, ""); return (/\s/.test(t) ? t : t.replace(/[._]+/g, " ")).trim() || t; };
+  const titleOf = (name) => { const t = name.replace(EXT, ""); return (/\s/.test(t) ? t.replace(/(?<=\p{L})[._]+(?=[\p{L}\p{N}])|(?<=\p{N})[._]+(?=\p{L})/gu, " ") : t.replace(/[._]+/g, " ")).trim() || t; };
   // What it takes to show it here, from what the phone read in its own file ("" = as it is). The real look comes once it's let in.
   function needs(f) {
     const k = f.kind; if (k.locked) return "locked"; if (!k.v) return f.ext === "webm" ? "" : PLAIN.has(f.ext) || f.ext === "mkv" ? "?" : "transcode";
