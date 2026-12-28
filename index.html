@@ -2525,6 +2525,7 @@ html:is(.alive, .bg-cover, .bg-image, .roomon).tabs-neon .tabs button:not([aria-
 html:is(.alive, .bg-cover, .bg-image, .roomon).tabs-neon .tabs button[aria-pressed="true"] { background: linear-gradient(color-mix(in srgb, var(--accent) 30%, transparent) 0 0), color-mix(in srgb, var(--night) 66%, transparent); text-shadow: 0 0 1px color-mix(in srgb, var(--night) 60%, transparent), 0 0 9px var(--accent); }   /* the lit tab over a picture: the same dark sheet under its light, and letters that stay sharp (a white halo on a bright sky couldn't be read) */
 html.tabled.npbar.framed:not(.showcase, .stage) .now { background: linear-gradient(color-mix(in srgb, var(--deep) 66%, transparent), color-mix(in srgb, var(--deep) 86%, transparent) 55%); }
 html.tabs-petal .shelf h1 { text-shadow: none; }
+html.light:is(.alive, .bg-cover, .bg-image, .roomon).tabs-scroll .shelf h1 { text-shadow: var(--edge); -webkit-text-stroke: 5px color-mix(in srgb, var(--night) 88%, transparent); paint-order: stroke fill; }   /* a light set's dark title over a dark picture (the storm behind the stern windows): the scroll's own shade had taken its light rim away */
 html:is(.alive, .bg-cover, .bg-image, .roomon).tabs-neon .shelf h1 { text-shadow: 0 0 3px var(--night), 0 0 6px color-mix(in srgb, var(--night) 70%, transparent), 0 0 14px var(--accent), 0 0 34px var(--accent); }
 /* ---------- end of words over a scene ---------- */
 
