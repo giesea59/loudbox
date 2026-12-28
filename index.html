@@ -24693,7 +24693,7 @@ function townKeys(e) {
 const lane = { inst: null, making: null, soon: 0, on: false, busy: false, gone: 0, song: '', turn: 0, fail: false }, LANE_WORDS = 'lantern lane street walk roam downtown 3d real rooms shops people night fly explore';
 const laneName = () => ({ name: 'Lantern Lane', kind: 'A street you can walk through', say: 'a street you can walk through', font: HEAD_FONTS.serif ? HEAD_FONTS.serif[1] : '', pic: { src: 'scenes/lane.webp', w: 226, h: 127 } });
 /* its name in lamps, over the roofs of the painted town: at rest and lit, side by side in one picture (share/roam/sign.py) */
-const LANE_SIGN = { '1-town': [452, 976, 270, 122], 'near-oldtown': [330, 330, 330, 170] };
+const LANE_SIGN = { '1-town': [452, 976, 270, 122], 'near-oldtown': [240, 330, 330, 170] };
 async function laneSign(id) {
   const box = LANE_SIGN[id], inst = town.inst; if (!box || lane.fail) return; const im = new Image(); im.src = `town/signs/lane-${id}.webp`; try { await im.decode(); } catch (e) { return; } if (!town.inst || inst && town.inst !== inst || !town.inst.draw.has(id)) return;
   const half = k => { const c = document.createElement('canvas'), w = c.width = im.naturalWidth / 2; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, w * k, 0, w, c.height, 0, 0, w, c.height); return c; }; town.inst.draw.sign(id, 'lane', { box, rest: half(0), lit: [half(1)], still: true }, .85);
