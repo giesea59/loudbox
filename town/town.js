@@ -131,7 +131,7 @@ async function create(o) {
   function back() { if (st.trip) return undo(); if (st.G !== RING) { leave(); return true; } if (st.near || st.tz > z0() * 1.12 || st.tv < bounds(st.tz).rest - 330) { away(); return true; } return false; }
   /* only some places shine (a search, a group); the camera goes to where most of them are, or to the first */
   function nearer(p) {   // what was found and is small: into the nearer view of its district, or as near as the picture stays sharp
-    const f = st.sel; if (!f || f.p !== p || st.trip || st.down || !st.found || f.view === 'sky' || Math.max(f.rx, f.ry) * 2 * S(C(), nearOf(f)) > 105) return; const g = st.G === RING && NEAR[p.district], q = g && !p.artist && p.spots.find(q => q.g === g); st.hopped = true;
+    const f = st.sel; if (!f || f.p !== p || st.trip || st.down || !st.found || f.view === 'sky' || Math.max(f.rx, f.ry) * 2 * S(C(), nearOf(f)) > 105) return; const g = st.G === RING && NEAR[p.district], q = g && !p.artist && p.spots.find(q => q.g === g && q.x > 160 && q.x < g.R - 160); st.hopped = true;
     if (q) { enter(g); st.sel = q; const z = clamp(120 / Math.max(q.rx, q.ry) / 2, z0(), zTop()); if (z > z0() * 1.1) { aim(q.x, q.y, z, 3); st.near = true; } else look(q, 3); } else { const z = zTop(); aim(st.tu + wrap(U(f) - st.tu), f.y, z, 3); st.near = true; } st.idle = performance.now() + 9000; wake(); }
   function find(keys, fly) {
     clearTimeout(st.hop); if (!keys && st.hopped) { st.hopped = false; if (!st.trip) { if (st.G !== RING) leave(); else away(); } }
