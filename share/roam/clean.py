@@ -44,14 +44,20 @@ for k in [int(q) for q in sys.argv[1:]] or range(3):
         if not len(q): continue
         cap = np.quantile(q, .5) * 7 + .15; hot = lum > cap; b[hot] *= (cap / lum[hot])[:, None]   # single dots that were hit by something very bright
         if m.min() == 0: b[:] = pull(b, m)
-    say('filled'); n[0].image = I(f'l{k}', np.dstack([a, np.ones((H, W), np.float32)])); f = f'{OUT}/d{k}.exr'.replace(chr(92), '/'); s.render.filepath = f; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(f); b = np.empty(W * H * 4, np.float32); i.pixels.foreach_get(b); b = b.reshape(H, W, 4)[..., :3].copy(); say('denoised')
+    say('filled'); n[0].image = I(f'l{k}', np.dstack([a, np.ones((H, W), np.float32)])); f = f'{OUT}/d{k}.exr'.replace(chr(92), '/'); s.render.filepath = f; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(f); b = np.empty(W * H * 4, np.float32); i.pixels.foreach_get(b); b = b.reshape(H, W, 4)[..., :3].copy(); say('denoised'); b[sy, sx] = med
     for p in big:
         x, y, w, h = p[:4]; c, r, m = b[y:y + h, x:x + w], a[y:y + h, x:x + w], okf[y:y + h, x:x + w]
         if m.max() == 0: continue
         if w * h > 600: q = (blur(r, m, 11) + .002) / (blur(c, m, 11) + .002); c *= np.clip(q, .3, 3)
         else: c *= np.clip((r[m > 0].mean(0) + .002) / (c[m > 0].mean(0) + .002), .3, 3)
+    for p in P:   # a long thin edge is lit evenly from dot to dot: what glitters along it is grain
+        x, y, w, h = p[:4]
+        if h > 4 or w < 10: continue
+        m = okf[y:y + h, x:x + w]
+        if m.max() == 0: continue
+        c = np.concatenate([np.zeros((h, 1, 3), np.float32), np.cumsum(b[y:y + h, x:x + w] * m[..., None], 1)], 1); n_ = np.concatenate([np.zeros((h, 1), np.float32), np.cumsum(m, 1)], 1); i, r = np.arange(w), 5 if w < 30 else 8; i0, i1 = np.maximum(i - r, 0), np.minimum(i + r + 1, w); k_ = n_[:, i1] - n_[:, i0]; t = (c[:, i1] - c[:, i0]) / np.maximum(k_, 1e-6)[..., None]; b[y:y + h, x:x + w] = np.where((k_ > 0)[..., None], t, b[y:y + h, x:x + w])
     # small ones, then whatever nothing was found for: the light of the nearest neighbours in space
-    b[sy, sx] = med; need = np.zeros((H, W), bool); need[ty[hidden], tx[hidden]] = True; none = [p for p in big if okf[p[1]:p[1] + p[3], p[0]:p[0] + p[2]].max() == 0]; [need.__setitem__((slice(p[1], p[1] + p[3]), slice(p[0], p[0] + p[2])), True) for p in none]
+    need = np.zeros((H, W), bool); need[ty[hidden], tx[hidden]] = True; none = [p for p in big if okf[p[1]:p[1] + p[3], p[0]:p[0] + p[2]].max() == 0]; [need.__setitem__((slice(p[1], p[1] + p[3]), slice(p[0], p[0] + p[2])), True) for p in none]
     # inside a piece first
     for p in P:
         x, y, w, h = p[:4]

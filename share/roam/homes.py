@@ -35,6 +35,18 @@ def flat(K, x0, x1, y0, y1, nx, ny, h, wet, mat, plane, keep=None):
             if keep and not keep((X[i] + X[i + 1]) / 2, (Y[j] + Y[j + 1]) / 2): continue
             I = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]; q = np.array([(X[a], Y[b]) for a, b in I]); K.F.append((np.array([(X[a], Y[b], Hh[a][b]) for a, b in I]) @ np.eye(3), np.repeat(V(0, 0, 1)[None], 4, 0), q / SIZE[mat], [(.5, .5, .5, float(np.clip(Ww[a][b], 0, 1))) for a, b in I], M, False, g, 1., (id_, q)))
     K.group = was
+def pocket(K, corner, mid, h, wet, mat, plane, r=.50):
+    """the ground between a corner and the round kerb that cuts it; mid: the middle of the kerb's quarter circle, r: how far from there the ground reaches"""
+    c, m = V(*corner), V(*mid); a0 = math.atan2(0, c[0] - m[0]); a1 = math.atan2(c[1] - m[1], 0); d = (a1 - a0 + pi) % (2 * pi) - pi; P = [m + r * V(math.cos(a0 + d * t), math.sin(a0 + d * t)) for t in np.linspace(0, 1, 9)]; P = [V(c[0], m[1])] + P + [V(m[0], c[1])]; id_ = K.plane(plane); g = 'road' if mat == 'setts' else 'pave'
+    for p, q in zip(P, P[1:]):
+        T = [c, p, q]; T = T if np.cross(p - c, q - c) > 0 else [c, q, p]
+        if abs(np.cross(p - c, q - c)) < 1e-6: continue
+        u = np.array(T); K.F.append((np.array([(x, y, h(x, y) + (.0015 if g == 'pave' else 0)) for x, y in T]), np.repeat(V(0, 0, 1)[None], 3, 0), u / SIZE[mat], [(.5, .5, .5, float(np.clip(wet(x, y), 0, 1))) for x, y in T], 1 if g == 'road' else 2, False, g, 1., (id_, u)))
+def wedge(K, mid, r, h, wet, mat, plane, n=12, m=5):   # and a quarter of a round place, inside such a kerb
+    c = V(*mid); id_ = K.plane(plane)
+    for i in range(n):
+        for j in range(m):
+            q = [c + r * a / m * V(math.cos(pi / 2 * b / n), math.sin(pi / 2 * b / n)) for a, b in ((j, i), (j + 1, i), (j + 1, i + 1), (j, i + 1))]; q = q if j else q[1:] if 0 else [q[0], q[1], q[2]]; u = np.array(q); K.F.append((np.array([(x, y, h(x, y)) for x, y in q]), np.repeat(V(0, 0, 1)[None], len(q), 0), u / SIZE[mat], [(.5, .5, .5, float(np.clip(wet(x, y), 0, 1))) for x, y in q], 2, False, 'pave', 1., (id_, u)))
 # ---------------------------------------------------------------- a front door
 def door(K, u0, u1, z1, col, z0=.215, lights=0, fan=True, num=None, hinge=1, lint=True, hall=(.52, .34, .20)):
     """in an opening u0 .. u1 up to z1: a frame, a leaf with panels, what one opens and knocks with, a light over it from the hall, a stone to step on. lights: how many of its upper panels are glass"""
@@ -100,7 +112,7 @@ def beyond(K, X1, YS, YNF):
     """east of the bridge: the line bends south between two corners; houses go on, a lamp, windows, the far end of the side street"""
     B1, B2, B3 = (.42, .37, .34), (.50, .45, .38), (.37, .35, .36); R = K.R; xb = X1 + .72
     # north side
-    K.at((X1 + .6, YNF, 0), (1, 0, 0), (0, -1, 0)); a, b = 0., 9.2; wall(K, a, b, -.15, FL[1] - .32, [(1.0, 2.0, .215, 2.62), (3.3, 4.5, 1.0, 2.7), (6.0, 7.2, 1.0, 2.7)], 'brick', B1); door(K, 1.0, 2.0, 2.62, (.10, .16, .26), num='h5', hinge=-1); [(sash(K, u, u + 1.2, 1.0, 2.7, (.55, .53, .47), bars=1), upstairs(K, u, u + 1.2, 1.0, 2.7, k, .1, 3.4)) for u, k in ((3.3, 'drawn:3'), (6.0, 'far:16'))]; lantern(K, 2.62, 3.0, v=.5, W=46); house(K, a, b, [(b * q, 1.15, 1.75) for q in (.14, .38, .62, .86)], 'brick', B1, ['dark:4', 'drawn:0', 'far:9', 'dark:11', 'drawn:5', 'dark:14', 'dark:20', 'far:3'], winc=(.50, .48, .42), roof='slate'); pipe(K, .12, .1, 10.6)
+    K.at((X1 + .6, YNF, 0), (1, 0, 0), (0, -1, 0)); a, b = 0., 9.2; wall(K, a, b, -.15, FL[1] - .32, [(1.0, 2.0, .215, 2.62), (3.3, 4.5, 1.0, 2.7), (6.0, 7.2, 1.0, 2.7)], 'brick', B1); door(K, 1.0, 2.0, 2.62, (.10, .16, .26), num='h5', hinge=-1); [(sash(K, u, u + 1.2, 1.0, 2.7, (.55, .53, .47), bars=1), upstairs(K, u, u + 1.2, 1.0, 2.7, k, .1, 3.4)) for u, k in ((3.3, 'drawn:3'), (6.0, 'lampa'))]; lantern(K, 2.62, 3.0, v=.5, W=46); house(K, a, b, [(b * q, 1.15, 1.75) for q in (.14, .38, .62, .86)], 'brick', B1, ['dark:4', 'drawn:0', 'far:9', 'dark:11', 'drawn:5', 'dark:14', 'dark:20', 'far:3'], winc=(.50, .48, .42), roof='slate'); pipe(K, .12, .1, 10.6)
     a, b = 9.2, 18.4; wall(K, a, b, -.15, FL[1] - .32, [(a + 6.6, a + 7.6, .215, 2.62), (a + 1.2, a + 2.4, 1.0, 2.7), (a + 3.9, a + 5.1, 1.0, 2.7)], 'plaster', B2); door(K, a + 6.6, a + 7.6, 2.62, (.34, .09, .06), num='h6'); [(sash(K, u, u + 1.2, 1.0, 2.7, (.20, .22, .20), bars=1), upstairs(K, u, u + 1.2, 1.0, 2.7, k, .1, 3.4)) for u, k in ((a + 1.2, 'dark:9'), (a + 3.9, 'drawn:1'))]; house(K, a, b, [(a + 9.2 * q, 1.15, 1.75) for q in (.14, .38, .62, .86)], 'plaster', B2, ['far:4', 'dark:2', 'dark:7', 'drawn:2', 'dark:18', 'far:12', 'dark:9', 'dark:23'], winc=(.30, .32, .30), roof='gable')
     # the corner house on the south side: a cafe long shut, its other front looks down the side street
     xc = BX + BR - 3.55; K.at((xc, YS, 0), (-1, 0, 0), (0, 1, 0)); L = xc - X1 - .6; w = L; wall(K, 0, w, -.15, FL[1] - .32, [(1.2, 2.5, .95, 2.75), (3.6, 4.9, .95, 2.75), (6.2, 7.2, .215, 2.62)], 'brick', B3); [(sash(K, u, u + 1.3, .95, 2.75, (.44, .12, .10), bars=1), upstairs(K, u, u + 1.3, .95, 2.75, k, .1, 3.4)) for u, k in ((1.2, 'blind'), (3.6, 'far:2'))]; door(K, 6.2, 7.2, 2.62, (.05, .16, .12), num='h7'); lantern(K, 5.55, 3.0, v=.5, W=46); house(K, 0, w, [(w * q, 1.15, 1.75) for q in (.17, .5, .83)], 'brick', B3, ['dark:6', 'drawn:4', 'dark:13', 'far:1', 'dark:17', 'dark:1'], winc=(.46, .44, .40), roof='flat')

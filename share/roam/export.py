@@ -34,7 +34,7 @@ def light(q=88):
     """the three maps; the smallest pieces, a few dots high, would take on the colour of whatever lies beside them when a picture is packed the usual way: those rows are kept exactly, in a file of their own"""
     import pack; K, L = pack.build(); F = [f for f in K.F if not pack.moving(f[6])]; bk, dr, H, P, fine = pack.charts(F); G = np.ones((H, pack.W, 1), np.float32); Z = json.load(open(H_ + '/gain-street.json')) if pack.ST and os.path.exists(H_ + '/gain-street.json') else {}
     if Z:   # how strong the lamps of each shop are set, afterwards: light only adds up
-        for p in P: z = pack.zone(F[p[4][0]][0].mean(0)); g = Z.get(z, 1.); x, y, w, h = p[:4]; G[y:y + h, x:x + w] = g
+        for p in P: c_ = F[p[4][0]][0].mean(0); z = 'foyer' if c_[0] < -28.75 and c_[2] < 3.7 else pack.zone(c_); g = Z.get(z, 1.); x, y, w, h = p[:4]; G[y:y + h, x:x + w] = g
     for k in range(3):
         a = np.load(f'{H_}/{OUT}/d{k}.npy').astype(np.float32) * G; c = (np.clip(a / LTOP, 0, 1) ** (1 / LPOW) * 255 + .5).astype(np.uint8); Image.fromarray(c).save(f'{T}{PRE}light{k}.webp', quality=q, method=4, use_sharp_yuv=True); s = os.path.getsize(f'{T}{PRE}light{k}.webp') / 1e6
         if PRE: Image.fromarray(c[fine:]).save(f'{T}{PRE}light{k}-fine.webp', lossless=True, quality=60, method=3); print('light', k, round(s, 2), 'fine rows', H - fine, round(os.path.getsize(f'{T}{PRE}light{k}-fine.webp') / 1e6, 2), flush=True)

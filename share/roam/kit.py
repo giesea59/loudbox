@@ -19,7 +19,7 @@ class Kit:
         p = np.asarray(p, float); w = p @ s.B + s.O
         if n is None: e = np.cross(w[1] - w[0], w[2] - w[0]); n_ = e / (np.linalg.norm(e) + 1e-12)
         else: n_ = V(*n) @ s.B; n_ /= np.linalg.norm(n_)
-        g = np.cross(w[2] - w[0], w[3] - w[1]) if len(w) == 4 else np.cross(w[1] - w[0], w[2] - w[0])
+        g = np.cross(w[2] - w[0], w[3] - w[1]) if len(w) == 4 else np.cross(w[1] - w[0], w[2] - w[0]) if len(w) == 3 else np.cross(w - w[0], np.roll(w, -1, 0) - w[0]).sum(0)
         if ns is not None: nn = np.asarray(ns, float) @ s.B; nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-12
         else: nn = np.repeat(n_[None], len(p), 0)
         if np.dot(g, nn.mean(0)) < 0: w = w[::-1]; p = p[::-1]; nn = nn[::-1]; uv = None if uv is None else uv[::-1]; ch = None if ch is None else (ch[0], np.asarray(ch[1])[::-1])
