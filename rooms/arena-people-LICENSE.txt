@@ -1,0 +1,9 @@
+The bodies in rooms/arena-people.bin are made from the base mesh, targets and skeleton of MakeHuman
+(https://github.com/makehumancommunity/makehuman, folder makehuman/data).
+
+Its makers released these assets under CC0 1.0 Universal in September 2020. Copyright holders at that
+point: Data Collection AB, Joel Palmius, Jonas Hauquier. CC0 means that anyone can do whatever they
+want with them; no credit is asked for. Full text: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+Clothes, hair and instruments were made for Loudbox by rooms/painters/arena/folk.py, which also
+thins the bodies out. None of MakeHuman's program code is used.
