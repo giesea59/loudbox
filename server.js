@@ -328,13 +328,14 @@ async function pickEncoder() {
 const LIVE_COPY = { h264: "avc1.640033", vp9: "vp09.00.51.08", av1: "av01.0.13M.08" };
 async function liveVideo(req, sp) {
   const id = String(sp.get("id") || ""), u = String(sp.get("u") || ""), t = Math.max(0, +sp.get("t") || 0);
-  let input, c, fromWeb = false;
+  let input, c, fromWeb = false, how = [];
   if (u) {
     if (!/^https?:\/\/\S+$/i.test(u)) return new Response("Bad address", { status: 400 });
     input = u; fromWeb = true;
     c = liveInfo.get("url:" + u) || await probeVideo(u, AbortSignal.timeout(25000)).catch(() => null);
     if (c) liveInfo.set("url:" + u, c);
   } else if (id.startsWith("open:")) { input = opened.get(id.slice(5)); c = liveInfo.get(id); }
+  else if (id.startsWith("film:")) { const f = phone?.films.find(id.slice(5)); c = liveInfo.get(id); if (f) { input = phone.films.url(f); how = FILM_ONLY; } }
   else { input = videoPath(id); if (!vcache) await scanVideos(); c = vcache?.[id]; }
   if (!input || !c || !c.vcodec) return new Response("Not found", { status: 404 });
   const hevcOk = c.vcodec === "hevc" && extraPlays.has(bitDepth(c.pix) > 8 ? "hevc10" : "hevc");
@@ -344,9 +345,9 @@ async function liveVideo(req, sp) {
   if (fromWeb) a.push("-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5", "-user_agent", `Loudbox/${VERSION}`);
   // what comes out starts at 0, which is `start` in the video: exactly where asked when the picture is
   // converted; when it's only copied, the key frame before that (and the sound starts there too, so they match)
-  const start = copy && t > 0 ? await keyframeBefore(input, t) : t;
+  const start = copy && t > 0 ? await keyframeBefore(input, t, how) : t;
   if (start > 0) a.push("-ss", (copy ? start + 0.01 : start).toFixed(3));
-  a.push("-i", input, "-map", "0:V:0", "-map", "0:a:0?", "-sn", "-dn");
+  a.push(...how, "-i", input, "-map", "0:V:0", "-map", "0:a:0?", "-sn", "-dn");
   let codecs;
   if (copy) {
     a.push("-c:v", "copy");
@@ -379,10 +380,10 @@ async function liveVideo(req, sp) {
   a.push("-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-frag_duration", "2000000", "-max_muxing_queue_size", "4096", "pipe:1");
   return pipeProcess(a, { "content-type": "video/mp4", "x-codecs": codecs, "x-start": String(start), "x-copy": copy ? "1" : "0" });
 }
-async function keyframeBefore(input, t) {
+async function keyframeBefore(input, t, how = []) {
   try {
     const o = await new Deno.Command(tool("ffprobe.exe"), {
-      args: ["-v", "error", "-select_streams", "v:0", "-skip_frame", "nokey", "-show_entries", "frame=pts_time,pkt_dts_time:format=start_time", "-of", "json", "-read_intervals", `${Math.max(0, t - 30)}%${t + 0.05}`, input],
+      args: ["-v", "error", ...how, "-select_streams", "v:0", "-skip_frame", "nokey", "-show_entries", "frame=pts_time,pkt_dts_time:format=start_time", "-of", "json", "-read_intervals", `${Math.max(0, t - 30)}%${t + 0.05}`, input],
       stdout: "piped", stderr: "null", stdin: "null", signal: AbortSignal.timeout(15000),
     }).output();
     const j = JSON.parse(decode(o.stdout) || "{}"), t0 = +j.format?.start_time || 0;
@@ -1070,10 +1071,10 @@ function walkVideos(dir, rel, out, subs, depth, max = 5) {
   }
 }
 
-async function probeVideo(path, signal) {
+async function probeVideo(path, signal, how = []) {
   const out = await new Deno.Command(tool("ffprobe.exe"), {
     signal,
-    args: ["-v", "error", "-show_chapters", "-show_entries",
+    args: ["-v", "error", ...how, "-show_chapters", "-show_entries",
       "format=duration:format_tags=title:stream=index,codec_type,codec_name,width,height,pix_fmt,color_transfer,avg_frame_rate,r_frame_rate,channels:stream_tags=language,title:stream_disposition=attached_pic,default:chapter=start_time:chapter_tags=title",
       "-of", "json", path],
     stdout: "piped", stderr: "null", stdin: "null",
@@ -2070,9 +2071,30 @@ async function partsOf(f) {
 let phone = null, phoneLoading = null;
 function phoneControl() {
   return phoneLoading ||= import("./phone/control.js").then((m) => phone = m.phoneControl({
-    playerDir: PLAYER_DIR, musicDir: MUSIC_DIR, sep: SEP, port: PORT + 1, log,
+    playerDir: PLAYER_DIR, musicDir: MUSIC_DIR, videosDir: VIDEOS_DIR, origin: ORIGIN, sep: SEP, port: PORT + 1, log, lookAt: filmLook, poster: filmPoster, free: diskFree,
     sendWindows: (line) => { for (const send of aliveSinks.values()) send(line); },
   }));
+}
+
+// A film a friend's phone is sending (phone/films.js). ffmpeg reads it from /_film/ like any player, and may read nothing else: a file
+// that is really a playlist of other files or addresses isn't opened.
+const FILM_ONLY = ["-protocol_whitelist", "http,tcp", "-format_whitelist", "mov,matroska,avi,mpegts,mpeg,mpegvideo,asf,flv,ogg"];
+async function filmLook(key, url, ext) {
+  const c = await probeVideo(url, AbortSignal.timeout(90_000), FILM_ONLY); if (!c.vcodec) return null;
+  liveInfo.set("film:" + key, c); return { ...c, needs: needsFor(ext, c.vcodec, c.acodec, c.pix) };
+}
+async function filmPoster(url, dur) {
+  const o = await new Deno.Command(tool("ffmpeg.exe"), { args: ["-v", "error", "-nostdin", ...FILM_ONLY, "-ss", Math.min(90, (dur || 0) * 0.1).toFixed(2), "-i", url, "-frames:v", "1", "-vf", "scale=400:-2", "-q:v", "5", "-f", "mjpeg", "pipe:1"], stdout: "piped", stderr: "null", stdin: "null", signal: AbortSignal.timeout(60_000) }).output();
+  return o.stdout.length > 500 ? "data:image/jpeg;base64," + o.stdout.toBase64() : "";
+}
+async function diskFree(dir) {
+  if (WIN) return +decode((await new Deno.Command("powershell.exe", { args: ["-NoProfile", "-NonInteractive", "-Command", "[IO.DriveInfo]::new($env:LB_DIR.Substring(0, 1)).AvailableFreeSpace"], env: { LB_DIR: dir }, stdin: "null", stdout: "piped", stderr: "null" }).output()).stdout) || 0;
+  const l = decode((await new Deno.Command("df", { args: ["-Pk", dir], stdin: "null", stdout: "piped", stderr: "null" }).output()).stdout).trim().split("\n").pop().trim().split(/\s+/); return (+l[3] || 0) * 1024;
+}
+async function filmServe(req, path) {
+  const [, , key, name] = path.split("/"), f = phone?.films.find(key); if (!f || f.state === "asked" || f.state === "bad") return new Response("Not found", { status: 404 });
+  if (name === "poster.jpg") return f.pic ? new Response(Uint8Array.fromBase64(f.pic.split(",")[1]), { headers: { "content-type": "image/jpeg", "cache-control": "no-store", "x-content-type-options": "nosniff" } }) : new Response("Not found", { status: 404 });
+  return watched(f.path ? await serveFile(req, f.path, false) : phone.films.serve(req, f));
 }
 
 // ---------- skins ----------
@@ -2686,6 +2708,7 @@ async function handler(req) {
     const sp = new URL(req.url).searchParams;
     return await netProxy(req, String(sp.get("u") || ""), sp);
   }
+  if (path.startsWith("/_film/")) return await filmServe(req, path);
   if (path.startsWith("/_open/")) {
     const file = opened.get(path.split("/")[2]);
     return file ? (VIDEO_EXT.has(extOf(file)) ? watched(await serveFile(req, file, false)) : await serveFile(req, file, false)) : new Response("Not found", { status: 404 });

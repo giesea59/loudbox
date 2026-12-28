@@ -10,11 +10,14 @@
 // library, never by a path.
 // During a party also /party (a page of its own) and POST /party/join; friends who joined get one WebSocket,
 // /party/ws, and covers. They see song names, vote, and send gestures. They can't play or download anything.
+// A film a friend brings stays on their phone. The PC asks for a piece of it (films.js, "filmWant" on stdin), the friend's page
+// gets a key that is good for that piece alone, and POST /party/film/<key> takes exactly that many bytes, from that friend, once.
+// They go straight on through stdout: nothing of a film is kept here, looked into or written.
 //
 // It talks to control.js in JSON lines: instructions arrive on stdin, news goes out on stdout. When stdin
 // closes (Loudbox closed), it stops.
 
-const PORT = +Deno.args[0], PLAYER_DIR = Deno.args[1];
+const PORT = +Deno.args[0], PLAYER_DIR = Deno.args[1], HOST = Deno.args[2] === "127.0.0.1" ? "127.0.0.1" : "0.0.0.0";
 const WIN = Deno.build.os === "windows", SEP = WIN ? "\\" : "/";
 const MUSIC_DIR = PLAYER_DIR.replace(/[\\/][^\\/]+$/, "");
 const COOKIE = "loudbox_phone";
@@ -33,6 +36,13 @@ const PARTY_PAGES = {
   "/party": ["phone/party.html", "text/html; charset=utf-8"],
   "/party.js": ["phone/party.js", "text/javascript; charset=utf-8"],
   "/party.css": ["phone/party.css", "text/css; charset=utf-8"],
+  "/party-films.js": ["phone/party-films.js", "text/javascript; charset=utf-8"],
+  "/party-films.css": ["phone/party-films.css", "text/css; charset=utf-8"],
+  "/awake.mp4": ["phone/awake.mp4", "video/mp4"],
+  "/lot.jpg": ["phone/lot.jpg", "image/jpeg"],
+  "/lot-paint.webp": ["phone/lot-paint.webp", "image/webp"],
+  "/lot-hazard.jpg": ["phone/lot-hazard.jpg", "image/jpeg"],
+  "/lot-lights.jpg": ["phone/lot-lights.jpg", "image/jpeg"],
   "/pool.js": ["games/pool.js", "text/javascript; charset=utf-8"],
   "/pool-table.jpg": ["games/pool-table.jpg", "image/jpeg"],
   "/pool-glow.jpg": ["games/pool-glow.jpg", "image/jpeg"],
@@ -64,7 +74,13 @@ const SAFE = {
   "content-security-policy": "default-src 'self'; img-src 'self' data:; connect-src 'self' ws:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
 };
 const extOf = (name) => (/\.([^.\\/]+)$/.exec(name)?.[1] || "").toLowerCase();
-const tell = (msg) => Deno.stdout.writeSync(new TextEncoder().encode(JSON.stringify(msg) + "\n"));
+// news goes out at once; while a piece of a film is on its way, what comes after it waits its turn
+const letters = new TextEncoder(), outbox = []; let sending = false;
+function tell(msg) { const b = letters.encode(JSON.stringify(msg) + "\n"); if (sending) { outbox.push([b]); return; } for (let n = 0; n < b.length;) n += Deno.stdout.writeSync(b.subarray(n)); }
+function pass(q, bytes) {   // resolves when it has gone through: until then no more is taken from the phone
+  return new Promise((done) => { outbox.push([letters.encode(`{"type":"piece","q":"${q}","n":${bytes.length}}\n`)], [bytes, done]); if (!sending) send(); });
+}
+async function send() { sending = true; try { while (outbox.length) { const [b, done] = outbox.shift(); for (let n = 0; n < b.length;) n += await Deno.stdout.write(b.subarray(n)); done?.(); } } catch { Deno.exit(0); /* Loudbox closed */ } sending = false; }
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { ...SAFE, "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
 const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -74,6 +90,7 @@ const randomHex = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
 // ---------- this computer's addresses at home ----------
 const isHome = (ip) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
 function homeAddresses() {
+  if (HOST === "127.0.0.1") return [HOST];
   // a real Wi-Fi or Ethernet connection first; the made-up networks of virtual machines and VPNs last
   const rank = (i) => (/vethernet|virtual|vmware|vbox|docker|wsl|hyper-v|tailscale|zerotier|vpn|^(br|tun|tap|utun|veth)/i.test(i.name) ? 10 : 0) +
     (i.address.startsWith("192.168.") ? 0 : i.address.startsWith("10.") ? 1 : 2);
@@ -234,18 +251,18 @@ const GUEST = "loudbox_guest", MAX_GUESTS = 40;
 const COLORS = ["#FF7A90", "#7FE3FF", "#FFD166", "#9BE564", "#C792FF", "#FF9F5A", "#5FE0C0", "#FF7AE0", "#8FA8FF", "#F4F06A"];
 let party = null;   // { secret, code, wrong, until, guests: Map(hash of the token -> guest), state, view }
 const guestName = (v) => String(v || "").replace(/[\p{C}<>]/gu, "").replace(/\s+/g, " ").trim().slice(0, 18);
-const people = () => party ? [...party.guests.values()].map((g) => ({ id: g.id, name: g.name, color: g.color, here: g.socks.size > 0 })) : [];
+const people = () => party ? [...party.guests.values()].map((g) => ({ id: g.id, name: g.name, color: g.color, paint: g.paint || g.color, here: g.socks.size > 0 })) : [];
 const crowd = () => tell({ type: "crowd", guests: people() });
 const guestToken = (req) => new RegExp(`(?:^|;\\s*)${GUEST}=([0-9a-f]{64})(?:;|$)`).exec(req.headers.get("cookie") || "")?.[1];
 async function guestOf(req) { const t = party && guestToken(req); return t ? party.guests.get(await sha(t)) : undefined; }
 function partySet(m) {
   if (!m.on) { if (party) for (const g of party.guests.values()) for (const w of g.socks) { say(w, { t: "bye", why: "The party is over." }); try { w.close(); } catch { /* closed */ } } party = null; return; }
-  if (!party) party = { secret: m.secret, code: m.code, wrong: 0, until: 0, guests: new Map(), state: null, view: "" };
+  if (!party) party = { secret: m.secret, code: m.code, wrong: 0, until: 0, guests: new Map(), state: null, view: "", films: new Map(), wants: new Map(), shelf: [], pics: new Map() };
 }
 const say = (w, m) => { try { if (w.readyState === 1) w.send(JSON.stringify(m)); } catch { /* gone */ } };
 function stateFor(g) {   // the same for everyone, except what they voted for themselves
   const s = party.state; if (!s) return { t: "state", wait: true };
-  return { t: "state", ...s, list: (s.list || []).map(({ ids, byId, ...x }) => ({ ...x, mine: (ids || []).includes(g.id), own: byId === g.id })), pool: s.pool ? { wait: !!s.pool.wait, mine: s.pool.who === g.id, busy: !!s.pool.who, game: s.pool.game, play: s.pool.play } : null, skip: s.skip ? { n: s.skip.n, need: s.skip.need, mine: (s.skip.ids || []).includes(g.id) } : null, here: people().filter((p) => p.here).length };
+  return { t: "state", ...s, list: (s.list || []).map(({ ids, byId, ...x }) => ({ ...x, mine: (ids || []).includes(g.id), own: byId === g.id })), pool: s.pool ? { wait: !!s.pool.wait, mine: s.pool.who === g.id, busy: !!s.pool.who, game: s.pool.game, play: s.pool.play } : null, film: s.film ? { ...s.film, asks: (s.film.asks || []).length, mine: (s.film.asks || []).includes(g.id) } : null, skip: s.skip ? { n: s.skip.n, need: s.skip.need, mine: (s.skip.ids || []).includes(g.id) } : null, here: people().filter((p) => p.here).length };
 }
 function shout(m) { if (party) for (const g of party.guests.values()) for (const w of g.socks) say(w, m || stateFor(g)); }
 async function join(req) {
@@ -261,10 +278,54 @@ async function join(req) {
   const token = randomHex(32), used = new Set([...party.guests.values()].map((g) => g.color)); party.guests.set(await sha(token), { id: randomHex(4), name, color: COLORS.find((c) => !used.has(c)) || COLORS[party.guests.size % COLORS.length], socks: new Set(), at: {}, count: 0 });
   crowd(); return json({ ok: true }, 200, { "set-cookie": `${GUEST}=${token}; Path=/; HttpOnly; SameSite=Strict` });
 }
+// ---------- films friends bring ----------
+const FILMS = { each: 3, all: 12, least: 10_000, most: 100e9 }, FILM_EXT = /\.(mp4|m4v|mov|3gp|webm|mkv|avi|divx|wmv|asf|flv|mpg|mpeg|vob|ts|m2ts|mts|ogv)$/i;
+const mine = (g) => [...party.films.values()].filter((f) => f.g === g), whoOf = (g) => ({ id: g.id, name: g.name, color: g.paint || g.color });
+function shelfFor(g) {   // your own films with everything there is to know, those of others once they're let in
+  return { t: "films", list: party.shelf.filter((f) => f.by?.id === g.id || f.state === "ready").map(({ votes, by, ...f }) => {
+    const x = { id: f.id, title: f.title, by: by.name, color: by.color, dur: f.dur, on: f.on, here: f.here, stuck: f.stuck, pic: f.pic, state: f.state, n: votes.length, mine: votes.includes(g.id), own: by.id === g.id };
+    return x.own ? { ...x, size: f.size, why: f.why, needs: f.needs, slow: f.slow, rate: f.rate, lost: f.lost, keep: f.keep, other: !!party.films.get(f.id)?.other } : x;
+  }) };
+}
+function shelfOut(g, w) { for (const x of w ? [w] : g.socks) say(x, shelfFor(g)); }
+function filmSays(g, w, m) {
+  const f = party.films.get(String(m.id)), own = f && f.g === g;
+  if (m.do === "bring") {
+    const name = String(m.name || "").slice(0, 260), size = Math.floor(Number(m.size)), no = (why) => say(w, { t: "film", do: "no", ref: String(m.ref).slice(0, 20), why });
+    if (!FILM_EXT.test(name)) return no("Loudbox doesn’t know that kind of file."); if (!(size >= FILMS.least)) return no("That file is empty."); if (size > FILMS.most) return no("That file is too big.");
+    const old = mine(g).find((x) => x.name === name && x.size === size); if (old && old.w === w) return no("That one is here already.");
+    if (old) { old.w = w; old.other = false; say(w, { t: "film", do: "is", ref: String(m.ref).slice(0, 20), id: old.id }); return tell({ type: "film", do: "back", id: old.id, by: whoOf(g), again: true }); }   // the page was loaded anew, the file picked again
+    if (mine(g).length >= FILMS.each) return no(`You have ${FILMS.each} films here already. Take one back first.`); if (party.films.size >= FILMS.all) return no("There are enough films for tonight.");
+    const id = randomHex(6), k = m.kind && typeof m.kind === "object" ? m.kind : {}; party.films.set(id, { id, g, w, name, size, other: false }); say(w, { t: "film", do: "is", ref: String(m.ref).slice(0, 20), id });
+    tell({ type: "film", do: "bring", id, by: whoOf(g), name, size, kind: { c: k.c, v: k.v, a: k.a, d: k.d, w: k.w, h: k.h, pix: k.pix, subs: k.subs, locked: !!k.locked } });
+  } else if (m.do === "back") { if (own) { const again = !!m.again; f.w = w; f.other = false; tell({ type: "film", do: "back", id: f.id, by: whoOf(g), again }); } else say(w, { t: "film", do: "off", id: String(m.id).slice(0, 12) }); }
+  else if (m.do === "lost") { if (own) { f.w = null; tell({ type: "film", do: "lost", id: f.id }); } }
+  else if (m.do === "off") { if (own) tell({ type: "film", do: "off", id: f.id, by: whoOf(g) }); }
+  else if (m.do === "vote") { if (f) tell({ type: "film", do: "vote", id: f.id, on: !!m.on, by: whoOf(g) }); }
+}
+// a phone that fell asleep doesn't say goodbye: its line looks fine for most of a minute. No word for twelve seconds although a piece is waited for: it counts as away until it's heard again
+setInterval(() => { if (party) for (const f of party.films.values()) if (f.w && !f.w.nap && Date.now() - (f.w.heard || 0) > 12_000 && [...party.wants.values()].some((x) => x.w === f.w)) { f.w.nap = true; for (const y of party.films.values()) if (y.w === f.w) tell({ type: "film", do: "gone", id: y.id }); } }, 3000);
+function heard(g, w) { w.heard = Date.now(); if (!w.nap) return; w.nap = false; for (const f of party.films.values()) if (f.w === w) tell({ type: "film", do: "back", id: f.id, by: whoOf(g) }); }
+function filmStop(q) { const x = party?.wants.get(q); if (!x) return; party.wants.delete(q); x.dead = true; x.rd?.cancel().catch(() => {}); if (x.w) say(x.w, { t: "stop", q }); }
+async function filmPiece(req, q) {
+  const g = await guestOf(req); if (!g) return json({ error: "not in the party" }, 401);
+  const x = party.wants.get(q); if (!x || x.g !== g || x.rd) return json({ error: "not asked for" }, 410);
+  if (req.headers.get("origin") !== `http://${req.headers.get("host")}` || req.headers.get("content-type") !== "application/octet-stream" || +(req.headers.get("content-length") ?? -1) !== x.n || !req.body) return json({ error: "not that" }, 400);
+  let left = x.n; const rd = x.rd = req.body.getReader();
+  try {
+    while (left > 0) { const { value, done } = await rd.read(); if (x.dead) return json({ error: "not needed any more" }, 410); if (done || value.length > left) break; left -= value.length; heard(g, x.w); await pass(q, value); }
+  } catch { /* the phone went away halfway */ }
+  if (party?.wants.get(q) === x) party.wants.delete(q); if (left) rd.cancel().catch(() => {});
+  return left ? json({ error: "cut off" }, 400) : json({ ok: true });
+}
 const unit = (v) => Math.max(0, Math.min(1, Number(v) || 0));
 function guestSays(g, w, m) {
   const now = Date.now(), soon = (k, ms) => { if (now - (g.at[k] || 0) < ms) return true; g.at[k] = now; return false; }, act = (x) => tell({ type: "guest", id: g.id, name: g.name, color: g.color, ...x });
-  if (m.t === "aim") { if (!soon("aim", 70)) act({ do: "aim", x: unit(m.x), y: unit(m.y), on: !!m.on }); }
+  if (m.t === "hi") { if (!soon("hi", 400)) say(w, { t: "hi" }); }   // is the line alive? A phone that slept may think so for minutes
+  else if (m.t === "film") { if (m.do === "back" || m.do === "lost" || !soon("film", 120)) filmSays(g, w, m); }
+  else if (m.t === "car") { if (/^#[0-9a-f]{6}$/i.test(m.paint) && !soon("car", 200)) { g.paint = m.paint; crowd(); shelfOut(g); } }
+  else if (m.t === "sig") { const k = String(m.k); if (/^(horn|lights|hazard|pause)$/.test(k) && !soon("sig-" + k, k === "horn" ? 650 : k === "pause" ? 1500 : 250)) tell({ type: "guest", ...whoOf(g), do: "sig", k, on: !!m.on }); }
+  else if (m.t === "aim") { if (!soon("aim", 70)) act({ do: "aim", x: unit(m.x), y: unit(m.y), on: !!m.on }); }
   else if (m.t === "fire") {
     if (soon("fire", 1100)) return; let last = 0;
     const pts = (Array.isArray(m.pts) ? m.pts : []).slice(0, 60).map((p) => Array.isArray(p) ? [unit(p[0]), unit(p[1]), last = Math.max(last, Math.min(1800, Math.round(Number(p[2]) || 0)))] : null).filter(Boolean); if (pts.length) act({ do: "fire", pts });
@@ -280,13 +341,15 @@ function guestSays(g, w, m) {
     say(w, { t: "found", n: m.n, list: out.sort((a, b) => a.s - b.s).slice(0, 40).map(({ s: _, ...x }) => x) });
   }
 }
+function filmsGone(w) { if (party) for (const f of party.films.values()) if (f.w === w) { f.w = null; tell({ type: "film", do: "gone", id: f.id }); } }
 async function partySocket(req) {
   const g = await guestOf(req); if (!g) return json({ error: "not in the party" }, 401);
-  if (req.headers.get("origin") !== `http://${req.headers.get("host")}` || g.socks.size > 3) return json({ error: "forbidden" }, 403);
+  if (req.headers.get("origin") !== `http://${req.headers.get("host")}`) return json({ error: "forbidden" }, 403);
+  if (g.socks.size > 3) { const [first] = g.socks; g.socks.delete(first); filmsGone(first); try { first.close(); } catch { /* closed */ } }   // a phone that comes and goes leaves dead lines behind: the oldest makes room
   const { socket: w, response } = Deno.upgradeWebSocket(req, { idleTimeout: 40 });
-  w.onopen = () => { g.socks.add(w); say(w, { t: "me", id: g.id, name: g.name, color: g.color }); say(w, stateFor(g)); if (party?.view) say(w, { t: "view", jpg: party.view }); crowd(); shout(); };
-  w.onmessage = (e) => { if (typeof e.data !== "string" || e.data.length > 6000 || !party || ![...party.guests.values()].includes(g)) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === "object") guestSays(g, w, m); };
-  w.onclose = w.onerror = () => { if (!g.socks.delete(w)) return; tell({ type: "guest", id: g.id, name: g.name, color: g.color, do: "aim", on: false, x: 0, y: 0 }); if (party) { crowd(); shout(); } };
+  w.onopen = () => { w.heard = Date.now(); g.socks.add(w); say(w, { t: "me", id: g.id, name: g.name, color: g.color }); say(w, stateFor(g)); if (party) { for (const [id, jpg] of party.pics) say(w, { t: "pic", id, jpg }); shelfOut(g, w); } if (party?.view) say(w, { t: "view", jpg: party.view }); crowd(); shout(); };
+  w.onmessage = (e) => { if (typeof e.data !== "string" || e.data.length > 6000 || !party || ![...party.guests.values()].includes(g)) return; let m; try { m = JSON.parse(e.data); } catch { return; } heard(g, w); if (m && typeof m === "object") guestSays(g, w, m); };
+  w.onclose = w.onerror = () => { filmsGone(w); if (!g.socks.delete(w)) return; tell({ type: "guest", id: g.id, name: g.name, color: g.color, do: "aim", on: false, x: 0, y: 0 }); if (party) { crowd(); shout(); } };
   return response;
 }
 
@@ -309,6 +372,7 @@ async function handler(req, info) {
     return hash ? new Response(await sha(n + hash), { headers: { ...SAFE, "content-type": "text/plain", "cache-control": "no-store" } }) : json({ error: "not found" }, 404);
   }
   if (path === "/party/join" && req.method === "POST") return await join(req);
+  const piece = /^\/party\/film\/([0-9a-f]{24})$/.exec(path); if (piece && req.method === "POST") return party ? await filmPiece(req, piece[1]) : json({ error: "no party" }, 404);
   if (path === "/party/ws") return party ? await partySocket(req) : json({ error: "no party" }, 404);
   if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "not allowed" }, 405);
   const page = (Object.hasOwn(PAGES, path) && PAGES[path]) || (Object.hasOwn(PARTY_PAGES, path) && PARTY_PAGES[path]);
@@ -347,7 +411,7 @@ checkAddresses();
 setInterval(checkAddresses, 10_000);
 try {
   Deno.serve({
-    port: PORT, hostname: "0.0.0.0", onListen: () => tell({ type: "ready" }),
+    port: PORT, hostname: HOST, onListen: () => tell({ type: "ready" }),
     onError: (e) => { tell({ type: "log", text: `request failed: ${e?.message || e}` }); return json({ error: "server error" }, 500); },
   }, handler);
 } catch (e) { tell({ type: "failed", inUse: e instanceof Deno.errors.AddrInUse, text: String(e?.message || e) }); Deno.exit(1); }
@@ -364,7 +428,13 @@ for await (const chunk of Deno.stdin.readable.pipeThrough(new TextDecoderStream(
     else if (m.type === "partyState") { if (party) { party.state = m.state; shout(); } }
     else if (m.type === "partyView") { if (party) { party.view = String(m.jpg || ""); shout({ t: "view", jpg: party.view }); } }
     else if (m.type === "partyPool") { if (party) for (const g of party.guests.values()) if (g.id === m.to) for (const w of g.socks) say(w, { t: "pool", m: m.m }); }
-    else if (m.type === "kick") { if (party) for (const [h, g] of party.guests) if (g.id === m.id) { for (const w of g.socks) { say(w, { t: "bye", why: "You were taken off the party." }); try { w.close(); } catch { /* closed */ } } party.guests.delete(h); crowd(); } }
+    else if (m.type === "kick") { if (party) for (const [h, g] of party.guests) if (g.id === m.id) { for (const f of mine(g)) tell({ type: "film", do: "off", id: f.id, by: whoOf(g) }); for (const w of g.socks) { say(w, { t: "bye", why: "You were taken off the party." }); try { w.close(); } catch { /* closed */ } } party.guests.delete(h); crowd(); } }
+    else if (m.type === "filmWant") { const f = party?.films.get(m.id); if (f?.w?.readyState === 1) { party.wants.set(m.q, { g: f.g, w: f.w, n: m.b - m.a, rd: null, dead: false }); say(f.w, { t: "want", id: f.id, q: m.q, a: m.a, b: m.b }); } }
+    else if (m.type === "filmStop") filmStop(m.q);
+    else if (m.type === "films") { if (party) { party.shelf = m.list; for (const g of party.guests.values()) shelfOut(g); } }
+    else if (m.type === "filmPic") { if (party) { party.pics.set(m.id, m.jpg); for (const g of party.guests.values()) for (const w of g.socks) say(w, { t: "pic", id: m.id, jpg: m.jpg }); } }
+    else if (m.type === "filmOther") { const f = party?.films.get(m.id); if (f) { f.other = true; if (f.w) say(f.w, { t: "film", do: "other", id: f.id }); f.w = null; shelfOut(f.g); } }
+    else if (m.type === "filmDrop") { if (party) { const f = party.films.get(m.id); party.films.delete(m.id); party.pics.delete(m.id); if (f?.w) say(f.w, { t: "film", do: "off", id: m.id }); } }
     else if (m.type === "shared") { names = new Map(m.names.map(([k, ...rest]) => [k, rest])); lists = m.lists; shared++; }
   }
 }
