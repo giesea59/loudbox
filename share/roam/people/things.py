@@ -31,6 +31,8 @@ def gear(c, r, th, teeth, arms, rng, hub=.2):   # flat, teeth round it, cut out 
     for i in range(m):   # the sides of the arms
         j = (i + 1) % m
         if open_[i] != open_[j]: q = i if open_[j] else j; V.extend([(math.cos(a[q]) * w, math.sin(a[q]) * w, z) for w, z in ((rh * 1.3, 0), (ri, 0), (ri, th * .9), (rh * 1.3, th * .9))]); F.extend([(o, o + 1, o + 2), (o, o + 2, o + 3)]); o += 4
+    V, F = np.array(V, float), np.array(F); no = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); ce = V[F].mean(1); fl = np.abs(no[:, 2]) > np.linalg.norm(no[:, :2], axis=1); F = np.where(((no[:, 2] < 0) & fl)[:, None], F[:, ::-1], F); V, F = [tuple(x) for x in V], [tuple(x) for x in F]
+    F = [t if k >= 2 * m or no[k][0] * ce[k][0] + no[k][1] * ce[k][1] >= 0 else t[::-1] for k, t in enumerate(F)]   # its rim looks outwards
     v, f = turned((0, 0, 0), (0, 0, 1), [(rh * 1.4, 0), (rh * 1.4, th * 1.7), (rh * .5, th * 1.7), (rh * .5, th * 3.2), (0, th * 3.2)], 16, 1); F = np.concatenate([np.array(F), f + o]); V = np.concatenate([np.array(V), v]); return V + c, F
 def desk():
     s = Set(); r = np.random.default_rng(4); z = .870; b = np.array([-6.37, 9.25, z])

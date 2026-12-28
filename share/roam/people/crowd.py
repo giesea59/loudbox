@@ -205,14 +205,20 @@ def pictures(r, T):
         if k != 'hair': nr, sp = np.asarray(Image.open(f + '_normal.tga').convert('RGB')), np.asarray(Image.open(f + '_specular.tga').convert('L').resize(Image.open(f + '_normal.tga').size)); Image.fromarray(np.dstack([nr[..., 0], nr[..., 1], sp])).resize((1024, 1024), Image.LANCZOS).save(f'{T}people-{n}-{k}-n.webp', quality=86, method=5, use_sharp_yuv=True); tot += os.path.getsize(f'{T}people-{n}-{k}-n.webp')
     print(n, 'pictures', round(tot / 1e6, 2), 'MB')
 LTOP, LPOW = 24., 2.6
+def soles(p):   # heel and ball of each foot, for the shade under them
+    o = []
+    for sd in 'LR':
+        for b, h in (('Foot', 0), ('Toe0', 1)):
+            j, both = KEEP.index(f'Bip01 {sd} {b}'), [KEEP.index(f'Bip01 {sd} {c}') for c in ('Foot', 'Toe0')]; m = p['P'][np.isin(p['bi'][:, 0], both)]; lo, hi = m.min(0), m.max(0); o.append([j, round(float(lo[0] + hi[0]) / 2, 4), round(float(hi[1] - .09 if h else lo[1] + .05), 4), 0])
+    return o
 def face_light(p):   # how light their skin is, so that what is much darker on the head's picture can be told to be hair
     X, P = p['X'], p['P']; e = P[X == KIND['eye']].mean(0); s = (X == KIND['head']) & (np.abs(P[:, 2] - e[2] + .04) < .03) & (np.abs(P[:, 0]) < .05) & (P[:, 1] > e[1] - .02); c = average(p['U'][s], X[s], p['tex']); return round(float(np.median(c @ [.3, .6, .1])), 4)
 def write(ps, T, file='people.bin'):
     blob = b''; W_ = []
     for p in ps:
         E, g = lit(p); P, F = p['P'], p['F']; k = p['X'][F[:, 0]]; cl = np.isin(k, (KIND['glass'], KIND['lens'])); hr = k == KIND['hair']; so = ~cl & ~hr; F = np.concatenate([F[so], F[hr], F[cl]]); used, ix = np.unique(F.ravel(), return_index=True); o = used[np.argsort(ix)]; to = np.zeros(len(P), int); to[o] = np.arange(len(o)); F = to[F]; m = len(o); P = P[o]; l0, h0 = P.min(0) - 1e-4, P.max(0) + 1e-4; r = np.zeros(m, dtype=[('p', '<u2', 3), ('_', '<u2'), ('n', 'i1', 4), ('u', '<u2', 2), ('b', 'u1', 4), ('w', 'u1', 4), ('e', 'u1', 4), ('g', 'i1', 4)]); r['p'] = np.round((P - l0) / (h0 - l0) * 65535); r['n'][:, :3] = np.round(p['N'][o] * 127); r['u'] = np.round(np.clip(p['U'][o], 0, 1) * 65535); r['b'] = p['bi'][o]; w = np.round(p['bw'][o] * 255).astype(int); w[:, 0] += 255 - w.sum(1); r['w'] = w; r['e'][:, :3] = np.round(np.clip(E[o] / LTOP, 0, 1) ** (1 / LPOW) * 255); r['e'][:, 3] = p['X'][o]; r['g'][:, :3] = np.round(np.clip(g[o], -1, 1) * 127)
-        ptr = len(blob); blob += r.tobytes(); ip = len(blob); blob += F.astype('<u4').tobytes(); cp = len(blob); xs = float(np.abs(p['Xs']).max()) + 1e-6; blob += np.concatenate([np.round(p['Q'] * 32767), np.round(p['Xs'] / xs * 32767)], 2).astype('<i2').tobytes(); blob += b' ' * (-len(blob) % 4); q = p['q']; W_.append(dict(n=q['n'], v=ptr, vn=m, i=ip, ni=int(so.sum() * 3), nh=int(hr.sum() * 3), ng=int(cl.sum() * 3), c=cp, N=len(p['Q']), L=p['L'], xs=xs, lo=l0.tolist(), hi=h0.tolist(), at=list(map(float, q['at'])), walk=dict(speed=p['speed']) if p['speed'] else None, skin=face_light(p) if p['tex'] else 0, tex=list(p['tex'])))
-    h = json.dumps(dict(bones=NB, top=[LTOP, LPOW], pave=.092, who=W_, kinds=KIND), separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); out = b'FOLK' + struct.pack('<I', len(h)) + h + blob; open(T + file, 'wb').write(gzip.compress(out, 9)); print(file, round(len(out) / 1e6, 2), 'MB, packed', round(os.path.getsize(T + file) / 1e6, 2))
+        ptr = len(blob); blob += r.tobytes(); ip = len(blob); blob += F.astype('<u4').tobytes(); cp = len(blob); xs = float(np.abs(p['Xs']).max()) + 1e-6; blob += np.concatenate([np.round(p['Q'] * 32767), np.round(p['Xs'] / xs * 32767)], 2).astype('<i2').tobytes(); blob += b' ' * (-len(blob) % 4); q = p['q']; W_.append(dict(n=q['n'], v=ptr, vn=m, i=ip, ni=int(so.sum() * 3), nh=int(hr.sum() * 3), ng=int(cl.sum() * 3), c=cp, N=len(p['Q']), L=p['L'], xs=xs, lo=l0.tolist(), hi=h0.tolist(), at=list(map(float, q['at'])), walk=dict(speed=p['speed'], feet=soles(p)) if p['speed'] else None, skin=face_light(p) if p['tex'] else 0, tex=list(p['tex'])))
+    h = json.dumps(dict(bones=NB, top=[LTOP, LPOW], pave=.102, who=W_, kinds=KIND), separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); out = b'FOLK' + struct.pack('<I', len(h)) + h + blob; open(T + file, 'wb').write(gzip.compress(out, 9)); print(file, round(len(out) / 1e6, 2), 'MB, packed', round(os.path.getsize(T + file) / 1e6, 2))
 def strip(out, names):
     from PIL import ImageDraw; rows = []
     for n in names:
