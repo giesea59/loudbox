@@ -29,7 +29,7 @@ def one(i):
     for p in M.data.polygons:
         for v in p.vertices: pm[v] = max(pm.get(v, 0), mats[p.material_index])
     for v, m in pm.items(): kp.add([v], [1., .72, .45][m], 'REPLACE')
-    for want in (4300, 1750):
+    for want in (99999, 2700):   # near: as they were modelled; farther off: lighter
         md = M.modifiers.new('d', 'DECIMATE'); md.ratio = min(1, want / tot); md.use_collapse_triangulate = True; md.vertex_group = 'keep_'; md.vertex_group_factor = .5; o = M.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = o.to_mesh(); me.calc_loop_triangles(); Mw = np.array(M.matrix_world); gi = {g.index: g.name for g in M.vertex_groups}
         uv = np.empty(len(me.loops) * 2); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); W = np.zeros((len(me.vertices), len(B)))
         for v in me.vertices:
@@ -56,6 +56,19 @@ def tex(i, N=512):
             top = np.concatenate([a[:int(N * .28), :int(N * .22)].reshape(-1, 3), a[:int(N * .28), int(N * .78):].reshape(-1, 3)]); fair = float(np.median(top.mean(1))) > .36; m = np.full_like(m, .5) if fair else np.asarray(Image.fromarray((m * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(5))).astype(np.float32) / 255
         out.append(np.dstack([a, m]))
     o = rd(F['opacity'], 'RGBA') if F['opacity'] else np.zeros((N, N, 4), np.float32); a = o[..., 3:4]; c = (o[..., :3] * a).reshape(-1, 3).sum(0) / (a.sum() + 1e-6); k = np.clip((a - .15) / .35, 0, 1); o[..., :3] = o[..., :3] * k + c * (1 - k); out.append(o); return [np.round(np.clip(q, 0, 1) * 255).astype('uint8') for q in out], [round(float(v) ** 2.2, 4) for v in ref] + [int(fair)]
+def sharp(i, me):   # the photographs as they were taken: never made smaller, only what no part of the body uses is left out. hair: its colour, and under it how solid it is
+    from PIL import Image, ImageDraw, ImageFilter
+    d = RB + f'Assets/Avatars/{WHO[i]}/Textures/'; F = {k: next((d + f for f in sorted(os.listdir(d)) if re.search(k + r'_color\.', f)), None) for k in ('body', 'head', 'opacity')}; n = 0
+    for j, k in enumerate(('body', 'head', 'opacity')):
+        if not F[k]: continue
+        im = Image.open(F[k]); W, H = im.size; m = Image.new('L', (W, H)); dr = ImageDraw.Draw(m); q = me[0]
+        for t in q['t']:
+            if q['m'][t[0]] == j: dr.polygon([(q['uv'][v][0] * W, q['uv'][v][1] * H) for v in t], fill=255)
+        use = np.asarray(m.filter(ImageFilter.BoxBlur(12))) > 0; a = np.asarray(im.convert('RGB' if j < 2 else 'RGBA')).copy(); c = a[use][:, :3].mean(0) if use.any() else np.zeros(3)
+        if j == 2: al = a[..., 3].astype(np.float32) / 255; w = (al[..., None] * use[..., None]); c = (a[..., :3] * w).sum((0, 1)) / (w.sum() + 1e-6); kk = np.clip((al - .12) / .3, 0, 1)[..., None]; a = np.vstack([a[..., :3] * kk + c * (1 - kk), np.repeat((al * use * 255)[..., None], 3, 2)]).astype('uint8')
+        else: a[~use] = c
+        Image.fromarray(a).save(OUT + f'arena-photo-{i}{"bho"[j]}.webp', quality=(74, 76, 74)[j], method=4); n += os.path.getsize(OUT + f'arena-photo-{i}{"bho"[j]}.webp')
+    return round(n / 1024)
 # ---- movements: how every bone is turned against its rest, 12.5 times a second; a dance knows how fast it goes
 RATE = 12.5
 CLIPS = [('dance', 14.4, 'f_dancing_affective f_dancing_aggressive f_dancing_cool f_dancing_neutral f_dancing_silly m_dancing_aggressive m_dancing_cool m_dancing_neutral m_dancing_silly'), ('cheer', 11.2, 'f_cheer_01 f_cheer_02 f_cheer_03 f_cheer_04 f_cheer_05 m_cheer_01 m_cheer_03 m_cheer_04 m_cheer_05'), ('clap', 8, 'f_claphands_01 f_claphands_02 m_claphands_01 m_claphands_02'), ('wave', 8, 'f_wave_01 f_wave_02 m_wave_01 m_wave_02'), ('film', 9.6, 'f_take_picture m_take_picture'), ('text', 9.6, 'f_cell_phone_textmessage m_cell_phone_textmessage'), ('drink', 9.6, 'f_drink_drinking m_drink_drinking'), ('talk', 9.6, 'f_gestic_laugh_loud m_gestic_laugh_loud f_gestic_talk_excited_01 m_gestic_talk_excited_01 f_gestic_listen_excited_01 m_gestic_listen_excited_01'), ('idle', 11.2, 'f_idle_breathe_01 f_idle_neutral_01 f_idle_neutral_03 f_idle_look_around_01 f_idle_move_leg_01 m_idle_breathe_01 m_idle_neutral_01 m_idle_neutral_03 m_idle_look_around_01')]
@@ -128,15 +141,18 @@ THINGS = lambda: dict(guitar=axe(.47, 1.), bass=axe(.62, 1.05, 4), stand=ban(), 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); keep = lambda n, f: pickle.load(open(OUT + n, 'rb')) if n[2:-4] not in WHAT and os.path.exists(OUT + n) else (lambda r: (pickle.dump(r, open(OUT + n, 'wb')), r)[1])(f())
     M = keep('k-mesh.pkl', lambda: [one(i) for i in range(len(WHO))]); CANON.update(f=(M[0][1], M[0][4]), m=(M[10][1], M[10][4])); print('rest poses differ by at most', [round(max(float(np.degrees(np.arccos(np.clip((np.trace(m[4][j] @ CANON['f' if i < 10 else 'm'][1][j].T) - 1) / 2, -1, 1)))) for j in range(24)), 1) for i, m in enumerate(M)], 'woman to man', round(max(float(np.degrees(np.arccos(np.clip((np.trace(M[0][4][j] @ M[10][4][j].T) - 1) / 2, -1, 1)))) for j in range(24)), 1)); X = keep('k-tex.pkl', lambda: [tex(i) for i in range(len(WHO))]); C = keep('k-clips.pkl', lambda: [clip((k, s, n)) for k, s, L in CLIPS for n in L.split()])   # (one after the other: Blender doesn't like to be forked)
+    only = [int(w[1:]) for w in WHAT if re.match(r'^#\d+$', w)]   # (#0 #4 …: only these, so that several can work side by side)
+    if 'sharp' in WHAT: print('photos, KB', [sharp(i, M[i][2]) for i in only or range(len(WHO))], flush=True)
+    if only: sys.exit()
     from PIL import Image
-    for (n, J, L, tall, _r), (_, sk) in zip(M, X): META['folk'].append(dict(name=n.split('/')[1], sex='f' if 'Female' in n else 'm', tall=round(tall, 3), skin=sk[:3], fair=sk[3], joints=np.round(J, 4).tolist(), lod=[put(q['p'], q['n'], q['w'], q['m'] + 10, q['uv'], q['t']) for q in L]))
+    for (n, J, L, tall, _r), (_, sk) in zip(M, X): META['folk'].append(dict(name=n.split('/')[1], sex='f' if 'Female' in n else 'm', tall=round(tall, 3), skin=sk[:3], fair=sk[3], photo=[int((L[0]['m'] == j).any() and os.path.exists(OUT + f'arena-photo-{len(META["folk"])}{"bho"[j]}.webp')) for j in range(3)], joints=np.round(J, 4).tolist(), lod=[put(q['p'], q['n'], q['w'], q['m'] + 10, q['uv'], q['t']) for q in L]))
     print([(f['name'], f['tall'], [l['ni'] // 3 for l in f['lod']], [l['nv'] for l in f['lod']]) for f in META['folk']])
     for k, ps in THINGS().items(): v = [np.concatenate([p[j] for p in ps]) for j in (0, 4, 2, 3)]; o = np.cumsum([0] + [len(p[0]) for p in ps]); t = np.vstack([p[1] + a for p, a in zip(ps, o)]); META['things'].append(dict(name=k, lod=[put(*v, np.zeros((len(v[0]), 2)), t)]))
     for c, say in C:
         print(say); q = c['q'] / np.linalg.norm(c['q'], axis=-1)[..., None]; q = np.where(q[..., 3:] < 0, -q, q)[..., :3]; pad(); META['clips'].append(dict(name=c['name'], kind=c['kind'], sex=c['sex'], beat=c['beat'], n=len(q), q=len(blob))); blob.extend(np.round(q * 32767).astype('<i2').tobytes()); pad(); META['clips'][-1]['x'] = len(blob); blob.extend(np.round(c['x'] * 16000).astype('<i2').tobytes())
     d = drums(); pad(); META['drums'] = dict(at=len(blob), n=len(d), rate=RATE * 2); blob.extend(np.round(d * 16000).astype('<i2').tobytes())
     open(OUT + 'arena-people.bin', 'wb').write(blob); json.dump(META, open(OUT + 'arena-people.json', 'w'), separators=(',', ':'))
-    # the cloth, faces and hair of all of them on one sheet: colours, and beside them in grey what is not skin (or how solid the hair is)
+    # the cloth, faces and hair of all of them on one sheet, small: they are there at once, and the photographs take their place one by one: colours, and beside them in grey what is not skin (or how solid the hair is)
     n = len(X); N = 512; col = np.zeros((n * N, 3 * N, 3), 'uint8'); al = np.zeros((n * N // 2, 3 * N // 2), 'uint8')
     for i, (L, _) in enumerate(X):
         for j, a in enumerate(L): col[i * N:(i + 1) * N, j * N:(j + 1) * N] = a[..., :3]; al[i * N // 2:(i + 1) * N // 2, j * N // 2:(j + 1) * N // 2] = np.asarray(Image.fromarray(a[..., 3]).resize((N // 2, N // 2), Image.BOX))

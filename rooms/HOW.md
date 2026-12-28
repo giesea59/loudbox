@@ -88,6 +88,9 @@ Shift+letter (jump), Escape. Click plays, right-click opens the song's menu, the
 The scene of the set waits while you draw. One minute out of sight, or leaving the set, and everything is given back.
 The first picture of a room is drawn unseen; it is shown when the graphics card has built every program in it, after 0.9 seconds at the latest. What only comes later (splinters, holes) should be drawn once, tiny, in the first pictures: a thing whose program is still being built is left out. Dice in a shader throw whole numbers (`h1` in any room): made with `fract` of large products they give one corner two values on Intel chips, and every noise ends in straight cuts. Printed letters come from `Rooms.strokes(TYPE, gap)`, which knows accents and joined writing. And keep long formulas out of the shaders: a street made of formulas took the small chip five seconds to build, as two pictures it takes none.
 
+## Photographs
+Never make a photograph smaller to fit it in: crop it. (The owner's rule, 28 Dec 2026.) Leave out what is never seen, keep the rest at the size it was taken. When that needs too much room on the card, press it into blocks (BC1, BC3 with see-through parts) beside the page: `rooms/arena-photos.js` does it for forty pictures of 2048 x 2048, one after the other, and `sharpen` and `shelve` in `rooms/arena-people.js` put them in place while a small copy stands in.
+
 ## The bar
 `lab/next/BAR.md`: a still that could be a photo, four things alive at different speeds, one moment worth sending, under 50 ms to the hand.
 Only what is near exists: 15,000 songs must walk as lightly as 24. Never stop the music: no long work in one piece.
