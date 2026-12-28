@@ -57,7 +57,7 @@ work on the ROOM, not on the list under it. A room gets all of that by having th
   true) and nothing plays; the wheel and the keys still walk. Only presses on the room reach you: the header and the player bar work as always.
 - `marked()`: true while something is broken (it shows Reset), and `mend()`: Reset was asked for (Z, or "Put everything back" in Customize):
   put it all back in a way worth watching, and take your time over it (the base draws at full pace for four seconds). Return false if there was nothing.
-- `toyName`, `toySay` (optional): what the hint says when X is pressed ("Six-shooter: Aim for the nails. Z puts it all back. X to stop.").
+- `toyName`, `toySay` (optional): what the hint says when X is pressed ("Six-shooter: Aim for the nails. Z puts it all back. X to stop."). `toyCursor(g, x, y)` (optional): draws the cursor over the room, instead of that of the set's own toy.
 - `S` is the state of the set's own toy in the page (`TOYS[pattern].init()`), from which the page draws the cursor over the room: for the six-shooter
   `{ n: rounds left, re: seconds of reloading, kick, turn }`. Use it (West takes a round per shot and refuses while `S.re > 0`) or leave it alone.
   A set without a toy of its own gets a plain crosshair.

@@ -2435,18 +2435,21 @@ async function api(req, path) {
   if (req.method === "POST" && (path.startsWith("/api/split/") || path.startsWith("/api/parts/"))) return await partsApi(path, body);
   // a copy of the window's settings, likes and stats (see the top of index.html)
   if (path === "/api/state") {
-    const file = `${PLAYER_DIR}${SEP}state.json`;
-    if (req.method !== "POST") {
-      try { return json({ state: JSON.parse(Deno.readTextFileSync(file)) }); } catch { return json({ state: null }); }
-    }
+    const file = `${PLAYER_DIR}${SEP}state.json`, before = `${PLAYER_DIR}${SEP}state.previous.json`;
+    // when the computer stops dead, a file can come back full of zeros: then the copy before it counts
+    const read = (f) => { try { const s = JSON.parse(Deno.readTextFileSync(f)); return s && typeof s === "object" ? s : null; } catch { return null; } };
+    const good = read(file), kept = good || read(before);
+    if (req.method !== "POST") return json({ state: kept });
     const state = body && typeof body.state === "object" && body.state ? body.state : null;
     if (!state) return json({ ok: false }, 400);
     const text = JSON.stringify(state);
     if (text.length > 20_000_000) return json({ ok: false }, 413);
     // an older copy (from a window that hasn't seen the newest changes) never replaces a newer one
-    try { if ((+JSON.parse(Deno.readTextFileSync(file)).savedAt || 0) > (+state.savedAt || 0)) return json({ ok: false, older: true }, 409); } catch { /* no copy yet */ }
-    try { Deno.copyFileSync(file, `${PLAYER_DIR}${SEP}state.previous.json`); } catch { /* first copy */ }
+    if ((+kept?.savedAt || 0) > (+state.savedAt || 0)) return json({ ok: false, older: true }, 409);
+    // first the new copy, whole and really on the disk; then the last good one steps back, then the new one takes its place. So a good one is there at every moment, and a broken one never replaces it
     Deno.writeTextFileSync(`${file}.tmp`, text);
+    const f = Deno.openSync(`${file}.tmp`, { write: true }); try { f.syncSync(); } finally { f.close(); }
+    if (good) try { Deno.renameSync(file, before); } catch { /* another program is reading it: it stays as it is */ }
     Deno.renameSync(`${file}.tmp`, file);
     return json({ ok: true });
   }
