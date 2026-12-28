@@ -150,7 +150,7 @@ raw4: mk(F3, `#version 300 es\nprecision highp float; uniform sampler2D raw; uni
     mat = { name: 'casino', code: 'uniform sampler2D all_; void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ s.base = vec3(0.); s.ao = 0.; s.rough = 1.; s.emis = texture(all_, U).rgb; }', pics: { all_: null }, noFog: true, noShadow: true }; turn = was = R.aim = clamp(Math.round(R.aim || 0), 0, Math.max(0, R.n - 1)); },
   size() { const dp = Math.min(2, R.dpr); kU = clamp(R.h / 900, .8, 2.2) ** .85; px = R.fit(AS); ox = R.w / 2; oy = R.low(.5); view = [-ox / px, -oy / px, R.w / px, R.h / px];
     const cw = Math.round(clamp((R1 - R0) * px * dp, 260, 1500)); R.sheets(cw, Math.round(cw * .096), 5, { mips: true }); this.sheets(); for (const n in inks) inks[n].gone(); inks = {}; },
-  sheets() { drop(main); const mw = Math.min(3200, Math.round(R.w * Math.min(2, R.dpr) * R.fine)); main = sheet(mw, Math.round(R.h * mw / R.w), gl.RGBA16F); mat.pics.all_ = main;  },
+  sheets() { drop(main); const mw = Math.min(R.most(3200), Math.round(R.w * Math.min(2, R.dpr) * R.fine)); main = sheet(mw, Math.round(R.h * mw / R.w), gl.RGBA16F); mat.pics.all_ = main;  },
   steady: false,
   lay(n) { letters = null; spin = null; if (byLetter() && !R.query) { const at = new Map(); let ok = true, last = ''; for (let i = 0; i < n; i++) { const c = first(R.list[i]); if (!at.has(c)) at.set(c, i); else if (c !== last && c !== '#') ok = false; if (c !== '#') last = c; } letters = ok ? { at } : null; } },
   ends: () => [0, Math.max(0, R.n - 1)], see: k => k, page: () => 12, wheel: () => 3, perPx: () => 1 / (A * 1.1 * px), mid: () => clamp(Math.round(turn), 0, Math.max(0, R.n - 1)),

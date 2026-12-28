@@ -10,29 +10,30 @@ def lamp(K, u, v, z, col, W, r=.03, d=None, cone=None, vis=False):
 WARM = (1, .66, .36); BULB = (1, .60, .29); COLD = (.80, 1, .95); 
 # ---------------------------------------------------------------- walls and windows
 def wall(K, u0, u1, z0, z1, holes, mat, col=(.5,) * 3, deep=.24, rev=None, v=0.):
-    us = sorted({u0, u1, *[x for h in holes for x in h[:2]]}); zs = sorted({z0, z1, *[x for h in holes for x in h[2:4]]})
+    us = sorted({u0, u1, *[x for h in holes for x in h[:2]]}); zs = sorted({z0, z1, *[x for h in holes for x in h[2:4]]}); N_ = K.B[1]; id_ = K.plane((*np.round(N_, 3), round(float((K.O + v * N_) @ N_), 3))); R_ = K.B[0]   # all of one plane share it
+    Q = lambda a, b, c, d: K.quad((a, v, c), (b, v, c), (b, v, d), (a, v, d), mat, col, n=(0, 1, 0), ch=(id_, [(float((K.O + V(x, v, y) @ K.B) @ R_), y) for x, y in ((a, c), (b, c), (b, d), (a, d))]))
     for a, b in zip(us, us[1:]):
         run = None
         for c, d in zip(zs, zs[1:]):
             inn = any(h[0] <= a + 1e-6 and h[1] >= b - 1e-6 and h[2] <= c + 1e-6 and h[3] >= d - 1e-6 for h in holes)
             if inn:
-                if run: K.quad((a, v, run[0]), (b, v, run[0]), (b, v, run[1]), (a, v, run[1]), mat, col, n=(0, 1, 0)); run = None
+                if run: Q(a, b, *run); run = None
             else: run = (run[0], d) if run else (c, d)
-        if run: K.quad((a, v, run[0]), (b, v, run[0]), (b, v, run[1]), (a, v, run[1]), mat, col, n=(0, 1, 0))
+        if run: Q(a, b, *run)
     m, k = rev or (mat, col)
     for a, b, c, d in [h[:4] for h in holes]:
         K.quad((a, v, c), (a, v - deep, c), (a, v - deep, d), (a, v, d), m, k, n=(1, 0, 0)); K.quad((b, v, c), (b, v - deep, c), (b, v - deep, d), (b, v, d), m, k, n=(-1, 0, 0)); K.quad((a, v, d), (b, v, d), (b, v - deep, d), (a, v - deep, d), m, k, n=(0, 0, -1)); (None if deep > 1 and c < .01 else K.quad((a, v, c), (b, v, c), (b, v - deep, c), (a, v - deep, c), m, k, n=(0, 0, 1)))
 def sash(K, a, b, c, d, col=WHITE, open_=0., v=-.13, bars=1, stone=True, arch=False):
     """a window with two sashes that slide, its sill and what holds the wall over it"""
     w = .055; J = lambda x: x + K.R.normal(0, .0012)
-    for q in ((a, a + w), (b - w, b)): K.box(*q, v - .09, v + .035, c, d, 'paint', col)
-    K.box(a, b, v - .09, v + .035, d - w, d, 'paint', col); m = (c + d) / 2
+    for q in ((a, a + w), (b - w, b)): K.box(*q, v - .09, v + .035, c, d, 'paint', col, skip='b')
+    K.box(a, b, v - .09, v + .035, d - w, d, 'paint', col, skip='bt'); m = (c + d) / 2
     for z0, z1, y in ((c + .02 + open_, m + .02 + open_, v - .045), (m - .02, d - w, v)):
-        for q in ((a + w, a + w + .045), (b - w - .045, b - w)): K.box(*q, y - .02, y + .02, z0, z1, 'paint', col, e=.005)
-        K.box(a + w + .0445, b - w - .0445, y - .02, y + .02, z0, z0 + .06, 'paint', col, e=.005); K.box(a + w + .0445, b - w - .0445, y - .02, y + .02, z1 - .042, z1, 'paint', col, e=.005)
-        for i in range(bars): u = a + w + (b - a - 2 * w) * (i + 1) / (bars + 1); K.box(u - .011, u + .011, y - .014, y + .014, z0, z1, 'paint', col, e=.004)
+        for q in ((a + w, a + w + .045), (b - w - .045, b - w)): K.box(*q, y - .02, y + .02, z0, z1, 'paint', col, e=.005, skip='b')
+        K.box(a + w + .0445, b - w - .0445, y - .02, y + .02, z0, z0 + .06, 'paint', col, e=.005, skip='b'); K.box(a + w + .0445, b - w - .0445, y - .02, y + .02, z1 - .042, z1, 'paint', col, e=.005, skip='b')
+        for i in range(bars): u = a + w + (b - a - 2 * w) * (i + 1) / (bars + 1); K.box(u - .011, u + .011, y - .014, y + .014, z0, z1, 'paint', col, e=.004, skip='b')
         glass(K, a + w, b - w, y, z0 + .05, z1 - .04)
-    if stone: K.box(a - .11, b + .11, v - .1, .075, c - .10, c + .012, 'plaster', STONE, e=.012); K.box(a - .13, b + .13, -.02, .022, d, d + .235, 'plaster', STONE, e=.014)
+    if stone: K.box(a - .11, b + .11, v - .1, .075, c - .10, c + .012, 'plaster', STONE, e=.012, skip='b'); K.box(a - .13, b + .13, -.02, .022, d, d + .235, 'plaster', STONE, e=.014, skip='b')
 def glass(K, a, b, v, c, d, dirt=.5): t = K.R.normal(0, .0016, 2); K.quad((a, v + t[0], c), (b, v - t[0], c), (b, v - t[0] + t[1], d), (a, v + t[0] + t[1], d), 'glass', (1, 1, 1), dirt, n=(0, 1, 0), big=False)
 def room(K, a, b, z0, z1, deep, wallm, wallc, floorm='wood', floorc=(.9, .9, .9), ceil=(.62, .58, .50), v=-.30, skirt=WHITE):
     q = K.quad; e = v - deep; q((a, e, z0), (b, e, z0), (b, e, z1), (a, e, z1), wallm, wallc, n=(0, 1, 0)); q((a, v, z0), (a, e, z0), (a, e, z1), (a, v, z1), wallm, wallc, n=(1, 0, 0)); q((b, v, z0), (b, e, z0), (b, e, z1), (b, v, z1), wallm, wallc, n=(-1, 0, 0)); q((a, v, z0), (b, v, z0), (b, e, z0), (a, e, z0), floorm, floorc, n=(0, 0, 1)); q((a, v, z1), (b, v, z1), (b, e, z1), (a, e, z1), 'plaster', ceil, n=(0, 0, -1))
@@ -40,7 +41,7 @@ def room(K, a, b, z0, z1, deep, wallm, wallc, floorm='wood', floorc=(.9, .9, .9)
 def curtain(K, a, b, v, c, d, col, folds=9, amp=.035, mat='cloth', al=1., seed=0.):
     if mat != 'shade':   # it falls straight from its rail: tight pleats above, wider and softer below, no two alike
         q = np.random.default_rng(int(abs(seed) * 997 + abs(a) * 131 + folds)); w_ = q.uniform(.7, 1.35, folds + 1); s_ = np.concatenate([[0], np.cumsum(w_)]) / w_.sum(); am = q.uniform(.7, 1.2, folds + 2); ph = lambda x: float(np.interp(x, s_, np.arange(len(s_)))); dr = q.normal(0, .010, folds + 2)
-        f = lambda x, y: (lambda p: (a + (b - a) * x + (1 - y) * float(np.interp(p, range(folds + 2), dr)), v + amp * (.62 + .50 * (1 - y) ** .7) * float(np.interp(p, range(folds + 2), am)) * (math.sin(p * 2 * pi) + .22 * math.sin(p * 4 * pi + 1.1)), c + (d - c) * y))(ph(x)); n0 = len(K.F); K.grid(f, max(8, int(folds * 9)), 5, mat, col, al, both=True); SHEETS.append((n0, len(K.F))); return
+        f = lambda x, y: (lambda p: (a + (b - a) * x + (1 - y) * float(np.interp(p, range(folds + 2), dr)), v + amp * (.62 + .50 * (1 - y) ** .7) * float(np.interp(p, range(folds + 2), am)) * (math.sin(p * 2 * pi) + .22 * math.sin(p * 4 * pi + 1.1)), c + (d - c) * y))(ph(x)); n0 = len(K.F); K.grid(f, max(8, int(folds * 6)), 3, mat, col, al, flip=True); SHEETS.append((n0, len(K.F))); return
     f = lambda x, y: (a + (b - a) * ((1 - x if mat == 'shade' else x) + .006 * math.sin(y * 7 + x * 40 + seed)), v + amp * (.75 + .35 * (1 - y)) * math.sin(x * folds * 2 * pi + .8 * math.sin(y * 2.3 + seed + x * 5)) + .3 * amp * math.sin(x * folds * 5.1 + seed), c + (d - c) * y); K.grid(f, max(8, int(folds * 7)), 7, mat, col, al, both=mat != 'shade')
 # ---------------------------------------------------------------- what hangs on houses
 def pipe(K, u, z0, z1, col=IRON, v=.085, r=.048):
@@ -60,17 +61,21 @@ def cornice(K, a, b, z, k=1., col=STONE, mat='plaster', dent=True):
 def gooseneck(K, u, z, col=(.05, .09, .07), W=16, reach=.62, tint=WARM):
     P = [(u, .02 + reach * t, z + .34 * math.sin(t * pi * .78) ** 1.0) for t in np.linspace(0, 1, 14)]; K.tube(P, .0115, 'plain', col, .3, n=8); K.turn(u, 0, z, [(.055, 0), (.055, .012), (.03, .028), (0, .03)], 'plain', col, .3, way='v', n=16); e = P[-1]; K.push(e[0], e[1], e[2], pitch=-.30)
     K.turn(0, 0, -.17, [(.158, 0), (.150, .006), (.118, .05), (.055, .105), (.036, .125), (.034, .175), (0, .18)], 'plain', col, .25, n=26); K.turn(0, 0, -.169, [(0, .10), (.05, .10), (.112, .049), (.15, .004)], 'plain', (.85, .83, .78), .4, n=26); K.turn(0, 0, -.115, [(0, 0), (.022, .006), (.030, .026), (.022, .05), (.013, .075)], 'glow', tint, .9, n=14); lamp(K, 0, .01, -.12, tint, W, .03); K.pop()
+def lamphead(K, u, v, z, k=1., tint=(1, .55, .20), g=1.6):
+    """six panes of old glass in iron, a hood that is white below, a flame. z: the hood's edge is .12 under it"""
+    P = lambda r, i, h: (u + r * math.cos(i * pi / 3), v + r * math.sin(i * pi / 3), z + h); K.turn(u, v, z, [(.215 * k, -.125), (.208 * k, -.100), (.055 * k, .012), (.042 * k, .050), (.050 * k, .062), (.020 * k, .085), (0, .11)], 'metal', IRON, n=6, smooth=False); K.turn(u, v, z, [(0, -.006), (.050 * k, -.010), (.200 * k, -.112), (.214 * k, -.125)], 'plain', (.16, .15, .12), .5, n=6, smooth=False); K.turn(u, v, z - .53, [(.055 * k, -.02), (.098 * k, 0), (.104 * k, .022), (.088 * k, .032), (0, .034)], 'metal', IRON, n=6, smooth=False)
+    for i in range(6):
+        K.tube([P(.186 * k, i, -.12), P(.096 * k, i, -.50)], .0068, 'metal', IRON, n=6); a, b, c, d = P(.094 * k, i, -.50), P(.094 * k, i + 1, -.50), P(.184 * k, i + 1, -.122), P(.184 * k, i, -.122); K.quad(a, b, c, d, 'glass', (1, 1, 1), .8, n=(math.cos((i + .5) * pi / 3), math.sin((i + .5) * pi / 3), -.2), big=False)
+    K.turn(u, v, z - .37, [(.0, 0), (.022, .012), (.036, .055), (.037, .09), (.028, .135), (.013, .18), (.006, .215), (0, .225)], 'glow', tint, g, n=16, fine=False); K.turn(u, v, z - .50, [(.018, 0), (.018, .11), (.026, .12), (.024, .135)], 'steel', BRASS, .3, n=12, fine=False)
 def lantern(K, u, z, v=.75, W=60, tint=(1, .55, .20)):
     """an old street lamp on an iron arm"""
-    K.box(u - .05, u + .05, 0, .03, z - .55, z + .12, 'metal', IRON); K.tube([(u, .02, z), (u, v * .5, z + .10), (u, v, z + .08)], .018, 'metal', IRON); K.tube([(u, .02, z - .48), (u, .18, z - .36), (u, v * .55, z - .02), (u, v * .6, z + .09)], .012, 'metal', IRON); K.tube([(u, v, z + .08), (u, v, z - .06)], .013, 'metal', IRON)
-    z -= .06; K.turn(u, v, z, [(0, .05), (.03, .045), (.05, .0), (.19, -.10), (.205, -.12), (.18, -.12)], 'metal', IRON, n=6, smooth=False); K.turn(u, v, z - .52, [(0, 0), (.09, .0), (.10, .03), (.085, .04)], 'metal', IRON, n=6, smooth=False)
-    for i in range(6): a = i * pi / 3; K.tube([(u + .178 * math.cos(a), v + .178 * math.sin(a), z - .12), (u + .092 * math.cos(a), v + .092 * math.sin(a), z - .49)], .007, 'metal', IRON, n=5)
-    K.turn(u, v, z - .36, [(0, 0), (.03, .02), (.042, .08), (.035, .14), (.015, .19), (.012, .24)], 'glow', tint, 1.6, n=14); lamp(K, u, v, z - .30, tint, W, .045)
+    K.box(u - .05, u + .05, 0, .03, z - .55, z + .12, 'metal', IRON, e=.01); K.tube([(u, .02, z), (u, v * .5, z + .13), (u, v, z + .15), (u, v, z + .06)], .017, 'metal', IRON, n=10, round_=5); K.tube([(u, .02, z - .48), (u, .18, z - .40), (u, v * .55, z - .02), (u, v * .6, z + .12)], .012, 'metal', IRON, n=8, round_=5); [K.turn(u, .03, z + q, [(.012, 0), (.012, .008), (0, .014)], 'metal', IRON, n=8, way='v', fine=False) for q in (.06, -.50)]
+    lamphead(K, u, v, z - .06, .90, tint); lamp(K, u, v, z - .32, tint, W, .045)
 def ac(K, u, z):
     K.box(u - .42, u + .42, .10, .42, z, z + .56, 'metal', (.62, .60, .54), e=.02); K.turn(u - .12, .422, z + .28, [(0, .01), (.05, .01), (.05, .004), (.225, .004), (.235, .014), (.245, .0)], 'plain', (.05, .05, .05), .5, n=26, way='v')
     for r in (.09, .13, .17, .21): K.turn(u - .12, .43, z + .28, [(r, 0), (r + .004, .004), (r, .008)], 'plain', (.35, .34, .31), .4, n=26, way='v')
     for q in (-.36, .30): K.tube([(u + q, 0, z - .02), (u + q, .44, z - .02)], .014, 'metal', IRON, n=6); K.tube([(u + q, 0, z - .30), (u + q, .40, z - .03)], .010, 'metal', IRON, n=6)
-    cable(K, [(u + .36, .15, z + .1), (u + .47, .04, z - .3), (u + .47, .03, z - 1.3)], r=.012, n=6, col=(.4, .38, .34))
+    cable(K, [(u + .36, .15, z + .1), (u + .47, .04, z - .3), (u + .47, .03, z - 1.28), (u + .47, -.02, z - 1.33)], r=.012, n=6, col=(.4, .38, .34)); K.turn(u + .47, 0, z - 1.33, [(.035, 0), (.034, .008), (.012, .012)], 'plain', (.4, .38, .34), .5, n=14, way='v', fine=False); [K.box(u + .445, u + .495, 0, .03, z - q, z - q + .012, 'metal', IRON, e=.002) for q in (.45, .95)]
 def escape(K, a, b, z0, z1, floors):
     """iron stairs outside"""
     I = IRON; v1 = 1.02
@@ -121,7 +126,7 @@ def bottle(K, u, v, z, h, r, col, lab):
     c = PIC[f'l{lab}']; n = 5; q = r * 1.015
     for i in range(n): a0, a1 = [pi / 2 + an + 1.0 * (1 - 2 * (i + j) / n) for j in (0, 1)]; x0, y0, x1, y1 = c; xa, xb = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n; K.pic([(u + q * math.cos(a0), v + q * math.sin(a0), z + h * .14), (u + q * math.cos(a1), v + q * math.sin(a1), z + h * .14), (u + q * math.cos(a1), v + q * math.sin(a1), z + h * .46), (u + q * math.cos(a0), v + q * math.sin(a0), z + h * .46)], (xa, y0, xb, y1))
 def stool(K, u, v, z=0, flip=False, col=(.30, .05, .04)):
-    K.push(u, v, z + (.74 if flip else 0), roll=pi if flip else 0, yaw=K.R.uniform(0, 3)); K.turn(0, 0, .66, [(0, 0), (.15, 0), (.17, .012), (.175, .045), (.15, .075), (0, .082)], 'plain', col, .45, n=22)
+    K.push(u, v, z + (.74 if flip else 0), roll=pi if flip else 0, yaw=K.R.uniform(0, 3)); K.turn(0, 0, .66, [(0, 0), (.155, 0), (.168, .006)], 'plain', (.05, .04, .04), .5, n=48); K.turn(0, 0, .66, [(.168, .006), (.178, .020), (.180, .040), (.172, .058), (.150, .070), (.10, .078), (.05, .0815), (0, .082)], 'plain', col, .42, n=48); K.tube([(.1775 * math.cos(a), .1775 * math.sin(a), .674) for a in np.linspace(0, 2 * pi, 41)], .006, 'steel', STEEL, .3, n=7, ends=False)
     for i in range(4): a = i * pi / 2 + .4; K.tube([(.11 * math.cos(a), .11 * math.sin(a), .66), (.20 * math.cos(a), .20 * math.sin(a), 0)], .012, 'steel', STEEL, .3, n=7)
     K.tube([(.165 * math.cos(a), .165 * math.sin(a), .26) for a in np.linspace(0, 2 * pi, 21)], .008, 'steel', STEEL, .3, n=6, ends=False); K.pop()
 def frame(K, u, v, z, w, h, cell, col=WALN, tilt=.02): K.box(u - w / 2 - .025, u + w / 2 + .025, v, v + .022, z - .025, z + h + .025, 'wood', col, e=.005, skip='b'); K.pic([(u - w / 2, v + .024, z), (u + w / 2, v + .024, z), (u + w / 2, v + .024, z + h), (u - w / 2, v + .024, z + h)], PIC[cell])
@@ -368,7 +373,7 @@ def upstairs(K, a, b, c, d, kind, z0, z1, side=0, lo=None, hi=None):
         K.group = 'shade_' + kind; n0 = len(K.F)
         if kind == 'band': K.quad((a + .05, -.22, c + .05), (b - .05, -.22, c + .05), (b - .05, -.22, d - .02), (a + .05, -.22, d - .02), 'shade', (.80, .70, .50), 1, n=(0, 1, 0), big=False, uv=[(0, 0), (1, 0), (1, 1), (0, 1)])
         else: curtain(K, a - .05, b + .05, -.24, c - .02, d + .02, (.82, .72, .54) if kind == 'cat' else (.75, .50, .36), folds=6 if kind == 'cat' else 8, amp=.018, mat='shade', seed=side)
-        for i in range(n0, len(K.F)): w_, nn, uv, c_, mi, bg, g, l_ = K.F[i]; q = (w_ - K.O) @ K.B.T; K.F[i] = (w_, nn, np.stack([q[:, 0] - m, q[:, 2] - c], 1), (*c_[:3], float(side % 2)), mi, bg, g, l_)   # its places in metres from the middle of the sill
+        for i in range(n0, len(K.F)): w_, nn, uv, c_, *rest = K.F[i]; q = (w_ - K.O) @ K.B.T; K.F[i] = (w_, nn, np.stack([q[:, 0] - m, q[:, 2] - c], 1), (*c_[:3], float(side % 2)), *rest)   # its places in metres from the middle of the sill
         K.group = 'still'; lamp(K, m, -1.9, f + 1.9, (1, .62, .30), 26, .08)
     elif kind == 'tv': K.box(m - .5, m + .5, -2.9, -2.6, f, f + .5, 'wood', WALN); K.box(m - .42, m + .42, -2.88, -2.80, f + .5, f + 1.02, 'plain', (.02, .02, .02), .2); K.quad((m - .39, -2.795, f + .54), (m + .39, -2.795, f + .54), (m + .39, -2.795, f + .98), (m - .39, -2.795, f + .98), 'glow', (.45, .65, 1), .8, n=(0, 1, 0)); lamp(K, m, -2.5, f + .8, (.42, .62, 1), 16, .25); curtain(K, a - .1, a + w * .26, -.24, c - .3, d + .02, (.30, .34, .36), folds=4)
     elif kind == 'plants':
@@ -388,8 +393,8 @@ def upstairs(K, a, b, c, d, kind, z0, z1, side=0, lo=None, hi=None):
         for i in range(n): t = (i + 1) / n; sl = .10 * t ** 1.6; z = d - .07 - .042 * i; q = R.normal(0, .004); K.quad((a + .06, -.238, z - .013 - sl * .2 + q), (b - .06, -.238, z - .013 - sl * 1.5), (b - .06, -.212, z + .010 - sl * 1.5), (a + .06, -.212, z + .010 - sl * .2 + q), 'plain', (.58, .55, .47), .45, n=(0, 1, .6), big=False)
         [K.tube([(a + .06 + (w - .12) * x, -.225, d - .05), (a + .06 + (w - .12) * x, -.225, d - .07 - .042 * n - .02 - .13 * x)], .0018, 'plain', (.5, .48, .42), .7, n=4) for x in (.15, .85)]; K.box(m - .9, m + .9, -3.2, -2.9, f + .9, f + .93, 'wood', OAK); [K.box(m - .8 + i * .055, m - .76 + i * .055, -3.15, -2.95, f + .93, f + .93 + R.uniform(.2, .3), 'cloth', tuple(R.uniform(.05, .4, 3))) for i in range(26)]
     elif kind == 'dark': curtain(K, a - .1, b + .1, -.24, c - .1, d + .03, (.22, .22, .24), folds=9)
-def house(K, a, b, wins, mat, col, kinds, winc=WHITE, corn=1., string=True, rev=None, floors=(1, 2)):
-    holes = [(u - w / 2, u + w / 2, FL[f] + .88, FL[f] + .88 + h) for f in floors for u, w, h in wins]; top = 10.75; wall(K, a, b, FL[1] - .32, top, holes, mat, col, rev=rev); n = 0
+def house(K, a, b, wins, mat, col, kinds, winc=WHITE, corn=1., string=True, rev=None, floors=(1, 2), roof=None):
+    off0 = K.off; K.off = V(*(K.Q.random(2) * (3, 0) if mat == 'plaster' else np.round(K.Q.random(2) * (10, 0)) * .225)); holes = [(u - w / 2, u + w / 2, FL[f] + .88, FL[f] + .88 + h) for f in floors for u, w, h in wins]; top = 10.75; wall(K, a, b, FL[1] - .32, top, holes, mat, col, rev=rev); n = 0
     ro = sorted(range(len(wins)), key=lambda i: wins[i][0])
     for f in floors:
         for i, (u, w, h) in enumerate(wins):
@@ -399,7 +404,10 @@ def house(K, a, b, wins, mat, col, kinds, winc=WHITE, corn=1., string=True, rev=
             sash(K, u - w / 2, u + w / 2, z, z + h, winc, bars=1 if w < 1.15 else 2 if w < 1.5 else 3)
             if k != '+': upstairs(K, u - w / 2, wins[ro[q]][0] + wins[ro[q]][1] / 2, z, z + h, k, FL[f], FL[f] + 3.25, side=n, lo=lo, hi=hi)
             n += 1
-    cornice(K, a, b, top - .05, corn); K.box(a, b, -.25, .03, top + .33, top + .95, mat, col, e=.01); K.box(a - .02, b + .02, -.30, .08, top + .95, top + 1.05, 'plaster', STONE, e=.015)
+    cornice(K, a, b, top - .05, corn)
+    if roof: import homes; homes.roof(K, a, b, roof, mat, col, top)
+    else: K.box(a, b, -.25, .03, top + .33, top + .95, mat, col, e=.01); K.box(a - .02, b + .02, -.30, .08, top + .95, top + 1.05, 'plaster', STONE, e=.015)
+    K.off = off0
     if string: K.box(a, b, -.02, .055, FL[2] + .30, FL[2] + .42, 'plaster', STONE, e=.012)
 # ---------------------------------------------------------------- the ground
 def fnoise(seed):

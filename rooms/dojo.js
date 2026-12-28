@@ -154,7 +154,7 @@ return {
     { const S = [['back', .27], ['next', .27], ['like', .21], ['search', .29], ['shuffle', .29], ['repeat', .29], ['menu', .24]], sum = S.reduce((a, b) => a + b[1], 0), g = (2.02 - sum) / (S.length - 1); let x = -1.01; L.words = S.map(([id, w]) => { const r = W_(id, x + w / 2, 2.775, w, .185); x += w + g; return r; }); }
     L.pg = [W_('before', .655, 2.565, .07, .15), W_('pages', .83, 2.565, .27, .15), W_('more', 1.005, 2.565, .07, .15)];
     const cw = Math.round(clamp(w * px * dp * 1.15, 90, 520)); R.sheets(cw, Math.round(cw * h / w), 3, { mips: true }); this.sheets(); for (const n in inks) inks[n].gone(); inks = {}; page = clamp(Math.round(R.aim || 0), 0, pages() - 1); this.brush(); this.fill(true); },
-  sheets() { drop(main); const mw = Math.min(3200, Math.round(R.w * Math.min(2, R.dpr) * R.fine)); main = sheet(mw, Math.round(R.h * mw / R.w), gl.RGBA16F); mat.pics.all_ = main; },
+  sheets() { drop(main); const mw = Math.min(R.most(3200), Math.round(R.w * Math.min(2, R.dpr) * R.fine)); main = sheet(mw, Math.round(R.h * mw / R.w), gl.RGBA16F); mat.pics.all_ = main; },
   /** the letters on the scroll: one for each there is */
   brush() { const D = letters ? [...letters.at.entries()] : [], x0 = -1.02, x1 = .585, st = Math.min(.105, (x1 - x0) / Math.max(1, D.length)); L.lets = D.map(([c, at], i) => ({ ...L.W_('let' + c, x0 + st * (i + .5), 2.565, Math.min(.095, st * .98), .15), c, at })); },
   /** the songs of this page on their strips. now: they hang there at once; else they unroll one after the other */
