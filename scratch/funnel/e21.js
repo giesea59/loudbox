@@ -1,0 +1,4 @@
+module.exports = [
+["    let g = P.ground[1];", "    P.tuft[0] = swap(P.tuft[0], 'U = vec2(q.x, (wheat ? 0. : .5) + (1. - q.y)*.5);', 'U = vec2(q.x, (wheat ? 0. : .5) + .005 + (1. - q.y)*.490);', 'the tufts\\' picture');   // (its upper edge took a line of dots from the neighbour picture: lying flat one saw it)\n    let g = P.ground[1];"],
+["'float shadowOf(vec3 p); float lit(vec3 p){ return lit0(p)*patchy(p.xy)*shadowOf(p); }')", "'float shadowOf(vec3 p); float lit(vec3 p){ return lit0(p)*patchy(p.xy)*shadowOf(p); }').replace('mix(vec3(.038, .048, .058), vec3(.84, .63, .45)*(1. - .46*sky2.z), li*li*.8)*mix(vec3(.90, .78, .64), vec3(1.), smoothstep(0., .4, z/tw.w))', 'mix(vec3(.050, .048, .046), mix(vec3(.50, .345, .21), vec3(.46, .42, .37), smoothstep(.05, .5, z/tw.w))*(1. - .46*sky2.z), li*li)')"],
+];

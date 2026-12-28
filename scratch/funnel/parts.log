@@ -1,0 +1,20 @@
+Intel fine 0.62
+level 0 cone 30 {"Light":0.17,"March":2.25,"Lay":3.86,"Chip":0.02,"Wreck":0.03,"all":6.33}
+level 0 wedge 40 {"March":2.55,"Lay":4.05,"Chip":0.01,"Wreck":2.35,"Light":0.26,"all":9.22}
+level 0 cone 300 {"Light":0.24,"March":1.26,"Lay":3.46,"Chip":0.23,"Wreck":0.4,"all":5.59}
+level 0 rain 90 {"March":2.09,"Lay":3.64,"Chip":0.15,"Wreck":0.42,"Light":0.14,"all":6.45}
+level 1 cone 30 {"depth":1.81,"Light":0.28,"March":5.52,"Lay":3.75,"Chip":0.03,"Wreck":0.02,"all":11.41}
+level 1 wedge 40 {"depth":1.47,"March":4.57,"Lay":3.45,"Chip":0.02,"Wreck":1.92,"Light":0.34,"all":11.76}
+level 1 cone 300 {"depth":1.44,"Light":0.18,"March":1.59,"Lay":2.29,"Chip":0.52,"Wreck":0.27,"all":6.29}
+level 1 rain 90 {"depth":1.5,"March":4.15,"Lay":3.35,"Chip":0.72,"Wreck":0.41,"Light":0.23,"all":10.37}
+errors []
+RTX fine 1
+level 3 cone 30 {"depth":0.09,"Light":0.04,"March":0.68,"Lay":0.27,"Chip":0.06,"Wreck":0.07,"all":1.2}
+level 3 wedge 40 {"depth":0.09,"Light":0.05,"March":1,"Lay":0.26,"Chip":0.06,"Wreck":0.08,"all":1.54}
+level 3 cone 300 {"depth":0.08,"Light":0.04,"March":0.36,"Lay":0.16,"Chip":0.04,"Wreck":0.03,"all":0.71}
+level 3 rain 90 {"depth":0.08,"Light":0.04,"March":0.61,"Lay":0.28,"Chip":0.05,"Wreck":0.03,"all":1.09}
+level 2 cone 30 {"depth":0.09,"Light":0.04,"March":0.46,"Lay":0.27,"Chip":0.04,"Wreck":0.06,"all":0.95}
+level 2 wedge 40 {"depth":0.09,"Light":0.05,"March":0.64,"Lay":0.25,"Chip":0.03,"Wreck":0.08,"all":1.15}
+level 2 cone 300 {"depth":0.08,"Light":0.04,"March":0.27,"Lay":0.16,"Chip":0.02,"Wreck":0.03,"all":0.61}
+level 2 rain 90 {"depth":0.08,"Light":0.04,"March":0.43,"Lay":0.28,"Chip":0.03,"Wreck":0.03,"all":0.9}
+errors []

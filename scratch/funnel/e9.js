@@ -1,0 +1,26 @@
+const fs = require('fs'), src = fs.readFileSync('rooms/storm-funnel.js', 'utf8');
+module.exports = [
+["vec2 fromMid(vec3 p){", `vec2 fromMid(vec3 p);
+/* its shadow: from a place on the land towards the low sun, past the funnel or through it */
+float shadowOf(vec3 p){ if (fg.x < .5) return 1.; float hl = length(sun.xy), k = sun.z/hl; vec2 s = sun.xy/hl; float a = dot(fa.xy - p.xy, s); if (a < -fg.x*1.6 - 4.) return 1.; vec2 o = axis(min(p.z + max(a, 0.)*k, fg.w)) - p.xy; a = max(dot(o, s), 0.); float z = p.z + a*k; if (z > fg.w) return 1.; float R = girth(z)*1.02 + fg.x*fk.y*.5*exp(-z/(fg.x*fk.z*.42 + 1.)), side = abs(dot(o, vec2(-s.y, s.x))); if (fe.x > .5) { float g = apartAt(z); side = min(abs(side - g*abs(cos(fe.y + 1.))), side + g*.2); }
+  side += (textureLod(nz, p.xy*.011 + fi.x*vec2(.05, .03), 1.).r - .5)*(R*.5 + 3.); float soft = 1.5 + a*.045 + R*.08; return 1. - .90*smoothstep(R + soft, R - soft, side)*smoothstep(-fg.x*.6, fg.x*.5, dot(fa.xy - p.xy, s))*smoothstep(fg.w, fg.w*.8, z); }
+/* how flat everything lies there (0 to 1) and which way; the wind is the law's */
+float flatAt(vec2 p, out vec2 way){ vec2 v = fromMid(vec3(p, 0.)); float r = max(length(v), .1), R = max(fg.x, 1.); vec2 e = v/r; way = normalize(vec2(-e.y, e.x) - .28*e); return smoothstep(24., 58., fs.x*1.04*(r > R ? pow(R/r, .65) : r/R))*fs.z; }
+/* threads that run with that wind, drawn in towards the foot: x across them, y along (it repeats every round) */
+vec2 thread(vec2 v, float n, float m){ float th = atan(v.y, v.x); return vec2((log(max(length(v), .5)) + .28*th)*n/1.7593, th*m/6.2831853); }
+vec2 fromMid(vec3 p){`],
+["const own = src => src.replace(/vec2 axis\\(float z\\)\\{[^\\n]*\\n/, () => SHAPE)", "const own = src => src.replace(/vec2 axis\\(float z\\)\\{[^\\n]*\\n/, () => SHAPE).replace('float lit(vec3 p){ return lit0(p)*patchy(p.xy); }', 'float shadowOf(vec3 p); float lit(vec3 p){ return lit0(p)*patchy(p.xy)*shadowOf(p); }')"],
+["  const patch = LANDS => Object.fromEntries(Object.entries(LANDS).map(([n, l]) => [n, l.map(own)]));", `  const patch = LANDS => { const P = Object.fromEntries(Object.entries(LANDS).map(([n, l]) => [n, l.map(own)]));
+    // the wheat and the grass lie flat, all in one direction, the more the nearer
+    P.tuft[0] = swap(P.tuft[0], 'W_ = P; U = vec2(q.x,', '{ vec2 wy_; float fl_ = flatAt(p, wy_)*(.9 + .1*sin(time*17. + a*40.)); P.z *= 1. - .78*fl_; P.xy += wy_*fl_*q.y*hh*1.05; } W_ = P; U = vec2(q.x,', 'the tufts');
+    let g = P.ground[1]; g = swap(g, 'Hh *= 1. - smoothstep(.08, .5, mix(ma.w, mp.w, m));', 'Hh *= (1. - smoothstep(.08, .5, mix(ma.w, mp.w, m)))*(1. - .88*mix(flA_, flP_, m));', 'the standing stalks'); g = swap(g, 'float best = 1e9;', 'vec2 wyA_; float flA_ = flatAt(A, wyA_); float best = 1e9;', 'the start of the stalks');
+    g = swap(g, '// the stalks that stand up', \`vec2 wy_; float flP_ = flatAt(P, wy_); if (flP_ > .01) { vec2 v_ = fromMid(vec3(P, 0.)); float oct = smoothstep(fg.x*1.5, fg.x*5., length(v_)), fade = smoothstep(.35, .06, px); float t1 = mix(texture(nz, thread(v_, 13., 5.)).r, texture(nz, thread(v_, 37., 9.) + .37).r, oct), t2 = mix(texture(nz, thread(v_, 61., 21.)).a, texture(nz, thread(v_, 171., 40.) + .2).a, oct), run_ = texture(nz, thread(v_, 7., 3.) - vec2(0., time*.42)).g; bool gr_ = k == 0 || k == 1 || k == 3 || verge; vec3 st_ = (k == 0 || k == 3 ? vec3(.47, .335, .165) : mix(grn, vec3(.33, .30, .14), .55))*(.42 + .75*t1 + .55*(t2 - .3)*fade)*(.72 + .42*dot(wy_, d.xy) + .5*smoothstep(.45, .75, run_)); c = mix(c, gr_ ? st_ : c*(.7 + .7*t1), flP_*smoothstep(4.4, 5.6, al)*(mp.w > .4 ? .3 : 1.)); H *= 1. - .88*flP_; }
+  // the stalks that stand up\`, 'the bare ground'); P.ground[1] = g; return P; };`],
+["g.a = farAt(Q, rayAt(Q)); ", `vec3 d = rayAt(Q); g.a = farAt(Q, d); `],
+["return s/w; }`;", `s /= w;
+  // the hard, sheared edge along the ground: earth that runs over the land in threads, drawn in towards the foot, seen dot by dot
+  if (g.a < 2000. && fs.z > .02) { vec3 p = cam + d*g.a; vec2 v = fromMid(vec3(p.xy, 0.)); float r = length(v), R = max(fg.x, 1.), V = fs.x*(r > R ? pow(R/r, .65) : r/R); float go = smoothstep(27., 62., V)*fs.z; if (go > .004 && p.z < 12.) { float hs = 1.1 + 1.6*go, dz = cam.z - p.z, od = hs*(abs(dz) < .02 ? g.a*exp(-p.z/hs)/hs : (exp(-p.z/hs) - exp(-cam.z/hs))/dz*g.a); float om = V/max(r, R)*.75/6.2831853, l = max(0., log2(g.a/(lens*res.y/view.w)*90.)); vec2 q = thread(v, 11., 4.), q2 = thread(v, 37., 11.); float a = mix(textureLod(nz, q - vec2(0., om*ft_.x*4.), l*.5).r, textureLod(nz, q + vec2(.31, .5 - om*ft_.y*4.), l*.5).r, ft_.w), b = mix(textureLod(nz, q2 - vec2(0., om*ft_.x*11.), l).g, textureLod(nz, q2 + vec2(.7, .2 - om*ft_.y*11.), l).g, ft_.w); float th = smoothstep(.48, .74, a*.62 + b*.38)*go; float al = 1. - exp(-min(od, 9.)*th*.42); vec3 c = fc.rgb*(SUNC*patchy(p.xy)*shadowOf(p)*(.55 + .6*b)*(1. - .55*sky2.z) + amb(vec3(0., 0., 1.))*.9 + bolted(vec3(0., 0., 1.))); c = fogged(c, d, g.a); s = vec4(s.rgb + (1. - s.a)*c*al*.92, 1. - (1. - s.a)*(1. - al*.92)); } }
+  return s; }\`;`],
+["const LAID = `uniform sampler2D vol, volz;", "const LAID = `uniform vec4 ft_; uniform sampler2D vol, volz;"],
+["use(P.fnLay, { ...U, ...more, land,", "use(P.fnLay, { ...U, ...more, ft_: U.ft, land,"],
+];

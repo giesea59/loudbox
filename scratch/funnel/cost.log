@@ -1,0 +1,20 @@
+ANGLE (NVIDIA, NVIDIA GeForce RTX 5080 Laptop GPU (0x00002C59) Direct3D11 vs_5_0 ps_5_0, D3D11) fine 1 waited 1
+level 3 cone 30 m: full 4.54 (4.03-12.88) | no things 4.42 (3.94-12) | no fine 4.44 (3.76-9.41)
+level 3 wedge 40 m: full 10.57 (8.35-11.4)
+level 3 cone 300 m: full 1.31 (1.24-3.47)
+level 3 rain 90 m: full 2.23 (2.18-4.49)
+level 2 cone 30 m: full 3.59 (3.28-5.89) | no things 3.62 (3.23-5.7) | no fine 3.11 (3.04-5.39)
+level 2 wedge 40 m: full 6.99 (6.14-9.16)
+level 2 cone 300 m: full 1.2 (1.14-3.46)
+level 2 rain 90 m: full 2.21 (2.01-4.44)
+errors []
+ANGLE (Intel, Intel(R) Graphics (0x00007D67) Direct3D11 vs_5_0 ps_5_0, D3D11) fine 0.62 waited 1
+level 0 cone 30 m: full 13.1 (0-19.81) | no things 15.2 (9.35-18.12) | no fine 11.3 (9.08-15.77)
+level 0 wedge 40 m: full 13.86 (11.98-17.51)
+level 0 cone 300 m: full 6.37 (4.94-8.12)
+level 0 rain 90 m: full 11.74 (8.46-14.77)
+level 1 cone 30 m: full 15.2 (13.05-23.46) | no things 15.22 (11.99-20.52) | no fine 12.03 (9.23-15.28)
+level 1 wedge 40 m: full 22.05 (19.09-29.43)
+level 1 cone 300 m: full 6.65 (5.11-7.18)
+level 1 rain 90 m: full 9.85 (9.07-10.42)
+errors []

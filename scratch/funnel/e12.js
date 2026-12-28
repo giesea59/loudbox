@@ -1,0 +1,19 @@
+module.exports = [
+// ---- the law: things it carries
+["  /** a storm. o: {", `  /* what it carries that one can tell apart: how many, how fast it falls through still air (m/s: the lighter, the higher it goes), length, breadth, thickness in metres, how fast it tumbles */
+  const STUFF = { board: [34, 8, [3.3, .20, .04], 5], sheet: [13, 6.6, [2.8, 1.0, .03], 4], beam: [8, 15, [4.8, .18, .18], 2.4], branch: [15, 9, [3.4, 1.8, 1.6], 3], roof: [1, 17, [9.6, 6.4, 2.4], .7], cow: [1, 24, [2.3, .8, 1.5], 1.3] }, TYPES = Object.keys(STUFF);
+  /** a storm. o: {`],
+["up = V * .62 * Math.exp(", "up = V * .62 * (.12 + .88 * Math.exp(-z / (R * 2.2 + 20))) * Math.exp("],
+["    /** dt seconds later. to:", `    /* ---- the things it carries: real weights in that wind. Air that turns this fast throws everything out; HOLD of that is taken back, or nothing would ever go round twice */
+    const HOLD = .90, pieces = []; for (const k of TYPES) for (let i = 0; i < STUFF[k][0]; i++) { const f = .55 + rnd() * .9; pieces.push({ k: TYPES.indexOf(k), fall: STUFF[k][1] * (.85 + .3 * rnd()), size: STUFF[k][2].map((v, j) => k === 'roof' || k === 'cow' ? v : v * (j ? .7 + .6 * rnd() : f)), sd: rnd(), rank: rnd(), a: 0, p: null, v: [0, 0, 0], q: [0, 0, 0, 1], w: [0, 0, 0].map(() => (rnd() * 2 - 1) * STUFF[k][3]) }); } S.pieces = o.wreck === false ? [] : pieces;
+    const place = (q, high) => { const R = girth(0) + .5, a = rnd() * TAU, z = high ? 2 + S.H * .55 * rnd() ** 2 : .3 + 2 * rnd(), c = near(axis(z)[0] + Math.cos(a) * 40, axis(z)[1] + Math.sin(a) * 40, z), r = c.R * (1.0 + .55 * rnd()) + 1.5; q.p = [c.cx + Math.cos(a) * r, c.cy + Math.sin(a) * r, z]; const w = wind(...q.p); q.v = [w[0] * .7, w[1] * .7, high ? 0 : 4]; q.out = false; };
+    /** something of the land goes up: kind as in STUFF, where it stood, its own size if it has one */
+    S.take = (k, p, size) => { const i = TYPES.indexOf(k), q = pieces.filter(q => q.k === i).sort((a, b) => a.a - b.a)[0]; if (q) { q.p = [...p]; q.v = [0, 0, 1]; q.a = 1; q.out = false; if (size) q.size = size; } return q; };
+    function carry(dt) { const live = S.up * Math.min(1, .35 + .65 * S.power); for (const q of S.pieces) { const on = q.rank < live && !q.out; q.a = cl(q.a + (on ? dt * 2.5 : -dt * 2.5), 0, 1); if (!q.p || q.a <= 0 && !on) { if (q.rank < live) place(q, !q.p); continue; }
+      const p = q.p, v = q.v, c = near(p[0], p[1], p[2]), w = wind(p[0], p[1], p[2]), t = S.t * 2.3 + q.sd * 50; w[0] += w[1] * .16 * Math.sin(t) ; w[1] -= w[0] * .16 * Math.sin(t * 1.31 + 2); w[2] += 7 * Math.sin(t * .77 + 4) * S.power;
+      const W = Math.hypot(w[0] - v[0], w[1] - v[1], w[2] - v[2]), k = 9.81 * W / (q.fall * q.fall) * dt, e = k / (1 + k); for (let i = 0; i < 3; i++) v[i] += (w[i] - v[i]) * e; v[2] -= 9.81 * dt; const ex = (p[0] - c.cx) / Math.max(c.r, 1), ey = (p[1] - c.cy) / Math.max(c.r, 1), vt = -ey * (v[0] - S.vx) + ex * (v[1] - S.vy), pull = (HOLD * vt * vt / Math.max(c.r, 3) + 5 * ss(1.6, 3, c.r / c.R)) * ss(.55, .95, c.r / c.R) * dt; v[0] -= ex * pull; v[1] -= ey * pull;
+      for (let i = 0; i < 3; i++) p[i] += v[i] * dt; const lo = q.size[2] * .5 + .08; if (p[2] < lo) { p[2] = lo; v[2] = Math.abs(v[2]) * .35; v[0] *= .9; v[1] *= .9; } if (p[2] > S.H * .86 || c.r > c.R * 6 + 70 || p[2] < lo + .05 && W < 12) q.out = true;
+      const s = Math.min(2.2, .35 + W / 26) * dt * .5, [x, y, z, o_] = q.q, a = q.w[0] * s, b = q.w[1] * s, g = q.w[2] * s; q.q = [x + a * o_ + b * z - g * y, y + b * o_ + g * x - a * z, z + g * o_ + a * y - b * x, o_ - a * x - b * y - g * z]; const l = 1 / Math.hypot(...q.q); for (let i = 0; i < 4; i++) q.q[i] *= l; } }
+    /** dt seconds later. to:`],
+["Object.assign(q, fresh(q.n)); q.at = at; } } return S; }", "Object.assign(q, fresh(q.n)); q.at = at; } } for (let n = Math.min(4, Math.ceil(dt / .017)), i = 0; i < n; i++) carry(Math.min(dt, .068) / n); return S; }"],
+];

@@ -1,0 +1,17 @@
+module.exports = [
+["    t += dt; }\n  float al = 1. - T;", "    t += max(dt, min(A.s, .8)*A.R*.42); }\n  float al = 1. - T;"],
+["o2 = vec4(6e4, 0., 0., 0.);", "o2 = vec4(0.);"],
+["o2 = vec4(zt/zw, 0., 0., 0.);", "o2 = vec4(zt/zw*al, 0., 0., 0.);"],
+["z += min(texelFetch(volz, c, 0).r, 6e4)*ww; w += ww; }", "w += ww; }"],
+["s /= w; z /= w;", "s /= w; { vec2 e = 1./sz; float za = 0.; for (int k = 0; k < 4; k++) { vec2 q = Q + (vec2(k & 1, k >> 1) - .5)*2.*e; z += texture(volz, q).r; za += texture(vol, q).a; } z /= max(za, .001); }"],
+["z = tex2(vw, vh, gl.R16F, false);", "z = tex2(vw, vh, gl.R16F, true);"],
+["vec4 m = carried(a0/(2.*PI), upOf(p.z), x, om, up, 6., 5., max(l, 0.)), n = carried(a1/(2.*PI), upOf(q.z), length(vq)/R, om, up, 6., 5., max(l, 0.));", "vec4 m = carried(a0/(2.*PI), upOf(p.z), x*.25, om, up, 6., 5., max(l, 0.)), n = carried(a1/(2.*PI), upOf(q.z), length(vq)/R*.25, om, up, 6., 5., max(l, 0.));"],
+["float f = 1. + ((h - .55)*.95 + (h - h1_)*2.6)*k;", "float f = 1. + ((h - .55)*.42 + (h - h1_)*1.0)*k;"],
+["(h - .55)*3.4*s.a*(1. - s.a)*k", "(h - .55)*2.6*s.a*(1. - s.a)*k"],
+["mix(vec3(.46, .49, .52), fc.rgb, A.e)", "mix(vec3(.37, .39, .42), fc.rgb, A.e)"],
+["size = (.05 + .42*pow(h.z, 6.))*(1. + fg.x*.008);", "size = (.035 + .30*pow(h.z, 9.))*(1. + fg.x*.006);"],
+["size = .012 + .07*pow(e.z, 5.); }", "size = .005 + .030*pow(e.z, 6.); }"],
+["float D = length(d); vec3 dn = d/D; vec3 b", "float D = length(d); seen *= smoothstep(1.5, 4., D/(1. + size*8.)); vec3 dn = d/D; vec3 b"],
+["*(b.x < .5 ? 2.2 : 1.); vec3 A", "*(b.x < .7 ? 2.6 : 1.); vec3 A"], ["wd = size*(b.x < .5 ? .28 : .75)", "wd = size*(b.x < .7 ? .20 : .62)"],
+["b.z < .52 ? vec3(.58, .42, .19) : b.z < .74 ? vec3(.10, .072, .045) : b.z < .88 ? vec3(.12, .125, .045) : b.z < .97 ? vec3(.33, .27, .20) : vec3(.62, .60, .56);", "b.z < .34 ? vec3(.36, .255, .115) : b.z < .72 ? vec3(.070, .052, .036) : b.z < .86 ? vec3(.080, .086, .034) : b.z < .98 ? vec3(.21, .165, .12) : vec3(.50, .48, .45);"],
+];

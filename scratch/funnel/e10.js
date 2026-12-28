@@ -1,0 +1,17 @@
+module.exports = [
+["n = carried(a, h, x, om, up, 1., 2.4, lod);", "n = carried(a, h, x, om, up, 1., 2.4, max(lod, 0.));"],
+["A.m = carried(w.x, w.y, A.x, w.z, w.w, 4., 2., lod + 2.);", "bool out_ = s > .10; A.m = out_ ? carried(w.x, w.y, A.x, w.z, w.w, 1., 9., max(lod + 1.5, 0.)) : carried(w.x, w.y, A.x, w.z, w.w, 4., 2.4, max(lod + 2., 0.));"],
+["float ve = smoothstep(.58, .90, A.n.b*.55 + A.m.b*.45)*smoothstep(1.35, .05, s)*smoothstep(-.1, .1, s)*fk.w; A.d = max(body*(.70 + .6*A.m.g), ve*.30)", "float ve = out_ ? smoothstep(.47, .80, A.m.b*.62 + A.n.b*.22 + A.m.g*.16)*smoothstep(1.10, .10, s)*fk.w : 0.; A.d = body*(.70 + .6*A.m.g) + ve*.16"],
+["s -= ((A.m.r - .5)*.42", "if (!out_) s -= ((A.m.r - .5)*.42"],
+["  float sg = 7./(fg.x + 8.), T = 1., zt = 0.,", "  float gap = max(length(cam.xy - axis(cam.z)) - girth(cam.z) - apartAt(0.), 0.), sg = 9./(fg.x + 8.), T = 1., zt = 0.,"],
+["float dt = max(fg.x*.055 + .35, t*.0075)*fq.y;", "float dt = max(min(fg.x*.055 + .35, .25 + t*.022), t*.0075)*fq.y;"],
+["float lod = max(0., log2(t/(lens*res.y/view.w)*2.*128.*fo[0].w/(2.*PI*fg.x)*1.6)); Air A = airAt(p, lod);", "float lod = log2(t/(lens*res.y/view.w)*2.*128.*fo[0].w/(2.*PI*fg.x)*1.6); Air A = airAt(p, lod); if (t < gap*1.1) A.d *= mix(.10, 1., smoothstep(gap*.30, gap*1.05, t));   // the air between the eye and the wall stays clear enough to see it"],
+["od += thick(wallAt(q, lod, n_, x_, R_, w_)", "od += thick(wallAt(q, max(lod, 0.), n_, x_, R_, w_)"],
+["SUNC*patchy(p.xy - sun.xy*p.z*3.)*(min(", "SUNC*mix(.35, 1., patchy(p.xy - sun.xy*p.z*3.))*(min("],
+["s /= w;\n", "s /= w; z /= w;\n  // the finest threads, dot by dot: where the skin of the storm stands they catch the sun or lie in their own shade, and tear its edge\n  if (fine > .5 && s.a > .02 && z < 900.) { vec3 p = cam + d*z; vec2 v = fromMid(p); float r = length(v), R = max(girth(p.z), .01), om = turnAt(r, R), up = fs.x/fg.x*.16, x = r/R, l = log2(z/(lens*res.y/view.w)*128.*6.*fo[0].w/(2.*PI*fg.x)*2.2); vec3 q = p + sun*(.35 + fg.x*.006); vec2 vq = fromMid(q); float a0 = atan(v.y, v.x), a1 = atan(vq.y, vq.x); vec4 m = carried(a0/(2.*PI), upOf(p.z), x, om, up, 6., 5., max(l, 0.)), n = carried(a1/(2.*PI), upOf(q.z), length(vq)/R, om, up, 6., 5., max(l, 0.)); float h = m.r*.45 + m.g*.35 + m.a*.3, h1_ = n.r*.45 + n.g*.35 + n.a*.3, k = smoothstep(5., 0., l); float f = 1. + ((h - .55)*.95 + (h - h1_)*2.6)*k; float a = clamp(s.a + (h - .55)*3.4*s.a*(1. - s.a)*k, 0., 1.); s.rgb *= clamp(f, .35, 2.)*a/s.a; s.a = a; }\n"],
+["vec4 s = vec4(0.); float w = 0.; for (int k = 0; k < 4; k++)", "vec4 s = vec4(0.); float w = 0., z = 0.; for (int k = 0; k < 4; k++)"],
+["s += texelFetch(vol, c, 0)*ww; w += ww; }", "s += texelFetch(vol, c, 0)*ww; z += min(texelFetch(volz, c, 0).r, 6e4)*ww; w += ww; }"],
+["const LAID = `uniform vec4 ft_; uniform sampler2D vol, volz;", "const LAID = AIR.replace(/uniform/g, 'uniform') + `uniform float fine; uniform sampler2D vol, volz;"],
+["ft_: U.ft, land,", "fine: Lv.fine, land,"],
+["part: .25, steps: 26,", "part: .25, fine: 0, steps: 26,"], ["part: .34, steps: 38,", "part: .34, fine: 0, steps: 38,"], ["part: .5, steps: 56,", "part: .5, fine: 1, steps: 56,"], ["part: .5, steps: 84,", "part: .5, fine: 1, steps: 84,"],
+];

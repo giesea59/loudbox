@@ -1,0 +1,14 @@
+waited 18 s, open after 4.4 s
+d-30 {"foot":26,"D":56,"windHere":"59"} gl 0
+   cost {"ms":50.37,"low":31.91,"high":122.16,"n":24}
+d-30l {"foot":26,"D":56,"windHere":"51"} gl 0
+d-60 {"foot":26,"D":86,"windHere":"47"} gl 0
+d-120 {"foot":26,"D":146,"windHere":"36"} gl 0
+d-300 {"foot":26,"D":326,"windHere":"20"} gl 0
+d-10 {"foot":26,"D":36,"windHere":"78"} gl 0
+d-rope {"foot":6,"D":66,"windHere":"17"} gl 0
+d-wedge {"foot":74,"D":194,"windHere":"72"} gl 0
+e-60 {"foot":26,"D":86,"windHere":"47"} gl 0
+f-60 {"foot":26,"D":86,"windHere":"47"} gl 0
+d-back {"foot":26,"D":106,"windHere":"32"} gl 0
+errors 0 

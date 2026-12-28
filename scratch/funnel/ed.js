@@ -1,0 +1,2 @@
+// small exact replacements: node ed.js <file> <list.js>; every old text must be there exactly once
+const fs = require('fs'), [, , f, l] = process.argv; let s = fs.readFileSync(f, 'utf8'); for (const [a, b] of require(require('path').resolve(l))) { const n = s.split(a).length - 1; if (n !== 1) { console.log('NOT ONCE (' + n + '):', a.slice(0, 120)); process.exit(1); } s = s.replace(a, () => b); } fs.writeFileSync(f, s); console.log('ok');
