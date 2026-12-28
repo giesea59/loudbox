@@ -18,7 +18,7 @@ vec3 eyeOf(vec3 p){ return vec3(p.x, p.y*SP + p.z*CP, p.y*CP - p.z*SP); } vec3 w
 vec2 uvOf(vec3 x){ vec2 v = vec2(x.x*FO/x.z, .5 - x.y*FO/x.z); v = (v - view.xy)/view.zw; return vec2(v.x, 1. - v.y); }
 float dOf(float z){ return ZB/((z*2. - 1.) - ZA); }
 vec3 xOf(vec2 u, float d){ vec2 v = view.xy + vec2(u.x, 1. - u.y)*view.zw; return vec3(v.x*d/FO, (.5 - v.y)*d/FO, d); }
-float h1(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); } float fbm(vec2 p){ return ns(p)*.5 + ns(p*2.1 + 7.)*.27 + ns(p*4.3 + 3.)*.15 + ns(p*8.7)*.08; }
+float h1(vec2 p){ highp uvec2 q = uvec2(ivec2(floor(p*1024. + .5))); highp uint n = q.x*1597334677u ^ q.y*3812015801u; n = (n ^ (n >> 15))*2246822519u; n ^= n >> 13; n *= 3266489917u; return float((n ^ (n >> 16)) >> 8)/16777216.; } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); } float fbm(vec2 p){ return ns(p)*.5 + ns(p*2.1 + 7.)*.27 + ns(p*4.3 + 3.)*.15 + ns(p*8.7)*.08; }
 `;
 const FULL = HEAD + `out vec2 U, V; void main(){ vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); U = p*.5 + .5; V = view.xy + vec2(U.x, 1. - U.y)*view.zw; gl_Position = vec4(p, 0., 1.); }`;
 /* one thing of the heap: where its points stand. jit: a hair's breadth aside, other every time, for smooth edges; lens: the eye moves a little in its pupil, for the softness before and behind */
@@ -198,7 +198,7 @@ function things(x, y) { const [u, v] = fromPx(x, y), say = SAY(), top_ = (p, r) 
   if (v > .27) return { k: -1, part: 'gold', say: hinted || R.n <= PER ? '' : 'Pull the gold down to dig for more songs', x, y: y - 22 * kU, go: () => {}, grip: digs }; return null; }
 
 return {
-  full: true, voice: [CUT, '#ffe09a', 0],
+  full: true, says: '13%', voice: [CUT, '#ffe09a', 0],
   async open() { quadM = W.mesh({ a: [0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1], n: [0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0], u: [0, 0, 1, 0, 1, 1, 0, 1], c: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], i: [0, 1, 2, 0, 2, 3] }); const c = document.createElement('canvas'); c.width = 8; c.height = 4; const g = c.getContext('2d'); g.fillStyle = '#0a0a12'; g.fillRect(0, 0, 8, 4); W.env = W.tex(c, { env: true }); W.envGain = 1; W.sun.color = [0, 0, 0]; W.sun.disc = 0; W.shadow.on = false; W.fog.density = 0; Object.assign(W.post, { bloom: .34, from: .8, exposure: 1.7, sat: 1.05, con: 1.02, vig: .30, blur: 0, grain: .018 });
     const F3 = FULL.replace('out vec2 U, V;', 'vec2 U, V;'); const built = await R.programs({ lay: mk(F3, LAY), coin: mk(COINV, COINF), big: mk(BIGV, BIGF), part: mk(PARTV, PARTF), shade: mk(FULL, SHADE), blend: mk(FULL, BLEND), all: mk(FULL, ALL), rune: mk(LIEV, RUNEF), smoke: mk(FLATV, SMOKEF),
 raw4: mk(F3, `#version 300 es\nprecision highp float; uniform sampler2D raw; uniform float h; out vec4 o; float g(ivec2 p, int k){ return texelFetch(raw, p + ivec2(0, int(h)*k), 0).g; } void main(){ ivec2 p = ivec2(gl_FragCoord.xy); o = vec4(g(p, 0), g(p, 1), g(p, 2), g(p, 3)); }`)

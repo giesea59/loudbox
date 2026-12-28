@@ -33,7 +33,7 @@ def make(view, box, quad):
         al = lay[..., 3] / 255; c = lay[..., :3] / np.maximum(al, 1e-3)[..., None]; g1 = pr(Image.fromarray(halo.astype(np.uint8)).filter(ImageFilter.GaussianBlur(4 * K))) / 255; g2 = pr(Image.fromarray(halo.astype(np.uint8)).filter(ImageFilter.GaussianBlur(11 * K))) / 255; g = np.clip((g1 * .55 + g2 * .55) * (1.15 if lit else .5), 0, .85); ed = np.minimum.reduce([np.arange(h * K)[:, None] * np.ones(w * K), np.arange(h * K)[::-1, None] * np.ones(w * K), np.arange(w * K) * np.ones((h * K, 1)), np.arange(w * K)[::-1] * np.ones((h * K, 1))]) / (12. * K); g *= np.clip(ed, 0, 1)
         A_ = al + g * (1 - al); rgb = (c * al[..., None] + np.array([255, 132, 48.]) * (g * (1 - al))[..., None]) / np.maximum(A_, 1e-3)[..., None]; out.append(np.dstack([np.clip(rgb, 0, 255), A_ * 255]).round().astype(np.uint8))
     im = Image.fromarray(np.concatenate(out, 1)); im.save(f'{A}signs/lane-{view}.webp', quality=92, method=6); return im
-B = {'1-town': ((452, 976, 270, 122), [(492, 1018), (684, 1000), (684, 1060), (492, 1086)]), 'near-oldtown': ((330, 330, 330, 170), [(372, 372), (600, 384), (600, 452), (372, 446)])}
+B = {'1-town': ((452, 976, 270, 122), [(492, 1018), (684, 1000), (684, 1060), (492, 1086)]), 'near-oldtown': ((240, 330, 330, 170), [(290, 384), (513, 376), (513, 440), (290, 453)])}
 if __name__ == '__main__':
     for v, (b, q) in B.items():
         im = make(v, b, q); p = Image.open(A + v + '.webp').convert('RGB'); c = p.crop((b[0] - 160, b[1] - 120, b[0] + b[2] + 160, b[1] + b[3] + 160)); c = c.resize((c.size[0] * K, c.size[1] * K), Image.LANCZOS); n = im.size[0] // 2; c.paste(im.crop((n, 0, 2 * n, im.size[1])).convert('RGB'), (160 * K, 120 * K), im.crop((n, 0, 2 * n, im.size[1])).split()[3]); c.save(f'/tmp/sign-{v}.jpg')

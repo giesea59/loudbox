@@ -801,20 +801,25 @@ function decode(bytes) {
   catch { return new TextDecoder("windows-1252").decode(bytes); }
 }
 
-// Turns a yt-dlp error line into something a person can act on.
-function friendly(errLine) {
+// Turns a yt-dlp error line into something a person can act on. The words name the site the link leads to.
+function friendly(errLine, url) {
   const e = String(errLine || "").replace(/^ERROR:\s*(\[[^\]]+\]\s*)?/, "").replace(/^[\w-]{11}:\s*/, "");
+  const site = url ? siteName(url) : "YouTube", yt = site === "YouTube", http = +(/HTTP Error (\d{3})/.exec(e) || [])[1] || 0;
   if (!e) return "Couldn't read that link. Check it, and check that you're online.";
-  if (/not a bot/i.test(e)) return "YouTube asked to confirm you're not a bot. Wait a minute, then try again.";
-  if (/confirm your age|age.restricted|inappropriate for some users/i.test(e)) return "YouTube only plays this one for signed-in adults, so it can't be downloaded.";
+  if (/not a bot/i.test(e)) return `${site} asked to confirm you're not a bot. Wait a minute, then try again.`;
+  if (/confirm your age|age.restricted|inappropriate for some users/i.test(e)) return `${site} only plays this one for signed-in adults, so it can't be downloaded.`;
   if (/drm/i.test(e)) return "This one is copy-protected (DRM), so it can't be downloaded. Streaming services like Netflix work this way.";
   if (/requires? (an? )?(account|login|sign)|log ?in to|members.only|premium members/i.test(e)) return "This one needs a signed-in account to watch, so it can't be downloaded.";
-  if (/playlist (does not exist|is private|type is unviewable)/i.test(e)) return "That playlist is private or gone. If it's yours, set it to Unlisted on YouTube.";
-  if (/private video|video unavailable|not available|has been removed|does not exist/i.test(e)) return "That video isn't available on YouTube anymore.";
-  if (/unsupported url|is not a valid url/i.test(e)) return "That link isn't a YouTube song or playlist.";
-  if (/getaddrinfo|unable to download webpage|timed out|failed to resolve|connection|network/i.test(e)) return "Couldn't reach YouTube. Check that you're online.";
+  if (/playlist (does not exist|is private|type is unviewable)/i.test(e)) return yt ? "That playlist is private or gone. If it's yours, set it to Unlisted on YouTube." : "That playlist is private or gone.";
+  if (/private video|video unavailable|not available|has been removed|does not exist/i.test(e)) return `That one isn't available on ${site} anymore.`;
+  if (/unsupported url|is not a valid url/i.test(e)) return yt ? "That link isn't a YouTube song or playlist." : `Found no song or video on that page of ${site}.`;
+  if (http === 404 || http === 410) return `There's nothing at that address on ${site}. Check the link.`;
+  if (http === 401 || http === 403) return `${site} doesn't hand this one out, so it can't be downloaded.`;
+  if (http >= 500) return `${site} has trouble right now. Try again later.`;
+  if (/getaddrinfo|failed to resolve/i.test(e)) return yt ? "Couldn't reach YouTube. Check that you're online." : `Couldn't find ${site}. Check the link, and check that you're online.`;
+  if (/unable to download webpage|timed out|connection|network/i.test(e)) return yt ? "Couldn't reach YouTube. Check that you're online." : `${site} doesn't answer. Check the link, or try again later.`;
   const short = e.replace(/\s*(Use --cookies|See https?:|Also see https?:).*$/i, "").trim();
-  return `YouTube said: ${short.length > 160 ? short.slice(0, 157) + "..." : short}`;
+  return `${site} said: ${short.length > 160 ? short.slice(0, 157) + "..." : short}`;
 }
 
 // A YouTube link to one video inside a playlist (watch?v=...&list=...) means that one video.
@@ -844,7 +849,7 @@ async function lookup(url) {
     if (!/not a bot/i.test(err)) break; // YouTube's bot check often passes on a second try
   }
   if (REFUSED.test(err) && !text) takeBreak(err, url);
-  if (!out.success || !text) return { ok: false, message: friendly(err) };
+  if (!out.success || !text) return { ok: false, message: friendly(err, url) };
   const [listTitle, count, title, who] = text.split("\t");
   return listTitle
     ? { ok: true, kind: "playlist", title: listTitle, count: +count || null }
@@ -914,7 +919,7 @@ async function loadLink(me) {
     if (r.full) throw new Said("The disk is full. Make some room, then press Go on.");
     if (r.missed && round < 2) continue;   // a shaky connection: the songs it lost get another try
     if (code !== 0 && !me.skipped) throw new Said("The download broke off. Go on picks it up where it was.");
-    if (!r.began && !r.list && me.skipped && !me.addedN) throw new Said(`Couldn't download it. ${friendly(me.lastError)}`);
+    if (!r.began && !r.list && me.skipped && !me.addedN) throw new Said(`Couldn't download it. ${friendly(me.lastError, me.url)}`);
     break;
   }
   me.current = ""; me.percent = 0; me.ending = true;
@@ -1898,7 +1903,7 @@ async function splitFetch() {
 // VERSION is this copy's; a release on GitHub with a higher number is offered, downloaded when you say so, checked against the
 // fingerprint GitHub lists for it, and put in place by the installer that came with it (install.ps1 -Update).
 // Test versions ("2.2.0-beta.1") come before the version they lead to and are only offered to people who asked for them.
-const VERSION = "2.2.0-beta.3";
+const VERSION = "2.2.0-beta.4";
 const RELEASES = Deno.env.get("LOUDBOX_RELEASES") || "https://api.github.com/repos/giesea59/loudbox/releases/latest";   // (another address only for testing)
 const UPDATE_DIR = `${PLAYER_DIR}${SEP}update`;
 const upd = { at: 0, tests: false, latest: null, error: "", on: false, ready: "", message: "" };
@@ -2452,18 +2457,21 @@ async function api(req, path) {
   if (req.method === "POST" && (path.startsWith("/api/split/") || path.startsWith("/api/parts/"))) return await partsApi(path, body);
   // a copy of the window's settings, likes and stats (see the top of index.html)
   if (path === "/api/state") {
-    const file = `${PLAYER_DIR}${SEP}state.json`;
-    if (req.method !== "POST") {
-      try { return json({ state: JSON.parse(Deno.readTextFileSync(file)) }); } catch { return json({ state: null }); }
-    }
+    const file = `${PLAYER_DIR}${SEP}state.json`, before = `${PLAYER_DIR}${SEP}state.previous.json`;
+    // when the computer stops dead, a file can come back full of zeros: then the copy before it counts
+    const read = (f) => { try { const s = JSON.parse(Deno.readTextFileSync(f)); return s && typeof s === "object" ? s : null; } catch { return null; } };
+    const good = read(file), kept = good || read(before);
+    if (req.method !== "POST") return json({ state: kept });
     const state = body && typeof body.state === "object" && body.state ? body.state : null;
     if (!state) return json({ ok: false }, 400);
     const text = JSON.stringify(state);
     if (text.length > 20_000_000) return json({ ok: false }, 413);
     // an older copy (from a window that hasn't seen the newest changes) never replaces a newer one
-    try { if ((+JSON.parse(Deno.readTextFileSync(file)).savedAt || 0) > (+state.savedAt || 0)) return json({ ok: false, older: true }, 409); } catch { /* no copy yet */ }
-    try { Deno.copyFileSync(file, `${PLAYER_DIR}${SEP}state.previous.json`); } catch { /* first copy */ }
+    if ((+kept?.savedAt || 0) > (+state.savedAt || 0)) return json({ ok: false, older: true }, 409);
+    // first the new copy, whole and really on the disk; then the last good one steps back, then the new one takes its place. So a good one is there at every moment, and a broken one never replaces it
     Deno.writeTextFileSync(`${file}.tmp`, text);
+    const f = Deno.openSync(`${file}.tmp`, { write: true }); try { f.syncSync(); } finally { f.close(); }
+    if (good) try { Deno.renameSync(file, before); } catch { /* another program is reading it: it stays as it is */ }
     Deno.renameSync(`${file}.tmp`, file);
     return json({ ok: true });
   }

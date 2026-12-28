@@ -30,12 +30,12 @@ html.classic .chip { order: 4; height: auto; padding: 4px 0; background: none; b
 html.classic .chip:hover { color: var(--text); }
 html.classic .chip .i { display: none; }
 html.classic .chip[aria-pressed="true"] { background: none; color: var(--text); box-shadow: 0 3px 0 var(--accent); }
-html.classic .search { order: 6; flex: 0 1 230px; height: auto; padding: 0; background: none; border-radius: 0; box-shadow: 0 2px 0 var(--muted); color: inherit; }
-html.classic .search:focus-within { box-shadow: 0 3px 0 var(--accent); }
-html.classic .search .i { display: none; }
-html.classic .search input { padding: 4px 0; font: inherit; }
-html.classic .search input::placeholder { color: var(--muted); opacity: 1; }
-html.classic .search input:focus-visible { outline: 0; }
+html.classic .head .search { order: 6; flex: 0 1 230px; height: auto; padding: 0; background: none; border-radius: 0; box-shadow: 0 2px 0 var(--muted); color: inherit; }
+html.classic .head .search:focus-within { box-shadow: 0 3px 0 var(--accent); }
+html.classic .head .search .i { display: none; }
+html.classic .head .search input { padding: 4px 0; font: inherit; }
+html.classic .head .search input::placeholder { color: var(--muted); opacity: 1; }
+html.classic .head .search input:focus-visible { outline: 0; }
 html.classic #newVer { order: 5; }
 html.classic .tabs { order: 8; flex: 1 0 100%; margin: 0; gap: 0 18px; font-size: 15px; font-weight: 600; }
 html.classic .tabs button { padding: 4px 0 5px; background: none; border-radius: 0; color: var(--muted); }
@@ -210,6 +210,7 @@ html.classic.showcase .cl-who { font-size: 26px; }
 html.classic.gaming body { grid-template-columns: minmax(0, 1fr) min(var(--panel-w), 34vw); }
 html.classic.gaming.panel-left body { grid-template-columns: min(var(--panel-w), 34vw) minmax(0, 1fr); }
 html.classic.gaming #clNav { visibility: hidden; }
+html.classic.gaming.gaming .now { background: var(--g); }   /* (index.html darkens every panel beside a game; this one's letters are made for its own color) */
 
 /* ---------- narrow windows: one column ---------- */
 html.classic.narrow body, html.classic.narrow.panel-left body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "now" "head" "list" "nav"; }
@@ -224,8 +225,8 @@ html.classic.narrow .cl-ctl { padding-top: 6px; gap: 0 16px; font-size: 16px; }
 html.classic.narrow .cl-two { padding-top: 0; gap: 0 14px; font-size: 14px; }
 html.classic.narrow .cl-vol { padding-top: 2px; }
 html.classic.narrow .head { padding: 12px 16px 8px; gap: 4px 14px; font-size: 15px; }
-html.classic.narrow .search { flex: 1 1 130px; }
-html.classic.narrow .search input { font-size: 16px; }
+html.classic.narrow .head .search { flex: 1 1 130px; }
+html.classic.narrow .head .search input { font-size: 16px; }
 html.classic.narrow .list { padding: 0 8px 8px 16px; }
 html.classic.narrow .row { gap: 10px; height: calc(34px + 2 * var(--row-pad)); margin: 0 -8px 0 -16px; padding: 0 8px 0 16px; }
 html.classic.narrow .row .ti { flex-direction: column; align-items: stretch; gap: 1px; }

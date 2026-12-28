@@ -15,7 +15,7 @@ const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 uniform vec4 view; uniform float time;
 vec4 flat_(vec2 p){ vec2 s = (p - view.xy)/view.zw; return vec4(s.x*2. - 1., 1. - s.y*2., 0., 1.); }
-float h1(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); }
+float h1(vec2 p){ highp uvec2 q = uvec2(ivec2(floor(p*1024. + .5))); highp uint n = q.x*1597334677u ^ q.y*3812015801u; n = (n ^ (n >> 15))*2246822519u; n ^= n >> 13; n *= 3266489917u; return float((n ^ (n >> 16)) >> 8)/16777216.; } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); }
 `;
 const FULL = HEAD + `out vec2 U, V; void main(){ vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); U = p*.5 + .5; V = view.xy + vec2(U.x, 1. - U.y)*view.zw; gl_Position = vec4(p, 0., 1.); }`;
 /* the desk by its three lights, and the screen itself. glass: where it lies; cone: the speakers' skins; st: how far they are pushed out, how far the tube has warmed up, the beat; tint: the lamp's colour */
@@ -161,7 +161,7 @@ function things(x, y) { const q = dots(x, y); if (q && q[0] >= 0 && q[1] >= 0 &&
   const [lx, ly] = pr(LAMP[0], LAMP[1], DZ + .2); if (Math.abs(u - lx) < .11 && Math.abs(v - ly) < .30) return act_('lamp', x, y); { const [a, b] = pr(.166, .582, .05 - .135 - .0325); if (Math.hypot(u - a, v - b) < .040) return act_('play', x, y); } return null; }
 
 return {
-  full: true, voice: [TXT, '#fff0cc', 1],
+  full: true, none: true, voice: [TXT, '#fff0cc', 1],
   async open() { quadM = W.mesh({ a: [0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1], n: [0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0], u: [0, 0, 1, 0, 1, 1, 0, 1], c: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], i: [0, 1, 2, 0, 2, 3] }); const c = document.createElement('canvas'); c.width = 8; c.height = 4; const g = c.getContext('2d'); g.fillStyle = '#0a0a12'; g.fillRect(0, 0, 8, 4); W.env = W.tex(c, { env: true }); W.envGain = 1; W.sun.color = [0, 0, 0]; W.sun.disc = 0; W.shadow.on = false; W.fog.density = 0; Object.assign(W.post, { bloom: .34, from: .8, exposure: 1.7, sat: 1.05, con: 1.02, vig: .30, blur: 0, grain: .018 });
     Object.assign(W.post, { bloom: .34, from: .92, exposure: 1.18, sat: 1.06, con: 1.03, vig: .16, blur: 0, grain: .018 }); const F3 = FULL.replace('out vec2 U, V;', 'vec2 U, V;'); const built = await R.programs({ lay: mk(F3, LAY), desk: mk(FULL, DESKF), lava: mk(LIEV, LAVAF), steam: mk(LIEV, STEAMF) }); if (!built) return; P = built; none = gl.createVertexArray();
     if (window.FontFace && document.fonts) for (const [f, n] of [['dots', 'Loudbox Dots'], ['jersey', 'Loudbox Jersey']]) { try { const x = new FontFace(n, `url("${R.HERE}rooms/streamroom-${f}.woff2")`); await x.load(); document.fonts.add(x); } catch (e) { /* then the window's own letters do it */ } } if (!P) return;

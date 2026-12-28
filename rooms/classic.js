@@ -93,8 +93,8 @@ const MORE = () => [
   ['While it plays', [fn(() => showCurrentInList(), 'Show this song in the list', '', !!C.current()), btn('alikeBtn', 'Songs like this one', 'A'), fn(() => karaoke(), 'Karaoke', 'V', there($('lyrKar'))), btn('radioBtn', 'Radio host', 'U', 1), fn(() => napOpen(), 'Sleep and wake-up', ''), fn(() => press('soundBtn'), 'Sound and equalizer', 'E'), fn(() => openEdit(C.current()), 'Change what this song says', 'I', !!C.current() && !C.current().guest), fn(() => setShowcase(true, false, true), 'Only the title', 'H', !!C.current())]],
   ['Your music', [fn(() => openCk(), 'Quick search', 'Ctrl K'), fn(() => flOpen(), 'Find a line somebody said', 'Q', there(view('videos'))), btn('openBtn', 'Open files or a web address'), btn('addBtn', 'Add music'), btn('updateBtn', 'Update the library'), btn('wlBtn', 'Watch lists'), btn('vfBtn', 'Folders for videos'), btn('newVer', ($('newVer') || {}).textContent || 'New version')]],
   ['The window', [btn('lookBtn', 'Themes and looks', 'C'), btn('toyBtn', ($('toyBtn') && $('toyBtn').getAttribute('aria-label')) || 'Play with this', 'X', 1), fn(() => press('stageBtn'), 'Full screen', 'F'), fn(() => press('miniBtn'), 'Mini player', ''), btn('skyBtn', 'The sky', 'O')]],
-  ['Make and share', [btn('clipBtn', 'Clips', 'G', 1), btn('fanBtn', 'Cut a film to the music', 'T'), btn('phoneBtn', 'Phones and parties'), btn('keysBtn', 'All the keys', '?')]]];
-const KNOWN = 'newVer updateBtn wlBtn vfBtn openBtn addBtn lookBtn toyBtn gxBtn skyBtn radioBtn fanBtn clipBtn phoneBtn keysBtn moreBtn'.split(' '); let acts = [];
+  ['Make and share', [btn('clipBtn', 'Clips', 'G', 1), btn('fanBtn', 'Cut a film to the music', 'T'), btn('studioBtn', 'Video editor', '7'), btn('phoneBtn', 'Phones and parties'), btn('keysBtn', 'All the keys', '?')]]];
+const KNOWN = 'newVer updateBtn wlBtn vfBtn openBtn addBtn lookBtn toyBtn gxBtn skyBtn radioBtn fanBtn clipBtn studioBtn phoneBtn keysBtn moreBtn'.split(' '); let acts = [];
 function more() {
   const G = MORE(), extra = [...document.querySelectorAll('.head .shelf > button')].filter(b => b.id && !KNOWN.includes(b.id) && !b.hidden); if (extra.length) G[3][1].push(...extra.map(b => btn(b.id, b.getAttribute('aria-label') || b.textContent.trim() || b.title)));   // (a button somebody adds to the header later is here by itself)
   acts = []; const row = a => { acts.push(a.f || (() => press(a.id))); return `<button type="button" class="go" data-a="${acts.length - 1}"><span>${esc(a.w)}</span>${a.state && pressed(a.id) ? '<i>on</i>' : a.k ? `<kbd>${a.k}</kbd>` : ''}</button>`; };
@@ -139,18 +139,23 @@ function read1() {
 }
 
 /* ---------- on and off ---------- */
-let on = false, moved = [], quick = 0, slow = 0; const seen = new ResizeObserver(() => { if (on) { title(); } });
-const move = (e, to) => { moved.push([e, e.parentNode, e.nextSibling]); to.append(e); };
+let on = false, busy = false, once = false, quick = 0, slow = 0; const seen = new ResizeObserver(() => { if (on) { title(); } });
+/* The page's own pieces. Moving one that has the focus makes the browser run other code at once, in the middle of the move, and that may choose another set. So: they are all taken in hand before the first one is moved and never looked for again
+   while they are on their way; each leaves a mark where it belongs and finds home by it, whatever stands beside it by then; and whoever calls in the middle of a move waits until it is done (sync). */
+const ONE = ['playBtn', 'prevBtn', 'nextBtn', 'likeBtn'], TWO = ['shuffleBtn', 'repeatBtn', 'lyrBtn2', 'alikeBtn2', 'soundBtn', 'sleepBtn', 'miniBtn', 'stageBtn'], pieces_ = {}, marks = new Map();
+const take = () => { for (const id of [...ONE, ...TWO, 'muteBtn', 'mFx']) pieces_[id] = pieces_[id] || $(id); pieces_.vol = pieces_.vol || document.querySelector('.now .vol'); pieces_.views = pieces_.views || document.querySelector('.views'); };
+const move = (e, to) => { let m = marks.get(e); if (!m) marks.set(e, m = document.createComment('')); if (!m.isConnected) e.before(m); to.append(e); };
+const home = () => { for (const [e, m] of marks) if (m.isConnected) m.replaceWith(e); };
 function mount() {
-  on = true; moved = []; if (!P.isConnected) { now.prepend(P); body.append(nav, dlg); }
-  for (const id of ['playBtn', 'prevBtn', 'nextBtn', 'likeBtn']) move($(id), E.one); E.one.append(nextB); for (const id of ['shuffleBtn', 'repeatBtn', 'lyrBtn2', 'alikeBtn2', 'soundBtn', 'sleepBtn', 'miniBtn', 'stageBtn']) move($(id), E.two); move(document.querySelector('.now .vol'), E.vol); $('muteBtn').after(volN); move($('mFx'), E.fx);
+  on = true; take(); if (!P.isConnected) { now.prepend(P); body.append(nav, dlg); }
+  for (const id of ONE) move(pieces_[id], E.one); E.one.append(nextB); for (const id of TWO) move(pieces_[id], E.two); move(pieces_.vol, E.vol); pieces_.muteBtn.after(volN); move(pieces_.mFx, E.fx);
   for (const e of document.querySelectorAll('.head .tucked')) e.classList.remove('tucked');   // (what the old header had put behind its More button)
-  const v = document.querySelector('.views'); moved.push([v, v.parentNode, v.nextSibling]); nav.prepend(v);
+  move(pieces_.views, nav); nav.prepend(pieces_.views);
   song = undefined; set = covAt = ''; root.classList.add('cl-on'); spillOff(); paint(shownInks || near(C.current() || {})); read1(); seen.observe(E.big); quick = setInterval(() => { if (!document.hidden && (K.playing() || C.current() !== song)) read1(); }, 100); slow = setInterval(() => { if (document.hidden) return; read1(); wet(); listen(); }, 1000);
   vlDraw(true); if (document.fonts && document.fonts.load) document.fonts.load('850 40px "Loudbox Anybody"').then(() => { if (on) { set = ''; title(); } }, () => {});
 }
 function unmount() {
-  on = false; clearInterval(quick); clearInterval(slow); seen.disconnect(); if (dlg.open) dlg.close(); for (const [e, p, n] of moved.reverse()) p.insertBefore(e, n && n.parentNode === p ? n : null); moved = []; volN.remove(); nextB.remove(); P.remove(); nav.remove(); dlg.remove(); now.classList.remove('cl-next'); root.classList.remove('cl-on', 'cl-all', 'cl-w');
+  on = false; clearInterval(quick); clearInterval(slow); seen.disconnect(); if (dlg.open) dlg.close(); home(); volN.remove(); nextB.remove(); P.remove(); nav.remove(); dlg.remove(); now.classList.remove('cl-next'); root.classList.remove('cl-on', 'cl-all', 'cl-w');
   for (const v of VARS) body.style.removeProperty(v); for (const e of document.querySelectorAll('[data-clt]')) { if (!e.title) e.title = e.dataset.clt; delete e.dataset.clt; } syncTools(); vlDraw(true); if (typeof fitSoon === 'function') fitSoon();
 }
 // the words say what the buttons do: no hint boxes over them
@@ -161,6 +166,8 @@ list.addEventListener('click', e => {
   if (t === C.current()) { e.stopPropagation(); K.seek(clamp(f, 0, 1)); if (!K.playing()) K.toggle(); read1(); return; }
   setTimeout(() => { if (C.current() !== t) return; const a = act(), to = () => { if (C.current() === t && act() === a) { K.seek(clamp(f, 0, 1)); read1(); } }; if (isFinite(a.duration) && a.duration) to(); else a.addEventListener('loadedmetadata', to, { once: true }); });
 }, true);
-function sync() { const want = root.classList.contains('classic'); if (want && !on) mount(); else if (!want && on) unmount(); else if (on) { colors(); set = ''; read1(); } }
+function sync() {
+  if (busy) { once = true; return; } busy = true; try { do { once = false; const want = root.classList.contains('classic'); if (want && !on) { try { mount(); } catch (e) { unmount(); throw e; } } else if (!want && on) unmount(); else if (on) { colors(); set = ''; read1(); } } while (once); } finally { busy = false; }   // (half built is worse than not at all: then everything goes back)
+}
 return { sync, row, poster, read, get on() { return on; } };
 })();

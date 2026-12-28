@@ -169,7 +169,8 @@ function loadSongs() {
   for (const t of Array.isArray(tracks) ? tracks : []) if (t && t.f) songs.set(String(t.id || t.f), t);
 }
 function likes() {
-  try { return Object.entries(JSON.parse(JSON.parse(Deno.readTextFileSync(inPlayer("state.json")))["musicPlayer.v1"]).likes || {}).filter((x) => x[1]).map((x) => x[0]); } catch { return []; }
+  for (const f of ["state.json", "state.previous.json"]) try { return Object.entries(JSON.parse(JSON.parse(Deno.readTextFileSync(inPlayer(f)))["musicPlayer.v1"]).likes || {}).filter((x) => x[1]).map((x) => x[0]); } catch { /* broken by a hard stop, or not there: the copy before it */ }
+  return [];
 }
 // The app copies songs to keep them, so it also hears how big each file is and how loud the song was recorded
 let sizes = new Map(), sizesOf = "";

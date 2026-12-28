@@ -349,9 +349,9 @@ async function create(o) {
 
   /* ---------- the keys ---------- */
   function key(e) {
-    if (e.key === 'Tab' || e.key === 'Shift') return false; if (st.trip) { st.trip.fast = true; if (e.key === 'Escape') o.left(); return true; }
-    if (st.mode === 'film') { if (e.key === 'Escape' && st.wide && !document.fullscreenElement && $('vMenu').hidden && $('vSound').hidden && $('vAhead').hidden) { wide(false); return true; } return false; }
-    const b = e.target.tagName === 'BUTTON' ? e.target : null; if (e.key === 'f' || e.key === 'F') return false; if (e.key === 'Escape') { if (document.fullscreenElement) return false; if (st.mode === 'rest') closeVideo(); else o.left();   /* the film that is over goes, too: one comes back to the posters */ return true; } if (b && (e.key === 'Enter' || e.key === ' ')) return false;
+    if (e.key === 'Tab' || e.key === 'Shift') return false; const back = driveBack(e); if (back && e.repeat) return true;   /* a key that is held is one step */ if (st.trip) { st.trip.fast = true; if (back) o.left(); return true; } if (e.key === 'Backspace' && back && document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return true; }
+    if (st.mode === 'film') { if (back && st.wide && !document.fullscreenElement && $('vMenu').hidden && $('vSound').hidden && $('vAhead').hidden) { wide(false); return true; } return false; }
+    const b = e.target.tagName === 'BUTTON' ? e.target : null; if (e.key === 'f' || e.key === 'F') return false; if (back) { if (document.fullscreenElement) return false; if (st.mode === 'rest') closeVideo(); else o.left();   /* the film that is over goes, too: one comes back to the posters */ return true; } if (b && (e.key === 'Enter' || e.key === ' ')) return false;
     const w = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 4, ArrowUp: -4 }[e.key], L = [...slide.querySelectorAll('.dr-film, .dr-do button')]; if (w && L.length) { const i = L.indexOf(document.activeElement), few = !!slide.querySelector('.few, .dr-do'), j = i < 0 ? 0 : i + (few ? Math.sign(w) : w), pages = Math.ceil(list.length / 8); if (!few && (w === 1 && i % 4 === 3 || w === 1 && j >= L.length) && st.page < pages - 1) turn(1); else if (!few && w === -1 && i % 4 === 0 && st.page > 0) turn(-1); else if (L[j]) L[j].focus({ preventScroll: true }); } if ((e.key === 'PageDown' || e.key === 'PageUp') && st.mode === 'lobby') { const d = e.key === 'PageDown' ? 1 : -1; if (st.page + d >= 0 && st.page + d < Math.ceil(list.length / 8)) turn(d); } return true;
   }
 

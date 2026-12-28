@@ -1,5 +1,5 @@
 // node lab/town/cars-test.js : drives every road of the town for two rounds and looks at every tenth of a second: no two cars nearer than half a meter, nobody jumps, brakes or turns harder than a car can. No picture is drawn.
-const fs = require('fs'), vm = require('vm'), dir = require('path').join(__dirname, '..', '..', 'town'), win = {}, ctx = vm.createContext({ window: win, console, Math, TextDecoder, WeakMap, Map }); for (const f of ['cars', 'life']) vm.runInContext(fs.readFileSync(`${dir}/${f}.js`, 'utf8'), ctx, { filename: f + '.js' });
+const fs = require('fs'), vm = require('vm'), dir = require('path').join(__dirname, '..', '..', 'town'), win = {}, ctx = vm.createContext({ window: win, document: {}, console, Math, TextDecoder, WeakMap, Map }); for (const f of ['cars', 'life']) vm.runInContext(fs.readFileSync(`${dir}/${f}.js`, 'utf8'), ctx, { filename: f + '.js' });
 let bad = 0; const no = m => { bad++; console.log('BAD ' + m); }, LONG = 4.6, HALF = .92;
 for (const L of win.TOWN_LIFE.filter(l => l.plan)) { const R = L.plan(), near = {}, was = {}; let brake = 0, side = 0, steer = 0, slow = 99, jump = 0;
   for (let t = 0; t < R.every * 2; t += .1) { const c = R.at(4000 + t).map(x => ({ x, q: x.q, f: [Math.sin(x.q.b), Math.cos(x.q.b)] }));
