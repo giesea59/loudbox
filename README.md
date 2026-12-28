@@ -40,6 +40,8 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
   don't split one artist into many.
 - **Add music:** paste a playlist or song link and it downloads it, with cover art, into your
   library. Synced playlists pick up new songs with "Update library".
+  Paste as many links as you like, one per line: three download at once, the rest wait their turn,
+  each has its own Stop, and one that was cut off goes on where it was.
 - **Sound:** a 10-band equalizer, crossfade, "even out volume" across songs, skip silence at the
   start and end of songs, night mode, and a volume boost up to 300% (400% for videos) with a
   limiter so it never crackles. Clearer voices and an "even out" option for movies.

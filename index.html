@@ -133,6 +133,30 @@ html.tilt .shelf h1 { transform: rotate(-2deg); }
 .jprog { grid-column: 1 / -1; height: 4px; border-radius: calc(2px * var(--r)); background: var(--line); overflow: hidden; }
 .jprog i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: calc(2px * var(--r)); transition: width .4s; }
 .jprog.busy i { width: 28%; animation: busy 1.3s ease-in-out infinite; }
+/* the line of downloads in "Add music": every row fills up with its own progress */
+#addDlg { width: min(640px, calc(100vw - 32px)); }
+#addUrl { font: inherit; line-height: 1.5; min-height: 66px; max-height: 11.5em; padding: 9px 12px; resize: none; field-sizing: content; }
+.adds, .lns { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 3px; }
+.adds { max-height: 38vh; overflow-y: auto; scrollbar-width: thin; }
+.adds li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 40%); gap: 2px 14px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.adds li:first-child { border-top: 0; }
+.adds b, .lns b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adds small { grid-column: 1; color: var(--muted); font-size: 13.5px; min-width: 0; overflow-wrap: anywhere; }
+.adds .to { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: 6px; }
+.adds .bad { grid-template-columns: minmax(0, 1fr); } .adds .bad b { color: var(--muted); font-weight: 400; }
+.lnh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 24px; } .lnh h3 { margin: 0; flex: 1; } .lnh .pill { height: 30px; padding: 0 12px; font-size: 13.5px; }
+#lineNote { margin: 8px 0 0; }
+.lns { max-height: 42vh; overflow-y: auto; scrollbar-width: thin; }
+.lns li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 1px 12px; align-items: center; padding: 8px 8px 8px 14px; min-height: 54px; border-radius: calc(10px * var(--r)); background: var(--night); overflow: hidden; isolation: isolate; }
+.lns li::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--accent) 20%, var(--night)); transform: scaleX(var(--p, 0)); transform-origin: 0 50%; transition: transform .8s linear; }
+.lns li[data-s="waiting"], .lns li[data-s="done"] { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.lns small { grid-column: 1; color: color-mix(in srgb, var(--text) 88%, var(--night)); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lns li:not([data-s="running"]) small { white-space: normal; }
+.lns .pc { grid-column: 2; grid-row: 1 / span 2; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lns .bt { grid-column: 3; grid-row: 1 / span 2; display: flex; gap: 6px; }
+dialog .lns .pill:not(.accent) { background: var(--raise); } dialog .lns .pill:not(.accent):hover { background: var(--line); } dialog .lns :is([data-s="waiting"], [data-s="done"]) .pill:not(.accent, :hover) { background: var(--night); }
+html.contrast .lns li { box-shadow: inset 0 0 0 1px var(--line); } html.calm .lns li::before { transition: none; }
+@media (max-width: 560px) { .adds li { grid-template-columns: minmax(0, 1fr); } .adds .to { grid-column: 1; grid-row: auto; } }
 @keyframes busy { from { transform: translateX(-110%); } to { transform: translateX(370%); } }
 
 /* ---------- main area ---------- */
@@ -3534,7 +3558,7 @@ applyLook();
   <nav id="tabs" class="tabs" aria-label="Playlists" hidden></nav>
   <div id="jobBar" class="jobbar" role="status" aria-live="polite" hidden>
     <div class="jtext"><b id="jobTitle"></b><span id="jobDetail"></span></div>
-    <div class="jbtns"><button id="jobStop" class="pill">Stop</button><button id="jobClose" class="pill" hidden>Close</button></div>
+    <div class="jbtns"><button id="jobGo" class="pill accent" hidden>Go on</button><button id="jobAll" class="pill" hidden>Show all</button><button id="jobStop" class="pill">Stop</button><button id="jobClose" class="pill" hidden>Close</button></div>
     <div id="jobProg" class="jprog"><i></i></div>
   </div>
   <div id="notice" class="jobbar final notice" role="alert" hidden>
@@ -4043,24 +4067,27 @@ applyLook();
 <dialog id="addDlg" aria-labelledby="addTitle">
   <h2 id="addTitle">Add music</h2>
   <p id="addHint" class="hint">Paste a link to a song or a playlist on YouTube or YouTube Music.</p>
-  <input id="addUrl" class="field" type="url" placeholder="https://music.youtube.com/playlist?list=..." autocomplete="off" spellcheck="false" aria-label="Song or playlist link">
+  <textarea id="addUrl" class="field" rows="2" placeholder="https://music.youtube.com/playlist?list=..." autocomplete="off" spellcheck="false" aria-label="Links to songs or playlists, one per line"></textarea>
   <p id="addInfo" class="ainfo" aria-live="polite"></p>
+  <ol id="addList" class="adds" hidden></ol>
   <div id="addOpts" hidden>
-    <label class="flabel" for="addFolder">Save to</label>
-    <select id="addFolder" class="field"></select>
-    <input id="addNewFolder" class="field" type="text" placeholder="Folder name" aria-label="New folder name" style="margin-top:8px" hidden>
     <div id="addQualRow" hidden>
       <label class="flabel" for="addQual">Quality</label>
       <select id="addQual" class="field"></select>
       <p id="addQualNote" class="lk-note"></p>
     </div>
-    <label class="switch" id="addSyncRow"><input id="addSync" type="checkbox" checked><span>Keep checking this playlist for new songs</span><small>Update library downloads songs you add to it later.</small></label>
+    <label class="switch" id="addSyncRow"><input id="addSync" type="checkbox" checked><span id="addSyncT">Keep checking this playlist for new songs</span><small>Update library downloads songs you add to it later.</small></label>
   </div>
   <div class="dlgbtns">
     <span class="spacer"></span>
-    <button id="addCancel" class="pill" type="button">Cancel</button>
+    <button id="addCancel" class="pill" type="button">Close</button>
     <button id="addGo" class="pill accent" type="button" disabled>Download</button>
   </div>
+  <section id="lineBox" aria-labelledby="lineT" hidden>
+    <div class="lnh"><h3 id="lineT">Downloads</h3><button id="lineGo" class="pill" type="button">Go on with all</button><button id="lineStop" class="pill" type="button">Stop all</button><button id="lineClear" class="pill" type="button">Clear finished</button></div>
+    <p id="lineNote" class="hint" role="status" hidden></p>
+    <ol id="lineList" class="lns"></ol>
+  </section>
 </dialog>
 
 <script type="text/worker" id="splitWorker">
@@ -9644,7 +9671,7 @@ $('convGo').addEventListener('click', async () => {
   try {
     const r = await api('convert', { id: convVideo.id, plays: vPlays });
     if (!r.ok) { toast(r.message); return; }
-    showJob(r.job); pollJob();
+    lineSeen(r); pollJob();
   } catch (e) { toast('The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'); }
 });
 
@@ -18633,54 +18660,117 @@ async function keepAlive() {
   }
 }
 
-let jobTimer = 0, handledJob = null;
-function showJob(j) {
-  const bar = $('jobBar');
-  if (!j) { bar.hidden = true; return; }
-  bar.hidden = false;
-  const running = j.state === 'running', prog = $('jobProg');
-  bar.classList.toggle('final', !running);
-  $('jobStop').hidden = !running; $('jobClose').hidden = running;
-  if (running) {
-    $('jobTitle').textContent = j.label;
-    let detail = j.step ? j.step + '…' : 'Starting…', frac = null;
-    const isVideo = j.kind === 'video' || j.kind === 'convert';
-    if (j.step === 'Downloading') {
-      if (j.current) detail = (j.total ? `${j.index} of ${j.total}: ` : '') + j.current + (j.percent ? ` (${Math.round(j.percent)}%)` : '');
-      else detail = /playlist/i.test(j.label) ? `Getting the ${isVideo ? 'video' : 'song'} list…` : 'Starting…';
-      if (j.total) frac = (Math.max(0, j.index - 1) + (j.percent || 0) / 100) / j.total;
-      else if (j.current) frac = (j.percent || 0) / 100;
-    } else if (j.step === 'Converting') {
-      detail = `${j.current} (${Math.floor(j.percent || 0)}%)`;
-      frac = (j.percent || 0) / 100;
-    }
-    if (j.added.length) detail += ` ${isVideo ? plural(j.added.length, 'video', 'videos') : plural(j.added.length, 'song', 'songs')} added so far.`;
-    $('jobDetail').textContent = detail;
-    prog.hidden = false;
-    prog.classList.toggle('busy', frac == null);
-    prog.firstElementChild.style.width = frac == null ? '' : (Math.min(1, frac) * 100).toFixed(1) + '%';
-  } else {
-    $('jobTitle').textContent = j.state === 'done' ? 'Done' : j.state === 'cancelled' ? 'Stopped' : 'Couldn’t finish';
-    $('jobDetail').textContent = j.message || '';
-    prog.hidden = true;
-  }
+// The line: what the helper is downloading, converting and updating (see "the line" in server.js). It answers with everything at once
+// (r.queue); the bar over the list tells the short version, "Add music" shows every one with its own Stop.
+let jobTimer = 0, jobR = null, jobBatch = new Set(), jobIdle = true, jobShut = '', libSeen = null, vidSeen = null;
+const lineLoad = x => x.kind === 'download' || x.kind === 'video', lineOn = x => x.state === 'running' || x.state === 'waiting', lineVid = x => x.kind === 'video' || x.kind === 'convert';
+const lineBusy = () => !!jobR && jobR.queue.some(x => x.state === 'running');
+const lineCount = (x, n) => lineVid(x) ? plural(n, 'video', 'videos') : plural(n, 'song', 'songs');
+const lineName = x => x.kind === 'update' ? 'Update library' : x.title || x.folder || 'Videos';
+const lineClock = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+function lineFrac(x) {   // how far it is, 0 to 1, or null while nobody knows
+  if (x.state !== 'running') return x.state !== 'done' && x.total > 1 && x.index ? Math.min(1, x.index / x.total) : null;
+  if (x.ending) return x.kind === 'convert' ? null : 1;
+  if (x.kind === 'convert') return (x.percent || 0) / 100;
+  if (!lineLoad(x) || !x.current) return null;
+  return x.total && x.index ? Math.min(1, (x.index - 1 + (x.percent || 0) / 100) / x.total) : x.playlist ? null : (x.percent || 0) / 100;
 }
-function pollJob() {
+function lineSays(x, r) {
+  if (x.state === 'waiting') return x.why === 'break' ? `Goes on at ${r.hold ? lineClock(r.hold.until) : 'the end of the break'}` : x.why === 'offline' ? 'No internet. Tries again by itself.' : x.why === 'folder' ? `Next: another download is still saving to ${x.folder || 'Videos'}`
+    : x.why === 'update' ? 'Next, after Update library' : x.why === 'downloads' ? 'Starts when the music downloads are done' : 'Waits its turn' + (x.added ? `. ${lineCount(x, x.added)} in already.` : '');
+  if (x.state === 'paused') return `${x.message || 'Not finished yet.'}${x.added ? ` ${lineCount(x, x.added)} in already.` : ''}`;
+  if (x.state !== 'running') return x.message;
+  if (x.kind === 'convert') return x.ending ? 'Making thumbnails…' : 'Converting…';
+  if (!lineLoad(x) || x.ending) return (x.step || 'Starting') + '…' + (x.kind === 'update' && x.added ? ` ${plural(x.added, 'new song', 'new songs')} so far.` : '');
+  return x.current ? (x.playlist && x.total && x.index ? `${x.index} of ${x.total}: ` : '') + x.current : x.playlist ? `Getting the ${lineVid(x) ? 'video' : 'song'} list…` : 'Starting…';
+}
+const put = (el, k, v) => { if (el[k] !== v) el[k] = v; };
+function lineBar(r) {
+  const bar = $('jobBar'), q = r.queue, on = q.filter(lineOn), runs = on.filter(x => x.state === 'running'), cut = q.filter(x => x.state === 'paused');
+  if (on.length && jobIdle) jobBatch.clear(); jobIdle = !on.length;   // a new round begins: what was over before isn't counted in
+  for (const x of on) jobBatch.add(x.id);
+  const ended = q.filter(x => jobBatch.has(x.id) && !lineOn(x) && x.state !== 'paused'), sig = on.length ? '' : q.filter(x => jobBatch.has(x.id) || x.state === 'paused').map(x => x.id + x.state).join();
+  if (!on.length && (sig === jobShut || !ended.length && !cut.length)) { bar.hidden = true; return; }
+  let title, detail, frac = null, one = null;
+  if (on.length === 1 && runs.length) {
+    one = runs[0]; frac = lineFrac(one); title = one.kind === 'update' || one.kind === 'convert' ? one.label : one.title ? `Downloading ${one.title}` : one.label;
+    detail = lineSays(one, r); if (lineLoad(one) && one.added) detail += `${/[.…]$/.test(detail) ? '' : '.'} ${lineCount(one, one.added)} added so far.`;
+  } else if (on.length) {
+    const wait = on.length - runs.length, all = on.every(lineLoad), busy = runs.some(x => !x.ending) ? runs.filter(x => !x.ending) : runs;   // (one that's only reading its songs in has left its place to the next)
+    if (r.hold && !runs.length) { title = r.hold.why === 'break' ? 'YouTube asked for a break' : 'No internet right now'; detail = r.hold.why === 'break' ? `${plural(wait, 'download goes', 'downloads go')} on at ${lineClock(r.hold.until)}, one at a time.` : `${plural(wait, 'download goes', 'downloads go')} on when it’s back.`; }
+    else {
+      title = runs.length ? `${busy.length} ${all ? busy.length === 1 ? 'download' : 'downloads' : 'running'}${all ? ' running' : ''}${wait ? `, ${wait} waiting` : ''}` : `${wait} waiting`;
+      detail = (runs.length ? busy : on).map(x => { const f = lineFrac(x); return lineName(x) + (f == null || x.state !== 'running' ? '' : ` ${Math.floor(f * 100)}%`); }).join(', ');
+    }
+    const loads = on.filter(x => lineLoad(x)); if (loads.length && runs.length) { let t = 0, d = 0; for (const x of loads) { const n = x.total || 1; t += n; d += n * (lineFrac(x) || 0); } for (const x of ended) if (lineLoad(x)) { const n = x.total || 1; t += n; d += n; } frac = d / t; }
+  } else if (cut.length) {
+    title = cut.length === 1 ? `${lineName(cut[0])} isn’t finished` : `${cut.length} downloads aren’t finished`;
+    detail = cut.length === 1 ? lineSays(cut[0], r) : `${cut.map(lineName).join(', ')}. What’s in already stays.`;
+  } else if (ended.length === 1) { const x = ended[0]; title = x.state === 'done' ? 'Done' : x.state === 'cancelled' ? 'Stopped' : 'Couldn’t finish'; detail = x.message; }
+  else {
+    const bad = ended.filter(x => x.state === 'failed'), off = ended.filter(x => x.state === 'cancelled'), n = ended.filter(x => !lineVid(x)).reduce((a, x) => a + x.added, 0), v = ended.filter(x => x.kind === 'video').reduce((a, x) => a + x.added, 0);
+    title = bad.length ? `Done, but ${bad.length === 1 ? 'one' : bad.length} couldn’t finish` : off.length ? 'Done' : 'All done';
+    detail = `Added ${[n || !v ? plural(n, 'song', 'songs') : '', v ? plural(v, 'video', 'videos') : ''].filter(Boolean).join(' and ')}.${bad.length ? ` Couldn’t finish: ${bad.map(lineName).join(', ')}.` : ''}${off.length ? ` Stopped: ${off.map(lineName).join(', ')}.` : ''}`;
+  }
+  bar.hidden = false; bar.classList.toggle('final', !on.length); put($('jobTitle'), 'textContent', title); put($('jobDetail'), 'textContent', detail);
+  $('jobStop').hidden = !one || one.ending; $('jobStop').dataset.id = one ? one.id : ''; $('jobClose').hidden = !!on.length;
+  $('jobGo').hidden = !!on.length || !cut.length; $('jobAll').hidden = on.length ? !!one : cut.length + ended.length < 2;
+  const prog = $('jobProg'); prog.hidden = !runs.length; prog.classList.toggle('busy', frac == null); prog.firstElementChild.style.width = frac == null ? '' : (frac * 100).toFixed(1) + '%';
+}
+function lineList(r) {
+  const q = r.queue, ol = $('lineList'), box = $('lineBox'); if (!$('addDlg').open) return;
+  box.hidden = !q.length; const on = q.filter(lineOn), cut = q.filter(x => x.state === 'paused'), over = q.filter(x => !lineOn(x) && x.state !== 'paused');
+  $('lineStop').hidden = on.length < 2; $('lineGo').hidden = cut.length < 2; $('lineClear').hidden = !over.length;
+  const note = $('lineNote'), says = r.hold ? r.hold.why === 'break' ? `YouTube asked for a break. At ${lineClock(r.hold.until)} it goes on, one at a time.` : 'No internet right now. The downloads go on by themselves when it’s back.' : r.slow && on.some(lineLoad) ? 'One at a time for now, because YouTube asked for a break earlier.' : '';
+  note.hidden = !says; put(note, 'textContent', says);
+  const have = new Map([...ol.children].map(li => [li.dataset.id, li]));
+  // what runs comes first, then what waits, then what needs somebody, then what's done (the newest first)
+  const rank = x => x.state === 'running' ? 0 : x.state === 'waiting' ? 1 : x.state === 'done' ? 3 : 2, rows = q.map((x, i) => [x, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || (rank(a[0]) === 3 ? b[1] - a[1] : a[1] - b[1]));
+  rows.forEach(([x], i) => {
+    let li = have.get(x.id); have.delete(x.id);
+    if (!li) { li = document.createElement('li'); li.dataset.id = x.id; li.innerHTML = '<b></b><span class="pc"></span><small></small><span class="bt"></span>'; }
+    if (ol.children[i] !== li) ol.insertBefore(li, ol.children[i] || null);
+    const [b, pc, small, bt] = li.children, f = lineFrac(x), name = lineName(x) + (x.kind === 'download' && x.title && x.folder && x.folder !== x.title ? ` to ${x.folder}` : '');
+    put(b, 'textContent', name); put(b, 'title', name); put(small, 'textContent', lineSays(x, r)); put(pc, 'textContent', x.state === 'running' && f != null && !x.ending ? Math.floor(f * 100) + '%' : '');
+    li.style.setProperty('--p', x.state === 'done' ? 0 : (f || 0).toFixed(4));
+    const does = x.ending ? '' : lineOn(x) ? 'cancel' : x.state === 'done' || !lineLoad(x) ? 'clear' : 'go,clear', k = x.state + does;
+    if (li.dataset.k !== k) {
+      const held = bt.contains(document.activeElement); li.dataset.k = k; li.dataset.s = x.state;
+      bt.innerHTML = does.split(',').filter(Boolean).map(d => `<button class="pill" type="button" data-ln="${d}">${d === 'cancel' ? 'Stop' : d === 'go' ? 'Go on' : 'Remove'}</button>`).join('');
+      if (held) (bt.firstElementChild || $('addUrl')).focus({ preventScroll: true });
+    }
+    for (const el of bt.children) el.setAttribute('aria-label', `${el.textContent}: ${name}`);
+  });
+  for (const li of have.values()) li.remove();
+}
+function lineSeen(r) {   // everything the helper says about the line comes through here
+  if (!r || !r.queue) return;
+  const was = jobR && new Map(jobR.queue.map(x => [x.id, x.state])); jobR = r;
+  if (was) {
+    const over = r.queue.filter(x => !lineOn(x) && x.message && (was.get(x.id) === 'running' || was.get(x.id) === 'waiting' && x.state !== 'cancelled'));
+    if (over.length === 1) toast(over[0].message); else if (over.length) toast(over.some(x => x.state !== 'done') ? 'Some downloads couldn’t finish. Add music shows which.' : `${over.length} downloads finished.`);
+  }
+  lineBar(r); lineList(r);
+  if (libSeen != null && libSeen !== r.libN) reloadSoon(); libSeen = r.libN;
+  if (vidSeen != null && vidSeen !== r.vidN) loadVideos(true).catch(() => {}); vidSeen = r.vidN;
+}
+let reloading = 0;   // 1: the list is being read again, 2: and once more after that
+async function reloadSoon() {
+  if (reloading) { reloading = 2; return; }
+  do { reloading = 1; try { await reloadLibrary(); } catch (e) { toast('The library changed, but reloading it failed. Close and reopen the player.'); } } while (reloading === 2);
+  reloading = 0;
+}
+function pollJob(ms = 900) {
   clearTimeout(jobTimer);
   jobTimer = setTimeout(async () => {
-    try {
-      const r = await api('job');
-      showJob(r.job);
-      if (r.job && r.job.state === 'running') pollJob(); else if (r.job) finishJob(r.job);
-    } catch (e) { pollJob(); }
-  }, 900);
+    jobTimer = 0;
+    try { lineSeen(await api('job')); } catch (e) { pollJob(3000); return; }
+    if (!jobTimer && jobR && jobR.queue.some(lineOn)) pollJob(jobR.queue.some(x => x.state === 'running') ? 900 : 2500);
+  }, ms);
 }
-async function finishJob(j) {
-  if (handledJob === j.id) return;
-  handledJob = j.id;
-  if (j.kind === 'video' || j.kind === 'convert') await loadVideos(true);
-  else { try { await reloadLibrary(); } catch (e) { toast('The library changed, but reloading it failed. Close and reopen the player.'); return; } }
-  if (j.message) toast(j.message);
+async function lineDo(what, body) {
+  try { const r = await api('job/' + what, body); lineSeen(r); if (r.queue && r.queue.some(lineOn)) pollJob(); return r; }
+  catch (e) { toast('The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'); }
 }
 // re-reads the same library (after combining artists): song numbers stay the same
 function rebuildLibrary() {
@@ -18711,69 +18801,82 @@ async function reloadLibrary() {
   renderHeader(); renderView(); renderUpNext();
 }
 
-let folders = [], lookupSeq = 0, lookupTimer = 0, lookupRes = null, addKind = 'music';
+let folders = [], lookupTimer = 0, addKind = 'music', addLinks = [], addRun = 0;
+const addSeen = new Map();   // link → { state: 'new' | 'checking' | 'ok' | 'bad', r, message, to, name }; what was asked once isn't asked again
 async function openAdd() {
-  addKind = ui.view === 'videos' ? 'video' : 'music';
+  addKind = ui.view === 'videos' ? 'video' : 'music'; addRun++; addSeen.clear(); addLinks = [];
   const vids = addKind === 'video';
   $('addTitle').textContent = vids ? 'Add videos' : 'Add music';
   $('addHint').textContent = vids
-    ? 'Paste a link to a video or a playlist. YouTube and most other video sites work, but not paid streaming services like Netflix.'
-    : 'Paste a link to a song or a playlist. YouTube Music, YouTube, SoundCloud and most other sites work.';
+    ? 'Paste links to videos or playlists, one per line. YouTube and most other video sites work, but not paid streaming services like Netflix.'
+    : 'Paste links to songs or playlists, one per line. YouTube Music, YouTube, SoundCloud and most other sites work.';
   $('addUrl').placeholder = vids ? 'https://www.youtube.com/watch?v=...' : 'https://music.youtube.com/playlist?list=...';
-  $('addUrl').value = ''; $('addInfo').textContent = ''; $('addInfo').classList.remove('ok');
-  $('addOpts').hidden = true; $('addGo').disabled = true; lookupRes = null;
-  $('addQualRow').hidden = !vids; if (vids) addQualFill();
-  $('addDlg').showModal(); $('addUrl').focus();
+  $('addUrl').value = ''; $('addQualRow').hidden = !vids; if (vids) addQualFill();
+  $('addDlg').showModal(); $('addUrl').focus(); addShow(); $('lineBox').hidden = true; if (jobR) lineList(jobR); pollJob(0);
   try { folders = (await api('folders?kind=' + addKind)).folders || []; } catch (e) { folders = []; }
 }
-async function doLookup() {
-  const url = $('addUrl').value.trim(), seq = ++lookupSeq, info = $('addInfo');
-  lookupRes = null; $('addGo').disabled = true; $('addOpts').hidden = true; info.classList.remove('ok');
-  if (!url) { info.textContent = ''; return; }
-  if (!/^https?:\/\//i.test(url)) { info.textContent = 'Paste a link that starts with https://'; return; }
-  info.textContent = 'Checking the link…';
+function addRead() {   // what's in the field: every link in it, once
+  const text = $('addUrl').value; addLinks = [...new Set((text.match(/https?:\/\/[^\s<>"']+/gi) || []).map(u => u.replace(/[),.;]+$/, '')))].slice(0, 100);
+  for (const u of addLinks) if (!addSeen.has(u)) addSeen.set(u, { state: 'new' });
+  addShow(!addLinks.length && text.trim() ? 'Paste a link that starts with https://' : ''); addPump(addRun); addPump(addRun);
+}
+async function addPump(run) {   // two links are looked up at a time, so a long list isn't a burst of questions
+  if (addPump.on >= 2) return; const u = addLinks.find(u => addSeen.get(u).state === 'new'); if (!u) return;
+  const l = addSeen.get(u); l.state = 'checking'; addPump.on = (addPump.on || 0) + 1; addShow();
   try {
-    const r = await api('lookup', { url });
-    if (seq !== lookupSeq) return;
-    if (!r.ok) { info.textContent = r.message; return; }
-    lookupRes = r; info.classList.add('ok');
-    const vids = addKind === 'video';
-    info.textContent = r.kind === 'playlist'
-      ? `Playlist: ${r.title}${r.count ? ` (${vids ? plural(r.count, 'video', 'videos') : plural(r.count, 'song', 'songs')})` : ''}`
-      : `${vids ? 'Video' : 'Song'}: ${r.title}${r.artist ? ` by ${r.artist}` : ''}`;
-    const want = r.kind === 'playlist' ? cleanName(r.title) || 'New playlist' : vids ? 'Saved videos' : 'Singles';
-    const match = folders.find(f => f.toLowerCase() === want.toLowerCase());
-    $('addFolder').innerHTML = (vids ? '<option value="">Videos (the main folder)</option>' : '')
-      + folders.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('') + '<option value="__new">New folder…</option>';
-    $('addFolder').value = match || '__new';
-    $('addNewFolder').value = match ? '' : want;
-    $('addNewFolder').hidden = !!match;
-    $('addSyncRow').hidden = vids || r.kind !== 'playlist';
-    $('addOpts').hidden = false; $('addGo').disabled = false;
-  } catch (e) {
-    if (seq === lookupSeq) info.textContent = 'The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.';
-  }
+    const r = await api('lookup', { url: u });
+    if (!r.ok) { l.state = 'bad'; l.message = r.hold ? `YouTube asked for a break. Try this link again after ${lineClock(r.hold)}.` : r.message; l.again = !!r.hold; }
+    else {
+      l.state = 'ok'; l.r = r; const vids = addKind === 'video', want = r.kind === 'playlist' ? cleanName(r.title) || 'New playlist' : vids ? 'Saved videos' : 'Singles', match = folders.find(f => f.toLowerCase() === want.toLowerCase());
+      l.to = match || '__new'; l.name = match ? '' : want;
+    }
+  } catch (e) { l.state = 'bad'; l.message = 'The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'; l.again = true; }
+  addPump.on--; if (run !== addRun) { addPump(addRun); return; }
+  addShow(); addPump(run);
+}
+function addShow(info) {
+  const ol = $('addList'), vids = addKind === 'video', all = addLinks.map(u => addSeen.get(u)), good = all.filter(l => l.state === 'ok'), open = all.filter(l => l.state === 'new' || l.state === 'checking').length, lists = good.filter(l => l.r.kind === 'playlist').length;
+  const have = new Map([...ol.children].map(li => [li.dataset.u, li]));
+  addLinks.forEach((u, i) => {
+    const l = addSeen.get(u); let li = have.get(u); have.delete(u);
+    if (!li) { li = document.createElement('li'); li.dataset.u = u; }
+    if (ol.children[i] !== li) ol.insertBefore(li, ol.children[i] || null);
+    if (li.dataset.s === l.state) return; li.dataset.s = l.state; li.className = l.state === 'ok' ? '' : 'bad';
+    if (l.state !== 'ok') { li.innerHTML = `<b title="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/, ''))}</b><small>${l.state === 'bad' ? esc(l.message) : 'Checking the link…'}</small>`; return; }
+    const r = l.r;
+    li.innerHTML = `<b title="${esc(r.title)}">${esc(r.title)}</b><small>${r.kind === 'playlist' ? 'Playlist' + (r.count ? `, ${vids ? plural(r.count, 'video', 'videos') : plural(r.count, 'song', 'songs')}` : '') : (vids ? 'Video' : 'Song') + (r.artist ? ` by ${esc(r.artist)}` : '')}</small>`
+      + `<span class="to"><select class="field" aria-label="Save to: ${esc(r.title)}">${vids ? '<option value="">Videos (the main folder)</option>' : ''}${folders.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('')}<option value="__new">New folder…</option></select><input class="field" type="text" placeholder="Folder name" aria-label="New folder name: ${esc(r.title)}"></span>`;
+    const sel = li.querySelector('select'), inp = li.querySelector('input'); sel.value = l.to; inp.value = l.name; inp.hidden = l.to !== '__new';
+  });
+  for (const li of have.values()) li.remove();
+  ol.hidden = !addLinks.length; $('addOpts').hidden = !good.length; $('addSyncRow').hidden = vids || !lists; $('addSyncT').textContent = lists > 1 ? 'Keep checking these playlists for new songs' : 'Keep checking this playlist for new songs';
+  $('addGo').disabled = !good.length || !!open; $('addGo').textContent = good.length > 1 ? `Download ${good.length}` : 'Download';
+  const text = info != null && info !== '' ? info : open && all.length > 1 ? `Checked ${all.length - open} of ${all.length} links…` : ''; $('addInfo').hidden = !text; put($('addInfo'), 'textContent', text);
 }
 const cleanName = s => String(s || '').replace(/[<>:"/\\|?*]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
 async function startDownload() {
-  if (!lookupRes) return;
-  const isNew = $('addFolder').value === '__new';
-  const folder = isNew ? cleanName($('addNewFolder').value) : $('addFolder').value;
-  if (isNew && !folder) { $('addInfo').textContent = 'Type a name for the new folder.'; $('addNewFolder').focus(); return; }
+  if ($('addGo').disabled) return;
+  const urls = addLinks.filter(u => addSeen.get(u).state === 'ok'), items = [];
+  for (const u of urls) {
+    const l = addSeen.get(u), folder = l.to === '__new' ? cleanName(l.name) : l.to;
+    if (l.to === '__new' && !folder) { addShow('Type a name for the new folder.'); const li = [...$('addList').children].find(x => x.dataset.u === u); if (li) li.querySelector('input').focus(); return; }
+    items.push({ url: u, folder, title: l.r.title, count: l.r.count || 0, playlist: l.r.kind === 'playlist', sync: addKind === 'music' && l.r.kind === 'playlist' && $('addSync').checked });
+  }
   $('addGo').disabled = true;
   try {
-    const playlist = lookupRes.kind === 'playlist';
     const quality = addKind === 'video' ? await dlPick(addQualHeight()) : {};
-    const r = await api('download', { url: $('addUrl').value.trim(), folder, kind: addKind, playlist, sync: addKind === 'music' && playlist && $('addSync').checked, height: quality.height, codec: quality.codec });
-    if (!r.ok) { $('addInfo').textContent = r.message; $('addGo').disabled = false; return; }
-    $('addDlg').close(); showJob(r.job); pollJob();
-  } catch (e) { $('addInfo').textContent = 'The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'; $('addGo').disabled = false; }
+    const r = await api('download', { items, kind: addKind, height: quality.height, codec: quality.codec });
+    if (!r.ok) { addShow(r.message); return; }
+    // they're in the line below now; links that didn't work stay in the field
+    for (const u of urls) addSeen.delete(u); for (const it of items) if (it.folder && !folders.includes(it.folder)) folders.push(it.folder); folders.sort((a, b) => a.localeCompare(b));
+    $('addUrl').value = addLinks.filter(u => !urls.includes(u)).join('\n'); addRead(); $('addUrl').focus(); lineSeen(r); pollJob();
+  } catch (e) { addShow('The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'); }
 }
 async function startUpdate() {
   try {
     const r = await api('update', {});
     if (!r.ok) { toast(r.message); return; }
-    $('addDlg').close(); showJob(r.job); pollJob();
+    if ($('addDlg').open) $('addDlg').close(); lineSeen(r); pollJob();
   } catch (e) { toast('The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'); }
 }
 
@@ -20127,14 +20230,17 @@ for (const d of [$('sound'), $('keys'), $('vfDlg'), $('phoneDlg'), $('clipDlg'),
   d.addEventListener('click', e => { if (downOut && outside(e)) d.close(); downOut = false; });
 }
 $('soundBtn').addEventListener('click', () => { renderSound(); $('sound').showModal(); });$('addBtn').addEventListener('click', openAdd);
-$('addUrl').addEventListener('input', () => { clearTimeout(lookupTimer); lookupTimer = setTimeout(doLookup, 450); });
-$('addUrl').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (lookupRes) startDownload(); else { clearTimeout(lookupTimer); doLookup(); } } });
-$('addFolder').addEventListener('change', e => { $('addNewFolder').hidden = e.target.value !== '__new'; if (e.target.value === '__new') $('addNewFolder').focus(); });
+$('addUrl').addEventListener('input', () => { clearTimeout(lookupTimer); lookupTimer = setTimeout(addRead, 450); });
+$('addUrl').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); startDownload(); } });   // Enter alone begins the next line
+$('addList').addEventListener('input', e => { const l = addSeen.get(e.target.closest('li').dataset.u); if (e.target.matches('input')) { l.name = e.target.value; return; } l.to = e.target.value; const inp = e.target.nextElementSibling; inp.hidden = l.to !== '__new'; if (!inp.hidden) inp.focus(); });
+$('lineList').addEventListener('click', e => { const b = e.target.closest('[data-ln]'); if (b) { b.disabled = true; lineDo(b.dataset.ln, { id: b.closest('li').dataset.id }).then(() => { b.disabled = false; }); } });
+$('lineStop').addEventListener('click', () => lineDo('cancel', { all: true })); $('lineGo').addEventListener('click', () => lineDo('go', { all: true })); $('lineClear').addEventListener('click', async () => { for (const x of jobR ? jobR.queue.filter(x => !lineOn(x) && x.state !== 'paused') : []) await lineDo('clear', { id: x.id }); });
+$('jobAll').addEventListener('click', openAdd); $('jobGo').addEventListener('click', () => lineDo('go', { all: true }));
 $('addGo').addEventListener('click', startDownload);
 $('addCancel').addEventListener('click', () => $('addDlg').close());
 $('updateBtn').addEventListener('click', startUpdate);
-$('jobStop').addEventListener('click', async () => { $('jobStop').disabled = true; try { await api('job/cancel', {}); } catch (e) {} $('jobStop').disabled = false; pollJob(); });
-$('jobClose').addEventListener('click', () => { $('jobBar').hidden = true; });
+$('jobStop').addEventListener('click', async () => { $('jobStop').disabled = true; await lineDo('cancel', $('jobStop').dataset.id ? { id: $('jobStop').dataset.id } : {}); $('jobStop').disabled = false; });
+$('jobClose').addEventListener('click', () => { jobBatch.clear(); jobShut = (jobR ? jobR.queue : []).filter(x => x.state === 'paused').map(x => x.id + x.state).join(); $('jobBar').hidden = true; });
 $('npTitle').addEventListener('click', showCurrentInList);
 $('playBtn').addEventListener('click', toggle);
 $('nextBtn').addEventListener('click', () => next(false));
@@ -21785,7 +21891,7 @@ async function sndLoad() {
   snd.loaded = true; snd.S = null; snd.timer = setTimeout(sndStep, 5000);
 }
 const sndWants = t => !!t && !t.guest && !snd.P.has(t.src) && !(Date.now() - snd.bad.get(t.src) < 900000);   // one that couldn't be read is tried again a quarter of an hour later
-const sndBusy = () => helperUp === false || gx.on || pool.play || (vOpen() && !vid.paused) || !$('jobBar').hidden || !!spl.job || !!xf || !!mapping || scanTimer === -1;
+const sndBusy = () => helperUp === false || gx.on || pool.play || (vOpen() && !vid.paused) || lineBusy() || !!spl.job || !!xf || !!mapping || scanTimer === -1;
 // one song through the worker; true when it has been heard
 function sndHear(t) {
   return snd.chain = snd.chain.then(() => new Promise(done => {
@@ -24418,7 +24524,7 @@ if (HELPER) {
   const ping = async () => {
     try {
       const r = await api('ping');
-      if (r.job && r.job.state === 'running' && $('jobBar').hidden) { showJob(r.job); pollJob(); }
+      if (!jobTimer) { lineSeen(r); if (r.queue && r.queue.some(lineOn)) pollJob(); }
     } catch (e) {}
   };
   ping(); setInterval(ping, 20000);
