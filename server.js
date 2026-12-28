@@ -2082,14 +2082,15 @@ function phoneControl() {
 }
 
 // A film a friend's phone is sending (phone/films.js). ffmpeg reads it from /_film/ like any player, and may read nothing else: a file
-// that is really a playlist of other files or addresses isn't opened.
-const FILM_ONLY = ["-protocol_whitelist", "http,tcp", "-format_whitelist", "mov,matroska,avi,mpegts,mpeg,mpegvideo,asf,flv,ogg"];
+// that is really a playlist of other files or addresses isn't opened. Nor are pictures larger than 8K, whatever the file says about itself, and it
+// decodes on a few threads: every one of them keeps whole pictures, and a small file with huge ones took a gigabyte on 24.
+const FILM_ONLY = ["-max_pixels", "36000000", "-threads", "6", "-protocol_whitelist", "http,tcp", "-format_whitelist", "mov,matroska,avi,mpegts,mpeg,mpegvideo,asf,flv,ogg"];
 async function filmLook(key, url, ext) {
   const c = await probeVideo(url, AbortSignal.timeout(90_000), FILM_ONLY); if (!c.vcodec) return null;
   liveInfo.set("film:" + key, c); return { ...c, needs: needsFor(ext, c.vcodec, c.acodec, c.pix) };
 }
 async function filmPoster(url, dur) {
-  const o = await new Deno.Command(tool("ffmpeg.exe"), { args: ["-v", "error", "-nostdin", ...FILM_ONLY, "-ss", Math.min(90, (dur || 0) * 0.1).toFixed(2), "-i", url, "-frames:v", "1", "-vf", "scale=400:-2", "-q:v", "5", "-f", "mjpeg", "pipe:1"], stdout: "piped", stderr: "null", stdin: "null", signal: AbortSignal.timeout(60_000) }).output();
+  const o = await new Deno.Command(tool("ffmpeg.exe"), { args: ["-v", "error", "-nostdin", "-filter_threads", "1", ...FILM_ONLY, "-threads", "1", "-ss", Math.min(90, (dur || 0) * 0.1).toFixed(2), "-i", url, "-frames:v", "1", "-vf", "scale=400:-2", "-q:v", "5", "-f", "mjpeg", "pipe:1"], stdout: "piped", stderr: "null", stdin: "null", signal: AbortSignal.timeout(60_000) }).output();
   return o.stdout.length > 500 ? "data:image/jpeg;base64," + o.stdout.toBase64() : "";
 }
 async function diskFree(dir) {
