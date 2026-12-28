@@ -79,10 +79,10 @@ def dress(v, J, kind):   # kind: shirt (tee, long, tank, crop), pants (jeans, sh
     flare = {'tee': .016, 'long': .012, 'tank': .008, 'crop': 0}[top]
     def cloth(mask, mat, off, sm, fo, seed):
         u, t = sub(mask); q = v[u]; e = np.sort(np.vstack([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1); ue, c = np.unique(e, axis=0, return_counts=True); rim = np.zeros(len(u), bool); rim[ue[c == 1].ravel()] = True; be = ue[c == 1]; bc = np.bincount(be.ravel(), minlength=len(u)).astype(float)
-        for _ in range(14): sm_ = np.zeros_like(q); np.add.at(sm_, be[:, 0], q[be[:, 1]]); np.add.at(sm_, be[:, 1], q[be[:, 0]]); q = np.where((bc >= 2)[:, None], q + .5 * (sm_ / np.maximum(bc, 1)[:, None] - q), q)
-        q = smooth(q, t, sm, .5, None if sm < 3 else rim); n = normals(q, t); q = q + n * (off + flare * np.clip((hem + .22 - q[:, 2]) / .22, 0, 1) * (mat == SHIRT) + fold(q, fo, seed))[:, None]; 
+        for _k in range(80): sm_ = np.zeros_like(q); np.add.at(sm_, be[:, 0], q[be[:, 1]]); np.add.at(sm_, be[:, 1], q[be[:, 0]]); q = np.where((bc >= 2)[:, None], q + (.5 if _k % 2 == 0 else -.52) * (sm_ / np.maximum(bc, 1)[:, None] - q), q)
+        q = smooth(q, t, sm, .5, None if sm < 3 else rim); n = normals(q, t); q_in = q - n * .006; q = q + n * (off + flare * np.clip((hem + .22 - q[:, 2]) / .22, 0, 1) * (mat == SHIRT) + fold(q, fo, seed))[:, None]; 
         # the edge is turned in, so that one never looks at paper
-        out.append((q, t, WT[u], np.full(len(u), mat), rim)); r2 = {i: len(q) + k for k, i in enumerate(np.where(rim)[0])}; ed = ue[c == 1]; q2 = v[u][rim] - normals(v[u], t)[rim] * .004; tt = []; dirs = set(map(tuple, np.vstack([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])))
+        out.append((q, t, WT[u], np.full(len(u), mat), rim)); r2 = {i: len(q) + k for k, i in enumerate(np.where(rim)[0])}; ed = ue[c == 1]; q2 = q_in[rim]; tt = []; dirs = set(map(tuple, np.vstack([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])))
         for a, b in ed: a, b = (a, b) if (a, b) in dirs else (b, a); tt += [[b, a, r2[a]], [b, r2[a], r2[b]]]
         w = WT[u]; out[-1] = (np.vstack([q, q2]), np.vstack([t, np.array(tt)]), np.vstack([w, w[rim]]), np.full(len(q) + len(q2), mat))
     cloth(shirt, SHIRT, {'tee': .013, 'long': .017, 'tank': .008, 'crop': .008}[top], {'tee': 9, 'long': 9, 'tank': 4, 'crop': 4}[top], {'tee': .008, 'long': .011, 'tank': .004, 'crop': .004}[top], 3)
@@ -103,8 +103,10 @@ def few(parts, want):   # fewer triangles, part by part, with the weights carrie
             for i in np.where(w[:, b] > .004)[0]: gs[b].add([int(i)], float(w[i, b]), 'REPLACE')
         if mt == SKIN:   # hands and faces keep more
             kp = o.vertex_groups.new(name='keep'); q = w[:, [BI[x] for x in B if x[:4] in ('hand', 'fing', 'tipL', 'tipR', 'thum') or x == 'head']].sum(1); [kp.add([int(i)], float(1 - .55 * q[i]), 'REPLACE') for i in range(len(v))]
+        if mt in (SHIRT, PANTS):
+            e_ = np.sort(np.vstack([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1); ue_, c_ = np.unique(e_, axis=0, return_counts=True); lim = np.zeros(len(v), bool); lim[ue_[c_ == 1].ravel()] = True; near_ = lim.copy(); near_[ue_[lim[ue_].any(1)].ravel()] = True; kp = o.vertex_groups.new(name='keep'); [kp.add([int(i)], .30 if near_[i] else 1., 'REPLACE') for i in range(len(v))]
         md = o.modifiers.new('d', 'DECIMATE'); md.ratio = r; md.use_collapse_triangulate = True
-        if mt == SKIN: md.vertex_group = 'keep'; md.vertex_group_factor = .6
+        if mt in (SKIN, SHIRT, PANTS): md.vertex_group = 'keep'; md.vertex_group_factor = .6
         dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg).to_mesh(); nv = np.array([q.co[:] for q in e.vertices]); nt = np.array([list(p.vertices) for p in e.polygons]); nw = np.zeros((len(nv), len(B)))
         for i, q in enumerate(e.vertices):
             for gr in q.groups:
@@ -130,15 +132,19 @@ def store(parts, extra=None):
     while len(blob) % 4: blob.append(0)
     io = len(blob); blob.extend(t.astype('<u2').tobytes()); return dict(v=vo, nv=len(vs), i=io, ni=t.size)
 keepH = {}
-def grown(L, v):   # where the hair grows the skin under it is dark too: x of a point of skin
+def grown(L, v, J):   # where the hair grows the skin under it is dark too: x of a point of skin
     hv = v[np.unique(np.concatenate([F[i] for i in np.where(isb & (FW[:, BI['head']] > .8))[0]]))]; a, b = hv.min(0), hv.max(0); out = []
     for p in L:
         e = np.zeros((len(p[0]), 2))
         if p[3][0] == SKIN: y = (p[0][:, 1] - a[1]) / (b[1] - a[1]); z = (p[0][:, 2] - a[2]) / (b[2] - a[2]); e[:, 0] = np.clip((z - np.interp(y, [0, .30, .48, .60, .80, 1.], [.20, .20, .47, .60, .80, .80])) * 14 + .5, 0, 1) * ~((np.abs(p[0][:, 0]) > .074) & (z < .62) & (y > .25)) * (p[2][:, BI['head']] > .5)
+        if p[3][0] == SKIN:
+            for s in 'LR':
+                a, el, ha, fi = (J[BI[n + s]] for n in ('arm', 'fore', 'hand', 'fing'))
+                for c, d, w, k in ((el, ha - a, .022, 1.), (ha, ha - el, .011, 1.), (fi, fi - ha, .012, .7)): d = d / np.linalg.norm(d); q = p[0] - c; t = q @ d; e[:, 1] = np.maximum(e[:, 1], k * np.exp(-(t / w) ** 2) * (np.linalg.norm(q, axis=1) < .085))
         out.append(e)
     return np.vstack(out)
 for name, mix, kind in FOLK:
-    v, J, T = human(mix); keepH[name] = (v, J); parts = dress(v, J, kind); lod = [store(q, grown(q, v)) for q in (few(parts, n) for n in (5200, 2000))]; META['folk'].append(dict(name=name, lod=lod, joints=np.round(J, 4).tolist(), tips=[np.round(T[s], 4).tolist() for s in 'LR'], tall=round(float(v[np.unique(np.concatenate([F[i] for i in np.where(isb)[0]])), 2].max()), 4))); print(name, [(l['nv'], l['ni'] // 3) for l in lod], META['folk'][-1]['tall'])
+    v, J, T = human(mix); keepH[name] = (v, J); parts = dress(v, J, kind); lod = [store(q, grown(q, v, J)) for q in (few(parts, n) for n in (5200, 2000))]; META['folk'].append(dict(name=name, lod=lod, joints=np.round(J, 4).tolist(), tips=[np.round(T[s], 4).tolist() for s in 'LR'], tall=round(float(v[np.unique(np.concatenate([F[i] for i in np.where(isb)[0]])), 2].max()), 4))); print(name, [(l['nv'], l['ni'] // 3) for l in lod], META['folk'][-1]['tall'])
 # ---- hair: skins over the scalp, one over the other, thinner and thinner; x: how far out (0 at the root), y: where along its fall
 v, J = keepH['m1']; hj = J[BI['head']]; hd = isb & (FW[:, BI['head']] > .8); vc = np.array([v[f].mean(0) for f in F]); hb = v[np.unique(np.concatenate([F[i] for i in np.where(hd)[0]]))]; lo, hi = hb.min(0), hb.max(0); mid = (lo + hi) / 2; H_ = hi[2] - lo[2]; print('head', lo.round(3), hi.round(3), hj.round(3))
 CO = 260
@@ -195,13 +201,16 @@ META['hair'] = [dict(name=k, lod=[q[k] for q in sets]) for k in sets[0]]; print(
 MET, BODY_, DARK, NECK = EYE, SHIRT, SHOE, PANTS
 def boxm(x0, x1, y0, y1, z0, z1, mat): P = np.array([[x, y, z] for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)], float); q = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]; P2 = np.array([P[i] for f in q for i in f]); t = np.array([[k * 4, k * 4 + 1, k * 4 + 2] for k in range(6)] + [[k * 4, k * 4 + 2, k * 4 + 3] for k in range(6)]); return P2, t, mat
 def slab(out, d, mat, bev=.008):
-    o = np.array(out, float); n = len(o); c = o.mean(0); inn = c + (o - c) * (1 - bev / np.abs(o - c).max() * 1.6); L = [(inn, d / 2), (o, d / 2 - bev), (o, -d / 2 + bev), (inn, -d / 2)]; P = np.vstack([np.stack([q[:, 0], np.full(n, y), q[:, 1]], 1) for q, y in L] + [[[c[0], d / 2, c[1]], [c[0], -d / 2, c[1]]]]); t = []
+    o = np.array(out, float)
+    if len(o) > 12:
+        for _ in range(2): nx = np.roll(o, -1, 0); o = np.stack([o * .75 + nx * .25, o * .25 + nx * .75], 1).reshape(-1, 2)
+    n = len(o); c = o.mean(0); inn = c + (o - c) * (1 - bev / np.abs(o - c).max() * 1.6); L = [(inn, d / 2), (o, d / 2 - bev), (o, -d / 2 + bev), (inn, -d / 2)]; P = np.vstack([np.stack([q[:, 0], np.full(n, y), q[:, 1]], 1) for q, y in L] + [[[c[0], d / 2, c[1]], [c[0], -d / 2, c[1]]]]); t = []
     for k in range(3): t += [[k * n + i, k * n + (i + 1) % n, (k + 1) * n + i] for i in range(n)] + [[k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i] for i in range(n)]
     t += [[4 * n, (i + 1) % n, i] for i in range(n)] + [[4 * n + 1, 3 * n + i, 3 * n + (i + 1) % n] for i in range(n)]; t = np.array(t); N_ = normals(P, t); t = t if (N_[:n, 1]).mean() > 0 else t[:, ::-1]; return P, t, mat
 def rod(a, b, r0, r1, mat, n=10): a, b = np.array(a, float), np.array(b, float); d = (b - a) / np.linalg.norm(b - a); s_ = np.cross(d, [.3, .9, .2]); s_ /= np.linalg.norm(s_); u_ = np.cross(d, s_); P = np.vstack([[p + (s_ * np.cos(q) + u_ * np.sin(q)) * r for q in np.linspace(0, 2 * np.pi, n + 1)[:-1]] for p, r in ((a, r0), (b, r1))] + [[a], [b]]); t = np.array([[i, (i + 1) % n, n + i] for i in range(n)] + [[(i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)] + [[2 * n, (i + 1) % n, i] for i in range(n)] + [[2 * n + 1, n + i, n + (i + 1) % n] for i in range(n)]); return P, t, mat
 def thing(L): ps = []; [ps.append((P, t, np.eye(len(B))[np.zeros(len(P), int)], np.full(len(P), m), normals(P, t))) for P, t, m in L]; return ps
 strat = [(-.215, -.02), (-.20, .085), (-.14, .135), (-.06, .118), (.0, .092), (.07, .112), (.13, .165), (.175, .175), (.168, .125), (.125, .060), (.135, .020), (.125, -.030), (.150, -.085), (.158, -.130), (.12, -.145), (.06, -.112), (.0, -.100), (-.07, -.130), (-.15, -.155), (-.20, -.110)]
-def axe(neck, k): return thing([slab([(x * k, z * k) for x, z in strat], .042, BODY_), slab([(-.10 * k, -.085 * k), (-.02 * k, -.06 * k), (.10 * k, -.045 * k), (.13 * k, .035 * k), (.02 * k, .062 * k), (-.06 * k, .02 * k)], .047, MET, .002), boxm(.09 * k, neck, .018, .040, -.026, .026, NECK), slab([(neck, -.028), (neck + .05, -.045), (neck + .20, -.030), (neck + .20, .012), (neck + .04, .048), (neck, .028)], .018, NECK, .002), boxm(-.02, .0, .020, .030, -.04, .04, DARK), boxm(.05, .07, .020, .030, -.04, .04, DARK), boxm(-.10, -.075, .020, .034, -.042, .042, MET)] + [rod((neck + .05 + i * .025, 0, .02 - (i % 2) * .0), (neck + .05 + i * .025, 0, .055 - i * .006), .006, .006, MET, 5) for i in range(4)])
+def axe(neck, k, ns=6): return thing([slab([(-.02 * k + (x + .02) * 1.045 * k, z * 1.055 * k) for x, z in strat], .034, DARK, .004)] + [boxm(-.088 * k, neck + .02, .0415, .0428, -.019 + i * .038 / (ns - 1) - .0008 * (6 / ns), -.019 + i * .038 / (ns - 1) + .0008 * (6 / ns), MET) for i in range(ns)] + [boxm(.10 * k + (neck - .10 * k) * (1 - 2 ** (-i / 9)) * 1.6, .10 * k + (neck - .10 * k) * (1 - 2 ** (-i / 9)) * 1.6 + .003, .0398, .0408, -.026, .026, MET) for i in range(1, 12)] + [slab([(x * k, z * k) for x, z in strat], .042, BODY_), slab([(-.10 * k, -.085 * k), (-.02 * k, -.06 * k), (.10 * k, -.045 * k), (.13 * k, .035 * k), (.02 * k, .062 * k), (-.06 * k, .02 * k)], .047, TRIM, .002), boxm(.09 * k, neck, .018, .040, -.026, .026, NECK), slab([(neck, -.028), (neck + .05, -.045), (neck + .20, -.030), (neck + .20, .012), (neck + .04, .048), (neck, .028)], .018, NECK, .002), boxm(-.02, .0, .020, .030, -.04, .04, DARK), boxm(.05, .07, .020, .030, -.04, .04, DARK), boxm(-.10, -.075, .020, .034, -.042, .042, MET)] + [rod((neck + .05 + i * .025, 0, .02 - (i % 2) * .0), (neck + .05 + i * .025, 0, .055 - i * .006), .006, .006, MET, 5) for i in range(4)])
 ban = lambda: thing([rod((0, 0, 0), (0, 0, .02), .15, .14, DARK, 16), rod((0, 0, .02), (0, 0, 1.38), .011, .009, MET, 8), rod((0, 0, 1.38), (0, -.05, 1.44), .012, .014, DARK, 8)]); mic = lambda: thing([rod((0, 0, -.12), (0, 0, .03), .011, .017, DARK, 9), rod((0, 0, .03), (0, 0, .062), .024, .026, MET, 10), rod((0, 0, .062), (0, 0, .085), .026, .012, MET, 10)]); stick = lambda: thing([rod((0, 0, -.12), (0, 0, .29), .0075, .005, NECK, 6)])
-META['things'] = [dict(name=k, lod=[store(q)]) for k, q in dict(guitar=axe(.47, 1.), bass=axe(.62, 1.05), stand=ban(), mic=mic(), stick=stick(), phone=thing([boxm(-.039, .039, -.005, .005, -.08, .08, DARK), boxm(-.036, .036, -.0066, -.0052, -.077, .077, TRIM)]), walk=thing([boxm(-1, 1, 0, 1, -1, 0, DARK), boxm(-1, 1, -.02, .0, -.16, -.02, TRIM)])).items()]
+META['things'] = [dict(name=k, lod=[store(q)]) for k, q in dict(guitar=axe(.47, 1.), bass=axe(.62, 1.05, 4), stand=ban(), mic=mic(), stick=stick(), phone=thing([boxm(-.039, .039, -.005, .005, -.08, .08, DARK), boxm(-.036, .036, -.0066, -.0052, -.077, .077, TRIM)]), walk=thing([boxm(-1, 1, 0, 1, -1, 0, DARK), boxm(-1, 1, -.02, .0, -.16, -.02, TRIM)])).items()]
 open(OUT + 'arena-people.bin', 'wb').write(blob); json.dump(META, open(OUT + 'arena-people.json', 'w'), separators=(',', ':')); print('bytes', len(blob))
