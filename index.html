@@ -5901,7 +5901,7 @@ function toggleLike(t) {
   if (!t) return;
   const la = stObj(store.likeAt) || (store.likeAt = {}), now = Math.round(Date.now() / 1000); if (store.likes[t.key]) { delete store.likes[t.key]; la[t.key] = -now; } else { store.likes[t.key] = 1; la[t.key] = now; }
   const ks = Object.keys(la); if (ks.length > 4000) for (const k of ks.sort((x, y) => Math.abs(la[x]) - Math.abs(la[y])).slice(0, 1000)) delete la[k];
-  save();
+  saveNow(); backupState();   // a heart doesn't wait: it's with the helper a moment later, should the computer stop dead
   const liked = !!store.likes[t.key];
   listEl.querySelectorAll(`.row[data-i="${t.i}"] .like`).forEach(btn => {
     btn.setAttribute('aria-pressed', liked); btn.title = liked ? 'Unlike' : 'Like';
