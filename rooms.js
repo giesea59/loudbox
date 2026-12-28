@@ -40,8 +40,8 @@ function Covers(size, keep) {
 }
 
 /* ---------- one room on the screen ---------- */
-/** the list steps aside for the room: class voiced has the page speak in the room's own lettering when a search finds nothing; none: true, the room says that itself */
-const dressed = room => { const l = document.getElementById('list'), v = room && room.voice; l.classList.add('inroom'); l.classList.toggle('voiced', !!v); l.classList.toggle('owntold', !!(room && room.none)); if (v) { l.style.setProperty('--voice-f', v[0]); l.style.setProperty('--voice-c', v[1]); } };
+/** the list steps aside for the room: class voiced has the page speak in the room's own lettering when a search finds nothing; none: true, the room says that itself; says: how far down these words stand, where the middle of the picture is too bright for them */
+const dressed = room => { const l = document.getElementById('list'), v = room && room.voice; l.classList.add('inroom'); l.classList.toggle('voiced', !!v); l.classList.toggle('owntold', !!(room && room.none)); if (v) { l.style.setProperty('--voice-f', v[0]); l.style.setProperty('--voice-c', v[1]); l.style.setProperty('--voice-y', room.says || '42%'); } };
 function open(set, ctx) {
   const cv = document.createElement('canvas'); cv.id = 'roomCv'; cv.setAttribute('aria-hidden', 'true'); const head = document.querySelector('header.head') || document.body.firstChild; head.parentNode.insertBefore(cv, head);
   const gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); if (!gl || typeof Parlor === 'undefined' || !Parlor.world) { cv.remove(); return null; }

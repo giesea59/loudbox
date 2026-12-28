@@ -148,7 +148,7 @@ function things(x, y) { const m = 4 * px / 900; for (let i = 0; i < 5; i++) { co
   return null; }
 
 return {
-  full: true, voice: [STAMP, '#ffd9a0', 1],
+  full: true, says: '74%', voice: [STAMP, '#ffd9a0', 1],
   async open() { quadM = W.mesh({ a: [0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1], n: [0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0], u: [0, 0, 1, 0, 1, 1, 0, 1], c: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], i: [0, 1, 2, 0, 2, 3] }); const c = document.createElement('canvas'); c.width = 8; c.height = 4; const g = c.getContext('2d'); g.fillStyle = '#0a0a12'; g.fillRect(0, 0, 8, 4); W.env = W.tex(c, { env: true }); W.envGain = 1; W.sun.color = [0, 0, 0]; W.sun.disc = 0; W.shadow.on = false; W.fog.density = 0; Object.assign(W.post, { bloom: .34, from: .8, exposure: 1.7, sat: 1.05, con: 1.02, vig: .30, blur: 0, grain: .018 });
     Object.assign(W.post, { bloom: .26, from: 1.15, exposure: 1.15, sat: 1.05, con: 1, vig: .22, blur: 0, grain: .020 }); const F3 = FULL.replace('out vec2 U, V;', 'vec2 U, V;'); const built = await R.programs({ lay: mk(F3, LAY), hearth: mk(FULL, HEARTHF), iron: mk(LIEV, IRONF), bed: mk(LIEV, BEDF), halo: mk(LIEV, HALOF), name: mk(LIEV, NAMEF), bar: mk(LIEV, BARF), barn: mk(LIEV, BARNF), spr: mk(SPRV, SPRF), ink: mk(LIEV, INKF), flame: mk(FLAMEV, FLAMEF), spark: mk(SPARKV, SPARKF), wheel: mk(WHEELV, WHEELF), rune: mk(LIEV, RUNEF), ember: mk(EMBV, EMBF), smoke: mk(FULL, SMOKEF), melt: mk(LIEV, MELTF) }); if (!built) return; P = built; none = gl.createVertexArray();
     if (window.FontFace && document.fonts) { try { const x = new FontFace('Loudbox Forge', `url("${R.HERE}rooms/forge-stamp.woff2")`); await x.load(); document.fonts.add(x); } catch (e) { /* then the window's own letters do it */ } } if (!P) return;
