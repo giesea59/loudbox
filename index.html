@@ -18844,6 +18844,7 @@ async function openAdd() {
   $('addDlg').showModal(); $('addUrl').focus(); addShow(); $('lineBox').hidden = true; if (jobR) lineList(jobR); pollJob(0);
   try { folders = (await api('folders?kind=' + addKind)).folders || []; } catch (e) { folders = []; }
 }
+const addOdd = () => $('addUrl').value.split(/\r?\n/).map(s => s.trim()).filter(s => s && !/https?:\/\//i.test(s));   // the lines without a link: they stay in the field and are named
 function addRead() {   // what's in the field: every link in it, once
   const text = $('addUrl').value; addLinks = [...new Set((text.match(/https?:\/\/[^\s<>"']+/gi) || []).map(u => u.replace(/[),.;]+$/, '')))].slice(0, 100);
   for (const u of addLinks) if (!addSeen.has(u)) addSeen.set(u, { state: 'new' });
@@ -18864,7 +18865,7 @@ async function addPump(run) {   // two links are looked up at a time, so a long 
   addShow(); addPump(run);
 }
 function addShow(info) {
-  const ol = $('addList'), vids = addKind === 'video', all = addLinks.map(u => addSeen.get(u)), good = all.filter(l => l.state === 'ok'), open = all.filter(l => l.state === 'new' || l.state === 'checking').length, lists = good.filter(l => l.r.kind === 'playlist').length;
+  const ol = $('addList'), odd = addLinks.length ? addOdd() : [], vids = addKind === 'video', all = addLinks.map(u => addSeen.get(u)), good = all.filter(l => l.state === 'ok'), open = all.filter(l => l.state === 'new' || l.state === 'checking').length, lists = good.filter(l => l.r.kind === 'playlist').length;
   const have = new Map([...ol.children].map(li => [li.dataset.u, li]));
   addLinks.forEach((u, i) => {
     const l = addSeen.get(u); let li = have.get(u); have.delete(u);
@@ -18880,7 +18881,7 @@ function addShow(info) {
   for (const li of have.values()) li.remove();
   ol.hidden = !addLinks.length; $('addOpts').hidden = !good.length; $('addSyncRow').hidden = vids || !lists; $('addSyncT').textContent = lists > 1 ? 'Keep checking these playlists for new songs' : 'Keep checking this playlist for new songs';
   $('addGo').disabled = !good.length || !!open; $('addGo').textContent = good.length > 1 ? `Download ${good.length}` : 'Download';
-  const text = info != null && info !== '' ? info : open && all.length > 1 ? `Checked ${all.length - open} of ${all.length} links…` : ''; $('addInfo').hidden = !text; put($('addInfo'), 'textContent', text);
+  const text = info != null && info !== '' ? info : open && all.length > 1 ? `Checked ${all.length - open} of ${all.length} links…` : odd.length ? odd.length === 1 ? `“${odd[0].length > 60 ? odd[0].slice(0, 59) + '…' : odd[0]}” isn’t a link. Links start with https://` : `${odd.length} lines aren’t links. Links start with https://` : ''; $('addInfo').hidden = !text; put($('addInfo'), 'textContent', text);
 }
 const cleanName = s => String(s || '').replace(/[<>:"/\\|?*]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
 async function startDownload() {
@@ -18896,9 +18897,9 @@ async function startDownload() {
     const quality = addKind === 'video' ? await dlPick(addQualHeight()) : {};
     const r = await api('download', { items, kind: addKind, height: quality.height, codec: quality.codec });
     if (!r.ok) { addShow(r.message); return; }
-    // they're in the line below now; links that didn't work stay in the field
+    // they're in the line below now; links that didn't work, and lines that are no links, stay in the field
     for (const u of urls) addSeen.delete(u); for (const it of items) if (it.folder && !folders.includes(it.folder)) folders.push(it.folder); folders.sort((a, b) => a.localeCompare(b));
-    $('addUrl').value = addLinks.filter(u => !urls.includes(u)).join('\n'); addRead(); $('addUrl').focus(); lineSeen(r); pollJob();
+    $('addUrl').value = [...addLinks.filter(u => !urls.includes(u)), ...addOdd()].join('\n'); addRead(); $('addUrl').focus(); lineSeen(r); pollJob();
   } catch (e) { addShow('The helper isn’t responding. Close the player and open it again from the Loudbox shortcut.'); }
 }
 async function startUpdate() {
