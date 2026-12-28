@@ -48,9 +48,9 @@ html.calm #fLine > span, html.calm .fcar { animation: none !important; }`; docum
     const w = quiet && open.find(f => f.state === 'asked'); if (w && !line.has('ask-' + w.key)) say('ask-' + w.key, `${car(w.by.color)}${esc(w.by.name)} brings “${esc(w.title.slice(0, 60))}”, ${size(w.size)}<span class="do"><button type="button" class="on" data-fl="later" data-key="${w.key}">Let it in</button><button type="button" data-fl="no" data-key="${w.key}">No</button></span>`, 0);
     for (const k of [...line.keys()]) if (k.startsWith('ask-') && (!quiet || !open.some(f => f.state === 'asked' && 'ask-' + f.key === k))) unsay(k);
   }
-  function does(key, what) {
+  function does(key, what) {   // (at the drive-in a film that waits is seen on the screen: no word about it)
     const f = of(key); if (!f) return; if (what === 'no') { seen.delete(key); if (wantKey === key) wantKey = ''; act({ do: 'no', key }); list = list.filter(x => x !== f); return draw(); }
-    if (what === 'play') { if (f.state === 'ready') return play(f); wantKey = key; } seen.add(key); if (what === 'later' && !(inDrive() && !vctx)) toast(`“${f.title}” waits in Videos, under your friends’ films.`);   // (at the drive-in one sees it, up on the screen) act({ do: 'in', key, plays: vPlays }); f.state = 'look'; draw();
+    if (what === 'play') { if (f.state === 'ready') return play(f); wantKey = key; } seen.add(key); if (what === 'later' && !(inDrive() && !vctx)) toast(`“${f.title}” waits in Videos, under your friends’ films.`); act({ do: 'in', key, plays: vPlays }); f.state = 'look'; draw();
   }
   for (const ev of ['toggle', 'close']) document.addEventListener(ev, e => { if (e.target.tagName === 'DIALOG' && list.length) setTimeout(tickets, 0); }, true);
   box.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) does(b.closest('[data-key]').dataset.key, b.dataset.f); });
@@ -80,7 +80,7 @@ html.calm #fLine > span, html.calm .fcar { animation: none !important; }`; docum
   async function play(f) {
     wantKey = ''; seen.delete(f.key); if ($('townDlg').open) townShut(); for (const d of document.querySelectorAll('dialog[open]')) if (d.matches(':modal') && d !== $('townDlg')) d.close(); await loadVideos(); let k = videos.findIndex(v => v.id === idOf(f)); const v = k >= 0 ? videos[k] : { id: idOf(f), opened: true, subs: [], auds: [], fps: 0 };
     Object.assign(v, { url: f.url, title: f.title, file: f.name, folder: `${f.by.name}’s phone`, size: f.size, added: Math.floor(Date.now() / 1000), dur: f.dur, h: f.h, thumb: f.pic ? `/_film/${f.key}/poster.jpg` : '', needs: f.needs || null, isubs: 0, fsubs: f.subs, liveTried: false }); if (k < 0) { openedVideos.push(v); videos.push(v); k = videos.length - 1; }
-    await netReady(); if (atDrive() && !inDrive() && !vOpen()) { try { await driveGo('phone'); } catch (e) { console.warn(e); } } openVideo(k, [k]);   // (somebody who watches in the ordinary player stays there)
+    await netReady(); if (atDrive() && !inDrive() && !vOpen()) { let there = false; try { there = await driveGo('phone'); if (there) await drive.inst.sat(); } catch (e) { console.warn(e); } if (there && !inDrive()) return; /* gone again on the way: the film waits */ k = videos.indexOf(v); if (k < 0 || !of(f.key)) return; } openVideo(k, [k]);   // (somebody who watches in the ordinary player stays there)
     cur = f.key; act({ do: 'on', key: f.key }); asks.clear(); unsay('pause'); draw(); partyPush(true);
   }
   const now = () => { const v = vOpen() && vNow(); return v && String(v.id).startsWith('film:') ? of(v.id.slice(5)) : null; };
