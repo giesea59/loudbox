@@ -10307,6 +10307,7 @@ const beat = { level: 0, bass: 0, mid: 0, high: 0, pulse: 0, hit: false, big: fa
 let beatAn = null;
 let wallRest = false, wallHalf = false;   // the desktop can't be seen: its scene rests; less than half of it can: half the pictures do
 const pool = { up: false, g: null, f: '', busy: false, seat: null, wait: false, play: false }, poolOn = () => !!(pool.g && pool.g.mode !== 'auto');   // the game behind the set (GAMES): g its table, f which one; play: it has the window to itself
+const poolFront = () => pool.play && !gx.on && !!GAMES[look.pattern] && !!GAMES[look.pattern].over;   // the set's own game has the window; the scene, or the room, waits behind it
 const aliveOn = () => document.documentElement.classList.contains('alive') && !document.hidden && !(window.skinReady && skinUp()) && !wallRest && !window.fanOn && !(typeof vOpen === 'function' && vOpen());
 function kickAlive() {
   if (pool.up && !aliveOn()) poolHide();
@@ -17631,7 +17632,7 @@ function drawAlive(now) {
   if (!aliveOn()) { kickAlive(); return; }
   if (!due(now, 60)) { aliveRaf = requestAnimationFrame(drawAlive); return; }
   if (look.pattern === 'sky') { if (aliveKind !== 'sky') { aliveKind = 'sky'; glCv.classList.remove('on'); mdCv.classList.remove('on'); aliveCv.classList.remove('thru'); ag.setTransform(1, 0, 0, 1, 0, 0); ag.clearRect(0, 0, aliveCv.width, aliveCv.height); spillOff(); } return; }   // the sky draws itself (sky.js); kickAlive starts this again with the next set
-  if (gx.on || sky.on || room.on || town.over) { spillOff(); aliveRaf = requestAnimationFrame(drawAlive); return; }   // a game from the Games window or the sky is in front: the set waits
+  if (gx.on || sky.on || room.on && !poolFront() || town.over) { if (room.on && pool.up && !gx.on) poolHide(); spillOff(); aliveRaf = requestAnimationFrame(drawAlive); return; }   // a game from the Games window or the sky is in front: the set waits. (A room waits behind the set's own game: left out here, that game had the window and was never drawn, and the page looked frozen)
   const playing = fxPlaying();
   if (playing) aliveIdle = now;
   // paused, it keeps drifting gently for a while (at half the frame rate), then rests until music plays
@@ -17650,9 +17651,9 @@ function drawAlive(now) {
     if (!aliveQuiet) { aliveQuiet = true; glCv.classList.remove('on'); mdCv.classList.remove('on'); aliveCv.classList.remove('thru'); ag.setTransform(1, 0, 0, 1, 0, 0); ag.clearRect(0, 0, aliveCv.width, aliveCv.height); aliveKind = ''; spillOff(); }
     aliveRaf = requestAnimationFrame(drawAlive); return;
   }
-  if (pool.play && GAMES[look.pattern] && GAMES[look.pattern].over) {   // a game in front of the set's own scene, which waits until you are done
+  if (poolFront()) {   // a game in front of the set's own scene, which waits until you are done
     if (!aliveQuiet) { aliveQuiet = true; glCv.classList.remove('on'); mdCv.classList.remove('on'); ag.setTransform(1, 0, 0, 1, 0, 0); ag.clearRect(0, 0, aliveCv.width, aliveCv.height); aliveKind = ''; spillOff(); }
-    poolFrame(dt, a); if (window.clipReady) clipFrame(now, true); aliveRaf = requestAnimationFrame(drawAlive); return;
+    aliveRaf = requestAnimationFrame(drawAlive); gameTry(() => poolFrame(dt, a), poolFell); if (window.clipReady) clipFrame(now, true); return;
   }
   aliveQuiet = false;
   const dpr = Math.min(1.5, window.devicePixelRatio || 1), W = glassBox ? glassBox.w : innerWidth, H = glassBox ? glassBox.h : innerHeight;
@@ -21653,13 +21654,18 @@ $('phoneDlg').addEventListener('close', () => { clearInterval(phoneTimer); api('
 /* ================= the games =================
    The sets you can play (GAMES): the files in games/ draw the table and know the rules. Here a game gets its place in the window, the
    music, and, at a party, the other player: their phone shows the same table and sends its shots. */
+/* a game that breaks gives the window back: at once when it can't be made, and after twenty broken pictures in a row while it runs (a single one is let pass) */
+let gameBad = 0; const GAME_FELL = 'The game stopped working, so here\u2019s your music again.';
+function gameTry(draw, fell) { try { draw(); gameBad = 0; } catch (e) { if (!gameBad++) console.warn('a game broke:', e); if (gameBad >= 20) { gameBad = 0; fell(); } } }
+function gameMake(layer, make) { const had = new Set(layer.children); let g = null; try { g = make(); } catch (e) { console.warn('a game could not be made:', e); } if (!g) for (const c of [...layer.children]) if (!had.has(c)) c.remove(); return g; }   // (what a half-made game leaves in its layer goes with it)
+function poolFell() { const g = pool.g; pool.fail = pool.f; pool.g = null; pool.then = false; pool.up = false; $('gameLayer').classList.remove('on'); if (g) { try { g.stop(); } catch (e) { /* it broke already */ } try { g.destroy(); } catch (e) { /* the same */ } } if (pool.play) poolMode('auto'); kickAlive(); toast(GAME_FELL); }
 function poolLoad() {
   const M = GAMES[look.pattern]; if (!M || pool.busy || pool.g && pool.f === M.file) return; pool.fail = ''; if (pool.g) { if (poolOn() || pool.play) pool.g.stop(); pool.g.destroy(); pool.g = null; } pool.busy = true;
   const load = (f, next) => { if (pool[f + 'In']) return next(); const s = document.createElement('script'); s.src = `games/${f}.js`; s.onload = () => { pool[f + 'In'] = true; next(); }; s.onerror = () => { s.remove(); pool.busy = false; pool.fail = M.file; gxMissed(); }; document.head.append(s); };
   const make = () => load(M.file, () => {
     pool.busy = false; if (!GAMES[look.pattern] || GAMES[look.pattern].file !== M.file) return; pool.f = M.file;
-    pool.g = M.make({ root: $('gameLayer'), base: 'games/', scenes: 'scenes/', sharp: window.sceneScale ? () => 1.6 * sceneScale : 2, audio: () => { ensureAudio(); return actx; }, friends: HELPER && M.party ? { label: 'A friend, on their phone', run: poolInvite } : null, onMode: poolMode, send: m => { if (pool.seat) api('phone', { partyPool: { to: pool.seat, m: { ...m, g: M.file } } }).catch(() => {}); } });
-    if (!pool.g) { pool.fail = M.file; toast('This computer’s graphics can’t draw the game.'); } else if (pool.then) { pool.then = false; poolPlay(); }
+    pool.g = gameMake($('gameLayer'), () => M.make({ root: $('gameLayer'), base: 'games/', scenes: 'scenes/', sharp: window.sceneScale ? () => 1.6 * sceneScale : 2, audio: () => { ensureAudio(); return actx; }, friends: HELPER && M.party ? { label: 'A friend, on their phone', run: poolInvite } : null, onMode: poolMode, send: m => { if (pool.seat) api('phone', { partyPool: { to: pool.seat, m: { ...m, g: M.file } } }).catch(() => {}); } }));
+    if (!pool.g) { pool.fail = M.file; pool.then = false; toast('This computer’s graphics can’t draw the game.'); } else if (pool.then) { pool.then = false; poolPlay(); }
   }); if (M.parlor) load('parlor', M.teams ? () => load('teams', make) : make); else make();
 }
 function poolFrame(dt, a) {   // called for every picture while the set is on
@@ -21767,13 +21773,14 @@ async function gxOpen(k, night) {
   if (!gx.woke) { gx.woke = true; try { const u = URL.createObjectURL(new Blob(['try{const g=new OffscreenCanvas(1,1).getContext("webgl2");g&&g.getParameter(g.VERSION)}catch(e){}postMessage(1);setTimeout(close,4000)'])), w = new Worker(u); await new Promise(r => { w.onmessage = w.onerror = r; setTimeout(r, 1500); }); URL.revokeObjectURL(u); } catch (e) { /* then the game wakes it */ } }
   await songFirst(); try { for (const f of ['parlor', ...files]) await gxScript(f); await rest(); } catch (e) { gx.busy = false; gxMissed(); return false; }
   gx.busy = false; if (gx.g && gx.k !== k) { gx.g.destroy(); gx.g = null; } gx.k = k; const was = gx.on; if (!was) { document.documentElement.classList.add('gaming', 'gx'); gxFit(); }   /* the layer has its place before the game is made: a canvas that changes its size afterwards waits an eighth of a second for the graphics card */
-  if (!gx.g) gx.g = make({ root: $('gxLayer'), base: 'games/', scenes: 'scenes/', sharp: 2, songs: bitSongs, audio: () => { ensureAudio(); return actx; }, onMode: m => { if (m === 'auto' && !gx.swap) gxClose(); } });
-  if (!gx.g) { if (!was) document.documentElement.classList.remove('gaming', 'gx'); toast('This computer\u2019s graphics can\u2019t draw the game.'); return false; } gxCover(k); gxFront(); if (night) gx.g.night(night); else gx.g.menu(undefined, 'front'); return true;   // always on its room, never on the Options somebody left open
+  if (!gx.g) gx.g = gameMake($('gxLayer'), () => make({ root: $('gxLayer'), base: 'games/', scenes: 'scenes/', sharp: 2, songs: bitSongs, audio: () => { ensureAudio(); return actx; }, onMode: m => { if (m === 'auto' && !gx.swap) gxClose(); } }));
+  if (!gx.g) { if (was && !night) gxClose(); else if (!was) document.documentElement.classList.remove('gaming', 'gx'); toast('This computer\u2019s graphics can\u2019t draw the game.'); return false; } gxCover(k); gxFront(); if (night) gx.g.night(night); else gx.g.menu(undefined, 'front'); return true;   // always on its room, never on the Options somebody left open
 }
 function gxCover(k) { gxUncover(true); const pb = $('gxLayer').querySelector('.pb'); if (!pb || gx.g.ready()) return; const c = gx.cover = document.createElement('div'); c.className = 'gxcover'; c.innerHTML = `<i style="background-image:url(games/thumbs/${k}.webp)"></i>`; pb.parentNode.insertBefore(c, pb); gx.coverN = 0; }   // before the players' bar: the menu and everything else of the game stays in front
 function gxUncover(now) { const c = gx.cover; if (!c) return; gx.cover = null; if (now) c.remove(); else { c.classList.add('gone'); setTimeout(() => c.remove(), 700); } }
 function gxFit() { const b = document.querySelector('.now').getBoundingClientRect(), low = b.top > innerHeight * .5, s = $('gxLayer').style, k = [0, !low && b.left > innerWidth * .4 ? innerWidth - b.left : 0, low ? innerHeight - b.top : 0, !low && b.right < innerWidth * .6 ? b.right : 0].map(v => Math.max(0, Math.round(v)) + 'px').join(' '); if (gx.fit !== k) { gx.fit = k; s.inset = k; } if (gx.g) gx.g.insets({ t: 0, r: 0, b: 0, l: 0 }); }   // the layer is as big as what the player's own panel leaves free
-function gxFrame(now) { if (!gx.on) return; gx.raf = requestAnimationFrame(gxFrame); const hz = gx.g && gx.g.open || gx.n && gx.n.up() ? 30 : handRate(); if (!due(now, hz)) return; if (gx.g) Parlor.beat.wants(hz); if (padBusy()) hand.at = now; const dt = Math.max(0, Math.min(50, now - gx.last)); gx.last = now; if (!pal || now - palAt > 400) { palAt = now; readPalette(); } gxFit(); if (gx.cover && gx.g && gx.g.ready() && ++gx.coverN > 3) gxUncover(); if (!gx.g) return; gx.g.frame(dt / 1000, bit.on ? bitState(now, dt) : beatState(now, dt, fxPlaying()), pal && pal.acc ? pal.acc.map(v => v / 255) : null); }
+function gxFrame(now) { if (!gx.on) return; gx.raf = requestAnimationFrame(gxFrame); const hz = gx.g && gx.g.open || gx.n && gx.n.up() ? 30 : handRate(); if (!due(now, hz)) return; if (gx.g) Parlor.beat.wants(hz); if (padBusy()) hand.at = now; const dt = Math.max(0, Math.min(50, now - gx.last)); gx.last = now; if (!pal || now - palAt > 400) { palAt = now; readPalette(); } gxFit(); if (gx.cover && gx.g && gx.g.ready() && ++gx.coverN > 3) gxUncover(); if (!gx.g) return; gameTry(() => gx.g.frame(dt / 1000, bit.on ? bitState(now, dt) : beatState(now, dt, fxPlaying()), pal && pal.acc ? pal.acc.map(v => v / 255) : null), gxFell); }
+function gxFell() { const g = gx.g; gx.g = null; try { g.destroy(); } catch (e) { /* it broke already */ } gxClose(); toast(GAME_FELL); }
 function gxClose() { if (!gx.on) return; gx.on = false; gxUncover(true); bitSongs.done(); if (gx.n && gx.n.up()) gx.n.hide(); if (gx.g && gx.g.night) gx.g.night(null); pool.play = false; gameLeft = true; cancelAnimationFrame(gx.raf); document.documentElement.classList.remove('gaming', 'gx'); aliveIdle = performance.now(); kickAlive(); clearTimeout(gx.rest); gx.rest = setTimeout(() => { if (gx.on || gx.busy || !gx.g) return; gx.g.destroy(); gx.g = null; }, GAME_REST); }
 
 /* ================= the party =================
@@ -24295,7 +24302,7 @@ const roomCtx = {
   // several songs in a row, laid over what would come next (Star Deck draws them as a line); afterwards everything goes on as it would have
   course: { next: n => upcoming(n).map(u => tracks[u.i]), laid: () => queue.length, lay: ts => { queue = ts.filter((t, n) => n || !current || current.key !== t.key).map(t => t.i); if (current && current.key === ts[0].key) renderUpNext(); else next(false); } },
   find: () => { if ($('tools').hidden) setView('songs'); $('q').focus({ preventScroll: true }); }, ask: s => { if ($('tools').hidden) setView('songs'); $('q').value = s; $('q').dispatchEvent(new Event('input')); }, unfind: () => { $('q').value = ''; query = ''; $('q').blur(); renderView(); }, finding: () => ({ on: document.activeElement === $('q'), text: $('q').value }), menus: on => roomBars(on),
-  calm: () => document.documentElement.classList.contains('calm'), quiet: () => !!document.querySelector('dialog[open]') || gx.on || sky.on || vOpen() || document.hidden, sort: () => store.sort, say: s => toast(s), bar: () => document.querySelector('aside.now') };
+  calm: () => document.documentElement.classList.contains('calm'), quiet: () => !!document.querySelector('dialog[open]') || gx.on || pool.play || sky.on || vOpen() || document.hidden, sort: () => store.sort, say: s => toast(s), bar: () => document.querySelector('aside.now') };
 function roomGo(t) { const f = stepTo(t); return !!f && stepGo(f, t); }
 function roomWhole(t) { ui.view = 'songs'; ui.detail = null; store.view = 'songs'; clearFilters(); pl = '*'; store.pl = pl; room.back = { song: t.key }; save(); renderHeader(); renderView(); listEl.scrollTop = 0; }
 function roomLure(t) { t = t && ui.detail && ui.detail.from ? t : null; if (t === room.to || !ui.detail) return; room.to = t; roomWord(); }
