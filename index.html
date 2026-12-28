@@ -10548,7 +10548,7 @@ function beatState(now, dt, playing) {
   a.bass = Math.max(m.bassLv[h] * .6, a.kick); a.mid = Math.max(a.level * .5, a.snare); a.high = Math.max(a.level * .4, a.hat);
   // split songs: the real voice, drums, bass and the rest, as loud as you have them turned up
   const pe = store.partsFollow && partsAt.get(partsSrc(current)), ev = pe && pe.env;
-  if (ev) { const i = Math.max(0, Math.round(t * ev.hz)), q = (k, n) => (ev[k][Math.min(i, ev[k].length - 1)] || 0) / 255 * Math.pow(store.mix[n] / 100, .8); a.split = true; a.vox = q('v', 0); a.drm = q('d', 1); a.bas = q('b', 2); a.oth = q('o', 3); a.bass = Math.max(a.bas * .7, a.kick * Math.min(1, .25 + a.drm)); a.mid = Math.max(a.vox * .8, a.snare); a.high = Math.max(a.oth * .5, a.hat); }
+  if (ev) { const i = Math.max(0, Math.round(t * ev.hz)), q = (k, n) => (ev[k][Math.min(i, ev[k].length - 1)] || 0) / 255 * Math.pow(store.mix[n] / 100, .8); a.split = true; a.vox = q('v', 0); a.voxAhead = (ev.v[Math.min(i + Math.round(.09 * ev.hz), ev.v.length - 1)] || 0) / 255 * Math.pow(store.mix[0] / 100, .8); a.drm = q('d', 1); a.bas = q('b', 2); a.oth = q('o', 3); a.bass = Math.max(a.bas * .7, a.kick * Math.min(1, .25 + a.drm)); a.mid = Math.max(a.vox * .8, a.snare); a.high = Math.max(a.oth * .5, a.hat); }
   return finish();
 }
 
