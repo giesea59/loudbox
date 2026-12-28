@@ -1,0 +1,10 @@
+[
+{"n": "ben", "f": "ben.jpeg", "h": 1.8, "long": 0, "like": {}},
+{"n": "mia", "f": "mia.jpeg", "h": 1.67, "long": 1, "like": {"hips": 1.4, "bright": 1.7}},
+{"n": "lin", "f": "lin.jpeg", "h": 1.64, "long": 1, "like": {"hips": 1.4, "bright": 1.5}},
+{"n": "ivy", "f": "ivy.jpeg", "h": 1.28, "long": 0, "like": {"child": 1, "step": 1.05, "bright": 1.3}},
+{"n": "walt", "f": "walt.jpeg", "h": 1.78, "long": 0, "like": {"pace": 1.08, "stoop": 0.05, "bright": 2.2}},
+{"n": "sam", "f": "sam.jpeg", "h": 1.81, "long": 0, "like": {"swing": 1.15, "bright": 1.9}},
+{"n": "eva", "f": "eva.jpeg", "h": 1.65, "long": 1, "like": {"hips": 1.25, "pace": 1.08, "bright": 1.2}},
+{"n": "leo", "f": "leo.jpeg", "h": 1.79, "long": 0, "like": {"swing": 1.1, "pace": 1.3, "bright": 1.7}}
+]

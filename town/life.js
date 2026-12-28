@@ -82,14 +82,16 @@ window.TOWN_MOVES = {
   '6-sea': { flow: [[1, 1.7, 10, 1.5, 0, .1, 0], [1, .07, 34, 9, 0, 0, 0], [4, .042, 90, 1.5, 0, .55, .32], [3, .10, 140, 0, 0, .3, 0], [2, 5.5, 7, 1, 0, .25, 0], [3, .16, 60, 0, 0, .3, 0], [7, .16, 30, 0, 0, .17, 0], [1, .55, 16, 3, 0, .1, 0], [9, 0, 1, 0, 0, 0, 0]], fires: [[1796, 712, 80, .28, .8], [1873, 718, 80, .28, .8]],
     rock: [{ layer: 1, box: [105, 350, 665, 1000], at: [380, 965], way: t => ({ turn: Math.sin(t * .47) * .0042 + Math.sin(t * .29 + 2) * .0026, y: Math.sin(t * .55 + 1) * 1.7 }) }, { layer: 1, box: [660, 1050, 1000, 1336], at: [830, 1290], way: t => ({ turn: Math.sin(t * .83) * .012 + Math.sin(t * .51 + 1) * .008, y: Math.sin(t * .9 + .6) * 2.4 }) }] },
   '7-coast': { flow: [[2, 5.2, 12, 1, .12, .25, 0], [1, .55, 18, 9, 0, .4, 0], [1, .22, 22, 6, 0, 0, 0], [3, .11, 110, 0, 0, .3, 0], [3, .15, 70, 0, 0, .3, 0], [7, .3, 9, 0, .06, .20, 0], [5, .28, 24, 1, 0, 0, 3]], fires: [[484, 893, 155, .26, .5]] },
-  'near-fair': { flow: [[7, .35, 34, 0, .12, .14, 0]],   // the tug of war: they lean this way and that with the rope, their feet stay where they are and the crowd behind them stands
-    rock: [{ layer: 0, box: [1713, 665, 2266, 700], at: [1990, 702], way: t => ({ lean: Math.sin(t * .83) * .062 + Math.sin(t * 2.1 + 1) * .026 + Math.sin(t * .31 + 2) * .02 }) }] },
+  'near-fair': { flow: [[7, .35, 34, 0, .12, .14, 0]] },
   'near-downtown': { flow: [[1, .15, 30, 8, 0, 0, 0], [4, .18, 50, 1.5, 0, .5, .3], [6, .3, 9, 1, .6, .35, .3, [1809, 501]], [8, 5, 5, 0, 0, .15, 0], [6, .08, 1.2, 1, .2, .2, .3, [1934, 657]]] },
   'near-oldtown': { flow: [[1, 1.4, 18, 8, 0, .5, 0], [2, 5, 8, 1, 0, .25, 0], [6, 1.4, 5, 1, .3, .5, .3, [1506, 749]]], fires: [[1893, 1152, 240, .5, .7], [1885, 470, 60, .3, 1]] },
 };
 
 const RAIL = track([[-262, 1347], [-206, 1335], [-160, 1322], [-66, 1303], [0, 1285], [200, 1249], [420, 1205], [600, 1166], [800, 1130], [1000, 1096], [1200, 1054], [1300, 1031.5], [1400, 1011], [1467, 998.6], [1571, 980.5], [1673, 963.3], [1766, 947], [1867, 929], [2000, 911.5], [2100, 901], [2200, 884], [2300, 867.5], [2400, 860], [2500, 851], [2580, 843]], { cx: 1344 });
 const SLOPE = [[905, 346, 6], [868, 362, 8], [842, 380, 8], [812, 396, 7], [768, 408, 9], [728, 424, 9], [708, 438, 10], [722, 452, 14], [698, 466, 12], [668, 482, 10], [664, 498, 8], [694, 512, 10], [736, 532, 12], [772, 562, 18], [776, 592, 20], [742, 620, 18], [700, 640, 18], [650, 664, 14]];   // the lit run: the middle of it and how wide it is
+/* the people in the nearer views (folk.js, folk-life.js) are read when such a view is: whoever only drifts by never needs them */
+const HERE = (document.currentScript && document.currentScript.src || 'town/life.js').replace(/[^/]*$/, ''), script = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = HERE + f; s.onload = ok; s.onerror = () => { s.remove(); no(Error(f + ' is missing')); }; document.head.append(s); });
+let people = null; const folk = (view, layer) => ({ id: `people${layer}`, view, layer, async make(kit) { people = people || script('folk.js').then(() => script('folk-life.js')); people.catch(() => { people = null; }); await people; const L = window.TOWN_FOLK && window.TOWN_FOLK[view]; return L && L[layer] ? L[layer].make(kit) : null; } });
 window.TOWN_LIFE = [
   { id: 'airship', view: '1-town', layer: 1, async make(kit) {   // moored at its nose: the wind turns it a little round the mast
     const t = await kit.load('airship'), at = kit.J.pieces.airship, n = kit.near(1990, 455, 1);
@@ -158,6 +160,7 @@ window.TOWN_LIFE = [
     const t = await kit.load('train'), at = kit.J.pieces.train, P = new Float32Array(3 * 36);
     return { draw(c, off) { const T = 38, k = c.calm ? .5 : (c.t % T) / T * T / 13; if (k >= 1) return; const back = !c.calm && Math.floor(c.t / T) % 2, x0 = c.calm ? 1042 - 2 * 384 : back ? mix(2300, 700 - 3 * 384, k) : mix(1000 - 3 * 384, 2000, k); let i = 0; const n = kit.near(1240, 700, 0); for (let q = 0; q < 3; q++) { const x = x0 + q * 384, f = back; i = quad(P, i, [x, at[1], n, f ? 1 : 0, 0, 1], [x + at[2], at[1], n, f ? 0 : 1, 0, 1], [x + at[2], at[1] + at[3], n, f ? 0 : 1, 1, 1], [x, at[1] + at[3], n, f ? 1 : 0, 1, 1]); } kit.mesh(c, off, t, P, i / 6, { lamp: 1, id: .66 }); }, free() { kit.drop(t); } };
   } },
+  ...['near-fair', 'near-downtown', 'near-oldtown'].flatMap(v => [0, 1, 2, 3].map(k => folk(v, k))),
 ];
 window.TownKit = { track, dice, smooth };
 })();
