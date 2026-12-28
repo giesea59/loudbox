@@ -1,0 +1,8 @@
+"""sedan.py <folder with the pictures> <town folder> : the gray car that waited on Crown Street in the painting, cut out with the shade under it; life goes on in folk-life.js (it waits, drives on, comes again)"""
+import sys, os, numpy as np
+from PIL import Image
+sys.path.insert(0, os.environ.get('TOWN_LAB', '.')); from mend import poly, blur
+D, T = sys.argv[1:3]; f = lambda n: np.asarray(Image.open(D + '/' + n).convert('RGB')).astype(np.float32) / 255; P, B = f('near-downtown-ring.png'), f('near-downtown-clean.png'); H, W = P.shape[:2]
+car = poly([[1634, 1214], [1639, 1204], [1645, 1200], [1656, 1198], [1664, 1192], [1676, 1188], [1692, 1186], [1738, 1185], [1756, 1189], [1766, 1199], [1779, 1200], [1783, 1204], [1780, 1208], [1772, 1209], [1788, 1236], [1799, 1247], [1806, 1262], [1809, 1281], [1809, 1300], [1806, 1317], [1799, 1322], [1786, 1319], [1690, 1320], [1664, 1318], [1660, 1315], [1652, 1296], [1637, 1262], [1634, 1236]], W, H, soft=.7)
+lp, lb = blur(P.mean(2), 1.2), blur(B.mean(2), 1.2); sh = np.clip(1 - (lp + .004) / (lb + .004), 0, 1) * poly([[1622, 1250], [1640, 1236], [1810, 1262], [1818, 1330], [1808, 1376], [1640, 1376], [1612, 1300]], W, H, soft=9); sh = np.clip(blur(sh, 2.0) * 1.05, 0, .92)
+a = np.maximum(car, sh * (1 - car)); c = P * (car / np.maximum(a, 1e-3))[..., None]; x0, y0, x1, y1 = 1600, 1176, 1830, 1390; im = np.dstack([np.clip(c, 0, 1), a])[y0:y1, x0:x1]; out = T + '/near-downtown-sedan.webp'; Image.fromarray((im * 255 + .5).astype(np.uint8)).save(out, 'WEBP', quality=92, method=6, exact=True); print([x0, y0, x1 - x0, y1 - y0], os.path.getsize(out) // 1024, 'KB')
