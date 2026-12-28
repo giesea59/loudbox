@@ -1,0 +1,7 @@
+const W3=r.W,real=W3.render,Pl=ev('Parlor');const fast=(views)=>{for(const v of views){const ty=Math.tan(v.fov/2),tx=ty*r.w/r.h;v.VP=Pl.mul(Pl.lens(tx,ty,v.near,v.far),Pl.view(v.eye,v.at))}};
+const snap=async(f)=>{W3.render=real;await go(1,16);shot(f);W3.render=fast};W3.render=fast;const S=()=>r.room.state();
+await go(3);const w=st.everyone().find(e=>e.kind===(process.env.WHO||'artist')&&e.y<40);const aim=()=>{const s=r.spot([w.x,w.y-S().cam.base,st.heart(w)[2]]);if(s[2])st.set(s[0]/r.w,s[1]/r.h);return s.map(Math.round)};
+for(let i=0;i<40;i++){aim();await go(1,33)} console.log('aim',aim(),'aimed',S().aimed&&S().aimed.id.replace(/\u0001/,'|'));
+st.press();for(let i=0;i<30;i++){aim();await go(1,33)} await snap(out.replace('.jpg','-a.jpg'));st.release();let n=0;for(;n<80&&w.st!=='struck';n++){await go(1,30);if(n==3&&process.env.FLY)await snap(out.replace('.jpg','-f.jpg'))} console.log('struck after',n,w.st,'arrows',S().arrows.length);await go(5,33);await snap(out.replace('.jpg','-b.jpg'));
+const c=ev('current&&(current.title+" / "+current.artist+" / "+current.album)');console.log('plays',c,'| wanted',w.kind,w.t.title,'/',w.t.artist,'/',w.t.album,'queue',ev('queue.length'));st.set(.62,.52);await go(260,40);const p=S().pal;console.log('pal',p&&p.id.replace(/\u0001/,'|'),p&&p.st,p&&[p.x,p.y].map(v=>v.toFixed(1)));await snap(out.replace('.jpg','-c.jpg'));
+if(process.env.NEXT){ev('next(false)');await go(200,40);const q=S().pal;console.log('after next plays',ev('current.title'),'| pal',q&&q.id.replace(/\u0001/,'|'),q&&q.st,'same animal',q===p);}

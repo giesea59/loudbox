@@ -5,5 +5,5 @@ let r=null;for(let i=0;i<1500;i++){await K.frames(1,16);await K.wait(12);r=ev('w
 console.log(sec(),'first',r&&r.first,r&&r.step,K.errors.slice(0,5).join('\n').slice(0,1500));const cv=K.d.getElementById('roomCv');if(!cv||!r||!r.first)process.exit(1);
 const shot=(f)=>{const s=cv._g.shot(),c=NC.createCanvas(s.w,s.h);c.getContext('2d').putImageData(new NC.ImageData(new Uint8ClampedArray(s.d),s.w,s.h),0,0);fs.writeFileSync(f,c.toBuffer('image/jpeg',92));console.log(sec(),f)};
 const st=r.room.state?r.room.state():null,go=async(n,dt=33)=>{for(let i=0;i<n;i++){await K.frames(1,dt);if(i%4==0)await K.wait(6)}};
-try{if(scr)await (new (Object.getPrototypeOf(async function(){}).constructor)('K','ev','st','shot','go','r',fs.readFileSync(scr,'utf8')))(K,ev,st,shot,go,r);else{await go(12);shot(out)}}catch(e){console.log('SCRIPT',e)}
+try{if(scr)await (new (Object.getPrototypeOf(async function(){}).constructor)('K','ev','st','shot','go','r','out',fs.readFileSync(scr,'utf8')))(K,ev,st,shot,go,r,out);else{await go(12);shot(out)}}catch(e){console.log('SCRIPT',e)}
 cv._g.check('end');console.log(sec(),'done',JSON.stringify(cv._g.errors.slice(0,3).map(e=>e.slice(0,2))),K.errors.slice(0,6).join('\n').slice(0,1800));process.exit(0)})()
