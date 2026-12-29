@@ -85,4 +85,5 @@ globalThis.StormDoor = h => {
   D.end = () => { if (g) g.off(); if (g) g.from = g.back.from = null; if (inst || loading) R.ctx.town.street.drop(); inst = road = loading = cam = null; dx = 0; D.ready = D.in = false; D.s = ''; D.a = -1e9; D.fail = false; D.been = D.mine = D.halt = D.hand = false; };
   D.gone = () => { D.end(); dead = true; if (h.land.gate) h.land.gate = null; for (const o of [S, S2]) if (o) { gl.deleteTexture(o.t); gl.deleteFramebuffer(o.f); } S = S2 = null; if (g) { g.back.gone(); g.gone(); } if (D.P) for (const k in D.P) gl.deleteProgram(D.P[k].p); g = null; };
   void backShot; void last; void nb; void TRAM; return D; };
+StormDoor.route = route;   /* (the game turns its truck the same way: games/storm-town.js) */
 })();
