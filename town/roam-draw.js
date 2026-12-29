@@ -44,7 +44,7 @@ vec3 aroundIn(vec3 q, vec3 d, float lod){ vec3 e = d + (step(0., d)*2. - 1.)*1e-
 vec3 ldec(vec3 c){ return pow(c, vec3(${LP_.toFixed(3)}))*${LT.toFixed(1)}; }
 /* the lens and the film: shadows open, lamps don't burn out at once (the mirror's own picture stays as it is) */
 #ifdef LOW
-vec3 film(vec3 c){ return c; }
+vec3 film(vec3 c){ return c/max(1., max(c.r, max(c.g, c.b))/8.); }
 #else
 /* a film's answer to light, as AgX has it (long shoulders: lamps go white slowly, brick keeps its colour in the dark), with what the engine's own last step does taken out beforehand */
 vec3 film(vec3 c){ c = mat3(.6274, .0691, .0164, .3293, .9195, .0880, .0433, .0113, .8956)*max(c, 0.)*FILM_K; c = mat3(.856627, .137319, .111898, .0951212, .761242, .0767994, .0482516, .101439, .811302)*c;
@@ -123,7 +123,7 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ int m = int(mk.x + .5),
 #ifdef RICH
   if (metal > .5){ float sm_ = n2(O.xy*vec2(11., 13.) + O.z*17.), fi = n2(O.xz*vec2(95., 5.) + O.y*41.); r = clamp(r*(.84 + .34*sm_) + (fi - .5)*.035, .06, .8); b *= .86 + .20*sm_; }
 #endif
-  { vec3 nx = dFdx(n), ny = dFdy(n); r = min(sqrt(r*r + min(.42*(dot(nx, nx) + dot(ny, ny)), .22)), 1.); }
+  vec3 nx = dFdx(n), ny = dFdy(n); { r = min(sqrt(r*r + min(.42*(dot(nx, nx) + dot(ny, ny)), .22)), 1.); }
   float nv = max(dot(n, v), .02), F5 = pow(1. - nv, 5.); vec3 f0 = mix(vec3(.04), b, metal); r = clamp(r, .02, 1.); vec3 F = f0 + (max(vec3(1. - r), f0) - f0)*F5, rr = reflect(-v, n); rr.z = n0.z > .8 ? abs(rr.z) : rr.z;
   /* the lamps themselves in what is smooth. Where the traced light says a lamp doesn't reach, its shine doesn't either */
   vec3 sp = vec3(0.), dl = vec3(0.); float Eu = .02, a2 = max(r*r, .0016); a2 *= a2; float a2w = clamp(a2 + .0004, 0., 1.); for (int i = 0; i < 24; i++){ if (i >= lmN) break; vec3 l = lmP[i].xyz - P; float d2 = dot(l, l); if (d2 > 90.) continue; l *= inversesqrt(d2); float nl = dot(n, l); if (nl <= 0.) continue; float e = nl/(d2 + .02)*(1. - smoothstep(50., 90., d2)); Eu += e*dot(lmC[i], vec3(.3, .6, .1)); if (ride > 0.) dl += lmC[i]*e; if (r > .85) continue; vec3 h = normalize(l + v); float al = a2w + lmP[i].w*lmP[i].w/(d2*4.); sp += lmC[i]*e*min(gg(max(dot(n, h), 0.), min(al, 1.)), 40.)*.25/max(mix(nv, 1., r*r*.5), .1); }
@@ -135,7 +135,7 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ int m = int(mk.x + .5),
 #endif
     e = around(P, rr, lod); e = min(e, vec3(mix(40., 3., smoothstep(.1, .5, r)))); float seen_ = metal > .5 ? 1. : mix(.25, 1., clamp(lum*3., 0., 1.)); vec3 fr = F*(1. - .55*r)*seen_;
 #ifdef MIRROR
-    if (m == 1 || m == 2){ /* the street stands in the water; between the puddles the wet stones smear it downwards */ vec3 rm = reflect(-v, vec3(0., 0., 1.)); vec4 q4 = VP*vec4(P - rm*max(P.z + .022, 0.)/max(rm.z, .12), 1.); vec2 q = q4.xy/q4.w*.5 + .5; /* the picture was taken at the level of the road: where the pavement is higher one looks into it from further back */ vec2 wob = (n.xy - n0.xy)*vec2(.05, .22)*mix(1., .35, wet); vec3 mm = vec3(0.); float ws = 0., sl = mix(.055, mix(.026, .0, deep), wet)*smoothstep(1., 12., dist) + mix(.03, mix(.012, 0., deep), wet); float ld = mix(3.0, mix(1.7, .0, deep), wet); for (int i = -3; i <= 3; i++){ float k = exp(-float(i*i)*.22); mm += textureLod(refl, clamp(q + wob + vec2(0., float(i)*sl*.33), .002, .998), ld).rgb*k; ws += k; } mm /= ws; e = mix(mm, e, wet > .5 ? 0. : smoothstep(.45, .85, r)); fr = vec3(.02 + .98*F5)*mix(1. - .75*r, mix(.72, 1., deep), wet); }
+    if (m == 1 || m == 2){ /* the street stands in the water; between the puddles the wet stones smear it downwards */ vec3 rm = reflect(-v, vec3(0., 0., 1.)); vec4 q4 = VP*vec4(P - rm*max(P.z + .022, 0.)/max(rm.z, .12), 1.); vec2 q = q4.xy/q4.w*.5 + .5; /* the picture was taken at the level of the road: where the pavement is higher one looks into it from further back */ vec2 wob = (n.xy - n0.xy)*vec2(.05, .22)*mix(1., .35, wet); vec3 mm = vec3(0.); float ws = 0., sl = mix(.055, mix(.026, .0, deep), wet)*smoothstep(1., 12., dist) + mix(.03, mix(.012, 0., deep), wet); float ld = mix(3.0, mix(1.7, .0, deep), wet); /* seven looks stand some way apart: each has to see everything between it and the next, or a thin bright lamp is hit in one picture and missed in the next. Wet ones use the mirror's copies that are drawn out up and down only, the rest its smaller copies; the same goes for bumps that turn within one dot of the picture */ vec2 sz = vec2(textureSize(refl, 0)), am = vec2(.05, .22)*mix(1., .35, wet)*sz; float gap = sl*.33*sz.y, fine = log2(max(max(length(nx.xy*am), length(ny.xy*am)), 1.)), a = gap < 1. ? 0. : log(gap)/1.95, lr = min(max(max(ld, fine), log2(max(gap, 1.))), 5.), own_ = wet*smoothstep(3.5, 1.5, fine); ld = min(max(ld, fine), 5.); for (int i = -3; i <= 3; i++){ float k = exp(-float(i*i)*.22); vec2 at = clamp(q + wob + vec2(0., float(i)*sl*.33), .002, .998); vec3 x = vec3(0.); if (own_ < 1.) x += textureLod(refl, at, lr).rgb*(1. - own_); if (own_ > 0.) x += (a < 1. ? mix(textureLod(refl, at, ld).rgb, texture(tall1, at).rgb, a) : mix(texture(tall1, at).rgb, texture(tall2, at).rgb, min((a - 1.)/.71, 1.)))*own_; mm += x*k; ws += k; } mm /= ws; e = mix(mm, e, wet > .5 ? 0. : smoothstep(.45, .85, r)); fr = vec3(.02 + .98*F5)*mix(1. - .75*r, mix(.72, 1., deep), wet); }
 #endif
     c += e*fr; }
 #endif
