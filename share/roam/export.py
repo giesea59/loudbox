@@ -3,7 +3,7 @@ import numpy as np, sys, os, json, gzip, math, struct
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_); from PIL import Image; from kit import MATS, V
 T = os.environ.get('LOUDBOX', '../../') + 'town/roam/'; os.makedirs(T, exist_ok=True); OUT, PRE = ('outs', 'street-') if os.environ.get('STREET') else ('out', ''); LTOP, LPOW = 24., 2.6; RTOP, RPOW = 40., 2.6
 def geo():
-    import lane, pack; K, L = pack.build(); F = K.F; st = [i for i, f in enumerate(F) if not pack.moving(f[6])]; bk, dr, H, *_ = pack.charts([F[i] for i in st]); DOTS = min(16, 65535 // max(4096, H)); lm = {i: d for i, d in zip(st, dr)}
+    import lane, pack; K, L = pack.build(); F = straps(K.F) if pack.ST else K.F; st = [i for i, f in enumerate(F) if not pack.moving(f[6])]; bk, dr, H, *_ = pack.charts([F[i] for i in st]); DOTS = min(16, 65535 // max(4096, H)); lm = {i: d for i, d in zip(st, dr)}
     SH = pack.SH
     def zone(c):
         for i, (x0, x1, y0, y1) in enumerate(SH):
@@ -30,6 +30,14 @@ def geo():
         _, first, inv = np.unique(rec.view('V24').ravel(), return_index=True, return_inverse=True); o = np.argsort(first); to = np.empty(len(o), np.uint32); to[o] = np.arange(len(o), dtype=np.uint32); ix = to[inv.ravel()][ix].reshape(-1, 3); ix = ix[(ix[:, 0] != ix[:, 1]) & (ix[:, 1] != ix[:, 2]) & (ix[:, 0] != ix[:, 2])].astype(np.uint32).ravel(); rec = rec[first[o]]; nc += n; n = len(rec)
         blob += rec.tobytes(); ip = len(blob); blob += ix.tobytes(); parts.append(dict(k=k, v=ptr, vn=n, i=ip, n=len(ix), lo=l0.tolist(), hi=h0.tolist())); nv += n; nt += len(ix) // 3
     rj = H_ + ('/round-street.json' if pack.ST else '/round.json'); S_ = pack.ST; head = json.dumps(dict(mats=MATS, map=[4096, H], dots=DOTS, parts=parts, lamps=[dict(p=[round(x, 3) for x in l['p']], c=l['c'], w=round(l['w'], 3), r=l['r']) for l in L], hands=[] if S_ else lane.H, swing=[] if S_ else lane.SWING, hang=lane.HANG, fan=lane.FAN, drums=lane.DRUM, shops=SH, track=lane.TRACK, paint=paint_() if S_ else [], vu=[] if S_ else lane.VU, cover=[] if S_ else lane.COVER, top=[LTOP, LPOW, RTOP, RPOW], round=json.loads(open(rj).read()) if os.path.exists(rj) else None), separators=(',', ':')).encode(); head += b' ' * (-len(head) % 4); out = b'ROAM' + struct.pack('<I', len(head)) + head + blob; f = T + ('street.bin' if pack.ST else 'lane.bin'); open(f, 'wb').write(gzip.compress(out, 9)); print('corners', nc, 'welded to', nv, 'triangles', nt, 'raw', round(len(out) / 1e6, 1), 'packed', round(os.path.getsize(f) / 1e6, 2), 'parts', len(parts)); [print(' ', p['k'], p['n'] // 3) for p in sorted(parts, key=lambda p: -p['n'])[:14]]
+def straps(F):   # the straps in the tram hang beside the posts, two to a window, so that nobody has to read a card through one. (Built evenly spaced, nineteen of them; moved here, which spares a new light: it is the same all along the car)
+    B = 3.62; P = 2 * (B - .05) / 7; at = np.array([-B + .42 + (2 * B - .84) * i / 18 for i in range(19)]) + 200; to = np.array([-B + .05 + P * i + e for i in range(7) for e in (.17, P - .17)]) + 200; own = {}
+    for k in np.argsort(np.abs(at[:, None] - to[None]), axis=None): i, j = divmod(int(k), len(to)); own.setdefault(i, j) if i not in own and j not in own.values() else None
+    R = []
+    for f in F:
+        if f[6] != 'tramstrap': R.append(f); continue
+        i = int(np.abs(at - f[0][:, 0].mean()).argmin()); d = (to[own[i]] - at[i], 0, 0) if i in own else (0, 0, 0); p = f[0] + np.array(d) if i in own else np.repeat(f[0][:1], len(f[0]), 0); R.append((p, *f[1:]))
+    return R
 def paint_(): import pics4; C = json.load(open(H_ + '/tex/pics2.json')); return [dict(q, c=C[q['c']]) for q in pics4.PAINT]   # what is painted on the walls: where, which picture, how much of it is left
 def light(q=88):
     """the three maps; the smallest pieces, a few dots high, would take on the colour of whatever lies beside them when a picture is packed the usual way: those rows are kept exactly, in a file of their own"""
