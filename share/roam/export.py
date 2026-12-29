@@ -2,8 +2,20 @@
 import numpy as np, sys, os, json, gzip, math, struct
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_); from PIL import Image; from kit import MATS, V
 T = os.environ.get('LOUDBOX', '../../') + 'town/roam/'; os.makedirs(T, exist_ok=True); OUT, PRE = ('outs', 'street-') if os.environ.get('STREET') else ('out', ''); LTOP, LPOW = 24., 2.6; RTOP, RPOW = 40., 2.6
+def late(F, lm):
+    """LATE=1: what came after the light was made. It hangs on a wall and takes the light that lies on the wall behind it (once, for one made before street.py had it)"""
+    import street; from kit import Kit; K = Kit(77); u = 0.
+    for nm, wd, *_ in street.SHOPS:
+        if nm == 'f_oven': break
+        u += wd
+    K.at((16.6, street.YS, 0), (-1, 0, 0), (0, 1, 0)); K.push(u); street.bakerwall(K, 7.2); G = K.F; a = np.concatenate([f[0] for f in G]); x0 = a[:, 0].min(); W_ = [i for i, f in enumerate(F) if i in lm and np.ptp(f[0][:, 0]) < 1e-3 and abs(f[0][0, 0] - x0) < .02 and f[1][0][0] > .9 and np.ptp(f[0][:, 1]) > .05 and f[0][:, 1].max() > a[:, 1].min() and f[0][:, 1].min() < a[:, 1].max() and f[0][:, 2].max() > .5 and MATS[f[4]] == 'tile']; print('behind it', len(W_), [(F[i][0].min(0).round(2).tolist(), F[i][0].max(0).round(2).tolist()) for i in W_][:4]); assert W_
+    M = []
+    for i in W_: p = F[i][0]; A = np.c_[p[:, 1:], np.ones(len(p))]; M.append((p[:, 1:].min(0) + .02, p[:, 1:].max(0) - .02, np.linalg.lstsq(A, np.asarray(lm[i]), rcond=None)[0]))
+    for f in G:
+        c = f[0].mean(0)[1:]; lo, hi, m = min(M, key=lambda q: np.maximum(0, np.maximum(q[0] - c, c - q[1])).sum()); q = np.clip(f[0][:, 1:], lo, hi); lm[len(F)] = np.c_[q, np.ones(len(q))] @ m; F.append(f)
+    print('late', len(G))
 def geo():
-    import lane, pack; K, L = pack.build(); F = straps(K.F) if pack.ST else K.F; st = [i for i, f in enumerate(F) if not pack.moving(f[6])]; bk, dr, H, *_ = pack.charts([F[i] for i in st]); DOTS = min(16, 65535 // max(4096, H)); lm = {i: d for i, d in zip(st, dr)}
+    import lane, pack; K, L = pack.build(); F = straps(K.F) if pack.ST else K.F; st = [i for i, f in enumerate(F) if not pack.moving(f[6])]; bk, dr, H, *_ = pack.charts([F[i] for i in st]); DOTS = min(16, 65535 // max(4096, H)); lm = {i: d for i, d in zip(st, dr)}; late(F, lm) if os.environ.get('LATE') else None
     SH = pack.SH
     def zone(c):
         for i, (x0, x1, y0, y1) in enumerate(SH):

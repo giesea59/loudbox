@@ -112,7 +112,7 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ int m = int(mk.x + .5),
     /* the light, turned to where this bump faces */
     vec3 w = max(vec3(dot(t, vec3(.81650, 0., .57735)), dot(t, vec3(-.40825, .70711, .57735)), dot(t, vec3(-.40825, -.70711, .57735))), 0.); w *= w; E = (L0*w.x + L1*w.y + L2*w.z)/max(w.x + w.y + w.z, 1e-3); n = bump(n0, t, U);
 #endif
-  } else if (m == 12){ b = texture(picT, U).rgb; r = .5; em = C.a*2.5; } else { b = tint_; r = max(C.a, .04); metal = m == 10 ? 1. : 0.; }
+  } else if (m == 12){ b = texture(picT, U).rgb; em = C.a*2.5; r = em > .3 ? .9 : .5; /* a board with its light behind it is milk glass: no lamp's shine lies on its letters */ } else { b = tint_; r = max(C.a, .04); metal = m == 10 ? 1. : 0.; }
   if (thing.w > 0.) E = Em = thing.rgb*(.65 + .35*n.z);
 #ifdef CARS
   if (carP.w > 0. && ride == 0.){ float dk; vec3 cl = carlight(P, n, dk); E = E*dk + cl; Em = Em*dk; }
@@ -148,7 +148,7 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ s.base = vec3(0.); s.ro
 #ifdef CARS
   if (own.w > 0. && within(P + n*.09 - own.xyz)){ f = min((.045 + .955*pow(1. - nv, 5.))*1.55, .9); e = aroundCar(P + n*.05 - own.xyz, r); } else
 #endif
-  e = around(P + n*.05, r, .8 + 3.*smoothstep(.10, -.10, r.z)); e = min(e, vec3(mix(5., .5, smoothstep(.10, -.10, r.z)))); /* what lies on the ground over there is too fine for this picture: as single dots it would be white splinters in the pane */ /* a lamp in a pane is a soft spot, not a scratch */ vec3 g = texture(griT, vec2((P.x + P.y)*.45, P.z*.45)).rgb; float d = (g.g + g.b*.5)*C.a*.075; s.alpha = .06 + d; s.emis = (e*f + d*vec3(.42, .30, .19)*.55); s.emis = (film(s.emis + .05) - film(vec3(.05)))/s.alpha; }`;
+  e = around(P + n*.05, r, 2.7 + 1.1*smoothstep(.10, -.10, r.z)); e = min(e, vec3(mix(1.6, .5, smoothstep(.10, -.10, r.z)))); /* what lies on the ground over there is too fine for this picture: as single dots it would be white splinters in the pane */ /* a lamp in a pane is a soft spot, not a scratch */ vec3 g = texture(griT, vec2((P.x + P.y)*.45, P.z*.45)).rgb; float d = (g.g + g.b*.5)*C.a*.075; s.alpha = .06 + d; s.emis = (e*f + d*vec3(.42, .30, .19)*.55); s.emis = (film(s.emis + .05) - film(vec3(.05)))/s.alpha; }`;
 const VERT = `flat out vec2 mk; out vec3 wN; uniform vec4 sway; void bend(inout vec3 p, inout vec3 n, vec4 c){ mk = j.xy; wN = n; if (j.y > 7.5){ /* a strap: it hangs from its rail, each in its own time */ float h = 2.30 - p.z, f = sin(sway.w*5.1 + p.x*2.9 + p.y*7.)*sway.z; p.x += h*(sway.x + f*.5); p.y += h*(sway.y + f*.35); } }`;
 const mapS = head.map.map(q => 65535 / (head.dots || 16) / q), pic = {}, f32 = a => new Float32Array(a), BOX = PL.box;
 const u0 = { mapS, rP: f32(Array.from({ length: RM }, (_, i) => R[i] || [0, 0, 0]).flat()), box0: [...BOX[0], 0], box1: [...BOX[1], 0], room: 0, lmP: f32(96), lmC: f32(72), lmN: 0, neonK: 1, band_: [0, 0, 0, 0], thing: [0, 0, 0, 0], ride: 0, own: [0, 0, 0, 0], carP: [0, 0, 1, 0], sway: [0, 0, 0, 0] };

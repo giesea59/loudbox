@@ -86,6 +86,7 @@ def tailor(K, a, b, w, d):
     formd(K, w[1] - .55, -.62, .0 + .18, (.60, .52, .40), coat=(.055, .075, .13)); formd(K, w[1] - 1.45, -.80, .18, (.60, .52, .40), coat=(.25, .20, .14)); K.box(w[1] - 1.95, w[1] - .1, -1.15, -.25, 0, .18, 'wood', OAK, e=.012); formd(K, r1 - .55, -2.9, 0); frame(K, r1 - 1.1, back + .56, 1.6, .001, .001, 's9') if 0 else None
     [pendant(K, m + s * .8, -2.45, 2.35, 3.45, (.05, .10, .08), W=24, r=.19) for s in (-1, 1)]; pendant(K, w[1] - .95, -.75, 2.6, 3.45, (.5, .4, .2), W=15, r=.13); fill(K, m, -1.9, 3.0, 26)
 def bakery(K, a, b, w, d):
+    bakerwall(K, b)
     r0, r1, D = a + .12, b - .12, 5.0; R = K.R; room(K, r0, r1, 0, 3.5, D, 'tile', (.66, .62, .54), floorm='tile', floorc=(.46, .40, .34), ceil=(.62, .56, .46), skirt=None); back = -.30 - D; m = (r0 + r1) / 2
     # the oven: brick all the way up, an iron door open, and the fire in it
     wares.oven(K, m, back)
@@ -110,6 +111,23 @@ def bakery(K, a, b, w, d):
         k += 1
     [pendant(K, m + x, -2.55, 2.45, 3.5, (.55, .52, .46), W=24, r=.20) for x in (-.85, .85)]; [pendant(K, x, -.62, 2.62, 3.5, (.10, .10, .10), W=11, r=.12) for x in (w[0] + .8, w[1] - .8)]; fill(K, m, -1.9, 3.1, 26, (1, .70, .40)); paper(K, r0 + .7, back + .012, 2.6, .34, .34, 'p_swap') if 0 else None
     K.box(r0 + .02, r0 + .05, -2.4, -1.2, 1.35, 2.05, 'plain', (.03, .035, .03), .8); [K.tube([(r0 + .052, -2.3 + .1 * q, 1.95 - .11 * i), (r0 + .052, -2.3 + .1 * q + R.uniform(.05, .09), 1.95 - .11 * i)], .004, 'plain', (.7, .68, .6), .9, n=4) for i in range(6) for q in range(9) if R.random() < .75]
+def bakerwall(K, b):
+    """the bakery's side wall: what a loaf costs, a clock, jars, an apron. It hangs flat on the wall, so it can also be added to a light that is there already (export.py, LATE=1)"""
+    r1 = b - .12; IV = (.60, .53, .40); q = lambda v0, v1, z0, z1, t, *m, **k: K.box(r1 - t, r1 - .0005, v0, v1, z0, z1, *m, **k)
+    v0, v1, z0, z1 = -3.02, -2.12, 1.42, 2.50; q(v0 - .05, v1 + .05, z0 - .05, z1 + .05, .035, 'wood', OAK, e=.008); K.pic([(r1 - .0365, v0, z0), (r1 - .0365, v1, z0), (r1 - .0365, v1, z1), (r1 - .0365, v0, z1)], PIC['bread'], .02, n=(-1, 0, 0)); q(v0, v1, z0 - .075, z0 - .055, .07, 'wood', OAK, e=.004)
+    cv, cz, cr = -1.50, 2.36, .19; disc = lambda r0, r_, u0, col, m='plain', gl=.4: K.grid(lambda x, y: (r1 - u0, cv + (r0 + (r_ - r0) * y) * math.cos(2 * pi * x), cz + (r0 + (r_ - r0) * y) * math.sin(2 * pi * x)), 40, 1, m, col, gl, both=True)
+    disc(0, cr, .040, IV); K.grid(lambda x, y: (r1 - .062 * math.sin(pi * y) - .001, cv + (cr + .030 * y) * math.cos(2 * pi * x), cz + (cr + .030 * y) * math.sin(2 * pi * x)), 40, 6, 'metal', (.10, .16, .13), 1., both=True)
+    def bar(a, r0, r_, wd, u0, col): c, s = math.sin(a), math.cos(a); p = lambda r, o: (r1 - u0, cv + r * c + o * s, cz + r * s - o * c); K.face([p(r0, -wd), p(r0, wd), p(r_, wd), p(r_, -wd)], 'plain', col, .5, n=(-1, 0, 0), big=False)
+    [bar(i * pi / 6, .135 if i % 3 else .118, .165, .005 if i % 3 else .008, .0412, (.03, .025, .02)) for i in range(12)]; bar(2 * pi * (3.30 / 12), -.02, .095, .008, .0425, (.03, .025, .02)); bar(2 * pi * .30, -.03, .145, .0055, .0435, (.03, .025, .02)); disc(0, .012, .0445, (.03, .025, .02))
+    for j, z in enumerate((1.42, 1.84)):
+        q(-4.42, -3.36, z - .028, z, .22, 'wood', OAK, e=.006); [K.box(r1 - .18, r1 - .0005, v - .012, v + .012, z - .15, z - .028, 'wood', (.34, .22, .12), e=.004) for v in (-4.25, -3.53)]
+        for i in range(5):
+            v = -4.27 + i * .19; h, r_ = ((.20, .062), (.15, .070), (.23, .055), (.17, .066), (.20, .060))[(i + 2 * j) % 5]; c = ((.62, .50, .32), (.34, .17, .07), (.70, .66, .56), (.52, .30, .10), (.20, .26, .12))[(i * 2 + j) % 5]
+            K.turn(r1 - .115, v, z, [(r_ * .92, 0), (r_, .012), (r_, h * .80), (r_ * .74, h * .92), (r_ * .74, h)], 'plain', c, .16, n=24); K.turn(r1 - .115, v, z + h, [(r_ * .84, -.004), (r_ * .84, .020), (r_ * .2, .024), (r_ * .2, .044), (0, .046)], 'wood', (.40, .26, .14), n=20)
+    q(-1.96, -1.06, 1.66, 1.72, .022, 'wood', OAK, e=.006)
+    for i in range(4): v = -1.86 + i * .235; K.tube([(r1 - .02, v, 1.69), (r1 - .07, v, 1.682), (r1 - .082, v, 1.705)], .007, 'steel', BRASS, .3, n=8)
+    ap = lambda x, y: (r1 - .030 - .020 * y - .016 * (1 + math.sin(x * 15.7 + 1.1)) * y ** .7, -1.625 + (x - .5) * (.07 + .40 * min(1, y * 1.7) ** .8) + .012 * math.sin(y * 7), 1.685 - .82 * y); K.grid(ap, 40, 22, 'cloth', lambda x, y: tuple(np.array((.66, .62, .54)) * (.80 + .20 * math.sin(x * 15.7 + 1.1))), 1., both=True)
+    tw = lambda x, y: (r1 - .034 - .012 * math.sin(x * 12.6) * y, -1.155 + (x - .5) * (.05 + .20 * min(1, y * 2.2)), 1.685 - .50 * y); K.grid(tw, 24, 14, 'cloth', lambda x, y: (.40, .09, .07) if .70 < y < .76 or .81 < y < .84 else (.62, .58, .50), 1., both=True)
 def bookshop(K, a, b, w, d):
     r0, r1, D = a + .12, b - .12, 4.6; R = K.R; room(K, r0, r1, 0, 3.5, D, 'paint', (.10, .16, .15), floorc=(.60, .40, .28), ceil=(.50, .44, .34)); back = -.30 - D; m = (r0 + r1) / 2
     def case(u0, u1, v0, v1, z1=3.05, along='u', key=0):   # a bookcase, filled
