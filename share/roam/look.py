@@ -7,7 +7,7 @@ else:
     import street
     if what == 'all': street.build(K)
     else: [street.PARTS[k](K) for k in what.split('+')]
-s = start(sm, w, h); s.render.threads_mode = 'FIXED'; s.render.threads = int(os.environ.get('T', 12)); mats = {n: material(n) for n in MATS}
+s = start(sm, w, h); s.render.threads_mode = 'FIXED'; s.render.threads = int(os.environ.get('T', 6)); mats = {n: material(n) for n in MATS}
 for n, m in mats.items():
     if n == 'glass': continue
     N = Nodes.__new__(Nodes); N.t = m.node_tree; o = next(q for q in N.t.nodes if q.bl_idname == 'ShaderNodeOutputMaterial'); f = o.inputs[0].links[0].from_socket; g = N.new('ShaderNodeNewGeometry'); lp = N.new('ShaderNodeLightPath'); x = N.new('ShaderNodeMixShader'); tr = N.new('ShaderNodeBsdfTransparent'); N.link(N.m('MULTIPLY', g.outputs['Backfacing'], lp.outputs['Is Camera Ray']), x.inputs[0]); N.link(f, x.inputs[1]); N.link(tr.outputs[0], x.inputs[2]); N.link(x.outputs[0], o.inputs[0])

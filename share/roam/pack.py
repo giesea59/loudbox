@@ -10,7 +10,7 @@ AWAY = 200.   # the tram is lit by itself, far from everything: its own lamps an
 class Built: pass
 def build(fresh=False):
     """the faces and the lamps; kept in outs/built.pkl as long as no script changes"""
-    out = H_ + ('/outs' if ST else '/out'); os.makedirs(out, exist_ok=True); f = out + '/built.pkl'; key = hashlib.md5(b''.join(open(p, 'rb').read() for p in sorted(glob.glob(H_ + '/*.py')) if os.path.basename(p) in ('kit.py', 'lane.py', 'rooms.py', 'wear.py', 'street.py', 'homes.py', 'wares.py', 'orpheum.py', 'tram.py')) + open(H_ + ('/tex/pics2.json' if ST else '/tex/pics.json'), 'rb').read()).hexdigest()
+    out = H_ + ('/outs' if ST else '/out'); os.makedirs(out, exist_ok=True); f = out + '/built.pkl'; key = hashlib.md5(b''.join(open(p, 'rb').read() for p in sorted(glob.glob(H_ + '/*.py')) if os.path.basename(p) in ('kit.py', 'lane.py', 'rooms.py', 'wear.py', 'street.py', 'homes.py', 'wares.py', 'orpheum.py', 'tram.py', 'lived.py')) + open(H_ + ('/tex/pics2.json' if ST else '/tex/pics.json'), 'rb').read()).hexdigest()
     if not fresh and os.path.exists(f):
         k, F, L, nc, odd, lv = pickle.load(open(f, 'rb'))
         if k == key or os.environ.get('KEEP'): import lane; [setattr(lane, a, b) for a, b in lv.items()]; K = Built(); K.F, K.nc, K.odd = F, nc, odd; return K, L

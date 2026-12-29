@@ -3,7 +3,7 @@
 The rules are in `HOW.md` ("X: the set's toy plays with the room itself" and "What breaks"). This is the order in which to do it, and what went wrong the first time.
 The worked example is the Gaming Room: `rooms/break.js` (shared by all), `rooms/streamroom-break.js` (only that room), and in `rooms/streamroom.js` the few lines from `const breaking` on.
 
-What Alex asked for: the theme breaks, never the list. Each theme breaks in a way that belongs to it, with weight and sound, and it should look like a big game did it. The songs stay readable and playable all the time.
+What was asked for: the theme breaks, never the list. Each theme breaks in a way that belongs to it, with weight and sound, and it should look like a big game did it. The songs stay readable and playable all the time.
 
 ## Which themes still have none
 nightradio, pond, northern, arena, alley, deepsea, stardeck, casino, haunt, hoard, meadow, dojo. Until a room has `arm`, X only shows the tool and touches nothing. (Thunderstorm, Dwarven Forge and Airship are being rebuilt and bring their own.)

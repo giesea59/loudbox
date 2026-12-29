@@ -7,7 +7,7 @@ say = lambda *a: print(*a, round(time.time() - t0, 1), flush=True)
 AX = [(math.sqrt(2 / 3), 0, 1 / math.sqrt(3)), (-1 / math.sqrt(6), 1 / math.sqrt(2), 1 / math.sqrt(3)), (-1 / math.sqrt(6), -1 / math.sqrt(2), 1 / math.sqrt(3))]
 ROUND = [(0, 2.5, 1.9), (0, 7.5, 1.9), (0, 12.5, 1.9), (0, 17.5, 1.9), (0, 23, 1.9), (0, 5, 6.2), (0, 13, 6.2), (0, 21, 6.2), (-6.6, 4.3, 1.6), (-6.2, 11.9, 1.6), (6.8, 4.2, 1.6), (6.4, 12.2, 1.6), (6.4, 20.4, 1.6), (0, -13.4, 1.9)]
 if pack.ST: ROUND = [(-21, -14.4, 1.9), (-12, -14.4, 1.9), (-3, -14.4, 1.9), (6, -14.4, 1.9), (15, -14.4, 1.9), (-13, -14.4, 6.2), (0, -14.4, 6.2), (13, -14.4, 6.2)] + [((a + b) / 2, -23.0, 1.6) for a, b, *_ in pack.SH] + [(pack.AWAY, .0, 1.72)]   # the last one: inside the tram
-OUT = f'{H_}/{"outs" if pack.ST else "out"}'; TH = int(os.environ.get('T', 12)); os.makedirs(OUT, exist_ok=True)
+OUT = f'{H_}/{"outs" if pack.ST else "out"}'; TH = int(os.environ.get('T', 6)); os.makedirs(OUT, exist_ok=True)
 def threads(s): s.render.threads_mode = 'FIXED'; s.render.threads = TH
 def lay(D=60.):
     K, Lm = pack.build(); F = [f for f in K.F if not pack.moving(f[6])]; bk, dr, H, P, fine = pack.charts(F, D); say('laid out', len(F), 'faces, height', H); return F, Lm, bk, H

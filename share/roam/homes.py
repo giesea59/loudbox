@@ -5,6 +5,7 @@ import lane; from lane import pi, wall, sash, glass, lamp, lantern, house, upsta
 SLATE = (.16, .17, .19); POT = (.52, .22, .12)
 # ---------------------------------------------------------------- where the tram runs
 TY, BX, BR = -14.55, 33.0, 7.6   # its line, where it bends south, how wide
+def side(c, p, q): a, b = p - c, q - c; return a[0] * b[1] - a[1] * b[0]   # which side of c-p the point q lies on, in the plane
 def track(x, y):
     """how far a place is from the middle of the line"""
     if x <= BX: return abs(y - TY)
@@ -39,8 +40,8 @@ def pocket(K, corner, mid, h, wet, mat, plane, r=.50):
     """the ground between a corner and the round kerb that cuts it; mid: the middle of the kerb's quarter circle, r: how far from there the ground reaches"""
     c, m = V(*corner), V(*mid); a0 = math.atan2(0, c[0] - m[0]); a1 = math.atan2(c[1] - m[1], 0); d = (a1 - a0 + pi) % (2 * pi) - pi; P = [m + r * V(math.cos(a0 + d * t), math.sin(a0 + d * t)) for t in np.linspace(0, 1, 9)]; P = [V(c[0], m[1])] + P + [V(m[0], c[1])]; id_ = K.plane(plane); g = 'road' if mat == 'setts' else 'pave'
     for p, q in zip(P, P[1:]):
-        T = [c, p, q]; T = T if np.cross(p - c, q - c) > 0 else [c, q, p]
-        if abs(np.cross(p - c, q - c)) < 1e-6: continue
+        T = [c, p, q]; T = T if side(c, p, q) > 0 else [c, q, p]
+        if abs(side(c, p, q)) < 1e-6: continue
         u = np.array(T); K.F.append((np.array([(x, y, h(x, y) + (.0015 if g == 'pave' else 0)) for x, y in T]), np.repeat(V(0, 0, 1)[None], 3, 0), u / SIZE[mat], [(.5, .5, .5, float(np.clip(wet(x, y), 0, 1))) for x, y in T], 1 if g == 'road' else 2, False, g, 1., (id_, u)))
 def wedge(K, mid, r, h, wet, mat, plane, n=12, m=5):   # and a quarter of a round place, inside such a kerb
     c = V(*mid); id_ = K.plane(plane)
@@ -54,6 +55,7 @@ def door(K, u0, u1, z1, col, z0=.215, lights=0, fan=True, num=None, hinge=1, lin
     if fan:
         B(u0, u1, v - .06, v + .06, zt, zt + .065, c=F, e=.010); m = (a + b) / 2; [B(m + x * (b - a) / 6 - .008, m + x * (b - a) / 6 + .008, v - .02, v + .02, zt + .06, z1 - .05, c=F, e=.003) for x in (-1, 1)]; glass(K, a, b, v, zt + .06, z1 - .05, .5)
         ra, rb, e = u0 - .15, u1 + .15, -2.4; q = K.quad; q((ra, e, z0), (rb, e, z0), (rb, e, z1 + .25), (ra, e, z1 + .25), 'plain', hall, .7, n=(0, 1, 0)); q((ra, -.25, z0), (ra, e, z0), (ra, e, z1 + .25), (ra, -.25, z1 + .25), 'plain', hall, .7, n=(1, 0, 0)); q((rb, -.25, z0), (rb, e, z0), (rb, e, z1 + .25), (rb, -.25, z1 + .25), 'plain', hall, .7, n=(-1, 0, 0)); q((ra, -.25, z1 + .25), (rb, -.25, z1 + .25), (rb, e, z1 + .25), (ra, e, z1 + .25), 'plain', (.62, .56, .46), .8, n=(0, 0, -1)); q((ra, -.25, z0), (rb, -.25, z0), (rb, e, z0), (ra, e, z0), 'wood', (.5, .4, .3), n=(0, 0, 1))
+        __import__('rooms').stripes(K, ra, rb, 1.8, z1 + .25, tuple(np.array(hall) * .72), w=.05, gap=.07, bk=e, v=-.25)
         K.turn(m, -1.2, z1 - .02, [(0, -.10), (.055, -.085), (.095, -.035), (.10, .01), (.08, .06), (.04, .085)], 'glow', (1, .72, .44), .45, n=24); K.tube([(m, -1.2, z1 + .06), (m, -1.2, z1 + .25)], .005, 'steel', BRASS, .3, n=6); lamp(K, m, -1.2, z1 - .03, (1, .66, .36), 11, .09)
     # the leaf
     zb, y0, y1 = z0 + .012, v - .022, v + .020; s = .105; [B(p, q, y0, y1, zb, zt - .004) for p, q in ((a, a + s), (b - s, b))]; H = zt - zb; R = [zb, zb + .20, zb + H * .40, zb + H * .40 + .15, zb + H * .74, zb + H * .74 + .09, zt - .13, zt - .004]

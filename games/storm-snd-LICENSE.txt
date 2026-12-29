@@ -1,0 +1,67 @@
+The files storm-snd-*.opus are cut from these recordings. How: share/storm-sound/cut.js. Fetched on 29 December 2026.
+
+storm-snd-floor.opus
+  "Skogafoss" (a waterfall in Iceland) by Albert Murillo, 2018
+  https://archive.org/details/Skgafoss
+  CC0 1.0 Universal
+
+storm-snd-body.opus and storm-snd-pulse.opus
+  "Freight train crossing", BigSoundBank.com, sound 3341, by Joseph Sardin and Axeline T., 2025
+  https://bigsoundbank.com/
+  CC0 1.0 Universal
+
+storm-snd-wind.opus
+  "Storm Eowyn, Kings Buildings", Edinburgh, 24 January 2025, radio aporee sound map, by simon.opit
+  https://archive.org/details/aporee_66776_77245
+  Public Domain Mark 1.0
+
+storm-snd-howl.opus
+  "Whistling of the wind 2" (a chimney), BigSoundBank.com, sound 0155, by Joseph Sardin
+  https://bigsoundbank.com/
+  CC0 1.0 Universal
+  and the hall of sheet metal below
+
+storm-snd-metal.opus
+  "Wind inside a squeaking metal building", Freesound, sound 557188, by Julien_Matthey
+  https://freesound.org/s/557188/
+  CC0 1.0 Universal
+  "Hood Impact", Freesound, sound 329516, by LPA134
+  https://freesound.org/s/329516/
+  CC0 1.0 Universal
+
+storm-snd-blows.opus
+  "Tall dead tree splintering, falling", Freesound, sound 869103, by ozymandias37
+  https://freesound.org/s/869103/
+  CC0 1.0 Universal
+  "bldg demolition", Freesound, sound 35888, by cognito perceptu
+  https://freesound.org/s/35888/
+  CC0 1.0 Universal
+  "Dropping sheet metal, 3 variants", Freesound, sound 587442, by SamsterBirdies
+  https://freesound.org/s/587442/
+  CC0 1.0 Universal
+  "Hood Impact", Freesound, sound 329516, by LPA134
+  https://freesound.org/s/329516/
+  CC0 1.0 Universal
+  "Fall 2 sheet steel bars 3", BigSoundBank.com, sound 1778, by Joseph Sardin
+  https://bigsoundbank.com/
+  CC0 1.0 Universal
+  "A mirror explodes", BigSoundBank.com, sound 0387, by Joseph Sardin, 2007
+  https://bigsoundbank.com/
+  CC0 1.0 Universal
+  "Wind inside a squeaking metal building", Freesound, sound 557188, by Julien_Matthey
+  https://freesound.org/s/557188/
+  CC0 1.0 Universal
+
+storm-snd-thunder.opus
+  "Thunder 2", BigSoundBank.com, sound 3113, by Joseph Sardin and Axeline T.
+  https://bigsoundbank.com/
+  CC0 1.0 Universal
+  "Thunder 8", BigSoundBank.com, sound 3181, by Joseph Sardin and Axeline T., 2024
+  https://bigsoundbank.com/
+  CC0 1.0 Universal
+
+The sounds from Freesound were cut from the site's own listening copies (mp3). The names are those on the pages of the recordings.
+
+CC0 1.0 Universal (public domain dedication): https://creativecommons.org/publicdomain/zero/1.0/
+Public Domain Mark 1.0: https://creativecommons.org/publicdomain/mark/1.0/
+No credit is required. Thank you all the same.
