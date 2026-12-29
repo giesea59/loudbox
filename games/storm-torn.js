@@ -10,8 +10,8 @@ const cl = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { const t =
 /* the wind (m/s) at which each quarter of a thing begins to go. One number: it goes as a whole. Sixty metres before a strong storm it blows with 36, thirty before it with 50, ten before it with 66, at its wall with 80; a truck of three tons begins to slide at 38 and is lifted at 85 */
 const WEAK = {
   house: [35, 43, 51, 60], barn: [34, 41, 48, 56], shed: [32, 37, 43, 49], shop: [35, 42, 50, 58], chapel: [35, 42, 50, 59], motel: [35, 42, 50, 58], stall: [30, 34, 38, 43], billboard: [36, 43, 50, 57], silo: [42, 50, 57, 64], bin: [40, 47, 54, 61], tower: [46, 54, 61, 68], windpump: [38, 45, 52, 59],
-  tree: [30, 37, 46, 58], pole: 58, fence: 44, post: 56, sign: 40, limit: 43, shield: 43, curve: 43, miles: 45, town: 47, forsale: 38, mailbox: 46, washing: 27, bale: 52, stack: [34, 40, 47, 55], junk: 46, wagon: 60, tractor: 68, wreck: 63, propane: 62, fueltank: 58, grave: 76, sedan: 62, pickup: 64, chaser: 65, truck: 66, bush: [32, 40, 48, 57], pump: 66, feeder: 50, garden: [33, 40, 48, 56], other: 50 };
-/* and so do these shapes of the new land */ const SHAPE = { barrels: 45, fridge: 54, kennel: 46, tyres: 48, plough: 70, harrow: 66, feeder: 52, tank: 57, woodpile: [40, 46, 52, 58], stones: 90, gate: 47, fen_wood: 45, fen_steel: 50, fen_low: 42, fen_board: 40, fen_rail: 43, plot: 38, supper: 40, dea1: [32, 38, 44, 50], dea2: [32, 38, 44, 50], pop1: [28, 35, 43, 54], pop2: [28, 35, 43, 54], pop3: [28, 35, 43, 53], lom1: [29, 36, 44, 54], ced1: [34, 42, 51, 62], ced2: [34, 42, 51, 61] };
+  tree: [26, 34, 44, 57], pole: 58, fence: 44, post: 56, sign: 40, limit: 43, shield: 43, curve: 43, miles: 45, town: 47, forsale: 38, mailbox: 46, washing: 27, bale: 52, stack: [34, 40, 47, 55], junk: 46, wagon: 60, tractor: 68, wreck: 63, propane: 62, fueltank: 58, grave: 76, sedan: 62, pickup: 64, chaser: 65, truck: 66, bush: [32, 40, 48, 57], pump: 66, feeder: 50, garden: [33, 40, 48, 56], other: 50 };
+/* and so do these shapes of the new land */ const SHAPE = { barrels: 45, fridge: 54, kennel: 46, tyres: 48, plough: 70, harrow: 66, feeder: 52, tank: 57, woodpile: [40, 46, 52, 58], stones: 90, gate: 47, fen_wood: 45, fen_steel: 50, fen_low: 42, fen_board: 40, fen_rail: 43, plot: 38, supper: 40, dea1: [32, 38, 44, 50], dea2: [32, 38, 44, 50], pop1: [25, 33, 42, 54], pop2: [25, 33, 42, 54], pop3: [25, 33, 42, 53], lom1: [26, 34, 43, 54], ced1: [34, 42, 51, 62], ced2: [34, 42, 51, 61] };
 const strength = t => (t.m && SHAPE[t.m]) || WEAK[t.a.startsWith('tree') ? 'tree' : t.a] || (t.a.startsWith('tree') ? WEAK.tree : WEAK.other);
 /* how hard it blows at the wall (the same number the card gets, rooms/storm-funnel.js) */ const speedOf = S => S.k.wind * Math.sqrt(S.power);
 const q256 = v => Math.round(v * 256) / 256;
@@ -33,8 +33,9 @@ function make(o) { const { st } = o;
   return { step }; }
 
 /** the eight numbers: x, y, z, yaw + the storm's side; size + 4 (how long the quarters take, which are gone), age, chance (64 kinds of it) + when the quarters begin, kind */
+/* what has walls gives them back in two halves: a second one of it is drawn as long as it flies, which shows only the ends that the first one lost (HALF) */ const HALF = 16384, WALLS = new Set(['house', 'barn', 'shed', 'shop', 'chapel', 'motel', 'stall', 'billboard', 'store']);
 function lay(L, t, now, far2 = 0) { const Q = t.torn, n = L.length, sd = L[n - 2]; if (!(sd < 1)) return; const s = Math.floor(sd * 64) / 64; L[n - 2] = s; if (!Q || t.ran != null || Q.n < 4 && far2 > 25600 && t.a.startsWith('tree')) return; /* (a tree far away: its picture is good enough until it breaks) */ let X = Q.gone * 4096, Z = 0; for (let i = Q.gone; i < 4; i++) { X += (i < Q.n ? Q.long[i] : 1) * 8 ** i; const j = i - Q.gone; if (j > 0) Z += (i < Q.n ? cl(Math.round(Q.from[i] * 4), 0, 62) : 63) * 64 ** (j - 1); }
-  L[n - 5] = frac(L[n - 5] / TAU) * TAU + TAU * (1 + Math.floor(frac(Q.a / TAU) * 64)); L[n - 4] = q256(Math.min(L[n - 4], 3.99)) + 4 * X; L[n - 3] = now - Q.at; L[n - 2] = s + Z; }
+  L[n - 5] = frac(L[n - 5] / TAU) * TAU + TAU * (1 + Math.floor(frac(Q.a / TAU) * 64)); L[n - 4] = q256(Math.min(L[n - 4], 3.99)) + 4 * X; L[n - 3] = now - Q.at; L[n - 2] = s + Z; if (WALLS.has(t.a) && far2 < 48400 && now - Q.at < 15) L.push(L[n - 8], L[n - 7], L[n - 6], L[n - 5], L[n - 4] + 4 * HALF, L[n - 3], L[n - 2], L[n - 1]); }
 
 /* ---------- on the card ---------- */
 const NAMES = `layout(location = 6) in vec4 iA_; layout(location = 7) in vec4 iB_;
@@ -45,6 +46,7 @@ const NAMES = `layout(location = 6) in vec4 iA_; layout(location = 7) in vec4 iB
 const GLSL = NAMES + `
 vec3 turnBy(vec3 v, vec3 k, float a){ float c = cos(a), s = sin(a); return v*c + cross(k, v)*s + k*dot(k, v)*(1. - c); }
 float leaf_ = -1., ft_ = -1., wood_ = -1.;
+/* the other half of a wall: it has another way to fly */ bool half_(){ return iB_.x >= 65536.; }
 const float LONG_[8] = float[8](0., .25, .5, .8, 1.2, 1.7, 2.3, 3.2);
 float blowAt(vec2 p){ float r = max(length(p - fa.xy), .1), R = max(fg.x, 1.); return fs.x*1.04*(r > R ? pow(R/r, .65) : r/R); }
 /* how long ago the turn of a part came (s: 0 the first to go, 1 the last) */
@@ -61,7 +63,7 @@ vec3 stand(vec3 p, vec3 c, float sd, float top, inout vec3 n, out float fly){ fl
   if (kind == 6.) { vec3 ax = normalize(h3(iB.z*77.) - .5 + .001), c0 = vec3(0., 0., top*.5); float a = time*(.9 + 2.2*h1(vec2(iB.z, 4.))) + iB.z*20.; n = turnBy(n, ax, a); fly = 1.; return base + turnBy(q - c0, ax, a); }
   /* a pole leans with the wind, and so does whatever stands on one leg */
   float V_ = blowAt(base.xy); vec2 e_ = (base.xy - fa.xy)/max(length(base.xy - fa.xy), .1), wy_ = normalize(vec2(-e_.y, e_.x) - .28*e_); if (kind == 2. && V_ > 20.) { float a = leanOf(V_, iB.z, time); vec3 ax = vec3(-wy_.y, wy_.x, 0.); q = turnBy(q, ax, a); m = turnBy(m, ax, a); n = turnBy(n, ax, a); }
-  float t = flown(c, sd, top); ft_ = t;
+  float t = flown(c, sd, top); ft_ = t; if (half_()) { if (t <= 0.) return vec3(base.xy, -60.); sd = fract(sd*.731 + .37); }
   /* still there, and it feels it: tin bangs, doors and boards rattle, whatever stands free rocks on its foot */
   if (t <= 0.) { if (kind == 9. || kind == 4. || kind == 2.) return base + q; float k = smoothstep(30., 62., V_); if (k > 0. && kind == 3.) { float a = k*k*(.05 + .11*abs(sin(time*(3.1 + 2.*iB.z) + iB.z*40.))*(.5 + .5*sin(time*1.7 + iB.z*9.))); vec3 ax = vec3(-wy_.y, wy_.x, 0.); vec3 h = vec3(wy_*(.8*iB.x), 0.); q = turnBy(q - h, ax, a) + h; n = turnBy(n, ax, a); return base + q; }
     if (k > 0. && kind != 1.) { float hi = clamp(c.z/max(top, .1), 0., 1.), so = age < 0. ? 0. : exp(t*2.2), f = 19. + 16.*fract(sd*37.); q += (vec3(wy_, .5)*(.5 + .5*sin(time*f + sd*40.)) + vec3(0., 0., .5*cos(time*f*1.3 + sd*60.)))*(.022*k*hi + .10*so*(kind == 5. ? .4 : 1.)); } return base + q; }
@@ -72,7 +74,7 @@ vec3 stand(vec3 p, vec3 c, float sd, float top, inout vec3 n, out float fly){ fl
 #ifndef TWIG
   if (kind == 1. && m.z > 2.) q = mix(m, q, mix(1., .36, soft));
 #endif
-  fly = 1.; vec3 ax = normalize(h3(sd*31.3 + iB.z*7.) - .5 + .001), l = q - m; float sp = 2.5 + 6.*g2, heavy = kind == 3. ? 1. : 0.; vec3 w0 = base + m, w; vec2 v0 = w0.xy - fa.xy; float R0 = length(v0), a0 = atan(v0.x, v0.y), Rf = max(fg.x, 3.);
+  fly = 1.; vec3 ax = normalize(h3(sd*31.3 + iB.z*7.) - .5 + .001), l = q - m; /* no wall flies as flat as a table: it folds in the middle */ if (kind == 0.) { float s_ = l.x + l.y, r_ = length(l); l += normalize(n + .001)*r_*(.10 + .26*g3)*smoothstep(.8, 3.5, r_)*soft*(s_ > 0. ? 1. : .7); } float sp = 2.5 + 6.*g2, heavy = kind == 3. ? 1. : 0.; vec3 w0 = base + m, w; vec2 v0 = w0.xy - fa.xy; float R0 = length(v0), a0 = atan(v0.x, v0.y), Rf = max(fg.x, 3.);
   /* where the storm stood when this came loose (its side is written down, so that nothing on the ground turns round with a storm that walks on) */ float aw = iB_.x >= 4. ? (floor(iA_.w/6.28318531) - .5)*(6.28318531/64.) : a0;
   if (kind < 6.5 && (heavy > .5 || g > .27)) { /* drawn in: low over the ground at first, faster and faster, then round the storm and up its wall. Most of it ends in the dust, some circles wider */
     float Rt = Rf*mix(.80, 1.30, g2) + 2. + (g3 > .72 ? 10. + 34.*g2 : 0.), T = clamp((max(R0, Rt + 2.) - Rt)/(10. + 8.*g3), .7, 5.), u = t/T, e = 1. - exp(-u*sqrt(u)*1.3), climb = t*e*e*(8. + 17.*g2)*(1. - .35*heavy), z = w0.z*mix(1., .55, e) + climb + (1. - e)*(1. - exp(-2.2*t))*(.5 + 2.6*g3*g3); z = max(z, .15 + .3*g2); Rt += max(girth(z) - girth(0.), 0.)*mix(.80, 1.05, g3);
@@ -88,5 +90,10 @@ const LEAN = `float leanOf(float V, float sd, float t){ float k = smoothstep(26.
 const leanOf = (V, sd, t) => { const k = ss(26, 64, V); return k * (.05 + .16 * frac(sd * 17.3)) + .018 * k * Math.sin(t * 2.1 + sd * 30); };
 /** the top of a pole, how far it has gone: [x, y, z] to add (high: metres above its foot) */
 function top(S, t, high, now) { const dx = t.x - S.x, dy = t.y - S.y, r = Math.max(Math.hypot(dx, dy), .1), R = Math.max(S.foot, 1), V = speedOf(S) * 1.04 * (r > R ? Math.pow(R / r, .65) : r / R); if (!(V > 20)) return [0, 0, 0]; const ex = dx / r, ey = dy / r; let wx = -ey - .28 * ex, wy = ex - .28 * ey; const l = Math.hypot(wx, wy), a = leanOf(V, Math.floor(t.sd * 64) / 64, now); return [wx / l * Math.sin(a) * high, wy / l * Math.sin(a) * high, (Math.cos(a) - 1) * high]; }
-return { make, lay, top, GLSL: GLSL.replace('vec3 stand(', () => LEAN + 'vec3 stand('), NAMES, WEAK, SHAPE, LONG, strength };
+/* Boards, not cardboard: what is bigger than a man breaks as it goes, board by board, at another place in every row; beams break short. The shaders of what stands (houses, barns, fences) get the piece's middle and how long it flies (Cf), and leave out what broke off */
+const CUT = `
+in highp vec4 Cf; void torn_(){ if (abs(Cf.w) < .001) return; bool two = Cf.w < 0.; float t = abs(Cf.w), k = smoothstep(0., .45, t); vec3 d = O - Cf.xyz; vec2 s = floor(Cf.xy*8. + .5)*.37 + floor(Cf.z*8. + .5)*1.7; float e = h1(s + 3.1), e2 = h1(s + 7.7), row = floor(O.z/.19), a = h1(vec2(row, e*61.)), b = abs(fract(O.z/.063) - .5), u = d.x + d.y, w = mix(12., .75 + 1.0*e + 1.15*a*a + .22*b, k), at = (e2 - .5)*1.1*k, h = mix(9., 1.0 + 1.5*h1(s + 5.3) + .35*h1(vec2(floor(u/.24), e*17.)), k);
+  if (two) { if (u - at < w + .06 || abs(d.z) > h + .5) discard; } else if (abs(u - at) > w || abs(d.z) > h) discard; if (k > .5) { float x = u/(1.1 + 1.7*a) + a*9., q = h1(vec2(row + e*40., floor(x))); if (q < .085 && abs(fract(x) - .5) < .2 + 3.*q) discard; } }
+`, SPLIT = src => { const [v, f] = src; if (!v.includes('W_ = stand(p, c, aP.w, top_, N, fly);') || !f.includes('void main(){') || !v.includes('uniform vec4 lo; uniform float top_;') || !/in vec3 W_, N, O;/.test(f)) return src; const i = f.lastIndexOf('void main(){'); /* (it is declared before the land's own part: the people at home are made of what stands in front of that, and never set it, so it is nothing there) */ return [v.replace('uniform vec4 lo; uniform float top_;', q => 'out highp vec4 Cf;\n' + q).replace('W_ = stand(p, c, aP.w, top_, N, fly);', q => q + ' Cf = vec4(c, iB.w == 0. && fly > .5 && ft_ > 0. && ft_ < 90. ? (half_() ? -ft_ : ft_) : 0.);'), f.slice(0, i) + CUT + 'void main(){ torn_();' + f.slice(i + 12)]; };
+return { make, lay, top, SPLIT, GLSL: GLSL.replace('vec3 stand(', () => LEAN + 'vec3 stand('), NAMES, WEAK, SHAPE, LONG, strength };
 })();
