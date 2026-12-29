@@ -117,7 +117,7 @@ def build(kind='cow', S=None):
     # the head
     h = S['head']; D = loft([r[0] for r in h], [0] * len(h), [r[1] for r in h], [r[2] for r in h], [r[3] for r in h], [r[4] for r in h], [r[5] for r in h], [r[6] for r in h]); hd = frame(S['head_o'], S['head_a']); on = lambda g: (lambda x, y, z: (lambda q: g(q[1], q[0], q[2]))(hd(x, y, z)))
     B.head = hd; B.add('head', on(lambda x, t, v: D(t, x, v)), .030); B.add('cheek', on(ell((.068, .135, -.165), (.040, .082, .070))), .050); B.add('jaw', on(rod((.046, .20, -.200), (.034, .37, -.156), .026, .022)), .060); B.add('poll', on(ell((0, .012, -.036), (.082, .038, .037))), .04)
-    B.add('browr', on(ell((.092, .160, -.030), (.028, .058, .024), 0, .20)), .055); B.add('cheekb', on(rod((.098, .190, -.098), (.060, .330, -.086), .017, .010)), .060)
+    B.add('browr', on(ell((.093, .158, -.030), (.028, .056, .024), 0, .0)), .055); B.add('cheekb', on(rod((.098, .190, -.098), (.060, .330, -.086), .017, .010)), .060)
     # the muzzle: broad, square, wet; the upper lip over the mouth, the lower one a little shorter, a soft chin
     B.add('muz', on(ell((0, .438, -.066), (.092, .070, .062))), .022); B.add('nosw', on(ell((.056, .446, -.036), (.035, .038, .032))), .018); B.add('lipu', on(ell((.040, .440, -.104), (.046, .048, .030))), .022); B.add('lip', on(ell((0, .428, -.142), (.070, .048, .028))), .014); B.add('chin', on(ell((0, .398, -.166), (.046, .044, .024))), .022)
     # ears: a broad spoon that stands out to the side, below the poll, hollow to the front, on a short stalk
@@ -128,7 +128,7 @@ def build(kind='cow', S=None):
         d = np.maximum(np.abs(c - mid) - th * np.sqrt(np.clip(1.05 - s_**2 * .45, .5, 1)), (np.abs(b) - w) * .8); return np.where(o > 0, np.hypot(np.maximum(d, 0), o), d) * .8
     B.earf = (e0, a1, a2, a3); B.add('ear', on(ear), .016); B.add('earroot', on(rod((.066, .030, -.082), (.108, .030, -.088), .036, .026)), .030)
     # the eye, far out at the side under its bony rim: the ball, two lids round it
-    EY = (.0975, .172, -.060); er = 1.12 if calf else 1; B.eye = EY; B.add('lids', on(ell((.0975, .172, -.060), (.0292, .043 * er, .037 * er), 0, .20)), .035); B.dig(on(ell((.1290, .1725, -.0610), (.0125, .0320 * er, .0178 * er), -.30, .20)), .003); B.eyeball = on(ell(EY, (.0264, .0275 * er, .0265 * er)))
+    EY = (.0975, .172, -.060); er = 1.12 if calf else 1; B.eye = EY; B.add('lids', on(ell((.0975, .172, -.060), (.0300, .043 * er, .037 * er), 0, -.22)), .035); B.dig(on(ell((.1275, .1815, -.0600), (.0125, .0320 * er, .0182 * er), -.30, -.30)), .003); B.eyeball = on(ell(EY, (.0264, .0275 * er, .0265 * er)))
     if calf: B.add('dome', on(ell((0, .105, -.016), (.080, .090, .032))), .05)
     if bull: B.add('curls', on(ell((0, .055, -.008), (.090, .070, .030))), .04); B.add('jowl', on(ell((.072, .170, -.180), (.045, .10, .06))), .05)
     # nostrils at the outer corners, open to the side like commas; the mouth
