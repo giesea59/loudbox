@@ -1,0 +1,34 @@
+The files storm-snd-*.opus are cut from these recordings. How: share/storm-sound/cut.js. Fetched on 29 December 2026.
+
+storm-snd-body.opus
+  "Skogafoss" (a waterfall in Iceland) by Albert Murillo, 2018
+  https://archive.org/details/Skgafoss
+  CC0 1.0 Universal
+
+storm-snd-pulse.opus
+  "Freight train crossing", BigSoundBank.com, sound 3341
+  https://bigsoundbank.com/
+  CC0 1.0 Universal
+
+storm-snd-wind.opus
+  "Storm Eowyn, Kings Buildings", Edinburgh, 24 January 2025, radio aporee sound map
+  https://archive.org/details/aporee_66776_77245
+  Public Domain Mark 1.0
+
+storm-snd-howl.opus
+  "Whistling of the wind 2" (a chimney), BigSoundBank.com, sound 0155
+  https://bigsoundbank.com/
+  CC0 1.0 Universal
+  and the hall of sheet metal below
+
+storm-snd-metal.opus
+  "Wind inside a squeaking metal building", Freesound, sound 557188
+  https://freesound.org/s/557188/
+  CC0 1.0 Universal
+  "Hood Impact", Freesound, sound 329516
+  https://freesound.org/s/329516/
+  CC0 1.0 Universal
+
+CC0 1.0 Universal (public domain dedication): https://creativecommons.org/publicdomain/zero/1.0/
+Public Domain Mark 1.0: https://creativecommons.org/publicdomain/mark/1.0/
+No credit is required. Thank you all the same.
