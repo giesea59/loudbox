@@ -68,8 +68,24 @@ def formd(K, u, v, z, col=(.62, .54, .42), coat=None): wares.jacket(K, u, v, z, 
 def globe(K, u, v, z, r, col, hang=None): K.turn(u, v, z, [(0, -r)] + [(r * math.sin(a), -r * math.cos(a)) for a in np.linspace(.15, pi - .15, 14)] + [(0, r)], 'glow', col, .16, n=26); K.tube([(u, v, z + r), (u, v, hang)], .004, 'plain', DARK, .5, n=5) if hang else None
 def bulbs(K, P, r=.022, col=(1, .72, .40), g=1.3): [(K.turn(p[0], p[1], p[2], [(0, -r), (r * .5, -r * .87), (r * .87, -r * .5), (r, 0), (r * .87, r * .5), (r * .45, r * .95), (r * .42, r * 1.2)], 'glow', col, g, n=16, fine=False), K.turn(p[0], p[1], p[2], [(r * .50, r * 1.1), (r * .52, r * 1.8), (r * .3, r * 2.0), (0, r * 2.0)], 'plain', DARK, .5, n=10, fine=False)) for p in P]
 # ================================================================ the shops. a .. b their front, w the window
+def ceiling(K, a, b, back, z, kind, col, v=-.30):
+    """what a shop has over it: boards, beams, or sheets of pressed tin; a moulding all the way round"""
+    c2 = tuple(np.array(col) * 1.08); B = lambda *q, c=col, e=.006, m='plain', s='t': K.box(*q, m, c, .7, e=e, skip=s)
+    if kind == 'boards':
+        n = int(round((b - a) / .145)); w = (b - a) / n; [B(a + i * w + .003, a + (i + 1) * w - .003, back, v, z - .016, z, c=tuple(np.array(col) * K.Q.uniform(.90, 1.08)), e=.005, s='tbr' if i else 'tb') for i in range(n)]
+    elif kind == 'beams':
+        n = max(3, int(round((b - a) / 1.15))); [K.box(a + (b - a) * (i + .5) / n - .07, a + (b - a) * (i + .5) / n + .07, back, v, z - .15, z, 'wood', (.34, .22, .13), e=.012, skip='tb') for i in range(n)]; y = (back + v) / 2; K.box(a, b, y - .10, y + .10, z - .31, z - .15, 'wood', (.30, .19, .11), e=.014, skip='lr')
+        [K.box(a + (b - a) * (i + .5) / n - .012, a + (b - a) * (i + .5) / n + .012, y - .102, y + .102, z - .33, z - .14, 'metal', IRON, e=.003) for i in range(n)]
+    else:   # tin: a net of beads, in every field a step and a flower
+        n, m = max(4, int(round((b - a) / .62))), max(3, int(round((v - back) / .62))); wu, wv = (b - a) / n, (v - back) / m; g = lambda x: a + x * wu
+        [B(g(i) - .016, g(i) + .016, back, v, z - .022, z, e=.009, s='tb') for i in range(1, n)]; [B(a, b, back + j * wv - .016, back + j * wv + .016, z - .0215, z, e=.009, s='tlr') for j in range(1, m)]
+        for i in range(n):
+            for j in range(m):
+                x, y = g(i + .5), back + (j + .5) * wv; h, k = wu * .33, wv * .33; [B(x - h, x + h, y + s_ * k - .010, y + s_ * k + .010, z - .013, z, c=c2, e=.005) for s_ in (-1, 1)]; [B(x + s_ * h - .010, x + s_ * h + .010, y - k, y + k, z - .013, z, c=c2, e=.005) for s_ in (-1, 1)]
+                K.turn(x, y, z, [(0, -.026), (.030, -.024), (.040, -.010), (.075, -.020), (.105, -.012), (.115, 0)], 'plain', c2, .6, n=16)
+    for q in ((a, b, back, back + .09), (a, a + .09, back, v), (b - .09, b, back, v)): B(*q, z - .10, z, c=c2, e=.03); B(q[0], q[1] + (.03 if q[1] < b else 0), q[2], q[3] + (.03 if q[3] < v else 0), z - .035, z, c=c2, e=.012)
 def tailor(K, a, b, w, d):
-    r0, r1, D = a + .12, b - .12, 4.2; R = K.R; room(K, r0, r1, 0, 3.45, D, 'paint', (.24, .27, .22), floorc=(.62, .48, .36), ceil=(.55, .50, .42)); back = -.30 - D; K.box(r0, r1, back, back + .03, 0, 1.0, 'wood', WALN, e=.008); K.box(r0, r1, back, back + .06, 1.0, 1.05, 'wood', WALN, e=.01)
+    r0, r1, D = a + .12, b - .12, 4.2; R = K.R; room(K, r0, r1, 0, 3.45, D, 'paint', (.24, .27, .22), floorc=(.62, .48, .36), ceil=(.55, .50, .42), ceilm='plain'); back = -.30 - D; ceiling(K, r0, r1, back, 3.45, 'tin', (.56, .51, .42)); K.box(r0, r1, back, back + .03, 0, 1.0, 'wood', WALN, e=.008); K.box(r0, r1, back, back + .06, 1.0, 1.05, 'wood', WALN, e=.01)
     COL = [(.07, .09, .15), (.20, .20, .21), (.26, .15, .08), (.10, .17, .12), (.42, .36, .26), (.33, .05, .06), (.13, .11, .10), (.30, .31, .34), (.05, .05, .06), (.48, .30, .12)]
     for z in (1.25, 1.62, 1.99, 2.36, 2.73):   # bolts of cloth, their ends to the front
         K.box(r0 + .3, r1 - .3, back, back + .55, z - .03, z, 'wood', WALN, e=.006); u = r0 + .36
@@ -87,7 +103,7 @@ def tailor(K, a, b, w, d):
     [pendant(K, m + s * .8, -2.45, 2.35, 3.45, (.05, .10, .08), W=24, r=.19) for s in (-1, 1)]; pendant(K, w[1] - .95, -.75, 2.6, 3.45, (.5, .4, .2), W=15, r=.13); fill(K, m, -1.9, 3.0, 26)
 def bakery(K, a, b, w, d):
     bakerwall(K, b)
-    r0, r1, D = a + .12, b - .12, 5.0; R = K.R; room(K, r0, r1, 0, 3.5, D, 'tile', (.66, .62, .54), floorm='tile', floorc=(.46, .40, .34), ceil=(.62, .56, .46), skirt=None); back = -.30 - D; m = (r0 + r1) / 2
+    r0, r1, D = a + .12, b - .12, 5.0; R = K.R; room(K, r0, r1, 0, 3.5, D, 'tile', (.66, .62, .54), floorm='tile', floorc=(.46, .40, .34), ceil=(.64, .58, .48), skirt=None, ceilm='plain'); back = -.30 - D; ceiling(K, r0, r1, back, 3.5, 'beams', (.62, .56, .46)); m = (r0 + r1) / 2
     # the oven: brick all the way up, an iron door open, and the fire in it
     wares.oven(K, m, back)
     # racks of what is done
@@ -129,7 +145,7 @@ def bakerwall(K, b):
     ap = lambda x, y: (r1 - .030 - .020 * y - .016 * (1 + math.sin(x * 15.7 + 1.1)) * y ** .7, -1.625 + (x - .5) * (.07 + .40 * min(1, y * 1.7) ** .8) + .012 * math.sin(y * 7), 1.685 - .82 * y); K.grid(ap, 40, 22, 'cloth', lambda x, y: tuple(np.array((.66, .62, .54)) * (.80 + .20 * math.sin(x * 15.7 + 1.1))), 1., both=True)
     tw = lambda x, y: (r1 - .034 - .012 * math.sin(x * 12.6) * y, -1.155 + (x - .5) * (.05 + .20 * min(1, y * 2.2)), 1.685 - .50 * y); K.grid(tw, 24, 14, 'cloth', lambda x, y: (.40, .09, .07) if .70 < y < .76 or .81 < y < .84 else (.62, .58, .50), 1., both=True)
 def bookshop(K, a, b, w, d):
-    r0, r1, D = a + .12, b - .12, 4.6; R = K.R; room(K, r0, r1, 0, 3.5, D, 'paint', (.10, .16, .15), floorc=(.60, .40, .28), ceil=(.50, .44, .34)); back = -.30 - D; m = (r0 + r1) / 2
+    r0, r1, D = a + .12, b - .12, 4.6; R = K.R; room(K, r0, r1, 0, 3.5, D, 'paint', (.10, .16, .15), floorc=(.60, .40, .28), ceil=(.50, .44, .34), ceilm='plain'); back = -.30 - D; ceiling(K, r0, r1, back, 3.5, 'tin', (.52, .46, .36)); m = (r0 + r1) / 2
     def case(u0, u1, v0, v1, z1=3.05, along='u', key=0):   # a bookcase, filled
         q = np.random.default_rng(90 + key); K.box(u0, u1, v0, v0 + .015, 0, z1, 'wood', WOODD, e=.002); n = max(1, round((u1 - u0) / .95)); [K.box(u0 + (u1 - u0) * i / n - .014, u0 + (u1 - u0) * i / n + .014, v0, v1, 0, z1, 'wood', WALN, e=.004) for i in range(n + 1)]; zs = np.linspace(.12, z1 - .32, max(2, int(z1 / .345)))
         for z in [*zs, z1]: K.box(u0, u1, v0, v1, z - .022, z, 'wood', WALN, e=.004)
@@ -162,7 +178,7 @@ def bookshop(K, a, b, w, d):
     [globe(K, m + s * 1.35, -2.35, 2.62, .15, (1, .80, .54), hang=3.5) for s in (-1, 1)]; [lamp(K, m + s * 1.35, -2.35, 2.62, WARM, 30, .14) for s in (-1, 1)]; [lamp(K, q, -.35, 2.86, WARM, 9, .03) for q in (w[0] + .8, w[1] - .8)]; [K.turn(q, -.35, 2.9, [(.05, 0), (.05, .12), (0, .12)], 'steel', BRASS, .3, n=14) for q in (w[0] + .8, w[1] - .8)]; fill(K, m, -1.8, 3.0, 18)
 CAT = None
 def noodles(K, a, b, w, d):
-    r0, r1, D = a + .12, b - .12, 4.4; R = K.R; room(K, r0, r1, 0, 3.45, D, 'paint', (.56, .43, .25), floorm='tile', floorc=(.20, .19, .18), ceil=(.34, .26, .17)); [(K.box(q if s_ > 0 else q - .016, q + .016 if s_ > 0 else q, -.30 - D, -.32, .10, 1.24, 'tile', (.055, .16, .125), e=.003), K.box(q if s_ > 0 else q - .034, q + .034 if s_ > 0 else q, -.30 - D, -.32, 1.24, 1.30, 'wood', (.20, .085, .045), e=.008)) for q, s_ in ((r0, 1), (r1, -1))]; back = -.30 - D; m = (r0 + r1) / 2; K.box(r0, r1, back, back + .02, 0, 3.45, 'tile', (.62, .56, .46), e=0)
+    r0, r1, D = a + .12, b - .12, 4.4; R = K.R; room(K, r0, r1, 0, 3.45, D, 'paint', (.56, .43, .25), floorm='tile', floorc=(.20, .19, .18), ceil=(.34, .26, .17), ceilm='plain'); ceiling(K, r0, r1, -.30 - D, 3.45, 'boards', (.34, .22, .13)); [(K.box(q if s_ > 0 else q - .016, q + .016 if s_ > 0 else q, -.30 - D, -.32, .10, 1.24, 'tile', (.055, .16, .125), e=.003), K.box(q if s_ > 0 else q - .034, q + .034 if s_ > 0 else q, -.30 - D, -.32, 1.24, 1.30, 'wood', (.20, .085, .045), e=.008)) for q, s_ in ((r0, 1), (r1, -1))]; back = -.30 - D; m = (r0 + r1) / 2; K.box(r0, r1, back, back + .02, 0, 3.45, 'tile', (.62, .56, .46), e=0)
     # the counter goes along the room; who eats sits with their back to the street
     c0, c1 = r0 + .5, r1 - .5; K.box(c0, c1, -2.75, -2.25, 1.00, 1.05, 'wood', (.62, .40, .22), e=.012); K.box(c0 + .05, c1 - .05, -2.70, -2.62, 0, 1.0, 'plain', (.045, .018, .012), .6); n = 14; [K.box(c0 + .08 + (c1 - c0 - .16) * i / n, c0 + .08 + (c1 - c0 - .16) * (i + .82) / n, -2.62, -2.60, .08, .95, 'wood', (.34, .12, .07), e=.006) for i in range(n)]
     K.box(c0, c1, -2.80, -2.75, 1.05, 1.10, 'wood', (.45, .26, .14), e=.008)
@@ -196,8 +212,22 @@ def noodles(K, a, b, w, d):
     for y_, l, wd, c in ((-2.05, .92, .44, (.05, .075, .06)), (-1.45, .74, .34, (.30, .20, .08))): K.grid((lambda y_, l, wd: lambda x, y: (r0 + .075 + (.050 + .028 * math.sin(x * 19 + y_) * (1 - y * .6)) * math.sin(x * pi) ** .6, y_ + (x - .5) * wd * (.30 + .70 * min(1, (1 - y) * 3.4) ** .6), 1.70 - l * (1 - y) + .012 * math.sin(x * 13) * (1 - y)))(y_, l, wd), 30, 16, 'cloth', c, 1., both=True, thick=.006); [K.tube([(r0 + .09, y_ + s_ * wd * .26, 1.60), (r0 + .10, y_ + s_ * wd * .52, 1.40), (r0 + .105, y_ + s_ * wd * .56, 1.06)], [.040, .052, .044], 'cloth', tuple(np.array(c) * .9), n=14, round_=4) for s_ in (-1, 1)]
     # half a curtain over the door and the window
     for i in range(6): u = w[0] + .12 + i * (w[1] - w[0] - .24) / 6; wd = (w[1] - w[0] - .24) / 6 - .02; K.grid((lambda u, wd, i: lambda x, y: (u + wd * x, -.24 + .012 * math.sin(x * 9 + i) * (1 - y) + .02 * (1 - y), 2.02 + .42 * y))(u, wd, i), 10, 6, 'cloth', (.05, .07, .16), 1., both=True) if 0 else None
+def wreaths(K, r0, r1, back):
+    """the flower shop's side walls: painted boards as high as a table is wide, hooks above them, and what dries or waits there"""
+    R = np.random.default_rng(5); G = (.30, .37, .29)
+    for x, s in ((r0, 1), (r1, -1)):
+        n = 26; y0 = -.62; w = (y0 - back) / n; [K.box(min(x, x + s * .018), max(x, x + s * .018), back + i * w + .002, back + (i + 1) * w - .002, .02, 1.42, 'paint', tuple(np.array(G) * R.uniform(.92, 1.07)), e=.005, skip='bu') for i in range(n)]; K.box(min(x, x + s * .05), max(x, x + s * .05), back, y0, 1.42, 1.465, 'paint', G, e=.010); K.box(min(x, x + s * .030), max(x, x + s * .030), back, y0, 1.93, 2.02, 'wood', OAK, e=.006)
+        for i, y in enumerate(np.linspace(back + .75, -1.05, 5)):
+            K.tube([(x + s * .03, y, 1.975), (x + s * .085, y, 1.965), (x + s * .095, y, 2.0)], .006, 'steel', BRASS, .3, n=7, round_=3)
+            if i % 2 == 0:   # a wreath
+                c = (x + s * .075, y, 1.70); K.tube([(c[0], y + .19 * math.sin(q), c[2] + .19 * math.cos(q)) for q in np.linspace(0, 2 * pi, 25)], .022, 'wood', (.24, .15, .08), n=7); K.tube([(c[0], y, 1.90), (x + s * .092, y, 1.985)], .003, 'cloth', (.50, .12, .10), n=5)
+                for j in range(64): q = R.uniform(0, 2 * pi); l = R.uniform(.07, .13); wares.LOD = 0; K.push(c[0], y + .19 * math.sin(q), c[2] + .19 * math.cos(q), pitch=-q); leaf_(K, (s * .012, 0, 0), pi / 2 + R.normal(0, .55), R.normal(.3, .5), l, l * .24, .3, tuple(np.array([(.10, .19, .07), (.16, .24, .12), (.07, .15, .08)][j % 3]) * R.uniform(.7, 1.5))); K.pop()
+                for j in range(11): q = R.uniform(2.2, 4.4); __import__('rooms').pillow(K, c[0] + s * .035, y + .19 * math.sin(q), c[2] + .19 * math.cos(q) - .014, .036, .036, .030, [(.58, .09, .08), (.66, .42, .12), (.62, .56, .46)][(i + j) % 3], nu=8, nv=6)
+            else:   # a bundle, head down, tied with string
+                col = [(.44, .26, .40), (.56, .42, .16)][i // 2 % 2]; K.tube([(x + s * .09, y, 1.985), (x + s * .085, y, 1.88)], .004, 'cloth', (.62, .52, .34), n=5)
+                for j in range(34): q, k = R.uniform(0, 6.28), R.uniform(.2, 1); u1, v1, z1 = x + s * (.10 + .055 * k * math.cos(q)), y + .13 * k * math.sin(q), 1.40 - .05 * R.random(); K.tube([(x + s * .085, y, 1.93), (x + s * .087, y, 1.86), (u1, v1, z1)], .0022, 'plain', (.26, .27, .12), .7, n=4); [K.box(u1 - r_, u1 + r_, v1 - r_, v1 + r_, z1 - .012 - e_, z1 + .010 - e_, 'cloth', tuple(np.array(col) * R.uniform(.7, 1.3)), e=.003) for r_, e_ in ((.011, 0), (.009, .020), (.006, .038))]
 def flowers(K, a, b, w, d):
-    r0, r1, D = a + .12, b - .12, 4.2; R = K.R; room(K, r0, r1, 0, 3.5, D, 'paint', (.46, .52, .42), floorm='tile', floorc=(.34, .33, .30), ceil=(.55, .54, .46), skirt=None); back = -.30 - D; m = (r0 + r1) / 2; KIN = ['rose', 'tulip', 'daisy', 'iris', 'peony', 'sun', 'corn']
+    r0, r1, D = a + .12, b - .12, 4.2; R = K.R; room(K, r0, r1, 0, 3.5, D, 'paint', (.46, .52, .42), floorm='tile', floorc=(.34, .33, .30), ceil=(.55, .54, .46), skirt=None, ceilm='plain'); back = -.30 - D; ceiling(K, r0, r1, back, 3.5, 'boards', (.62, .62, .54)); wreaths(K, r0, r1, back); m = (r0 + r1) / 2; KIN = ['rose', 'tulip', 'daisy', 'iris', 'peony', 'sun', 'corn']
     # three steps of buckets in the window, more along the walls
     for j, (v, z) in enumerate(((-.42, .30), (-.78, .52), (-1.14, .74))):
         K.box(w[0] + .02, w[1] - .02, v - .18, v + .18, 0, z, 'wood', (.30, .24, .18), e=.01); n = int((w[1] - w[0] - .2) / .34)
@@ -223,7 +253,7 @@ def cinema(K): import orpheum; orpheum.cinema(K, X0, YS - .35)
 def north(K):
     K.at((X0, YNF, 0), (1, 0, 0), (0, -1, 0)); g = -X0; B1, B2, B3 = (.44, .40, .38), (.52, .47, .42), (.38, .33, .31); R = K.R
     # a hardware shop, shut; what is in its window is seen by the lamps outside
-    w, d = front(K, 0., 7.8, (.12, .10, .085), 'f_iron', door=1, lamps=2, W=11); r0, r1 = .12, 7.68; room(K, r0, r1, 0, 3.4, 3.0, 'paint', (.20, .18, .15), ceil=(.3, .28, .24)); lamp(K, 5.2, -2.6, 2.4, (1, .62, .32), 5, .05); K.box(w[0], w[1], -1.0, -.16, .55, .60, 'wood', OAK)
+    w, d = front(K, 0., 7.8, (.12, .10, .085), 'f_iron', door=1, lamps=2, W=11); r0, r1 = .12, 7.68; room(K, r0, r1, 0, 3.4, 3.0, 'paint', (.20, .18, .15), ceil=(.3, .28, .24), ceilm='plain'); ceiling(K, r0, r1, -3.3, 3.4, 'beams', (.32, .30, .26)); lamp(K, 5.2, -2.6, 2.4, (1, .62, .32), 5, .05); K.box(w[0], w[1], -1.0, -.16, .55, .60, 'wood', OAK)
     for i in range(9): u = w[0] + .35 + i * (w[1] - w[0] - .7) / 8; k = i % 4; (K.turn(u, -.5, .60, [(0, .012), (.10, 0), (.13, .22), (.137, .22), (.137, .235), (.125, .235), (.095, .02), (0, .02)], 'metal', (.42, .43, .43), n=28) or K.tube([(u + .134 * math.cos(t), -.5 + .05 * math.sin(t), .60 + .22 - .10 * math.sin(t)) for t in np.linspace(0, pi, 13)], .0035, 'steel', STEEL, .3, n=5)) if k == 0 else [K.tube([(u + s_ * .16, -.62, .60), (u + s_ * .10, -.62, 2.1)], .016, 'wood', OAK, n=8) for s_ in (-1, 1)] + [K.tube([(u - .15 + q * .006, -.62, .85 + q * .22), (u + .15 - q * .006, -.62, .85 + q * .22)], .012, 'wood', OAK, n=7) for q in range(6)] if k == 1 else [K.turn(u - .1 + q * .1, -.42, .60, [(.04, 0), (.045, .01), (.045, .10), (.04, .11), (0, .11)], 'plain', [(.55, .08, .05), (.08, .24, .40), (.60, .48, .10)][q], .4, n=20) for q in range(3)] if k == 2 else [K.tube([(u - .06 + q * .06, -.55, .60), (u - .05 + q * .055, -.60, 1.55)], .013, 'wood', (.62, .46, .28), n=8) for q in range(3)]
     for i in range(27):   # drawers, each with its knob
         for z in np.arange(.4, 1.62, .15): x = r0 + .28 + i * .262; K.box(x, x + .245, -3.25, -3.05, z, z + .138, 'wood', (.40, .30, .20), e=.008); K.turn(x + .122, -3.05, z + .07, [(.012, 0), (.016, .012), (0, .02)], 'steel', BRASS, .4, n=8, way='v', fine=False)
