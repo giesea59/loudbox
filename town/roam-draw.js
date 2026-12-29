@@ -119,6 +119,7 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ int m = int(mk.x + .5),
 #endif
   vec3 c = b*(1. - metal)*E + b*em;
 #ifndef LOW
+  if (metal > .5){ /* hands and shoes have been at it: smudges everywhere, and what stands near the ground is scuffed and dull at its foot */ vec2 g = vec2(P.x + P.y, P.z); vec3 k = texture(griT, g*.9 + .13).rgb, q = texture(griT, g*vec2(2.7, .55) + .71).rgb; float lo_ = ride > 0. ? 0. : smoothstep(.46, .10, P.z + (k.r - .5)*.22)*step(.5, 1. - abs(n0.z)); r = clamp(r + (k.g - .35)*.12 + lo_*(.10 + .30*q.r), .05, .85); b *= (1.06 - .20*k.b)*mix(1., .34 + .5*q.g, lo_); }
 #ifdef RICH
   if (metal > .5){ float sm_ = n2(O.xy*vec2(11., 13.) + O.z*17.), fi = n2(O.xz*vec2(95., 5.) + O.y*41.); r = clamp(r*(.84 + .34*sm_) + (fi - .5)*.035, .06, .8); b *= .86 + .20*sm_; }
 #endif
@@ -147,7 +148,7 @@ void surf(inout Surf s, vec3 P, vec3 O, vec2 U, vec4 C){ s.base = vec3(0.); s.ro
 #ifdef CARS
   if (own.w > 0. && within(P + n*.09 - own.xyz)){ f = min((.045 + .955*pow(1. - nv, 5.))*1.55, .9); e = aroundCar(P + n*.05 - own.xyz, r); } else
 #endif
-  e = min(around(P + n*.05, r, .15), vec3(5.)); /* a lamp in a pane is a soft spot, not a scratch */ vec3 g = texture(griT, vec2((P.x + P.y)*.45, P.z*.45)).rgb; float d = (g.g + g.b*.5)*C.a*.075; s.alpha = .06 + d; s.emis = (e*f + d*vec3(.42, .30, .19)*.55); s.emis = (film(s.emis + .05) - film(vec3(.05)))/s.alpha; }`;
+  e = around(P + n*.05, r, .8 + 3.*smoothstep(.10, -.10, r.z)); e = min(e, vec3(mix(5., .5, smoothstep(.10, -.10, r.z)))); /* what lies on the ground over there is too fine for this picture: as single dots it would be white splinters in the pane */ /* a lamp in a pane is a soft spot, not a scratch */ vec3 g = texture(griT, vec2((P.x + P.y)*.45, P.z*.45)).rgb; float d = (g.g + g.b*.5)*C.a*.075; s.alpha = .06 + d; s.emis = (e*f + d*vec3(.42, .30, .19)*.55); s.emis = (film(s.emis + .05) - film(vec3(.05)))/s.alpha; }`;
 const VERT = `flat out vec2 mk; out vec3 wN; uniform vec4 sway; void bend(inout vec3 p, inout vec3 n, vec4 c){ mk = j.xy; wN = n; if (j.y > 7.5){ /* a strap: it hangs from its rail, each in its own time */ float h = 2.30 - p.z, f = sin(sway.w*5.1 + p.x*2.9 + p.y*7.)*sway.z; p.x += h*(sway.x + f*.5); p.y += h*(sway.y + f*.35); } }`;
 const mapS = head.map.map(q => 65535 / (head.dots || 16) / q), pic = {}, f32 = a => new Float32Array(a), BOX = PL.box;
 const u0 = { mapS, rP: f32(Array.from({ length: RM }, (_, i) => R[i] || [0, 0, 0]).flat()), box0: [...BOX[0], 0], box1: [...BOX[1], 0], room: 0, lmP: f32(96), lmC: f32(72), lmN: 0, neonK: 1, band_: [0, 0, 0, 0], thing: [0, 0, 0, 0], ride: 0, own: [0, 0, 0, 0], carP: [0, 0, 1, 0], sway: [0, 0, 0, 0] };
