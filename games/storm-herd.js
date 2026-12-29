@@ -3,7 +3,7 @@
    jump out of the way (nobody ever hits one), and those that the storm takes fly round in it for a while and come down running.
    const src = StormHerd.programs(LAND); const H = await StormHerd.load(gl, P, { base: 'games/' }); H.gather(things) takes over the land's own toy cows; H.step(dt, { truck, storm, wind(x, y, z), wall(x, y), high(x, y), time });
    H.shade(base) into the land's shadow map, H.draw(base) with the solid things, H.after(base) their dark on the ground. H.clear(), H.gone() */
-const StormHerd = (() => {
+var StormHerd = (() => {
 const TAU = Math.PI * 2, cl = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const BONES = [[0, 0, 1.0], [0, .60, 1.12], [0, 1.03, 1.39], [-.20, .46, .90], [-.17, .50, .42], [.20, .46, .90], [.17, .50, .42], [-.19, -.60, 1.02], [-.17, -.90, .52], [.19, -.60, 1.02], [.17, -.90, .52], [0, -.93, 1.23], [0, -1.0, .92]], UP = [-1, 0, 1, 0, 3, 0, 5, 0, 7, 0, 9, 0, 11], NB = 13;
 const BODY = `layout(location = 0) in vec3 aP; layout(location = 1) in vec2 aB; layout(location = 2) in vec4 aN; layout(location = 3) in vec2 aW; uniform vec4 bone[39]; uniform vec3 at_;
