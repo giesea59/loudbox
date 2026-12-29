@@ -6,6 +6,7 @@
 const StormGround = (() => {
 const HOLD = {
   head: 'const AS = 2.4,', tail: 'const HEAD = `#version 300 es',
+  map: 'uniform sampler2D map; uniform vec3 mapAt;',
   give: 'return Object.assign(land_, { st, step, draw, reset, strike, lift, gone, R_, near, things: () => things,',
 };
 /* one step of a land that nobody rides through on rails: the road goes on, the storm goes its own way (w.x, w.y: where its cloud goes), and takes apart what stands in it */
@@ -26,6 +27,7 @@ const text = u => fetch(u).then(r => { if (!r.ok) throw Error('no ' + u); return
 function carve(src) {
   const lost = Object.entries(HOLD).filter(([, s]) => src.split(s).length !== 2).map(([k]) => k); if (lost.length) throw Error('rooms/storm.js has changed: the game no longer finds ' + lost.join(', '));
   let s = src.slice(src.indexOf(HOLD.head), src.indexOf(HOLD.tail)); const put = (at, now) => { s = s.replace(at, () => now); };
+  /* the marks of the truck's wheels: every program of the land can ask for them */ put(HOLD.map, StormTracks.GLSL + HOLD.map);
   put(HOLD.give, ROAM + HOLD.give.replace('{ st,', '{ st, roam, under, beside,'));
   return s; }
 
