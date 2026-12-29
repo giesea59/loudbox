@@ -10225,6 +10225,8 @@ $('lyr').addEventListener('click', e => {
   if (!l || !isFinite(el.duration)) return;   // a line was clicked: play from there
   endXfade(); el.currentTime = Math.max(0, l.t + lyrDelay()); lyr.userAt = 0;
 });
+/* two fingers on a touchpad, or Ctrl with the wheel, would make the whole page bigger like a website: not in a theme, the town, the sky or a game (Ctrl and + or - still work) */
+addEventListener('wheel', e => { if (e.ctrlKey && e.target.closest?.('.rm-box, #townBox, #list.inroom, .skyview, canvas')) e.preventDefault(); }, { capture: true, passive: false });
 for (const ev of ['wheel', 'touchmove', 'pointerdown']) $('lyrBody').addEventListener(ev, () => { lyr.userAt = performance.now(); }, { passive: true });
 $('lyrWeb').addEventListener('change', e => { store.lyrOnline = e.target.checked; save(); if (e.target.checked && lyr.state === 'none') lyrLoad(true); });
 function upcoming(limit) {
