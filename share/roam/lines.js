@@ -8,7 +8,7 @@
      a bulb     A = from the middle to this corner, radius                   B = 0, -1
    Runs after export.py geo. A file that has it already is left as it is. */
 'use strict';
-const fs = require('fs'), zlib = require('zlib'), path = require('path');
+const fs = require('fs'), zlib = require('zlib'), path = require('path'), { open } = require('./squeeze.js');
 const ROOT = process.env.LOUDBOX || path.join(__dirname, '../../'), SC = 32767 / .25, THIN = .16, LONG = .25, REACH = .012;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(a[0], a[1], a[2]), mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], unit = a => mul(a, 1 / (len(a) || 1)), mid = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
 /* the three main ways of a cloud of points, the longest first (Jacobi) */
@@ -22,7 +22,7 @@ function net(size = .12) { const cells = new Map(), T = []; const key = (x, y, z
   hit(o, d, id) { const seen = new Set(); for (const p of [o, add(o, d)]) { const k = key(at(p[0]), at(p[1]), at(p[2])); if (seen.has(k)) continue; seen.add(k); for (const n of cells.get(k) || []) { const [a, u, v, i] = T[n]; if (i === id) continue; const h = cross(d, v), e = dot(u, h); if (Math.abs(e) < 1e-14) continue; const s = sub(o, a), f = dot(s, h) / e; if (f < -1e-4 || f > 1.0001) continue; const q = cross(s, u), g = dot(d, q) / e; if (g < -1e-4 || f + g > 1.0001) continue; const t = dot(v, q) / e; if (t >= 0 && t <= 1) return true; } } return false; } }; }
 
 function work(file) {
-  const buf = zlib.gunzipSync(fs.readFileSync(file)), hl = buf.readUInt32LE(4), head = JSON.parse(buf.toString('utf8', 8, 8 + hl)), at0 = 8 + hl, street = /street/.test(file); if (head.parts.some(p => /^m?line:/.test(p.k))) { console.log(path.basename(file), 'has its lines already'); return; }
+  const buf = open(file), hl = buf.readUInt32LE(4), head = JSON.parse(buf.toString('utf8', 8, 8 + hl)), at0 = 8 + hl, street = /street/.test(file); if (head.parts.some(p => /^m?line:/.test(p.k))) { console.log(path.basename(file), 'has its lines already'); return; }
   const GLASS = head.mats.indexOf('glass'), PIC = head.mats.indexOf('pic'), SHADE = head.mats.indexOf('shade');
   /* from where one looks: the middle of the street, of the lane, of the car */
   const from = (c, car) => car ? [Math.max(-4, Math.min(4, c[0])), 0, 1.6] : street ? [Math.max(-21, Math.min(21, c[0])), -14.55, 1.7] : [0, Math.max(-5, Math.min(25, c[1])), 1.7];
