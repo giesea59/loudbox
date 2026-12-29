@@ -12,7 +12,7 @@ class Way { constructor(a, b) { this.a = a; this.b = b; this.x = this.y = this.v
 /* three characters: how loud each part is, how fast it beats, how it breathes */
 const WHO = {
   train: { gain: 0, rumble: 1, falls: .75, grind: 1.3, jet: .55, growl: 1.15, beat: [31, 47], chug: .9, breath: .18, groan: 13, formant: 1, howl: .8 },
-  falls: { gain: -1.6, rumble: .95, falls: 1.25, grind: .55, jet: 1.15, growl: .55, beat: [38, 61], chug: .25, breath: .12, groan: 24, formant: 1.15, howl: 1 },
+  falls: { gain: -2.6, rumble: .95, falls: 1.25, grind: .55, jet: 1.15, growl: .55, beat: [38, 61], chug: .25, breath: .12, groan: 24, formant: 1.15, howl: 1 },
   beast: { gain: 1.4, rumble: 1.05, falls: .62, grind: .8, jet: .42, growl: 1.55, beat: [24, 37], chug: .30, breath: .62, groan: 7, formant: .82, howl: .6 } };
 let W = WHO[who] || WHO.train;
 /* --- the wide space: eight long ways over the land and back, each one duller than the last --- */
@@ -55,7 +55,7 @@ function play(L, R, from, m, c, V = 1) { const T = m / sr, up = c.up, air = c.ai
     if ((lullT -= T) < 0) { if (lull) { lull = 0; lullT = bet(8, 21); back = 1; if (grind > .15) boom(.22 + .55 * near, c.pan, 1.1, .28); } else if (air < .3 && hush < .3) { lull = 1; lullT = bet(.7, 1.9); } else lullT = 2; }
     lullV += ((lull ? 0 : 1) - lullV) * (1 - Math.exp(-T * (lull ? 5.5 : 3.6))); back *= Math.exp(-T * 1.1); surge += -(3.2 + 4.2 * grind) * (1 - lullV) + 2.6 * back * lullV * (1 - hush);
     /* it turns towards one, or grows: a deep blow first */ const loud = -4.2 * c.dist + 14 * Math.log10(Math.max(.02, up)); trend += (((loud - last) / T) - trend) * T * 1.4; last = loud; loomT -= T; if (loomT < 0 && trend > 2.4 && c.dist < 4.6 && air < .3) { loomT = bet(5, 10); boom(.34 + .40 * near, c.pan, 1.3); }
-    const goal = dB(W.gain + 2.4 - 2.7 * Math.max(-.6, dist) - .30 * Math.max(0, dist) ** 2 + surge * (1 - .45 * air) + 3.4 * air) * up ** .7 * mix(1, .20, hush) * wake * wake; if (wake < 1) wake = Math.min(1, wake + T / .9); level += (goal - level) * (1 - Math.exp(-T * 14));
+    const goal = dB(W.gain + 2.4 - 2.7 * Math.max(-.6, dist) - .37 * Math.max(0, dist) ** 2 + surge * (1 - .45 * air) + 3.4 * air) * up ** .7 * mix(1, .20, hush) * wake * wake; if (wake < 1) wake = Math.min(1, wake + T / .9); level += (goal - level) * (1 - Math.exp(-T * 14));
     spin += T * mix(mix(.35, 1.1, near), 2.4, air) * (1 + .25 * s2); const wide = mix(mix(.35, .85, fall), 1, near);
     /* the beat of it */ for (const q of [pk]) { q.ph += T * mix(5.2, 8.8, near) * (1 + .3 * air) * q.jit; if (q.ph >= 1) { q.ph -= 1; q.jit = 1 + bell() * .22; q.amp = bet(.45, 1.15); q.hit = 1; } q.v = Math.exp(-q.ph * 3.4) * Math.min(1, q.ph * 9) * q.amp * 1.9; } chug.ph += T * 5.6 * chug.jit * (1 + .12 * s2); if (chug.ph >= 1) { chug.ph -= 1; chug.jit = 1 + bell() * .16; chug.amp = bet(.4, 1.1); } chug.v = Math.exp(-chug.ph * 2.8) * Math.min(1, chug.ph * 14) * chug.amp * 1.6;
     const pd = .10 * grind + .62 * near + .16 * air, pg = 1 - pd * .55 + pd * pk.v, gg = 1 - W.chug * .55 * grind + W.chug * grind * chug.v, top = mix(mix(430, 950, fall), 2600, grind * .55 + near * .45) * (1 - .45 * (1 - lullV)) * mix(1, .30, hush) * 2 ** (.18 * s3);
@@ -83,5 +83,5 @@ function play(L, R, from, m, c, V = 1) { const T = m / sr, up = c.up, air = c.ai
 const both = (L, R, from, m, c, V = 1) => { const n = m + 1 >> 1; hL.fill(0, 0, n); hR.fill(0, 0, n); body(hL, hR, 0, n, c, V); up2(hL, pL, L, from, m); up2(hR, pR, R, from, m); };
 const clear = () => { for (const s of ev) if (s.B) s.B.free = true; ev.length = 0; for (const a of [...D, ...cv, dl, bus, pL, pR]) a.fill(0); for (const f of [...low, ...out]) f.a = f.b = f.v1 = 0; for (const q of hw) q.e = 0; wake = level = sl = sr_ = sendX = 0; };
 /* the first time through is slow in every browser: everything is said once into the void before anybody listens */ { thunder(1, 0, 0); boom(); crack(1, 0, 1); groan(1, 0); whoosh(1, -1, 1); const a = new Float32Array(32), b = new Float32Array(32), c = { dist: 0, up: 1, pan: 0, wind: 60, gust: 1, air: 0, hush: 0 }; for (let i = 0; i < 400; i++) both(a, b, 0, 32, c, 1); clear(); }
-return { play: both, boom, thunder, crack, groan, whoosh, send(x) { sendX += x; }, get who() { return who; }, set who(v) { if (WHO[v]) { who = v; W = WHO[v]; } }, WHO, clear }; };
+return { /** another storm each time (a number); without it always the same one, for measuring */ set seed(v) { seed = v | 0 || 1; }, play: both, boom, thunder, crack, groan, whoosh, send(x) { sendX += x; }, get who() { return who; }, set who(v) { if (WHO[v]) { who = v; W = WHO[v]; } }, WHO, clear }; };
 globalThis.StormRoar = StormRoar; if (typeof module !== 'undefined') module.exports = { StormRoar };
