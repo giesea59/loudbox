@@ -77,6 +77,8 @@ To remove it, delete `Music/Player` and `~/Applications/Loudbox.app` (Mac) or
   On the PC and in the Android app.
 - **Eight more games (new in 2.2), all in one town:** street race, downhill, chess, checkers, brick breaker, tug of war, name that song (with
   snippets of your own songs) and fastest finger. That makes 42.
+- **Storm Chasers (new in 2.2, early):** one song, one storm. A truck, wide farmland and a tornado that goes its own way. How close do you dare?
+  Games, List, under Race. It wants a real graphics card, and the first start takes about half a minute.
 - **Songs like this, and the sky (new in 2.2):** Loudbox listens to your songs in the background, on your PC, and finds the ones that sound
   alike. Right-click a song for a queue in the same mood. Or pick the theme The Sky (or press `O`): every artist is a sun or a planet and
   their songs go round them as stations, ships and meteors. What you search is called out, and a click on a song plays it.

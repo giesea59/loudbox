@@ -51,13 +51,14 @@ Copy-Item -LiteralPath (Join-Path $player 'games') -Destination (Join-Path $root
 # the rooms: how some sets show the songs (posters on a wall in the Wild West)
 Copy-Item -LiteralPath (Join-Path $player 'rooms') -Destination (Join-Path $root 'files') -Recurse -Force
 foreach ($scripts in 'painters', 'breaking') { Remove-Item -LiteralPath (Join-Path $root "files\rooms\$scripts") -Recurse -Force -ErrorAction SilentlyContinue }   # the scripts that painted the rooms stay at home
+foreach ($words in 'HOW.md', 'BREAKING.md', 'example.js') { Remove-Item -LiteralPath (Join-Path $root "files\rooms\$words") -Force -ErrorAction SilentlyContinue }   # and so do the words for whoever builds one (nothing loads them)
 # the town: themes and games as places you drift past
 Copy-Item -LiteralPath (Join-Path $player 'town') -Destination (Join-Path $root 'files') -Recurse -Force
 # Cora's recorded stories
 if (Test-Path -LiteralPath (Join-Path $player 'cora')) { Copy-Item -LiteralPath (Join-Path $player 'cora') -Destination (Join-Path $root 'files') -Recurse -Force }
 # the video editor (its tests stay at home)
 Copy-Item -LiteralPath (Join-Path $player 'studio') -Destination (Join-Path $root 'files') -Recurse -Force
-Remove-Item -LiteralPath (Join-Path $root 'files\studio\tests') -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath (Join-Path $root 'files\studio\tests'), (Join-Path $root 'files\studio\HOW.md') -Recurse -Force -ErrorAction SilentlyContinue
 # the painted scenes behind some sets
 Copy-Item -LiteralPath (Join-Path $player 'scenes') -Destination (Join-Path $root 'files') -Recurse -Force
 foreach ($f in 'install.ps1', 'build-exe.ps1', 'Loudbox.cs', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll') {
