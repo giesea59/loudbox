@@ -24837,7 +24837,7 @@ function surfaceBack(cv) {
   }
   if (cv.closest('#gxLayer')) {
     if (!gx.g) return; const k = gx.k, night = gx.night, front = gx.on && !(gx.n && gx.n.up()), played = front && !gx.g.open; last(() => gx.g.destroy()); gx.g = null; if (!front) return;
-    const shut = () => { gxClose(); sorry('Open the game again in a few minutes.'); }; if (stop) return shut(); gxOpen(k, night).then(ok => { if (!ok) shut(); else if (played) toast('The graphics card stopped for a moment, so the game starts over.'); }); return;
+    const shut = () => { gxClose(); sorry('Open the game again in a few minutes.'); }; if (stop) return shut(); gxOpen(k, night).then(ok => { if (!ok) shut(); else if (played) toast(k === 'storm' ? 'The graphics card stopped for a moment. The same storm is still there.' : 'The graphics card stopped for a moment, so the game starts over.'); }); return;
   }
   if (cv.closest('#gameLayer') && pool.g) { const play = pool.play; if (play) last(() => pool.g.stop()); last(() => pool.g.destroy()); pool.g = null; pool.up = false; if (stop) { pool.fail = pool.f; if (play) sorry('Open the game again in a few minutes.'); } else pool.then = play; }
 }
