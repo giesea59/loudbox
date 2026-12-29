@@ -4,6 +4,8 @@ from body import ss
 from PIL import Image
 B = body.build('cow'); L = np.load('work/levels.npz'); S = np.load('work/skin.npz'); BN = [b[0] for b in shape.BONES]; J = shape.joints(); K = ('cow', 'bull', 'calf'); BK = {k: body.build(k) for k in K}; a_ = body.COW['head_a']; o_ = body.COW['head_o']
 leg = {n: body.leg_table(body.COW[n]) for n in ('fore', 'hind')}
+REST = body.Body(); REST.parts = [p for p in B.parts if not (p[0] and p[0].startswith('tail'))]; TAIL2, TAIL3 = body.rod((0, -.872, 1.245), (0, -.915, 1.05), .028, .021), body.rod((0, -.915, 1.05), (0, -.905, .60), .0205, .0130)
+HEEL = body.rod((.154, -.834, .520), (.162, -.765, .740), .0165, .016)
 def weights(P):
     """what hangs on which bone: smooth all over, so that nothing breaks where two meet"""
     x, y, z = P.T; W = np.zeros((len(P), len(BN))); i = BN.index
@@ -13,7 +15,7 @@ def weights(P):
     part('jaw', h * ss(.006, -.008, v - body.MOUTH(0, t) - .06 * ss(.35, .24, t)) * ss(.10, .24, t))
     e0, a1, a2, a3 = B.earf; a = (np.stack([u, t, v], 1) - e0) @ a1; b = (np.stack([u, t, v], 1) - e0) @ a2; part('ear', ss(-.012, .030, a) * h * ss(.12, .09, np.abs(b)))
     df = leg['fore'](z, x, y); near = lambda d: np.maximum(ss(.075, .008, d), ss(.74, .95, z)); m = ss(1.24, .68, z) * ss(.10 + .10 * ss(.6, 1, z) + .09, .10 + .10 * ss(.6, 1, z) - .04, np.abs(y - .495)) * ss(.03, .11, x) * near(df); m = np.where(z < .56, (np.abs(y - .5) < .3) * ss(.03, .05, x), m); part('fore', m); part('knee', m * ss(.475, .392, z)); part('foot', m * ss(.168, .112, z))
-    dh = leg['hind'](z, x, y); w = .15 + .13 * ss(.65, 1.0, z); m = ss(1.27, .82, z) * ss(w + .10, w - .04, np.abs(y + .62 - .05 * ss(.7, .9, z))) * ss(.01, .10, x) * near(dh); m = np.where(z < .56, (y < -.5) * (dh < .06 + .14 * ss(.16, .10, z)) * 1.0, m); tl = np.minimum(np.hypot(x, y + .895 - .02 * ss(1.24, 1.05, z)), 9); tail = ss(.045, .028, np.where(z > 1.18, body.rod((0, -.79, 1.305), (0, -.885, 1.235), .001, .001)(x, y, z), tl)) * (y < -.80); m = m * (1 - tail)
+    dh = np.minimum(leg['hind'](z, x, y), HEEL(np.abs(x), y, z)); w = .15 + .13 * ss(.65, 1.0, z); m = ss(1.27, .82, z) * ss(w + .10, w - .04, np.abs(y + .62 - .05 * ss(.7, .9, z) + .10 * ss(.82, .58, z))) * ss(.01, .10, x) * near(dh); m = np.where(z < .56, (y < -.5) * (dh < .06 + .14 * ss(.16, .10, z)) * 1.0, m); tail = ss(.045, .028, body.rod((0, -.79, 1.305), (0, -.885, 1.235), .001, .001)(x, y, z)) * (y < -.80); dt = np.minimum(TAIL2(x, y, z), TAIL3(x, y, z)); own = ss(-.004, .012, REST.f(x, y, z) - dt) * ss(.05, .03, dt) * (y < -.80); k = ss(1.235, 1.175, z); tail = tail * (1 - k) + own * k; m = m * (1 - tail)
     part('hip', m); part('stifle', m * ss(.90, .70, z - .30 * (y + .60))); part('hock', m * ss(.555, .465, z + .4 * (y + .77))); part('foot2', m * ss(.168, .112, z)); part('tail', tail * ss(1.315, 1.235, z)); part('tail2', tail * ss(1.12, 1.00, z)); part('tail3', tail * ss(.87, .73, z)); return W
 def four(W):
     o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w /= w.sum(1, keepdims=True); q = np.floor(w * 255).astype(int); q[:, 0] += 255 - q.sum(1); return o.astype(np.uint8), q.astype(np.uint8)
