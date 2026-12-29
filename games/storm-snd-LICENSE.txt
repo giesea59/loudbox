@@ -1,12 +1,12 @@
 The files storm-snd-*.opus are cut from these recordings. How: share/storm-sound/cut.js. Fetched on 29 December 2026.
 
-storm-snd-body.opus
+storm-snd-floor.opus
   "Skogafoss" (a waterfall in Iceland) by Albert Murillo, 2018
   https://archive.org/details/Skgafoss
   CC0 1.0 Universal
 
-storm-snd-pulse.opus
-  "Freight train crossing", BigSoundBank.com, sound 3341
+storm-snd-body.opus and storm-snd-pulse.opus
+  "Freight train crossing", BigSoundBank.com, sound 3341, 2025
   https://bigsoundbank.com/
   CC0 1.0 Universal
 

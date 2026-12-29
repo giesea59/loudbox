@@ -69,7 +69,7 @@ const StormSound = (o = {}) => { const cl = (v, a, b) => v < a ? a : v > b ? b :
 /* how loud: songs are brought to about -9.4 LUFS. Soft (as it comes) stands 16 dB below that on the road far off, 6 in the last forty metres and 3 for the seconds in which the storm carries one; full is 3 dB louder on the ground */
 /* whose voice the storm has: 'train' (it grinds and pulses), 'falls' (a waterfall and a jet, broad), 'beast' (it growls, breathes, groans). Set it at any time */
 StormSound.who = 'train';
-/* the storm's recordings (games/storm-snd-*.opus) and how many waves a second of each are kept: the train, the howls and the thunder have nothing high in them. What hits the truck comes first */ StormSound.beds = { blows: 24000, body: 24000, wind: 24000, pulse: 12000, howl: 12000, metal: 24000, thunder: 12000 };
+/* the storm's recordings (games/storm-snd-*.opus) and how many waves a second of each are kept: the train, the howls and the thunder have nothing high in them. What hits the truck comes first */ StormSound.beds = { blows: 24000, body: 24000, floor: 8000, wind: 24000, pulse: 12000, howl: 12000, metal: 24000, thunder: 12000 };
 StormSound.level = { soft: .32, full: .45, off: 0 };
 /* the character of the blows: 'film' (big, deep, the land answers) or 'raw' (dry, close, one's own hand on the metal) */ StormSound.look = 'film';
 /* force goes to the blows as it is (0 a graze, 1 all there is): how loud each thing is stands in storm-blows.js */ StormSound.how = { up: .9, thunder: 1.5 };
