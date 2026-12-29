@@ -43,3 +43,5 @@
 !/WARLOG.md
 !/.gitattributes
 /android/lib/
+__pycache__/
+*.pyc
