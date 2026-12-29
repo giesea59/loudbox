@@ -29,6 +29,39 @@ storm-snd-metal.opus
   https://freesound.org/s/329516/
   CC0 1.0 Universal
 
+storm-snd-blows.opus
+  "Tall dead tree splintering, falling", Freesound, sound 869103
+  https://freesound.org/s/869103/
+  CC0 1.0 Universal
+  "bldg demolition", Freesound, sound 35888
+  https://freesound.org/s/35888/
+  CC0 1.0 Universal
+  "Dropping sheet metal, 3 variants", Freesound, sound 587442
+  https://freesound.org/s/587442/
+  CC0 1.0 Universal
+  "Hood Impact", Freesound, sound 329516
+  https://freesound.org/s/329516/
+  CC0 1.0 Universal
+  "Fall 2 sheet steel bars 3", BigSoundBank.com, sound 1778
+  https://bigsoundbank.com/
+  CC0 1.0 Universal
+  "A mirror explodes", BigSoundBank.com, sound 0387, 2007
+  https://bigsoundbank.com/
+  CC0 1.0 Universal
+  "Wind inside a squeaking metal building", Freesound, sound 557188
+  https://freesound.org/s/557188/
+  CC0 1.0 Universal
+
+storm-snd-thunder.opus
+  "Thunder 2", BigSoundBank.com, sound 3113
+  https://bigsoundbank.com/
+  CC0 1.0 Universal
+  "Thunder 8", BigSoundBank.com, sound 3181, 2024
+  https://bigsoundbank.com/
+  CC0 1.0 Universal
+
+The sounds from Freesound were cut from the site's own listening copies (mp3). The makers are named where the recording itself names them; the others are named on the pages above.
+
 CC0 1.0 Universal (public domain dedication): https://creativecommons.org/publicdomain/zero/1.0/
 Public Domain Mark 1.0: https://creativecommons.org/publicdomain/mark/1.0/
 No credit is required. Thank you all the same.
