@@ -25,7 +25,8 @@ def geo():
         n = len(P); ptr = len(blob); rec = np.zeros(n, dtype=[('p', '<u2', 3), ('m', 'u1', 2), ('n', 'i1', 4), ('u', '<f2', 2), ('l', '<u2', 2), ('c', 'u1', 4)])
         rec['p'] = np.round((P - l0) / (h0 - l0) * 65535); rec['m'] = M; rec['n'][:, :3] = np.round(N * 127); rec['u'] = U; rec['l'] = np.clip(np.round(UL * DOTS), 0, 65535); rec['c'] = np.round(np.clip(C, 0, 1) ** np.array([1 / 2.2] * 3 + [1]) * 255)
         # glow may be brighter than one: a goes up to 2
-        gl = M[:, 0] == MATS.index('glow'); rec['c'][gl, 3] = np.round(np.clip(C[gl, 3], 0, 2) * 127.5); ix = np.array(X, np.uint32).ravel()
+        gl = M[:, 0] == MATS.index('glow'); C[gl & (np.abs(C[:, 3] - .135) < 1e-6) & (C[:, 0] > 8 * C[:, 2]), 3] = .052; rec['c'][gl, 3] = np.round(np.clip(C[gl, 3], 0, 2) * 127.5);   # (a paper lantern isn't as bright as the lamp in it: its ribs have to show)
+        ix = np.array(X, np.uint32).ravel()
         # corners that are the same in everything are one; triangles without an area are left away
         _, first, inv = np.unique(rec.view('V24').ravel(), return_index=True, return_inverse=True); o = np.argsort(first); to = np.empty(len(o), np.uint32); to[o] = np.arange(len(o), dtype=np.uint32); ix = to[inv.ravel()][ix].reshape(-1, 3); ix = ix[(ix[:, 0] != ix[:, 1]) & (ix[:, 1] != ix[:, 2]) & (ix[:, 0] != ix[:, 2])].astype(np.uint32).ravel(); rec = rec[first[o]]; nc += n; n = len(rec)
         blob += rec.tobytes(); ip = len(blob); blob += ix.tobytes(); parts.append(dict(k=k, v=ptr, vn=n, i=ip, n=len(ix), lo=l0.tolist(), hi=h0.tolist())); nv += n; nt += len(ix) // 3

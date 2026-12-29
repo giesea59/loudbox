@@ -5,6 +5,7 @@ import lane; from lane import pi, wall, sash, glass, lamp, lantern, house, upsta
 SLATE = (.16, .17, .19); POT = (.52, .22, .12)
 # ---------------------------------------------------------------- where the tram runs
 TY, BX, BR = -14.55, 33.0, 7.6   # its line, where it bends south, how wide
+def side(c, p, q): a, b = p - c, q - c; return a[0] * b[1] - a[1] * b[0]   # which side of c-p the point q lies on, in the plane
 def track(x, y):
     """how far a place is from the middle of the line"""
     if x <= BX: return abs(y - TY)
@@ -39,8 +40,8 @@ def pocket(K, corner, mid, h, wet, mat, plane, r=.50):
     """the ground between a corner and the round kerb that cuts it; mid: the middle of the kerb's quarter circle, r: how far from there the ground reaches"""
     c, m = V(*corner), V(*mid); a0 = math.atan2(0, c[0] - m[0]); a1 = math.atan2(c[1] - m[1], 0); d = (a1 - a0 + pi) % (2 * pi) - pi; P = [m + r * V(math.cos(a0 + d * t), math.sin(a0 + d * t)) for t in np.linspace(0, 1, 9)]; P = [V(c[0], m[1])] + P + [V(m[0], c[1])]; id_ = K.plane(plane); g = 'road' if mat == 'setts' else 'pave'
     for p, q in zip(P, P[1:]):
-        T = [c, p, q]; T = T if np.cross(p - c, q - c) > 0 else [c, q, p]
-        if abs(np.cross(p - c, q - c)) < 1e-6: continue
+        T = [c, p, q]; T = T if side(c, p, q) > 0 else [c, q, p]
+        if abs(side(c, p, q)) < 1e-6: continue
         u = np.array(T); K.F.append((np.array([(x, y, h(x, y) + (.0015 if g == 'pave' else 0)) for x, y in T]), np.repeat(V(0, 0, 1)[None], 3, 0), u / SIZE[mat], [(.5, .5, .5, float(np.clip(wet(x, y), 0, 1))) for x, y in T], 1 if g == 'road' else 2, False, g, 1., (id_, u)))
 def wedge(K, mid, r, h, wet, mat, plane, n=12, m=5):   # and a quarter of a round place, inside such a kerb
     c = V(*mid); id_ = K.plane(plane)
