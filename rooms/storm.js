@@ -24,7 +24,7 @@ vec3 hazeAt(vec3 d){ vec3 e = normalize(vec3(d.xy, .035)); return mix(mix(skyAt(
 /* the air: thick with dust and rain for the first kilometre or so, clear above it: what stands far off is pale, but it stands there. core.x: a wall of rain one drives through, core.z: its thickest part, in which one sees no farther than the next few fence posts */
 float airTo(float t){ return (.00036 + .00070*rain)*800.*(1. - exp(-t/800.)) + t*(.000012 + .000020*rain) + min(t, 900.)*mix(0., .0030, sky2.w) + t*(.016*smoothstep(.75, 1., sky2.w) + .013*core.x + .105*core.z); }
 vec3 fogged(vec3 c, vec3 d, float t){ return mix(c, hazeAt(d), 1. - exp(-airTo(t))); }
-vec3 amb(vec3 n){ return mix(vec3(.115, .088, .055), vec3(.165, .205, .235), n.z*.5 + .5); }
+vec3 amb(vec3 n){ return mix(vec3(.115, .088, .055), vec3(.198, .196, .186), n.z*.5 + .5); }
 float patchy(vec2 p){ return .10 + .90*smoothstep(.40, .66, textureLod(nz, p*.00135 + vec2(.021, .013)*time*.22, 0.).r*.8 + textureLod(nz, p*.0051 - vec2(.02, .01)*time*.2, 1.).g*.2); }
 float lit0(vec3 p){ vec3 q = SM*p - SO; vec2 u = q.xy/${230}.*2.; float e = max(abs(u.x), abs(u.y)); if (e > .98) return 1.; vec3 s = vec3(u*.5 + .5, .5 - q.z/260.); float a = 0.; const float o = 1./2048.; a += texture(shade, s + vec3(-o, -o*.4, -.0006)); a += texture(shade, s + vec3(o*.4, -o, -.0006)); a += texture(shade, s + vec3(o, o*.4, -.0006)); a += texture(shade, s + vec3(-o*.4, o, -.0006)); return mix(a*.25, 1., smoothstep(.85, .98, e)); }
 float lit(vec3 p){ return lit0(p)*patchy(p.xy); }
