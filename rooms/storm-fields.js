@@ -65,9 +65,11 @@ vec4 surf(int l, vec2 k, float mixer, out vec2 n){ n = vec2(0.); if (gPx > .16) 
 /* a river: its banks go down from the land, the water lies two metres and a half deeper */
 
 #ifdef DEEP
-void riverAt(vec3 d, float t, vec4 mid, vec4 fine){ const float WA = -2.5; float st_ = min(3.4/-d.z, 110.)/11., a = t, b = t, r = 40.; vec2 p; for (int i = 0; i < 11; i++) { b = t + st_*(float(i) + 1.); p = cam.xy + d.xy*b; r = mapOf(p).z + 40.; float g = max(WA, -3.2*smoothstep(39.5, 21., r + (textureLod(nz, p*.06, 1.).r - .5)*5.)); if (cam.z + d.z*b < g) break; a = b; } 
+void riverAt(vec3 d, float t, vec4 mid, vec4 fine){ const float WA = -2.5; float st_ = min(3.4/-d.z, 110.)/11., a = t, b = t, r = 40., ea = 1e-3, eb = -1e-3; vec2 p; for (int i = 0; i < 11; i++) { b = t + st_*(float(i) + 1.); p = cam.xy + d.xy*b; r = mapOf(p).z + 40.; float g = max(WA, -3.2*smoothstep(39.5, 21., r + (textureLod(nz, p*.06, 1.).r - .5)*5.)); float e_ = cam.z + d.z*b - g; if (e_ < 0.) { eb = e_; break; } ea = e_; a = b; } 
 #ifndef LOWQ
   for (int i = 0; i < 4; i++) { float m = (a + b)*.5; p = cam.xy + d.xy*m; r = mapOf(p).z + 40.; float g = max(WA, -3.2*smoothstep(39.5, 21., r + (textureLod(nz, p*.06, 1.).r - .5)*5.)); if (cam.z + d.z*m < g) b = m; else a = m; }
+#else
+  b = mix(a, b, ea/(ea - eb)); p = cam.xy + d.xy*b; r = mapOf(p).z + 40.;
 #endif
   t = b; p = cam.xy + d.xy*t; vec3 W = vec3(p, cam.z + d.z*t); float L_ = lit(W + vec3(0., 0., .05)); vec3 c; vec4 f2 = n4(p*.23, .23), f3 = n4(p*.045, .045);
   float be = -3.2*smoothstep(39.5, 21., r + (textureLod(nz, p*.06, 1.).r - .5)*5.); if (be < WA) { vec2 fl2 = vec2(.7, -.35)*time; vec2 rp = (n4((p + fl2)*.11, .11).xy - .5)*.10 + (n4((p - fl2.yx*.6)*.37, .37).xy - .5)*.07; rp *= smoothstep(260., 20., t); vec3 nw = normalize(vec3(rp, 1.)), rd = reflect(d, nw); rd.z = abs(rd.z) + .01; float fr = .03 + .97*pow(1. - max(dot(-d, nw), 0.), 5.); vec3 sk = skyAt(normalize(rd), 2.2)*dim(); vec4 fu = stormIn(vec3(p, 0.), normalize(rd)); sk = mix(sk, fu.rgb/max(fu.a, .01), fu.a); sk *= 1. - .55*smoothstep(.30, .10, rd.z)*(.5 + .5*f3.r); vec3 bo = mix(vec3(.050, .043, .028), vec3(.115, .088, .055), smoothstep(18., 24., r)); c = bo*(SUNC*.25*L_*(1. - .75*sky2.z) + amb(vec3(0., 0., 1.))) + sk*fr + vec3(.66, .78, 1.)*fl.w*fr*.4; c += .05*smoothstep(-2.62, -2.5, be)*f2.r; }
@@ -241,7 +243,7 @@ const cardsOf = (name, few = 1) => { const C = CARDS[name], S = new Shape(7 + na
 /* sort: number for the card; high: how high the shape was made (it leans by that) */
 const SORTS = { grass: { ty: 0, high: 1 }, tall: { ty: 1, high: 1 }, herbs: { ty: 2, high: 1 }, reeds: { ty: 3, high: 1.6 }, foot: { ty: 4, high: 1.2 }, stones: { ty: 5, high: .05 }, wheat: { ty: 10, high: .86 }, barley: { ty: 11, high: .86, of: 'wheat' }, stubble: { ty: 12, high: .2 }, sprout: { ty: 13, high: .5 }, corn: { ty: 14, high: 2.1 }, sunflower: { ty: 15, high: 1.45 }, soy: { ty: 20, high: .5 } }, CROPS = ['wheat', 'barley', 'stubble', 'sprout', 'corn', 'sunflower', '', '', '', '', 'soy'];
 /* how much of it, by how fine the picture is: blades up to, simple blades up to, cards up to, and how many of them */
-const LEVELS = [{ a: 0, b: 6, c: 38, few: .5, thin: .45 }, { a: 5, b: 14, c: 70, few: .8 }, { a: 8, b: 22, c: 110, few: 1 }, { a: 10, b: 27, c: 140, few: 1 }];
+const LEVELS = [{ a: 0, b: 5, c: 32, few: .45, thin: .5 }, { a: 5, b: 14, c: 70, few: .8 }, { a: 8, b: 22, c: 110, few: 1 }, { a: 10, b: 27, c: 140, few: 1 }];
 
 /* ================= on the card ================= */
 const picture = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(Error('no picture ' + src)); im.src = src; });
