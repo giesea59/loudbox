@@ -1,3 +1,5 @@
+This covers rooms/storm-folk.webp and games/storm-crew.*, made from the people of Microsoft's Rocketbox avatars.
+
 MIT License
 
 Copyright (c) 2020 Microsoft

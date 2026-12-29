@@ -64,6 +64,7 @@ Copy-Item -LiteralPath (Join-Path $player 'scenes') -Destination (Join-Path $roo
 foreach ($f in 'install.ps1', 'build-exe.ps1', 'Loudbox.cs', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll') {
     Copy-Item -LiteralPath (Join-Path $share $f) -Destination (Join-Path $root 'files') -Force
 }
+Copy-Item -LiteralPath (Join-Path $player 'LICENSE') -Destination (Join-Path $root 'files\LICENSE.txt') -Force
 Copy-Item -LiteralPath (Join-Path $share 'Install Loudbox.bat'), (Join-Path $share 'install.sh'), (Join-Path $share 'READ ME.txt') -Destination $root -Force
 
 # A Mac or Linux can't run a script with Windows line endings, which git gives install.sh on this PC
