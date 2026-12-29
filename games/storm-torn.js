@@ -82,7 +82,7 @@ vec3 stand(vec3 p, vec3 c, float sd, float top, inout vec3 n, out float fly){ fl
     w = vec3(fa.xy + (axis(z) - axis(0.))*e + vec2(sin(a), cos(a))*R, z); float lost = smoothstep(11., 16., t + g2*3.); l *= 1. - lost; float an = (t - (1. - exp(-1.6*t))/1.6)*sp*mix(1., .35, heavy); l = turnBy(l, ax, an); n = turnBy(n, ax, an); }
   else { vec2 er = vec2(sin(aw), cos(aw)), dr = normalize(vec2(-er.y, er.x) - .45*er); vec3 v = vec3(dr*(8. + 20.*g2), 2.5 + 8.*g2);
     if (kind > 6.5) { float hd = (kind - 7.)*6.98132; dr = vec2(sin(hd), cos(hd)); v = vec3(dr*(5. + 10.*g2) + vec2(dr.y, -dr.x)*(g - .5)*9., 1.5 + 4.5*g2*g); }
-    float tl = (v.z + sqrt(v.z*v.z + 2.*9.81*max(w0.z - .1, 0.)))/9.81, tt = min(t, tl); w = w0 + v*tt; w.z = max(.06, w0.z + v.z*tt - 4.905*tt*tt); float a = tt*sp; l = turnBy(l, ax, a); n = turnBy(n, ax, a); float down = smoothstep(tl - .15, tl + .05, t); l.z *= mix(1., .40, down); n = normalize(vec3(n.xy, n.z*mix(1., 2.5, down))); w.z -= .10*down; }
+    float tl = (v.z + sqrt(v.z*v.z + 2.*9.81*max(w0.z - .1, 0.)))/9.81, tt = min(t, tl); w = w0 + v*tt; w.z = max(.06, w0.z + v.z*tt - 4.905*tt*tt); float a = tt*sp; l = turnBy(l, ax, a); n = turnBy(n, ax, a); float down = smoothstep(tl - .15, tl + .05, t); l.z *= mix(1., .40, down); n = normalize(vec3(n.xy, n.z*mix(1., 2.5, down))); w.z += .09*down; /* (it lies on the earth, one end propped up; sunk into it by a hand it was pale paint without thickness or shadow) */ }
   /* nothing flies through the lens */ l *= smoothstep(1.2, 6.5, length(w - cam)); return w + l; }
 `;
 /* how far a pole leans: the wires hang on it, so the same sum stands here twice */
