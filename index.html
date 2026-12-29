@@ -573,7 +573,7 @@ html.calm .switch input, html.calm .switch input::before { transition: none; }
 .pmix output { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 #updWhy:empty { display: none; }
 .updnotes { max-height: 46vh; overflow-y: auto; font-size: 14.5px; color: var(--muted); }
-.updnotes p, .updnotes ul { margin: 0 0 10px; } .updnotes ul { padding-left: 20px; } .updnotes b { color: var(--text); } .updnotes li { margin: 3px 0; }
+.updnotes p, .updnotes ul { margin: 0 0 10px; } .updnotes ul { padding-left: 20px; } .updnotes b { color: var(--text); } .updnotes a { color: var(--accent); } .updnotes li { margin: 3px 0; }
 .pbar { height: 6px; border-radius: 99px; background: var(--night); overflow: hidden; margin-top: 8px; }
 .pbar i { display: block; height: 100%; background: var(--accent); transition: width .4s; }
 .hpfind { display: flex; gap: 8px; margin-top: 10px; }
@@ -10225,6 +10225,8 @@ $('lyr').addEventListener('click', e => {
   if (!l || !isFinite(el.duration)) return;   // a line was clicked: play from there
   endXfade(); el.currentTime = Math.max(0, l.t + lyrDelay()); lyr.userAt = 0;
 });
+/* two fingers on a touchpad, or Ctrl with the wheel, would make the whole page bigger like a website: not in a theme, the town, the sky or a game (Ctrl and + or - still work) */
+addEventListener('wheel', e => { if (e.ctrlKey && e.target.closest?.('.rm-box, #townBox, #list.inroom, .skyview, canvas')) e.preventDefault(); }, { capture: true, passive: false });
 for (const ev of ['wheel', 'touchmove', 'pointerdown']) $('lyrBody').addEventListener(ev, () => { lyr.userAt = performance.now(); }, { passive: true });
 $('lyrWeb').addEventListener('change', e => { store.lyrOnline = e.target.checked; save(); if (e.target.checked && lyr.state === 'none') lyrLoad(true); });
 function upcoming(limit) {
@@ -21629,7 +21631,7 @@ $('lookBody').addEventListener('click', e => { const b = e.target.closest('[data
    helper checks what it got and the installer inside it does the rest, so this window closes and opens again as the new one. */
 const ver = { info: null, timer: 0 };
 const verName = v => String(v).replace('-beta.', ' beta '), verTests = () => store.updTests == null ? !!ver.info && / beta /.test(verName(ver.info.version)) : store.updTests;
-const verNotes = s => esc(s || '').split(/\n{2,}/).map(p => { const l = p.split('\n').filter(x => x.trim()), li = l.filter(x => /^\s*[-*] /.test(x)), f = x => x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/^#+\s*/, ''); return li.length && li.length === l.length ? `<ul>${li.map(x => `<li>${f(x.replace(/^\s*[-*] /, ''))}</li>`).join('')}</ul>` : l.length ? `<p>${l.map(f).join('<br>')}</p>` : ''; }).join('');
+const verNotes = s => esc(s || '').split(/\n{2,}/).map(p => { const l = p.split('\n').filter(x => x.trim()), li = l.filter(x => /^\s*[-*] /.test(x)), f = x => x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/\[([^\]]+)\]\((https:[^\s()"]+)\)/g, (m, t, u) => u.startsWith('https://github.com/giesea59/loudbox/') ? '<a href="' + u + '" target="_blank" rel="noreferrer">' + t + '</a>' : m).replace(/^#+\s*/, ''); return li.length && li.length === l.length ? `<ul>${li.map(x => `<li>${f(x.replace(/^\s*[-*] /, ''))}</li>`).join('')}</ul>` : l.length ? `<p>${l.map(f).join('<br>')}</p>` : ''; }).join('');
 async function verLook(how) {
   const n = ver.n = (ver.n || 0) + 1; let got; try { got = await api('version' + (how ? `?look=${how}&tests=${verTests() ? 1 : 0}` : '')); } catch (e) { return null; } if (n !== ver.n) return ver.info;   // an older answer that came late
   ver.info = got; const v = ver.info, l = v && v.latest;
