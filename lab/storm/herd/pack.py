@@ -8,8 +8,8 @@ def weights(P):
     """what hangs on which bone: smooth all over, so that nothing breaks where two meet"""
     x, y, z = P.T; W = np.zeros((len(P), len(BN))); i = BN.index
     def part(n, m): W[:] = W * (1 - m)[:, None]; W[:, i(n)] += m
-    W[:, 0] = 1; part('chest', ss(-.42, .08, y)); tn, _, vn = body.frame(body.COW['neck_o'], body.COW['neck_a'])(x, y, z); keep = ss(-.56, -.20, vn)
-    part('neck', ss(-.13, .13, tn) * keep); part('neck2', ss(.17, .43, tn) * keep); t, u, v = paint.head(P); h = ss(-.10, .035, t + .18 * np.minimum(v + .10, 0)) * ss(-.42, -.29, v) * ss(.90, 1.0, y); part('head', h)
+    W[:, 0] = 1; part('chest', ss(-.42, .08, y)); tn, _, vn = body.frame(body.COW['neck_o'], body.COW['neck_a'])(x, y, z); keep = ss(-.64, -.18, vn)
+    part('neck', ss(-.22, .16, tn) * keep); part('neck2', ss(.12, .45, tn) * keep); t, u, v = paint.head(P); h = ss(-.10, .035, t + .18 * np.minimum(v + .10, 0)) * ss(-.42, -.29, v) * ss(.90, 1.0, y); part('head', h)
     part('jaw', h * ss(.006, -.008, v - body.MOUTH(0, t) - .06 * ss(.35, .24, t)) * ss(.10, .24, t))
     e0, a1, a2, a3 = B.earf; a = (np.stack([u, t, v], 1) - e0) @ a1; b = (np.stack([u, t, v], 1) - e0) @ a2; part('ear', ss(-.012, .030, a) * h * ss(.12, .09, np.abs(b)))
     df = leg['fore'](z, x, y); near = lambda d: np.maximum(ss(.075, .008, d), ss(.74, .95, z)); m = ss(1.24, .68, z) * ss(.10 + .10 * ss(.6, 1, z) + .09, .10 + .10 * ss(.6, 1, z) - .04, np.abs(y - .495)) * ss(.03, .11, x) * near(df); m = np.where(z < .56, (np.abs(y - .5) < .3) * ss(.03, .05, x), m); part('fore', m); part('knee', m * ss(.475, .392, z)); part('foot', m * ss(.168, .112, z))
@@ -35,19 +35,19 @@ rng = np.random.default_rng(11)
 def threads(P, Nn, T, U, lev):
     """hair that stands off the outline: the switch of the tail, the fringe of the ears, the tuft on the poll, throat, brisket and belly. A thread takes its colour from where it grows"""
     out = []; tri = P[T]; ar = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1); c = tri.mean(1); n = Nn[T].mean(1); t, u, v = paint.head(c); e0, a1, a2, a3 = B.earf; q = np.stack([u, t, v], 1) - e0; ea = q @ a1; eb = q @ a2; H = (t > -.05) & (c[:, 1] > .95)
-    def sow(sel, num, ln, wd, way, sag, part=1):
+    def sow(sel, num, ln, wd, way, sag, stray=.16):
         i = np.nonzero(sel)[0]; pr = ar[i] / ar[i].sum(); 
         for k in rng.choice(i, num, p=pr):
-            r = np.sort(rng.random(2)); b = np.array([r[0], r[1] - r[0], 1 - r[1]]); p = b @ P[T[k]]; nn = b @ Nn[T[k]]; uv = b @ U[k]; l = ln * rng.uniform(.65, 1.25); p = np.array([p[0] * .6, -.906, rng.uniform(.655, .80)]) if ln > .2 else p; d = way(p, nn) + rng.normal(0, .16, 3); d /= np.linalg.norm(d); s = np.cross(d, nn + rng.normal(0, .5, 3)); s /= max(np.linalg.norm(s), 1e-6); out.append((p - nn * .003, nn, uv, d, s, l, wd * rng.uniform(.8, 1.2), sag))
+            r = np.sort(rng.random(2)); b = np.array([r[0], r[1] - r[0], 1 - r[1]]); p = b @ P[T[k]]; nn = b @ Nn[T[k]]; uv = b @ U[k]; l = ln * rng.uniform(.65, 1.25); p = np.array([p[0] * .6, -.906, rng.uniform(.655, .80)]) if ln > .2 else p; d = way(p, nn) + rng.normal(0, stray, 3); d /= np.linalg.norm(d); s = np.cross(d, nn + rng.normal(0, .5, 3)); s /= max(np.linalg.norm(s), 1e-6); out.append((p - nn * .003, nn, uv, d, s, l, wd * rng.uniform(.8, 1.2), sag))
     f = [1, .30, 0][lev] ; g = [1, 2.2, 1][lev]
     if f == 0: return []
-    sow((c[:, 1] < -.86) & (c[:, 2] < (.80 if lev == 0 else 1.05)) & (c[:, 2] > .6) & (c[:, 0] < .05), int(110 * f), .34, .0055 * g, lambda p, nn: np.array([nn[0] * .13, nn[1] * .13, -1.0]), .0)
+    sow((c[:, 1] < -.86) & (c[:, 2] < (.80 if lev == 0 else 1.05)) & (c[:, 2] > .6) & (c[:, 0] < .05), int(170 * f), .34, .0085 * g, lambda p, nn: np.array([nn[0] * .10 + p[0] * 1.5, nn[1] * .08, -1.0]), .0, .055)
     if lev == 0:
         sow(H & (ea > .03) & (np.abs(eb) > .036), 110, .034, .0028, lambda p, nn: np.array([.55, 0, 0]) + hd([[0, 0, 0]])[0] * 0 + nn * .5 + np.array([0, 0, -.35]), .25)
         sow(H & (ea > .02) & (ea < .17) & (np.abs(eb) < .034) & ((q @ a3) > -.03), 46, .040, .0030, lambda p, nn: nn * .7 + np.array([.5, .1, -.1]), .1)
         sow(H & (t < .10) & (c[:, 0] < .075) & (v > -.07), 330, .050, .0036, lambda p, nn: nn * .42 + np.array([rng.normal(0, .45), .55, -.35]), .7)
-        ez = (np.abs(t - B.eye[1]) < .034) & (v - B.eye[2] > .004) & (v - B.eye[2] < .028) & (c[:, 0] > .108) & (c[:, 1] > .95)
-        sow(ez, 30, .026, .0026, lambda p, nn: np.array([.9, .12, -.25]), .25)
+        ez = (np.abs(t - B.eye[1] - .004) < .036) & (v - B.eye[2] + .3 * (t - B.eye[1]) > .012) & (v - B.eye[2] + .3 * (t - B.eye[1]) < .030) & (c[:, 0] > .108) & (c[:, 1] > .95)
+        sow(ez, 36, .024, .0022, lambda p, nn: np.array([.9, .12, -.25]), .25)
         sow((n[:, 2] < -.35) & (c[:, 2] < .75) & (c[:, 2] > .53) & (c[:, 1] > -.33) & (c[:, 0] < .16), 150, .030, .0030, lambda p, nn: nn * .55 + np.array([0, -.5, -.35]), .3)
         sow(~H & (c[:, 1] < 1.0) & (c[:, 0] < .035) & (c[:, 1] > .8) & (c[:, 2] < 1.15) & (n[:, 1] > .2), 70, .034, .0030, lambda p, nn: nn * .4 + np.array([0, -.2, -.9]), .3)
         sow((np.abs(c[:, 1] - np.where(c[:, 1] > 0, .459, -.793)) < .05) & (np.abs(c[:, 2] - .15) < .04) & (n[:, 1] < -.2), 40, .030, .0030, lambda p, nn: nn * .3 + np.array([0, -.1, -1]), .1)

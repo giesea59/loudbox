@@ -33,7 +33,7 @@ def fbm(p, n=3):
     return r / s
 def stuff(P):
     """bare skin (rose or dark), horn; the seat of eye, nostril and mouth"""
-    x, y, z = P.T; t, u, v = head(P); H = ss(-.05, .0, t) * ss(.95, 1.05, y); ey = B.eye; mu = ss(.418, .440, t + .050 * (1 - (np.abs(u) / .085)**2) * ss(.0, -.03, v) - .30 * np.maximum(-.115 - v, 0) - .22 * np.maximum(np.abs(u) - .066, 0) + .006 * np.sin(x * 90)) * H; ed = np.linalg.norm((np.stack([u, t, v], 1) - np.array([ey[0] + .012, ey[1], ey[2]])) * (.6, 1, 1.25), axis=1); lid = ss(.044, .034, ed) * H
+    x, y, z = P.T; t, u, v = head(P); H = ss(-.05, .0, t) * ss(.95, 1.05, y); ey = B.eye; mu = ss(.418, .440, t + .050 * (1 - (np.abs(u) / .085)**2) * ss(.0, -.03, v) - .30 * np.maximum(-.115 - v, 0) - .22 * np.maximum(np.abs(u) - .066, 0) + .006 * np.sin(x * 90)) * H; ed = np.linalg.norm((np.stack([u, t, v], 1) - np.array([ey[0] + .012, ey[1], ey[2]])) * (.6, 1, 1.6), axis=1); lid = ss(.049, .040, ed) * H
     e0, a1, a2, a3 = B.earf; q = np.stack([u, t, v], 1) - e0; a = q @ a1; b = q @ a2; c = q @ a3; inner = ss(.03, .06, a) * ss(.205, .165, a) * ss(-.034, -.022, c) * ss(.050, .026, np.abs(b)) * H * .7
     ud = B.udder(x, y, z); un = ss(.016, .004, ud) * ss(.71, .66, z) if hasattr(B, 'udder') else 0; seat = ss(.05, .02, np.hypot(x, z - 1.13)) * ss(-.80, -.83, y) * ss(-.888, -.872, y) * .8; bare = np.clip(np.maximum.reduce([mu, lid * .8, inner, un, seat]), 0, 1)
     hoof = ss(.086, .078, z); dew = ss(.024, .016, np.hypot(y - np.where(y > 0, .459, -.793), z - .115)); ball = B.eyeball(np.abs(x), y, z) < .0022; no = ss(.021, .012, np.linalg.norm((np.stack([np.abs(u), t, v], 1) - np.array([.066, .474, -.053])) * (.75, .55, 1), axis=1)) * H; mouth = ss(.0070, .0015, np.abs(v - body.MOUTH(u, t))) * .8 * ss(.345, .36, t) * H
