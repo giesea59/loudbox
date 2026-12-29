@@ -3,8 +3,8 @@
    so that nobody waits for it. const S = await RoamStreet(L, W, G, base, games, folk)     S.step(dt, view, beat), S.add(view), S.gate(eye) tells what of the lane one still sees from out here
    S.x, S.y: how far one can go; S.cabin(): where one sits in the tram; S.SIGHTS as in roam.js */
 window.RoamStreet = async (L, W, G, base, games, folk) => {
-const PLACE = { name: 'street', file: 'street.bin', light: 'street-light', fine: true, round: 'street-round.webp', pics: 'street-pics.webp', near: true, box: [[-27, -20.4, -.05], [27, -9.05, 11.5]], walk: { c: 'x', a: -21, s: 9, n: 5, b: -13, t: 13, m: 3 }, out: 'P.y > -20.72 && P.y < -8.3', shop0: 8, lamp: l => l.p[0] < 100 && l.p[0] > -26.9 && l.p[1] > -20.5 && l.p[1] < -8.2 && l.w > 1 };
-const S = await RoamDraw(G, W, base, { place: PLACE, share: L, small: W.tier < 2 }), F = await RoamFolk(S, W, G, base, 'street-folk.bin'), H = S.head, TRACK = -14.55, HALF = 5.4, FLOOR = .528, rnd = (a, b) => a + (b - a) * Math.random();
+const PLACE = { name: 'street', file: 'street.bin', light: 'street-light', fine: true, round: 'street-round.webp', pics: 'street-pics.webp', near: true, box: [[-27, -20.4, -.05], [27, -9.05, 11.5]], walk: { c: 'x', a: -21, s: 9, n: 5, b: -13, t: 13, m: 3 }, out: 'P.y > -20.72 && P.y < -8.3', shop0: 8, cut: window.RoamGate ? RoamGate.CUT : '', lamp: l => l.p[0] < 100 && l.p[0] > -26.9 && l.p[1] > -20.5 && l.p[1] < -8.2 && l.w > 1 };
+const S = await RoamDraw(G, W, base, { place: PLACE, share: L, small: W.tier < 2 }), F = await RoamFolk(S, W, G, base, 'street-folk.bin'), H = S.head, road = window.RoamGate ? RoamGate(S, W, G) : null, TRACK = -14.55, HALF = 5.4, FLOOR = .528, rnd = (a, b) => a + (b - a) * Math.random();
 /* ---------- one sees from one into the other only through the arch ---------- */
 const DOOR = { y: -8.8, x: 3.05, z: 3.35 };
 const gate = eye => { const d = eye[1] - DOOR.y; if (Math.abs(d) < .9 && Math.abs(eye[0]) < 3.2) return null; const s = Math.sign(d); return (lo, hi) => { let a = 1e9, b = -1e9, c = 1e9; for (const y of [lo[1], hi[1]]) { const e = Math.max(.02, (eye[1] - y) * s), k = Math.abs(d) / Math.max(e, Math.abs(d)); for (const x of [lo[0], hi[0]]) { const q = eye[0] + (x - eye[0]) * k; a = Math.min(a, q); b = Math.max(b, q); } c = Math.min(c, eye[2] + (Math.min(lo[2], 9) - eye[2]) * k); } return b > -DOOR.x && a < DOOR.x && c < DOOR.z; }; };
@@ -31,7 +31,7 @@ function steam(dt) { due += dt * 9; while (due > 1) { due--; const i = Math.floo
 /* the cat on the bench breathes */
 const nap = M.spincat = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), CAT = [9.83, -10.33, .567]; function sleep(t) { const k = t * .30, q = k - Math.floor(k), a = q < .42 ? .5 - .5 * Math.cos(q / .42 * Math.PI) : .5 + .5 * Math.cos((q - .42) / .58 * Math.PI), z = 1 + .040 * a, w = 1 + .010 * a; nap[0] = nap[5] = w; nap[10] = z; nap[12] = CAT[0] * (1 - w); nap[13] = CAT[1] * (1 - w); nap[14] = CAT[2] * (1 - z); }
 function step(dt, v, b = {}) { t += dt; S.eye = v.eye; if (clerk) clerk.M = v.eye[1] < -8.8 && v.eye[0] < 12 ? BOOTH : null; for (const p of pair) if (p) p.M = v.eye[1] < -8.8 ? p.place : null; sleep(t); tram(dt, v); steam(dt); F.step(dt); q.band[0] = b.beats || 0; q.band[2] = b.playing ? 1 : 0; q.neon = .94 + .05 * Math.sin(t * 50) * (Math.sin(t * .7) > .97 ? 6 : .4); }
-function add(v) { const g = v.eye[1] > DOOR.y ? gate(v.eye) : null; S.add(v, M, q, g); F.add(g, v); if (v.eye[1] < -7) for (const f of fly) { const k = f.t / f.T; W.puff(f.p, f.s + (f.s1 - f.s) * Math.sqrt(k), f.a, f.cell, .35, 0, [...f.c, f.al * Math.min(1, k * 6) * (1 - k) ** 1.4]); } }
+function add(v) { const g = v.eye[1] > DOOR.y ? gate(v.eye) : road ? road.gate(v.eye) : null; if (road) road.add(v, q.car); S.add(v, M, q, g); F.add(g, v); if (v.eye[1] < -7) for (const f of fly) { const k = f.t / f.T; W.puff(f.p, f.s + (f.s1 - f.s) * Math.sqrt(k), f.a, f.cell, .35, 0, [...f.c, f.al * Math.min(1, k * 6) * (1 - k) ** 1.4]); } }
 /* what one can go to. on: which way the wall lies one looks at ('s': the shops, 'w': the picture house, 't': the tram itself) */
 const SIGHTS = [
   { k: 'oven', name: 'Night Oven', kind: 'Bread from 3 AM, and she is ahead of it', on: 's', x0: 3.2, x1: 9.9, z0: .5, z1: 3.1, eye: [6.7, -19.55, 1.60], at: [6.65, -24.2, 1.25], fov: 50 },
@@ -51,5 +51,5 @@ const open = p => p[1] < -9.6, keep = p => {   // beyond the arch: from house to
 /* somebody who floats over the rails is let by, not run over */
 const aside = p => { if (p[2] < 3.6 && Math.abs(p[1] - TRACK) < 1.62 && Math.abs(p[0] - T.x) < HALF + .9 + T.v * .8) p[1] = TRACK + (p[1] > TRACK ? 1.62 : -1.62); return p; };
 for (let i = 0; i < 80; i++) steam(.05); tram(0); folk.open(S);
-return { S, F, step, add, gate, keep, open, aside, SIGHTS, T, DOOR, tram: () => T.x, plan: () => [...S.plan(), ...F.plan()], free() { F.free(); S.free(); } };
+return { S, F, road, ends: ENDS, step, add, gate, keep, open, aside, SIGHTS, T, DOOR, tram: () => T.x, plan: () => [...S.plan(), ...F.plan()], free() { if (road) road.free(); F.free(); S.free(); } };
 };
