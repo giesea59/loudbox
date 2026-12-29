@@ -538,7 +538,7 @@ const SORTS = { grass: { ty: 0, high: 1 }, tall: { ty: 1, high: 1 }, herbs: { ty
 /* the cards beside the shapes they stand for, measured (red, green, blue: how much lighter they have to be; and how high on its picture the bunch reaches) */
 const TONE = { grass: [2.75, 2.70, 2.65, .60], tall: [2.75, 2.70, 2.65, .85], herbs: [3.0, 3.0, 3.0, .85], reeds: [1.6, 1.6, 1.6, .85], wheat: [1.51, 1.50, 1.34, .88], barley: [1.30, 1.36, 1.37, .88], stubble: [2.7, 2.6, 2.05, .75], sprout: [1.88, 1.95, 1.70, .80], corn: [1.06, 1.22, .96, .88], sunflower: [.87, 1.01, 1.20, .84], soy: [1, 1.05, 1.05, .85] };
 const ONE = [1, 1, 1, 1], THIN = { grass: 1.42, tall: 1.35, wheat: 1.32, stubble: 1.35, herbs: 1.25, reeds: 1.3 };   // (how much broader the simple shapes are drawn: there are fewer of them)
-const LEVELS = [{ a: 0, b: 3.6, c: 22, few: .36, thin: .60 }, { a: 5, b: 14, c: 70, few: .8 }, { a: 8, b: 22, c: 110, few: 1 }, { a: 6.5, b: 16, c: 104, few: .92 }];
+const LEVELS = [{ a: 0, b: 3.6, c: 22, few: .36, thin: .60 }, { a: 5, b: 14, c: 70, few: .8 }, { a: 8, b: 22, c: 110, few: 1 }, { a: 5.8, b: 14.5, c: 98, few: .86 }];
 
 /* ================= on the card ================= */
 const picture = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(Error('no picture ' + src)); im.src = src; });
