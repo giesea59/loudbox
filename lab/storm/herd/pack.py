@@ -8,9 +8,9 @@ def weights(P):
     """what hangs on which bone: smooth all over, so that nothing breaks where two meet"""
     x, y, z = P.T; W = np.zeros((len(P), len(BN))); i = BN.index
     def part(n, m): W[:] = W * (1 - m)[:, None]; W[:, i(n)] += m
-    W[:, 0] = 1; part('chest', ss(-.42, .08, y)); tn, _, vn = body.frame(body.COW['neck_o'], body.COW['neck_a'])(x, y, z); keep = ss(-.50, -.30, vn)
-    part('neck', ss(-.13, .13, tn) * keep); part('neck2', ss(.17, .43, tn) * keep); t, u, v = paint.head(P); h = ss(-.10, .035, t + .18 * np.minimum(v + .10, 0)) * ss(-.40, -.26, v) * ss(.90, 1.0, y); part('head', h)
-    part('jaw', h * ss(-.080, -.094, v - (.45 - t) * -.10 - .05 * ss(.33, .22, t)) * ss(.08, .22, t))
+    W[:, 0] = 1; part('chest', ss(-.42, .08, y)); tn, _, vn = body.frame(body.COW['neck_o'], body.COW['neck_a'])(x, y, z); keep = ss(-.56, -.20, vn)
+    part('neck', ss(-.13, .13, tn) * keep); part('neck2', ss(.17, .43, tn) * keep); t, u, v = paint.head(P); h = ss(-.10, .035, t + .18 * np.minimum(v + .10, 0)) * ss(-.42, -.29, v) * ss(.90, 1.0, y); part('head', h)
+    part('jaw', h * ss(.006, -.008, v - body.MOUTH(0, t) - .06 * ss(.35, .24, t)) * ss(.10, .24, t))
     e0, a1, a2, a3 = B.earf; a = (np.stack([u, t, v], 1) - e0) @ a1; b = (np.stack([u, t, v], 1) - e0) @ a2; part('ear', ss(-.012, .030, a) * h * ss(.12, .09, np.abs(b)))
     df = leg['fore'](z, x, y); near = lambda d: np.maximum(ss(.075, .008, d), ss(.74, .95, z)); m = ss(1.24, .68, z) * ss(.10 + .10 * ss(.6, 1, z) + .09, .10 + .10 * ss(.6, 1, z) - .04, np.abs(y - .495)) * ss(.03, .11, x) * near(df); m = np.where(z < .56, (np.abs(y - .5) < .3) * ss(.03, .05, x), m); part('fore', m); part('knee', m * ss(.475, .392, z)); part('foot', m * ss(.168, .112, z))
     dh = leg['hind'](z, x, y); w = .15 + .13 * ss(.65, 1.0, z); m = ss(1.27, .82, z) * ss(w + .10, w - .04, np.abs(y + .62 - .05 * ss(.7, .9, z))) * ss(.01, .10, x) * near(dh); m = np.where(z < .56, (y < -.5) * (dh < .06) * 1.0, m); tl = np.minimum(np.hypot(x, y + .895 - .02 * ss(1.24, 1.05, z)), 9); tail = ss(.045, .028, np.where(z > 1.18, body.rod((0, -.79, 1.305), (0, -.885, 1.235), .001, .001)(x, y, z), tl)) * (y < -.80); m = m * (1 - tail)
@@ -43,12 +43,14 @@ def threads(P, Nn, T, U, lev):
     if f == 0: return []
     sow((c[:, 1] < -.86) & (c[:, 2] < (.80 if lev == 0 else 1.05)) & (c[:, 2] > .6) & (c[:, 0] < .05), int(110 * f), .34, .0055 * g, lambda p, nn: np.array([nn[0] * .13, nn[1] * .13, -1.0]), .0)
     if lev == 0:
-        sow(H & (ea > .03) & (np.abs(eb) > .028), 70, .034, .0028, lambda p, nn: np.array([.55, 0, 0]) + hd([[0, 0, 0]])[0] * 0 + nn * .5 + np.array([0, 0, -.35]), .25)
-        sow(H & (ea > .02) & (ea < .15) & (np.abs(eb) < .022) & ((q @ a3) > -.03), 46, .040, .0030, lambda p, nn: nn * .7 + np.array([.5, .1, -.1]), .1)
-        sow(H & (t < .055) & (c[:, 0] < .06) & (v > -.06), 80, .046, .0040, lambda p, nn: nn * .35 + np.array([0, .75, -.35]), .5)
+        sow(H & (ea > .03) & (np.abs(eb) > .036), 110, .034, .0028, lambda p, nn: np.array([.55, 0, 0]) + hd([[0, 0, 0]])[0] * 0 + nn * .5 + np.array([0, 0, -.35]), .25)
+        sow(H & (ea > .02) & (ea < .17) & (np.abs(eb) < .034) & ((q @ a3) > -.03), 46, .040, .0030, lambda p, nn: nn * .7 + np.array([.5, .1, -.1]), .1)
+        sow(H & (t < .10) & (c[:, 0] < .075) & (v > -.06), 210, .040, .0036, lambda p, nn: nn * .42 + np.array([rng.normal(0, .45), .55, -.35]), .7)
+        ez = (np.abs(t - B.eye[1]) < .034) & (v - B.eye[2] > .004) & (v - B.eye[2] < .028) & (c[:, 0] > .108) & (c[:, 1] > .95)
+        sow(ez, 30, .026, .0026, lambda p, nn: np.array([.9, .12, -.25]), .25)
         sow((n[:, 2] < -.35) & (c[:, 2] < .75) & (c[:, 2] > .53) & (c[:, 1] > -.33) & (c[:, 0] < .16), 150, .030, .0030, lambda p, nn: nn * .55 + np.array([0, -.5, -.35]), .3)
-        sow((c[:, 0] < .035) & (c[:, 1] > .8) & (c[:, 2] < 1.15) & (n[:, 1] > .2), 70, .034, .0030, lambda p, nn: nn * .4 + np.array([0, -.2, -.9]), .3)
-        sow((np.abs(c[:, 1] - np.where(c[:, 1] > 0, .452, -.80)) < .05) & (np.abs(c[:, 2] - .15) < .04) & (n[:, 1] < -.2), 40, .030, .0030, lambda p, nn: nn * .3 + np.array([0, -.1, -1]), .1)
+        sow(~H & (c[:, 1] < 1.0) & (c[:, 0] < .035) & (c[:, 1] > .8) & (c[:, 2] < 1.15) & (n[:, 1] > .2), 70, .034, .0030, lambda p, nn: nn * .4 + np.array([0, -.2, -.9]), .3)
+        sow((np.abs(c[:, 1] - np.where(c[:, 1] > 0, .459, -.793)) < .05) & (np.abs(c[:, 2] - .15) < .04) & (n[:, 1] < -.2), 40, .030, .0030, lambda p, nn: nn * .3 + np.array([0, -.1, -1]), .1)
     return out
 def solid(ring, rows): """a tube of rows with so many corners"""; T = []; [T.extend([(r * ring + c, r * ring + (c + 1) % ring, (r + 1) * ring + c), (r * ring + (c + 1) % ring, (r + 1) * ring + (c + 1) % ring, (r + 1) * ring + c)]) for r in range(rows - 1) for c in range(ring)]; return np.array(T)
 meta = {'bones': [[b[0], b[1]] for b in shape.BONES], 'levels': []}; blob = []; at = 0
@@ -88,7 +90,7 @@ for lv in range(4):
         E_uv.append(np.array([[(p_[0] / .052 + .5) * 65535, p_[1] / .08 * 65535] for p_ in g])); E_w.append(np.repeat(w, len(tg), 0)); E_m.append(np.tile([1, 0, 0, 2], (len(tg), 1))); E_t.append(tr + cnt); cnt += len(tg)
         rg, rw = ((9, 8), (6, 5), (4, 4))[lv]; pt, nm, uvh = [], [], []
         for r in range(rw):
-            f = r / (rw - 1); an = f * 1.25; cx = .070 + .185 * np.sin(an); ct = -.004 + .012 * f + .055 * f**3; cv = -.022 - .012 * f + .085 * f**3; rad = .0245 * (1 - f)**.62 + .0022; ax = np.array([np.cos(an) * 1.25 * .185, .012 + .165 * f * f, -.012 + .255 * f * f]); ax /= np.linalg.norm(ax); s1 = np.cross(ax, [0, 1, 0]); s1 /= np.linalg.norm(s1); s2 = np.cross(ax, s1)
+            f = r / (rw - 1); an = f * 1.25; cx = .070 + .185 * np.sin(an); ct = .014 + .012 * f + .055 * f**3; cv = -.044 - .012 * f + .085 * f**3; rad = .0245 * (1 - f)**.62 + .0022; ax = np.array([np.cos(an) * 1.25 * .185, .012 + .165 * f * f, -.012 + .255 * f * f]); ax /= np.linalg.norm(ax); s1 = np.cross(ax, [0, 1, 0]); s1 /= np.linalg.norm(s1); s2 = np.cross(ax, s1)
             for c in range(rg): an_ = c / rg * 6.28318; nn = s1 * np.cos(an_) + s2 * np.sin(an_); pt.append(np.array([cx, ct, cv]) + nn * rad); nm.append(nn); uvh.append((c / rg * 65535, f * 65535))
         pt = hd(np.array(pt)); nm = hd(np.array(nm)) - hd([[0, 0, 0]]); w = weights(hd([[0.0, .06, -.02]]))
         for k in K: add[k][0].append(shape.warp(k, pt)); add[k][1].append(nm)

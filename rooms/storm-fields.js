@@ -225,7 +225,7 @@ function make(gl, P, T, m) { const { st } = m, K = T.kinds, bufs = [], all = Obj
     Yd.sort = (C, sh, l) => { const S = m.st, t = S.time, dt = cl(t - last, 0, .1); last = t; H.gather(m.things()); H.low = l < 2; if (dt > 0) { if ((mid -= dt) < 0) { mid = 1; /* bad weather: those of one farm go to the side away from it and stand close */ const G = []; for (const c of H.list) { let g = G.find(g => Math.hypot(g.x / g.n - c.x, g.y / g.n - c.y) < 42); if (!g) G.push(g = { x: 0, y: 0, n: 0 }); g.x += c.x; g.y += c.y; g.n++; c.of = g; } for (const c of H.list) { const g = c.of, gx = g.x / g.n, gy = g.y / g.n, ex = gx - S.tx, ey = gy - S.ty, e = Math.hypot(ex, ey) || 1; if (e > 900 || g.n < 3) { c.go = null; c.haste = 0; continue; } c.haste = mix(1.15, .42, ss(250, 700, e)); if (!g.at) g.at = c.go || [gx + ex / e * 9, gy + ey / e * 9]; c.go = g.at; } }
         for (const c of H.list) { if (!c.go || c.fear > .05 || c.fly) continue; const dx = c.go[0] - c.x, dy = c.go[1] - c.y, d = Math.hypot(dx, dy); if (d > 1.6 + 1.1 * Math.sqrt(H.list.length < 40 ? 11 : 16) * c.sd && d < 60) { c.h += cl(wrap(Math.atan2(dx, dy) - c.h), -1, 1) * dt * 1.2; c.walk = Math.max(c.walk, .3); c.calm = Math.max(c.calm, .4); c.turn = 0; } }
         H.step(dt, { truck: { x: S.x, y: S.y, z: S.z, h: S.h, vx: Math.sin(S.h) * S.u + Math.cos(S.h) * S.v, vy: Math.cos(S.h) * S.u - Math.sin(S.h) * S.v }, storm: tw, wind: tw.wind, wall: (x, y) => tw.up > .2 ? tw.near(x, y, 0).d : 900, high: m.fields.high, time: t }); } s0(C, sh, l); };
-    Yd.shade = b => { h0(b); H.shade(b); }; Yd.draw = b => { d0(b); H.draw(b); H.after(b); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); }; Yd.reset = () => { r0(); H.clear(); }; Yd.gone = () => { g0(); H.gone(); }; };
+    Yd.shade = b => { h0(b); H.shade(b); }; Yd.draw = b => { d0(b); H.draw(b); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); }; /* the dark under them goes onto the ground, so after it */ const F_ = m.fields, e0 = F_.ground; F_.ground = (b, l) => { e0(b, l); H.after(b); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); }; Yd.reset = () => { r0(); H.clear(); }; Yd.gone = () => { g0(); H.gone(); }; };
   Yd.gone = () => { for (const b of bufs) gl.deleteBuffer(b); T.gone(); };
   return Yd; }
 return { load, programs, make, SIGNS, parts: { paintLeaves, paintSigns, LV } };
@@ -419,7 +419,7 @@ void main(){ vec3 d = rayAt(Q); if (d.z > -.00035) discard; float t = cam.z/-d.z
   // wet earth is dark, and in the hollows water stands
   if (al > 4.5 && !lq) { float ho = smoothstep(.56, .66, n4(k*.031 + .2, .031).r + .10*rain + .10*we)*(meadow && al > 9.3 ? .35 : 1.)*smoothstep(.25, .6, wet)*(in_ > 0. && f.kind < 6 ? .0 : 1.); if (f.lane.y > .5 && al > 9.) { float x = abs(across(f, k) + (n4(k*.043, .043).r - .5)*.7); ho = max(ho, smoothstep(.34, .12, abs(x - .82))*smoothstep(.48, .56, n4(k*.05, .05).r + .12*rain)); } water = max(water, ho*smoothstep(.45, .20, dot(e0.rgb, vec3(1.5)) + (e0.a - .4)*.5)*smoothstep(.10, .5, rain + we*.4)*smoothstep(140., 60., t)); c *= mix(1., .52, wet*(1. - cover*.7)); }
   if (bump > 0. && !lq) { float fa = bump*smoothstep(.05, .006, px)*1.15; n = normalize(vec3(n.xy + sn*fa*(1. - water), n.z)); }
-  float L_ = lit(W + vec3(0., 0., .03)), gu = 0., sha = 2.8 - 1.8*L_; 
+  /* a cloud's shade is wide and takes light from all the sky; the shadow of a thing is dark */ float own_ = lit0(W + vec3(0., 0., .03)), cl_ = patchy(W.xy), L_ = own_*cl_, gu = 0., sha = (2.8 - 1.8*cl_)*mix(.60, 1., own_); 
 #ifndef LOWQ
   if (cover > .01 && (t > fld.w*.07 || hi_ > 0.))
 #endif

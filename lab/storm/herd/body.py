@@ -72,11 +72,15 @@ COW = dict(
  # hind leg
  hind=[(.0, .158, .040, -.725, .05, .05), (.078, .156, .046, -.722, .050, .050), (.100, .155, .040, -.730, .040, .045), (.135, .154, .0460, -.742, .043, .050), (.165, .153, .038, -.748, .036, .045), (.22, .152, .0315, -.756, .032, .038), (.31, .152, .0320, -.766, .034, .037), (.38, .152, .0395, -.774, .045, .044), (.44, .153, .0435, -.776, .054, .056), (.50, .154, .0420, -.766, .056, .072), (.555, .156, .0430, -.742, .062, .074), (.62, .161, .052, -.702, .084, .082), (.70, .169, .070, -.655, .128, .110), (.79, .176, .089, -.618, .172, .150), (.90, .176, .100, -.596, .200, .180), (1.02, .160, .098, -.585, .20, .20), (1.14, .12, .06, -.58, .15, .15)],
  # neck along its own line: how far, half width, middle above the line, up, down, squareness
- neck_o=(0, .56, 1.115), neck_a=.60, neck=[(-.10, .150, .00, .20, .29, 1.7, 1.8), (.06, .138, .00, .188, .280, 1.7, 1.8), (.20, .118, .005, .160, .255, 1.8, 1.7), (.34, .098, .010, .130, .215, 1.9, 1.7), (.46, .088, .000, .092, .172, 2.0, 1.9), (.55, .070, -.012, .060, .125, 2.0, 2.0)],
+ neck_o=(0, .56, 1.115), neck_a=.435, neck=[(-.10, .150, .00, .20, .29, 1.7, 1.8), (.06, .134, .00, .196, .285, 1.7, 1.8), (.20, .110, .000, .146, .262, 1.8, 1.7), (.34, .090, -.010, .098, .222, 1.9, 1.7), (.46, .084, -.026, .076, .186, 2.0, 1.9), (.56, .076, -.036, .056, .135, 2.0, 2.0)],
  # the loose skin under it, seen from the side
- lap=[(.55, .75), (.60, .600), (.72, .585), (.82, .630), (.875, .735), (.897, .860), (.918, .975), (.955, 1.065), (1.015, 1.130), (1.00, 1.24), (.80, 1.05)],
- # head from the poll to the nose: how far, half width, middle, up (the face), down (the jaw), squareness
- head_o=(0, 1.055, 1.445), head_a=-.90, head=[(-.035, .050, -.050, .030, .060, 2.0, 2.0), (.00, .086, -.058, .058, .085, 2.3, 2.0), (.045, .109, -.058, .066, .128, 2.7, 1.9), (.105, .116, -.058, .067, .152, 2.9, 1.8), (.16, .108, -.056, .064, .150, 2.9, 1.8), (.22, .088, -.054, .060, .132, 2.7, 1.9), (.28, .074, -.052, .057, .110, 2.6, 2.1), (.335, .0720, -.051, .056, .093, 2.5, 2.3), (.385, .0830, -.053, .058, .083, 2.6, 2.5), (.430, .0840, -.058, .058, .072, 2.6, 2.5), (.460, .066, -.063, .046, .052, 2.3, 2.3), (.474, .036, -.066, .022, .026, 2.0, 2.0)])
+ lap=[(.55, .75), (.60, .600), (.72, .585), (.84, .625), (.915, .715), (.950, .825), (.975, .930), (1.000, 1.020), (1.045, 1.092), (1.00, 1.20), (.80, 1.00)],
+ # head from the poll to the nose: how far, half width, middle, up (the face), down (the jaw), squareness. Twice and a bit as long as it is wide at the eyes, more than half as deep at the jaw as it is long, the muzzle nearly as wide as the brow
+ head_o=(0, 1.115, 1.385), head_a=-.80, head=[(-.022, .066, -.090, .052, .058, 2.4, 2.0), (.006, .094, -.076, .072, .088, 2.9, 2.0), (.045, .103, -.066, .073, .128, 3.0, 1.9), (.105, .110, -.066, .075, .172, 3.2, 1.8), (.165, .110, -.066, .074, .188, 3.2, 1.8), (.225, .098, -.064, .068, .178, 3.0, 1.9), (.285, .084, -.062, .061, .155, 2.7, 2.1), (.340, .0790, -.062, .059, .132, 2.5, 2.4), (.395, .0840, -.064, .061, .114, 2.6, 2.6), (.440, .0890, -.068, .063, .098, 2.8, 2.7), (.474, .0865, -.071, .062, .090, 2.9, 2.8), (.491, .074, -.074, .052, .074, 2.7, 2.6), (.499, .050, -.078, .034, .050, 2.4, 2.4)])
+
+def MOUTH(x, t):
+    """where the lips meet (up in the head's own measure)"""
+    return -.1150 - (.47 - t) * .12 - .016 * (x / .08)**2
 
 def leg_table(rows): T = [r[0] for r in rows]; return loft(T, [r[1] for r in rows], [r[2] for r in rows], [r[3] for r in rows], [r[4] for r in rows], [r[5] for r in rows], [2.0] * len(T), [2.0] * len(T))
 
@@ -84,18 +88,19 @@ def build(kind='cow', S=None):
     """bull and calf are worked out in the cow's own measure (no udder; the bull with its crest and heavy neck, the calf without loose skin); shape.py then gives them their size"""
     S = S or COW; B = Body(); B.kind = kind; t = S['torso']; bull, calf = kind == 'bull', kind == 'calf'
     if bull: S = dict(S, neck=[(a, w * m, c, u * (1 + .11 * q), d * (1 + .10 * q), e, g) for (a, w, c, u, d, e, g), m, q in zip(S['neck'], (1.42, 1.50, 1.55, 1.50, 1.35, 1.2), (.5, 1, 1.25, 1.2, .9, .4))])
-    if calf: S = dict(S, neck=[(a, w * .78, c, u * .86, d * .74, e, g) for (a, w, c, u, d, e, g) in S['neck']], lap=[(.55, .78), (.60, .70), (.70, .68), (.78, .74), (.815, .82), (.845, .90), (.880, 1.00), (.930, 1.08), (.985, 1.14), (.98, 1.24), (.80, 1.05)])
+    if calf: S = dict(S, neck=[(a, w * .86, c, u * .92, d * .82, e, g) for (a, w, c, u, d, e, g) in S['neck']], lap=[(.55, .78), (.60, .70), (.70, .68), (.76, .73), (.795, .80), (.830, .89), (.880, .99), (.945, 1.07), (1.02, 1.13), (.98, 1.20), (.80, 1.00)])
+    if calf: t = [(a, b, c + .085 * float(ss(-.75, -.45, a) * ss(.62, .40, a)), w * (1 - .10 * float(ss(-.5, -.1, a) * ss(.5, .2, a))), max(m, c + .20), e, g) for (a, b, c, w, m, e, g) in t]; t = t[:-2] + [(.80, 1.17, .73, .115, .94, 2.0, 2.0), (.845, 1.08, .80, .075, .94, 2.0, 2.0), (.862, 1.01, .87, .035, .94, 2.0, 2.0)]
     L = loft([r[0] for r in t], [0] * len(t), [r[3] for r in t], [r[4] for r in t], [r[1] - r[4] for r in t], [r[4] - r[2] for r in t], [r[5] for r in t], [r[6] for r in t])
     B.add('torso', lambda x, y, z: L(y, x, z), .03)
     # the bones under the skin: hips, pins, the chine, the ends of the short ribs, the shoulder blade and its point
     B.add('hook', ell((.176, -.345, 1.262), (.066, .095, .058), .15, -.35), .16); B.add('hook2', rod((.09, -.50, 1.312), (.185, -.36, 1.272), .035, .034), .10); B.add('loin', ell((.075, -.40, 1.290), (.115, .20, .056)), .10); B.add('rump', ell((.140, -.545, 1.222), (.080, .185, .075), .12, -.12), .13); B.add('pin', ell((.108, -.795, 1.185), (.046, .062, .052)), .10); B.add('thurl', ell((.195, -.575, 1.105), (.070, .13, .10)), .11)
     B.add('chine', rod((0, .44, 1.318), (0, -.66, 1.322), .030, .034), .06); B.add('wither', ell((0, .50, 1.285), (.050, .17, .070)), .09)
-    B.add('blade', ell((.172, .475, 1.045), (.070, .130, .235), -.20, 0, .20), .13); B.add('point', ell((.150, .715, .905), (.066, .090, .105)), .14); B.add('triceps', ell((.200, .440, .835), (.066, .125, .125), .35), .085); B.add('brisket', ell((0, .705 - .05 * calf, .690 + .09 * calf), (.115 + .03 * bull - .01 * calf, .155 - .055 * calf, .125 - .055 * calf), .25), .11)
-    if bull: B.add('hump', ell((0, .56, 1.330), (.125, .23, .085), -.05), .11); B.add('arm', ell((.205, .52, .95), (.085, .17, .24), -.2), .10); B.add('sheath', ell((0, -.20, .600), (.040, .16, .045), .12), .09)
+    B.add('blade', ell((.172, .475, 1.045), (.070, .130, .235), -.20, 0, .20), .13); B.add('point', ell((.150, .715, .905), (.066, .090, .105)), .14); B.add('triceps', ell((.200, .440, .835), (.066, .125, .125), .35), .085); B.add('brisket', ell((0, .705 - .05 * calf, .690 + .09 * calf), (.105 + .03 * bull, .155 - .055 * calf, .115 - .045 * calf), .25), .15)
+    if bull: B.add('crest', ell((0, .80, 1.330), (.115, .27, .105), .10), .13); B.add('hump', ell((0, .56, 1.335), (.130, .24, .085), -.05), .11); B.add('arm', ell((.205, .52, .95), (.085, .17, .24), -.2), .10); B.add('sheath', ell((0, -.20, .600), (.040, .16, .045), .12), .09)
     F = leg_table(S['fore']); H = leg_table(S['hind']); B.add('fore', lambda x, y, z: F(z, x, y), .055); B.add('hind', lambda x, y, z: H(z, x, y), .075)
     B.add('stifle', ell((.190, -.445, .775), (.062, .070, .095), .3), .075); B.add('ham', ell((.150, -.715, .945), (.110, .110, .20), .15), .09)
     # sinews: the string of the hock, the sinew behind each shank
-    B.add('heel', rod((.154, -.838, .520), (.158, -.800, .640), .0165, .012), .045); B.add('hocktip', ell((.154, -.836, .528), (.020, .021, .034), -.2), .02); B.add('sinew', rod((.152, -.800, .42), (.153, -.785, .17), .0150, .0150), .018); B.add('sinewf', rod((.160, .470, .36), (.160, .468, .17), .0150, .0160), .018); B.add('pisi', ell((.166, .462, .412), (.019, .016, .024)), .025)
+    B.add('heel', rod((.154, -.834, .520), (.162, -.765, .740), .0165, .016), .070); B.add('hocktip', ell((.154, -.834, .524), (.020, .021, .034), -.2), .035); B.add('sinew', rod((.152, -.800, .42), (.153, -.785, .17), .0150, .0150), .018); B.add('sinewf', rod((.160, .470, .36), (.160, .468, .17), .0150, .0160), .018); B.add('pisi', ell((.166, .462, .412), (.019, .016, .024)), .025)
     # hoofs: two claws, and the two small ones behind
     def claw(cx, cy, s):
         def f(x, y, z):
@@ -103,32 +108,33 @@ def build(kind='cow', S=None):
             q = np.hypot(o / a, vv / h); d = (q - 1) * np.minimum(a, h) * .9; d = np.maximum(d, z - .082 - .10 * (-(vv)) * .35); return np.maximum(d, .001 - z)
         return f
     B.add('hooff', claw(.164, .522, 1), .007); B.add('hoofh', claw(.157, -.728, 1), .007)
-    for (cx, cy) in ((.161, .452), (.154, -.800)):
+    for (cx, cy) in ((.161, .459), (.154, -.793)):
         B.add('dew', ell((cx + .020, cy, .118), (.0125, .0135, .019), -.4), .010); B.add('dew', ell((cx - .020, cy, .118), (.0125, .0135, .019), -.4), .010)
     # neck with its crest and the loose skin that hangs from throat to brisket
     n = S['neck']; N = loft([r[0] for r in n], [0] * len(n), [r[1] for r in n], [r[2] for r in n], [r[3] for r in n], [r[4] for r in n], [r[5] for r in n], [r[6] for r in n]); fr = frame(S['neck_o'], S['neck_a']); B.add('neck', lambda x, y, z: (lambda q: N(q[0], q[1], q[2]))(fr(x, y, z)), .10)
-    B.add('dewlap', sheet(S['lap'], .017), .060)
+    B.add('dewlap', sheet(S['lap'], .020), .085)
+    if not calf: B.add('throat', ell((0, .815, .895), (.066 + .02 * bull, .105, .250), .28), .11)
     # the head
     h = S['head']; D = loft([r[0] for r in h], [0] * len(h), [r[1] for r in h], [r[2] for r in h], [r[3] for r in h], [r[4] for r in h], [r[5] for r in h], [r[6] for r in h]); hd = frame(S['head_o'], S['head_a']); on = lambda g: (lambda x, y, z: (lambda q: g(q[1], q[0], q[2]))(hd(x, y, z)))
-    B.head = hd; B.add('head', on(lambda x, t, v: D(t, x, v)), .045); B.add('cheek', on(ell((.070, .110, -.135), (.042, .080, .062))), .050); B.add('jaw', on(rod((.050, .15, -.175), (.030, .35, -.120), .026, .020)), .040); B.add('poll', on(ell((0, .000, -.016), (.060, .050, .034))), .045)
-    B.add('browr', on(ell((.101, .112, -.034), (.022, .042, .018), 0, .25)), .026); B.add('cheekb', on(rod((.101, .165, -.085), (.066, .255, -.075), .014, .010)), .040)
-    # the muzzle: broad, wet, with its lips
-    B.add('muz', on(ell((0, .428, -.052), (.080, .046, .048))), .030); B.add('nosw', on(ell((.052, .426, -.036), (.032, .036, .031))), .018); B.add('lip', on(ell((0, .425, -.104), (.066, .042, .029))), .014); B.add('chin', on(ell((0, .400, -.128), (.042, .038, .020))), .018)
-    # ears: a leaf, hollow to the front, on a short stalk
-    e0 = np.array([.104, .028, -.055]); a1 = np.array([.965, .06, -.255]); a1 /= np.linalg.norm(a1); a3 = np.array([.10, .62, .78]); a3 -= a1 * (a3 @ a1); a3 /= np.linalg.norm(a3); a2 = np.cross(a3, a1)
-    ET = [(-.02, .020, .020), (.02, .026, .020), (.06, .045, .020), (.10, .058, .020), (.14, .055, .018), (.18, .034, .014), (.205, .010, .008)]
+    B.head = hd; B.add('head', on(lambda x, t, v: D(t, x, v)), .030); B.add('cheek', on(ell((.068, .135, -.165), (.040, .082, .070))), .050); B.add('jaw', on(rod((.046, .20, -.200), (.034, .37, -.156), .026, .022)), .060); B.add('poll', on(ell((0, .012, -.036), (.082, .038, .037))), .04)
+    B.add('browr', on(ell((.092, .160, -.030), (.028, .058, .024), 0, .20)), .055); B.add('cheekb', on(rod((.098, .190, -.098), (.060, .330, -.086), .017, .010)), .060)
+    # the muzzle: broad, square, wet; the upper lip over the mouth, the lower one a little shorter, a soft chin
+    B.add('muz', on(ell((0, .438, -.066), (.092, .070, .062))), .022); B.add('nosw', on(ell((.056, .446, -.036), (.035, .038, .032))), .018); B.add('lipu', on(ell((.040, .440, -.104), (.046, .048, .030))), .022); B.add('lip', on(ell((0, .428, -.142), (.070, .048, .028))), .014); B.add('chin', on(ell((0, .398, -.166), (.046, .044, .024))), .022)
+    # ears: a broad spoon that stands out to the side, below the poll, hollow to the front, on a short stalk
+    e0 = np.array([.092, .030, -.082]); a1 = np.array([.972, -.02, -.232]); a1 /= np.linalg.norm(a1); a3 = np.array([.06, .80, .60]); a3 -= a1 * (a3 @ a1); a3 /= np.linalg.norm(a3); a2 = np.cross(a3, a1)
+    ET = [(-.02, .022, .020), (.02, .028, .020), (.055, .050, .020), (.095, .066, .020), (.140, .067, .018), (.180, .050, .014), (.210, .027, .010), (.226, .012, .008)]; EL = .226
     def ear(x, t_, v):
-        X, Y, Z = x - e0[0], t_ - e0[1], v - e0[2]; a = X * a1[0] + Y * a1[1] + Z * a1[2]; b = X * a2[0] + Y * a2[1] + Z * a2[2]; c = X * a3[0] + Y * a3[1] + Z * a3[2]; w = spline([r[0] for r in ET], [r[1] for r in ET], a); cup = .030 * ss(-.02, .05, a) * (1 - .35 * ss(.08, .2, a)); s_ = np.clip(b / w, -1.4, 1.4); mid = -cup + (cup * 1.25) * s_**2 * np.minimum(1, w / .045); th = .0090 + .006 * (1 - ss(.0, .06, a)); o = np.maximum(np.maximum(-.02 - a, a - .205), 0)
-        d = np.maximum(np.abs(c - mid) - th * np.sqrt(np.clip(1.05 - s_**2 * .6, .3, 1)), (np.abs(b) - w) * .8); return np.where(o > 0, np.hypot(np.maximum(d, 0), o), d) * .8
-    B.earf = (e0, a1, a2, a3); B.add('ear', on(ear), .016); B.add('earroot', on(rod((.076, .028, -.062), (.120, .029, -.060), .036, .024)), .030)
-    # the eye: the ball, two lids round it
-    EY = (.1010, .136, -.056); B.eye = EY; B.add('lids', on(ell((.1000, .136, -.055), (.0285, .036, .031), 0, .30)), .016); B.dig(on(ell((.1290, .1375, -.0560), (.0270, .0255, .0165), -.12, .30)), .004); B.eyeball = on(ell((EY[0] - .0005, EY[1], EY[2]), (.0245, .0265, .0255)))
-    if calf: B.add('dome', on(ell((0, .105, .000), (.075, .085, .030))), .05)
-    if bull: B.add('curls', on(ell((0, .070, .004), (.085, .085, .032))), .04); B.add('jowl', on(ell((.075, .150, -.150), (.045, .10, .06))), .05)
-    # nostrils, mouth
-    B.dig(on(ell((.0500, .455, -.044), (.0120, .026, .0135), .0, .60, -.7)), .008); B.dig(on(rod((.057, .452, -.050), (.074, .430, -.066), .0075, .0025)), .008); B.dig(on(lambda x, t_, v: np.maximum(np.maximum(np.abs(v + .0850 - (.45 - t_) * -.10 + .014 * (x / .07)**2) - .0022, .345 - t_), -1)), .006, .009)
+        X, Y, Z = x - e0[0], t_ - e0[1], v - e0[2]; a = X * a1[0] + Y * a1[1] + Z * a1[2]; b = X * a2[0] + Y * a2[1] + Z * a2[2]; c = X * a3[0] + Y * a3[1] + Z * a3[2]; w = spline([r[0] for r in ET], [r[1] for r in ET], a); cup = .034 * ss(-.02, .05, a) * (1 - .45 * ss(.09, .22, a)); s_ = np.clip(b / w, -1.4, 1.4); mid = -cup + (cup * 1.25) * s_**2 * np.minimum(1, w / .045); th = .0112 + .005 * (1 - ss(.0, .06, a)); o = np.maximum(np.maximum(-.02 - a, a - EL), 0)
+        d = np.maximum(np.abs(c - mid) - th * np.sqrt(np.clip(1.05 - s_**2 * .45, .5, 1)), (np.abs(b) - w) * .8); return np.where(o > 0, np.hypot(np.maximum(d, 0), o), d) * .8
+    B.earf = (e0, a1, a2, a3); B.add('ear', on(ear), .016); B.add('earroot', on(rod((.066, .030, -.082), (.108, .030, -.088), .036, .026)), .030)
+    # the eye, far out at the side under its bony rim: the ball, two lids round it
+    EY = (.0975, .172, -.060); er = 1.12 if calf else 1; B.eye = EY; B.add('lids', on(ell((.0975, .172, -.060), (.0292, .043 * er, .037 * er), 0, .20)), .035); B.dig(on(ell((.1290, .1725, -.0610), (.0125, .0320 * er, .0178 * er), -.30, .20)), .003); B.eyeball = on(ell(EY, (.0264, .0275 * er, .0265 * er)))
+    if calf: B.add('dome', on(ell((0, .105, -.016), (.080, .090, .032))), .05)
+    if bull: B.add('curls', on(ell((0, .055, -.008), (.090, .070, .030))), .04); B.add('jowl', on(ell((.072, .170, -.180), (.045, .10, .06))), .05)
+    # nostrils at the outer corners, open to the side like commas; the mouth
+    B.dig(on(ell((.0610, .482, -.050), (.0170, .032, .0170), .0, .62, -.6)), .010); B.dig(on(ell((.0745, .470, -.058), (.0120, .017, .0065), .0, .75, -.5)), .010)
     # hollows: the flank before the hip, behind the shoulder, beside the tail, between the haunches, over the elbow, above the eye
-    B.dig(ell((.330, -.205, 1.175), (.075, .105, .085), .3), .12); B.dig(ell((.350, .290, 1.03), (.050, .070, .26)), .11); B.dig(ell((.064, -.845, 1.262), (.022, .045, .050)), .06); B.dig(ell((0, -.905, .93), (.026, .10, .28)), .075); B.dig(on(ell((.104, .074, -.026), (.014, .022, .014))), .045)
+    B.dig(ell((.330, -.205, 1.175), (.075, .105, .085), .3), .12); B.dig(ell((.350, .290, 1.03), (.050, .070, .26)), .11); B.dig(ell((.064, -.845, 1.262), (.022, .045, .050)), .06); B.dig(ell((0, -.905, .93), (.026, .10, .28)), .075); B.dig(on(ell((.106, .092, -.034), (.014, .026, .016))), .045)
     if kind == 'cow': B.dig(ell((.255, -.30, .74), (.06, .10, .10)), .11)
     # the udder of a cow that raises a calf
     if kind == 'cow':
@@ -144,7 +150,8 @@ def build(kind='cow', S=None):
         fl = np.exp(-(((y + .30) / .10)**2) - ((z - .76) / .10)**2) * ss(.1, .18, x); d = d - .0011 * fl * np.sin((y * .8 - z * .9) * 52); el = np.exp(-(((y - .33) / .08)**2) - ((z - .76) / .10)**2) * ss(.1, .18, x); d = d - .0020 * el * np.sin((y * .9 + z * .5) * 74)
         d = d + .0035 * np.sin(x * 21 + 1.3) * np.sin(y * 17 + .4) * np.sin(z * 19 + 2.1)
         if fine:
-            t, u, v = hd(x, y, z); m = ss(.392, .410, t + (v + .06) * .10) * ss(1.0, 1.1, y); q = (np.abs(np.sin(u * 420 + 1.7 * np.sin(t * 260))) * np.abs(np.sin((t + v) * 390 + 1.5 * np.sin(u * 230)))); d = d - .0011 * m * (q - .4); e = np.hypot(t - EY[1], (v - EY[2]) * 1.2); d = d - .0011 * np.sin(e * 640) * ss(.026, .031, e) * ss(.052, .040, e) * ss(.06, .09, np.abs(u)) * ss(.95, 1.05, y)
-            c = ss(.30, .36, t) * ss(.40, .37, t) * ss(1., 1.1, y); d = d - .0006 * c * np.sin(t * 700); d = d - .0008 * np.sin(z * 230 + np.sin(y * 60)) * ss(.09, .08, z)
+            t, u, v = hd(x, y, z); m = ss(.405, .423, t + (v + .06) * .10) * ss(1.0, 1.1, y); q = (np.abs(np.sin(u * 420 + 1.7 * np.sin(t * 260))) * np.abs(np.sin((t + v) * 390 + 1.5 * np.sin(u * 230)))); d = d - .0011 * m * (q - .4); e = np.hypot(t - EY[1], (v - EY[2]) * 1.2); d = d - .0004 * np.sin(e * 640) * ss(.026, .031, e) * ss(.052, .040, e) * ss(.06, .09, np.abs(u)) * ss(.95, 1.05, y)
+            mo = v - MOUTH(u, t); d = d + .0055 * np.exp(-(mo / .0042)**2) * ss(.335, .37, t) * ss(1., 1.1, y)   # the line of the mouth
+            c = ss(.31, .37, t) * ss(.415, .385, t) * ss(1., 1.1, y); d = d - .0002 * c * np.sin(t * 700); d = d - .0008 * np.sin(z * 230 + np.sin(y * 60)) * ss(.09, .08, z)
         return d
     B.skins.append(skin); return B
