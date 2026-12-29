@@ -10,8 +10,8 @@ const BODY = `layout(location = 0) in vec3 aP; layout(location = 1) in vec2 aB; 
 vec3 go_(int i, vec4 v){ return vec3(dot(bone[i*3], v), dot(bone[i*3 + 1], v), dot(bone[i*3 + 2], v)); }
 void place_(out vec3 R, out vec3 w, out vec3 n){ R = aP*1.63835 + vec3(0., .2, .75); int a = int(aB.x + .5), b = int(aB.y + .5); float k = aW.x; vec3 N_ = aN.xyz; w = mix(go_(a, vec4(R, 1.)), go_(b, vec4(R, 1.)), k) + at_; n = normalize(mix(go_(a, vec4(N_, 0.)), go_(b, vec4(N_, 0.)), k)); }
 `;
-const COWV = LAND => LAND + BODY + `out vec3 W_, N, R, G; out vec2 S; flat out vec4 K; uniform vec4 coat; void main(){ vec3 w, n; place_(R, w, n); /* the face is painted where it was before the neck was made shorter (cow.js) */ R.y += .13*smoothstep(.62, .99, R.y); W_ = w; N = n; G = aN.xyz; S = vec2(aN.w, aW.y*8.5); K = coat; gl_Position = toClip(W_); }`;
-const COWF = LAND => LAND + `in vec3 W_, N, R, G; in vec2 S; flat in vec4 K; layout(location = 0) out vec4 o;
+const COWV = LAND => LAND + BODY + `out vec3 W_, N, R, G; out vec2 S; out vec4 K; uniform vec4 coat; void main(){ vec3 w, n; place_(R, w, n); /* the face is painted where it was before the neck was made shorter (cow.js) */ R.y += .13*smoothstep(.62, .99, R.y); W_ = w; N = n; G = aN.xyz; S = vec2(aN.w, aW.y*8.5); K = coat; gl_Position = toClip(W_); }`;
+const COWF = LAND => LAND + `in vec3 W_, N, R, G; in vec2 S; in vec4 K; layout(location = 0) out vec4 o;
 vec4 on_(vec2 k, vec3 g){ vec3 a = abs(g); a = pow(a, vec3(4.)); a /= a.x + a.y + a.z; vec3 q = R + K.y; return texture(nz, q.yz*k)*a.x + texture(nz, q.xz*k + .37)*a.y + texture(nz, q.yx*k + .71)*a.z; }
 void main(){ vec3 g = normalize(G), n = normalize(N), v = W_ - cam; float t = length(v), ao = S.x; v /= t; int kd = int(K.x + .5); float near_ = smoothstep(16., 5., t);
   vec4 big = on_(vec2(.17), g), mid = on_(vec2(.62, .55), g), hair = mix(vec4(.5), on_(vec2(2.3, 6.2), g), smoothstep(20., 6., t)), fine = mix(vec4(.5), on_(vec2(3.1, 13.), g), near_); float e = (mid.r - .5)*.16 + (hair.g - .5)*.05;
