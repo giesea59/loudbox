@@ -51,5 +51,5 @@ const open = p => p[1] < -9.6, keep = p => {   // beyond the arch: from house to
 /* somebody who floats over the rails is let by, not run over */
 const aside = p => { if (p[2] < 3.6 && Math.abs(p[1] - TRACK) < 1.62 && Math.abs(p[0] - T.x) < HALF + .9 + T.v * .8) p[1] = TRACK + (p[1] > TRACK ? 1.62 : -1.62); return p; };
 for (let i = 0; i < 80; i++) steam(.05); tram(0); folk.open(S);
-return { S, F, road, ends: ENDS, step, add, gate, keep, open, aside, SIGHTS, T, DOOR, tram: () => T.x, plan: () => [...S.plan(), ...F.plan()], free() { if (road) road.free(); F.free(); S.free(); } };
+return { S, F, road, ends: ENDS, blocks: BLOCKS, step, add, gate, keep, open, aside, SIGHTS, T, DOOR, tram: () => T.x, plan: () => [...S.plan(), ...F.plan()], free() { if (road) road.free(); F.free(); S.free(); } };
 };
