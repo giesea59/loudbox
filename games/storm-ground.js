@@ -31,7 +31,7 @@ vec3 skyAt(vec3 d, float lod){`],
   ['c = mix(c, q*q*2., sky2.y); }', 'c = mix(c, q*q*2., sky2.y); } if (fair > .001) c = mix(c, cloudsAt(d, clearAt(d)), fair);'],
   ['.10 + .90*smoothstep(.40, .66,', '.10 + .90*smoothstep(.40 - .22*fair, .66 - .22*fair,'],
   ['vec3 amb(vec3 n){ return mix(vec3(.115, .088, .055), vec3(.198, .196, .186), n.z*.5 + .5); }', 'vec3 amb(vec3 n){ return mix(vec3(.115, .088, .055), mix(vec3(.198, .196, .186), vec3(.200, .232, .290), fair), n.z*.5 + .5); }'],
-  /* the storm's cloud is a small one then, with blue sky round it */ ['smoothstep(3100., 2000., r_ ', 'smoothstep(3100. - 1350.*fair, 2000. - 1100.*fair, r_ '], ['smoothstep(900., 2700., r_)', 'smoothstep(900. - 400.*fair, 2700. - 1100.*fair, r_)'],
+  /* the storm's cloud is a small one then, with blue sky round it */ ['smoothstep(3100., 2000., r_ ', 'smoothstep(3100. - 800.*fair, 2000. - 800.*fair, r_ '], ['smoothstep(900., 2700., r_)', 'smoothstep(900. - 300.*fair, 2700. - 700.*fair, r_)'],
   ['cam: C, M, view,', 'fair: st.fair || 0, cam: C, M, view,']];
 const text = u => fetch(u).then(r => { if (!r.ok) throw Error('no ' + u); return r.text(); }).then(s => s.replace(/\r\n/g, '\n'));   // (on Windows the files may have come with other line ends than the pieces looked for)
 /** the land's part of the theme's file, with the hooks in it */
