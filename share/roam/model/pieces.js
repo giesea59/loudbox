@@ -1,0 +1,5 @@
+/* mini.js: the city that stands, as raw pieces for Blender: scratch */
+const {zones}=require('../city/d1.js'),fs=require('fs');const Z={};for(const [key,L] of zones){const [k,z]=key.split(':');if(k==='line'||k==='ghost')continue;(Z[z]=Z[z]||[]).push(...L.filter(q=>q.p&&!q.bar))}
+const idx=[],buf=[];let n=0;const total=Object.values(Z).reduce((s,L)=>s+L.length,0),A=new Float32Array(total*4*3),C=new Float32Array(total*3),E=new Float32Array(total*3),U=new Float32Array(total*4*2),M=new Uint8Array(total);
+for(const z in Z){const a=n;for(const q of Z[z]){if(q.p.length!==4)continue;for(let i=0;i<4;i++){A.set(q.p[i],n*12+i*3);const u=(q.u&&q.u[i])||[0,0];U.set(u,n*8+i*2)}for(let k=0;k<3;k++)C[n*3+k]=q.c.reduce((s,c)=>s+c[k],0)/4;E[n*3]=q.a?q.a[0]:1;M[n]=q.m;n++}idx.push([z,a,n-a])}
+const o='/tmp/vesper-model/';for(const [k,v] of Object.entries({A:A.subarray(0,n*12),C:C.subarray(0,n*3),E:E.subarray(0,n*3),U:U.subarray(0,n*8),M:M.subarray(0,n)}))fs.writeFileSync(o+k+'.bin',Buffer.from(v.buffer,v.byteOffset,v.byteLength));fs.writeFileSync(o+'idx.json',JSON.stringify(idx));console.log(n,idx.length);

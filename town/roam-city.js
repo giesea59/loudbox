@@ -28,9 +28,9 @@ const add = (v, carP, gate) => { const e = v.eye, see_ = seen(e), see = gate ? (
     for (const s of q.H.signals) if (see(s.z, s.p[0], s.p[0])) { const k = phase(s.g); bulb(s.p[k], s.n, k, u0(q, L)); } } if (live) live.add(v, see); };
 const u0 = (q, L) => ({ ...L, rP: q.u.rP, mapS: q.u.mapS, room: .25, box0: [...q.H.round[0].lo, 0], box1: [...q.H.round[0].hi, 0] });
 /* ---------- the lights at the crossings: Crown Street and the others in turns ---------- */
-let T = 0; const ROUND = 34, SHIFT = { railway: 0, mill: 9, station: 21, east: 14, tower: 5, lantern: 26, linden: 12, market: 24, chapel: 7, west: 16, foundry: 4, garden: 19, theatre: 30, square: 11 };
+let T = 0; const ROUND = 34, SHIFT = { railway: 0, mill: 9, station: 21, east: 14, tower: 5, lantern: 26, linden: 12, market: 24, chapel: 7, west: 16, foundry: 4, garden: 19, theatre: 30, square: 11, rope: 8, ropetop: 27 };
 /** g: which crossing, and 0 for Crown Street, 1 for the street across. 0 red, 1 yellow, 2 green */
-const phase = g => { const k = +g.slice(-1), t = (T + SHIFT[g.slice(0, -1)] + (k ? ROUND / 2 : 0)) % ROUND; return t < 13 ? 2 : t < 15.6 ? 1 : 0; };
+const phase = g => { if (SHIFT[g.slice(0, -1)] == null) return 2; /* (no lights there: where cars turn round) */ const k = +g.slice(-1), t = (T + SHIFT[g.slice(0, -1)] + (k ? ROUND / 2 : 0)) % ROUND; return t < 13 ? 2 : t < 15.6 ? 1 : 0; };
 const disc = k => { const c = [[1, .045, .02], [1, .42, .03], [.06, .95, .42]][k], a = [], n = [], u = [], cc = [], j = [], i = [], M = 16; for (let q = 0; q <= M; q++) { const t = q / M * 6.28318, r = q === M ? 0 : .104; a.push(r * Math.cos(t), q === M ? .018 : .006, r * Math.sin(t)); n.push(0, 1, 0); u.push(0, 0); cc.push(...c.map(v => Math.pow(v, 1 / 2.2)), .07); j.push(11, 0, 0, 0); } for (let q = 0; q < M; q++) i.push((q + 1) % M, q, M); /* seen from the street, not from inside the housing */ const m = W.mesh({ a, n, u, u1: f32((M + 1) * 2), c: cc, j, i }); m.skin = 0; return m; };
 const B = [0, 1, 2].map(disc), bulb = (p, n, k, u) => W.add(B[k], S.dry, f32([n[1], -n[0], 0, 0, n[0], n[1], 0, 0, 0, 0, 1, 0, ...p, 1]), { cast: false, u });
 const step = (dt, eye) => { T += dt; if (live) live.step(dt, eye); };
