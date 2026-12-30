@@ -22,6 +22,17 @@ const ROAM = `
   const Fd_ = typeof Fd === 'undefined' ? null : Fd, KINDS_ = ['wheat', 'wheat', 'stubble', 'grass', 'corn', 'corn', 'earth', 'grass', 'grass', 'grass', 'grass'];
   const under = (x, y) => { const q = R_(near(x, y, st.s, 16)), a = Math.abs((x - q.x) * Math.cos(q.h) - (y - q.y) * Math.sin(q.h)); if (a < 3.65) return 'road'; if (a < 5) return 'gravel'; for (let i = scar.length - 1; i >= 0; i--) if ((scar[i][0] - x) ** 2 + (scar[i][1] - y) ** 2 < 500) return 'mud'; if (Fd_) { const f = Fd_.at(x, y); return a < 9.3 || f.edge < 3.4 ? 'grass' : KINDS_[f.kind] || 'wheat'; } return 'wheat'; };
   `;
+/* fair weather, for free roam: st.fair 0 (the storm's own sky, as everywhere) to 1 (blue, a low sun, white clouds that drift). The painted sky goes over into this one, and haze, light and cloud shadows with it */
+const FAIR = [['vec3 skyAt(vec3 d, float lod){', `uniform float fair;
+vec3 clearAt(vec3 d){ vec3 v = normalize(vec3(d.xy, max(d.z, 0.))); float e = v.z, s = max(dot(v, sun), 0.); return mix(vec3(.47, .45, .42), vec3(.075, .150, .285), pow(smoothstep(0., .70, e), .60)) + vec3(1., .62, .30)*(.15*pow(s, 3.) + .40*pow(s, 48.)); }
+vec3 cloudsAt(vec3 d, vec3 c){ if (d.z < .012) return c; float t = 1300./d.z, lp = log2(max(t/max(d.z, .05)/(lens*res.y/view.w)*256., 1e-3)); vec2 p = cam.xy + d.xy*t + vec2(9., 4.)*time, q = p + sun.xy*420.; float a = textureLod(nz, p*.00009, max(0., lp - 13.4)).r, b = textureLod(nz, p*.00041 + .3, max(0., lp - 11.2)).g, k = textureLod(nz, p*.0019 + .6, max(0., lp - 9.)).b, a2 = textureLod(nz, q*.00009, max(0., lp - 13.4)).r, h = a*.58 + b*.30 + k*.12, cv = smoothstep(.50, .64, h)*smoothstep(.012, .10, d.z), li = clamp(.55 + (a2 - a)*-3.2 + (k - .5)*.9 - (h - .60)*1.6, 0., 1.); vec3 w = mix(vec3(.250, .255, .290), vec3(.86, .74, .60), li) + vec3(.5, .30, .14)*pow(max(dot(normalize(d), sun), 0.), 6.)*(1. - cv*.6); return mix(c, mix(clearAt(d), w, .35 + .65*smoothstep(.02, .22, d.z)), cv*.92); }
+vec3 skyAt(vec3 d, float lod){`],
+  ['a = mix(a, b, sky2.y); } return a; }', 'a = mix(a, b, sky2.y); } if (fair > .001) a = mix(a, clearAt(d), fair); return a; }'],
+  ['c = mix(c, q*q*2., sky2.y); }', 'c = mix(c, q*q*2., sky2.y); } if (fair > .001) c = mix(c, cloudsAt(d, clearAt(d)), fair);'],
+  ['.10 + .90*smoothstep(.40, .66,', '.10 + .90*smoothstep(.40 - .22*fair, .66 - .22*fair,'],
+  ['vec3 amb(vec3 n){ return mix(vec3(.115, .088, .055), vec3(.198, .196, .186), n.z*.5 + .5); }', 'vec3 amb(vec3 n){ return mix(vec3(.115, .088, .055), mix(vec3(.198, .196, .186), vec3(.200, .232, .290), fair), n.z*.5 + .5); }'],
+  /* the storm's cloud is a small one then, with blue sky round it */ ['smoothstep(3100., 2000., r_ ', 'smoothstep(3100. - 1350.*fair, 2000. - 1100.*fair, r_ '], ['smoothstep(900., 2700., r_)', 'smoothstep(900. - 400.*fair, 2700. - 1100.*fair, r_)'],
+  ['cam: C, M, view,', 'fair: st.fair || 0, cam: C, M, view,']];
 const text = u => fetch(u).then(r => { if (!r.ok) throw Error('no ' + u); return r.text(); }).then(s => s.replace(/\r\n/g, '\n'));   // (on Windows the files may have come with other line ends than the pieces looked for)
 /** the land's part of the theme's file, with the hooks in it */
 function carve(src) {
@@ -29,6 +40,7 @@ function carve(src) {
   let s = src.slice(src.indexOf(HOLD.head), src.indexOf(HOLD.tail)); const put = (at, now) => { s = s.replace(at, () => now); };
   /* the marks of the truck's wheels: every program of the land can ask for them */ put(HOLD.map, StormTracks.GLSL + HOLD.map);
   put(HOLD.give, ROAM + (globalThis.StormRescueWay ? StormRescueWay.CODE : '') + HOLD.give.replace('{ st,', '{ st, roam, under, beside,' + (globalThis.StormRescueWay ? ' rescue: rescue_,' : '')));
+  for (const [a, b] of FAIR) { if (s.split(a).length !== 2) console.warn('storm: no fair weather (rooms/storm.js has changed): ' + a.slice(0, 40)); else put(a, b); }
   return s; }
 
 async function open(gl, o = {}) {
