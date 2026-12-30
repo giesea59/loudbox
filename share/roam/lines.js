@@ -22,7 +22,7 @@ function net(size = .12) { const cells = new Map(), T = []; const key = (x, y, z
   hit(o, d, id) { const seen = new Set(); for (const p of [o, add(o, d)]) { const k = key(at(p[0]), at(p[1]), at(p[2])); if (seen.has(k)) continue; seen.add(k); for (const n of cells.get(k) || []) { const [a, u, v, i] = T[n]; if (i === id) continue; const h = cross(d, v), e = dot(u, h); if (Math.abs(e) < 1e-14) continue; const s = sub(o, a), f = dot(s, h) / e; if (f < -1e-4 || f > 1.0001) continue; const q = cross(s, u), g = dot(d, q) / e; if (g < -1e-4 || f + g > 1.0001) continue; const t = dot(v, q) / e; if (t >= 0 && t <= 1) return true; } } return false; } }; }
 
 function work(file) {
-  const buf = open(file), hl = buf.readUInt32LE(4), head = JSON.parse(buf.toString('utf8', 8, 8 + hl)), at0 = 8 + hl, street = /street/.test(file); if (head.parts.some(p => /^m?line:/.test(p.k))) { console.log(path.basename(file), 'has its lines already'); return; }
+  const buf = open(file), hl = buf.readUInt32LE(4), head = JSON.parse(buf.toString('utf8', 8, 8 + hl)), at0 = 8 + hl, street = /street/.test(file), neon = /bar\.bin/.test(file); if (head.parts.some(p => /^m?line:/.test(p.k))) { console.log(path.basename(file), 'has its lines already'); return; }
   const GLASS = head.mats.indexOf('glass'), PIC = head.mats.indexOf('pic'), SHADE = head.mats.indexOf('shade');
   /* from where one looks: the middle of the street, of the lane, of the car */
   const from = (c, car) => car ? [Math.max(-4, Math.min(4, c[0])), 0, 1.6] : street ? [Math.max(-21, Math.min(21, c[0])), -14.55, 1.7] : [0, Math.max(-5, Math.min(25, c[1])), 1.7];
@@ -31,7 +31,7 @@ function work(file) {
   const NET = { still: net(), tram: net() }; let id = 0; for (const q of parts) { const car = q.p.k === 'move:tram'; if (q.p.k.startsWith('glass') || q.p.k.startsWith('move') && !car) continue; for (const s of q.S) { s.id = ++id; for (const t of s.t) NET[car ? 'tram' : 'still'].add(q.V[q.I[t]], q.V[q.I[t + 1]], q.V[q.I[t + 2]], id); } }
   const count = { box: 0, tube: 0, bulb: 0, held: 0 }, tris = { box: 0, tube: 0, bulb: 0 };
   /** what a piece is: null, or { kind, r (the thickest half), A(i), B(i) } */
-  function read(q, s, car) { const m0 = buf[q.o + s.v[0] * 24 + 6]; if (s.v.length < 6 || m0 === GLASS || m0 === PIC || m0 === SHADE) return null; const pts = [...new Set(s.v.map(i => q.W[i]))].map(i => q.V[i]), { V } = ways(pts), E = V.map(a => span(pts, a)), X = E.map(e => e[1] - e[0]), sw = car ? buf[q.o + s.v[0] * 24 + 7] === 8 : false; if (sw) return null;   /* (the straps swing by themselves) */
+  function read(q, s, car) { const m0 = buf[q.o + s.v[0] * 24 + 6]; if (s.v.length < 6 || neon && buf[q.o + s.v[0] * 24 + 7] >= 40 || m0 === GLASS || m0 === PIC || m0 === SHADE) return null; const pts = [...new Set(s.v.map(i => q.W[i]))].map(i => q.V[i]), { V } = ways(pts), E = V.map(a => span(pts, a)), X = E.map(e => e[1] - e[0]), sw = car ? buf[q.o + s.v[0] * 24 + 7] === 8 : false; if (sw) return null;   /* (the straps swing by themselves) */
     const c0 = [0, 1, 2].reduce((c, k) => add(c, mul(V[k], (E[k][0] + E[k][1]) / 2)), [0, 0, 0]);
     if (X[0] < .10 && X[2] > .5 * X[0] && pts.length > 13) { const r = (X[0] + X[1]) / 4; return { kind: 'bulb', r, c: c0, A: i => sub(q.V[i], c0), wA: r, B: () => [0, 0, 0], wB: -1 / SC * 32767 }; }
     /* a tube, however it bends: two corners of one ring lie as far apart as their directions do, times the radius */

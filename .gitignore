@@ -45,3 +45,6 @@
 /android/lib/
 __pycache__/
 *.pyc
+share/roam/out-bar/
+share/roam/people/out/
+share/roam/people/folk/out/
