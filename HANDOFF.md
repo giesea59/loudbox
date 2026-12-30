@@ -5,7 +5,7 @@ Written 30 December 2026. For whoever goes on in the cloud. Everything needed is
 
 ## 1. Start here
 1. Check out `warlord/handoff`. It is the newest joined build: free roam, the cab, the land outside Vesper, the rescue missions, 5.7 km of streets in Vesper, the train bridge, and the garage with its four rigs. Plus this file and `handoff/`.
-2. Read sections 2 (rules) and 4 (what to do next).
+2. Read `handoff/BAR.md`, the owner's quality bar, word for word: it decides when something is done. (`handoff/WORLD.md` belongs to it.) Then read sections 2 (rules) and 4 (what to do next).
 3. Work on a new branch `claude/<name>`. Don't push to `warlord/*` or `main`.
 
 | Branch | What it is | State |
@@ -79,3 +79,12 @@ Health check 17 of 17, free roam 28 of 28. All four rigs drove by script in free
 Both rescue missions were played to the end by script on this build: First Light 33 people home, Cut Off 21, no errors.
 
 **NOT TESTED:** winch, anchors and flood in free roam, the strong graphics card, a controller, sound by ear, a phone, a person playing for an hour.
+
+## 9. Added on 30 December, afternoon (read this first)
+Asked for by the owner: a map one can mark, controller support that works, a truck that doesn't always land on its wheels, less jank on the train tracks.
+- **Map:** `games/storm-map.js`, pictures `storm-map.webp` (land) and `storm-map-city.webp` (Vesper). Small one only in the outside view (the owner's wish: in the cab there is the radar), M opens the big one. Marks, names, "Show me the way", "Drive there". Reviewed once, all findings fixed.
+- **Controller:** `games/storm-pad.js`. Steam types and clicks along with a controller (left stick = arrow keys, and the down arrow is the brake): that took the gas away. Such keys and clicks are now ignored. Every button has one job, listed on the "Controller" page in the pause menu. The owner plays with a DualSense Edge.
+- **Landings:** `games/storm.js`, `fly()`, `springs()`, `lying()`. About four of ten falls end on the side or the roof; gas or steering rocks it up again.
+- **Train tracks:** `games/storm-rail.js`. The wheels feel the bank. The bridge can now be driven to y -1235 and ends in Foundry Street at the same spot, in the same direction (`D.enter` in `games/storm-town.js`).
+- **The tornado takes what stands in its way:** a standing truck used to be pushed aside by the storm's own wind (`stay_` and `T.grab` in `games/storm.js`, `ground()`; it takes hold only within some 12 m of the funnel, so that a close pass stays possible); other drivers are lifted too (`move()` in the same file, `traffic()` in `games/storm-roam.js`). In rescue missions the other cars stay safe on purpose.
+- **Checked:** controller 25 of 25 (a made-up one, no real controller), free roam 28 of 28, player 17 of 17, map on the land 15 of 15 and in the city 3 of 3, storm on a standing truck 5 of 5, storm on other cars in free roam and chase. Two whole rescue missions ran to their end. Two reviews (controller, landings and tracks; the tornado) found 21 faults, all fixed. NOT TESTED: a real controller, the horn by ear, a strong graphics card.
