@@ -7,7 +7,7 @@
 const RaceShop = (() => {
 /* ---- the room, put together out of plain numbers: metres, x to the right, y away from the street door, z up; the car in the middle stands at 0, 0 with its nose to the door.
    Every bit has its color and what it's made of (MAT) at its corners, its place in the tiles in metres (u) and in the baked light (u1) ---- */
-const RM = { x0: -7.5, x1: 7.5, y0: -8, y1: 9.9, eave: 3.9, ridge: 6.1 }, LW = 2048, LH = 1056, HM = StormGarage.HM, GAP = HM.gap;   /* the hall on the left (games/storm-garage.js) */
+const RM = { x0: -7.5, x1: 7.5, y0: -8, y1: 9.9, eave: 3.9, ridge: 6.1 }, LW = 2048, LH = 1280, HM = StormGarage.HM, GAP = HM.gap;   /* the hall on the left (games/storm-garage.js) */
 const MAT = { floor: 0, brick: 1, paint: 2, steel: 3, wood: 4, rubber: 5, tin: 6, cloth: 7, print: 8, chrome: 9, plastic: 10, lamp: 11, warm: 12, neon: 13, board: 14, card: 15, screen: 16, neon2: 17 };
 function model() {
   const o = { a: [], n: [], u: [], u1: [], c: [], i: [] }, charts = [], { sin, cos, PI, hypot, max, min, abs } = Math, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => hypot(...a), unit = a => { const l = len(a) || 1; return a.map(v => v / l); };
@@ -131,7 +131,7 @@ precision highp sampler2DArray; uniform sampler2DArray rnd; uniform vec4 prI; un
 vec3 rdec(vec3 c){ return pow(c, vec3(2.5))*16.; }
 vec3 rlook(vec3 d, float i, float lod){ vec2 q = vec2(atan(d.x, d.y)/(2.*PI) + .5, acos(clamp(d.z, -1., 1.))/PI); lod = max(0., lod + min(lod, 1.)); return (rdec(textureLod(rnd, vec3(q, i), lod).rgb)*wL.x + rdec(textureLod(rnd, vec3(q, i + 1.), lod).rgb)*wL.y + rdec(textureLod(rnd, vec3(q, i + 2.), lod).rgb)*wL.z)*look9; }
 vec3 rbox(vec3 p, vec3 d, vec3 c){ d += (step(0., d)*2. - 1.)*1e-4; vec3 q = clamp(p, vec3(-7.4, -7.9, .03), vec3(7.4, 9.8, 5.)), k = max((vec3(7.5, 9.9, 5.2) - q)/d, (vec3(-7.5, -8., 0.) - q)/d); return normalize(q + d*min(min(k.x, k.y), k.z) - c); }
-vec3 rhall(vec3 p, vec3 d){ d += (step(0., d)*2. - 1.)*1e-4; vec3 q = clamp(p, vec3(-19.4, -7.9, .03), vec3(-7.9, 9.8, 4.6)), k = max((vec3(-7.85, 9.9, 4.7) - q)/d, (vec3(-19.5, -8., 0.) - q)/d); return normalize(q + d*min(min(k.x, k.y), k.z) - vec3(-13.3, -3.6, 1.5)); }
+vec3 rhall(vec3 p, vec3 d){ d += (step(0., d)*2. - 1.)*1e-4; vec3 q = clamp(p, vec3(-27.5, -7.9, .03), vec3(-7.9, 9.8, 4.6)), k = max((vec3(-7.85, 9.9, 4.7) - q)/d, (vec3(-27.6, -8., 0.) - q)/d); return normalize(q + d*min(min(k.x, k.y), k.z) - vec3(-18., -4.4, 1.5)); }
 vec3 around(vec3 p, vec3 d, float lod){ if (p.x < -7.6) return rlook(rhall(p, d), 6., lod); return rlook(rbox(p, d, prA), prI.x, lod); }
 uniform float fine; vec3 crisp(vec3 p, vec3 d, float blur){ return around(p, d, blur*7. + .8)*1.05; }
 /* the tubes themselves, thin and long */
