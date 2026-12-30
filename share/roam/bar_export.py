@@ -48,7 +48,9 @@ def beers(F, I, lm):   # one sees a glass's outside only, so what is in it is pa
         else: i += 1
     print(' glasses filled', len(add)); return list(I) + add
 def geo():
-    F, I, L, N, bk, dr, H, P, fine = B.lay(); DOTS = min(16, 65535 // max(4096, H)); lm = dict(zip(I, dr)); I = beers(F, I, lm); G = {}; m_ = [q not in ('pic', 'shade', 'glow', 'glass', 'screen') for q in MATS]; CH = chairs(F, N)
+    F, I, L, N, bk, dr, H, P, fine = B.lay(); gl_ = MATS.index('glow')
+    if ROOM == 'station': F = [(*f[:6], 'nred' if tuple(np.round(f[3][:3], 2)) == (1., .05, .02) else 'nblue', *f[7:]) if f[4] == gl_ and f[6] == 'still' and tuple(np.round(f[3][:3], 2)) in ((1., .05, .02), (.95, .62, .25)) else f for f in F]   # the lamps for a power cut, and the radio's dials, are switched by themselves
+    DOTS = min(16, 65535 // max(4096, H)); lm = dict(zip(I, dr)); I = beers(F, I, lm); G = {}; m_ = [q not in ('pic', 'shade', 'glow', 'glass', 'screen') for q in MATS]; CH = chairs(F, N)
     for i in I: f = F[i]; m = MATS[f[4]]; g = CH.get(i, f[6]); c = f[0].mean(0); mv = g != 'still' and g not in KIND; k = ('glass:' + (g if mv else zone(c))) if m == 'glass' else 'move:' + g if mv else 'still:' + zone(c) + ('~' if m == 'flask' else ''); G.setdefault(k, []).append(i)
     blob = b''; parts = []; nt = nv = 0
     for k, I_ in sorted(G.items()):
