@@ -98,3 +98,5 @@ They are all in this build, word by word merged with the map, the controller, th
 ### Also new in this build
 - The right stick turns the head in every cab (`sideways()` in `games/storm.js` keeps it from turning past the painted cab).
 - The camera behind the truck no longer dodges. Things between it and the truck are seen through: `seeT` / `seeW` in the land's shaders (`rooms/storm.js`), set in `picture()` in `games/storm.js`. A new shader for something that stands in the land needs the same line.
+
+- Lantern Lane opens again from the painted town (0f51cad, the same line as 3b7b8c0 in the cloud). `tests/lane.js` goes in and out the way a person does; run it whenever `town/roam.js` changes.
