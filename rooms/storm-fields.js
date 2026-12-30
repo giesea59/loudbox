@@ -756,8 +756,8 @@ function make(gl, P, T, m) { const { R_, st } = m, way = () => m.V && m.V.way, p
   const base_ = (base, lv) => { const k = K(); return { ...base, fld: [k[0], k[1], lv, LEVELS[Math.max(0, Math.min(3, lv))].c], trail: tr.t, trailAt: tr.at, own: st.car_ || [st.x, st.y, st.air ? 0 : 1, 0] }; };
   /** the ground. lv: how fine (0 to 3) */
   /* the light from windows and the shade at walls lie on the ground, so they come after it */
-  let banks = false; function ground(base, lv) { floor_(base, lv); if (F.glow && !F.back_) F.glow(base); }
-  function floor_(base, lv) { const G_ = best(lv < .5 ? 'low' : 'full'); banks = G_ !== P.ground; const C = base.cam, k_ = K(), f = plan(C[0] - k_[0], C[1] - k_[1]); let camIn = 0; if (CLOSED[f.kind] > C[2] && f.edge > 3.7) { const r = R_(m.near(C[0], C[1], st.s, 60)); camIn = Math.hypot(C[0] - r.x, C[1] - r.y) > 9.7 ? 1 : 0; }
+  let banks = false, widest = 0; function ground(base, lv) { floor_(base, lv); if (F.glow && !F.back_) F.glow(base); }
+  function floor_(base, lv) { const G_ = best(lv < .5 ? 'low' : 'full'); { /* (the big picture says it, not a mirror's little one: the wheels stand on what it shows) */ const a = base.res ? base.res[0] * base.res[1] : 1; if (a >= widest * .6) { banks = G_ !== P.ground; widest = a; } else widest *= .999; } const C = base.cam, k_ = K(), f = plan(C[0] - k_[0], C[1] - k_[1]); let camIn = 0; if (CLOSED[f.kind] > C[2] && f.edge > 3.7) { const r = R_(m.near(C[0], C[1], st.s, 60)); camIn = Math.hypot(C[0] - r.x, C[1] - r.y) > 9.7 ? 1 : 0; }
     gl.bindVertexArray(none); use(G_, { ...base_(base, lv), camIn, earth: T.earth, earthN: T.earthN }); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   /** everything that grows. o: { back: the mirror } */
   function plants(base, lv, o = {}) { grown(base, lv, o); F.back_ = !!o.back; }
