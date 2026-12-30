@@ -1,5 +1,5 @@
 # Vesper: the painted town in 3D (plan, 30 Dec 2026)
-The owner: "My vision for vesper is to take the town map we have, and make it 3d, alive, and very polished. There should be places for artists, albums, themes, games, the whole 9 yards." The first layout (30 Dec, 13:30) got "This map is kinda ass", both the look and the layout. This is the second: a city that joins up. **The owner has not said yes to it yet, and the harbor waits for that.** The map in the game is made by the session on the owner's PC (games/storm-map.js), not here.
+The owner: "My vision for vesper is to take the town map we have, and make it 3d, alive, and very polished. There should be places for artists, albums, themes, games, the whole 9 yards." The first layout (30 Dec, 13:30) got "This map is kinda ass", both the look and the layout. This is the second: a city that joins up. The owner saw this one on 30 December and said: "Alright keep going". So the harbor is being built. The map in the game is made by the session on the owner's PC (games/storm-map.js), not here.
 
 **One list for everybody**: `town/vesper-plan.js` (streets, trams, places, plots, hours; metres, the coordinates of the streets that stand) and `town/vesper-places.json`, the places as plain data for any map: name, kind, spot, door, street, district, tram stop, hours (`node share/roam/model/places.js` writes it). `town/roam/feet.json` are the houses that stand. All 94 places of `town/land.js` are in it, in the same twelve lands. `share/roam/model/` is the whole city in Blender, out of the real houses, to look at a layout before it is built.
 
@@ -36,3 +36,9 @@ The ring is over the bakery at x 184 to 202. The pool hall x 64 to 90, axes 90 t
 
 ## Days and nights
 `VESPER.clock` says for every land who is out at which hour, day and night, and when it opens. The engine of the days (people, moods, events) reads it there; events travel along `streets` and `trams`.
+
+## The harbor as it stands (30 December, evening)
+Laid out by `share/roam/city/d8.js` with the parts in `parts8.js`, pieces 3 (the street west of Rope Street), 4 (the quay and the water) and 5 (east of it). It joins the city through Rope Street, which was cut through the south side of Railway Street (d1.js, ROPE). `town/roam-quay.js` moves what lives there: two trams of Line 9, whoever stands and sells, the gulls. On foot: `town/roam-street.js` (walk), and one gets there by sitting in the tram of the old street until it leaves, by walking through the carriage arch, or by a click.
+- **The Last Round has its plot at x 102 to 124, front on y -84.5, door middle (113, -84.5).** A stand-in house is there (zone `3.bar`); whoever sets the real one down leaves that zone out.
+- The harbor alone, quickly: `ONLY=345 LOOK='[["name",[x,y,z],yaw,pitch,fov]]' node build.js h8`, then `node light.js`. For real: `ONLY=345b node build.js d1`, `node light.js`, and `PLAN=1 node build.js d1` for city.json.
+- As the game draws it: `node share/roam/bench/city.js 'name:x,y,z:x,y,z:fov'`.
