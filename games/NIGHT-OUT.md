@@ -21,5 +21,6 @@ Play it without a browser: `share/roam/bench/night.js out script.js` (jsdom and 
 Two limits that hold: the bar's main program uses all 16 samplers a browser is sure to have, so nothing may be added to it; `gl3d.js` was not touched.
 
 Tested in the cloud: 3,000 evenings on the rules alone (2,986 different courses); half an hour of a player who presses everything, leaves games in the middle and starts new evenings; pool, darts and fights played through; pictures at full size.
+The old street (Lantern Lane) draws the same pictures as before the bar was added.
 NOT TESTED: a real browser and a real graphics chip: speed, the mouse being held by the window, sound, the jukebox with real music.
-Not built yet: the arrest and the way out of it, the car outside.
+Not built yet: the ride to the station and the way out (an arrest ends the evening for now), the car outside.
