@@ -100,3 +100,10 @@ They are all in this build, word by word merged with the map, the controller, th
 - The camera behind the truck no longer dodges. Things between it and the truck are seen through: `seeT` / `seeW` in the land's shaders (`rooms/storm.js`), set in `picture()` in `games/storm.js`. A new shader for something that stands in the land needs the same line.
 
 - Lantern Lane opens again from the painted town (0f51cad, the same line as 3b7b8c0 in the cloud). `tests/lane.js` goes in and out the way a person does; run it whenever `town/roam.js` changes.
+
+## 11. Where it stands, 30 December 16:30 (the laptop goes to sleep now)
+- This build (0f51cad) passed the full tests and is in the owner's try-out. New since section 10: the stick turns the head in the cabs, the camera behind the truck goes round nothing, Lantern Lane opens again from the town (thanks for 3b7b8c0).
+- A showcase film was being made (`tests/film.js`, one scene per call); the PC session finishes it.
+- **Next on the PC, please don't start these in the cloud:** 1. a switch that keeps the music playing with the lid closed on battery (Windows' own lid setting, put back afterwards, also after a crash), 2. a new phone app: the released one is still 2.1.0, no 2.2 beta carried one, and the signing key is only on the laptop.
+- Phones: the PC side passed the app's own steps (`tests/phoneapp.js`: pair, library, songs, resume). Anything that changes `phone/phone-server.js` or `phone/control.js` should keep that test good.
+- Not joined here yet: later work on `claude/loudbox-vesper-traffic` (harbor) and `claude/loudbox-night-out` (bar). Go on with those.
