@@ -62,6 +62,10 @@ if ([IO.File]::ReadAllText((Join-Path $root 'files\index.html')).Contains('const
     foreach ($p in 'cobb', 'duke', 'eddie', 'hank', 'kid', 'mae', 'marge', 'needles', 'reyes', 'rosa', 'sal') { $bar += "town\roam\people-$p-*" }
     foreach ($b in $bar) { Remove-Item -Path (Join-Path $root "files\$b") -Force -ErrorAction SilentlyContinue }
 }
+# Vesper's harbor: the same with const HARBOR
+if ([IO.File]::ReadAllText((Join-Path $root 'files\index.html')).Contains('const HARBOR = false;')) {
+    foreach ($h in 'city-harbor.json', 'city-b-harbor*', 'city-3*', 'city-4*', 'city-5*') { Remove-Item -Path (Join-Path $root "files\town\roam\$h") -Force -ErrorAction SilentlyContinue }
+}
 # Cora's recorded stories
 if (Test-Path -LiteralPath (Join-Path $player 'cora')) { Copy-Item -LiteralPath (Join-Path $player 'cora') -Destination (Join-Path $root 'files') -Recurse -Force }
 # the video editor (its tests stay at home)
