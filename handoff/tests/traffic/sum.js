@@ -1,4 +1,0 @@
-'use strict';
-/* sum.js: adds up what several runs of out.js or ways.js wrote.   cat a.txt b.txt | node sum.js */
-const R = require('fs').readFileSync(0, 'utf8').split('\n').filter(l => l.startsWith('JSON ')).flatMap(l => JSON.parse(l.slice(5))), q = (k, p) => { const a = R.map(r => r[k]).sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(a.length * p))].toFixed(1); };
-console.log(`${R.length} drives | longest stand: middle ${q('long', .5)} s, 90 of 100 under ${q('long', .9)}, 99 of 100 under ${q('long', .99)}, worst ${q('long', 1)} | over 20 s: ${R.filter(r => r.long > 20).length}, over 35 s: ${R.filter(r => r.long > 35).length}, over 50 s: ${R.filter(r => r.long > 50).length} | whole drive: middle ${q('t', .5)}, 90 of 100 under ${q('t', .9)}, worst ${q('t', 1)} | not there: ${R.filter(r => r.t > 399).length} | touched a car: ${R.filter(r => r.car > .02).length} (deepest ${q('car', 1)} m) | nearest person ${q('folk', 0)} m from the truck's middle`);
