@@ -42,3 +42,10 @@ Laid out by `share/roam/city/d8.js` with the parts in `parts8.js`, pieces 3 (the
 - **The Last Round has its plot at x 102 to 124, front on y -84.5, door middle (113, -84.5).** A stand-in house is there (zone `3.bar`); whoever sets the real one down leaves that zone out.
 - The harbor alone, quickly: `ONLY=345 LOOK='[["name",[x,y,z],yaw,pitch,fov]]' node build.js h8`, then `node light.js`. For real: `ONLY=345b node build.js d1`, `node light.js`, and `PLAN=1 node build.js d1` for city.json.
 - As the game draws it: `node share/roam/bench/city.js 'name:x,y,z:x,y,z:fov'`.
+
+## The harbor, state of 30 Dec, 16:35 (what is there, what is open)
+**There:** Quay Street, Rope Street, the quay with market, two ships, two cranes, sheds at both ends, the far shore with the fair's wheel; two trams of Line 9, about 45 people who are always there, traffic; the old tram takes one down and the harbor's tram brings one home. Generator `share/roam/city/d8.js`, `parts8.js`; runtime `town/roam-quay.js`.
+**Checked without a browser:** `handoff/tests/harbor-walk.js`, `handoff/tests/harbor-ride.js`, `handoff/tests/traffic/` (each says in its first line how to run it).
+**Memory:** its files unpack to about 145 MB of pictures and 45 MB of shapes while one is there; packed by `games/pack.js` the pictures should come to about a quarter. Counted from the files, not measured on a card.
+**NOT TESTED:** a real browser, a laptop, the frame rate, the sound.
+**Open, best first:** 1. all who walk by come from two models in dark clothes, one sees it; 2. the trees are bare poles; 3. The Last Round is a stand-in (plot x 102 to 124, front y -84.5) until the real bar is set in; 4. crates and benches are too orange, nobody sits in the trams; 5. winter day light can be made (`DAY=1 node light.js`) but is not loaded; 6. `games/storm-map-city.webp` does not show the harbor yet; 7. the ring, pool hall, axe shed, garage, casino, police and smash yard can be looked into, not entered.
