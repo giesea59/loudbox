@@ -58,7 +58,7 @@ Copy-Item -LiteralPath (Join-Path $player 'town') -Destination (Join-Path $root 
 Remove-Item -Path (Join-Path $root 'files\games\NIGHT-OUT.md') -Force -ErrorAction SilentlyContinue
 if ([IO.File]::ReadAllText((Join-Path $root 'files\index.html')).Contains('const LAST_ROUND = false;')) {
     $bar = @('games\night-*', 'games\thumbs\nightout.webp', 'town\bar-spots.js', 'town\foot.js', 'town\night-folk.js', 'town\roam-bar.js', 'town\roam\bar*')
-    foreach ($m in 'walnut', 'boards', 'leather', 'felt', 'tin', 'hexa') { $bar += "town\roam\$m.webp", "town\roam\$m-n.webp" }
+    foreach ($m in 'walnut', 'boards', 'leather', 'felt', 'tin', 'hexa', 'stucco') { $bar += "town\roam\$m.webp", "town\roam\$m-n.webp" }
     foreach ($p in 'cobb', 'duke', 'eddie', 'hank', 'kid', 'mae', 'marge', 'needles', 'reyes', 'rosa', 'sal') { $bar += "town\roam\people-$p-*" }
     foreach ($b in $bar) { Remove-Item -Path (Join-Path $root "files\$b") -Force -ErrorAction SilentlyContinue }
 }
