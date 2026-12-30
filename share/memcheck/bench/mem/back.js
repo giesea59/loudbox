@@ -1,0 +1,3 @@
+// the land after its sheets were given back: the same picture before and after rest()
+const fs=require('fs');module.exports=async({K,ev,w,say,quiet,NC})=>{const cv=K.d.querySelector('.stg canvas');quiet(3);K.d.querySelector('[data-do=roam]').click();for(let i=0;i<4;i++){quiet(30);await K.frames(1);await K.wait(200)}ev('sgG.T.quality=[1,2,120]');ev('gx.g.T.T.put(-454,-1793,1.2,0);gx.g.T.C.was=null');quiet(30);
+const im=[];const shot=n=>{for(let i=0;i<3;i++)ev('fr(0)');const q=cv._g.shot(),c=NC.createCanvas(q.w,q.h);c.getContext('2d').putImageData(new NC.ImageData(new Uint8ClampedArray(q.d),q.w,q.h),0,0);fs.writeFileSync(`out/k-${n}.png`,c.toBuffer('image/png'));say(n)};shot('one');shot('two');ev('gx.g.T.G.land.rest()');say('rested');shot('three')};

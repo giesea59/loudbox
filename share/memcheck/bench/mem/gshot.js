@@ -1,0 +1,8 @@
+// garage and street before/after: OUT=name
+const fs=require('fs');module.exports=async({K,M,ev,w,say,quiet,NC})=>{const O=process.env.OUT;quiet(3);ev(`Math.random=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})()`);w._noDraw=true;
+ev(`gx.on=true;window.sgOk=0;gxOpen('race',null,{garage:'storm'}).then(v=>window.sgOk=v,e=>window.sgOk='ERR '+e.stack)`);for(let i=0;i<1500;i++){await K.wait(25);await K.frames(1);if(ev('gx.k==="race"&&gx.g&&gx.g.ready()'))break}w._noDraw=false;const c=K.d.querySelector('#gxLayer canvas')||[...K.d.querySelectorAll('canvas')].find(q=>q._g&&q._g!==0),cv=[...K.d.querySelectorAll('canvas')].filter(q=>q._g).pop();say('ready '+cv.width+'x'+cv.height);
+const pk=async()=>{const P=ev('window.GlPack')&&ev('GlPack')(cv._g);if(P){await P.idle;say('packed '+P.made+' '+JSON.stringify(P.left))}};ev('gx.on=false');
+for(let i=0;i<500;i++){await K.wait(25);await K.frames(1);if(i%8===0){w._noDraw=true;ev('gx.g.frame(1/30,sgM,null)');w._noDraw=false}if(i>40&&ev('gx.g.T.GA.ready&&gx.g.T.GA.on'))break}await pk();
+const shot=n=>{const q=cv._g.shot(),k=NC.createCanvas(q.w,q.h);k.getContext('2d').putImageData(new NC.ImageData(new Uint8ClampedArray(q.d),q.w,q.h),0,0);fs.writeFileSync(`out/${O}-${n}.png`,k.toBuffer('image/png'));say('picture '+n)};
+w._noDraw=true;for(let i=0;i<120;i++)ev('gx.g.frame(1/30,sgM,null)');w._noDraw=false;ev('for(const k in gx.g.T.W?[1]:[])gx.g.T.W.auto=false;gx.g.frame(1/30,sgM,null)');shot('garage');
+if(process.env.STREET){ev('try{gx.g.T.GA.close?gx.g.T.GA.close():0}catch(e){}');const S=ev('gx.g.T.S');console.log(Object.keys(ev('gx.g.T.GA')).join())}};
