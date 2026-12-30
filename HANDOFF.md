@@ -11,10 +11,12 @@ Written 30 December 2026. For whoever goes on in the cloud. Everything needed is
 | Branch | What it is | State |
 |---|---|---|
 | `warlord/handoff` | joined build, the base for everything | health check 17/17, free roam 28/28, two missions played to the end by script |
-| `warlord/vesper-road` | 5.7 km of drivable streets in Vesper | last tester said "not ready to show"; mended since, NOT checked again; not joined |
+| `warlord/vesper-streets` | 5.7 km of drivable streets in Vesper, in one commit (the older `warlord/vesper-road` on GitHub does not have them) | last tester said "not ready to show"; mended since, NOT checked again; not joined |
 | `warlord/rigs` | one garage, four rigs, parts, paint, damage and mending | built; its tester had not finished when this was written; not joined |
 | `warlord/stormsound` | the new storm sound | waits for the owner's ear; don't join before their yes |
 | `warlord/land` | cows, birds, other animals, pasture | paused halfway; last commit is unfinished work |
+
+`warlord/vesper-streets` (about 140 MB) goes up when its builder stops. If it isn't there yet, the laptop hasn't sent it: start with A or C.
 
 If a branch is newer than this file, its own notes win (`handoff/logs/` has a copy from today).
 
@@ -39,7 +41,7 @@ If a branch is newer than this file, its own notes win (`handoff/logs/` has a co
 4. The tram's line. Suggested to them: along Railway Street and Crown Street, ending before the old street. No answer yet.
 
 ## 4. What to do next, in this order
-**A. Memory (before beta 5).** A try-out window left open about seven hours held 9.1 GB, 7.8 of it in the graphics process. That was the older build 4e8e105. Not known: whether it grows with time or is always that high. Measure in free roam, in pause, in the background, and going in and out ten times.
+**A. Memory (before beta 5).** A try-out window of the older build 4e8e105, left open since 23:02, held 9.1 GB at 05:54 (7.8 in the graphics process) and 3.6 GB at 08:23 (2.5 in the graphics process). So it does not simply grow, but something made a high peak. Not known: what made it, and whether the joined build still does it. Script memory is fine: 82 MB after each of five visits to Vesper. Watch the graphics process of the joined build in the chase, in free roam, in pause, in the background, and going in and out ten times.
 
 **B. Vesper's streets.** Faults: `handoff/reports/streets-check.md`. Mended after that report, by the builder's word: stuck self-driving truck, line through the picture and stripes, slab behind the truck, van doors, empty streets, headlights, pavement corners, shop windows, trees, lawns before the arch, black arch. Have someone else check all of it, then join. When joining into this branch:
 - A test merge clashes in two files, `games/storm-town.js` and `rooms/storm-fields.js`. In `storm-town.js` this branch has `D.free`, `D.early`, its own ZONES and the tram at the far end; the streets have `town/roam-drive.js`. Keep both.
@@ -62,7 +64,7 @@ If a branch is newer than this file, its own notes win (`handoff/logs/` has a co
 - Outside: elm leaves too big at 35 to 90 m, trailers nearly all grey, moving cars too alike, poplars change slightly in brightness at about 70 m.
 - Cab: dash top and song pages blocky up close, the roof lining changes material above the doors.
 - Start 25 to 41 s, and 41 to 49 pictures a second at the lowest detail, on the laptop's Intel chip.
-- Only a short piece of Crown Street can be driven in this branch; the rest is in `warlord/vesper-road`.
+- Only a short piece of Crown Street can be driven in this branch; the rest is in `warlord/vesper-streets`.
 
 **NOT TESTED:** the strong graphics card (look, speed, heat), a controller, sound by ear, a person driving a whole mission, bus and helicopter boarding close up, the real Loudbox.exe with this build. The laptop has shut off hard under graphics load before; the cause is not proven. This build is held to 60 pictures a second.
 
