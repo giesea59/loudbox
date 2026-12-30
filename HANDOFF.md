@@ -79,3 +79,11 @@ Health check 17 of 17, free roam 28 of 28. All four rigs drove by script in free
 Both rescue missions were played to the end by script on this build: First Light 33 people home, Cut Off 21, no errors.
 
 **NOT TESTED:** winch, anchors and flood in free roam, the strong graphics card, a controller, sound by ear, a phone, a person playing for an hour.
+
+## 9. Added on 30 December, afternoon (read this first)
+Asked for by the owner: a map one can mark, controller support that works, a truck that doesn't always land on its wheels, less jank on the train tracks.
+- **Map:** `games/storm-map.js`, pictures `storm-map.webp` (land) and `storm-map-city.webp` (Vesper). Small one only in the outside view (the owner's wish: in the cab there is the radar), M opens the big one. Marks, names, "Show me the way", "Drive there". Reviewed once, all findings fixed.
+- **Controller:** `games/storm-pad.js`. Steam types and clicks along with a controller (left stick = arrow keys, and the down arrow is the brake): that took the gas away. Such keys and clicks are now ignored. Every button has one job, listed on the "Controller" page in the pause menu. The owner plays with a DualSense Edge.
+- **Landings:** `games/storm.js`, `fly()`, `springs()`, `lying()`. About four of ten falls end on the side or the roof; gas or steering rocks it up again.
+- **Train tracks:** `games/storm-rail.js`. The wheels feel the bank. The bridge can now be driven to y -1235 and ends in Foundry Street at the same spot, in the same direction (`D.enter` in `games/storm-town.js`).
+- **Checked:** controller 23 of 23 (a made-up one, no real controller), free roam 28 of 28. map on the land 15 of 15, the player 17 of 17. **Still open when this was sent:** the map's long drives in the city, the rescue missions, and a code review of controller, landings and tracks. NOT TESTED: a real controller, the horn by ear, a strong graphics card.
