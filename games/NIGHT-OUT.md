@@ -30,3 +30,17 @@ One line in index.html, right after the list of games (`const TRYOUT = true, UNR
 
 ## Faces, bodies, shadows
 `town/roam/bar-faces.bin` (made by share/roam/people/bar_faces.py from the avatars' own face shapes): pain, anger, joy and fright for everybody in the bar, as offsets per corner. town/night-folk.js mixes them (`face`), lets a blow run down the spine, moves the feet (`step_`) and tells those standing by what to do (`near_`). The shadows people throw on floor, stools and counter are reckoned in town/roam-draw.js (`bodies`): capsules against the lamps that matter there; 8 people on a strong chip, 4 on a weak one.
+
+## Arrested
+games/night-station.js is what follows: the ride in the back of the town's own saloon (`drive`, `rideView`, `cabin` in night-out.js), a cell, and the ways out: pay, talk, one phone call (whoever likes you comes in person and pays), sleep until morning, the keys on their hook while nobody looks, a power cut. It is an evening of its own on top of the one that goes on at the bar (`N = X.N`, `home` is the bar's).
+The room is town/roam/station*, made by share/roam/station.py with the bar's tools (`ROOM=station python bar_bake.py ...`, then bar_export.py). It stands at `StationSpots.at` (town/station-spots.js) on Crown Street. To move it to another street change that and the lane in `way_`; it needs a front of 12.5 m (x -5.5 to 7) and 11 m behind it.
+Tested by share/roam/bench/night.js with bots only: 64 arrests, about 800 simulated ones. NOT TESTED: a real browser, a real graphics chip, sound, the storm game after getting into the car.
+
+## Open
+- Never run yet in a real browser or on a real graphics chip: speed with the people's shadows, the mouse, all sound, the station's loading during the ride.
+- The storm game after getting into the car: the call goes out (`o.go('storm', { chase: 1 })`), the game behind it was not opened in the tests.
+- The saloon is coarse inside: its driver looks blocky when one turns the head to the left.
+- Rosa's shirt is black under her hair (painted so in her picture), which shows when she leans forward.
+- The town's plan has the bar and the police on Quay Street. Here they are on Railway Street and Crown Street; see "Arrested" for moving the station, `DOOR` in night-out.js for the bar.
+- Joining with claude/loudbox-vesper-traffic: bar-people.bin has lighter copies there, so share/roam/people/less.py runs on it last.
+- No film of it yet.
