@@ -1,0 +1,7 @@
+// the land, the truck and the cab, the same places twice: OUT=name; NOPACK=1 for the before
+const fs=require('fs'),{createCanvas,ImageData}=require('@napi-rs/canvas');
+module.exports=async({K,M,ev,w,say,quiet,NC})=>{const OUT=process.env.OUT||'out/l',cv=K.d.querySelector('.stg canvas');const pack=async()=>{const P=ev('window.GlPack')&&ev('GlPack')(cv._g);if(P){await P.idle;console.log('packed',P.made)}};const shot=n=>{const q=cv._g.shot(),c=NC.createCanvas(q.w,q.h);c.getContext('2d').putImageData(new NC.ImageData(new Uint8ClampedArray(q.d),q.w,q.h),0,0);fs.writeFileSync(`${OUT}-${n}.png`,c.toBuffer('image/png'));say('picture '+n)};
+ quiet(3);K.d.querySelector('[data-do=roam]').click();for(let i=0;i<4;i++){quiet(30);await K.frames(1);await K.wait(250)}for(let i=0;i<40;i++)await K.wait(40);await pack();say('roam '+ev('gx.g.roam.on')+' cab '+ev('gx.g.T.hud.cab.ready'));
+ ev(`Math.random=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})();sgG.T.quality=[1,${process.env.LEVEL||2},120]`);
+ const at=async(n,x,y,h,view=0)=>{ev(`gx.g.T.T.put(${x},${y},${h},0);gx.g.T.C.was=null;gx.g.T.view=${view}`);quiet(40);if(view){for(let i=0;i<(+process.env.CABW||60);i++){quiet(1);await K.frames(1);await K.wait(60)}await pack()}w._noDraw=false;ev('fr(1/30)');ev('fr(1/30)');ev('fr(1/30)');shot(n)};
+ for(const s of (process.env.SPOTS||'a:-1700:-5600:0,farm:-454:-1793:1.2,cab:-1700:-5600:0:1').split(',')){const[n,x,y,h,v]=s.split(':');await at(n,x,y,h,+v||0)}};

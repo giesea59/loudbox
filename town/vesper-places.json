@@ -1,0 +1,2872 @@
+{
+ "districts": {
+  "harbor": {
+   "name": "The harbor",
+   "at": [
+    150,
+    -205
+   ],
+   "order": 1
+  },
+  "downtown": {
+   "name": "Downtown",
+   "at": [
+    560,
+    330
+   ],
+   "order": 2
+  },
+  "fair": {
+   "name": "The fair",
+   "at": [
+    590,
+    -350
+   ],
+   "order": 3
+  },
+  "sports": {
+   "name": "The sports park",
+   "at": [
+    1180,
+    -70
+   ],
+   "order": 4
+  },
+  "river": {
+   "name": "The river",
+   "at": [
+    700,
+    965
+   ],
+   "order": 5
+  },
+  "old": {
+   "name": "Old town",
+   "at": [
+    135,
+    460
+   ],
+   "order": 6
+  },
+  "coast": {
+   "name": "The coast",
+   "at": [
+    -215,
+    960
+   ],
+   "order": 7
+  },
+  "woods": {
+   "name": "The woods",
+   "at": [
+    1265,
+    1140
+   ],
+   "order": 8
+  },
+  "dry": {
+   "name": "The dry country",
+   "at": [
+    1760,
+    520
+   ],
+   "order": 9
+  },
+  "mountain": {
+   "name": "The mountain",
+   "at": [
+    1130,
+    1880
+   ],
+   "order": 10
+  },
+  "sea": {
+   "name": "The sea",
+   "at": [
+    -560,
+    80
+   ],
+   "order": 11
+  },
+  "sky": {
+   "name": "The sky",
+   "at": [
+    1640,
+    1330
+   ],
+   "order": 12
+  }
+ },
+ "trams": [
+  {
+   "id": "9",
+   "name": "Line 9, the whole town",
+   "stops": [
+    [
+     "Harbor Square",
+     150,
+     -98
+    ],
+    [
+     "The Arch",
+     372,
+     -98
+    ],
+    [
+     "The Pier",
+     640,
+     -98
+    ],
+    [
+     "Stadium",
+     1167,
+     40
+    ],
+    [
+     "Ballpark",
+     1330,
+     263
+    ],
+    [
+     "Red Rock",
+     1500,
+     424
+    ],
+    [
+     "Hill View",
+     1245,
+     795
+    ],
+    [
+     "Lantern Bridge",
+     900,
+     640
+    ],
+    [
+     "Meridian Theatre",
+     548,
+     640
+    ],
+    [
+     "Tower Square",
+     396,
+     674
+    ],
+    [
+     "Orchard",
+     240,
+     751
+    ],
+    [
+     "The Drive-in",
+     -40,
+     752
+    ],
+    [
+     "The Motel",
+     -150,
+     430
+    ],
+    [
+     "Old Town Shore",
+     -136,
+     180
+    ]
+   ]
+  },
+  {
+   "id": "4",
+   "name": "Line 4, downtown",
+   "stops": [
+    [
+     "The Arches",
+     545,
+     13
+    ],
+    [
+     "Crown Street",
+     366,
+     80
+    ],
+    [
+     "Vesper Station",
+     560,
+     205
+    ],
+    [
+     "Upper Crown",
+     397,
+     450
+    ],
+    [
+     "Linden Street",
+     233,
+     440
+    ],
+    [
+     "Riverside",
+     819,
+     100
+    ]
+   ]
+  }
+ ],
+ "places": [
+  {
+   "id": "pool",
+   "name": "Pool",
+   "spot": "The pool hall",
+   "kind": "both",
+   "theme": "pool",
+   "game": "pool",
+   "district": "harbor",
+   "floor": 0,
+   "x": 77,
+   "y": -78,
+   "door": [
+    77,
+    -84.5
+   ],
+   "street": "Quay Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 74,
+   "hours": [
+    11,
+    4
+   ]
+  },
+  {
+   "id": "axe",
+   "name": "Axe throwing",
+   "spot": "The axe shed",
+   "kind": "game",
+   "theme": "",
+   "game": "axe",
+   "district": "harbor",
+   "floor": 0,
+   "x": 96,
+   "y": -78,
+   "door": [
+    96,
+    -84.5
+   ],
+   "street": "Quay Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 56,
+   "hours": [
+    11,
+    4
+   ]
+  },
+  {
+   "id": "darts",
+   "name": "Darts",
+   "spot": "The pub",
+   "kind": "both",
+   "theme": "darts",
+   "game": "darts",
+   "district": "harbor",
+   "floor": 0,
+   "x": 113,
+   "y": -78,
+   "door": [
+    113,
+    -84.5
+   ],
+   "street": "Quay Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 39,
+   "hours": [
+    11,
+    4
+   ]
+  },
+  {
+   "id": "foosball",
+   "name": "Foosball",
+   "spot": "The table before the pub",
+   "kind": "game",
+   "theme": "",
+   "game": "foosball",
+   "district": "harbor",
+   "floor": 0,
+   "x": 121,
+   "y": -88,
+   "door": [
+    121,
+    -88
+   ],
+   "street": "Quay Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 31,
+   "hours": [
+    11,
+    4
+   ]
+  },
+  {
+   "id": "shuffle",
+   "name": "Shuffleboard",
+   "spot": "Upstairs in the pub",
+   "kind": "game",
+   "theme": "",
+   "game": "shuffle",
+   "district": "harbor",
+   "floor": 1,
+   "x": 109,
+   "y": -73,
+   "door": [
+    109,
+    -84.5
+   ],
+   "street": "Quay Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 43,
+   "hours": [
+    11,
+    4
+   ]
+  },
+  {
+   "id": "casino",
+   "name": "Casino",
+   "spot": "The old bank",
+   "kind": "theme",
+   "theme": "casino",
+   "game": "",
+   "district": "harbor",
+   "floor": 0,
+   "x": 136,
+   "y": -78,
+   "door": [
+    136,
+    -84.5
+   ],
+   "street": "Quay Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 19,
+   "hours": [
+    11,
+    4
+   ]
+  },
+  {
+   "id": "smash",
+   "name": "Smash the Player",
+   "spot": "The yard on the quay",
+   "kind": "theme",
+   "theme": "smash",
+   "game": "",
+   "district": "harbor",
+   "floor": 0,
+   "x": 150,
+   "y": -130,
+   "door": [
+    150,
+    -111.5
+   ],
+   "street": "Quay Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 14,
+   "hours": [
+    11,
+    4
+   ]
+  },
+  {
+   "id": "pirate",
+   "name": "Pirate Storm",
+   "spot": "The pirate ship",
+   "kind": "theme",
+   "theme": "pirate",
+   "game": "",
+   "district": "harbor",
+   "floor": 0,
+   "x": 215,
+   "y": -166,
+   "door": [
+    215,
+    -111.5
+   ],
+   "street": "Quay Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 66,
+   "hours": [
+    11,
+    4
+   ]
+  },
+  {
+   "id": "finger",
+   "name": "Fastest finger",
+   "spot": "The potter’s window",
+   "kind": "game",
+   "theme": "",
+   "game": "finger",
+   "district": "old",
+   "floor": 0,
+   "x": 150,
+   "y": -78,
+   "door": [
+    150,
+    -84.5
+   ],
+   "street": "Quay Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 14,
+   "hours": [
+    7,
+    24
+   ]
+  },
+  {
+   "id": "plasma",
+   "name": "Plasma Ball",
+   "spot": "The potter’s door",
+   "kind": "theme",
+   "theme": "plasma",
+   "game": "",
+   "district": "old",
+   "floor": 0,
+   "x": 156,
+   "y": -80,
+   "door": [
+    156,
+    -84.5
+   ],
+   "street": "Quay Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 15,
+   "hours": [
+    7,
+    24
+   ]
+  },
+  {
+   "id": "lava_lamp",
+   "name": "Lava Lamp",
+   "spot": "The lamp shop",
+   "kind": "theme",
+   "theme": "lava_lamp",
+   "game": "",
+   "district": "old",
+   "floor": 0,
+   "x": 164,
+   "y": -78,
+   "door": [
+    164,
+    -84.5
+   ],
+   "street": "Quay Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 19,
+   "hours": [
+    7,
+    24
+   ]
+  },
+  {
+   "id": "ink",
+   "name": "Ink",
+   "spot": "Over the lamp shop",
+   "kind": "theme",
+   "theme": "ink",
+   "game": "",
+   "district": "old",
+   "floor": 2,
+   "x": 166,
+   "y": -73,
+   "door": [
+    166,
+    -84.5
+   ],
+   "street": "Quay Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 21,
+   "hours": [
+    7,
+    24
+   ]
+  },
+  {
+   "id": "pingpong",
+   "name": "Ping Pong",
+   "spot": "The garage",
+   "kind": "both",
+   "theme": "pingpong",
+   "game": "pingpong",
+   "district": "old",
+   "floor": 0,
+   "x": 177,
+   "y": -78,
+   "door": [
+    177,
+    -84.5
+   ],
+   "street": "Quay Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 30,
+   "hours": [
+    7,
+    24
+   ]
+  },
+  {
+   "id": "checkers",
+   "name": "Checkers",
+   "spot": "Over the garage",
+   "kind": "game",
+   "theme": "",
+   "game": "checkers",
+   "district": "old",
+   "floor": 1,
+   "x": 178,
+   "y": -73,
+   "door": [
+    178,
+    -84.5
+   ],
+   "street": "Quay Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 31,
+   "hours": [
+    7,
+    24
+   ]
+  },
+  {
+   "id": "boxing",
+   "name": "Boxing gym",
+   "spot": "The ring over the bakery",
+   "kind": "game",
+   "theme": "",
+   "game": "boxing",
+   "district": "old",
+   "floor": 1,
+   "x": 192,
+   "y": -76,
+   "door": [
+    192,
+    -84.5
+   ],
+   "street": "Quay Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 44,
+   "hours": [
+    7,
+    24
+   ]
+  },
+  {
+   "id": "bricks",
+   "name": "Brick breaker",
+   "spot": "The chapel’s window",
+   "kind": "game",
+   "theme": "",
+   "game": "bricks",
+   "district": "old",
+   "floor": 0,
+   "x": 50,
+   "y": 616,
+   "door": [
+    67.2,
+    598.9
+   ],
+   "street": "Chapel Street",
+   "stop": "The Drive-in",
+   "line": "9",
+   "walk": 187,
+   "hours": [
+    7,
+    24
+   ]
+  },
+  {
+   "id": "terminal",
+   "name": "Terminal",
+   "spot": "The green screen",
+   "kind": "theme",
+   "theme": "terminal",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 341,
+   "y": -10,
+   "door": [
+    344.7,
+    -10.5
+   ],
+   "street": "Crown Street",
+   "stop": "The Arch",
+   "line": "9",
+   "walk": 92,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "namesong",
+   "name": "Name that song",
+   "spot": "The picture house",
+   "kind": "game",
+   "theme": "",
+   "game": "namesong",
+   "district": "downtown",
+   "floor": 0,
+   "x": 344,
+   "y": 4,
+   "door": [
+    346.4,
+    3.7
+   ],
+   "street": "Crown Street",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 79,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "plinko",
+   "name": "Peg Drop",
+   "spot": "The lobby",
+   "kind": "game",
+   "theme": "",
+   "game": "plinko",
+   "district": "downtown",
+   "floor": 0,
+   "x": 340,
+   "y": 18,
+   "door": [
+    348.1,
+    17
+   ],
+   "street": "Crown Street",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 65,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "nightradio",
+   "name": "Night Radio",
+   "spot": "The window with the red lamp",
+   "kind": "theme",
+   "theme": "nightradio",
+   "game": "",
+   "district": "downtown",
+   "floor": 2,
+   "x": 346,
+   "y": 32,
+   "door": [
+    349.8,
+    31.5
+   ],
+   "street": "Crown Street",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 51,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "alley",
+   "name": "Neon Alley",
+   "spot": "Neon Alley",
+   "kind": "theme",
+   "theme": "alley",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 205,
+   "y": 208,
+   "door": [
+    204.6,
+    204.1
+   ],
+   "street": "Neon Alley",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 204,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "classic",
+   "name": "Classic",
+   "spot": "The record shop",
+   "kind": "theme",
+   "theme": "classic",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 348,
+   "y": 46,
+   "door": [
+    351.5,
+    45.6
+   ],
+   "street": "Crown Street",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 37,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "smoke",
+   "name": "Smoke",
+   "spot": "The blue door",
+   "kind": "theme",
+   "theme": "smoke",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 350,
+   "y": 60,
+   "door": [
+    350,
+    60
+   ],
+   "street": "Bell Lane",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 26,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "chess",
+   "name": "Chess",
+   "spot": "The office with the light on",
+   "kind": "game",
+   "theme": "",
+   "game": "chess",
+   "district": "downtown",
+   "floor": 3,
+   "x": 355,
+   "y": 102,
+   "door": [
+    358.4,
+    101.6
+   ],
+   "street": "Crown Street",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 23,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "rain",
+   "name": "Rainy Window",
+   "spot": "The corner window in the rain",
+   "kind": "theme",
+   "theme": "rain",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 372,
+   "y": 5,
+   "door": [
+    367.3,
+    5.6
+   ],
+   "street": "Crown Street",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 74,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "bowling",
+   "name": "Bowling",
+   "spot": "The bowling hall",
+   "kind": "both",
+   "theme": "bowling",
+   "game": "bowling",
+   "district": "downtown",
+   "floor": 0,
+   "x": 377,
+   "y": 26,
+   "door": [
+    369.9,
+    26.9
+   ],
+   "street": "Crown Street",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 53,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "caustics",
+   "name": "Sunlit Seabed",
+   "spot": "The glass pool",
+   "kind": "theme",
+   "theme": "caustics",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 398,
+   "y": 48,
+   "door": [
+    372.9,
+    51.1
+   ],
+   "street": "Crown Street",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 30,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "streamroom",
+   "name": "Gaming Room",
+   "spot": "The purple windows",
+   "kind": "theme",
+   "theme": "streamroom",
+   "game": "",
+   "district": "downtown",
+   "floor": 3,
+   "x": 400,
+   "y": 72,
+   "door": [
+    375.8,
+    75
+   ],
+   "street": "Crown Street",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 11,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "oil_slick",
+   "name": "Oil Slick",
+   "spot": "The gas station",
+   "kind": "theme",
+   "theme": "oil_slick",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 381,
+   "y": 90,
+   "door": [
+    377.7,
+    90.4
+   ],
+   "street": "Crown Street",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 16,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "trip",
+   "name": "Acid Trip",
+   "spot": "The painted wall",
+   "kind": "theme",
+   "theme": "trip",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 384,
+   "y": 111,
+   "door": [
+    380.2,
+    111.5
+   ],
+   "street": "Crown Street",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 35,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "metal",
+   "name": "Liquid Metal",
+   "spot": "The chrome ring",
+   "kind": "theme",
+   "theme": "metal",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 384,
+   "y": 130,
+   "door": [
+    382.5,
+    130.2
+   ],
+   "street": "Crown Street",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 53,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "glitch",
+   "name": "Glitch",
+   "spot": "The giant screen",
+   "kind": "theme",
+   "theme": "glitch",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 387,
+   "y": 150,
+   "door": [
+    384.9,
+    150.3
+   ],
+   "street": "Crown Street",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 73,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "comic",
+   "name": "Comic Book",
+   "spot": "The newsstand",
+   "kind": "theme",
+   "theme": "comic",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 363,
+   "y": 158,
+   "door": [
+    365.2,
+    157.7
+   ],
+   "street": "Crown Street",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 78,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "race",
+   "name": "Street race",
+   "spot": "The starting line",
+   "kind": "game",
+   "theme": "",
+   "game": "race",
+   "district": "downtown",
+   "floor": 0,
+   "x": 372,
+   "y": 176,
+   "door": [
+    372,
+    176
+   ],
+   "street": "Crown Street",
+   "stop": "Crown Street",
+   "line": "4",
+   "walk": 96,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "arena",
+   "name": "Arena Concert",
+   "spot": "The arena",
+   "kind": "theme",
+   "theme": "arena",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 482,
+   "y": 92,
+   "door": [
+    490.9,
+    165.2
+   ],
+   "street": "Mill Street",
+   "stop": "Vesper Station",
+   "line": "4",
+   "walk": 80,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "golf",
+   "name": "Putting",
+   "spot": "Eighteen small holes",
+   "kind": "both",
+   "theme": "golf",
+   "game": "golf",
+   "district": "fair",
+   "floor": 0,
+   "x": 500,
+   "y": -176,
+   "door": [
+    494.3,
+    -195.9
+   ],
+   "street": "Fair Street",
+   "stop": "The Arch",
+   "line": "9",
+   "walk": 157,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "tug",
+   "name": "Tug of war",
+   "spot": "The rope on the lawn",
+   "kind": "game",
+   "theme": "",
+   "game": "tug",
+   "district": "fair",
+   "floor": 0,
+   "x": 572,
+   "y": -138,
+   "door": [
+    572,
+    -111.5
+   ],
+   "street": "Quay Street",
+   "stop": "The Pier",
+   "line": "9",
+   "walk": 69,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "cornhole",
+   "name": "Cornhole",
+   "spot": "The bag boards",
+   "kind": "game",
+   "theme": "",
+   "game": "cornhole",
+   "district": "fair",
+   "floor": 0,
+   "x": 566,
+   "y": -168,
+   "door": [
+    553.2,
+    -212.8
+   ],
+   "street": "Fair Street",
+   "stop": "The Pier",
+   "line": "9",
+   "walk": 144,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "horseshoes",
+   "name": "Horseshoes",
+   "spot": "The sand pits",
+   "kind": "game",
+   "theme": "",
+   "game": "horseshoes",
+   "district": "fair",
+   "floor": 0,
+   "x": 592,
+   "y": -190,
+   "door": [
+    564.9,
+    -217.1
+   ],
+   "street": "Fair Street",
+   "stop": "The Pier",
+   "line": "9",
+   "walk": 141,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "kaleido",
+   "name": "Kaleidoscope",
+   "spot": "The mirror carousel",
+   "kind": "theme",
+   "theme": "kaleido",
+   "game": "",
+   "district": "fair",
+   "floor": 0,
+   "x": 560,
+   "y": -150,
+   "door": [
+    560,
+    -111.5
+   ],
+   "street": "Quay Street",
+   "stop": "The Pier",
+   "line": "9",
+   "walk": 81,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "hoops",
+   "name": "Hoop Shot",
+   "spot": "The pink cage",
+   "kind": "both",
+   "theme": "hoops",
+   "game": "hoops",
+   "district": "fair",
+   "floor": 0,
+   "x": 622,
+   "y": -132,
+   "door": [
+    622,
+    -111.5
+   ],
+   "street": "Quay Street",
+   "stop": "The Pier",
+   "line": "9",
+   "walk": 23,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "skee",
+   "name": "Alley Roll",
+   "spot": "The rolling alleys",
+   "kind": "both",
+   "theme": "skee",
+   "game": "skee",
+   "district": "fair",
+   "floor": 0,
+   "x": 644,
+   "y": -124,
+   "door": [
+    644,
+    -111.5
+   ],
+   "street": "Quay Street",
+   "stop": "The Pier",
+   "line": "9",
+   "walk": 14,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "whack",
+   "name": "Whack a Gopher",
+   "spot": "The red barn stall",
+   "kind": "both",
+   "theme": "whack",
+   "game": "whack",
+   "district": "fair",
+   "floor": 0,
+   "x": 660,
+   "y": -150,
+   "door": [
+    660,
+    -111.5
+   ],
+   "street": "Quay Street",
+   "stop": "The Pier",
+   "line": "9",
+   "walk": 24,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "gallery",
+   "name": "Tin Ducks",
+   "spot": "The tin ducks",
+   "kind": "both",
+   "theme": "gallery",
+   "game": "gallery",
+   "district": "fair",
+   "floor": 0,
+   "x": 668,
+   "y": -178,
+   "door": [
+    668,
+    -111.5
+   ],
+   "street": "Quay Street",
+   "stop": "The Pier",
+   "line": "9",
+   "walk": 31,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "dunk",
+   "name": "Dunk tank",
+   "spot": "The water tank",
+   "kind": "game",
+   "theme": "",
+   "game": "dunk",
+   "district": "fair",
+   "floor": 0,
+   "x": 642,
+   "y": -166,
+   "door": [
+    642,
+    -111.5
+   ],
+   "street": "Quay Street",
+   "stop": "The Pier",
+   "line": "9",
+   "walk": 14,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "striker",
+   "name": "High striker",
+   "spot": "The bell tower",
+   "kind": "game",
+   "theme": "",
+   "game": "striker",
+   "district": "fair",
+   "floor": 0,
+   "x": 652,
+   "y": -206,
+   "door": [
+    566.9,
+    -220.8
+   ],
+   "street": "Fair Street",
+   "stop": "The Pier",
+   "line": "9",
+   "walk": 143,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "claw",
+   "name": "Claw machine",
+   "spot": "The glass claw",
+   "kind": "game",
+   "theme": "",
+   "game": "claw",
+   "district": "fair",
+   "floor": 0,
+   "x": 698,
+   "y": -296,
+   "door": [
+    566.2,
+    -225.3
+   ],
+   "street": "Fair Street",
+   "stop": "The Pier",
+   "line": "9",
+   "walk": 147,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "pinball",
+   "name": "Pinball",
+   "spot": "The pinball row",
+   "kind": "game",
+   "theme": "",
+   "game": "pinball",
+   "district": "fair",
+   "floor": 0,
+   "x": 714,
+   "y": -280,
+   "door": [
+    566.6,
+    -224.5
+   ],
+   "street": "Fair Street",
+   "stop": "The Pier",
+   "line": "9",
+   "walk": 146,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "arcade",
+   "name": "Neon Arcade",
+   "spot": "The hall on the pier",
+   "kind": "both",
+   "theme": "arcade",
+   "game": "arcade",
+   "district": "fair",
+   "floor": 0,
+   "x": 740,
+   "y": -280,
+   "door": [
+    740,
+    -111.5
+   ],
+   "street": "Quay Street",
+   "stop": "The Pier",
+   "line": "9",
+   "walk": 101,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "pusher",
+   "name": "Coin pusher",
+   "spot": "The coin machines",
+   "kind": "game",
+   "theme": "",
+   "game": "pusher",
+   "district": "fair",
+   "floor": 0,
+   "x": 766,
+   "y": -296,
+   "door": [
+    766,
+    -111.5
+   ],
+   "street": "Quay Street",
+   "stop": "The Pier",
+   "line": "9",
+   "walk": 127,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "hockey",
+   "name": "Air Hockey",
+   "spot": "The air tables",
+   "kind": "both",
+   "theme": "hockey",
+   "game": "hockey",
+   "district": "fair",
+   "floor": 0,
+   "x": 786,
+   "y": -280,
+   "door": [
+    786,
+    -111.5
+   ],
+   "street": "Quay Street",
+   "stop": "The Pier",
+   "line": "9",
+   "walk": 147,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "lantern",
+   "name": "Lantern Festival",
+   "spot": "The lantern bridge",
+   "kind": "theme",
+   "theme": "lantern",
+   "game": "",
+   "district": "river",
+   "floor": 0,
+   "x": 883,
+   "y": 716,
+   "door": [
+    831.6,
+    722
+   ],
+   "street": "River Walk",
+   "stop": "Lantern Bridge",
+   "line": "9",
+   "walk": 107,
+   "hours": [
+    6,
+    24
+   ]
+  },
+  {
+   "id": "dojo",
+   "name": "Dojo",
+   "spot": "The drum hall",
+   "kind": "theme",
+   "theme": "dojo",
+   "game": "",
+   "district": "river",
+   "floor": 0,
+   "x": 985,
+   "y": 712,
+   "door": [
+    966,
+    714
+   ],
+   "street": "East Walk",
+   "stop": "Lantern Bridge",
+   "line": "9",
+   "walk": 99,
+   "hours": [
+    6,
+    24
+   ]
+  },
+  {
+   "id": "sakura",
+   "name": "Cherry Blossoms",
+   "spot": "The cherry walk",
+   "kind": "theme",
+   "theme": "sakura",
+   "game": "",
+   "district": "river",
+   "floor": 0,
+   "x": 760,
+   "y": 705,
+   "door": [
+    709.2,
+    705.9
+   ],
+   "street": "Alder Lane",
+   "stop": "Meridian Theatre",
+   "line": "9",
+   "walk": 174,
+   "hours": [
+    6,
+    24
+   ]
+  },
+  {
+   "id": "pond",
+   "name": "Koi Pond",
+   "spot": "The koi pond",
+   "kind": "theme",
+   "theme": "pond",
+   "game": "",
+   "district": "river",
+   "floor": 0,
+   "x": 760,
+   "y": 560,
+   "door": [
+    795.9,
+    558.3
+   ],
+   "street": "River Walk",
+   "stop": "Lantern Bridge",
+   "line": "9",
+   "walk": 132,
+   "hours": [
+    6,
+    24
+   ]
+  },
+  {
+   "id": "discgolf",
+   "name": "Disc golf",
+   "spot": "The lamp path",
+   "kind": "game",
+   "theme": "",
+   "game": "discgolf",
+   "district": "river",
+   "floor": 0,
+   "x": 738,
+   "y": 672,
+   "door": [
+    738,
+    653.5
+   ],
+   "street": "Lantern Bridge Road",
+   "stop": "Lantern Bridge",
+   "line": "9",
+   "walk": 163,
+   "hours": [
+    6,
+    24
+   ]
+  },
+  {
+   "id": "lab",
+   "name": "Mad Scientist’s Lab",
+   "spot": "The power station",
+   "kind": "theme",
+   "theme": "lab",
+   "game": "",
+   "district": "river",
+   "floor": 0,
+   "x": 985,
+   "y": 486,
+   "door": [
+    947.9,
+    488.5
+   ],
+   "street": "East Walk",
+   "stop": "Lantern Bridge",
+   "line": "9",
+   "walk": 159,
+   "hours": [
+    6,
+    24
+   ]
+  },
+  {
+   "id": "meltdown",
+   "name": "Toxic Slime",
+   "spot": "The green outflow",
+   "kind": "theme",
+   "theme": "meltdown",
+   "game": "",
+   "district": "river",
+   "floor": 0,
+   "x": 938,
+   "y": 487,
+   "door": [
+    938,
+    487
+   ],
+   "street": "East Walk",
+   "stop": "Lantern Bridge",
+   "line": "9",
+   "walk": 158,
+   "hours": [
+    6,
+    24
+   ]
+  },
+  {
+   "id": "kick",
+   "name": "Field Goal",
+   "spot": "The stadium",
+   "kind": "both",
+   "theme": "kick",
+   "game": "kick",
+   "district": "sports",
+   "floor": 0,
+   "x": 1062,
+   "y": -2,
+   "door": [
+    1063.4,
+    -82.1
+   ],
+   "street": "Quay Street",
+   "stop": "Stadium",
+   "line": "9",
+   "walk": 160,
+   "hours": [
+    7,
+    23
+   ]
+  },
+  {
+   "id": "penalty",
+   "name": "Penalty shootout",
+   "spot": "The football ground",
+   "kind": "game",
+   "theme": "",
+   "game": "penalty",
+   "district": "sports",
+   "floor": 0,
+   "x": 1062,
+   "y": 184,
+   "door": [
+    1062,
+    261
+   ],
+   "street": "Goal Street",
+   "stop": "Stadium",
+   "line": "9",
+   "walk": 245,
+   "hours": [
+    7,
+    23
+   ]
+  },
+  {
+   "id": "derby",
+   "name": "Home run derby",
+   "spot": "The ballpark",
+   "kind": "game",
+   "theme": "",
+   "game": "derby",
+   "district": "sports",
+   "floor": 0,
+   "x": 1392,
+   "y": 180,
+   "door": [
+    1393.5,
+    104.8
+   ],
+   "street": "Ice Street",
+   "stop": "Ballpark",
+   "line": "9",
+   "walk": 170,
+   "hours": [
+    7,
+    23
+   ]
+  },
+  {
+   "id": "tennis",
+   "name": "Tennis",
+   "spot": "The tennis courts",
+   "kind": "game",
+   "theme": "",
+   "game": "tennis",
+   "district": "sports",
+   "floor": 0,
+   "x": 1232,
+   "y": 20,
+   "door": [
+    1287.1,
+    16.4
+   ],
+   "street": "Bat Street",
+   "stop": "Stadium",
+   "line": "9",
+   "walk": 122,
+   "hours": [
+    7,
+    23
+   ]
+  },
+  {
+   "id": "range",
+   "name": "Driving range",
+   "spot": "The driving range",
+   "kind": "game",
+   "theme": "",
+   "game": "range",
+   "district": "sports",
+   "floor": 0,
+   "x": 1400,
+   "y": -10,
+   "door": [
+    1407.2,
+    -62.3
+   ],
+   "street": "Quay Street",
+   "stop": "Stadium",
+   "line": "9",
+   "walk": 261,
+   "hours": [
+    7,
+    23
+   ]
+  },
+  {
+   "id": "shootout",
+   "name": "Hockey shootout",
+   "spot": "The ice hall",
+   "kind": "game",
+   "theme": "",
+   "game": "shootout",
+   "district": "sports",
+   "floor": 0,
+   "x": 1212,
+   "y": 184,
+   "door": [
+    1177.6,
+    182.4
+   ],
+   "street": "Stadium Avenue",
+   "stop": "Stadium",
+   "line": "9",
+   "walk": 143,
+   "hours": [
+    7,
+    23
+   ]
+  },
+  {
+   "id": "curling",
+   "name": "Curling",
+   "spot": "The curling house",
+   "kind": "game",
+   "theme": "",
+   "game": "curling",
+   "district": "sports",
+   "floor": 0,
+   "x": 1258,
+   "y": 184,
+   "door": [
+    1290,
+    184
+   ],
+   "street": "Bat Street",
+   "stop": "Ballpark",
+   "line": "9",
+   "walk": 89,
+   "hours": [
+    7,
+    23
+   ]
+  },
+  {
+   "id": "haunt",
+   "name": "Haunted House",
+   "spot": "The haunted house",
+   "kind": "theme",
+   "theme": "haunt",
+   "game": "",
+   "district": "woods",
+   "floor": 0,
+   "x": 1120,
+   "y": 935,
+   "door": [
+    1131.3,
+    904.8
+   ],
+   "street": "Fog Lane",
+   "stop": "Hill View",
+   "line": "9",
+   "walk": 158,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "archery",
+   "name": "Archery",
+   "spot": "The archery field",
+   "kind": "game",
+   "theme": "",
+   "game": "archery",
+   "district": "woods",
+   "floor": 0,
+   "x": 1185,
+   "y": 1035,
+   "door": [
+    1248.2,
+    979.7
+   ],
+   "street": "Fog Lane",
+   "stop": "Hill View",
+   "line": "9",
+   "walk": 185,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "wizard",
+   "name": "Wizard’s Study",
+   "spot": "The stone tower",
+   "kind": "theme",
+   "theme": "wizard",
+   "game": "",
+   "district": "woods",
+   "floor": 0,
+   "x": 1245,
+   "y": 1000,
+   "door": [
+    1256.9,
+    989.6
+   ],
+   "street": "Fog Lane",
+   "stop": "Hill View",
+   "line": "9",
+   "walk": 195,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "meadow",
+   "name": "Meadow",
+   "spot": "The firefly meadow",
+   "kind": "theme",
+   "theme": "meadow",
+   "game": "",
+   "district": "woods",
+   "floor": 0,
+   "x": 1300,
+   "y": 985,
+   "door": [
+    1279.3,
+    1003.1
+   ],
+   "street": "Fog Lane",
+   "stop": "Hill View",
+   "line": "9",
+   "walk": 211,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "blackhole",
+   "name": "Black Hole",
+   "spot": "The observatory",
+   "kind": "theme",
+   "theme": "blackhole",
+   "game": "",
+   "district": "woods",
+   "floor": 0,
+   "x": 1350,
+   "y": 905,
+   "door": [
+    1296.7,
+    811.7
+   ],
+   "street": "Hill Road",
+   "stop": "Hill View",
+   "line": "9",
+   "walk": 54,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "airship",
+   "name": "Airship",
+   "spot": "The airship",
+   "kind": "theme",
+   "theme": "airship",
+   "game": "",
+   "district": "woods",
+   "floor": 0,
+   "x": 1175,
+   "y": 860,
+   "door": [
+    1157.7,
+    906.1
+   ],
+   "street": "Fog Lane",
+   "stop": "Hill View",
+   "line": "9",
+   "walk": 141,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "snow",
+   "name": "Snowfall",
+   "spot": "The log cabin",
+   "kind": "theme",
+   "theme": "snow",
+   "game": "",
+   "district": "mountain",
+   "floor": 0,
+   "x": 985,
+   "y": 1210,
+   "door": [
+    1070.8,
+    1173.9
+   ],
+   "street": "Mountain Road",
+   "stop": "Hill View",
+   "line": "9",
+   "walk": 417,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "northern",
+   "name": "Northern Lights",
+   "spot": "The camp on the ice",
+   "kind": "theme",
+   "theme": "northern",
+   "game": "",
+   "district": "mountain",
+   "floor": 0,
+   "x": 905,
+   "y": 1260,
+   "door": [
+    1071.1,
+    1174.6
+   ],
+   "street": "Mountain Road",
+   "stop": "Hill View",
+   "line": "9",
+   "walk": 418,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "aurora",
+   "name": "Aurora Lake",
+   "spot": "The green lake",
+   "kind": "theme",
+   "theme": "aurora",
+   "game": "",
+   "district": "mountain",
+   "floor": 0,
+   "x": 930,
+   "y": 1130,
+   "door": [
+    901,
+    1013.9
+   ],
+   "street": "Top Lane",
+   "stop": "Lantern Bridge",
+   "line": "9",
+   "walk": 374,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "ski",
+   "name": "Downhill",
+   "spot": "The ski run",
+   "kind": "game",
+   "theme": "",
+   "game": "ski",
+   "district": "mountain",
+   "floor": 0,
+   "x": 1010,
+   "y": 1290,
+   "door": [
+    1102.6,
+    1212.8
+   ],
+   "street": "Mountain Road",
+   "stop": "Hill View",
+   "line": "9",
+   "walk": 441,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "hoard",
+   "name": "Dragon’s Hoard",
+   "spot": "The cave behind the falls",
+   "kind": "theme",
+   "theme": "hoard",
+   "game": "",
+   "district": "mountain",
+   "floor": 0,
+   "x": 1100,
+   "y": 1262,
+   "door": [
+    1123.2,
+    1237.3
+   ],
+   "street": "Mountain Road",
+   "stop": "Hill View",
+   "line": "9",
+   "walk": 459,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "forge",
+   "name": "Dwarven Forge",
+   "spot": "The gate in the rock",
+   "kind": "theme",
+   "theme": "forge",
+   "game": "",
+   "district": "mountain",
+   "floor": 0,
+   "x": 1330,
+   "y": 1232,
+   "door": [
+    1140,
+    1230.1
+   ],
+   "street": "Mountain Road",
+   "stop": "Hill View",
+   "line": "9",
+   "walk": 448,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "west",
+   "name": "Wild West",
+   "spot": "The western street",
+   "kind": "theme",
+   "theme": "west",
+   "game": "",
+   "district": "dry",
+   "floor": 0,
+   "x": 1700,
+   "y": 476,
+   "door": [
+    1700,
+    476
+   ],
+   "street": "Canyon Road",
+   "stop": "Red Rock",
+   "line": "9",
+   "walk": 207,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "storm",
+   "name": "Thunderstorm",
+   "spot": "The red barn, where the chase starts",
+   "kind": "both",
+   "theme": "storm",
+   "game": "storm",
+   "district": "dry",
+   "floor": 0,
+   "x": 1560,
+   "y": 560,
+   "door": [
+    1495,
+    550.4
+   ],
+   "street": "Terrace Street",
+   "stop": "Red Rock",
+   "line": "9",
+   "walk": 127,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "hill",
+   "name": "Bass Hills",
+   "spot": "The canyon road",
+   "kind": "game",
+   "theme": "",
+   "game": "hill",
+   "district": "dry",
+   "floor": 0,
+   "x": 1770,
+   "y": 640,
+   "door": [
+    1782.2,
+    487.6
+   ],
+   "street": "Saloon Street",
+   "stop": "Red Rock",
+   "line": "9",
+   "walk": 289,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "tomb",
+   "name": "Pharaoh’s Tomb",
+   "spot": "The tomb in the red rock",
+   "kind": "theme",
+   "theme": "tomb",
+   "game": "",
+   "district": "dry",
+   "floor": 0,
+   "x": 1880,
+   "y": 476,
+   "door": [
+    1807,
+    481.5
+   ],
+   "street": "Saloon Street",
+   "stop": "Red Rock",
+   "line": "9",
+   "walk": 312,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "firefight",
+   "name": "Night Battle",
+   "spot": "The tents behind the rock",
+   "kind": "theme",
+   "theme": "firefight",
+   "game": "",
+   "district": "dry",
+   "floor": 0,
+   "x": 1965,
+   "y": 650,
+   "door": [
+    1804.9,
+    487
+   ],
+   "street": "Saloon Street",
+   "stop": "Red Rock",
+   "line": "9",
+   "walk": 311,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "outrun",
+   "name": "Neon Beach",
+   "spot": "The motel",
+   "kind": "theme",
+   "theme": "outrun",
+   "game": "",
+   "district": "coast",
+   "floor": 0,
+   "x": -196,
+   "y": 440,
+   "door": [
+    -163,
+    437.4
+   ],
+   "street": "Shore Road",
+   "stop": "The Motel",
+   "line": "9",
+   "walk": 15,
+   "hours": [
+    9,
+    3
+   ]
+  },
+  {
+   "id": "embers",
+   "name": "Embers",
+   "spot": "The fire on the beach",
+   "kind": "theme",
+   "theme": "embers",
+   "game": "",
+   "district": "coast",
+   "floor": 0,
+   "x": -262,
+   "y": 424,
+   "door": [
+    -163.5,
+    429.3
+   ],
+   "street": "Shore Road",
+   "stop": "The Motel",
+   "line": "9",
+   "walk": 14,
+   "hours": [
+    9,
+    3
+   ]
+  },
+  {
+   "id": "anime",
+   "name": "Anime Sword Fight",
+   "spot": "The drive-in",
+   "kind": "theme",
+   "theme": "anime",
+   "game": "",
+   "district": "coast",
+   "floor": 0,
+   "x": -20,
+   "y": 800,
+   "door": [
+    -19.1,
+    766.9
+   ],
+   "street": "North Street",
+   "stop": "The Drive-in",
+   "line": "9",
+   "walk": 26,
+   "hours": [
+    9,
+    3
+   ]
+  },
+  {
+   "id": "starship",
+   "name": "Ringed Planet",
+   "spot": "The launch pad",
+   "kind": "theme",
+   "theme": "starship",
+   "game": "",
+   "district": "coast",
+   "floor": 0,
+   "x": -310,
+   "y": 830,
+   "door": [
+    -129.2,
+    707.6
+   ],
+   "street": "Shore Road",
+   "stop": "The Drive-in",
+   "line": "9",
+   "walk": 100,
+   "hours": [
+    9,
+    3
+   ]
+  },
+  {
+   "id": "voyage",
+   "name": "Sailing Ship",
+   "spot": "The tall ship",
+   "kind": "theme",
+   "theme": "voyage",
+   "game": "",
+   "district": "sea",
+   "floor": 0,
+   "x": -330,
+   "y": -150,
+   "by": "boat from the harbor",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": null,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "deepsea",
+   "name": "Deep Sea",
+   "spot": "The diving boat",
+   "kind": "theme",
+   "theme": "deepsea",
+   "game": "",
+   "district": "sea",
+   "floor": 0,
+   "x": -330,
+   "y": 190,
+   "by": "boat from the harbor",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": null,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "sunken",
+   "name": "Sunken City",
+   "spot": "The drowned city",
+   "kind": "theme",
+   "theme": "sunken",
+   "game": "",
+   "district": "sea",
+   "floor": 0,
+   "x": -480,
+   "y": -140,
+   "by": "boat from the harbor",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": null,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "titan",
+   "name": "Sea Monster",
+   "spot": "The eyes in the fog",
+   "kind": "theme",
+   "theme": "titan",
+   "game": "",
+   "district": "sea",
+   "floor": 0,
+   "x": -640,
+   "y": 300,
+   "by": "boat from the harbor",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": null,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "jungle",
+   "name": "Jungle Temple",
+   "spot": "The temple island",
+   "kind": "theme",
+   "theme": "jungle",
+   "game": "",
+   "district": "sea",
+   "floor": 0,
+   "x": -640,
+   "y": -260,
+   "by": "boat from the harbor",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": null,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "volcano",
+   "name": "Volcano",
+   "spot": "The volcano",
+   "kind": "theme",
+   "theme": "volcano",
+   "game": "",
+   "district": "sea",
+   "floor": 0,
+   "x": -760,
+   "y": 560,
+   "by": "boat from the harbor",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": null,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "sky",
+   "name": "The Sky",
+   "spot": "The sky",
+   "kind": "theme",
+   "theme": "sky",
+   "game": "",
+   "district": "sky",
+   "floor": 0,
+   "x": 1195,
+   "y": 870,
+   "by": "airship from the woods",
+   "stop": "Hill View",
+   "line": "9",
+   "walk": null,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "stardeck",
+   "name": "Star Deck",
+   "spot": "The ship over the ballpark",
+   "kind": "both",
+   "theme": "stardeck",
+   "game": "stardeck",
+   "district": "sky",
+   "floor": 0,
+   "x": 1392,
+   "y": 180,
+   "by": "airship from the woods",
+   "stop": "Hill View",
+   "line": "9",
+   "walk": null,
+   "hours": [
+    0,
+    24
+   ]
+  },
+  {
+   "id": "lane",
+   "name": "Lantern Lane",
+   "spot": "Lantern Lane",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "old",
+   "floor": 0,
+   "x": 0,
+   "y": 14,
+   "door": [
+    0,
+    14
+   ],
+   "street": "Lantern Lane",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 187,
+   "hours": [
+    7,
+    24
+   ]
+  },
+  {
+   "id": "oldcrown",
+   "name": "Old Crown Street",
+   "spot": "Old Crown Street",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "old",
+   "floor": 0,
+   "x": 10,
+   "y": -14,
+   "door": [
+    10,
+    -14
+   ],
+   "street": "Old Crown Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 163,
+   "hours": [
+    7,
+    24
+   ]
+  },
+  {
+   "id": "tower",
+   "name": "The golden tower",
+   "spot": "The golden tower",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 396,
+   "y": 640,
+   "door": [
+    396,
+    664
+   ],
+   "street": "Tower Rise",
+   "stop": "Tower Square",
+   "line": "9",
+   "walk": 10,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "station",
+   "name": "Vesper Station",
+   "spot": "Vesper Station",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 564,
+   "y": 220,
+   "door": [
+    563.5,
+    215.6
+   ],
+   "street": "Station Street",
+   "stop": "Vesper Station",
+   "line": "4",
+   "walk": 11,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "theatre",
+   "name": "Meridian Theatre",
+   "spot": "Meridian Theatre",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 548,
+   "y": 657,
+   "door": [
+    556,
+    657
+   ],
+   "street": "Quince Lane",
+   "stop": "Meridian Theatre",
+   "line": "9",
+   "walk": 19,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "foundry",
+   "name": "The bell foundry",
+   "spot": "The bell foundry",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 490,
+   "y": 285,
+   "door": [
+    496.7,
+    284.2
+   ],
+   "street": "Foundry Street",
+   "stop": "Vesper Station",
+   "line": "4",
+   "walk": 101,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "fire",
+   "name": "The fire station",
+   "spot": "The fire station",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 519,
+   "y": 283,
+   "door": [
+    512.8,
+    283.8
+   ],
+   "street": "Foundry Street",
+   "stop": "Vesper Station",
+   "line": "4",
+   "walk": 92,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "market",
+   "name": "Market Hall",
+   "spot": "Market Hall",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "old",
+   "floor": 0,
+   "x": 289,
+   "y": 626,
+   "door": [
+    289,
+    631.5
+   ],
+   "street": "Market Street",
+   "stop": "Tower Square",
+   "line": "9",
+   "walk": 115,
+   "hours": [
+    7,
+    24
+   ]
+  },
+  {
+   "id": "chapel",
+   "name": "The chapel",
+   "spot": "The chapel",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "old",
+   "floor": 0,
+   "x": 47,
+   "y": 622,
+   "door": [
+    68.7,
+    600.5
+   ],
+   "street": "Chapel Street",
+   "stop": "The Drive-in",
+   "line": "9",
+   "walk": 186,
+   "hours": [
+    7,
+    24
+   ]
+  },
+  {
+   "id": "palm",
+   "name": "The palm house",
+   "spot": "The palm house",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 656,
+   "y": 516,
+   "door": [
+    695,
+    516
+   ],
+   "street": "Garden Street",
+   "stop": "Meridian Theatre",
+   "line": "9",
+   "walk": 192,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "hotel",
+   "name": "Hotel Aurelia",
+   "spot": "Hotel Aurelia",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 485,
+   "y": 654,
+   "door": [
+    485,
+    649
+   ],
+   "street": "Theatre Row",
+   "stop": "Meridian Theatre",
+   "line": "9",
+   "walk": 64,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "bandstand",
+   "name": "Lantern Place",
+   "spot": "Lantern Place",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "old",
+   "floor": 0,
+   "x": 42,
+   "y": 289,
+   "door": [
+    26.4,
+    289
+   ],
+   "street": "Lantern Place",
+   "stop": "Old Town Shore",
+   "line": "9",
+   "walk": 196,
+   "hours": [
+    7,
+    24
+   ]
+  },
+  {
+   "id": "arch",
+   "name": "The arch to the farmland",
+   "spot": "The arch to the farmland",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 349,
+   "y": -58,
+   "door": [
+    349,
+    -58
+   ],
+   "street": "the gate",
+   "stop": "The Arch",
+   "line": "9",
+   "walk": 46,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "train",
+   "name": "The train bridge comes in",
+   "spot": "The train bridge comes in",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "downtown",
+   "floor": 0,
+   "x": 546,
+   "y": 595,
+   "door": [
+    546,
+    595
+   ],
+   "street": "Foundry Street",
+   "stop": "Meridian Theatre",
+   "line": "9",
+   "walk": 45,
+   "hours": [
+    8,
+    3
+   ]
+  },
+  {
+   "id": "police",
+   "name": "The police station",
+   "spot": "The police station",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "harbor",
+   "floor": 0,
+   "x": 258,
+   "y": -78,
+   "door": [
+    254,
+    -84.5
+   ],
+   "street": "Quay Street",
+   "stop": "Harbor Square",
+   "line": "9",
+   "walk": 109,
+   "hours": [
+    11,
+    4
+   ]
+  },
+  {
+   "id": "wheel",
+   "name": "The big wheel",
+   "spot": "The big wheel",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "fair",
+   "floor": 0,
+   "x": 722,
+   "y": -204,
+   "door": [
+    722,
+    -111.5
+   ],
+   "street": "Quay Street",
+   "stop": "The Pier",
+   "line": "9",
+   "walk": 83,
+   "hours": [
+    11,
+    1
+   ]
+  },
+  {
+   "id": "light",
+   "name": "The lighthouse",
+   "spot": "The lighthouse",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "coast",
+   "floor": 0,
+   "x": -398,
+   "y": 706,
+   "door": [
+    -131.5,
+    699.3
+   ],
+   "street": "Shore Road",
+   "stop": "The Drive-in",
+   "line": "9",
+   "walk": 106,
+   "hours": [
+    9,
+    3
+   ]
+  },
+  {
+   "id": "landing",
+   "name": "The boat landing",
+   "spot": "The boat landing",
+   "kind": "landmark",
+   "theme": "",
+   "game": "",
+   "district": "harbor",
+   "floor": 0,
+   "x": 290,
+   "y": -152,
+   "door": [
+    290,
+    -111.5
+   ],
+   "street": "Quay Street",
+   "stop": "The Arch",
+   "line": "9",
+   "walk": 83,
+   "hours": [
+    11,
+    4
+   ]
+  }
+ ]
+}

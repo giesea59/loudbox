@@ -38,11 +38,11 @@ If a branch is newer than this file, its own notes win (`handoff/logs/` has a co
 4. The tram's line. Suggested to them: along Railway Street and Crown Street, ending before the old street. No answer yet.
 
 ## 4. What to do next, in this order
-**A. Memory (before beta 5).** A try-out window of the older build 4e8e105, left open since 23:02, held 9.1 GB at 05:54 (7.8 in the graphics process) and 3.6 GB at 08:23 (2.5 in the graphics process). So it does not simply grow, but something made a high peak. Not known: what made it, and whether the joined build still does it. Script memory is fine: 82 MB after each of five visits to Vesper. Watch the graphics process of the joined build in the chase, in free roam, in pause, in the background, and going in and out ten times.
+**A. Memory: DONE in the cloud** (`claude/loudbox-memory`, 70c524a) and joined here. Counted at 2560x1440 on the top level: Vesper 4476 to 2401 MB, free roam 1242 to 887, garage 1398 to 930. Only open: measuring it on the laptop's strong card, steps in `share/memcheck/README.md`. That is the PC session's job.
 
 **B. Vesper's streets** are joined. Open: a long wait of the self-driving truck behind a waiting car at Railway and Crown Street on the way out (56 s seen once, cause not found); the tram has no real line and no room (old street 5.7 to 5.9 m wide, Railway Street 10 m, Crown Street 12.5 m, Station Street 9 m, Market Street 10 m); the semi in the tunnel wall was mended (34 of 40 simulated rides before, 0 after) but not seen again in a picture; heavy stains on the pale houses, box-shaped trees; about 15 s, at worst 35 s, at the red signal on a weak chip. Good test spots and what they are for: `handoff/tests/`. Vesper lies on the land's own ground: whatever the land does (river, props, wind) has to be switched off in the streets (`town.on && town.a > 4` in `games/storm.js`).
 
-**C. The garage and rigs** are joined; the join scripts as they were run are in `handoff/join/`. Open: every rig still has Unit 7's dashboard (hang each one's own cab on `H.cab.side(id)`); how fast damage comes (the owner should feel it first); anchors and armor cover the Cricket's lettering; crumpled bumpers fold in zigzags. Car types need a line in `BOX`, `KG`, `TOP` and `PANEL` in `games/storm-cars.js`, or the game breaks where a wreck is laid.
+**C. The garage and rigs** are joined; the join scripts as they were run are in `handoff/join/`. Own dashboards: DONE (`claude/loudbox-rig-cabs`, 139ae0e), joined here. Open: how fast damage comes (the owner should feel it first); anchors and armor cover the Cricket's lettering; crumpled bumpers fold in zigzags. Car types need a line in `BOX`, `KG`, `TOP` and `PANEL` in `games/storm-cars.js`, or the game breaks where a wreck is laid.
 
 **D. Beta 5** (only after the owner's yes to 3.1). Texts in `handoff/beta5/`, with "TO FILL IN" places. Title "Loudbox 2.2.0 beta 5: Free roam", tag `v2.2.0-beta.5`, pre-release; "latest" stays v2.1.0. Release from this branch's history with `HANDOFF.md` and `handoff/` taken out, not from the laptop's `warlord/freeroam`: that one has laptop paths in old commits.
 
@@ -59,7 +59,7 @@ The owner's rule since 30 Dec: think of the random things a player would find fu
 - Outside: elm leaves too big at 35 to 90 m, trailers nearly all grey, moving cars too alike, poplars change slightly in brightness at about 70 m.
 - Cab: dash top and song pages blocky up close, the roof lining changes material above the doors.
 - Start 25 to 41 s, and 41 to 49 pictures a second at the lowest detail, on the laptop's Intel chip.
-- Memory: about 9 GB in the graphics process while playing on the strong card, 2.5 GB when hidden. Too much before a beta.
+- Memory: about 9 GB in the graphics process was measured before Duet's savings (see A). Not measured again on the laptop yet.
 
 **NOT TESTED:** the strong graphics card (look, speed, heat), a controller, sound by ear, a person driving a whole mission, bus and helicopter boarding close up, the real Loudbox.exe with this build. The laptop has shut off hard under graphics load before; the cause is not proven. This build is held to 60 pictures a second.
 
@@ -88,3 +88,22 @@ Asked for by the owner: a map one can mark, controller support that works, a tru
 - **Train tracks:** `games/storm-rail.js`. The wheels feel the bank. The bridge can now be driven to y -1235 and ends in Foundry Street at the same spot, in the same direction (`D.enter` in `games/storm-town.js`).
 - **The tornado takes what stands in its way:** a standing truck used to be pushed aside by the storm's own wind (`stay_` and `T.grab` in `games/storm.js`, `ground()`; it takes hold only within some 12 m of the funnel, so that a close pass stays possible); other drivers are lifted too (`move()` in the same file, `traffic()` in `games/storm-roam.js`). In rescue missions the other cars stay safe on purpose.
 - **Checked:** controller 25 of 25 (a made-up one, no real controller), free roam 28 of 28, player 17 of 17, map on the land 15 of 15 and in the city 3 of 3, storm on a standing truck 5 of 5, storm on other cars in free roam and chase. Two whole rescue missions ran to their end. Two reviews (controller, landings and tracks; the tornado) found 21 faults, all fixed. NOT TESTED: a real controller, the horn by ear, a strong graphics card.
+
+## 10. Joined from the cloud on 30 December
+- `claude/loudbox-rig-cabs` (139ae0e): own cabs for Cricket, Otter and Anvil; the Otter swims.
+- `claude/loudbox-memory` (70c524a): pictures packed on the graphics card, what is out of sight is given back.
+- `claude/loudbox-vesper-traffic` (242d1e7): the left turns, and the plan of the whole town (`town/vesper-plan.js`, `share/roam/model/`).
+They are all in this build, word by word merged with the map, the controller, the landings and the tornado. Joined up to the commits named above. `claude/loudbox-vesper-traffic` goes on (the harbor) and `claude/loudbox-night-out` (the bar) is new: neither's later work is in here yet. `games/storm-map.js` belongs to the PC session. All four cabs were driven in the real game on the laptop's Intel chip without an error. Still NOT TESTED: the strong graphics card, sounds by ear, a real controller.
+
+### Also new in this build
+- The right stick turns the head in every cab (`sideways()` in `games/storm.js` keeps it from turning past the painted cab).
+- The camera behind the truck no longer dodges. Things between it and the truck are seen through: `seeT` / `seeW` in the land's shaders (`rooms/storm.js`), set in `picture()` in `games/storm.js`. A new shader for something that stands in the land needs the same line.
+
+- Lantern Lane opens again from the painted town (0f51cad, the same line as 3b7b8c0 in the cloud). `tests/lane.js` goes in and out the way a person does; run it whenever `town/roam.js` changes.
+
+## 11. Where it stands, 30 December 16:30 (the laptop goes to sleep now)
+- This build (0f51cad) passed the full tests and is in the owner's try-out. New since section 10: the stick turns the head in the cabs, the camera behind the truck goes round nothing, Lantern Lane opens again from the town (thanks for 3b7b8c0).
+- A showcase film was being made (`tests/film.js`, one scene per call); the PC session finishes it.
+- **Next on the PC, please don't start these in the cloud:** 1. a switch that keeps the music playing with the lid closed on battery (Windows' own lid setting, put back afterwards, also after a crash), 2. a new phone app: the released one is still 2.1.0, no 2.2 beta carried one, and the signing key is only on the laptop.
+- Phones: the PC side passed the app's own steps (`tests/phoneapp.js`: pair, library, songs, resume). Anything that changes `phone/phone-server.js` or `phone/control.js` should keep that test good.
+- Not joined here yet: later work on `claude/loudbox-vesper-traffic` (harbor) and `claude/loudbox-night-out` (bar). Go on with those.
