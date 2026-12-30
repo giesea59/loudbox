@@ -1,0 +1,9 @@
+{
+ "name": "loudbox-memcheck-bench",
+ "private": true,
+ "dependencies": {
+  "@napi-rs/canvas": "^1.2.1",
+  "jsdom": "^31.3.0",
+  "koffi": "^3.6.0"
+ }
+}

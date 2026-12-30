@@ -1,0 +1,6 @@
+// into the streets and out again, three times: what stays
+module.exports=async({K,M,ev,w,say,quiet})=>{const pack=async()=>{for(const c of M.all){const P=!c.lost&&ev('window.GlPack')&&ev('GlPack')(c.gl);if(P)await P.idle}};const click=k=>K.d.querySelector(`[data-do=${k}]`).click();
+ quiet(3);click('roam');for(let i=0;i<4;i++){quiet(30);await K.frames(1);await K.wait(200)}await pack();say('free roam '+ev('gx.g.roam.on'));
+ for(let v=0;v<+(process.env.N||3);v++){ev('gx.g.T.town.early(true)');for(let i=0;i<2500&&!ev('gx.g.T.town.ready||gx.g.T.town.fail');i++){await K.frames(1);if(i%8===0)quiet(1);await K.wait(12)}await pack();say(`visit ${v+1}, street stands`);const c=ev('gx.g.T.town.road.city()');for(let n=0;n<2000;n++){if(c.load([382,175,1.6]))break;await K.wait(12)}await pack();say('in the middle of town, '+Object.keys(c.F).length+' pieces');
+  ev('gx.g.T.G.seenAt=0;gx.g.T.G.land.rest()');say('land out of sight');if(v===0&&process.env.TOP)for(const g of M.group().slice(0,40))console.log((g.bytes/1048576).toFixed(1).padStart(7),String(g.n).padStart(4),g.ctx,g.kind.padEnd(8),g.size.padEnd(20),(g.format||'').padEnd(9),g.what.slice(0,120));ev('gx.g.T.town.early(false)');quiet(4);await K.wait(100);say('left the town')}
+ ev('gx.g.destroy()');say('game closed')};

@@ -1,0 +1,3 @@
+def ray(t,c):
+    # light in the air: strongest at its foot, gone at its end
+    co=N(t,'ShaderNodeTexCoord');s=N(t,'ShaderNodeSeparateXYZ');t.links.new(co.outputs['Generated'],s.inputs[0]);r=N(t,'ShaderNodeMapRange');r.inputs[1].default_value=0;r.inputs[2].default_value=1;r.inputs[3].default_value=.13;r.inputs[4].default_value=0;t.links.new(s.outputs[2],r.inputs[0]);e=N(t,'ShaderNodeEmission');e.inputs[0].default_value=(*c,1);t.links.new(r.outputs[0],e.inputs[1]);tr=N(t,'ShaderNodeBsdfTransparent');a=N(t,'ShaderNodeAddShader');t.links.new(e.outputs[0],a.inputs[0]);t.links.new(tr.outputs[0],a.inputs[1]);return a.outputs[0]
