@@ -35,7 +35,8 @@ const CODE = `
 `;
 /** lays the network on the land G. h: what the rules know of the houses (E.homes) */
 /* Vesper's wide land rises to the west, and it lies over the plain like a cloth: where our roads and towns are it goes flat, trees, houses and lamps of the picture go with it, and what stood on a road is gone. It is done to the numbers on the graphics card, once, and taken back at the end */
-const flat = (x, y) => { let d = 1e9; for (const e of EDGES) { const m = e.L[e.L.length >> 1]; if (hyp(m.x - x, m.y - y) - e.L.length * DS / 2 > Math.min(d, 1200)) continue; for (let i = 0; i < e.L.length; i += 6) { const q = hyp(e.L[i].x - x, e.L[i].y - y); if (q < d) d = q; } } for (const p of D.PLACES) if (!deep(p)) d = Math.min(d, hyp(Math.max(0, Math.abs(x - p.x) - half(p)), Math.max(0, Math.abs(y - p.y) - 80))); return [d, cl((d - 340) / 760, 0, 1)]; };
+const flat = (x, y) => { let d = 1e9; for (const e of EDGES) { const m = e.L[e.L.length >> 1]; if (hyp(m.x - x, m.y - y) - e.L.length * DS / 2 > Math.min(d, 1200)) continue; for (let i = 0; i < e.L.length; i += 6) { const q = hyp(e.L[i].x - x, e.L[i].y - y); if (q < d) d = q; } } for (const p of D.PLACES) if (!deep(p)) d = Math.min(d, hyp(Math.max(0, Math.abs(x - p.x) - half(p)), Math.max(0, Math.abs(y - p.y) - 80))); const s = api.spare ? api.spare(x, y) : 0; /* (free roam: the city's own ground stays as it is) */ return [s > .5 ? 999 : d, Math.max(s, cl((d - 340) / 760, 0, 1))]; };
+const api = { ROADS, EDGES, FARMS, at, off, near, nearest, line, half, deep, CODE, furnish, DS, spare: null };
 function level(V, gl) { if (!V) return () => {}; const was = [], own = ['draw', 'shine'].map(k => [k, V[k]]), done = {}, soft = f => f * f * (3 - 2 * f); const take = (key, size, Kind, step, turn) => { if (done[key]) return; done[key] = 1; const b = gl.getVertexAttrib(key === 'city' ? 2 : 0, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING); if (!b) return; const old = gl.getParameter(gl.ARRAY_BUFFER_BINDING); gl.bindBuffer(gl.ARRAY_BUFFER, b); const n = gl.getBufferParameter(gl.ARRAY_BUFFER, gl.BUFFER_SIZE), a = new Kind(n / size); gl.getBufferSubData(gl.ARRAY_BUFFER, 0, a); const first = a.slice(); for (let i = 0; i + step <= a.length; i += step) turn(a, i); gl.bufferSubData(gl.ARRAY_BUFFER, 0, a); was.push([b, first]); gl.bindBuffer(gl.ARRAY_BUFFER, old); };
   const here = (x, y) => x > -6200 && x < 900 && y > -7600 && y < 500 && !(x > -900 && y > -1500); const at = {
     far: () => take('far', 2, Int16Array, 6, (a, i) => { const x = a[i], y = a[i + 1]; if (!here(x, y)) return; const f = soft(flat(x, y)[1]); a[i + 2] = Math.round(a[i + 3] > 0 ? /* rock: it sinks as it is, with the land under it */ a[i + 2] - 160 * (1 - f) : a[i + 2] * f - 16 * (1 - f)); }),
@@ -77,6 +78,6 @@ function furnish(G, E, gl) { const L = G.land, R = L.rescue, V = L.vesper, Yd = 
   W.start = e => { lay(EDGES.find(q => q.id === e) || EDGES[0]); W.t = 0; }; W.off = off; W.over = (x, y) => near(W.line, x, y);
   const back = level(V, gl); W.gone = () => { back(); R.on = false; if (V) { V.way = W.way0; V.hold = false; V.cars = []; } R.wipe(); };
   return W; }
-return { ROADS, EDGES, FARMS, at, off, near, nearest, line, half, deep, CODE, furnish, DS };
+return api;
 })();
 if (typeof module !== 'undefined') module.exports = globalThis.StormRescueWay;

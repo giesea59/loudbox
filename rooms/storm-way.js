@@ -93,7 +93,7 @@ function make(X, V, m) {
   W.miles = () => { const r = Math.max(0, Math.hypot(V.k[0] - st.x, V.k[1] - st.y) - 700) / 1609; return W.out ? r : mix(Math.max(far0, r), r, ss(.12, .85, W.prog())); };
   /** how far the fork lies before the first point of the way in */
   W.start = () => W.d0 - from;
-  W.CUT = CUT; W.names = { GATE, GANTRY, BRIDGE, ARCH }; return W;
+  W.CUT = CUT; W.town = town /* free roam (games/storm-roam.js) lays the whole way out for good */; W.names = { GATE, GANTRY, BRIDGE, ARCH }; return W;
 }
 /* the rainbow: the sun stands low behind, the rain has just gone over the land ahead. Its middle lies opposite the sun, its foot stands beside the city */
 const bow = LAND => [LAND + `out vec2 Q; void main(){ vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); Q = p*.5 + .5; gl_Position = vec4(p, 1. - 2.*NR/1450., 1.); }`, LAND + `in vec2 Q; layout(location = 0) out vec4 o; uniform vec4 much; vec3 band(float t){ return max(vec3(0.), vec3(1.05*exp(-pow((t - .84)*4.2, 2.)) + .25*exp(-pow((t - .02)*7., 2.)), 1.0*exp(-pow((t - .52)*4.4, 2.)), 1.25*exp(-pow((t - .20)*4.6, 2.)))); }
