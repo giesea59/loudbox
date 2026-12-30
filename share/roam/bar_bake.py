@@ -4,12 +4,12 @@
    probes: the light in the air of the room, from six sides, for whoever walks through it (out-bar/probes.npz)
    round: what is all round some places, for things that shine"""
 import sys, os, time, math, json, pickle, hashlib, gc; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_); t0 = time.time(); import bpy, numpy as np
-import bar, pack, scene; from kit import MATS; from scene import Nodes, mesh, lamps, start; import bar_scene
-OUT = H_ + '/out-bar'; os.makedirs(OUT, exist_ok=True); W = pack.W; TH = int(os.environ.get('T', 4)); say = lambda *a: print(*a, round(time.time() - t0, 1), flush=True)
+import pack, scene; from kit import MATS; from scene import Nodes, mesh, lamps, start; import bar_scene; from bar_scene import bar, ROOM
+OUT = H_ + '/out-' + ROOM; os.makedirs(OUT, exist_ok=True); W = pack.W; TH = int(os.environ.get('T', 4)); say = lambda *a: print(*a, round(time.time() - t0, 1), flush=True)
 AX = [(math.sqrt(2 / 3), 0, 1 / math.sqrt(3)), (-1 / math.sqrt(6), 1 / math.sqrt(2), 1 / math.sqrt(3)), (-1 / math.sqrt(6), -1 / math.sqrt(2), 1 / math.sqrt(3))]
-ROUND = [(.4, 4.2, 1.55), (-1.4, 7.4, 1.55), (.6, 10.7, 1.55), (1.35, 14.6, 1.75), (-2.6, 14.0, 1.55), (.8, 18.0, 1.5), (5.2, 6.0, 1.3), (0, -2.4, 1.6)]
+ROUND = [(.4, 4.2, 1.55), (-1.4, 7.4, 1.55), (.6, 10.7, 1.55), (1.35, 14.6, 1.75), (-2.6, 14.0, 1.55), (.8, 18.0, 1.5), (5.2, 6.0, 1.3), (0, -2.4, 1.6)]; ROUND = getattr(bar, 'ROUND', ROUND)
 def build():
-    f = OUT + '/built.pkl'; key = hashlib.md5(b''.join(open(f'{H_}/{p}.py', 'rb').read() for p in ('kit', 'lane', 'bar')) + open(H_ + '/tex/bar-pics.json', 'rb').read()).hexdigest()
+    f = OUT + '/built.pkl'; key = hashlib.md5(b''.join(open(f'{H_}/{p}.py', 'rb').read() for p in ('kit', 'lane', 'bar', *((ROOM,) if ROOM != 'bar' else ()))) + open(H_ + f'/tex/{ROOM}-pics.json', 'rb').read()).hexdigest()
     if os.path.exists(f):
         k, r = pickle.load(open(f, 'rb'))
         if k == key or os.environ.get('KEEP'): return r
@@ -23,7 +23,7 @@ def dens(f, D):
     if z > 3.4: return D * .55 * k
     if x < -3.35 and 3 < y < 11.2 and z < .9: return D * .5 * k   # behind the counter
     return D * k
-pack.dens = dens
+pack.dens = getattr(bar, 'dens', dens)
 def lay(D=80.): F, L, N = build(); I = [i for i, f in enumerate(F) if f[6] != 'world']; bk, dr, H, P, fine = pack.charts([F[i] for i in I], D); return F, I, L, N, bk, dr, H, P, fine
 def picture(H): im = bpy.data.images.new('L', W, H, alpha=True, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; return im
 def target(m, im): N = Nodes.__new__(Nodes); N.t = m.node_tree; T = N.new('ShaderNodeTexImage', image=im); [setattr(q, 'select', False) for q in N.t.nodes]; T.select = True; N.t.nodes.active = T; return N
@@ -76,13 +76,13 @@ elif cmd == 'where':
         pick(o); bpy.ops.object.bake(type='EMIT', uv_layer='L', target='IMAGE_TEXTURES', save_mode='INTERNAL', use_clear=True, margin=0); a = np.empty(W * H * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(H, W, 4)[..., :3].copy(); on = a[..., 0] > .01; a[on] -= 100 if name == 'place' else 2; a[~on] = 0; np.save(f'{OUT}/w-{name}.npy', a.astype(np.float32 if name == 'place' else np.float16)); say(name, 'covered', on.mean(), a[on].min(0), a[on].max(0))
 elif cmd == 'probes':
     F, L, N_ = build(); sc = start(8, 64, 64); quiet(sc, int(sys.argv[2]) if len(sys.argv) > 2 else 512); mats = {n: bar_scene.material(n) for n in sorted({MATS[f[4]] for f in F})}; mesh('bar', F, mats); say('scene')
-    X = np.arange(-4.4, 6.31, .8); Y = np.arange(-1.4, 19.8, .8); Z = np.array([.25, 1.0, 1.7, 2.6]); G = np.stack(np.meshgrid(X, Y, Z, indexing='ij'), -1).reshape(-1, 3); e = .012; S = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], float); V_ = []
+    X = np.arange(-4.4, 6.31, .8); Y = np.arange(-1.4, 19.8, .8); Z = np.array([.25, 1.0, 1.7, 2.6]); X, Y, Z = getattr(bar, 'PROBES', (X, Y, Z)); G = np.stack(np.meshgrid(X, Y, Z, indexing='ij'), -1).reshape(-1, 3); e = .012; S = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], float); V_ = []
     for n in S: a = np.roll(np.abs(n), 1); b = np.cross(n, a); V_.append([n * e + (a * i + b * j) * e * .9 for i, j in ((-1, -1), (1, -1), (0, 1))])
     V_ = np.array(V_); co = (G[:, None, None] + V_[None]).reshape(-1, 3); me = bpy.data.meshes.new('p'); me.from_pydata(co.tolist(), [], [(i, i + 1, i + 2) for i in range(0, len(co), 3)]); m = bpy.data.materials.new('p'); m.use_nodes = True; me.materials.append(m); o = bpy.data.objects.new('p', me); sc.collection.objects.link(o); o.visible_diffuse = o.visible_shadow = o.visible_glossy = False; a = me.color_attributes.new('B', 'FLOAT_COLOR', 'POINT'); me.color_attributes.active_color = a; res = {}
     def go(k): bake(o, target='VERTEX_COLORS'); q = np.empty(len(co) * 4, np.float32); me.color_attributes['B'].data.foreach_get('color', q); res[k] = q.reshape(len(X), len(Y), len(Z), 6, 3, 4)[..., :3].mean(4).astype(np.float32); say(k, res[k].mean((0, 1, 2, 3)))
     lamps(bar_scene.flat(L, {'': 1.})); go('b'); grey(mats); state(sc, 0, L); go('s'); state(sc, 1, L); go('t'); np.savez(OUT + '/probes.npz', X=X, Y=Y, Z=Z, **res)
 elif cmd == 'round':
-    F, L, N_ = build(); RW = 1024; s = start(64, RW, RW // 2); mats = {n: bar_scene.material(n) for n in sorted({MATS[f[4]] for f in F})}; mesh('bar', [f for f in F if f[6] not in ('seat', 'njuke')], mats); lamps(bar_scene.flat(L, {'': 1., 'juke': .5, 'red': 1., 'blue': 1.})); [setattr(o, 'visible_glossy', False) for o in s.objects if o.type == 'LIGHT']; s.cycles.samples = int(sys.argv[2]); s.render.threads_mode = 'FIXED'; s.render.threads = TH; s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_depth = '16'; s.view_settings.view_transform = 'Raw'; s.render.use_persistent_data = True; say('scene')
+    F, L, N_ = build(); RW = 1024; s = start(64, RW, RW // 2); mats = {n: bar_scene.material(n) for n in sorted({MATS[f[4]] for f in F})}; mesh('bar', [f for f in F if f[6] not in ('seat', 'njuke')], mats); lamps(bar_scene.flat(L, {'': 1., 'juke': .5, 'red': 1. if ROOM == 'bar' else 0., 'blue': 1.})); [setattr(o, 'visible_glossy', False) for o in s.objects if o.type == 'LIGHT']; s.cycles.samples = int(sys.argv[2]); s.render.threads_mode = 'FIXED'; s.render.threads = TH; s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_depth = '16'; s.view_settings.view_transform = 'Raw'; s.render.use_persistent_data = True; say('scene')
     for i, p in enumerate(ROUND):
         if len(sys.argv) > 3 and str(i) not in sys.argv[3:]: continue
         cam = bpy.data.cameras.new('c'); cam.type = 'PANO'; cam.panorama_type = 'EQUIRECTANGULAR'; cam.clip_start = .05; o = bpy.data.objects.new('c', cam); o.location = p; o.rotation_euler = (math.pi / 2, 0, 0); s.collection.objects.link(o); s.camera = o; f = s.render.filepath = f'{OUT}/r{i}.exr'; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(f); a = np.empty(RW * RW // 2 * 4, np.float32); im.pixels.foreach_get(a); np.save(f'{OUT}/r{i}.npy', a.reshape(RW // 2, RW, 4)[..., :3]); os.remove(f); say('round', i)

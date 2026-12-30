@@ -41,7 +41,7 @@ function create(o = {}) {
     N.heat = clamp(N.heat + f[3] * .30 * mix(1, .6, N.storm.near), 0, 3); if (what === 'smash') N.damage += d.cost || 20; return e; }
   N.tell = tell; N.on = f => (ears.push(f), () => ears.splice(ears.indexOf(f), 1)); N.say = say; N.mark = mark; N.like = like; N.angry = anger; N.near = (p, r) => here().filter(q => q !== p && dist(p, q) < r); N.here = here; N.dist = dist; N.mad = mad; N.add = add;
   /* ---------- where one can stand or sit ---------- */
-  const free = (kind, p, f) => { let best = null, bv = -1e9; for (const s of spots) { if (s.kind !== kind || s.by && s.by !== p || s.shut) continue; const v = -Math.hypot(s.x - p.x, s.y - p.y) * .12 + (f ? f(s) : 0) + R(.5); if (v > bv) { bv = v; best = s; } } return best; }, leave = p => { if (p.at) { if (p.at.by === p) p.at.by = null; p.at = null; } };
+  const free = (kind, p, f) => { if ((kind === 'behind' || kind === 'till') && !p.c.host) kind = 'stand'; /* only who works here goes behind the counter */ let best = null, bv = -1e9; for (const s of spots) { if (s.kind !== kind || s.by && s.by !== p || s.shut) continue; const v = -Math.hypot(s.x - p.x, s.y - p.y) * .12 + (f ? f(s) : 0) + R(.5); if (v > bv) { bv = v; best = s; } } return best; }, leave = p => { if (p.at) { if (p.at.by === p) p.at.by = null; p.at = null; } };
   const go = (p, s) => { leave(p); if (s) { s.by = p; p.at = s; } p.way = s ? { x: s.x, y: s.y, face: s.face, left: place.ways ? place.ways(p, s) : Math.hypot(s.x - p.x, s.y - p.y) } : null; }, sit = s => s && (s.kind === 'stool' || s.kind === 'booth' || s.kind === 'chair');
   N.free = free; N.go = go; N.leave = leave;
   /** starts something: k its name, at where, with whom, for how long, end: what it comes to */
