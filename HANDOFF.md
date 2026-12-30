@@ -59,6 +59,8 @@ If a branch is newer than this file, its own notes win (`handoff/logs/` has a co
 - Animals: `handoff/briefs/animals-and-life.md`. `warlord/land` clashes in `games/storm-herd.js`, `rooms/storm-fields.js` and `rooms/storm.js`.
 - Storm sound, once the owner has said yes: clashes in `games/storm-blows.js` and `rooms/storm.js`.
 
+**Since this was first written (30 Dec, 09:00):** the streets are joined on the laptop (`warlord/freeroam` fa06b54), and one can drive up the railway and over the great train bridge into Vesper (`games/storm-rail.js`). If this branch has no `games/storm-rail.js`, that build has not been sent yet. The owner's new rule: think of the random things a player would find fun or try, and make them work: `handoff/briefs/player-tries.md`.
+
 ## 5. Known rough spots in the joined build
 - Rescue: orders can change several times in half a minute when the storm is near. 4 of 6 evenings played exactly by the orders ended as "A hard evening". Only five kinds of people.
 - Outside: elm leaves too big at 35 to 90 m, trailers nearly all grey, moving cars too alike, poplars change slightly in brightness at about 70 m.
