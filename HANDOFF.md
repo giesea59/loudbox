@@ -5,7 +5,7 @@ Written 30 December 2026. For whoever goes on in the cloud. Everything needed is
 
 ## 1. Start here
 1. Check out `warlord/handoff`. It is the newest joined build: free roam, the cab, the land outside Vesper, the rescue missions, 5.7 km of streets in Vesper, the train bridge, and the garage with its four rigs. Plus this file and `handoff/`.
-2. Read sections 2 (rules) and 4 (what to do next).
+2. Read `handoff/BAR.md`, the owner's quality bar, word for word: it decides when something is done. (`handoff/WORLD.md` belongs to it.) Then read sections 2 (rules) and 4 (what to do next).
 3. Work on a new branch `claude/<name>`. Don't push to `warlord/*` or `main`.
 
 | Branch | What it is | State |
