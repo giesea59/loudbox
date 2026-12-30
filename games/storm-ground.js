@@ -28,7 +28,7 @@ function carve(src) {
   const lost = Object.entries(HOLD).filter(([, s]) => src.split(s).length !== 2).map(([k]) => k); if (lost.length) throw Error('rooms/storm.js has changed: the game no longer finds ' + lost.join(', '));
   let s = src.slice(src.indexOf(HOLD.head), src.indexOf(HOLD.tail)); const put = (at, now) => { s = s.replace(at, () => now); };
   /* the marks of the truck's wheels: every program of the land can ask for them */ put(HOLD.map, StormTracks.GLSL + HOLD.map);
-  put(HOLD.give, ROAM + HOLD.give.replace('{ st,', '{ st, roam, under, beside,'));
+  put(HOLD.give, ROAM + (globalThis.StormRescueWay ? StormRescueWay.CODE : '') + HOLD.give.replace('{ st,', '{ st, roam, under, beside,' + (globalThis.StormRescueWay ? ' rescue: rescue_,' : '')));
   return s; }
 
 async function open(gl, o = {}) {
@@ -56,7 +56,7 @@ async function open(gl, o = {}) {
     /* q.at: another cut of the picture (a windshield), q.tilt: how far the look goes down, q.inside: the eye sits in the truck, which isn't seen then */ if (!q.back) tracks.draw(eye.x + sh * 38, eye.y + ch * 38); truck.inside = !!q.inside; try { return land.draw(q.at || [-asp / 2 - (eye.shift || 0), 0, asp, 1], w, h, eye.lens || .75, q.tilt || 0, { more: guests, ...q }); } finally { truck.inside = false; for (const t of parked) t.a = t.was_; Object.assign(st, keep); [p.z, p.pitch, p.roll] = was; } }
   /** how the ground lies under a truck: how high, how much its nose and its left side go up */
   function lie(x, y, h) { if (!Grown) return [0, 0, 0]; const c = Math.cos(h), s = Math.sin(h), g = [[-.8, 1.4], [.8, 1.4], [-.8, -1.5], [.8, -1.5]].map(([a, b]) => land.fields.high(x + c * a + s * b, y - s * a + c * b)); return [(g[0] + g[1] + g[2] + g[3]) / 4, (g[0] + g[1] - g[2] - g[3]) / 5.8, (g[0] + g[2] - g[1] - g[3]) / 3.2]; }
-  return { land, truck, tracks, broken, herd, fallen, cars: other, lie, grown: !!Grown, T, P, late: P.late, gate: gate(gl, P), draw, set low(v) { low_ = v; }, gone() { if (dead) return; dead = true; tracks.gone(); broken.gone(); if (fallen) fallen.gone(); herd.gone(); if (other) other.gone(); land.gone(); truck.gone(); for (const t of texs) gl.deleteTexture(t); for (const p of progs) gl.deleteProgram(p); } }; }
+  return { LIT, land, truck, tracks, broken, herd, fallen, cars: other, lie, grown: !!Grown, T, P, late: P.late, gate: gate(gl, P), draw, set low(v) { low_ = v; }, gone() { if (dead) return; dead = true; tracks.gone(); broken.gone(); if (fallen) fallen.gone(); herd.gone(); if (other) other.gone(); land.gone(); truck.gone(); for (const t of texs) gl.deleteTexture(t); for (const p of progs) gl.deleteProgram(p); } }; }
 
 /* the storm draws the flat, blown ground over whatever stands lower than a metre. In the theme nothing does; here it would lie over the truck's doors: not on the truck */
 const LOW = 'if (g.a < 2000. && fs.z > .02) { vec3 p = cam + d*g.a;', OFF = 'if (g.a < 2000. && fs.z > .02 && !onTruck(cam + d*g.a)) { vec3 p = cam + d*g.a;', BOX = `
