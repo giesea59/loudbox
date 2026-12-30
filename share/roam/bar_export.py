@@ -15,8 +15,40 @@ def chairs(F, N):   # they can be knocked over: each its own piece, with the way
     for k, (x, y) in enumerate(N['chairs']):
         L = [i for i, f in enumerate(F) if f[4] == w and f[6] == 'still' and math.hypot(C[i][0] - x, C[i][1] - y) < .30 and np.array(f[0])[:, 2].max() < .94]; b = np.mean([C[i] for i in L if C[i][2] > .86], 0); N['chairAt'].append([x, y, math.atan2(y - b[1], x - b[0])]); out.update({i: f'chair{k}' for i in L}); print(' chair', k, len(L), N['chairAt'][-1])
     return out
+def beers(F, I, lm):   # one sees a glass's outside only, so what is in it is painted on it: beer up to its level, foam, clear glass above
+    fl, pl = MATS.index('flask'), MATS.index('plain'); block = []; n0 = len(F); same = lambda c, d: all(abs(a - b) < .004 for a, b in zip(c[:3], d)); add = []
+    def clip(P, z0, z1):   # P: points with everything they carry; what lies between two heights
+        for lim, s in ((z0, 1), (z1, -1)):
+            Q = []
+            for a, b in zip(P, np.roll(P, -1, 0)):
+                da, db = (a[2] - lim) * s, (b[2] - lim) * s
+                if da >= 0: Q.append(a)
+                if (da > 0) != (db > 0) and da != db: Q.append(a + (b - a) * da / (da - db))
+            P = np.array(Q)
+            if len(P) < 3: return None
+        return P
+    i = 0
+    while i < n0:
+        if F[i][4] == fl and same(F[i][3], (.93, .95, .95)):
+            j = i
+            while j < n0 and F[j][4] == fl and same(F[j][3], (.93, .95, .95)): j += 1
+            if j < n0 and F[j][4] == fl and F[j][3][0] > F[j][3][2] * 6:
+                k = j
+                while k < n0 and F[k][4] == fl and F[k][3] == F[j][3]: k += 1
+                am = np.concatenate([np.asarray(F[q][0]) for q in range(j, k)]); h = am[:, 2].max(); ax = (am[:, :2].min(0) + am[:, :2].max(0)) / 2; cl = [q for q in range(i, j) if np.hypot(*(np.asarray(F[q][0])[:, :2] - ax).T).max() < .06]; foam = .013 if F[k][4] == pl else 0
+                for q in cl:
+                    w, nn, uv, col, mi, big, grp, *r = F[q]; w = np.asarray(w); c = w.mean(0)
+                    if (np.asarray(nn).mean(0)[:2] @ (c[:2] - ax)) <= 0 and np.asarray(nn).mean(0)[2] > -.5: continue
+                    P = np.hstack([w, nn, uv]); parts = [(clip(P, -9, h), (.62, .27, .045, .30), fl), (clip(P, h, h + foam), (.82, .74, .58, .8), pl) if foam else (None, 0, 0), (clip(P, h + foam, 99), col, mi)]; parts = [p for p in parts if p[0] is not None]
+                    for t, (p, c_, m_) in enumerate(parts):
+                        e = (p[:, :3], p[:, 3:6], p[:, 6:], c_, m_, big, grp, *r); l_ = np.repeat(np.asarray(lm[q])[:1], len(p), 0)
+                        if t == 0: F[q] = e; lm[q] = l_
+                        else: F.append(e); lm[len(F) - 1] = l_; add.append(len(F) - 1)
+            i = j
+        else: i += 1
+    print(' glasses filled', len(add)); return list(I) + add
 def geo():
-    F, I, L, N, bk, dr, H, P, fine = B.lay(); DOTS = min(16, 65535 // max(4096, H)); lm = dict(zip(I, dr)); G = {}; m_ = [q not in ('pic', 'shade', 'glow', 'glass', 'screen') for q in MATS]; CH = chairs(F, N)
+    F, I, L, N, bk, dr, H, P, fine = B.lay(); DOTS = min(16, 65535 // max(4096, H)); lm = dict(zip(I, dr)); I = beers(F, I, lm); G = {}; m_ = [q not in ('pic', 'shade', 'glow', 'glass', 'screen') for q in MATS]; CH = chairs(F, N)
     for i in I: f = F[i]; m = MATS[f[4]]; g = CH.get(i, f[6]); c = f[0].mean(0); mv = g != 'still' and g not in KIND; k = ('glass:' + (g if mv else zone(c))) if m == 'glass' else 'move:' + g if mv else 'still:' + zone(c) + ('~' if m == 'flask' else ''); G.setdefault(k, []).append(i)
     blob = b''; parts = []; nt = nv = 0
     for k, I_ in sorted(G.items()):
@@ -37,7 +69,7 @@ def light(q=88):
 def round_():
     L = [(np.clip(np.load(f'{OUT}/r{n}.npy')[::-1] / RTOP, 0, 1) ** (1 / RPOW) * 255 + .5).astype(np.uint8) for n in range(len(B.ROUND))]; Image.fromarray(np.concatenate(L)).save(T + 'bar-round.webp', quality=90, method=6); print('round', len(L), os.path.getsize(T + 'bar-round.webp') / 1e6)
 def tex(q=86):
-    for n in ('bartop', 'walnut', 'boards', 'leather', 'felt', 'tin', 'hexa'): c = Image.open(f'{H_}/tex/{n}_c.png').convert('RGB'); m = np.asarray(Image.open(f'{H_}/tex/{n}_n.png')); r = np.asarray(Image.open(f'{H_}/tex/{n}_r.png').convert('L')); c.save(f'{T}{n}.webp', quality=q, method=5); Image.fromarray(np.dstack([m[..., 0], m[..., 1], r])).save(f'{T}{n}-n.webp', quality=q - 1, method=5, use_sharp_yuv=True); print(n, os.path.getsize(f'{T}{n}.webp') / 1e6, os.path.getsize(f'{T}{n}-n.webp') / 1e6, flush=True)
+    for n in ('bartop', 'walnut', 'boards', 'leather', 'felt', 'tin', 'hexa', 'stucco'): c = Image.open(f'{H_}/tex/{n}_c.png').convert('RGB'); m = np.asarray(Image.open(f'{H_}/tex/{n}_n.png')); r = np.asarray(Image.open(f'{H_}/tex/{n}_r.png').convert('L')); c.save(f'{T}{n}.webp', quality=q, method=5); Image.fromarray(np.dstack([m[..., 0], m[..., 1], r])).save(f'{T}{n}-n.webp', quality=q - 1, method=5, use_sharp_yuv=True); print(n, os.path.getsize(f'{T}{n}.webp') / 1e6, os.path.getsize(f'{T}{n}-n.webp') / 1e6, flush=True)
 def pics(): Image.open(H_ + '/tex/bar-pics.png').convert('RGB').save(T + 'bar-pics.webp', quality=88, method=5); print('pics', os.path.getsize(T + 'bar-pics.webp') / 1e6)
 def probes():   # light in the air: base in colour, then the six that come and go; six sides each
     p = np.load(OUT + '/probes.npz'); a = np.concatenate([p['b'], p['s'], p['t']], -1); c = (np.clip(a / LTOP, 0, 1) ** (1 / LPOW) * 255 + .5).astype(np.uint8); h = json.dumps(dict(x=p['X'].tolist(), y=p['Y'].tolist(), z=p['Z'].tolist(), top=LTOP, pow=LPOW)).encode(); h += b' ' * (-len(h) % 4); f = T + 'bar-air.bin'; open(f, 'wb').write(gzip.compress(b'ROAM' + struct.pack('<I', len(h)) + h + c.tobytes(), 9)); print('air', c.shape, os.path.getsize(f) / 1e6)

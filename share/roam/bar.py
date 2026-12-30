@@ -4,8 +4,8 @@
    The lamps come in sets (LAMP): '' the bar's own, 'juke' 'red' 'blue' what glows in colours, 'cop1' 'cop2' a police car outside, 'sky' the light of day or of lightning through the windows."""
 import numpy as np, math, os, sys, json
 import bpy; import kit; from kit import Kit, V, MATS, SIZE
-NEW = ['x15', 'bartop', 'walnut', 'boards', 'leather', 'felt', 'tin', 'hexa', 'flask', 'screen', 'bulb']
-if 'bartop' not in MATS: MATS += NEW; SIZE.update(bartop=1.8, walnut=1.2, boards=2.4, leather=.8, felt=.6, tin=1.2, hexa=1.2)
+NEW = ['x15', 'bartop', 'walnut', 'boards', 'leather', 'felt', 'tin', 'hexa', 'flask', 'screen', 'stucco']
+if 'bartop' not in MATS: MATS += NEW; SIZE.update(bartop=1.8, walnut=1.2, boards=2.4, leather=.8, felt=.6, tin=1.2, hexa=1.2, stucco=2.4)
 import lane; lane.GLY.setdefault('U', [[(0, 1), (0, .30), *lane.arc(.31, .30, .31, 180, 360, 12, .30), (.62, 1)]]); from lane import PIC, pendant, frame, paper, glass, gooseneck, arc, word, neon as neon_, IRON, BRASS, STEEL, DARK, STONE, WALN, WARM, BULB
 pi = math.pi; X0, X1, Y0, Y1, H = -4.7, 6.3, .35, 16.4, 3.9; POOL = (3.0, 12.9); BARREL = (-3.55, 12.55); DART = (-2.2, Y1); HALL = (.15, 1.45, 19.8); NICK = (1., 1., 1.)
 WAL = (.80, .66, .55); OX = (.150, .018, .014); DEEP = (.070, .135, .112); GOLD = (.62, .44, .19); CREAM = (.46, .38, .26); LEAD = (.16, .17, .17); LAMP = {}; KEYS = ['', 'juke', 'red', 'blue', 'cop1', 'cop2', 'sky']; NOTE = {}
@@ -100,19 +100,19 @@ def seat(K, u, v, i, z=.76):
     group(K, f'seat{i}', top); NOTE.setdefault('seats', []).append([u, v, z])
 # ---------------------------------------------------------------- the room
 def shell(K):
-    wall(K, '0'); q = K.quad; q((X0, Y0, 0), (X1, Y0, 0), (X1, Y1, 0), (X0, Y1, 0), 'boards', (.66, .635, .62), n=(0, 0, 1)); q((X0, Y0, H), (X1, Y0, H), (X1, Y1, H), (X0, Y1, H), 'tin', (.62, .50, .34), n=(0, 0, -1))
+    wall(K, '0'); q = K.quad; q((X0, Y0, 0), (X1, Y0, 0), (X1, Y1, 0), (X0, Y1, 0), 'boards', (.66, .635, .62), n=(0, 0, 1)); q((X0, Y0, H), (X1, Y0, H), (X1, Y1, H), (X0, Y1, H), 'tin', (.30, .235, .155), n=(0, 0, -1))
     # a mat of small tiles inside the door, let into the boards
     K.box(-1.25, 1.25, Y0 - .5, 2.05, -.02, .006, 'hexa', (.95, .92, .86), e=.003, skip='u'); K.box(-1.27, 1.27, 2.05, 2.075, -.02, .010, 'steel', BRASS, .4, e=.003, skip='u')
     wall(K, 'R'); L = Y1 - Y0; q((0, 0, 1.0), (L, 0, 1.0), (L, 0, H), (0, 0, H), 'brick', (.78, .68, .60), n=(0, 1, 0)); wains(K, 0, L)
-    wall(K, 'L'); q((0, 0, 1.0), (L, 0, 1.0), (L, 0, H), (0, 0, H), 'plaster', DEEP, n=(0, 1, 0)); wains(K, 0, 5.2); wains(K, 13.10, L)
-    wall(K, 'B'); B = X1 - X0; a, b = X1 - HALL[1], X1 - HALL[0]; C = (.235, .062, .050)
-    for u0, u1, z0, z1 in ((0, a, 1.0, H), (b, B, 1.0, H), (a, b, 2.32, H)): q((u0, 0, z0), (u1, 0, z0), (u1, 0, z1), (u0, 0, z1), 'plaster', C, n=(0, 1, 0))
+    wall(K, 'L'); q((0, 0, 1.0), (L, 0, 1.0), (L, 0, H), (0, 0, H), 'stucco', DEEP, n=(0, 1, 0)); wains(K, 0, 5.2); wains(K, 13.10, L)
+    wall(K, 'B'); B = X1 - X0; a, b = X1 - HALL[1], X1 - HALL[0]; C = (.205, .044, .036)
+    for u0, u1, z0, z1 in ((0, a, 1.0, H), (b, B, 1.0, H), (a, b, 2.32, H)): q((u0, 0, z0), (u1, 0, z0), (u1, 0, z1), (u0, 0, z1), 'stucco', C, n=(0, 1, 0))
     wains(K, 0, B, gaps=[(a - .11, b + .11)])
     for s0, s1 in ((a - .11, a + .02), (b - .02, b + .11)): K.box(s0, s1, -.22, .045, 0, 2.42, 'walnut', WAL, e=.012, skip='u')
     K.box(a - .16, b + .16, -.22, .060, 2.30, 2.46, 'walnut', WAL, e=.016, long=0); K.box(a - .20, b + .20, -.02, .10, 2.46, 2.50, 'walnut', WAL, e=.014, long=0)
     # the front, from inside: piers and the wall over the windows
     wall(K, 'F'); d0, d1 = -X0 - 1.12, -X0 + 1.12
-    for u0, u1, z0, z1 in ((0, .22, .78, H), (B - .22, B, .78, H), (d0, d0 + .22, .0, H), (d1 - .22, d1, .0, H), (.22, d0, 3.05, H), (d1, B - .22, 3.05, H), (d0 + .22, d1 - .22, 2.95, H), (0, d0, 0, .78), (d1, B, 0, .78)): q((u0, 0, z0), (u1, 0, z0), (u1, 0, z1), (u0, 0, z1), 'plaster', C, n=(0, 1, 0))
+    for u0, u1, z0, z1 in ((0, .22, .78, H), (B - .22, B, .78, H), (d0, d0 + .22, .0, H), (d1 - .22, d1, .0, H), (.22, d0, 3.05, H), (d1, B - .22, 3.05, H), (d0 + .22, d1 - .22, 2.95, H), (0, d0, 0, .78), (d1, B, 0, .78)): q((u0, 0, z0), (u1, 0, z0), (u1, 0, z1), (u0, 0, z1), 'stucco', C, n=(0, 1, 0))
     for u0, u1 in ((0, d0), (d1, B)): wains(K, u0, u1, .80); K.box(u0 + (.0 if u0 else 0), u1, -.34, .20, .80, .835, 'bartop', (.75, .62, .52), e=.010, long=0)
     # where the walls meet the ceiling, and one beam in the middle
     for w, l in (('L', L), ('R', L), ('B', B), ('F', B)): wall(K, w); [K.box(0, l, 0, v, H - z1, H - z0, 'plaster', (.30, .24, .16), e=.012, skip='bt') for v, z0, z1 in ((.15, 0, .035), (.115, .035, .075), (.07, .075, .12), (.035, .12, .22), (.055, .22, .245))]
@@ -231,17 +231,19 @@ def backbar(K):
     K.push(m + .75, .24, z); K.box(-.20, .20, -.17, .14, 0, .13, 'steel', (.36, .27, .15), .34, e=.012); K.box(-.18, .18, -.17, .02, .13, .34, 'steel', (.36, .27, .15), .34, e=.03); K.grid(lambda x, y: (-.17 + .34 * x, .13 - .12 * y, .13 + .10 * y), 2, 2, 'plain', (.03, .03, .03), .4, flip=True); [K.turn(-.13 + .052 * i, .115 - .036 * j, .150 + .030 * j, [(.004, 0), (.004, .012), (.013, .015), (.012, .020), (0, .021)], 'plain', (.72, .68, .56) if (i + j) % 5 else (.5, .05, .04), .3, n=10) for i in range(6) for j in range(3)]; K.box(-.12, .12, -.10, -.06, .34, .43, 'steel', (.36, .27, .15), .34, e=.01); K.pic([(-.10, -.058, .355), (.10, -.058, .355), (.10, -.058, .415), (-.10, -.058, .415)], PIC['cash'], .3); K.pop()
     K.push(m, .30, ty - .02); K.turn(0, 0, .30, [(0, -.04), (.17, -.04), (.19, -.02), (.19, .025), (.175, .045), (.160, .040), (.158, .020)], 'steel', BRASS, .22, n=44, way='v'); K.turn(0, 0, .30, [(.158, .021), (0, .021)], 'plain', (.82, .76, .62), .5, n=44, way='v'); K.box(-.14, .14, -.10, .05, .10, .14, 'walnut', WAL, e=.012)
     for i in range(12): q = i * pi / 6; K.push(math.sin(q) * .135, .022, .30 + math.cos(q) * .135, roll=0); K.box(-.004, .004, 0, .003, -.012 if i % 3 else -.018, .012 if i % 3 else .018, 'plain', (.03, .03, .03), .5, e=.001); K.pop()
-    K.pop(); NOTE['clock'] = (V(m, .326, ty + .28) @ K.B + K.O).tolist()
+    O_ = (V(0, 0, .30) @ K.B + K.O).tolist(); NOTE['clock'] = O_
+    for g, l, w, y, c in (('hourh', .088, .0085, .0245, (.02, .018, .016)), ('minh', .132, .006, .0275, (.02, .018, .016)), ('sech', .138, .0018, .0305, (.42, .03, .02))): group(K, g, lambda: (K.box(-w, w, y, y + .002, .30 - l * .20, .30 + l, 'plain', c, .3, e=.0006), K.turn(0, y, .30, [(.012, 0), (.012, .0025), (0, .003)], 'plain', c, .3, n=16, way='v')))
+    K.pop()
     for x, zz, w_, i, t in ((m - .62, 2.46, .17, 0, .05), (m - .40, 2.42, .17, 1, -.06), (m + .10, 2.45, .17, 3, .03), (m + .36, 2.44, .17, 4, -.04), (m - 1.55, 2.44, .16, 6, .07), (m - 1.18, 2.47, .17, 7, -.04)): paper(K, x, .013, zz, w_, w_ * 1.27, f'ph{i}', t, .008)
     frame(K, a + 1.05, .012, 2.30, .34, .44, 'ph2'); K.pic([(b - 1.35, .30, z + .001), (b - 1.35 + .36, .30, z + .001), (b - 1.35 + .36, .28, z + .26), (b - 1.35, .28, z + .26)], PIC['s_tab'])
     wall(K, '0')   # glasses over the counter, upside down in a rack of brass, and the lamps
     for x in (-3.02, -2.90): K.tube([(x, 4.2, 2.20), (x, 9.9, 2.20)], .010, 'steel', BRASS, .22, n=8)
     [K.tube([(-2.96, y, 2.20), (-2.96, y, H)], .008, 'steel', BRASS, .25, n=8) for y in np.linspace(4.3, 9.8, 5)]; [K.tube([(-3.05, y, 2.20), (-2.87, y, 2.20)], .006, 'steel', BRASS, .25, n=6) for y in np.linspace(4.3, 9.8, 5)]
     for y in np.arange(4.45, 9.7, .092): (R.random() < .82) and wine(K, -2.96 + R.normal(0, .004), float(y), 2.205, False)
-    for y in np.linspace(3.9, 10.3, 5): shade(K, -2.55, float(y), 2.12, H, (.30, .19, .06), 24, .125)
+    for y in np.linspace(3.9, 10.3, 5): shade(K, -2.55, float(y), 2.06, H, (.30, .19, .06), 27, .125)
 def shade(K, u, v, z, top, col, W, r=.17, inner=(.86, .80, .66)):
     """a hanging lamp: a shade of spun metal, white inside, a bulb one sees"""
-    K.tube([(u, v, z + r * 1.2), (u, v, top)], .0045, 'plain', DARK, .6, n=6); K.turn(u, v, top - .035, [(.045, 0), (.045, .012), (.02, .030), (0, .035)], 'steel', BRASS, .3, n=18); K.turn(u, v, z, [(r, 0), (r * 1.005, .004), (r * .97, .012), (r * .86, .055 * r / .125), (r * .55, .095 * r / .125), (r * .30, .118 * r / .125), (.030, .126 * r / .125), (.026, .16 * r / .125), (.018, .175 * r / .125), (0, .176 * r / .125)], 'steel' if col[0] > col[2] * 3 else 'plain', col if col[0] <= col[2] * 3 else BRASS, .24, n=36); K.turn(u, v, z + .001, [(0, .118 * r / .125), (r * .28, .112 * r / .125), (r * .53, .090 * r / .125), (r * .84, .050 * r / .125), (r * .985, .004)], 'plain', inner, .42, n=36); K.turn(u, v, z + .004, [(0, 0), (.016, .003), (.027, .016), (.030, .032), (.024, .052), (.014, .072), (.013, .095)], 'glow', BULB, 1.0, n=18); lamp(K, u, v, z + .015, BULB, W, .03)
+    K.tube([(u, v, z + r * 1.2), (u, v, top)], .0045, 'plain', DARK, .6, n=6); K.turn(u, v, top - .035, [(.045, 0), (.045, .012), (.02, .030), (0, .035)], 'steel', BRASS, .3, n=18); K.turn(u, v, z, [(r, 0), (r * 1.005, .004), (r * .97, .012), (r * .86, .055 * r / .125), (r * .55, .095 * r / .125), (r * .30, .118 * r / .125), (.030, .126 * r / .125), (.026, .16 * r / .125), (.018, .175 * r / .125), (0, .176 * r / .125)], 'steel' if col[0] > col[2] * 3 else 'plain', col if col[0] <= col[2] * 3 else BRASS, .24, n=36); K.turn(u, v, z + .001, [(0, .118 * r / .125), (r * .28, .112 * r / .125), (r * .53, .090 * r / .125), (r * .84, .050 * r / .125), (r * .985, .004)], 'plain', inner, .42, n=36); K.turn(u, v, z + .004 + r * .52, [(0, 0), (.016, .003), (.027, .016), (.030, .032), (.024, .052), (.014, .072), (.013, .095)], 'glow', BULB, 1.0, n=18); lamp(K, u, v, z + .015 + r * .52, (1, .70, .42), W * 1.9, .03)
 # ---------------------------------------------------------------- where one sits
 def booths(K):
     wall(K, 'R'); t = 1.98; u0 = 2.10 - Y0; n = 3; W2 = tuple(c * .9 for c in WAL); C = OX; NOTE['booth'] = []
@@ -272,13 +274,29 @@ def tiffany(K, u, v, z, i):
     for a in range(n):
         for j in range(5): t0, t1 = a * 2 * pi / n, (a + 1) * 2 * pi / n; c = (c0, c1, c2, c1, c0)[j] if (a + j) % 2 else (c2 if j == 1 else c1); c = tuple(np.array(c) * K.R.uniform(.7, 1.25)); K.quad(P(t0, rows[j]), P(t1, rows[j]), P(t1, rows[j + 1]), P(t0, rows[j + 1]), 'glow', c, .082, big=False)
         K.tube([P(a * 2 * pi / n, h) for h in rows], .0022, 'plain', (.05, .045, .04), .5, n=5)
-    [K.tube([P(t, h) for t in np.linspace(0, 2 * pi, 33)], .0024 if h else .0045, 'plain', (.05, .045, .04), .5, n=5, ends=False) for h in rows[:5]]; K.turn(u, v, z + .168, [(.050, 0), (.045, .012), (.018, .022), (.016, .05), (0, .055)], 'steel', BRASS, .26, n=18); lamp(K, u, v, z + .055, (1, .62, .32), 21, .03); K.turn(u, v, z + .045, [(0, 0), (.024, .010), (.030, .030), (.016, .060)], 'glow', BULB, .9, n=14)
+    [K.tube([P(t, h) for t in np.linspace(0, 2 * pi, 33)], .0024 if h else .0045, 'plain', (.05, .045, .04), .5, n=5, ends=False) for h in rows[:5]]; K.turn(u, v, z + .168, [(.050, 0), (.045, .012), (.018, .022), (.016, .05), (0, .055)], 'steel', BRASS, .26, n=18); lamp(K, u, v, z + .055, (1, .62, .32), 15, .03); K.turn(u, v, z + .045, [(0, 0), (.024, .010), (.030, .030), (.016, .060)], 'glow', BULB, .9, n=14)
 def tables(K):
     wall(K, '0'); R = K.R; T = ((1.75, 4.55, 2.4), (1.95, 7.55, .7), (4.75, 1.35, 1.9)); NOTE['tables'] = [[x, y, .38] for x, y, _ in T]; NOTE['chairs'] = []
     for i, (x, y, a0) in enumerate(T):
         rtable(K, x, y)
         for j in range(3 if i < 2 else 2): a = a0 + j * 2.094 + R.normal(0, .15); d = .62 + R.uniform(-.06, .14); cx, cy = x + d * math.cos(a), y + d * math.sin(a); chair(K, cx, cy, a + pi / 2 + R.normal(0, .14) ); NOTE['chairs'].append([cx, cy])
     z = .7405; lane.lathe_disc(K, 1.62, 4.42, z + .002, .048, PIC['co1']); pint(K, 1.62, 4.42, z + .002, .85); K.turn(1.90, 4.62, z, [(0, 0), (.05, 0), (.062, .014), (.056, .016), (.046, .005), (0, .005)], 'flask', (.30, .12, .03), .3, n=20); K.turn(1.98, 7.50, z, [(0, 0), (.036, 0), (.040, .012), (.036, .05), (.040, .062), (.036, .062), (.032, .010), (0, .010)], 'flask', (.55, .06, .03), .3, n=18); K.turn(1.98, 7.50, z + .012, [(0, 0), (.022, 0), (.022, .026), (0, .027)], 'glow', (1, .55, .2), .16, n=12); lamp(K, 1.98, 7.50, z + .10, (1, .5, .18), 1.6, .03)
+HIGH = (.55, 10.95); MORE_T = ((.05, 6.15, 1.0, 2), (.25, 8.70, 3.3, 3), (-3.0, 1.62, 5.6, 2))
+def tables2(K):
+    """the middle of the room, where most of the evening happens: more tables, a candle on each, a lamp with a green shade low over them; one table to stand at"""
+    wall(K, '0'); R = np.random.default_rng(77); z = .7405; n0 = len(NOTE['chairs'])
+    for x, y, a0, n in MORE_T:
+        rtable(K, x, y); NOTE['tables'].append([x, y, .38])
+        for j in range(n): a = a0 + j * (2.094 if n > 2 else 2.7) + R.normal(0, .12); d = .64 + R.uniform(-.05, .12); cx, cy = x + d * math.cos(a), y + d * math.sin(a); chair(K, cx, cy, a + pi / 2 + R.normal(0, .16)); NOTE['chairs'].append([cx, cy])
+    x, y = HIGH; K.turn(x, y, 0, [(.24, 0), (.25, .012), (.22, .030), (.07, .055), (.040, .10), (.036, 1.02), (.10, 1.065)], 'metal', (.06, .062, .062), n=30); K.turn(x, y, 1.065, [(0, 0), (.33, 0), (.345, .008), (.348, .020), (.340, .032), (0, .034)], 'bartop', (.80, .66, .56), n=48); K.turn(x, y, .28, [(.034, -.010), (.17, -.010), (.178, 0), (.17, .010), (.034, .010)], 'steel', BRASS, .3, n=36); NOTE['high'] = [x, y, .35]
+    def candle(x, y, z, k): K.turn(x, y, z, [(0, 0), (.036, 0), (.040, .012), (.036, .05), (.040, .062), (.036, .062), (.032, .010), (0, .010)], 'flask', [(.55, .06, .03), (.50, .22, .04)][k], .3, n=18); K.turn(x, y, z + .012, [(0, 0), (.022, 0), (.022, .026), (0, .027)], 'glow', (1, .55, .2), .16, n=12); lamp(K, x, y, z + .10, (1, .5, .18), 1.3, .03)
+    for (x, y), k in (((.02, 6.12), 0), ((.30, 8.66), 1), ((-3.02, 1.66), 0), ((1.72, 4.60), 1)): candle(x, y, z, k)
+    candle(HIGH[0] + .04, HIGH[1] + .03, 1.0995, 0); h = 1.0995
+    for x, y, zz, f in ((-.14, 6.02, z, .9), (.22, 6.30, z, .25), (.06, 8.52, z, .7), (.46, 8.84, z, 0.), (-2.86, 1.50, z, .5), (.36, 10.86, h, .8), (.74, 11.05, h, .15)): lane.lathe_disc(K, x, y, zz + .002, .048, PIC['co' + '012'[int(abs(x * 50)) % 3]]); pint(K, x, y, zz + .002, f)
+    bottle(K, .12, 8.92, z, 0); bottle(K, -3.18, 1.74, z, 1); bottle(K, .60, 10.72, h, 2)
+    K.push(.24, 6.0, z + .001, yaw=.7); K.pic([(-.13, -.17, 0), (.13, -.17, 0), (.13, .17, 0), (-.13, .17, 0)], PIC['paper']); K.pop(); [K.push(.38 + .030 * j, 8.55 + .012 * j, z + .0008 * (j + 1), yaw=.9 - .3 * j) and (K.pic([(-.031, -.044, 0), (.031, -.044, 0), (.031, .044, 0), (-.031, .044, 0)], PIC['card']), K.pop()) for j in range(4)]
+    for x, y, zl, W in ((1.75, 4.55, 1.86, 21), (1.95, 7.55, 1.88, 19), (4.60, 1.45, 1.90, 17), (.05, 6.15, 1.90, 17), (.25, 8.70, 1.86, 21), (-3.0, 1.62, 1.92, 17), (.55, 10.95, 2.12, 15)): shade(K, x, y, zl, H, (.018, .070, .046), W, .19, (.80, .72, .54))
+    lamp(K, -4.25, 13.1, 2.3, (1, .62, .32), 2.4, .05)
 # ---------------------------------------------------------------- what there is to do
 def pool(K):
     """the table: 2 x 1 m between the cushions, as in games/pool.js; its cloth lies at .80 m"""
@@ -371,13 +389,13 @@ def back(K):
     q((x0, Y1, 0), (x1, Y1, 0), (x1, y1, 0), (x0, y1, 0), 'hexa', (.95, .92, .86), n=(0, 0, 1)); q((x0, Y1 + .2, h), (x1, Y1 + .2, h), (x1, y1, h), (x0, y1, h), 'plaster', (.42, .36, .27), n=(0, 0, -1)); D = {-1: (17.15, 18.0), 1: (18.35, 19.2)}
     for s, x in ((-1, x0), (1, x1)):
         a, b = D[s]
-        for y0, y2, z0, z1, m, c in ((Y1, a, 0, 1.28, 'tile', T), (b, y1, 0, 1.28, 'tile', T), (Y1, a, 1.28, h, 'plaster', C), (b, y1, 1.28, h, 'plaster', C), (a, b, 2.1, h, 'plaster', C)): q((x, y0, z0), (x, y2, z0), (x, y2, z1), (x, y0, z1), m, c, n=(-s, 0, 0))
+        for y0, y2, z0, z1, m, c in ((Y1, a, 0, 1.28, 'tile', T), (b, y1, 0, 1.28, 'tile', T), (Y1, a, 1.28, h, 'stucco', C), (b, y1, 1.28, h, 'stucco', C), (a, b, 2.1, h, 'stucco', C)): q((x, y0, z0), (x, y2, z0), (x, y2, z1), (x, y0, z1), m, c, n=(-s, 0, 0))
         [K.box(min(x, x - s * .018), max(x, x - s * .018), y0, y2, 1.27, 1.31, 'tile', (.05, .10, .08), e=.006) for y0, y2 in ((Y1 + .24, a - .07), (b + .07, y1))]; [K.box(min(x + s * .12, x - s * .025), max(x + s * .12, x - s * .025), *w, *z, 'paint', (.10, .075, .055), e=.008) for w, z in (((a - .07, a), (0, 2.16)), ((b, b + .07), (0, 2.16)), ((a - .07, b + .07), (2.08, 2.16)))]
         def leaf(): c = (.085, .060, .042); K.box(min(x + s * .05, x + s * .09), max(x + s * .05, x + s * .09), a + .003, b - .003, .012, 2.075, 'paint', c, e=.004, long=2); X = x + s * .05; [K.box(min(X, X - s * .010), max(X, X - s * .010), a + .10, b - .10, *z, 'paint', c, e=.012, long=2) for z in ((.16, .92), (1.06, 1.93))]; K.box(min(X, X - s * .004), max(X, X - s * .004), a + .02, a + .11, .92, 1.22, 'steel', BRASS, .35, e=.001); K.turn(X - s * .0, a + .065, 1.02, [(.010, 0), (.010, -s * .030), (.024, -s * .040), (.026, -s * .056), (.012, -s * .066), (0, -s * .067)], 'steel', BRASS, .22, n=18, way='u'); K.stack.append((K.O, K.B)); K.pop(); y_ = (a + b) / 2; w = .11 if s < 0 else .135; X2 = X - s * .0125; K.pic([(X2, y_ + s * w, 1.62), (X2, y_ - s * w, 1.62), (X2, y_ - s * w, 1.73), (X2, y_ + s * w, 1.73)][::1], PIC['s_wc1' if s < 0 else 's_wc2'])
         group(K, 'wc1' if s < 0 else 'wc2', leaf); NOTE['wc1' if s < 0 else 'wc2'] = [x + s * .07, b, s]
     # the end: a door of steel with a bar across it
     a, b = x0 + .15, x1 - .15
-    for u0, u1, z0, z1 in ((x0, a, 0, h), (b, x1, 0, h), (a, b, 2.12, h)): q((u0, y1, z0), (u1, y1, z0), (u1, y1, z1), (u0, y1, z1), 'plaster', C, n=(0, -1, 0))
+    for u0, u1, z0, z1 in ((x0, a, 0, h), (b, x1, 0, h), (a, b, 2.12, h)): q((u0, y1, z0), (u1, y1, z0), (u1, y1, z1), (u0, y1, z1), 'stucco', C, n=(0, -1, 0))
     [K.box(*w, y1 - .03, y1 + .16, *z, 'metal', (.05, .055, .055), e=.008) for w, z in (((a - .05, a), (0, 2.17)), ((b, b + .05), (0, 2.17)), ((a - .05, b + .05), (2.10, 2.17)))]
     def leaf(): K.box(a + .003, b - .003, y1 + .03, y1 + .075, .010, 2.098, 'metal', (.16, .055, .045), e=.004, long=2); K.box(a + .06, b - .06, y1 - .035, y1 + .0, .985, 1.045, 'steel', STEEL, .3, e=.010); [K.box(w, w + .06, y1 - .03, y1 + .03, .955, 1.075, 'steel', (.4, .4, .4), .35, e=.008) for w in (a + .05, b - .11)]
     group(K, 'back', leaf); NOTE['back'] = [a, y1 + .05, 1]; q((a - .4, y1 + .9, 0), (b + .4, y1 + .9, 0), (b + .4, y1 + .9, 2.4), (a - .4, y1 + .9, 2.4), 'brick', (.5, .44, .4), n=(0, -1, 0))
@@ -415,9 +433,9 @@ def walls(K):
     # bulbs on a wire, criss-cross under the ceiling, as many as nobody counted
     for a, b in (((-1.35, 9.55, 3.35), (6.2, 2.4, 3.55)), ((4.0, 9.55, 3.35), (-1.0, 2.3, 3.55))):
         P = [np.array(a) * (1 - t) + np.array(b) * t - np.array([0, 0, .42 * 4 * t * (1 - t)]) for t in np.linspace(0, 1, 40)]; K.tube(P, .0035, 'plain', DARK, .6, n=5); n = 12
-        for i in range(n): t = (i + .5) / n; p = np.array(a) * (1 - t) + np.array(b) * t - np.array([0, 0, .42 * 4 * t * (1 - t)]); K.turn(p[0], p[1], p[2] - .035, [(.010, .008), (.011, .035)], 'plain', DARK, .5, n=10); K.turn(p[0], p[1], p[2] - .082, [(0, 0), (.014, .005), (.021, .020), (.020, .034), (.010, .050)], 'glow', BULB, .60, n=12); lamp(K, p[0], p[1], p[2] - .07, BULB, 2.4, .03)
+        for i in range(n): t = (i + .5) / n; p = np.array(a) * (1 - t) + np.array(b) * t - np.array([0, 0, .42 * 4 * t * (1 - t)]); K.turn(p[0], p[1], p[2] - .035, [(.010, .008), (.011, .035)], 'plain', DARK, .5, n=10); K.turn(p[0], p[1], p[2] - .082, [(0, 0), (.014, .005), (.021, .020), (.020, .034), (.010, .050)], 'glow', BULB, .30, n=12); lamp(K, p[0], p[1], p[2] - .07, BULB, .62, .03)
     for x, y in ((.45, 3.0), (-3.35, 1.9), (3.35, 6.1), (-.10, 10.75), (-2.6, 13.6)):   # globes of milk glass, turned down for the evening
-        z = 2.92; K.tube([(x, y, z + .22), (x, y, H)], .008, 'steel', BRASS, .25, n=8); K.turn(x, y, H - .04, [(.065, 0), (.065, .010), (.03, .032), (0, .04)], 'steel', BRASS, .3, n=22); K.turn(x, y, z + .13, [(.070, 0), (.074, .010), (.066, .030), (.030, .055), (.014, .09), (0, .10)], 'steel', BRASS, .24, n=26); K.turn(x, y, z, [(0, -.150), (.050, -.143), (.095, -.118), (.132, -.075), (.150, -.020), (.148, .030), (.125, .080), (.095, .110), (.070, .130)], 'glow', (1, .70, .40), .085, n=34); lamp(K, x, y, z - .02, (1, .70, .42), 34, .14)
+        z = 2.92; K.tube([(x, y, z + .22), (x, y, H)], .008, 'steel', BRASS, .25, n=8); K.turn(x, y, H - .04, [(.065, 0), (.065, .010), (.03, .032), (0, .04)], 'steel', BRASS, .3, n=22); K.turn(x, y, z + .13, [(.070, 0), (.074, .010), (.066, .030), (.030, .055), (.014, .09), (0, .10)], 'steel', BRASS, .24, n=26); K.turn(x, y, z, [(0, -.150), (.050, -.143), (.095, -.118), (.132, -.075), (.150, -.020), (.148, .030), (.125, .080), (.095, .110), (.070, .130)], 'glow', (1, .56, .26), .020, n=34); lamp(K, x, y, z - .02, (1, .60, .30), 4.2, .14)
     for i, (x, y) in enumerate(((.35, 5.6), (1.2, 13.2))):   # fans
         K.turn(x, y, H - .34, [(0, 0), (.085, 0), (.105, .035), (.105, .10), (.05, .13), (.016, .15), (.016, .31), (.06, .32), (.06, .34)], 'steel', BRASS, .3, n=28)
         def blades(): [(K.push(x, y, H - .30, yaw=j * pi / 2 + .4, roll=0), K.box(.08, .26, -.022, .022, -.006, .004, 'steel', BRASS, .3, e=.002), K.push(.45, 0, 0, pitch=.20), K.box(-.23, .27, -.070, .070, -.005, .004, 'walnut', WAL, e=.003, long=0), K.pop(), K.pop()) for j in range(4)]
@@ -435,5 +453,5 @@ def world(K):
     # a police car at the kerb, half on it: its two lamps
     lamp(K, 2.6, -5.0, 1.75, (1, 1, 1), 420, .10, 'cop1'); lamp(K, 3.7, -5.0, 1.75, (1, 1, 1), 420, .10, 'cop2')
 def build():
-    LAMP.clear(); NOTE.clear(); lane.LAMPS.clear(); K = Kit(40); [f(K) for f in (shell, door, outside, windows, counter, backbar, booths, tables, pool, darts, jukebox, cabinet, telly, corner, back, walls, world)]; NOTE['turned'] = read(K); return K, LAMP, NOTE
+    LAMP.clear(); NOTE.clear(); lane.LAMPS.clear(); K = Kit(40); [f(K) for f in (shell, door, outside, windows, counter, backbar, booths, tables, pool, darts, jukebox, cabinet, telly, corner, back, walls, tables2, world)]; NOTE['turned'] = read(K); return K, LAMP, NOTE
 if __name__ == '__main__': K, L, N = build(); from collections import Counter; print('faces', len(K.F), Counter(MATS[f[4]] for f in K.F).most_common(12), 'lamps', {k: len(v) for k, v in L.items()}); print(json.dumps(N)[:900]); print('odd', K.odd[:12])

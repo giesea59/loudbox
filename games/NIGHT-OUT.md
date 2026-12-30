@@ -24,3 +24,9 @@ Tested in the cloud: 3,000 evenings on the rules alone (2,986 different courses)
 The old street (Lantern Lane) draws the same pictures as before the bar was added.
 NOT TESTED: a real browser and a real graphics chip: speed, the mouse being held by the window, sound, the jukebox with real music.
 Not built yet: the ride to the station and the way out (an arrest ends the evening for now), the car outside.
+
+## Keeping it out of the public build
+One line in index.html, right after the list of games (`const TRYOUT = true, UNRIPE = ['nightout']`). TRYOUT false takes the evening out of every list and every search; its files may then stay away as well.
+
+## Faces, bodies, shadows
+`town/roam/bar-faces.bin` (made by share/roam/people/bar_faces.py from the avatars' own face shapes): pain, anger, joy and fright for everybody in the bar, as offsets per corner. town/night-folk.js mixes them (`face`), lets a blow run down the spine, moves the feet (`step_`) and tells those standing by what to do (`near_`). The shadows people throw on floor, stools and counter are reckoned in town/roam-draw.js (`bodies`): capsules against the lamps that matter there; 8 people on a strong chip, 4 on a weak one.
