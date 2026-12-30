@@ -6,7 +6,7 @@ The owner: "My vision for vesper is to take the town map we have, and make it 3d
 What changed against the first one, and why:
 - Streets and blocks run through everything: 57 new streets, about 1,900 houses between them (164 of today's houses serve as patterns, so far the copies repeat). Before, the districts were spots on empty land.
 - The sports park lies in the middle of blocks on the east bank, the western street hangs on the city's edge, the mountain and the woods begin where the last houses end. Empty is only what one wants to cross: coast, woods, mountain, storm country.
-- Line 9 is shorter (5.1 km, 14 stops, about 13 minutes reckoned) and climbs the hill in the east, from where one sees the whole city; a lift goes on from there to the snow.
+- Line 9 is shorter (5.1 km, 14 stops, about 13 minutes reckoned) and climbs the hill in the east, from where one sees the whole city; a lift goes from the Lantern Bridge over the hill to the snow.
 - Today's streets keep their place. A few new lanes need a gap where a house stands today.
 
 - **Nothing that stands moves.** Lantern Lane, Old Crown Street, the tunnel, the arch to the farmland, the station, the tower, the train bridge's arrival, the missions. House fronts in the tram's streets step back when a street is widened (18 m from kerb to kerb, 27 m from house to house).

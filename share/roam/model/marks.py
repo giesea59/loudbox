@@ -117,15 +117,15 @@ def ship(x,y,L,rot,sails,lit=True):
     def f(m):
         V=[]
         for i in range(n+1):
-            k=i/n;w=.17*L*math.sin(math.pi*min(1,.12+k*.98))**.55*(.95 if k<.8 else 1);zz=2.2+3.4*(2*k-1)**2+ (1.6 if k<.22 else 0);u=(k-.5)*L;V.append([m.verts.new(p) for p in((u,-w*.55,zz),(u*.93,-w*.38,-.6),(u*.93,w*.38,-.6),(u,w*.55,zz))])
+            k=i/n;kk=min(1,L/50);w=.17*L*math.sin(math.pi*min(1,.12+k*.98))**.55*(.95 if k<.8 else 1);zz=(2.2+3.4*(2*k-1)**2+ (1.6 if k<.22 else 0))*(.35+.65*kk);u=(k-.5)*L;V.append([m.verts.new(p) for p in((u,-w*.55,zz),(u*.93,-w*.38,-.6),(u*.93,w*.38,-.6),(u,w*.55,zz))])
         for a_,b_ in zip(V,V[1:]):
             for j in range(3):m.faces.new((a_[j],b_[j],b_[j+1],a_[j+1]))
             m.faces.new((a_[3],b_[3],b_[0],a_[0]))
         m.faces.new(V[0]);m.faces.new(V[-1][::-1]);bmesh.ops.recalc_face_normals(m,faces=m.faces)
     bm_obj(f,'hull',WOOD,(x,y,-1),t);c,s=math.cos(t),math.sin(t);S_=mat((.72,.66,.54),.8)
-    for k,h in((-.28,.62),(.02,.78),(.3,.66)):
+    for k,h in(((-.28,.62),(.02,.78),(.3,.66)) if L>20 else ((.05,.95),)):
         mx,my=x+k*L*c,y+k*L*s;beam((mx,my,2),(mx,my,h*L),.35,WOOD)
-        for q,wd in((.35,.36),(.6,.28),(.82,.2)):
+        for q,wd in(((.35,.36),(.6,.28),(.82,.2)) if L>20 else ()):
             zz=q*h*L;beam((mx-s*wd*L/2,my+c*wd*L/2,zz),(mx+s*wd*L/2,my-c*wd*L/2,zz),.2,WOOD)
             if sails:
                 hh=h*L*.21;P=[];nn=6
@@ -133,8 +133,8 @@ def ship(x,y,L,rot,sails,lit=True):
                     a_=i/nn-.5
                     for j in range(4):b_=j/3;bulge=2.2*math.cos(a_*math.pi)*math.sin(b_*math.pi);P.append((mx-s*a_*wd*L+c*bulge,my+c*a_*wd*L+s*bulge,zz-b_*hh))
                 me=bpy.data.meshes.new('sail');me.from_pydata(P,[],[(i*4+j,i*4+j+1,i*4+j+5,i*4+j+4) for i in range(nn) for j in range(3)]);me.materials.append(S_);obj(me)
-        ball(mx,my,6,.45,LW);lamp(mx,my,7,warm,900,.5)
-    for q in(-.45,.48):lamp(x+q*L*c,y+q*L*s,6,warm,700,.4);ball(x+q*L*c,y+q*L*s,6,.5,LW)
+        (ball(mx,my,6,.45,LW),lamp(mx,my,7,warm,900,.5)) if L>20 else None
+    for q in((-.45,.48) if L>20 else ()):lamp(x+q*L*c,y+q*L*s,6,warm,700,.4);ball(x+q*L*c,y+q*L*s,6,.5,LW)
 ship(215,-172,60,4,False);ship(-330,-150,74,28,True);ship(80,-300,30,-20,True)
 for bx,by in((320,-166),(334,-164),(350,-168),(20,-168),(-40,-172)):ship(bx,by,11,R.uniform(-20,20),False)
 box(290,-168,0,5,34,1,PLANK)
@@ -297,24 +297,25 @@ for i in range(int(Lr/16)):
 
 # ---------- the harbour square: the painted houses, west to east, their fronts to the quay
 F0=-84.5
-def front(x0,x1,d,h,wall,roof,rh,lit=LW,shop=None,rows=2,arched=False):
+LWS=mat((1,.55,.24),.5,0,2.6);LWT=mat((1,.62,.32),.5,0,3.4)
+def front(x0,x1,d,h,wall,roof,rh,lit=LWS,shop=None,rows=2,arched=False):
     x=(x0+x1)/2;w=x1-x0;gable(x,F0+d/2,0,w-.3,d,h,rh,wall,roof,0,.4);n=max(2,int(w//3.4))
     for j in range(rows):
         for i in range(n):
             u=x0+(i+.5)*w/n;zz=4.6+j*(h-4.6)/max(1,rows);m=lit if R.random()<.75 else mat((.02,.02,.03),.2);box(u,F0-.06,zz,1.5 if not arched else 2.3,.14,2.1 if not arched else 3.2,m);box(u,F0-.1,zz-.25,1.9,.3,.22,STONE)
     if shop:box(x,F0-.08,.5,w*.62,.16,2.7,shop[0]);box(x,F0-.7,3.4,w*.8,1.5,.18,shop[1]);lamp(x,F0-2.2,3.1,shop[2],700,.5)
-GREEN_=mat((.25,1,.45),.5,0,3.5);REDW=mat((1,.12,.06),.5,0,4);VIO=mat((.55,.2,1),.5,0,7)
-front(64,90,14,12,BRICK,SLATE,4,GREEN_,(LW,DARK,(.5,1,.5)),2,True)
-front(90,102,13,6,mat((.10,.13,.16)),STEEL,3,LW,(mat((1,.62,.3),.5,0,5),STEEL,warm),0)
-front(102,124,14,12,mat((.20,.11,.06)),SLATE,5,LW,(LW,mat((.09,.035,.02)),warm),2)
+GREEN_=mat((.25,.8,.35),.5,0,1.6);REDW=mat((1,.16,.07),.5,0,2.2);VIO=mat((.55,.2,1),.5,0,7)
+front(64,90,14,12,BRICK,SLATE,4,GREEN_,(LWT,DARK,(.5,1,.5)),2,True)
+front(90,102,13,6,mat((.10,.13,.16)),STEEL,3,LW,(LWT,STEEL,warm),0)
+front(102,124,14,12,mat((.20,.11,.06)),SLATE,5,LWS,(LWT,mat((.09,.035,.02)),warm),2)
 front(124,147,14,13,mat((.45,.42,.36)),mat((.12,.22,.20),.4,.3),2.5,REDW,(REDW,STONE,(1,.3,.15)),1,True)
 for i in range(5):cyl(127+i*4.3,F0-1.6,0,.75,11.5,mat((.5,.47,.4)),n=16)
-front(147,159,13,9,mat((.33,.27,.2)),mat((.24,.08,.05)),4.5,LW,(VIO,WOOD,(.5,.2,1)),1)
-front(159,170,13,13,mat((.42,.37,.28)),mat((.26,.09,.05)),5,LW,(mat((.3,.75,1),.5,0,4),mat((.03,.07,.22)),(.9,.5,.8)),2)
-front(170,184,13,12,mat((.22,.08,.055)),SLATE,5,LW,(mat((.25,1,.5),.5,0,2.5),DARK,(.6,1,.6)),2)
-front(184,202,14,14,mat((.40,.38,.33)),SLATE,4,mat((1,.8,.55),.5,0,5),(LW,mat((.12,.07,.04)),warm),2,True)
-front(202,221,14,11,mat((.28,.2,.13)),mat((.2,.07,.05)),5,LW,(LW,mat((.12,.02,.02)),warm),2)
-front(246,270,16,11,mat((.33,.35,.38)),SLATE,3,mat((.75,.87,1),.5,0,4),(mat((.75,.87,1),.5,0,5),mat((.03,.08,.25)),(.5,.7,1)),2)
+front(147,159,13,9,mat((.33,.27,.2)),mat((.24,.08,.05)),4.5,LWS,(VIO,WOOD,(.5,.2,1)),1)
+front(159,170,13,13,mat((.42,.37,.28)),mat((.26,.09,.05)),5,LWS,(mat((.3,.75,1),.5,0,4),mat((.03,.07,.22)),(.9,.5,.8)),2)
+front(170,184,13,12,mat((.22,.08,.055)),SLATE,5,LWS,(mat((.25,1,.5),.5,0,2.5),DARK,(.6,1,.6)),2)
+front(184,202,14,14,mat((.40,.38,.33)),SLATE,4,LWS,(LW,mat((.12,.07,.04)),warm),2,True)
+front(202,221,14,11,mat((.28,.2,.13)),mat((.2,.07,.05)),5,LWS,(LWT,mat((.12,.02,.02)),warm),2)
+front(246,270,16,11,mat((.33,.35,.38)),SLATE,3,mat((.55,.72,1),.5,0,1.5),(mat((.55,.72,1),.5,0,2),mat((.03,.08,.25)),(.5,.7,1)),2)
 for u in(251,257):ball(u,F0-1.2,3.4,.5,mat((.1,.3,1),.5,0,22))
 for u,c_ in((69,GREEN_),(108,LO),(136,LP),(153,VIO),(165,LT),(193,LW)):box(u,F0-1.4,6.2,.25,2.4,3.2,c_)
 # what lies about on the quay: crates, barrels, nets, tables with people, bollards, puddles

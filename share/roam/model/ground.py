@@ -84,7 +84,7 @@ for n,w,r_,p,own,kk in OL:lampset(p,w,34)
 for x in range(-70,430,22):V_.append((x,-148,5))
 for i in range(-10,60):V_.append((-460+0*i,-999,-50)) if False else None
 print('lamps',lampc)
-bm=bpy.data.meshes.new('bulb');b=bmesh.new();bmesh.ops.create_icosphere(b,subdivisions=1,radius=.42);b.to_mesh(bm);b.free();bm.materials.append(LB);LC=bpy.data.collections.new('lamps');COL.children.link(LC)
+bm=bpy.data.meshes.new('bulb');b=bmesh.new();bmesh.ops.create_icosphere(b,subdivisions=1,radius=.36);r_=bmesh.ops.create_cone(b,cap_ends=True,segments=6,radius1=.13,radius2=.07,depth=5.4);bmesh.ops.translate(b,vec=(0,0,-2.9),verts=r_['verts']);[setattr(f,'material_index',1) for f in {f for v in r_['verts'] for f in v.link_faces}];b.to_mesh(bm);b.free();bm.materials.append(LB);bm.materials.append(DARK);LC=bpy.data.collections.new('lamps');COL.children.link(LC)
 pl=bpy.data.lights.new('street','POINT');pl.color=(1,.60,.27);pl.energy=1500;pl.shadow_soft_size=.5
 for x,y,z in V_:obj(bm,'b',(x,y,z),col=LC);obj(pl,'p',(x,y,z-.7),col=LC)
 # cars

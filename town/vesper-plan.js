@@ -137,7 +137,7 @@ const V = {
     { id: '4', name: 'Line 4, downtown', c: '#36d1c4', loop: 1, pts: [[700, -98], [697, 32], [520, 9], [430, -20], [408, -36], [352, -34], [379, 185], [384, 230], [395, 330], [400, 440], [396, 606], [370, 612], [362, 640], [246, 640], [232, 520], [236, 400], [224, 249], [384, 230], [440, 221], [496, 214], [660, 191], [816, 156], [820, 45], [697, 32]],
       stops: [['The Arches', 545, 13], ['Crown Street', 366, 80], ['Vesper Station', 560, 205], ['Upper Crown', 397, 450], ['Linden Street', 233, 440], ['Riverside', 819, 100]] },
   ],
-  /* the lift from the woods up to the snow */ lift: [[1290, 800], [1310, 1000], [1240, 1190], [1060, 1240]],
+  /* the lift: from Line 9's Lantern Bridge stop over the east bank (its highest mast, 85 m, stands at 1288, 774) up to the snow */ lift: [[1000, 648], [1288, 774], [1060, 1240]],
   bus: [[[379, 185], [560, 158], [610, 128], [696, 32]], [[496, 214], [505, 300], [499, 372], [490, 420], [545, 520], [548, 640]], [[666, 640], [704, 602], [704, 431], [666, 393], [499, 372]]],
   rail: [[[-85, -62], [60, -62], [200, -60], [288, -51], [350, -54], [411, -60], [560, -66], [930, -66], [1080, -40], [1300, -70], [1900, 40], [2200, 80]], [[700, 200], [817, 184], [915, 174], [1100, 150]]],
   /* who is out at which hour: crowd at 0, 3, 6, 9, 12, 15, 18, 21 o'clock (0 nobody, 9 packed; in between it is mixed), who they are, what changes at night. Whoever runs the days (people, moods, events) reads it here and adds its own. */
