@@ -76,4 +76,6 @@ The owner's rule since 30 Dec: think of the random things a player would find fu
 ## 8. What was checked on this build
 Health check 17 of 17, free roam 28 of 28. All four rigs drove by script in free roam, on the train bridge and into Vesper without an error. Every meter of every lane in Vesper was checked for the land's river. The self-driving truck drove from Linden Street back towards the arch without getting stuck.
 
-**NOT TESTED:** the two rescue missions on this exact build (they were played to the end on the build before the streets), winch, anchors and flood in free roam, the strong graphics card, a controller, sound by ear, a phone, a person playing for an hour.
+Both rescue missions were played to the end by script on this build: First Light 33 people home, Cut Off 21, no errors.
+
+**NOT TESTED:** winch, anchors and flood in free roam, the strong graphics card, a controller, sound by ear, a phone, a person playing for an hour.
