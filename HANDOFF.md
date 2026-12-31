@@ -32,7 +32,7 @@ If a branch is newer than this file, its own notes win (`handoff/logs/` has a co
 - Names: town Vesper, station The 11:40, host Cora, machine Nine, rescue unit Outrider ("Outrider One" on the radio, the menu button stays "Storm Rescue", never as a game title). No real brands or agencies.
 
 ## 3. What waits for the owner
-1. They have a try-out of the joined build and have not played it yet. **Is it good enough to go public as beta 5?** What they name as faults comes first.
+1. Beta 5 is public (section 12). They have the same build as a try-out. What they name as faults comes first.
 2. Is the new storm sound good enough?
 3. May Cora's recordings be in the public download?
 4. The tram's line. Suggested to them: along Railway Street and Crown Street, ending before the old street. No answer yet.
@@ -44,7 +44,7 @@ If a branch is newer than this file, its own notes win (`handoff/logs/` has a co
 
 **C. The garage and rigs** are joined; the join scripts as they were run are in `handoff/join/`. Own dashboards: DONE (`claude/loudbox-rig-cabs`, 139ae0e), joined here. Open: how fast damage comes (the owner should feel it first); anchors and armor cover the Cricket's lettering; crumpled bumpers fold in zigzags. Car types need a line in `BOX`, `KG`, `TOP` and `PANEL` in `games/storm-cars.js`, or the game breaks where a wreck is laid.
 
-**D. Beta 5** (only after the owner's yes to 3.1). Texts in `handoff/beta5/`, with "TO FILL IN" places. Title "Loudbox 2.2.0 beta 5: Free roam", tag `v2.2.0-beta.5`, pre-release; "latest" stays v2.1.0. Release from this branch's history with `HANDOFF.md` and `handoff/` taken out, not from the laptop's `warlord/freeroam`: that one has laptop paths in old commits.
+**D. Beta 5: DONE**, public since 31 December (section 12). Do not publish it again and do not move its tag. How it was planned: (only after the owner's yes to 3.1). Texts in `handoff/beta5/`, with "TO FILL IN" places. Title "Loudbox 2.2.0 beta 5: Free roam", tag `v2.2.0-beta.5`, pre-release; "latest" stays v2.1.0. Release from this branch's history with `HANDOFF.md` and `handoff/` taken out, not from the laptop's `warlord/freeroam`: that one has laptop paths in old commits.
 
 **E. Then:**
 - Six more rescue missions: the rules pass their tests, but nobody has seen them in the game.
@@ -107,3 +107,13 @@ They are all in this build, word by word merged with the map, the controller, th
 - **Next on the PC, please don't start these in the cloud:** 1. a switch that keeps the music playing with the lid closed on battery (Windows' own lid setting, put back afterwards, also after a crash), 2. a new phone app: the released one is still 2.1.0, no 2.2 beta carried one, and the signing key is only on the laptop.
 - Phones: the PC side passed the app's own steps (`tests/phoneapp.js`: pair, library, songs, resume). Anything that changes `phone/phone-server.js` or `phone/control.js` should keep that test good.
 - Not joined here yet: later work on `claude/loudbox-vesper-traffic` (harbor) and `claude/loudbox-night-out` (bar). Go on with those.
+
+## 12. Beta 5 is public, 31 December 05:42
+
+- https://github.com/giesea59/loudbox/releases/tag/v2.2.0-beta.5, a pre-release; "latest" stays v2.1.0. Nothing went to main.
+- It is commit 0899f63 on `warlord/beta5`: the cloud's aa423aa + dc60b6f (the bridge stays solid behind the truck; aa423aa still shows a grainy patch there) + 0899f63 (music can go on with the laptop's lid closed, off by default). The owner said yes to that build. Start new work from `warlord/beta5` or from this branch, not from aa423aa.
+- Loudbox.zip has the SHA-256 6deecca5f245a265beb009b1f192a71bafb606a39c0b5cedd5bc3557b001da20. It is not the cloud's package (421ffb23...), which never reached the laptop.
+- The text is the owner's, with one line changed at their word: the hard shut-offs of the laptop are not mentioned, people are asked to report heat, slowness and shut-offs. `handoff/beta5/notes.md` is an old draft and was not used.
+- Passed: the full tests on the laptop, the search of the package, a fresh install, updates from 2.1.0 and beta 4. Asked against the real GitHub: beta 4 is offered beta 5, 2.1.0 is not.
+- NOT TESTED: the bar played by a person, a real controller, a real lid closed with music on, sounds by ear, a strong graphics card, whether songs play on the phone.
+- Next on the laptop: a new phone app (signed with the existing key, which only exists there).
