@@ -1,7 +1,9 @@
 """The bar as the tracer sees it: its own surfaces next to those of scene.py.   python bar_scene.py out samples w h name:x,y,z:x,y,z:fov[:exposure] …   (stills to judge the room by, before its light is worked out)"""
 import sys, os, time, math, bpy, numpy as np; H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
-import bar; from kit import MATS, SIZE; import scene; from scene import Nodes, img, mesh, start, lamps, GLOW
-KEYS = bar.KEYS; ON = {'': 1., 'juke': 1., 'red': 1., 'blue': 1., 'cop1': 0., 'cop2': 0., 'sky': 0.}
+import importlib; from kit import MATS, SIZE; import scene; ROOM = os.environ.get('ROOM', 'bar'); bar = importlib.import_module(ROOM)   # ROOM=station: the police station (station.py), built with the same tools
+if ROOM != 'bar': img0 = scene.img; scene.img = lambda n, raw=False: img0(ROOM + '-pics' if n == 'pics' else n, raw)
+from scene import Nodes, img, mesh, start, lamps, GLOW
+KEYS = bar.KEYS; ON = {'': 1., 'juke': 1., 'red': 1. if ROOM == 'bar' else 0., 'blue': 1., 'cop1': 0., 'cop2': 0., 'sky': 0.}
 def material(name):
     if name in ('glow', 'glass', 'plain', 'steel', 'pic', 'shade'): return scene.material(name)
     m = bpy.data.materials.new(name); N = Nodes(m); out = N.new('ShaderNodeOutputMaterial'); col = N.new('ShaderNodeVertexColor', layer_name='C'); uv = N.new('ShaderNodeUVMap', uv_map='T'); A = col.outputs[1]; b = N.new('ShaderNodeBsdfPrincipled')

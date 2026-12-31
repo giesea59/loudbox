@@ -117,3 +117,14 @@ They are all in this build, word by word merged with the map, the controller, th
 - Passed: the full tests on the laptop, the search of the package, a fresh install, updates from 2.1.0 and beta 4. Asked against the real GitHub: beta 4 is offered beta 5, 2.1.0 is not.
 - NOT TESTED: the bar played by a person, a real controller, a real lid closed with music on, sounds by ear, a strong graphics card, whether songs play on the phone.
 - Next on the laptop: a new phone app (signed with the existing key, which only exists there).
+
+## 13. One world, joined on the laptop, 31 December 07:00
+
+- This branch is now `warlord/one-world`: beta 5 (0899f63) + `claude/loudbox-one-world` (a4a9ebf). Go on from here.
+- **The Last Round is switched ON here (`LAST_ROUND = true` in index.html), for the owner's try-out only.** Beta 5 went out with false. A public build needs false again, or the owner's yes to the bar.
+- The bar ran in a real browser for the first time (laptop, Intel chip, 1600 x 900): drive in, E, walk to the counter, Esc and back, 60 pictures a second at the wheel, on foot and inside, no errors. The test is `handoff/tests/bar.js`.
+- Seen in the pictures: two guests at the counter seem to have bare feet (skin where shoes should be).
+- Still open from your list: the parked truck is always the green one.
+- **Done here: the controller on foot** (`pads` in games/night-out.js, called from `pads()` in games/storm.js through `B.pads` in games/storm-bar.js). Left stick walks, right looks, Cross / Square / Triangle / Up are the lines on the screen, R2 and L2 the fists, R1 shoves, Circle dodges, jumps and steps away, L1 drinks, Options pauses. Getting out: stand still before the bar, Cross. Hints name the controller's own buttons (`said_`: a new hint about the mouse needs its line there). Tests: `handoff/tests/barpad.js`, `bargames.js`. NOT TESTED: a real controller, a whole fight.
+- Full tests passed on ca9d999, 31 December 07:45; one handbrake failure in a first run did not come back in three repeats. In `bargames.js` pool or darts can be taken by guests: the test frees only pool.
+- The truck is reached from 4.7 m (a car may be parked between).

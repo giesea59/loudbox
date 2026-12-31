@@ -46,5 +46,6 @@
 __pycache__/
 *.pyc
 share/roam/out-bar/
+share/roam/out-station/
 share/roam/people/out/
 share/roam/people/folk/out/

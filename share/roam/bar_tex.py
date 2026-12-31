@@ -48,8 +48,11 @@ def hexa():
         ro = r0 + dr; o = (ro % 2) * s / 2; c0 = np.floor((x - o) / s).astype(int)
         for dc in (0, 1): cx = (c0 + dc) * s + o; d = np.hypot(x - cx, (y - ro * ry) * 1.); n = d < best; snd = np.where(n, best, np.minimum(snd, d)); idx = np.where(n, (ro % ny) * nx + (c0 + dc) % nx, idx); best = np.where(n, d, best)
     sd = (snd - best) / 2; ins = sm(.0006, .0013, sd); k = r.random(nx * ny)[idx]; row, col = idx // nx, idx % nx; dark = ((row % 6 == 0) & (col % 3 == (row // 6) % 3)) | ((row % 6 == 3) & (col % 3 == 1)); t = r.normal(0, 1, nx * ny)[idx]; g = noise(110, 1.1, 4, 300); c = np.where(dark[..., None], np.array([.022, .021, .022], np.float32), np.array([.50, .455, .36], np.float32)) * (1 + .07 * t + .05 * g)[..., None]; miss = k < .006; c = mix(c, rgb((.10, .085, .07), 1 + .2 * g), miss.astype(np.float32)[..., None]); dirt = sm(-.2, 1.8, noise(111, 1.5, 1, 40)); c *= (1 - .38 * dirt)[..., None]; c = mix(rgb((.085, .070, .052), 1 + .2 * noise(112, .6, 20, 700)), c, ins[..., None]); save('hexa', c, ins * (.0011 - .001 * miss + .00015 * t), np.clip(mix(.92, .24 + .22 * dirt + .5 * miss, ins), .1, .97), M, 1)
+def stucco():
+    """an old wall under many coats of eggshell paint: the brush went up and down, hands and shoulders have polished it, a few hairlines; light grey, coloured by the thing"""
+    M = 2.4; b = noise(120, .8, 20, 700, ax=1., ay=.05); lump = noise(121, 1.6, 2, 40); peel_ = noise(122, .7, 60, 600); g = noise(123, .4, 120, 1024); soot = sm(.2, 2.4, noise(124, 1.7, 1, 9)); run = sm(1.6, 2.6, noise(125, 1.1, 3, 200, ax=1., ay=.03)); cr = np.abs(noise(126, 1.5, 3, 200)); crack = sm(.0050, .0012, cr) * sm(1.5, 2.1, noise(127, 1.6, 1, 6)); nick = sm(2.75, 2.95, noise(128, .8, 20, 300)); c = rgb((.5, .5, .5), 1 + .018 * b + .035 * lump + .012 * g); c *= (1 - .16 * soot - .10 * run - .45 * crack)[..., None]; c = mix(c, rgb((.62, .57, .48), 1 + .1 * g), (nick * .7)[..., None]); save('stucco', c, .00010 * b + .0011 * lump + .00007 * peel_ - .0006 * crack - .0007 * nick, np.clip(.46 + .03 * b + .05 * lump + .12 * soot + .3 * nick, .2, .95), M, 1)
 import math
-ALL_ = dict(bartop=bartop, walnut=walnut, boards=boards, leather=leather, felt=felt, tin=tin, hexa=hexa)
+ALL_ = dict(bartop=bartop, walnut=walnut, boards=boards, leather=leather, felt=felt, tin=tin, hexa=hexa, stucco=stucco)
 def go_(n): ALL_[n](); return n
 if __name__ == '__main__':
     with ProcessPoolExecutor(3) as p:
