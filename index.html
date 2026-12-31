@@ -3324,13 +3324,13 @@ const PIC_URL = /^pictures\/[0-9a-f]{16}\.(jpg|png|webp|gif)$/, FONT_URL = /^fon
 const LOOK_DEFAULTS = {
   theme: '2am', colors: {}, accentMode: 'cover', accent: '#86E3D6',
   bg: 'glow', bgImage: '', bgDim: 55, bgBlur: 40, radius: 100,
-  panel: 'right', frame: 'none', panelW: 390, glass: 'off', hideIdle: 'off', awake: 'show', disc: 'cd', spin: true, vizColor: 'accent', upnext: true, spill: true,
+  panel: 'right', frame: 'none', panelW: 390, glass: 'off', hideIdle: 'off', awake: 'show', lid: 'off', disc: 'cd', spin: true, vizColor: 'accent', upnext: true, spill: true,
   density: 'normal', cols: { num: true, art: true, album: true, dur: true }, rowBtns: false, card: 150, title: '',
   zoom: 100, font: 'bahnschrift', headFont: 'marker', contrast: false, spacing: false, focusRing: false, motion: 'system',
   css: '', saved: [],
   tabStyle: 'pill', pattern: 'none', bgRotate: 'off', userFont: '', set: '', fxDetail: 'mid', mdPreset: '', silkMode: 'accent', silkD: '', silkE: '', silkA: '', silkB: '', silkC: '', slidePics: [], slideMode: 'stack', slideUse: 'yours', slideOn: 'kick', slideFit: 'contain', slideShow: 'mid', stickers: [], setArt: {}, skin: '', arcadePlayers: '1', arcadeGame: 'lanes', spaceBg: 'made', fx: 'moving',   // fx: moving, still or plain (no patterns, no styled tabs, nothing moving)
 };
-const LOOK_ENUMS = { accentMode: ['cover', 'fixed'], bg: ['glow', 'plain', 'cover', 'image'], panel: ['right', 'left', 'bottom'], frame: Object.keys(FRAMES), glass: ['off', 'soft', 'clear'], hideIdle: ['off', '5', '20'], awake: ['off', 'show', 'play'], disc: ['cd', 'vinyl', 'cover'],
+const LOOK_ENUMS = { accentMode: ['cover', 'fixed'], bg: ['glow', 'plain', 'cover', 'image'], panel: ['right', 'left', 'bottom'], frame: Object.keys(FRAMES), glass: ['off', 'soft', 'clear'], hideIdle: ['off', '5', '20'], awake: ['off', 'show', 'play'], lid: ['off', 'on'], disc: ['cd', 'vinyl', 'cover'],
   vizColor: ['accent', 'rainbow'], density: ['compact', 'normal', 'roomy'], motion: ['system', 'reduce', 'full'],
   tabStyle: Object.keys(TAB_STYLES), pattern: Object.keys(PATTERNS), bgRotate: ['off', 'song', '10m', 'hour'], fx: ['moving', 'still', 'plain'], fxDetail: ['low', 'mid', 'high'], silkMode: ['accent', 'custom'], slideMode: ['stack', 'comic'], slideUse: ['yours', 'set'], slideOn: ['kick', 'kick2', 'kick4', 'kick8', 'drop'], slideFit: ['contain', 'cover'], slideShow: ['soft', 'mid', 'full'], arcadePlayers: ['1', '2', '3', '4'], arcadeGame: ['lanes', 'runner', 'shooter', 'bricks'], spaceBg: ['made', 'picture'] };
 const SLIDE_MAX = 120;   // room for a whole comic book
@@ -19436,6 +19436,7 @@ function lookTabHTML() {
       ${lkSeg('hideIdle', 'Hide the controls', [['off', 'Only with H'], ['5', 'After 5 seconds'], ['20', 'After 20 seconds']])}
       <p class="lk-note">Controls fade while music plays. H hides them until you press H again.</p>
       ${lkSeg('awake', 'Keep the screen on', [['off', 'Never'], ['show', 'Controls hidden'], ['play', 'Music plays']])}
+      ${GRAPH && /Win/.test(navigator.platform) ? lkSeg('lid', 'When the laptop’s lid closes', [['off', 'As Windows does'], ['on', 'Music goes on']]) : ''}
       <p class="lk-note">Stops the screen dimming and the screensaver starting while Loudbox is in front and music is playing. The moment the music pauses, your computer’s own settings take over again.</p>
       <h3>Song list</h3>
       ${lkSeg('density', 'Row size', [['compact', 'Compact'], ['normal', 'Normal'], ['roomy', 'Roomy']])}
@@ -21217,6 +21218,14 @@ async function wakeSync() {
   if (want && (!wake.held || now - wake.at > 30000)) { wake.held = true; wake.at = now; api('awake', { on: true }).catch(() => {}); }
   else if (!want && wake.held) { wake.held = false; api('awake', { on: false }).catch(() => {}); }
 }
+/* music with the lid closed: while something plays the helper keeps Windows from sleeping when the lid closes, and puts Windows' own setting back afterwards. A short pause changes nothing */
+const lid = { held: false, at: 0, last: -1e9 };
+function lidSync() {
+  if (!GRAPH) return; const now = performance.now(), on = look.lid === 'on'; if (!act().paused) lid.last = now; const want = on && now - lid.last < 20000;
+  if (want && (!lid.held || now - lid.at > 30000)) { lid.held = true; lid.at = now; api('lid', { on: true }).then(r => { if (r && r.ok === false) toast('Windows didn’t let Loudbox change what the lid does.'); }).catch(() => {}); }
+  else if (!want && lid.held) { lid.held = false; api('lid', { on: false }).catch(() => {}); }
+}
+setInterval(lidSync, 3000);
 document.addEventListener('visibilitychange', wakeSync);
 setInterval(() => {
   wakeSync();

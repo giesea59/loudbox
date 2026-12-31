@@ -493,7 +493,43 @@ function syncVolumeKeys() {
   volKeysArmed = want;
   volKeys.stdin.write(new TextEncoder().encode(want ? "1\n" : "0\n")).catch(() => {});
 }
-globalThis.addEventListener("unload", () => { shuttingDown = true; try { volKeys?.child.kill(); } catch { /* gone */ } try { awake?.kill(); } catch { /* gone */ } });
+globalThis.addEventListener("unload", () => { shuttingDown = true; try { lidOff(); } catch { /* at the next start */ } try { volKeys?.child.kill(); } catch { /* gone */ } try { awake?.kill(); } catch { /* gone */ } });
+
+// ---------- music with the lid closed ----------
+// Windows puts a laptop to sleep when its lid closes (on most, only on battery). If you chose that the music goes on (Customize), the
+// player asks for it while something plays: then closing the lid does nothing and the laptop doesn't fall asleep by itself. What Windows had
+// before is written down first (lid.json) and put back as soon as the music stops, the player closes or stops asking, and after a crash
+// at the next start. A value somebody changed in between stays as they set it.
+const LID_FILE = `${PLAYER_DIR}${SEP}lid.json`, LID_KEYS = [["SUB_BUTTONS", "LIDACTION"], ["SUB_SLEEP", "STANDBYIDLE"]], POWERCFG = Deno.env.get("LOUDBOX_POWERCFG");   // (a stand-in, for tests)
+let lidUntil = 0, lidTimer = 0;
+function powercfg(...args) {
+  const [cmd, ...first] = POWERCFG ? POWERCFG.split("|") : ["powercfg.exe"], r = new Deno.Command(cmd, { args: [...first, ...args], stdin: "null", stdout: "piped", stderr: "null" }).outputSync();
+  if (!r.success) throw new Error(`powercfg ${args[0]}: ${r.code}`); return decode(r.stdout);
+}
+function lidRead(plan, [group, key]) {   // the words are in Windows' own language: the first number is the plan, the last two are "plugged in" and "on battery"
+  const s = powercfg("/qh", plan, group, key), v = s.match(/0x[0-9a-f]{8}/gi), id = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/i.exec(s);
+  if (!v || v.length < 2 || !id) throw new Error("couldn't read the lid's setting"); return { plan: id[0], ac: parseInt(v.at(-2), 16), dc: parseInt(v.at(-1), 16) };
+}
+const lidWrite = (plan, [group, key], at, value) => powercfg(at === "ac" ? "/setacvalueindex" : "/setdcvalueindex", plan, group, key, String(value));
+function lidOff() {
+  lidUntil = 0; if (lidTimer) { clearInterval(lidTimer); lidTimer = 0; } if (!WIN) return;
+  let was; try { was = JSON.parse(Deno.readTextFileSync(LID_FILE)); } catch { return; }
+  try {
+    for (const w of was.set) { const now = lidRead(was.plan, w.key); for (const at of ["ac", "dc"]) if (w[at] && now[at] === 0) lidWrite(was.plan, w.key, at, w[at]); }
+    if (lidRead("SCHEME_CURRENT", LID_KEYS[0]).plan === was.plan) powercfg("/setactive", was.plan);
+    Deno.removeSync(LID_FILE);
+  } catch (e) { log(`lid: couldn't put Windows' setting back, trying again at the next start: ${e?.message || e}`); }
+}
+function lidOn() {
+  if (!WIN) return false; lidUntil = Date.now() + 150_000; if (lidTimer) return true;
+  try {
+    lidOff(); lidUntil = Date.now() + 150_000; const set = []; let plan = "";
+    for (const key of LID_KEYS) { const v = lidRead("SCHEME_CURRENT", key); plan = v.plan; set.push({ key, ac: v.ac, dc: v.dc }); }
+    Deno.writeTextFileSync(LID_FILE, JSON.stringify({ plan, set }));   // first written down, then changed
+    for (const w of set) for (const at of ["ac", "dc"]) if (w[at]) lidWrite(plan, w.key, at, 0);
+    powercfg("/setactive", plan); lidTimer = setInterval(() => { if (Date.now() > lidUntil) lidOff(); }, 5000); return true;
+  } catch (e) { log(`lid: ${e?.message || e}`); lidOff(); return false; }
+}
 
 // ---------- keeping the screen on ----------
 // The player asks for this while music plays with its controls hidden (or whenever music plays, if that is the
@@ -2503,6 +2539,7 @@ async function api(req, path) {
     if (body.on) return json({ ok: awakeOn() });
     awakeOff(); return json({ ok: true });
   }
+  if (path === "/api/lid" && req.method === "POST") { if (body.on) return json({ ok: lidOn() }); lidOff(); return json({ ok: true }); }
   if (path === "/api/identify" && req.method === "POST") {
     // the page shows "Loudbox <marker>" as its title for a moment, so app-identity.ps1 can find
     // its window and give it Loudbox's own taskbar button (see that file)
@@ -2752,6 +2789,7 @@ globalThis.addEventListener("error", (e) => { e.preventDefault(); log(`error: ${
 try { if (Deno.statSync(LOG_FILE).size > 256_000) Deno.removeSync(LOG_FILE); } catch { /* no log yet */ }
 log(`started${args.has("--stay") ? " (--stay)" : ""}`);
 loadLine();
+if (WIN) lidOff();   // what a crash left behind
 
 Deno.serve({
   port: PORT, hostname: HOST, onListen() {},
