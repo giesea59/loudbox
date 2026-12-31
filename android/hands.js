@@ -20,7 +20,7 @@ module.exports = s => {
     ["'#lookBtn, dialog, #ctx, .vplayer'", "'#toyBar, [data-toy], #toast, .page, #menu'"], ["'#lookBtn, #toyBtn, #phoneBtn, #clipBtn, dialog, #ctx, .vplayer'", "'#toyBar, [data-toy], #toast, .page, #menu'"],
     ["el.id === 'lookBtn' || el.id === 'toyBtn'", 'false'], ["U$('lookBtn').getBoundingClientRect()", "U$('toyBar').getBoundingClientRect()"], ["for (const k of [keep, U$('toyBtn').getBoundingClientRect()])", 'for (const k of [keep])'],
     ["if (!smash.on || e.button || smashAway()", "if (!smash.on || !smash.toy && !window.smashArm || e.button || smashAway()"],
-    ["U$('toyBtn').setAttribute('aria-pressed', on);", 'UW.toyState(on);'], ['toast(`${T.name}: ${T.say} X to stop.`);', "UW.toySay(T.say.replace(/\\bClick\\b/g, 'Tap').replace(/\\bclick\\b/g, 'tap'));"],
+    ["U$('toyBtn').setAttribute('aria-pressed', on);", 'UW.toyState(on);'], ['toast(listRoomed() ? `${T.name}. X to stop.` : `${T.name}: ${T.say} X to stop.`);', "UW.toySay(T.say.replace(/\\bClick\\b/g, 'Tap').replace(/\\bclick\\b/g, 'tap'));"],
     ["U$('toyBtn').addEventListener('click', () => toyArm(!toy.armed));", ''], ["U$('lookDlg').close(); ", ''],
     ["const want = look.pattern === 'smash' && ", "const want = look.pattern === 'smash' && (window.smashArm || smash.loose > 0) && "], ['new MutationObserver(smashCheck).observe(UI.documentElement', 'new MutationObserver(smashCheck).observe(document.documentElement'],
     ['.observe(UL, { childList: true })', ".observe(U$('list'), { childList: true })"],

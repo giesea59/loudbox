@@ -123,8 +123,12 @@ They are all in this build, word by word merged with the map, the controller, th
 - This branch is now `warlord/one-world`: beta 5 (0899f63) + `claude/loudbox-one-world` (a4a9ebf). Go on from here.
 - **The Last Round is switched ON here (`LAST_ROUND = true` in index.html), for the owner's try-out only.** Beta 5 went out with false. A public build needs false again, or the owner's yes to the bar.
 - The bar ran in a real browser for the first time (laptop, Intel chip, 1600 x 900): drive in, E, walk to the counter, Esc and back, 60 pictures a second at the wheel, on foot and inside, no errors. The test is `handoff/tests/bar.js`.
-- Seen in the pictures: two guests at the counter seem to have bare feet (skin where shoes should be).
-- Still open from your list: the parked truck is always the green one.
+- **Done here, please do not start it:** the vehicle one gets out of is the one that was driven (`RoamTruck(..., rig)` in town/roam-truck.js: model, parts, both colors dot by dot, lettering, plate; StormBar knows its size). Test: `handoff/tests/rigpark.js otter signal belt`, then look at the pictures.
 - **Done here: the controller on foot** (`pads` in games/night-out.js, called from `pads()` in games/storm.js through `B.pads` in games/storm-bar.js). Left stick walks, right looks, Cross / Square / Triangle / Up are the lines on the screen, R2 and L2 the fists, R1 shoves, Circle dodges, jumps and steps away, L1 drinks, Options pauses. Getting out: stand still before the bar, Cross. Hints name the controller's own buttons (`said_`: a new hint about the mouse needs its line there). Tests: `handoff/tests/barpad.js`, `bargames.js`. NOT TESTED: a real controller, a whole fight.
 - Full tests passed on ca9d999, 31 December 07:45; one handbrake failure in a first run did not come back in three repeats. In `bargames.js` pool or darts can be taken by guests: the test frees only pool.
 - The truck is reached from 4.7 m (a car may be parked between).
+
+## 14. 31 December, afternoon (from the PC)
+- `b3458aa` is the state to go on from. New: the parked vehicle is the driven one; 603 bar lines with `rain|`, `storm|`, `late|`, `cell|` in front of those that need it (`games/night-words.js`); the bar opens on a second try; the dashboard's lettering is cut in (`cut_` in rooms/storm.js); in the storm theme nobody drives through the truck from behind (`handoff/tests/lane2.js`); phone app 2.2.0-beta.5 builds.
+- Beta 5 is on the owner's PC. Not tested: the new app on a real phone, the head-on crash in the theme, a real controller, sounds by ear.
+- GPT got `GPT.md` and has done its jobs 1 and 3. Job 2 there (rescue calls in free roam) is open: whoever takes it writes it down here first.

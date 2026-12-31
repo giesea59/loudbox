@@ -25,7 +25,7 @@ function go(id) { const was = openTab(); if (was === id) { $(id).querySelector('
 let tracks = [], byKey = new Map(), playlists = [], pcLikes = new Set(), view = 'songs', detail = null, rows = [], songs = [], drawn = 0, artistList = null;
 const liked = t => mem.likes[t.k] != null ? mem.likes[t.k] : pcLikes.has(t.k), byOrder = (a, b) => coll.compare(a.p, b.p) || (a.n || 1e9) - (b.n || 1e9) || coll.compare(a.t, b.t), SORT = { title: (a, b) => coll.compare(a.t, b.t), artist: (a, b) => coll.compare(a.a, b.a) || byOrder(a, b), new: (a, b) => b.at - a.at };
 function library(l) {
-  tracks = l.tracks; for (const t of tracks) { t.artists = t.a.split(/\s*,\s*/).filter(Boolean); t.hay = plain(`${t.t} ${t.a} ${t.al}`); } byKey = new Map(tracks.map(t => [t.k, t])); pcLikes = new Set(l.likes || []); artistList = null;
+  tracks = l.tracks; for (const t of tracks) { t.a = t.a || 'Unknown artist'; t.al = t.al || ''; t.artists = t.a.split(/\s*,\s*/).filter(Boolean); t.hay = plain(`${t.t} ${t.a} ${t.al}`); } byKey = new Map(tracks.map(t => [t.k, t])); pcLikes = new Set(l.likes || []); artistList = null;
   const m = new Map(); for (const t of tracks) { if (!m.has(t.p)) m.set(t.p, []); m.get(t.p).push(t); } playlists = [...m].map(([name, list]) => ({ name, list: list.sort(byOrder) })); for (const x of l.lists || []) { const list = x.keys.map(k => byKey.get(k)).filter(Boolean); if (list.length) playlists.push({ name: String(x.name), list }); } playlists.sort((a, b) => coll.compare(a.name, b.name));
   if (detail) { const d = (detail.kind === 'artist' ? artists() : playlists).find(g => g.name === detail.name); if (d) detail.list = d.list; } $('phoneMusic').checked = !!l.phone; render(true); showNow();
 }
