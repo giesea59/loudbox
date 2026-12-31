@@ -32,7 +32,7 @@ There is no entry "A night out" any more. The Last Round stands in Railway Stree
 - What stood in that house front before is cut out by the street's shader (`hole`, only with the switch on).
 Tests without a browser: `share/roam/bench/world.js` (the real street, the bar as its guest) and `share/roam/bench/storm.js` (the whole of Storm Chasers, from the menu through the arch to the counter and back).
 
-Still to do for one world: a controller does nothing on foot; the parked truck is always the green one, whichever vehicle was chosen in the garage; the bar could move to the harbor (Quay Street, door 113, -84.5) once a truck can drive there, and the stand-in front there would have to go; the bar's door, seen while driving by, doesn't open for guests who leave.
+Still to do for one world: the parked truck stands almost black in Railway Street when one is on foot (town/roam-truck.js: the lamps of the city hardly reach its dark paint; a little light of its own, `thing`, didn't help enough); a controller does nothing on foot; the parked truck is always the green one, whichever vehicle was chosen in the garage; the bar could move to the harbor (Quay Street, door 113, -84.5) once a truck can drive there, and the stand-in front there would have to go; the bar's door, seen while driving by, doesn't open for guests who leave.
 
 ### Next: what else comes up by itself
 - **The chase**: free roam's storm already wanders. When it is near, its passes count as in a chase, on this song (`dives` in games/storm.js), with no other mode and no list.
