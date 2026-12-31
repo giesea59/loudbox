@@ -57,7 +57,7 @@ Copy-Item -LiteralPath (Join-Path $player 'town') -Destination (Join-Path $root 
 # The Last Round, the bar in Vesper: one switch in index.html (const LAST_ROUND) decides whether it is in this package
 Remove-Item -Path (Join-Path $root 'files\games\NIGHT-OUT.md') -Force -ErrorAction SilentlyContinue
 if ([IO.File]::ReadAllText((Join-Path $root 'files\index.html')).Contains('const LAST_ROUND = false;')) {
-    $bar = @('games\night-*', 'games\thumbs\nightout.webp', 'town\bar-spots.js', 'town\foot.js', 'town\night-folk.js', 'town\station-spots.js', 'town\roam-bar.js', 'town\roam\bar*', 'town\roam\station*')
+    $bar = @('games\night-*', 'games\storm-bar.js', 'games\thumbs\nightout.webp', 'town\bar-spots.js', 'town\foot.js', 'town\night-folk.js', 'town\station-spots.js', 'town\roam-bar.js', 'town\roam\bar*', 'town\roam\station*')
     foreach ($m in 'walnut', 'boards', 'leather', 'felt', 'tin', 'hexa', 'stucco') { $bar += "town\roam\$m.webp", "town\roam\$m-n.webp" }
     foreach ($p in 'cobb', 'duke', 'eddie', 'hank', 'kid', 'mae', 'marge', 'needles', 'reyes', 'rosa', 'sal') { $bar += "town\roam\people-$p-*" }
     foreach ($b in $bar) { Remove-Item -Path (Join-Path $root "files\$b") -Force -ErrorAction SilentlyContinue }

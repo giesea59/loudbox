@@ -1,6 +1,6 @@
 # A night out in Vesper
 
-First person, on foot. Games, "A night out". It begins on Railway Street before The Last Round; nobody has planned what happens then.
+First person, on foot, in the town one drives through in Storm Chasers' free roam (see "One world"). It begins on Railway Street before The Last Round; nobody has planned what happens then.
 
 | file | what it is |
 |---|---|
@@ -23,10 +23,23 @@ Two limits that hold: the bar's main program uses all 16 samplers a browser is s
 Tested in the cloud: 3,000 evenings on the rules alone (2,986 different courses); half an hour of a player who presses everything, leaves games in the middle and starts new evenings; pool, darts and fights played through; pictures at full size.
 The old street (Lantern Lane) draws the same pictures as before the bar was added.
 NOT TESTED: a real browser and a real graphics chip: speed, the mouse being held by the window, sound, the jukebox with real music.
-Not built yet: the ride to the station and the way out (an arrest ends the evening for now), the car outside.
+
+## One world
+There is no entry "A night out" any more. The Last Round stands in Railway Street, and one gets there in Storm Chasers' free roam: through the arch, along the streets, stop before it, E. games/storm-bar.js does that.
+- **Coming near** (170 m): the bar is fetched and stands there lit, with its people in it, drawn by the street itself (town/roam.js: `road.guest`). NightOut is created with `host`: no picture, no town and no start page of its own, one graphics context for everything. Beyond 290 m it is freed; the evening (`N`: moods, quarrels, your money, the hour) is kept and goes on when one comes back.
+- **On foot** (`town.foot` in games/storm-town.js): the street draws straight to its own canvas, the land's picture rests (nobody could see it). The land's time, the song and the storm go on; the truck stands where it was left and is solid. Its weather is the bar's weather (`N.sky`): when the tornado comes near Vesper, the radio warns, rain falls and the lights may go.
+- **Back in**: E at the truck, from the bar as from the station. Esc on foot opens the game's own pause page.
+- What stood in that house front before is cut out by the street's shader (`hole`, only with the switch on).
+Tests without a browser: `share/roam/bench/world.js` (the real street, the bar as its guest) and `share/roam/bench/storm.js` (the whole of Storm Chasers, from the menu through the arch to the counter and back).
+
+Still to do for one world: a controller does nothing on foot; the parked truck is always the green one, whichever vehicle was chosen in the garage; the bar could move to the harbor (Quay Street, door 113, -84.5) once a truck can drive there, and the stand-in front there would have to go; the bar's door, seen while driving by, doesn't open for guests who leave.
+
+### Next: what else comes up by itself
+- **The chase**: free roam's storm already wanders. When it is near, its passes count as in a chase, on this song (`dives` in games/storm.js), with no other mode and no list.
+- **A rescue call** (not built): once in a while, when the storm heads for one of the seven towns, the radio says so with a place and how long. Whoever drives there within that time gets the rescue there (games/storm-rescue-play.js, begun from where the truck is, with one town only instead of the whole evening), whoever doesn't hears later how it went. What stands in the way: StormRescuePlay begins with a new land and a black picture; it needs a way in that keeps the land, the truck and the storm (`Q.join(town)`), and a way out that gives them back.
 
 ## Keeping it out of the public build
-One line in index.html, right after the list of games (`const TRYOUT = true, UNRIPE = ['nightout']`). TRYOUT false takes the evening out of every list and every search; its files may then stay away as well.
+One line in index.html, above the list of games: `const LAST_ROUND = false`. False: the town is as it was, nothing of the bar is fetched, and share/make-zip.ps1 leaves its files out.
 
 ## Faces, bodies, shadows
 `town/roam/bar-faces.bin` (made by share/roam/people/bar_faces.py from the avatars' own face shapes): pain, anger, joy and fright for everybody in the bar, as offsets per corner. town/night-folk.js mixes them (`face`), lets a blow run down the spine, moves the feet (`step_`) and tells those standing by what to do (`near_`). The shadows people throw on floor, stools and counter are reckoned in town/roam-draw.js (`bodies`): capsules against the lamps that matter there; 8 people on a strong chip, 4 on a weak one.
@@ -38,7 +51,6 @@ Tested by share/roam/bench/night.js with bots only: 64 arrests, about 800 simula
 
 ## Open
 - Never run yet in a real browser or on a real graphics chip: speed with the people's shadows, the mouse, all sound, the station's loading during the ride.
-- The storm game after getting into the car: the call goes out (`o.go('storm', { chase: 1 })`), the game behind it was not opened in the tests.
 - The saloon is coarse inside: its driver looks blocky when one turns the head to the left.
 - Rosa's shirt is black under her hair (painted so in her picture), which shows when she leans forward.
 - The town's plan has the bar and the police on Quay Street. Here they are on Railway Street and Crown Street; see "Arrested" for moving the station, `DOOR` in night-out.js for the bar.
