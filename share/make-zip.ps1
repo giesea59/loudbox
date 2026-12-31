@@ -54,6 +54,18 @@ foreach ($scripts in 'painters', 'breaking') { Remove-Item -LiteralPath (Join-Pa
 foreach ($words in 'HOW.md', 'BREAKING.md', 'example.js') { Remove-Item -LiteralPath (Join-Path $root "files\rooms\$words") -Force -ErrorAction SilentlyContinue }   # and so do the words for whoever builds one (nothing loads them)
 # the town: themes and games as places you drift past
 Copy-Item -LiteralPath (Join-Path $player 'town') -Destination (Join-Path $root 'files') -Recurse -Force
+# The Last Round, the bar in Vesper: one switch in index.html (const LAST_ROUND) decides whether it is in this package
+Remove-Item -Path (Join-Path $root 'files\games\NIGHT-OUT.md') -Force -ErrorAction SilentlyContinue
+if ([IO.File]::ReadAllText((Join-Path $root 'files\index.html')).Contains('const LAST_ROUND = false;')) {
+    $bar = @('games\night-*', 'games\thumbs\nightout.webp', 'town\bar-spots.js', 'town\foot.js', 'town\night-folk.js', 'town\roam-bar.js', 'town\roam\bar*')
+    foreach ($m in 'walnut', 'boards', 'leather', 'felt', 'tin', 'hexa') { $bar += "town\roam\$m.webp", "town\roam\$m-n.webp" }
+    foreach ($p in 'cobb', 'duke', 'eddie', 'hank', 'kid', 'mae', 'marge', 'needles', 'reyes', 'rosa', 'sal') { $bar += "town\roam\people-$p-*" }
+    foreach ($b in $bar) { Remove-Item -Path (Join-Path $root "files\$b") -Force -ErrorAction SilentlyContinue }
+}
+# Vesper's harbor: the same with const HARBOR
+if ([IO.File]::ReadAllText((Join-Path $root 'files\index.html')).Contains('const HARBOR = false;')) {
+    foreach ($h in 'city-harbor.json', 'city-b-harbor*', 'city-3*', 'city-4*', 'city-5*') { Remove-Item -Path (Join-Path $root "files\town\roam\$h") -Force -ErrorAction SilentlyContinue }
+}
 # Cora's recorded stories
 if (Test-Path -LiteralPath (Join-Path $player 'cora')) { Copy-Item -LiteralPath (Join-Path $player 'cora') -Destination (Join-Path $root 'files') -Recurse -Force }
 # the video editor (its tests stay at home)

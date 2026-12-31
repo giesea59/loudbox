@@ -1,0 +1,26 @@
+# A night out in Vesper
+
+First person, on foot. Games, "A night out". It begins on Railway Street before The Last Round; nobody has planned what happens then.
+
+| file | what it is |
+|---|---|
+| `games/night-rules.js` | what a night is made of: people with a nature, a mood, wants, a memory and something between them; who saw what; weather, power, police. No pictures, runs alone in node |
+| `games/night-bar.js`, `night-words.js` | who comes to the bar, what they can think of doing there, what they say |
+| `games/night-brawl.js` | the bar fight: the boxing game's rules without its ring; chairs, bottles and cues with weight |
+| `games/night-pool.js`, `night-darts.js` | the bar's own table and board, with the physics and rules of `pool.js` and `darts.js`; guests play each other and the player |
+| `games/night-sound.js` | every sound, made when it is needed, placed in the room |
+| `games/night-out.js` | puts it together: menu, keys, what one looks at, screens |
+| `town/roam-bar.js`, `night-folk.js`, `foot.js`, `bar-spots.js` | the house, its people, walking and ways round things, where one can sit and stand |
+| `share/roam/bar*.py`, `people/bar_people.py` | the house and its light (Cycles, five maps: base, police and sky, jukebox and neon), its people |
+
+The bar is a piece of its own: `RoamBar(G, W, base, { at, turn, z })` sets it down behind any door on any street.
+
+Build it again: `bar_bake.py lay | light 24 1 | where | states 20 | probes 256 | round 40`, `bar_clean.py 0 1 2 3 4`, `bar_export.py geo light round probes pics`, then `lines.js`, `less.js`, `squeeze.js` on `bar.bin` (about 50 minutes on four cores).
+Play it without a browser: `share/roam/bench/night.js out script.js` (jsdom and Mesa; the script gets the game, keys, a look, time and a camera).
+
+Two limits that hold: the bar's main program uses all 16 samplers a browser is sure to have, so nothing may be added to it; `gl3d.js` was not touched.
+
+Tested in the cloud: 3,000 evenings on the rules alone (2,986 different courses); half an hour of a player who presses everything, leaves games in the middle and starts new evenings; pool, darts and fights played through; pictures at full size.
+The old street (Lantern Lane) draws the same pictures as before the bar was added.
+NOT TESTED: a real browser and a real graphics chip: speed, the mouse being held by the window, sound, the jukebox with real music.
+Not built yet: the ride to the station and the way out (an arrest ends the evening for now), the car outside.
